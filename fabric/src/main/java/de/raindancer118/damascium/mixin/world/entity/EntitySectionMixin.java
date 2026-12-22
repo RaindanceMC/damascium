@@ -1,5 +1,7 @@
 package de.raindancer118.damascium.mixin.world.entity;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.raindancer118.damascium.world.Nearby;
 import de.raindancer118.damascium.world.Solids;
 import java.util.Iterator;
@@ -10,7 +12,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -39,9 +40,9 @@ abstract class EntitySectionMixin<T extends EntityAccess> implements Nearby.Coun
 	}
 
 	/** The list itself instead of three wrappers around it. Nobody but this loop gets to see the iterator. */
-	@Redirect(method = "getEntities(Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)Lnet/minecraft/util/AbortableIterationConsumer$Continuation;",
+	@WrapOperation(method = "getEntities(Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)Lnet/minecraft/util/AbortableIterationConsumer$Continuation;",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ClassInstanceMultiMap;iterator()Ljava/util/Iterator;"))
-	private Iterator<T> damascium$all(ClassInstanceMultiMap<T> entities) {
+	private Iterator<T> damascium$all(ClassInstanceMultiMap<T> entities, Operation<Iterator<T>> original) {
 		return entities.allInstances.iterator();
 	}
 }

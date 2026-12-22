@@ -1,5 +1,7 @@
 package de.raindancer118.damascium.mixin.world.entity;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.raindancer118.damascium.world.Sweep;
 import java.util.function.BiFunction;
 import net.minecraft.core.Cursor3D;
@@ -13,7 +15,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockCollisions.class)
@@ -29,8 +30,8 @@ abstract class BlockCollisionsMixin {
 		damascium$sweep = new Sweep(blocks, cursor, box);
 	}
 
-	@Redirect(method = "computeNext", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/Cursor3D;advance()Z"))
-	private boolean damascium$advance(Cursor3D cursor) {
+	@WrapOperation(method = "computeNext", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/Cursor3D;advance()Z"))
+	private boolean damascium$advance(Cursor3D cursor, Operation<Boolean> original) {
 		return damascium$sweep.advance();
 	}
 }
