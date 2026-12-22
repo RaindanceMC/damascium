@@ -4,6 +4,11 @@ const int LAYERS = 3;
 const int BLENDS = 2;
 #endif
 
+// Groups of work beside each other. Many graphics cards take 65535 at most
+#ifndef ROW
+#define ROW 32768u
+#endif
+
 // What the steps of a frame hand on to each other. Gpu writes a fresh copy before every frame.
 struct Command {
 	uint count, instances, first;

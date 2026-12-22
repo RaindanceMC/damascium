@@ -76,7 +76,11 @@ void handOn(int layer, uint first, uint quads) {
 	if (entry + count > uint(Region)) {
 		return; // cannot happen, there is room for every run
 	}
-	atomicMax(groupsX, (entry + count + 3u) / 4u);
+	uint groups = (entry + count + 3u) / 4u;
+	atomicMax(groupsX, min(groups, ROW));
+	if (groups > ROW) {
+		atomicMax(groupsY, (groups + ROW - 1u) / ROW);
+	}
 	for (uint block = from; block <= to; block++) {
 		uint mask = 0xFFFFFFFFu;
 		if (block == from) {

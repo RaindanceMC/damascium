@@ -76,7 +76,7 @@ uint reserveFresh(uint layer, uint quads) {
 void main() {
 	uint part = gl_LocalInvocationID.x >> 5;
 	uint i = gl_LocalInvocationID.x & 31u;
-	uint entry = gl_WorkGroupID.x * 4u + part;
+	uint entry = (gl_WorkGroupID.y * ROW + gl_WorkGroupID.x) * 4u + part;
 	bool valid = entry < min(entries, uint(Region));
 	uvec2 item = valid ? work[entry] : uvec2(0u);
 	uint block = item.x & 0x7FFFFFFu;
