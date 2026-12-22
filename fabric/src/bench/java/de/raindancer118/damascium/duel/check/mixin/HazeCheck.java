@@ -1,0 +1,19 @@
+package de.raindancer118.damascium.duel.check.mixin;
+
+import de.raindancer118.damascium.duel.check.Compare;
+import de.raindancer118.damascium.world.Haze;
+import net.minecraft.util.CubicSampler;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(value = Haze.class, remap = false)
+abstract class HazeCheck {
+	@Inject(method = "mix", at = @At("RETURN"))
+	private void damascium_duel$mixed(Vec3 at, CubicSampler.Vec3Fetcher color, BiomeManager source, CallbackInfoReturnable<Vec3> cir) {
+		Compare.haze(at, color, cir.getReturnValue());
+	}
+}

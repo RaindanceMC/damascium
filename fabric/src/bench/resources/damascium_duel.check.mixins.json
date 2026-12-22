@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.duel.check.mixin",
+  "plugin": "de.raindancer118.damascium.duel.check.Asked",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["CollidersCheck", "FluidsCheck", "HazeCheck", "HolderReferenceCheck", "PoiManagerCheck", "ServerChunkCacheCheck"],
+  "injectors": { "defaultRequire": 1 }
+}

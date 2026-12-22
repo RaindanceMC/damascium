@@ -1,0 +1,113 @@
+package de.raindancer118.damascium.ui;
+
+import de.raindancer118.damascium.mixin.ui.OptionInstanceAccessor;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.client.OptionInstance;
+import net.minecraft.client.resources.language.I18n;
+
+/** One row of the settings, whether the value belongs to Minecraft or to Damascium. */
+sealed interface Option<T> {
+	String name();
+
+	/** What it does, in a sentence. */
+	String info();
+
+	T value();
+
+	void change(T value);
+
+	record Toggle(String name, String info, Supplier<Boolean> get, Consumer<Boolean> set) implements Option<Boolean> {
+		@Override
+		public Boolean value() {
+			return get.get();
+		}
+
+		@Override
+		public void change(Boolean value) {
+			set.accept(value);
+		}
+	}
+
+	/** @param late true if changing it is so much work that it waits until the slider is let go */
+	record Range(String name, String info, int least, int most, int step, boolean late, Function<Integer, String> label, Supplier<Integer> get, Consumer<Integer> set)
+		implements Option<Integer> {
+		@Override
+		public Integer value() {
+			return get.get();
+		}
+
+		@Override
+		public void change(Integer value) {
+			set.accept(value);
+		}
+	}
+
+	record Pick<T>(String name, String info, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set) implements Option<T> {
+		@Override
+		public T value() {
+			return get.get();
+		}
+
+		@Override
+		public void change(T value) {
+			set.accept(value);
+		}
+	}
+
+	/** One of several rows of which exactly one is chosen. */
+	record Entry(String name, String info, String id, Supplier<String> get, Consumer<String> set) implements Option<String> {
+		@Override
+		public String value() {
+			return get.get();
+		}
+
+		@Override
+		public void change(String value) {
+			set.accept(value);
+		}
+	}
+
+	/** Has no value, only something to do. */
+	record Action(String name, String info, String label, Runnable action) implements Option<Boolean> {
+		@Override
+		public Boolean value() {
+			return false;
+		}
+
+		@Override
+		public void change(Boolean value) {
+			action.run();
+		}
+	}
+
+	static Toggle toggle(String key, OptionInstance<Boolean> option) {
+		return new Toggle(option.toString(), Words.of("info." + key), option::get, option::set);
+	}
+
+	static Range range(String key, OptionInstance<Integer> option, int least, int most, int step, boolean late, Function<Integer, String> label) {
+		return new Range(option.toString(), Words.of("info." + key), least, most, step, late, label, option::get, option::set);
+	}
+
+	@SafeVarargs
+	static <T> Pick<T> pick(String key, OptionInstance<T> option, Consumer<T> afterwards, T... choices) {
+		return new Pick<>(option.toString(), Words.of("info." + key), List.of(choices), value -> plain(option, value), option::get, value -> {
+			option.set(value);
+			afterwards.accept(value);
+		});
+	}
+
+	/** Some labels repeat the name of the option, which already stands in front of them. */
+	@SuppressWarnings("unchecked")
+	private static <T> String plain(OptionInstance<T> option, T value) {
+		var text = ((OptionInstanceAccessor<T>) (Object) option).damascium$label().apply(value).getString();
+		if (text.equals(I18n.get("options.off"))) {
+			return Words.of("value.off");
+		}
+		var prefix = option.toString() + ": ";
+		// Minecraft is very excited about its fabulous graphics
+		return (text.startsWith(prefix) ? text.substring(prefix.length()) : text).replaceFirst("!$", "");
+	}
+}

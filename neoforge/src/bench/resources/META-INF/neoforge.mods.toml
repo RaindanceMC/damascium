@@ -1,0 +1,11 @@
+modLoader = "lowcodefml"
+loaderVersion = "[4,)"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "damascium_duel"
+version = "1"
+displayName = "Damascium Duel"
+
+[[mixins]]
+config = "damascium_duel.mixins.json"

@@ -1,0 +1,192 @@
+package de.raindancer118.damascium.batch;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import de.raindancer118.damascium.shading.TerrainPasses;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.blockentity.BedRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.ChestRenderer;
+import net.minecraft.client.renderer.blockentity.DecoratedPotRenderer;
+import net.minecraft.client.renderer.blockentity.HangingSignRenderer;
+import net.minecraft.client.renderer.blockentity.ShulkerBoxRenderer;
+import net.minecraft.client.renderer.blockentity.SignRenderer;
+import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
+import net.minecraft.world.level.block.AbstractSkullBlock;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
+
+/**
+ * Closed chests, signs and the like look the same in every frame. They are drawn once to a tape and repeated from there until
+ * something about them changes. See docs/PROOF.md, lemma 11.
+ */
+public final class Still {
+	/** @see #look */
+	private interface Eye {
+		Recording.Look see(BlockEntity block, BlockState state, float partialTick, int light);
+	}
+
+	private static final Map<Class<?>, Eye> EYES = new IdentityHashMap<>();
+	private static final Batches TAPE = new Batches();
+	private static int generation;
+
+	static {
+		learn(ChestRenderer.class, Still::chest);
+		learn(SignRenderer.class, Still::sign);
+		learn(HangingSignRenderer.class, Still::sign);
+		learn(ShulkerBoxRenderer.class, Still::shulkerBox);
+		learn(BedRenderer.class, Still::bed);
+		learn(SkullBlockRenderer.class, Still::skull);
+		learn(DecoratedPotRenderer.class, Still::pot);
+	}
+
+	private Still() {
+	}
+
+	private static void learn(Class<?> renderer, Eye eye) {
+		if (isMinecrafts(renderer)) {
+			EYES.put(renderer, eye);
+		}
+	}
+
+	/** Another mod may have added something that moves. */
+	private static boolean isMinecrafts(Class<?> type) {
+		return type == Object.class
+			|| Arrays.stream(type.getDeclaredMethods()).noneMatch(method -> method.isAnnotationPresent(MixinMerged.class)) && isMinecrafts(type.getSuperclass());
+	}
+
+	/** Textures, models or letters are others now. */
+	public static void forget() {
+		generation++;
+	}
+
+	/** @return false if the block has to be drawn in the usual way */
+	public static <T extends BlockEntity> boolean draw(BlockEntityRenderer<T> renderer, T block, float partialTick, PoseStack pose, Batching to, int light, int overlay) {
+		var eye = EYES.get(renderer.getClass());
+		var place = pose.last().pose();
+		// Packs want to know which block draws, tapes do not remember that
+		if (eye == null || TerrainPasses.current() != null || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
+			return false;
+		}
+		var look = eye.see(block, block.getBlockState(), partialTick, light);
+		if (look == null) {
+			return false;
+		}
+		var holder = (Recording.Holder) block;
+		var known = holder.damascium$recording();
+		if (known == null || known.generation() != generation || !known.look().equals(look)) {
+			known = new Recording(look, isPlain(block) ? record(renderer, block, partialTick, light, overlay) : null, generation);
+			holder.damascium$remember(known);
+		}
+		return known.strips() != null && repeat(known.strips(), to, place);
+	}
+
+	private static <T extends BlockEntity> Recording.Strip[] record(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay) {
+		TAPE.next();
+		Recording.Strip[] strips = null;
+		try {
+			renderer.render(block, partialTick, new PoseStack(), TAPE::get, light, overlay);
+		} finally {
+			strips = TAPE.takeAll();
+		}
+		return strips;
+	}
+
+	private static boolean repeat(Recording.Strip[] strips, Batching to, Matrix4f place) {
+		var sinks = new PartSink[strips.length];
+		for (int i = 0; i < strips.length; i++) {
+			sinks[i] = to.damascium$sink(strips[i].type(), strips[i].solid());
+			if (sinks[i] == null || strips[i].parts().length > 0 && !sinks[i].damascium$takesParts()) {
+				return false;
+			}
+		}
+		for (int i = 0; i < strips.length; i++) {
+			sinks[i].damascium$append(strips[i], place.m30(), place.m31(), place.m32());
+		}
+		return true;
+	}
+
+	/** Glowing outlines depend on the distance, and some letters change all the time. */
+	private static boolean isPlain(BlockEntity block) {
+		return !(block instanceof SignBlockEntity sign) || isPlain(sign.getFrontText()) && isPlain(sign.getBackText());
+	}
+
+	private static boolean isPlain(SignText text) {
+		return !text.hasGlowingText() && Arrays.stream(text.getMessages(Minecraft.getInstance().isTextFilteringEnabled()))
+			.allMatch(line -> line.getVisualOrderText().accept((at, style, letter) -> !style.isObfuscated()));
+	}
+
+	private static Recording.Look chest(BlockEntity block, BlockState state, float partialTick, int light) {
+		if (!isClosed(block, partialTick)) {
+			return null;
+		}
+		if (!state.hasProperty(ChestBlock.TYPE) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) {
+			return new Recording.Look(state, null, null, light);
+		}
+		// Both halves open together and are as bright as the brighter one
+		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(ChestBlock.getConnectedDirection(state)));
+		if (other == null || !isClosed(other, partialTick) || !other.getBlockState().is(state.getBlock())
+			|| other.getBlockState().getValue(ChestBlock.TYPE) != state.getValue(ChestBlock.TYPE).getOpposite() || other.getBlockState().getValue(ChestBlock.FACING) != state.getValue(ChestBlock.FACING)) {
+			return null;
+		}
+		return withOther(state, light, other);
+	}
+
+	private static boolean isClosed(BlockEntity block, float partialTick) {
+		return block instanceof LidBlockEntity lid && lid.getOpenNess(partialTick) == 0;
+	}
+
+	private static Recording.Look withOther(BlockState state, int light, BlockEntity other) {
+		return new Recording.Look(state, null, null, light | (long) LevelRenderer.getLightColor(other.getLevel(), other.getBlockPos()) << 32);
+	}
+
+	private static Recording.Look bed(BlockEntity block, BlockState state, float partialTick, int light) {
+		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(BedBlock.getConnectedDirection(state)));
+		return other == null || !other.getBlockState().is(state.getBlock()) || other.getBlockState().getValue(BedBlock.PART) == state.getValue(BedBlock.PART)
+			|| other.getBlockState().getValue(BedBlock.FACING) != state.getValue(BedBlock.FACING) ? null : withOther(state, light, other);
+	}
+
+	private static Recording.Look sign(BlockEntity block, BlockState state, float partialTick, int light) {
+		return block instanceof SignBlockEntity sign
+			? new Recording.Look(state, sign.getFrontText(), sign.getBackText(), light | (Minecraft.getInstance().isTextFilteringEnabled() ? 1L << 32 : 0)) : null;
+	}
+
+	private static Recording.Look shulkerBox(BlockEntity block, BlockState state, float partialTick, int light) {
+		return block instanceof ShulkerBoxBlockEntity box && box.getProgress(partialTick) == 0 ? new Recording.Look(state, box.getColor(), null, light) : null;
+	}
+
+	private static Recording.Look skull(BlockEntity block, BlockState state, float partialTick, int light) {
+		if (!(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)) {
+			return null;
+		}
+		return new Recording.Look(state, SkullBlockRenderer.getRenderType(kind.getType(), skull.getOwnerProfile()), null, light | (long) Float.floatToIntBits(skull.getAnimation(0)) << 32);
+	}
+
+	private static Recording.Look pot(BlockEntity block, BlockState state, float partialTick, int light) {
+		if (!(block instanceof DecoratedPotBlockEntity pot)) {
+			return null;
+		}
+		if (pot.lastWobbleStyle != null) {
+			float way = (pot.getLevel().getGameTime() - pot.wobbleStartedAtTick + partialTick) / pot.lastWobbleStyle.duration;
+			if (way >= 0 && way <= 1) {
+				return null;
+			}
+		}
+		return new Recording.Look(state, pot.getDecorations(), null, light);
+	}
+}

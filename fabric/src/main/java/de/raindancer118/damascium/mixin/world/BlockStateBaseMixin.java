@@ -1,0 +1,30 @@
+package de.raindancer118.damascium.mixin.world;
+
+import de.raindancer118.damascium.world.Kinds;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(BlockBehaviour.BlockStateBase.class)
+abstract class BlockStateBaseMixin implements Kinds.Holder {
+	@Unique
+	private int damascium$kinds;
+
+	@Override
+	public int damascium$kinds() {
+		return damascium$kinds;
+	}
+
+	@Override
+	public void damascium$kinds(int kinds) {
+		damascium$kinds = kinds;
+	}
+
+	@Inject(method = "initCache", at = @At("RETURN"))
+	private void damascium$forget(CallbackInfo ci) {
+		damascium$kinds = 0;
+	}
+}

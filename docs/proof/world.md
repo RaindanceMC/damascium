@@ -1,0 +1,91 @@
+# World: why these shortcuts change nothing
+
+Code in `world/`, mixins in `mixin/world/`. The tests in `src/test/.../world` compare each part with Minecraft's own code on random inputs.
+
+**Kinds.** Bits per block state, taken from Minecraft's own cache of that state and made anew whenever Minecraft makes that cache anew. A bit about shapes is
+only set if no class between the block and `Block` changes them (found by signature), or if Minecraft has cached the shape itself. States whose shape depends on
+the place carry `PLACED`, and then Minecraft's own functions are asked.
+
+**Lemma (sections).** A section only contains states of its palette. So the union of the bits of the palette has every bit that any block in there has. Palettes
+only grow, except when a section is read from a packet, which forgets the union. Palettes of the whole game (over 256 states) count as "everything".
+
+**Theorem 1 (sky light sources, `SkyDepth`).** `ChunkSkyLightSources.fillFrom` finds for each column the highest edge between two blocks that stops sky light:
+either the lower block takes light, or the bottom of the upper one and the top of the lower one together cover the whole face. If both faces are empty shapes, the
+second never holds. So two bits per state decide nearly all edges, all others go to `Shapes.faceShapeOccludes`. Two blocks of the same state whose top and bottom
+are open and which take no light can be passed without looking.
+
+**Theorem 2 (chunks from the server, `Arrival`).** Packets are handled in the order in which they arrive, first by the network thread, then by the render thread.
+The network thread now unpacks a chunk before it passes the packet on. No later packet can overtake it, and the render thread never waits. What comes before a
+packet in Minecraft is still before it, only a part of the work is done by another thread. The unpacked chunk is a new object nobody else knows until the render
+thread takes it. It is only taken if level and place are the expected ones and the place is empty, otherwise the packet is read as always. Block entities,
+heightmaps and light still belong to the render thread.
+
+**Theorem 3 (collisions with blocks, `Sweep`).** `BlockCollisions` visits all blocks around a box and skips those that cannot matter: at a face of the enlarged
+box only shapes larger than a block count, at an edge only moving pistons, at a corner nothing. `Sweep` skips exactly these and blocks that never collide and full
+blocks the box does not touch, by bits and by whole sections. For everything it stops at, Minecraft's own code decides. The order of the visits is the same, so
+the order of the shapes is too.
+
+**Theorem 4 (entities nearby, `Nearby`).** `EntitySectionStorage` keeps the names of all sections in a sorted tree and walks through the part between the first and
+the last possible x. The names in question are known, so they can be looked up instead. The tree sorts by the bits of the name: x, then z, then y, negative values
+of z and y after the positive ones. `Nearby` counts in that order.
+
+**Lemma (solid entities).** `Entity.canCollideWith` is false unless the other one answers `canBeCollidedWith` with true, and `Entity` itself answers false. So only
+classes that override it count (boats, shulkers), and each section counts them. If there are none around, the list of collisions is empty. Entities that override
+`canCollideWith` always take Minecraft's way. With NeoForge this is left out: other
+mods can add solid parts of entities there, which are in no section.
+
+**Lemma (fluids).** If no section touched by an entity has a fluid in its palette, `updateFluidHeightAndDoFluidPushing` finds none, stores the height zero and
+returns false.
+
+**Theorem 5 (places for villagers, `Columns`).** `PoiManager.getInChunk` asks all sections of a chunk from bottom to top and drops the empty ones. Once a chunk has
+been read, sections only ever get content in `getOrCreate`. Both places mark it, so the marked sections in the same order are the same result. Chunks that have
+not been read yet go Minecraft's way, which reads them.
+
+**Lemma (`Routine`).** The behaviors of a brain change only in `addActivityAndRemoveMemoriesWhenStopped` and `removeAllBehaviors`, and both forget the list. The list
+has the order of the maps, and whether an activity is active is asked at the same moments as before.
+
+**Theorem 6 (particles of biomes, `Ambience`).** `ClientLevel.doAnimateTick` asks for the biome of a place only to let its ambient particle appear, and does nothing
+if the biome has none. The biome it gets is one of a chunk that has arrived, or the one for places without a chunk. If none of these ever had such a particle, not
+asking makes no difference, not even to the random numbers. The answer only ever changes from "none" to "some", in both places where biomes arrive.
+
+**Lemma (cubes).** A full block at a whole position is one filled cell from p to p + 1 on each axis. Put into `VoxelShape.collideX`, all searches for an index become
+two comparisons per axis, with the same tolerance of 1e-7 and the same roundings. `Colliders` makes the same list of shapes as `Entity.collectColliders`. A block
+that is a full one for everybody asks neither for the entity nor for the shape of the box, so both are only made if another block comes up.
+
+**Lemma (golems).** `DefendVillageTargetGoal` looks for pairs of a villager and a player that are both near. Without a player near there is no pair.
+
+**Theorem 7 (tags, `Marks`).** Minecraft keeps one object per tag, and as long as a block is in that tag, it holds on to that object. So a number written into the
+object says the same as its name. Objects made in another way have no number and are looked up by name, and so are all tags of a block that has such a one.
+
+**Theorem 8 (chunks asked for, `Recent`).** `ServerChunkCache.getChunk` remembers four chunks and does everything else again: it gives the chunk a ticket for this
+tick and waits for a chunk that is already there. Doing that twice in the same tick changes nothing, the ticket is the same one with the same tick. So a chunk
+that has got its ticket in this tick can be handed out again, until the tick is over or the levels of chunks change, which is where Minecraft forgets, too.
+
+**Lemma (light, `Places`).** The light engine keeps a byte per section and treats zero as "not there". `Places` is a map with the same answers.
+
+**Theorem 9 (colors of sky and fog, `Haze`).** `CubicSampler` adds up the colors of 6 x 6 x 6 biomes around the eye, with weights that only depend on the place
+within the first of them. Which biomes these are only changes if the eye gets to other ones, or if a chunk near it comes, goes or changes. The color itself is asked
+for in every frame, once per different biome, with Minecraft's own function. The additions and their order are the same, so the result is the same to the last bit.
+
+**Theorem 10 (reading and saving sections, `Packing`).** To save a section, Minecraft gives every block the number of its state in a new palette. Asking twice for
+the same state gives the same number, so asking once per old number is enough. A section with a palette of one value has nothing but zeros in it, which are not
+saved. When a section is read, its blocks are counted by state and the counts are added up, so it does not matter in which order they come.
+
+**Lemma (rays).** `BlockGetter.clip` asks each block on the way for its shape and its fluid and takes the nearer hit. If the block is air, its shape for this ray is
+empty and it has no fluid, both answers are "nothing", which is what we say without asking further.
+
+**Lemma (sections of one block).** A palette of one value gives that value for every place, so the place need not be computed.
+
+**Lemma (goals, gates and teams).** A goal cannot have a flag of an empty set. `GateBehavior.tickOrStop` runs the running behaviors in their order and then stops if
+none is running afterwards; `Routine.goOn` does the same in one loop each. Without any member of a team, the team of everybody is null.
+
+**Lemma (fire and walls, `Around`).** Both questions are "is there such a block in the box", so the order does not matter and the first hit decides. If a block near
+the eyes suffocates, Minecraft's own code runs and compares the shapes.
+
+**Lemma (region files, `Gathered`).** The bytes and their order are those of Java's `BufferedOutputStream`, only the lock is missing. One thread writes a chunk, and
+nobody else has the stream.
+
+## What checks this
+
+The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
+same thing next to collisions, supporting blocks, fluids, tags, chunks, places for villagers and colors of sky and fog. A different answer is an error in the report.

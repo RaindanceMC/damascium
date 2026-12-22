@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# One launch of one fighter in the shared duel world: tools/duel.sh <name> <damascium|vanilla|lean|sodium|iris|stack|stackiris|nvidium|vulkanmod> [-Dduel.x=y ...]
+# All but the first two come from tools/rivals.py, lean is ModernFix and FerriteCore only. PACK=<zip> turns that shader pack on, OPTIONS=<file> sets its options.
+# LANGUAGE_CODE, GUI_SCALE, WIDTH and HEIGHT change the window for looking at the screens.
+# LANE=look plays next to whoever is being measured, for runs that only compare pictures.
+# LOADER=neoforge plays the build for NeoForge (damascium or vanilla), MODS="create distanthorizons" adds those from run/playtest/mods.
+# LODS=<DistantHorizons.sqlite> gives everyone the same finished far terrain and keeps Distant Horizons from building more of it meanwhile.
+# -Dduel.prepare=true generates the world instead of measuring.
+main() {
+	set -euo pipefail
+	cd "$(dirname "$0")/.."
+	local name=$1 mod=$2 lane=${LANE:+-$LANE} loader=${LOADER:-fabric}; shift 2
+	local copy=run/lab/copy$lane
+	# Plays the sources as they are now, even if it has to wait for its turn and somebody goes on programming
+	local waiting; waiting=$(mktemp -d -p "$PWD/run/lab" waiting.XXXX)
+	trap "rm -rf '$waiting'" EXIT
+	rsync -a --exclude '.env' --exclude build --exclude .gradle --exclude '/*/logs' ./fabric ./neoforge ./gradle ./gradlew ./tools "$waiting/"
+	exec 9> "run/lab/lock$lane"; flock 9
+	mkdir -p "$copy"
+	rsync -a --checksum --delete --exclude '.env' --exclude build --exclude .gradle --exclude /run "$waiting/" "$copy/"
+	ln -sfn ../.. "$copy/run"
+	local out=$PWD/run/out/$name/$mod game=$PWD/run/duel/game$lane
+	[ "$loader${MODS:-}" = fabric ] || game=$PWD/run/duel/$loader$lane
+	mkdir -p "$out" "$game"
+	# Same options, same world, default settings for everyone
+	rm -rf "${game:?}"/{saves,config,options.txt}
+	cp run/duel/options.txt "$game/"
+	[ -z "${LANGUAGE_CODE:-}" ] || echo "lang:$LANGUAGE_CODE" >> "$game/options.txt"
+	[ -z "${GUI_SCALE:-}" ] || echo "guiScale:$GUI_SCALE" >> "$game/options.txt"
+	# SETTINGS="titleScreen=true worldScreens=true"
+	mkdir -p "$game/config"; tr ' ' '\n' <<< "${SETTINGS:-}" > "$game/config/damascium.properties"
+	[ -d run/duel/master/saves ] && cp -r --reflink=auto run/duel/master/saves "$game/"
+	rm -rf "$game/shaderpacks"
+	if [ -n "${PACK:-}" ]; then
+		mkdir "$game/shaderpacks"; cp "$PACK" "$game/shaderpacks/pack.zip"
+		[ -z "${OPTIONS:-}" ] || cp "$OPTIONS" "$game/shaderpacks/pack.zip.txt"
+		printf 'enableShaders=true\nshaderPack=pack.zip\n' > "$game/config/iris.properties"
+	fi
+	if [ "$loader${MODS:-}" != fabric ]; then
+		rm -rf "${game:?}/mods"; mkdir "$game/mods"
+		for extra in ${MODS:-}; do cp run/playtest/mods/"$extra"-*.jar "$game/mods/"; done
+		cp tools/duel/DistantHorizons.toml "$game/config/"
+		if [ -n "${LODS:-}" ]; then
+			cp --reflink=auto "$LODS" "$game/saves/duel/data/DistantHorizons.sqlite"
+			printf '[common.worldGenerator]\n\tgeneratorPlan = "DISABLED"\n' >> "$game/config/DistantHorizons.toml"
+		fi
+	fi
+	unset WAYLAND_DISPLAY
+	export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-25-temurin}
+	export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
+	export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json VK_LOADER_DRIVERS_SELECT=nvidia_icd.json
+	export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none
+	timeout -k 10 "${LIMIT:-1800}" gamescope --backend headless -W "${WIDTH:-1920}" -H "${HEIGHT:-1080}" -r 1000 -- \
+		"$copy/gradlew" -p "$copy/$loader" duel --no-daemon --console=plain "-Dduel.mod=$mod" "-Dduel.dir=$game" "-Dduel.out=$out" \
+		"-Dduel.spots=$PWD/tools/duel/scenes.spots" "-Dduel.steam=$PWD/tools/duel/steam.commands" "$@" 9>&- > "$out/run.log" 2>&1 || echo "exit $?"
+	{
+		grep -a '^DUEL\|\]: DUEL' "$out/run.log" | sed 's/.*DUEL/DUEL/'
+		# Whatever goes wrong while measuring makes the numbers worthless. The narrator has no voice in here
+		grep -aE '^\[[0-9:]+\] \[[^]]*/(ERROR|FATAL)\]|OpenGL debug message.*type=ERROR' "$out/run.log" | grep -v 'narrator' | sed 's/^/FAILED /' | head -20 || true
+	} | tee "$out/report.txt"
+}
+main "$@"; exit

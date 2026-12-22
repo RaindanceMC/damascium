@@ -1,0 +1,38 @@
+package de.raindancer118.damascium.mixin.world.arrival;
+
+import de.raindancer118.damascium.world.Arrival;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ClientPacketListener.class)
+abstract class ClientPacketListenerMixin {
+	@Shadow
+	private ClientLevel level;
+
+	/** Comes by twice: first on the thread of the network, which then only passes it on, and later on the render thread. */
+	@Inject(method = "handleLevelChunkWithLight", at = @At("HEAD"))
+	private void damascium$unpack(ClientboundLevelChunkWithLightPacket packet, CallbackInfo ci) {
+		var current = level;
+		if (current != null && !Minecraft.getInstance().isSameThread()) {
+			Arrival.unpack(packet, current);
+		}
+	}
+
+	@Inject(method = "updateLevelChunk", at = @At("HEAD"))
+	private void damascium$begin(int x, int z, ClientboundLevelChunkPacketData data, CallbackInfo ci) {
+		Arrival.begin(data);
+	}
+
+	@Inject(method = "updateLevelChunk", at = @At("RETURN"))
+	private void damascium$end(int x, int z, ClientboundLevelChunkPacketData data, CallbackInfo ci) {
+		Arrival.end();
+	}
+}

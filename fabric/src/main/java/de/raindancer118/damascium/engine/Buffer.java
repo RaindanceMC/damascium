@@ -1,0 +1,140 @@
+package de.raindancer118.damascium.engine;
+
+import java.nio.ByteBuffer;
+import org.lwjgl.opengl.ARBSparseBuffer;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL31C;
+import org.lwjgl.opengl.GL32C;
+import org.lwjgl.opengl.GL43C;
+import org.lwjgl.opengl.GL44C;
+import org.lwjgl.opengl.GL45C;
+import org.lwjgl.system.MemoryUtil;
+
+/**
+ * A buffer on the graphics card that can grow. Where the card can do it, large ones reserve addresses for all they may ever
+ * need and get memory for them page by page: growing neither copies anything nor needs the memory twice.
+ */
+final class Buffer {
+	private static final long PAGE = pageSize();
+
+	private int id;
+	private long size;
+	/** Addresses to grow into, or 0 */
+	private long reserved;
+
+	Buffer(long size) {
+		id = create(size, 0);
+		this.size = size;
+	}
+
+	/** @param most how large it could get */
+	static Buffer large(long size, long most) {
+		if (PAGE == 0) {
+			return new Buffer(size);
+		}
+		var buffer = new Buffer();
+		buffer.reserved = pages(Math.min(most, GL32C.glGetInteger64(GL43C.GL_MAX_SHADER_STORAGE_BLOCK_SIZE) - PAGE));
+		buffer.id = create(buffer.reserved, ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB);
+		buffer.commit(size);
+		return buffer;
+	}
+
+	private Buffer() {
+	}
+
+	private static long pageSize() {
+		return GL.getCapabilities().GL_ARB_sparse_buffer ? GL11C.glGetInteger(ARBSparseBuffer.GL_SPARSE_BUFFER_PAGE_SIZE_ARB) : 0;
+	}
+
+	private static long pages(long size) {
+		return (size + PAGE - 1) / PAGE * PAGE;
+	}
+
+	private void commit(long needed) {
+		long to = pages(needed);
+		// Drivers may leave out the variant without binding
+		bind(GL31C.GL_COPY_WRITE_BUFFER);
+		ARBSparseBuffer.glBufferPageCommitmentARB(GL31C.GL_COPY_WRITE_BUFFER, size, to - size, true);
+		size = to;
+	}
+
+	boolean growsInPlace() {
+		return reserved > 0;
+	}
+
+	private static int create(long size, int flags) {
+		int id = GL45C.glCreateBuffers();
+		GL45C.glNamedBufferStorage(id, size, GL44C.GL_DYNAMIC_STORAGE_BIT | flags);
+		return id;
+	}
+
+	/** @return whether the buffer is a new one now */
+	boolean ensure(long needed, boolean keep) {
+		if (needed <= size) {
+			return false;
+		}
+		if (reserved > 0 && pages(needed) <= reserved) {
+			commit(needed);
+			return false;
+		}
+		reserved = 0;
+		// Only whole numbers can be cleared, and half of a size need not end with one
+		long bigger = Math.max(needed, size + size / 2) + 15 & -16;
+		int next = create(bigger, 0);
+		if (keep) {
+			GL45C.glCopyNamedBufferSubData(id, next, 0, 0, size);
+		}
+		GL45C.glDeleteBuffers(id);
+		id = next;
+		size = bigger;
+		return true;
+	}
+
+	void write(long offset, ByteBuffer data) {
+		GL45C.glNamedBufferSubData(id, offset, data);
+	}
+
+	void write(int[] data) {
+		if (data.length > 0) {
+			var native4 = MemoryUtil.memAllocInt(data.length);
+			native4.put(data).flip();
+			GL45C.glNamedBufferSubData(id, 0, native4);
+			MemoryUtil.memFree(native4);
+		}
+	}
+
+	void clear() {
+		GL45C.glClearNamedBufferData(id, GL30C.GL_R32UI, GL30C.GL_RED_INTEGER, GL30C.GL_UNSIGNED_INT, (ByteBuffer) null);
+	}
+
+	/** Fills a part with zeros. */
+	void clear(long offset, long length) {
+		GL45C.glClearNamedBufferSubData(id, GL30C.GL_R32UI, offset, length, GL30C.GL_RED_INTEGER, GL30C.GL_UNSIGNED_INT, (ByteBuffer) null);
+	}
+
+	void copyTo(Buffer to, long length) {
+		GL45C.glCopyNamedBufferSubData(id, to.id, 0, 0, length);
+	}
+
+	void bindStorage(int binding) {
+		GL30C.glBindBufferBase(GL43C.GL_SHADER_STORAGE_BUFFER, binding, id);
+	}
+
+	void bind(int target) {
+		GL30C.glBindBuffer(target, id);
+	}
+
+	int id() {
+		return id;
+	}
+
+	long size() {
+		return size;
+	}
+
+	void delete() {
+		GL45C.glDeleteBuffers(id);
+	}
+}

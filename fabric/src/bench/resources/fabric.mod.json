@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "damascium_duel",
+  "version": "1",
+  "name": "Damascium Duel",
+  "environment": "client",
+  "mixins": ["damascium_duel.mixins.json", "damascium_duel.check.mixins.json"]
+}

@@ -1,0 +1,105 @@
+package de.raindancer118.damascium.shading;
+
+import net.minecraft.world.level.block.state.BlockState;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/**
+ * What the terrain has to know to draw itself with the programs of a shader pack.
+ *
+ * <p>For each layer: {@link #begin}, set the uniforms of the own {@link Inputs}, bind own buffers, draw, {@link #end}. The shadow
+ * map comes to the terrain as calls of LevelRenderer.renderSectionLayer with the matrices of the light, {@link #isShadow} tells
+ * them apart from the picture itself.
+ *
+ * <p>A layer may begin and end several times in one picture, nothing is cleared by that. In between programs, the texture units
+ * from 14 on, the image units and the storage bindings may be used for other things, begin binds everything again.
+ */
+public interface TerrainPasses {
+	/**
+	 * Tells the vertex shader of a pack where a corner comes from. The names are those of the translated shaders.
+	 *
+	 * <p>The text declares, as global variables without "in" and only if the pack may use them: vec3 iris_Position (relative to
+	 * the camera), vec4 iris_Color, vec2 iris_UV0, ivec2 iris_UV2, vec3 iris_Normal, vec4 mc_Entity, vec4 mc_midTexCoord,
+	 * vec4 at_tangent, vec4 at_midBlock. It also has a function "void damascium_inputs()" that fills them, called before the main
+	 * function of the pack, and a function "void damascium_outputs()" that is called after it and may look at gl_Position.
+	 * Storage buffers have to use bindings from {@link #FIRST_STORAGE} on, textures none.
+	 */
+	interface Inputs {
+		String text(int layer, boolean shadow);
+	}
+
+	/** The bindings below belong to the packs. */
+	int FIRST_STORAGE = 9;
+
+	/** @return null while Minecraft's own look is wanted. Has to be asked for every frame. */
+	static TerrainPasses current() {
+		return Shading.terrain();
+	}
+
+	/** To be called once, before the first world is drawn. Without it the terrain counts as drawn by Minecraft. */
+	static void provide(Inputs inputs) {
+		Shading.provide(inputs);
+	}
+
+	/**
+	 * Binds program, framebuffer, blending, textures and all uniforms of the pack.
+	 *
+	 * @param layer as in engine.Layer
+	 * @return the number of the program, for the uniforms of the {@link Inputs}. 0 means that this layer is not drawn.
+	 */
+	int begin(int layer, Matrix4f view, Matrix4f projection);
+
+	void end();
+
+	/** Whether {@link #beginDepth} works for all opaque layers of the picture */
+	default boolean hasDepth() {
+		return false;
+	}
+
+	/**
+	 * Like {@link #begin} for the picture, with a program that throws away exactly the same pixels and puts the corners into
+	 * exactly the same places, but leaves out the colors. The terrain can draw its depth with it first, then the real program
+	 * runs only once per pixel.
+	 */
+	default int beginDepth(int layer, Matrix4f view, Matrix4f projection) {
+		throw new UnsupportedOperationException();
+	}
+
+	/** The depth texture that is drawn into, from the first begin of the picture to its last end */
+	int depthTexture();
+
+	/** The size of what is drawn into, as long as {@link #depthTexture} */
+	int width();
+
+	int height();
+
+	/** Whether the map of the light is being drawn right now */
+	boolean isShadow();
+
+	/** How far from the camera something can throw a shadow, in blocks. Negative means without a limit. */
+	float shadowReach();
+
+	/** Whether the pack wants everything around the camera in the map of the light, even what throws no shadow into the picture */
+	boolean everyShadow();
+
+	/** Where the light stands, from the camera, with the length 1 */
+	Vector3f lightDirection();
+
+	/** The number under which the pack knows a block, for mc_Entity.x. -1 for all others. */
+	int id(BlockState state);
+
+	/** The layer that the pack wants for a block, or what comes in */
+	int layer(BlockState state, int layer);
+
+	/** Whether the sides of blocks stay as bright as the light is. The pack darkens them itself then. */
+	boolean shadesItself();
+
+	/** Whether the ambient occlusion belongs into the alpha of the color instead of darkening it */
+	boolean occlusionInAlpha();
+
+	/** How strong the ambient occlusion is, 0 to 1 */
+	float occlusion();
+
+	/** Changes whenever the answers of the last five questions may have changed. The meshes have to be built again then. */
+	int version();
+}

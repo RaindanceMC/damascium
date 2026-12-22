@@ -1,0 +1,304 @@
+package de.raindancer118.damascium.shading;
+
+import static org.lwjgl.opengl.GL30C.*;
+
+import de.raindancer118.damascium.batch.Batches;
+import de.raindancer118.damascium.platform.Platform;
+import de.raindancer118.damascium.shaders.Feature;
+import de.raindancer118.damascium.shaders.ShaderPack;
+import de.raindancer118.damascium.shaders.StandardMacros;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.TreeMap;
+import java.util.stream.LongStream;
+import net.minecraft.ChatFormatting;
+import net.minecraft.SharedConstants;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.opengl.GL;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * The shader pack that is drawn with, if any.
+ *
+ * <p>Its name stands in config/damascium-shaders.properties. Who comes from Iris and has no such file yet keeps the pack chosen there.
+ * The options of a pack are in a .txt next to it, just like in Iris and OptiFine.
+ */
+public final class Shading {
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+	private static final String KEY = "shaderPack";
+	/** The version that packs take us for */
+	private static final String IRIS = "1.8.8";
+
+	private static TerrainPasses.Inputs terrainInputs;
+	/** Null until somebody asks */
+	private static String selected;
+	private static ShaderPack pack;
+	private static Pipeline pipeline;
+	private static String problem;
+	private static boolean isOutdated = true;
+	/** Whether Distant Horizons draws, packs are compiled for one of both */
+	private static boolean isDistant;
+
+	private Shading() {
+	}
+
+	// What a screen needs
+
+	/** Zips and folders in the folder shaderpacks */
+	public static List<String> packs() {
+		if (!Files.isDirectory(folder())) {
+			return List.of();
+		}
+		try (var files = Files.list(folder())) {
+			return files.filter(file -> file.toString().endsWith(".zip") || Files.isDirectory(file.resolve("shaders"))).map(file -> file.getFileName().toString())
+				.sorted(String.CASE_INSENSITIVE_ORDER).toList();
+		} catch (IOException broken) {
+			LOG.warn("Cannot look into {}", folder(), broken);
+			return List.of();
+		}
+	}
+
+	public static Path folder() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
+	}
+
+	/** The name of the pack, an empty text without one */
+	public static String selected() {
+		if (selected == null) {
+			String wish = System.getProperty("damascium." + KEY);
+			selected = wish == null ? stored() : wish;
+		}
+		return selected;
+	}
+
+	/** @param name one of {@link #packs}, an empty text for none. Counts from the next picture on. */
+	public static void select(String name) {
+		selected = name;
+		write(config(), Map.of(KEY, name));
+		reload();
+	}
+
+	/** Opens a pack to show its menu, options and profiles. The caller closes it. */
+	public static ShaderPack open(String name) throws IOException {
+		var macros = StandardMacros.of(SharedConstants.getCurrentVersion().getName(), IRIS, system(), glGetString(GL_VERSION),
+			glGetString(GL_SHADING_LANGUAGE_VERSION), glGetString(GL_VENDOR), glGetString(GL_RENDERER), extensions());
+		World.biomeMacros().forEach(macros::define);
+		macros.define("MC_MIPMAP_LEVEL", String.valueOf(Minecraft.getInstance().options.mipmapLevels().get()));
+		if (Distance.isDrawn()) {
+			macros.define("DISTANT_HORIZONS", "");
+		}
+		// Neither the terrain nor the rest hands out patches
+		var usable = EnumSet.complementOf(EnumSet.of(Feature.TESSELLATION_SHADERS));
+		return ShaderPack.open(folder().resolve(name), ShaderPack.settings(options(name)), macros, usable);
+	}
+
+	/** Changes options of a pack and keeps the others. */
+	public static void change(String name, Map<String, String> changes) throws IOException {
+		var options = new TreeMap<>(ShaderPack.settings(options(name)));
+		options.putAll(changes);
+		write(options(name), options);
+		if (name.equals(selected())) {
+			reload();
+		}
+	}
+
+	/** Reads everything again before the next picture, also after an error. */
+	public static void reload() {
+		Distance.isGivenUp = false;
+		isOutdated = true;
+	}
+
+	/** Why the chosen pack does not run, null if it does */
+	public static String problem() {
+		return problem;
+	}
+
+	public static boolean isOn() {
+		return pipeline != null;
+	}
+
+	// What the rest of the renderer needs
+
+	static TerrainPasses terrain() {
+		return pipeline == null ? null : pipeline.terrain;
+	}
+
+	static void provide(TerrainPasses.Inputs inputs) {
+		terrainInputs = inputs;
+	}
+
+	static TerrainPasses.Inputs terrainInputs() {
+		return terrainInputs;
+	}
+
+	static Pipeline pipeline() {
+		return pipeline;
+	}
+
+	/** Before each picture, while nothing is being drawn */
+	public static void update() {
+		var game = Minecraft.getInstance();
+		if (!selected().isEmpty() && isDistant != Distance.isDrawn()) {
+			isDistant = !isDistant;
+			isOutdated = true;
+		}
+		if (isOutdated) {
+			isOutdated = false;
+			problem = null;
+			close();
+			if (!selected().isEmpty()) {
+				try {
+					if (!canDraw()) {
+						throw new IOException("Shader packs need the abilities of OpenGL 4.5, this graphics card has " + glGetString(GL_VERSION));
+					}
+					pack = open(selected());
+				} catch (IOException | RuntimeException broken) {
+					fail(broken);
+				}
+			}
+			start();
+		} else if (problem != null && pipeline != null) {
+			close();
+			game.levelRenderer.allChanged();
+		} else if (pack != null && pipeline != null && !pack.folder(dimension()).equals(pipeline.dimension.folder)) {
+			start();
+		}
+	}
+
+	/** Minecraft only asks for OpenGL 3.2, so the version says nothing about what the driver can do. Calling something that is missing ends the game. */
+	static boolean canDraw() {
+		var can = GL.getCapabilities();
+		return can.GL_ARB_shader_storage_buffer_object && LongStream.of(can.glCreateTextures, can.glNamedBufferStorage, can.glClearNamedBufferData, can.glClearTexImage,
+			can.glCopyImageSubData, can.glBindImageTexture, can.glDispatchCompute, can.glProgramUniform1i, can.glBindSampler, can.glTextureStorage2D,
+			can.glProgramParameteri, can.glBlendFuncSeparateiARB).noneMatch(function -> function == 0);
+	}
+
+	private static String dimension() {
+		return Minecraft.getInstance().level.dimension().location().toString();
+	}
+
+	private static void start() {
+		boolean had = pipeline != null;
+		stop();
+		if (pack != null) {
+			long start = System.nanoTime();
+			var linker = new Linker(cache());
+			try {
+				pipeline = new Pipeline(pack, pack.dimension(dimension()), linker);
+				pack.warnings().forEach(warning -> LOG.info("{}: {}", selected, warning));
+				LOG.info("Shader pack {} is ready after {} ms: {} programs compiled, {} from the disk", selected, (System.nanoTime() - start) / 1000000, linker.compiled,
+					linker.kept);
+			} catch (IOException | RuntimeException broken) {
+				if (!Distance.giveUp(broken)) {
+					fail(broken);
+				}
+			}
+		}
+		if (had || pipeline != null) {
+			Batches.plain = pipeline != null;
+			Minecraft.getInstance().levelRenderer.allChanged();
+		}
+	}
+
+	private static void stop() {
+		if (pipeline != null) {
+			pipeline.delete();
+			pipeline = null;
+			Batches.plain = false;
+		}
+	}
+
+	private static void close() {
+		stop();
+		if (pack != null) {
+			pack.close();
+			pack = null;
+		}
+	}
+
+	/** Goes on without the pack. What it already bound is cleaned up before the next picture. */
+	static void fail(Exception broken) {
+		problem = broken.getMessage() == null ? broken.toString() : broken.getMessage();
+		LOG.error("The shader pack {} does not work, going on without it", selected, broken);
+		var game = Minecraft.getInstance();
+		game.getMainRenderTarget().bindWrite(true);
+		String first = problem.lines().limit(4).reduce((one, two) -> one + "\n" + two).orElse("");
+		game.gui.getChat().addMessage(Component.literal("Damascium: " + selected + "\n" + first).withStyle(ChatFormatting.RED));
+	}
+
+	private static String system() {
+		return switch (Util.getPlatform()) {
+			case WINDOWS -> "WINDOWS";
+			case LINUX -> "LINUX";
+			case OSX -> "MAC";
+			default -> "UNKNOWN";
+		};
+	}
+
+	private static List<String> extensions() {
+		var names = new ArrayList<String>();
+		int count = glGetInteger(GL_NUM_EXTENSIONS);
+		for (int i = 0; i < count; i++) {
+			names.add(glGetStringi(GL_EXTENSIONS, i));
+		}
+		return names;
+	}
+
+	// Files
+
+	private static Path config() {
+		return Platform.configFolder().resolve("damascium-shaders.properties");
+	}
+
+	/** Where finished programs are kept */
+	static Path cache() {
+		return Minecraft.getInstance().gameDirectory.toPath().resolve(".cache/damascium-shaders");
+	}
+
+	private static Path options(String name) {
+		return folder().resolve(name + ".txt");
+	}
+
+	private static String stored() {
+		if (Files.exists(config())) {
+			return read(config()).getOrDefault(KEY, "");
+		}
+		var iris = read(Platform.configFolder().resolve("iris.properties"));
+		return "true".equals(iris.get("enableShaders")) ? iris.getOrDefault(KEY, "") : "";
+	}
+
+	private static Map<String, String> read(Path file) {
+		var values = new HashMap<String, String>();
+		if (Files.exists(file)) {
+			var stored = new Properties();
+			try (var reader = Files.newBufferedReader(file)) {
+				stored.load(reader);
+			} catch (IOException | IllegalArgumentException broken) {
+				LOG.warn("Cannot read {}", file, broken);
+			}
+			stored.stringPropertyNames().forEach(name -> values.put(name, stored.getProperty(name).trim()));
+		}
+		return values;
+	}
+
+	private static void write(Path file, Map<String, String> values) {
+		var text = new StringBuilder();
+		values.forEach((name, value) -> text.append(name).append('=').append(value).append('\n'));
+		try {
+			Files.createDirectories(file.getParent());
+			Files.writeString(file, text);
+		} catch (IOException broken) {
+			LOG.warn("Cannot write {}", file, broken);
+		}
+	}
+}

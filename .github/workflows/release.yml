@@ -1,0 +1,43 @@
+name: release
+
+# Pushing the tag 0.2.0 releases that version. The tag has to match mod_version in both gradle.properties.
+on:
+  push:
+    tags: [ '*.*.*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse a tag that disagrees with the mod version
+        run: |
+          for file in fabric/gradle.properties neoforge/gradle.properties; do
+            declared=$(grep '^mod_version=' "$file" | cut -d= -f2)
+            [ "$declared" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} does not match mod_version ${declared} in ${file}"; exit 1; }
+          done
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: damascium-*
+          merge-multiple: true
+          path: jars
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Damascium ${{ github.ref_name }} for Minecraft 1.21.1
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: jars/damascium-*.jar

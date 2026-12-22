@@ -1,0 +1,202 @@
+// Goes over the sections and tests them against the depth of what is drawn already. Runs twice per frame:
+// OPAQUE   hands on the quads of sections that could be seen
+// BLENDED  the translucent layers, keeping their far to near order
+// SHADOW   everything that can throw a shadow into the picture, once per frame and without looking at any depth
+layout(local_size_x = 64) in;
+
+#include "frame.glsl"
+#include "depth.glsl"
+
+struct Section {
+	int x, y, z;
+	uint low, high; // bounds in 1/4 block, 8 bits per axis, shifted by 8 blocks
+	uint base;
+	uint counts[12]; // two per word: three opaque layers with seven sides each, translucent, tripwire
+	uint leaks; // sides of the solid layer that have faces of something else than closed blocks
+	uint spare;
+};
+
+layout(std430, binding = 0) readonly buffer Sections { Section sections[]; };
+layout(std430, binding = 1) readonly buffer Order { uint order[]; };
+#if defined(BLENDED) || defined(SHADOW)
+layout(std430, binding = 3) writeonly buffer Commands { Command commands[]; };
+#else
+layout(std430, binding = 5) writeonly buffer Work { uvec2 work[]; };
+#endif
+
+uniform int Total;
+uniform int Region; // commands reserved per blended layer, or entries
+#ifdef SHADOW
+#ifdef COUNTED
+layout(std430, binding = 2) buffer Lengths { uint lengths[5]; }; // of the lists of commands
+#endif
+uniform vec4 Planes[15];
+uniform int PlaneCount;
+uniform float Reach;
+uniform float Spare;
+uniform bool Water; // only the translucent layer, or only the others
+uniform int Lit; // the sides the light falls on
+#else
+uniform vec4 Planes[6];
+const int PlaneCount = 6;
+#endif
+uniform ivec3 CameraBlock;
+uniform vec3 CameraOffset;
+
+uint count(uint slot, int index) {
+	return (sections[slot].counts[index >> 1] >> ((index & 1) * 16)) & 0xFFFFu;
+}
+
+// The planes are normalized, so this is a distance in blocks. The margin is far more than any rounding
+bool inView(vec3 low, vec3 high) {
+	for (int i = 0; i < PlaneCount; i++) {
+		vec3 corner = mix(low, high, greaterThan(Planes[i].xyz, vec3(0.0)));
+		if (dot(Planes[i].xyz, corner) + Planes[i].w < -0.03) {
+			return false;
+		}
+	}
+	return true;
+}
+
+#ifdef OPAQUE
+// Splits a run of quads into the blocks of 32 the next step works on. Reserves space for all of them at once, because
+// every section on the graphics card wants the same counter
+void handOn(int layer, uint first, uint quads) {
+	uint last = first + quads - 1u;
+	uint from = first >> 5;
+	uint to = last >> 5;
+	uint count = to - from + 1u;
+	uint entry = atomicAdd(entries, count);
+	if (entry + count > uint(Region)) {
+		return; // cannot happen, there is room for every run
+	}
+	atomicMax(groupsX, (entry + count + 3u) / 4u);
+	for (uint block = from; block <= to; block++) {
+		uint mask = 0xFFFFFFFFu;
+		if (block == from) {
+			mask &= 0xFFFFFFFFu << (first & 31u);
+		}
+		if (block == to) {
+			mask &= 0xFFFFFFFFu >> (31u - (last & 31u));
+		}
+		work[entry++] = uvec2(block | uint(layer) << 27, mask);
+	}
+}
+
+void handOnSides(uint slot, vec3 low, vec3 high) {
+	// Order of sides as in Quads: down, west, north, any, up, south, east
+	bool faces[7] = bool[7](high.y > -0.001, high.x > -0.001, high.z > -0.001, true, low.y < 0.001, low.z < 0.001, low.x < 0.001);
+	uint first = sections[slot].base;
+	for (int layer = 0; layer < 3; layer++) {
+		uint start = first;
+		uint run = 0u;
+		for (int side = 0; side < 7; side++) {
+			uint quads = count(slot, layer * 7 + side);
+			if (quads != 0u) {
+				if (faces[side]) {
+					if (run == 0u) {
+						start = first;
+					}
+					run += quads;
+				} else if (run != 0u) {
+					handOn(layer, start, run);
+					run = 0u;
+				}
+				first += quads;
+			}
+		}
+		if (run != 0u) {
+			handOn(layer, start, run);
+		}
+	}
+}
+#endif
+
+#ifdef SHADOW
+void handOver(int list, uint first, uint quads, bool could, uint slot) {
+#ifdef COUNTED
+	if (could && quads != 0u) {
+		commands[list * Region + int(atomicAdd(lengths[list], 1u))] = Command(quads * 6u, 1u, 0u, int(first * 4u), slot);
+	}
+#else
+	commands[list * Region + int(gl_GlobalInvocationID.x)] = Command(quads * 6u, could && quads != 0u ? 1u : 0u, 0u, int(first * 4u), slot);
+#endif
+}
+#endif
+
+void main() {
+	int index = int(gl_GlobalInvocationID.x);
+	if (index >= Total) {
+		return;
+	}
+	uint slot = order[index];
+	vec3 origin = vec3(ivec3(sections[slot].x, sections[slot].y, sections[slot].z) - CameraBlock) - CameraOffset;
+	vec3 low = origin + vec3(sections[slot].low & 0xFFu, (sections[slot].low >> 8) & 0xFFu, (sections[slot].low >> 16) & 0xFFu) / 4.0 - 8.0;
+	vec3 high = origin + vec3(sections[slot].high & 0xFFu, (sections[slot].high >> 8) & 0xFFu, (sections[slot].high >> 16) & 0xFFu) / 4.0 - 8.0;
+#ifdef SHADOW
+	low -= Spare;
+	high += Spare;
+	bool could = all(lessThan(low, vec3(Reach))) && all(greaterThan(high, vec3(-Reach))) && inView(low, high);
+	uint first = sections[slot].base;
+	for (int layer = 0; layer < 3; layer++) {
+		// Only the solid layer leaves out sides. What the light falls on makes at most two runs, a third one joins the second
+		uint wanted = layer == 0 ? uint(Lit) | sections[slot].leaks : 127u;
+		uint starts[2] = uint[2](first, first);
+		uint quads[2] = uint[2](0u, 0u);
+		int run = 0;
+		uint gap = 0u;
+		for (int side = 0; side < 7; side++) {
+			uint more = count(slot, layer * 7 + side);
+			first += more;
+			if (((wanted >> side) & 1u) == 0u) {
+				gap += more;
+				continue;
+			}
+			if (gap != 0u && quads[0] != 0u) {
+				if (run == 0) {
+					run = 1;
+				} else {
+					quads[1] += gap;
+				}
+			}
+			gap = 0u;
+			if (quads[run] == 0u) {
+				starts[run] = first - more;
+			}
+			quads[run] += more;
+		}
+		if (!Water) {
+			handOver(layer == 0 ? 0 : layer + 1, starts[0], quads[0], could, slot);
+			if (layer == 0) {
+				handOver(1, starts[1], quads[1], could, slot);
+			}
+		}
+	}
+	if (Water) {
+		handOver(4, first, count(slot, 21), could, slot);
+	}
+#else
+#ifdef LOOSE
+	float more = spare(low, high - low);
+	low -= more;
+	high += more;
+#endif
+	bool could = inView(low, high) && look(low, high - low) == VISIBLE;
+#endif
+#ifdef OPAQUE
+	if (could) {
+		handOnSides(slot, low, high);
+	}
+#endif
+#ifdef BLENDED
+	// Counted from the end: base + everything opaque
+	uint first = sections[slot].base;
+	for (int i = 0; i < 21; i++) {
+		first += count(slot, i);
+	}
+	uint translucent = count(slot, 21);
+	uint tripwire = count(slot, 22);
+	commands[index] = Command(translucent * 6u, could && translucent != 0u ? 1u : 0u, 0u, int(first * 4u), slot);
+	commands[Region + index] = Command(tripwire * 6u, could && tripwire != 0u ? 1u : 0u, 0u, int((first + translucent) * 4u), slot);
+#endif
+}

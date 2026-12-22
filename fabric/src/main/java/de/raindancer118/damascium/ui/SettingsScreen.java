@@ -1,0 +1,416 @@
+package de.raindancer118.damascium.ui;
+
+import de.raindancer118.damascium.Settings;
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.LoggerFactory;
+
+/** A sheet on the left. The world keeps running next to it, so every change can be seen, and its price read, at once. */
+public final class SettingsScreen extends Screen {
+	private static final float SHEET = 760;
+	private static final float NAVIGATION = 200;
+	private static final float MARGIN = 32;
+	private static final float FOOTER = 64;
+	private static final float LINE_HEIGHT = 20;
+	private static final float HEADER = 76;
+	private static final float GROUP_GAP = 28;
+
+	private record Change<T>(Option<T> option, T before) {
+		void undo() {
+			option.change(before);
+		}
+	}
+
+	private record Area(float x, float y, float w, float h, Runnable action) {
+		boolean has(double px, double py) {
+			return px >= x && px < x + w && py >= y && py < y + h;
+		}
+	}
+
+	private final Screen parent;
+	private final Deque<Change<?>> changes = new ArrayDeque<>();
+	private final List<Area> areas = new ArrayList<>();
+	private List<Pages> pages;
+	private Pages shown;
+	private int page;
+	private String search = "";
+	private List<List<Row<?, ?>>> groups = List.of();
+	private float scroll;
+	private float scrollRoom;
+	private double before;
+	private Row<?, ?> described;
+	private PackFolder.State shaderPacks;
+	private PackPage packPage;
+	/** The screens of the shader pack that are open, each one inside of the one below. Empty outside of its settings. */
+	private final Deque<String> inPack = new ArrayDeque<>();
+	private int ticks;
+
+	public SettingsScreen(Screen parent) {
+		super(Component.literal(Words.of("settings.title")));
+		this.parent = parent;
+	}
+
+	@Override
+	protected void init() {
+		pages = Pages.all(this::openPack);
+		shaderPacks = PackFolder.state();
+		fill();
+		Meter.watch(minecraft.level != null);
+	}
+
+	/** A pack that was just put into the folder, or an error in it, should show up without closing the screen. */
+	@Override
+	public void tick() {
+		if (++ticks % 20 != 0) {
+			return;
+		}
+		var now = PackFolder.state();
+		if (!Objects.equals(now, shaderPacks)) {
+			if (!now.selected().equals(shaderPacks.selected())) {
+				inPack.clear();
+			}
+			shaderPacks = now;
+			pages = Pages.all(this::openPack);
+			float before = scroll;
+			fill();
+			scroll = before;
+		}
+	}
+
+	private void openPack() {
+		try {
+			var pack = PackFolder.packs.selected();
+			if (packPage != null && packPage.pack.equals(pack)) {
+				packPage.read();
+			} else {
+				packPage = new PackPage(PackFolder.packs, pack, Words.language(), Words::of);
+			}
+			// The way here may have been a search
+			search = "";
+			page = pages.stream().map(Pages::icon).toList().indexOf(Icon.SHADERS);
+			enter("");
+		} catch (IOException | RuntimeException broken) {
+			// The page of the packs already tells what is wrong with it
+			LoggerFactory.getLogger("Damascium").warn("Cannot read the settings of {}", PackFolder.packs.selected(), broken);
+		}
+	}
+
+	private void enter(String packScreen) {
+		inPack.push(packScreen);
+		fill();
+	}
+
+	private void back() {
+		inPack.pop();
+		fill();
+	}
+
+	/** What is shown while nobody searches. */
+	private Pages current() {
+		return inPack.isEmpty() ? pages.get(page) : packPage.page(inPack.peek(), this::enter);
+	}
+
+	private void fill() {
+		clearWidgets();
+		scroll = 0;
+		described = null;
+		var wanted = search.toLowerCase(Locale.ROOT);
+		groups = new ArrayList<>();
+		shown = current();
+		for (var from : wanted.isEmpty() ? List.of(shown) : pages) {
+			for (var group : from.groups()) {
+				var rows = new ArrayList<Row<?, ?>>();
+				for (var option : group) {
+					if (wanted.isEmpty() || (option.name() + " " + option.info()).toLowerCase(Locale.ROOT).contains(wanted)) {
+						var row = addWidget(Row.of(option, this::changed));
+						// Choices say themselves what they are, and they are as high as the row
+						row.explained = from.explained() && !(option instanceof Option.Pick<?>);
+						rows.add(row);
+					}
+				}
+				if (!rows.isEmpty()) {
+					groups.add(rows);
+				}
+			}
+		}
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	private void changed(Option<?> option, Object value) {
+		if (option instanceof Option.Entry) {
+			// Another shader pack changes the page, so look at once
+			ticks = -1;
+		}
+		if (changes.isEmpty() || changes.peek().option != option) {
+			changes.push(new Change(option, value));
+			if (Meter.millis() > 0) {
+				before = Meter.millis();
+			}
+		}
+		Meter.restart();
+	}
+
+	private void undo() {
+		if (changes.isEmpty()) {
+			return;
+		}
+		var change = changes.pop();
+		change.undo();
+		groups.stream().flatMap(List::stream).filter(row -> row.option == change.option).forEach(Row::glow);
+		Meter.restart();
+	}
+
+	@Override
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	}
+
+	@Override
+	public void render(GuiGraphics graphics, int guiX, int guiY, float partialTick) {
+		var canvas = new Canvas(graphics);
+		double mouseX = Canvas.toUnits(minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth());
+		double mouseY = Canvas.toUnits(minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight());
+		if (minecraft.level == null) {
+			Backdrop.draw(canvas, SHEET);
+		}
+		areas.clear();
+		canvas.box(0, 0, SHEET, canvas.height, 0, Look.GROUND);
+		canvas.box(SHEET - 1, 0, 1, canvas.height, 0, Look.LINE);
+		navigation(canvas, mouseX, mouseY);
+		list(canvas, mouseX, mouseY);
+		footer(canvas, mouseX, mouseY);
+		canvas.settle();
+	}
+
+	private void navigation(Canvas canvas, double mouseX, double mouseY) {
+		canvas.icon(Icon.DAMASCIUM, 24, 20, 28, Look.TEXT);
+		canvas.text("Damascium", 60, 40, 17, Type.STRONG, Look.TEXT);
+		canvas.box(20, HEADER, NAVIGATION - 32, 36, 6, Look.GROUND, search.isEmpty() ? Look.LINE_STRONG : Look.STEEL, 1);
+		canvas.icon(Icon.SEARCH, 30, HEADER + 10, 16, Look.TEXT_FAINT);
+		if (search.isEmpty()) {
+			canvas.text(canvas.fit(Words.of("settings.search"), NAVIGATION - 76, 14, Type.TEXT), 54, HEADER + 23, 14, Type.TEXT, Look.TEXT_FAINT);
+		} else {
+			float end = canvas.text(canvas.fit(search, NAVIGATION - 96, 14, Type.TEXT), 54, HEADER + 23, 14, Type.TEXT, Look.TEXT);
+			canvas.box(54 + end + 1, HEADER + 10, 1, 16, 0, Look.TEXT);
+			canvas.icon(Icon.CLOSE, NAVIGATION - 34, HEADER + 11, 14, Look.TEXT_SOFT);
+			areas.add(new Area(NAVIGATION - 42, HEADER, 30, 36, () -> search("")));
+		}
+		float y = HEADER + 52;
+		for (int i = 0; i < pages.size(); i++) {
+			int index = i;
+			var area = new Area(12, y, NAVIGATION - 24, 36, () -> {
+				page = index;
+				inPack.clear();
+				search("");
+			});
+			boolean active = search.isEmpty() && i == page;
+			int color = active ? Look.TEXT : area.has(mouseX, mouseY) ? Look.TEXT : Look.TEXT_SOFT;
+			if (active) {
+				canvas.box(12, y + 8, 3, 20, 1.5F, Look.STEEL);
+			}
+			canvas.icon(pages.get(i).icon(), 28, y + 9, 18, color);
+			canvas.text(pages.get(i).name(), 58, y + 23, 15, active ? Type.STRONG : Type.TEXT, color);
+			areas.add(area);
+			y += 40;
+		}
+		canvas.box(NAVIGATION, 0, 1, canvas.height, 0, Look.LINE);
+	}
+
+	private void list(Canvas canvas, double mouseX, double mouseY) {
+		float left = NAVIGATION + MARGIN;
+		float right = SHEET - MARGIN;
+		// Authors of shader packs have more to say
+		int lines = inPack.isEmpty() || !search.isEmpty() ? 3 : 5;
+		float bottom = canvas.height - FOOTER - lines * LINE_HEIGHT - 8;
+		var note = search.isEmpty() ? shown.note() : "";
+		float header = HEADER + (note.isEmpty() ? 0 : 12);
+		float title = right;
+		if (search.isEmpty() && !inPack.isEmpty()) {
+			title = button(canvas, Words.of("settings.back"), right, 16, false, this::back, mouseX, mouseY) - 16;
+		}
+		canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, Type.STRONG), left, 42, 24, Type.STRONG, Look.TEXT);
+		if (!note.isEmpty()) {
+			canvas.text(canvas.fit(note, right - left, 13, Type.TEXT), left, 65, 13, Type.TEXT, Look.TEXT_SOFT);
+		}
+		if (groups.isEmpty()) {
+			canvas.text(Words.of("settings.none", search), left, HEADER + 27, 15, Type.TEXT, Look.TEXT_SOFT);
+		}
+		float content = -GROUP_GAP;
+		for (var group : groups) {
+			content += GROUP_GAP;
+			for (var row : group) {
+				content += row.height();
+			}
+		}
+		scrollRoom = Math.max(0, content - (bottom - header));
+		scroll = Math.clamp(scroll, 0, scrollRoom);
+		Row<?, ?> hovered = null;
+		float y = header - scroll;
+		for (var group : groups) {
+			for (var row : group) {
+				row.place(left, y, right, header, bottom);
+				if (row.isMouseOver(Canvas.toGui(mouseX), Canvas.toGui(mouseY)) || row.isFocused() && minecraft.getLastInputType().isKeyboard()) {
+					hovered = row;
+				}
+				y += row.height();
+			}
+			y += GROUP_GAP;
+		}
+		canvas.clip(NAVIGATION + 1, header, SHEET - NAVIGATION - 2, bottom - header, () -> {
+			for (var group : groups) {
+				for (var row : group) {
+					if (row.top < bottom && row.top + row.height() > header) {
+						row.draw(canvas, mouseX, mouseY);
+						if (row != group.getLast()) {
+							canvas.box(left, row.top + row.height() - 1, right - left, 1, 0, Look.RAISED);
+						}
+					}
+				}
+			}
+		});
+		if (scrollRoom > 0) {
+			float track = bottom - header;
+			float length = Math.max(24, track * track / (track + scrollRoom));
+			canvas.box(SHEET - 10, header + (track - length) * scroll / scrollRoom, 4, length, 2, Look.LINE);
+		}
+		if (hovered != null) {
+			described = hovered;
+		}
+		if (described != null) {
+			canvas.paragraph(described.option.info(), left, bottom + 28, right - left, 14, LINE_HEIGHT, lines, Look.TEXT_SOFT);
+		}
+	}
+
+	private void footer(Canvas canvas, double mouseX, double mouseY) {
+		float top = canvas.height - FOOTER;
+		canvas.box(NAVIGATION + 1, top, SHEET - NAVIGATION - 2, 1, 0, Look.LINE);
+		float x = NAVIGATION + MARGIN;
+		if (minecraft.level != null) {
+			double now = Meter.millis();
+			boolean working = groups.stream().flatMap(List::stream).anyMatch(row -> row.heat() > 0.3F);
+			if (working) {
+				Meter.restart();
+			}
+			var time = now > 0 ? Words.of("settings.frame", number(now)) : Words.of("settings.measuring");
+			x += canvas.text(time, x, top + 38, 15, Type.STRONG, now > 0 ? Look.TEXT : Look.TEXT_FAINT);
+			if (before > 0) {
+				canvas.text(Words.of("settings.before", number(before)), x + 12, top + 38, 14, Type.TEXT, Look.TEXT_FAINT);
+			}
+		}
+		float right = SHEET - MARGIN;
+		right = button(canvas, Words.of("settings.done"), right, top + 12, true, this::onClose, mouseX, mouseY);
+		if (!changes.isEmpty()) {
+			button(canvas, Words.of("settings.undo"), right - 8, top + 12, false, this::undo, mouseX, mouseY);
+		}
+	}
+
+	private float button(Canvas canvas, String text, float right, float y, boolean primary, Runnable action, double mouseX, double mouseY) {
+		float w = Math.round(canvas.width(text, 14, Type.STRONG)) + 48;
+		var area = new Area(right - w, y, w, 40, action);
+		boolean over = area.has(mouseX, mouseY);
+		if (primary) {
+			canvas.box(area.x, y, w, 40, 6, over ? Look.TEXT : Look.STEEL);
+		} else {
+			canvas.box(area.x, y, w, 40, 6, over ? Look.RAISED : Look.GROUND, Look.LINE_STRONG, 1);
+		}
+		canvas.centered(text, area.x + w / 2, y + 25, 14, Type.STRONG, primary ? Look.ON_STEEL : Look.TEXT);
+		areas.add(area);
+		return area.x;
+	}
+
+	private String number(double value) {
+		return String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-')), "%.2f", value);
+	}
+
+	private void search(String text) {
+		search = text;
+		fill();
+	}
+
+	@Override
+	public boolean mouseClicked(double guiX, double guiY, int button) {
+		if (button == 0) {
+			double x = Canvas.toUnits(guiX);
+			double y = Canvas.toUnits(guiY);
+			for (var area : List.copyOf(areas)) {
+				if (area.has(x, y)) {
+					minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1));
+					area.action.run();
+					return true;
+				}
+			}
+		}
+		return super.mouseClicked(guiX, guiY, button);
+	}
+
+	@Override
+	public boolean mouseScrolled(double x, double y, double sideways, double up) {
+		scroll = Math.clamp(scroll - (float) up * Row.HEIGHT, 0, scrollRoom);
+		return true;
+	}
+
+	@Override
+	public boolean charTyped(char typed, int modifiers) {
+		if (Character.isISOControl(typed) || typed == ' ' && search.isEmpty()) {
+			return false;
+		}
+		search(search + typed);
+		return true;
+	}
+
+	@Override
+	public boolean keyPressed(int key, int scan, int modifiers) {
+		if (key == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) {
+			search(search.substring(0, search.length() - 1));
+			return true;
+		}
+		if (key == GLFW.GLFW_KEY_ESCAPE && !search.isEmpty()) {
+			search("");
+			return true;
+		}
+		if (key == GLFW.GLFW_KEY_ESCAPE && !inPack.isEmpty()) {
+			back();
+			return true;
+		}
+		if (key == GLFW.GLFW_KEY_Z && hasControlDown()) {
+			undo();
+			return true;
+		}
+		// Space belongs to the search once it has begun
+		if (key == GLFW.GLFW_KEY_SPACE && !search.isEmpty()) {
+			return false;
+		}
+		if (super.keyPressed(key, scan, modifiers)) {
+			if (getFocused() instanceof Row<?, ?> row) {
+				reveal(row);
+			}
+			return true;
+		}
+		return false;
+	}
+
+	private void reveal(Row<?, ?> row) {
+		scroll += Math.min(0, row.top - row.clipTop) + Math.max(0, row.top + row.height() - row.clipBottom);
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.setScreen(parent);
+	}
+
+	@Override
+	public void removed() {
+		Meter.watch(false);
+		minecraft.options.save();
+		Settings.get().save();
+	}
+}

@@ -1,0 +1,34 @@
+package de.raindancer118.damascium.ui;
+
+import de.raindancer118.damascium.shaders.ShaderPack;
+import java.io.IOException;
+import java.util.List;
+import java.util.Map;
+
+/** What the page for shader packs asks of whoever draws with them. As long as nobody is connected, there is no such page. */
+public interface ShaderPacks {
+	/** @return names of the files and folders in shaderpacks that can be chosen */
+	List<String> packs();
+
+	/** @return one of them, or an empty text for none */
+	String selected();
+
+	/** Called on the render thread. */
+	void select(String name);
+
+	/** For its menu, options and profiles. The caller closes it. */
+	ShaderPack open(String name) throws IOException;
+
+	/** Changes these options of a pack and keeps the others. */
+	void change(String name, Map<String, String> values) throws IOException;
+
+	/** Reads the chosen pack from its folder again. */
+	void reload();
+
+	/** @return why the chosen pack cannot be drawn with, null if it can */
+	String problem();
+
+	static void connect(ShaderPacks packs) {
+		PackFolder.packs = packs;
+	}
+}

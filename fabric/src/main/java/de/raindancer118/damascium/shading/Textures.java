@@ -1,0 +1,299 @@
+package de.raindancer118.damascium.shading;
+
+import static org.lwjgl.opengl.GL45C.*;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.shaders.PackException;
+import de.raindancer118.damascium.shaders.PackProperties;
+import de.raindancer118.damascium.shaders.ShaderPack;
+import de.raindancer118.damascium.shaders.TextureFormat;
+import de.raindancer118.damascium.shaders.TextureSource;
+import de.raindancer118.damascium.shaders.TextureStage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.function.IntSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import org.lwjgl.system.MemoryUtil;
+
+/** Textures, images and storage buffers that do not depend on what is drawn: the ones that a pack brings along or asks for */
+final class Textures {
+	private record Image(PackProperties.Image wish, int[] texture) {
+	}
+
+	private record Storage(int index, PackProperties.Storage wish, int[] buffer) {
+	}
+
+	private final ShaderPack pack;
+	private final Units units;
+	private final List<Integer> own = new ArrayList<>();
+	/** Textures of the game may become others while it runs. */
+	private final Map<Integer, IntSupplier> borrowed = new HashMap<>();
+	private final Map<TextureSource, Integer> known = new HashMap<>();
+	private final Map<String, Integer> samplers = new HashMap<>();
+	private final Map<TextureStage, Map<String, Integer>> byStage = new HashMap<>();
+	private final Map<Integer, Integer> fixed = new HashMap<>();
+	private final List<Image> images = new ArrayList<>();
+	private final List<Storage> storages = new ArrayList<>();
+	private int nextUnit = Units.CUSTOM;
+
+	Textures(ShaderPack pack, Units units, int noiseResolution) throws IOException {
+		this.pack = pack;
+		this.units = units;
+		var properties = pack.properties();
+		fixed.put(Units.NOISE, properties.noise == null ? noise(noiseResolution) : load(properties.noise));
+		fixed.put(Units.WHITE, pixel(0xFFFFFFFF));
+		// Flat and without any special look, as if the resource pack had nothing for it
+		fixed.put(Units.NORMALS, pixel(0xFFFF7F7F));
+		fixed.put(Units.SPECULAR, pixel(0));
+		for (var entry : properties.customTextures.entrySet()) {
+			samplers.put(entry.getKey(), unit(entry.getValue()));
+		}
+		for (var stage : properties.textures.entrySet()) {
+			var names = new HashMap<String, Integer>();
+			for (var entry : stage.getValue().entrySet()) {
+				names.put(canonical(entry.getKey()), unit(entry.getValue()));
+			}
+			byStage.put(stage.getKey(), names);
+		}
+		for (var image : properties.images) {
+			var made = new Image(image, new int[1]);
+			images.add(made);
+			if (image.sampler() != null) {
+				samplers.put(image.sampler(), nextUnit());
+			}
+		}
+		properties.storages.forEach((index, storage) -> storages.add(new Storage(index, storage, new int[1])));
+	}
+
+	private static String canonical(String sampler) {
+		int color = Units.color(sampler);
+		return color < 0 ? sampler : "colortex" + color;
+	}
+
+	private int nextUnit() {
+		if (nextUnit == Units.COUNT) {
+			throw new PackException("The pack brings too many textures along");
+		}
+		return nextUnit++;
+	}
+
+	private int unit(TextureSource source) throws IOException {
+		var unit = known.get(source);
+		if (unit == null) {
+			unit = nextUnit();
+			known.put(source, unit);
+			if (source.isLightMap()) {
+				borrowed.put(unit, () -> RenderSystem.getShaderTexture(Units.LIGHT));
+			} else if (source.fromGame()) {
+				var id = ResourceLocation.parse(source.path());
+				borrowed.put(unit, () -> Minecraft.getInstance().getTextureManager().getTexture(id).getId());
+			} else {
+				fixed.put(unit, load(source));
+			}
+		}
+		return unit;
+	}
+
+	/** The unit of a texture that takes the place of a sampler in a stage, or -1 */
+	int override(TextureStage stage, String sampler) {
+		return byStage.getOrDefault(stage, Map.of()).getOrDefault(canonical(sampler), -1);
+	}
+
+	/** The unit of a sampler that only this pack has, or -1 */
+	int custom(String sampler) {
+		return samplers.getOrDefault(sampler, -1);
+	}
+
+	/** The images by their names in the shaders */
+	void addTo(Map<String, Linked.Picture> all) {
+		for (var image : images) {
+			all.put(image.wish.name(), new Linked.Picture(() -> image.texture[0], image.wish.format().id));
+		}
+	}
+
+	private int texture(int target, boolean smooth, boolean clamped) {
+		int texture = glCreateTextures(target);
+		int filter = smooth ? GL_LINEAR : GL_NEAREST;
+		glTextureParameteri(texture, GL_TEXTURE_MIN_FILTER, filter);
+		glTextureParameteri(texture, GL_TEXTURE_MAG_FILTER, filter);
+		if (target != GL_TEXTURE_RECTANGLE) {
+			for (int side : new int[] {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) {
+				glTextureParameteri(texture, side, clamped ? GL_CLAMP_TO_EDGE : GL_REPEAT);
+			}
+		}
+		return texture;
+	}
+
+	private int own(int texture) {
+		own.add(texture);
+		return texture;
+	}
+
+	private int pixel(int color) {
+		int texture = own(texture(GL_TEXTURE_2D, false, false));
+		glTextureStorage2D(texture, 1, GL_RGBA8, 1, 1);
+		glTextureSubImage2D(texture, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, new int[] {color});
+		return texture;
+	}
+
+	/** The same pixels as in Iris (NativeImageBackedNoiseTexture, LGPL-3.0), because the clouds of some packs follow from them */
+	private int noise(int size) {
+		var random = new Random(0);
+		var pixels = MemoryUtil.memAllocInt(size * size);
+		for (int x = 0; x < size; x++) {
+			for (int y = 0; y < size; y++) {
+				pixels.put(y * size + x, random.nextInt() | 0xFF000000);
+			}
+		}
+		int texture = own(texture(GL_TEXTURE_2D, true, false));
+		glTextureStorage2D(texture, 1, GL_RGBA8, size, size);
+		unpackTightly();
+		glTextureSubImage2D(texture, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+		MemoryUtil.memFree(pixels);
+		return texture;
+	}
+
+	/** Whatever was uploaded last may have left other steps behind. */
+	private static void unpackTightly() {
+		glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+		glPixelStorei(GL_UNPACK_SKIP_ROWS, 0);
+		glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0);
+		glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+		RenderSystem.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+	}
+
+	private int load(TextureSource source) throws IOException {
+		if (source.fromGame()) {
+			throw new PackException("The noise has to be a file of the pack: " + source.path());
+		}
+		var filter = pack.filter(source);
+		byte[] bytes = pack.file(source.path());
+		var raw = source.raw();
+		if (raw == null) {
+			try (var image = NativeImage.read(new ByteArrayInputStream(bytes))) {
+				int texture = own(texture(GL_TEXTURE_2D, filter.blur(), filter.clamp()));
+				glTextureStorage2D(texture, 1, GL_RGBA8, image.getWidth(), image.getHeight());
+				unpackTightly();
+				glTextureSubImage2D(texture, 0, 0, 0, image.getWidth(), image.getHeight(), GL_RGBA, GL_UNSIGNED_BYTE, image.getPixelsRGBA());
+				return texture;
+			}
+		}
+		if (bytes.length < raw.bytes()) {
+			throw new PackException(source.path() + " has " + bytes.length + " bytes instead of " + raw.bytes());
+		}
+		int target = switch (raw.target()) {
+			case "TEXTURE_1D" -> GL_TEXTURE_1D;
+			case "TEXTURE_3D" -> GL_TEXTURE_3D;
+			case "TEXTURE_RECTANGLE" -> GL_TEXTURE_RECTANGLE;
+			default -> GL_TEXTURE_2D;
+		};
+		int texture = own(texture(target, filter.blur() && !raw.format().integer, filter.clamp()));
+		var data = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
+		unpackTightly();
+		int format = sized(raw.format());
+		switch (target) {
+			case GL_TEXTURE_1D -> {
+				glTextureStorage1D(texture, 1, format, raw.width());
+				glTextureSubImage1D(texture, 0, 0, raw.width(), raw.pixels().format(), raw.pixels().type(), data);
+			}
+			case GL_TEXTURE_3D -> {
+				glTextureStorage3D(texture, 1, format, raw.width(), raw.height(), raw.depth());
+				glTextureSubImage3D(texture, 0, 0, 0, 0, raw.width(), raw.height(), raw.depth(), raw.pixels().format(), raw.pixels().type(), data);
+			}
+			default -> {
+				glTextureStorage2D(texture, 1, format, raw.width(), raw.height());
+				glTextureSubImage2D(texture, 0, 0, 0, raw.width(), raw.height(), raw.pixels().format(), raw.pixels().type(), data);
+			}
+		}
+		MemoryUtil.memFree(data);
+		return texture;
+	}
+
+	private static int sized(TextureFormat format) {
+		return format == TextureFormat.RGBA ? GL_RGBA8 : format.id;
+	}
+
+	/** Makes what depends on the size of the screen, everything else as well when it is called for the first time. */
+	void create(int width, int height) throws IOException {
+		for (var image : images) {
+			var wish = image.wish;
+			if (image.texture[0] == 0 || wish.relative()) {
+				glDeleteTextures(image.texture[0]);
+				int target = wish.dimensions() == 1 ? GL_TEXTURE_1D : wish.dimensions() == 2 ? GL_TEXTURE_2D : GL_TEXTURE_3D;
+				int texture = image.texture[0] = texture(target, !wish.format().integer, true);
+				int wide = (int) (wish.relative() ? width * wish.width() : wish.width());
+				int high = (int) (wish.relative() ? height * wish.height() : wish.height());
+				switch (target) {
+					case GL_TEXTURE_1D -> glTextureStorage1D(texture, 1, sized(wish.format()), wide);
+					case GL_TEXTURE_2D -> glTextureStorage2D(texture, 1, sized(wish.format()), wide, high);
+					default -> glTextureStorage3D(texture, 1, sized(wish.format()), wide, high, (int) wish.depth());
+				}
+				clear(image);
+			}
+		}
+		for (var storage : storages) {
+			var wish = storage.wish;
+			if (storage.buffer[0] == 0 || wish.relative()) {
+				glDeleteBuffers(storage.buffer[0]);
+				int buffer = storage.buffer[0] = glCreateBuffers();
+				long bytes = wish.relative() ? wish.bytes() * (long) (width * wish.scaleX()) * (long) (height * wish.scaleY()) : wish.bytes();
+				glNamedBufferStorage(buffer, Math.max(bytes, 4), GL_DYNAMIC_STORAGE_BIT);
+				glClearNamedBufferData(buffer, GL_R8UI, GL_RED_INTEGER, GL_UNSIGNED_BYTE, new int[1]);
+				if (wish.file() != null) {
+					byte[] start = pack.file(wish.file());
+					var data = MemoryUtil.memAlloc((int) Math.min(start.length, bytes)).put(start, 0, (int) Math.min(start.length, bytes)).flip();
+					glNamedBufferSubData(buffer, 0, data);
+					MemoryUtil.memFree(data);
+				}
+			}
+		}
+	}
+
+	private static void clear(Image image) {
+		var format = image.wish.format();
+		glClearTexImage(image.texture[0], 0, format.integer ? GL_RED_INTEGER : GL_RED, format.integer ? GL_UNSIGNED_INT : GL_FLOAT, (int[]) null);
+	}
+
+	/** At the start of each picture */
+	void begin() {
+		for (var image : images) {
+			if (image.wish.clear()) {
+				clear(image);
+			}
+			if (image.wish.sampler() != null) {
+				units.bind(samplers.get(image.wish.sampler()), image.texture[0]);
+			}
+		}
+		fixed.forEach(units::bind);
+		borrowed.forEach((unit, texture) -> units.bind(unit, texture.getAsInt()));
+	}
+
+	/** Others may have used the bindings since the last program. */
+	void bindStorages() {
+		for (var storage : storages) {
+			glBindBufferBase(GL_SHADER_STORAGE_BUFFER, storage.index, storage.buffer[0]);
+		}
+	}
+
+	boolean hasStorages() {
+		return !storages.isEmpty();
+	}
+
+	int storage(int index) {
+		return storages.stream().filter(storage -> storage.index == index).findFirst().map(storage -> storage.buffer[0])
+			.orElseThrow(() -> new PackException("There is no bufferObject." + index));
+	}
+
+	void delete() {
+		own.forEach(org.lwjgl.opengl.GL11C::glDeleteTextures);
+		images.forEach(image -> glDeleteTextures(image.texture[0]));
+		storages.forEach(storage -> glDeleteBuffers(storage.buffer[0]));
+	}
+}

@@ -1,0 +1,13 @@
+package de.raindancer118.damascium.ui;
+
+/** Glyphs of icons.ttf, built by tools/ui/fonts.py. */
+enum Icon {
+	DAMASCIUM(0xF000), PLAY(0xE13C), SETTINGS(0xE245), LANGUAGE(0xE0FE), ACCESSIBILITY(0xE297), QUIT(0xE10E), SEARCH(0xE151), WORLD(0xE231),
+	QUALITY(0xE0F6), DISPLAY(0xE11D), HAMMER(0xE0EC), CLOSE(0xE1B2), SPEED(0xE1BF), SHADERS(0xE178);
+
+	final String text;
+
+	Icon(int point) {
+		text = Character.toString(point);
+	}
+}

@@ -1,0 +1,205 @@
+package de.raindancer118.damascium.engine;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+
+class ReachTest {
+	private static final int UP = 1;
+	private static final int DOWN = 0;
+	private static final int WEST = 4;
+	private static final int EAST = 5;
+
+	private static Grid grid(byte state, long sight) {
+		var grid = new Grid(6, -4, 24);
+		grid.center(100, -50, (first, x, z) -> {
+		});
+		Arrays.fill(grid.state, state);
+		Arrays.fill(grid.sight, sight);
+		return grid;
+	}
+
+	private static Reach.Result find(Grid grid) {
+		return new Reach(grid).find(100, 5, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+	}
+
+	@Test
+	void openAirReachesEverythingInView() {
+		assertEquals(13 * 13 * 24, find(grid(Grid.READY, Grid.OPEN)).all().length);
+	}
+
+	@Test
+	void wallsStopTheSearch() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		for (int x = 94; x <= 106; x++) {
+			for (int z = -56; z <= -44; z++) {
+				grid.sight[grid.slot(x, 1, z)] = 0;
+			}
+		}
+		var result = find(grid);
+		assertTrue(result.contains(grid.slot(100, 1, -50)));
+		assertFalse(result.contains(grid.slot(100, 0, -50)));
+		assertFalse(result.contains(grid.slot(105, -4, -45)));
+	}
+
+	@Test
+	void aShaftOnlyLeadsDown() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		for (int x = 94; x <= 106; x++) {
+			for (int z = -56; z <= -44; z++) {
+				grid.sight[grid.slot(x, 1, z)] = 0;
+			}
+		}
+		grid.sight[grid.slot(100, 1, -50)] = 1L << UP * 6 + DOWN;
+		var result = find(grid);
+		assertTrue(result.contains(grid.slot(100, 0, -50)));
+		assertTrue(result.contains(grid.slot(103, -2, -50)));
+		// Up again would be a turn back
+		grid.sight[grid.slot(103, 0, -50)] = 0;
+		assertTrue(find(grid).contains(grid.slot(100, -1, -50)));
+	}
+
+	@Test
+	void noLineRunsStraightThroughASectionFarOffItsWay() {
+		var grid = grid(Grid.READY, 0);
+		for (int y = 6; y < 10; y++) {
+			grid.sight[grid.slot(100, y, -50)] = 1L << DOWN * 6 + UP;
+		}
+		grid.sight[grid.slot(100, 9, -50)] = 1L << DOWN * 6 + EAST;
+		for (int x = 101; x <= 106; x++) {
+			grid.sight[grid.slot(x, 9, -50)] = 1L << WEST * 6 + EAST;
+		}
+		var result = find(grid);
+		// Four up and one to the side: whoever enters from the west leaves through the top
+		assertTrue(result.contains(grid.slot(101, 9, -50)));
+		assertFalse(result.contains(grid.slot(102, 9, -50)));
+		// Two up is close enough, the camera may be in the section above and look up from its floor
+		grid.sight[grid.slot(100, 7, -50)] = 1L << DOWN * 6 + EAST;
+		for (int x = 101; x <= 106; x++) {
+			grid.sight[grid.slot(x, 7, -50)] = 1L << WEST * 6 + EAST;
+		}
+		assertTrue(find(grid).contains(grid.slot(106, 7, -50)));
+	}
+
+	@Test
+	void lightMayTurnBackWhereItCameFrom() {
+		var grid = grid(Grid.READY, 0);
+		grid.sight[grid.slot(102, 6, -50)] = 1L << WEST * 6 + EAST | 1L << EAST * 6 + UP;
+		grid.sight[grid.slot(103, 6, -50)] = 1L << WEST * 6 + WEST;
+		int above = grid.slot(102, 7, -50);
+		assertFalse(find(grid).contains(above));
+		assertTrue(new Reach(grid).find(100, 5, -50, true, true, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6).contains(above));
+	}
+
+	/** Lemma 3 of docs/PROOF.md, for the section of the search and everywhere the camera may be before the next one is done. */
+	@Test
+	void everyStraightLineIsFollowed() {
+		var random = new Random(118);
+		int followed = 0;
+		for (int world = 0; world < 300; world++) {
+			var grid = grid(Grid.READY, 0);
+			for (int slot = 0; slot < grid.slots(); slot++) {
+				grid.sight[slot] = sight(random, 1 + random.nextInt(4));
+				if (random.nextInt(50) == 0) {
+					grid.state[slot] = Grid.UNKNOWN;
+				}
+			}
+			int height = random.nextInt(28) - 6;
+			var result = new Reach(grid).find(100, height, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+			for (int line = 0; line < 2000; line++) {
+				followed += follow(grid, result, random, height);
+			}
+		}
+		assertTrue(followed > 1_000_000, "only " + followed + " sections");
+	}
+
+	/** Sides in the same group see each other. */
+	private static long sight(Random random, int groups) {
+		int[] group = random.ints(6, 0, groups).toArray();
+		long sight = 0;
+		for (int from = 0; from < 6; from++) {
+			for (int to = 0; to < 6; to++) {
+				sight |= group[from] == group[to] ? 1L << from * 6 + to : 0;
+			}
+		}
+		return sight;
+	}
+
+	/** @return how many sections the line went through before it hit a wall */
+	private static int follow(Grid grid, Reach.Result result, Random random, int height) {
+		int[] at = {99 + random.nextInt(3), height - 1 + random.nextInt(3), -51 + random.nextInt(3)};
+		double[] way = {random.nextGaussian(), random.nextGaussian(), random.nextGaussian()};
+		double[] next = new double[3];
+		for (int axis = 0; axis < 3; axis++) {
+			next[axis] = random.nextDouble() / Math.abs(way[axis]);
+		}
+		int entered = -1;
+		int sections = 0;
+		while (Math.abs(at[0] - 100) <= 6 && Math.abs(at[2] + 50) <= 6 && at[1] >= grid.bottom - 8 && at[1] < grid.bottom + grid.height + 8) {
+			int slot = grid.slot(at[0], at[1], at[2]);
+			if (slot >= 0) {
+				assertTrue(result.contains(slot), () -> "misses " + Arrays.toString(at) + " with the camera around " + height);
+				sections++;
+			}
+			int axis = next[0] < next[1] ? next[0] < next[2] ? 0 : 2 : next[1] < next[2] ? 1 : 2;
+			// Down, up, north, south, west, east
+			int leaves = (axis == 0 ? 4 : axis == 1 ? 0 : 2) + (way[axis] > 0 ? 1 : 0);
+			if (slot >= 0 && entered >= 0 && grid.state[slot] != Grid.UNKNOWN && (grid.sight[slot] >>> entered * 6 + leaves & 1) == 0) {
+				break;
+			}
+			at[axis] += way[axis] > 0 ? 1 : -1;
+			next[axis] += 1 / Math.abs(way[axis]);
+			entered = leaves ^ 1;
+		}
+		return sections;
+	}
+
+	@Test
+	void sectionsWithoutMeshAreFoundButNotCrossed() {
+		var grid = grid(Grid.WAITING, 0);
+		var result = find(grid);
+		assertTrue(result.contains(grid.slot(100, 5, -50)));
+		assertTrue(result.contains(grid.slot(102, 5, -50)));
+		assertFalse(result.contains(grid.slot(103, 5, -50)));
+	}
+
+	@Test
+	void drawListsRunNearToFarAndFarToNear() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		int near = grid.slot(100, 4, -50);
+		int middle = grid.slot(103, 5, -50);
+		int far = grid.slot(106, 9, -50);
+		for (int slot : new int[]{far, near, middle}) {
+			grid.content[slot] = Grid.HAS_OPAQUE | Grid.HAS_TRANSLUCENT;
+		}
+		var result = find(grid);
+		assertArrayEquals(new int[]{near, middle, far}, result.opaque(grid.content));
+		assertArrayEquals(new int[]{far, middle, near}, result.translucent(grid.content));
+	}
+
+	@Test
+	void seesTheGroundFromAboveTheWorld() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		var result = new Reach(grid).find(100, 60, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+		assertEquals(13 * 13 * 24, result.all().length);
+	}
+
+	@Test
+	void movingReplacesOnlyTheColumnsThatLeft() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		int[] replaced = new int[1];
+		grid.center(101, -50, (first, x, z) -> {
+			replaced[0]++;
+			assertEquals(108, x);
+			assertEquals(Grid.UNKNOWN, grid.state[first]);
+		});
+		assertEquals(grid.width, replaced[0]);
+		assertEquals(-1, grid.slot(93, 5, -50));
+		assertEquals(101, grid.x(grid.slot(101, 5, -50)));
+	}
+}

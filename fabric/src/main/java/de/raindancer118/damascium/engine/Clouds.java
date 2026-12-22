@@ -1,0 +1,97 @@
+package de.raindancer118.damascium.engine;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.io.IOException;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL45C;
+
+/**
+ * Minecraft's clouds with the same look. Minecraft draws them twice, as grids that reach across the whole sky and are mostly
+ * holes. Here only faces exist that can be seen, near ones first, so one pass is enough.
+ */
+final class Clouds {
+	private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
+	private static final float SPEED = 0.03F;
+	private static final float WIDTH = 12;
+	private static final float HEIGHT = 4;
+	/** Closer to the layer than this, the camera sees clouds from the inside. That is left to Minecraft. */
+	private static final float MARGIN = 1;
+
+	private final CloudCells cells = read();
+	private final Program program = Program.draw("clouds");
+	private final Buffer faces = new Buffer(1 << 16);
+	private final int vertexArray = GL45C.glCreateVertexArrays();
+	private int count;
+	private int lastX = Integer.MIN_VALUE;
+	private int lastZ;
+	private boolean lastBelow;
+	private boolean lastThick;
+
+	/** @return null if a resource pack brings a texture of another size, its details would get lost */
+	private static CloudCells read() {
+		try (var stream = Minecraft.getInstance().getResourceManager().open(TEXTURE); var image = NativeImage.read(stream)) {
+			return image.getWidth() == CloudCells.SIZE && image.getHeight() == CloudCells.SIZE ? new CloudCells(image.getPixelsRGBA()) : null;
+		} catch (IOException failure) {
+			return null;
+		}
+	}
+
+	/** @return false if Minecraft has to do it */
+	boolean draw(Matrix4f view, Matrix4f projection, Vec3 camera, float height, double ticks, Vec3 color, CloudStatus status) {
+		float bottom = (float) (height - (float) camera.y + 0.33F);
+		boolean below = bottom > 0;
+		if (cells == null || bottom < MARGIN && bottom > -HEIGHT - MARGIN) {
+			return false;
+		}
+		double x = wrap((camera.x + ticks * SPEED) / WIDTH);
+		double z = wrap(camera.z / WIDTH + 0.33F);
+		int cellX = Mth.floor(x);
+		int cellZ = Mth.floor(z);
+		boolean thick = status == CloudStatus.FANCY;
+		if (cellX != lastX || cellZ != lastZ || below != lastBelow || thick != lastThick) {
+			lastX = cellX;
+			lastZ = cellZ;
+			lastBelow = below;
+			lastThick = thick;
+			int[] built = cells.build(cellX, cellZ, below, thick);
+			count = built.length / 2;
+			faces.ensure(4L * built.length, false);
+			faces.write(built);
+		}
+		RenderType.clouds().setupRenderState();
+		program.use();
+		program.set("ModelViewMat", view);
+		program.set("ProjMat", projection);
+		program.set("Offset", (float) (cellX - x) * WIDTH, bottom, (float) (cellZ - z) * WIDTH);
+		program.set("CloudColor", (float) color.x, (float) color.y, (float) color.z);
+		program.set("Shaded", thick ? 1 : 0);
+		program.set("ColorModulator", RenderSystem.getShaderColor());
+		program.set("FogShape", RenderSystem.getShaderFogShape().getIndex());
+		program.set("FogStart", RenderSystem.getShaderFogStart());
+		program.set("FogEnd", RenderSystem.getShaderFogEnd());
+		program.set("FogColor", RenderSystem.getShaderFogColor());
+		faces.bindStorage(0);
+		Gpu.bindVertexArray(vertexArray);
+		GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 6 * count);
+		Gpu.release();
+		RenderType.clouds().clearRenderState();
+		return true;
+	}
+
+	private static double wrap(double cells) {
+		return cells - Mth.floor(cells / 2048) * 2048;
+	}
+
+	void delete() {
+		faces.delete();
+		GL45C.glDeleteVertexArrays(vertexArray);
+	}
+}

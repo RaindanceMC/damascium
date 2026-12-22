@@ -1,0 +1,23 @@
+package de.raindancer118.damascium.shading;
+
+/** Follows a value and gets half way to it in a certain time */
+final class Smooth {
+	private float value;
+	private boolean started;
+
+	/**
+	 * @param up tenths of a second until half of the way up is done, 0 to be there at once
+	 * @param seconds since the last call
+	 */
+	float follow(float target, float up, float down, float seconds) {
+		float half = target > value ? up : down;
+		if (!started || half == 0) {
+			started = true;
+			value = target;
+		} else {
+			float part = 1 - (float) Math.exp(-Math.log(2) / (half * 0.1F) * seconds);
+			value = (1 - part) * value + part * target;
+		}
+		return value;
+	}
+}

@@ -1,0 +1,31 @@
+package de.raindancer118.damascium.mixin.world.entity;
+
+import de.raindancer118.damascium.world.Nearby;
+import de.raindancer118.damascium.world.Solids;
+import java.util.List;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.entity.LevelEntityGetter;
+import net.minecraft.world.level.entity.LevelEntityGetterAdapter;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+
+/** Not with NeoForge, where other mods can add solid parts of entities that no section knows about. */
+@Mixin(Level.class)
+abstract class SolidEntitiesMixin implements LevelAccessor {
+	@Shadow
+	protected abstract LevelEntityGetter<Entity> getEntities();
+
+	/** Minecraft inherits this one. Without solid entities nearby its answer is an empty list. */
+	@Override
+	public List<VoxelShape> getEntityCollisions(Entity entity, AABB box) {
+		if ((entity == null || !Solids.chooses(entity)) && getEntities() instanceof LevelEntityGetterAdapter<Entity> known
+			&& !Nearby.mayHaveSolids(known.sectionStorage.sections, box.inflate(1.0E-7))) {
+			return List.of();
+		}
+		return LevelAccessor.super.getEntityCollisions(entity, box);
+	}
+}

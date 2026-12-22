@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "damascium",
+  "version": "${version}",
+  "name": "Damascium",
+  "description": "Makes Minecraft run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore, ImmediatelyFast, Lithium and ModernFix.",
+  "authors": ["Raindancer118"],
+  "license": ["LicenseRef-Damascium", "LGPL-3.0-only"],
+  "icon": "icon.png",
+  "environment": "client",
+  "mixins": ["damascium.mixins.json", "damascium.quality.mixins.json", "damascium.shading.mixins.json", "damascium.start.mixins.json", "damascium.world.mixins.json"],
+  "accessWidener": "damascium.accesswidener",
+  "depends": { "fabricloader": ">=0.16", "minecraft": "1.21.1", "java": ">=21" },
+  "breaks": { "sodium": "*", "iris": "*", "nvidium": "*", "vulkanmod": "*", "canvas": "*", "optifabric": "*" }
+}

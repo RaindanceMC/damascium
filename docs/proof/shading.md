@@ -1,0 +1,80 @@
+# Shader packs
+
+A pack has to look like it does with Iris. These are the reasons why the same picture takes fewer calls to the driver.
+
+## 1. A uniform is uploaded only when its value changed
+
+OpenGL keeps the uniforms of a program until somebody sets them again or links the program anew. Nobody but `Linked` knows the
+program, and it is linked once. So the value in the driver is always the last one that was uploaded. `Value.version` grows exactly when
+a value becomes another one, and `Linked` uploads when its own number differs. Skipping the upload of an equal value changes nothing.
+
+Values that belong to the picture (time, camera, weather) are the same for all programs of a picture. They are calculated once, at the
+start of the picture, if any program uses them.
+
+## 2. A texture is bound only when another one was there
+
+Every texture of a pack has its own unit from 16 on (`Units`). Minecraft only knows the units 0 to 11, the terrain uses 14 and 15. So
+nobody else changes these units, and `Units.bound` is what the driver has. A sampler is set once, when the program is linked. If
+textures are deleted, their numbers can come back for others, so `forget` is called then.
+
+## 3. Which texture of a buffer is read is known before the first picture
+
+A buffer has two textures, a pass reads one and writes the other. Which one is which only depends on the passes before and on the
+`flip` lines of the pack, both are known once the pack is loaded. So all framebuffers are made at the start. At the end of a picture
+the buffers that keep their content are copied back into the first texture, so every picture starts with the same sides.
+`SidesTest` compares this with a simulation that follows Iris' rules step by step.
+
+## 4. One draw per kind of thing
+
+Minecraft collects the vertices of many entities in one mesh. A pack wants to know the entity of each vertex. `Marks` notes the first
+vertex of each run with the same entity, block entity, item and stage. The runs cover the mesh without gaps and in order, so
+drawing them one after another draws the same triangles in the same order as the single draw call. For quads that were sorted, the
+run of a quad is the one that its first index points into, because a quad never crosses the border of two runs.
+`MarksTest` checks both with random meshes.
+
+Two runs next to each other can share a draw call if the program is the same and none of the uniforms that it reads differs: the only
+thing that a run changes are `entityId`, `blockEntityId`, `currentRenderedItemId` and `renderStage`. `Linked.tellsApart` looks at
+those that are left after linking.
+
+## 5. Programs from the disk
+
+The driver may hand out a linked program as a block of bytes and take it back. The name of the file is the SHA-256 of everything that
+decides about the program: the driver, the attributes and all sources. If the driver refuses the bytes, the program is compiled.
+
+## 6. Copies of the depth that nobody reads
+
+`depthtex1`, `depthtex2` and `shadowtex1` are copies of the depth at a certain moment. The only way to look at them is a sampler of a
+program. `Linked` knows the unit of every sampler that is left after linking, and all programs of a pack are linked before the first
+picture. If none of them reads the unit, no pixel depends on the copy.
+
+## 7. Clearing through a framebuffer
+
+`glClearTexImage` and `glClearNamedFramebuffer` leave the same values in every pixel, as long as neither a scissor nor a mask is set.
+Both clears happen where Minecraft has just cleared its own picture, so the scissor is off and the masks are open.
+
+## 8. Clears and copies that nobody sees
+
+Iris clears both textures of a buffer before each picture, or copies the second into the first after it if the pack wants to keep the
+content. What such a clear or copy leaves in a texture matters only if a program reads the texture, or draws only a part of it, before
+some program has drawn all of it. `Leftovers` goes through the programs in the order of the picture and marks these textures as seen.
+
+* A buffer that is cleared: only the seen textures are cleared.
+* A buffer that is kept and ends in its second texture: after the copy both textures hold the newest picture. If the second one is not
+  seen, only the first one counts, so it is enough that the second one takes the place of the first. Then the two swap names instead of
+  being copied. The copy itself counts as a reader of the second one, because a pack can swap the textures without drawing. There
+  are two sets of framebuffers for that, one for the even and one for the odd pictures.
+
+A program draws all of a texture for certain if its vertex shader puts the four corners of the screen where they belong, outside of
+any branch and only once, its fragment shader has no `discard` and writes all outputs, nothing blends, the viewport is the whole screen
+and the buffers have the size of the screen. Everything that is drawn into the world counts as a part only.
+
+`LeftoversTest` runs random packs both ways, with numbers instead of pixels, and compares everything that any program reads.
+
+## 9. A cube in one go
+
+`ModelPart.Cube.compile` calls `addVertex` for each corner. In the format of entities that is: end the vertex before, count, take 36
+bytes at the end of the buffer, fill them. Nothing reads the buffer or the counter in between, and the bytes that `reserve` hands out
+lie one behind the other. So taking the bytes of all corners at once and filling them in the same order leaves the same mesh. The
+positions and normals come from the same calls with the same numbers. The entity cannot change within a cube, so one mark is enough.
+The 36th byte of a vertex belongs to no attribute, Minecraft leaves in it what was there, here it is 0.
+Other formats, modes and consumers take Minecraft's way. `CubeWriterTest` compares all other bytes for random cubes and poses.

@@ -1,0 +1,36 @@
+package de.raindancer118.damascium.mixin.world.entity;
+
+import de.raindancer118.damascium.world.Sweep;
+import java.util.function.BiFunction;
+import net.minecraft.core.Cursor3D;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockCollisions;
+import net.minecraft.world.level.CollisionGetter;
+import net.minecraft.world.phys.AABB;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(BlockCollisions.class)
+abstract class BlockCollisionsMixin {
+	@Shadow
+	@Final
+	private Cursor3D cursor;
+	@Unique
+	private Sweep damascium$sweep;
+
+	@Inject(method = "<init>", at = @At("RETURN"))
+	private void damascium$prepare(CollisionGetter blocks, Entity entity, AABB box, boolean onlySuffocating, BiFunction<?, ?, ?> result, CallbackInfo ci) {
+		damascium$sweep = new Sweep(blocks, cursor, box);
+	}
+
+	@Redirect(method = "computeNext", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/Cursor3D;advance()Z"))
+	private boolean damascium$advance(Cursor3D cursor) {
+		return damascium$sweep.advance();
+	}
+}

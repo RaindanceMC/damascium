@@ -1,0 +1,11 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "Damascium Licence (all rights reserved, free to use), parts LGPL-3.0-only"
+
+[[mods]]
+modId = "damascium_bench"
+version = "0"
+displayName = "Damascium Bench"
+
+[[mixins]]
+config = "damascium_bench.mixins.json"

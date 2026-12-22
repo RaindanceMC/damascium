@@ -1,0 +1,277 @@
+package de.raindancer118.damascium.shading;
+
+import static org.lwjgl.opengl.GL45C.*;
+
+import de.raindancer118.damascium.shaders.Directives;
+import de.raindancer118.damascium.shaders.PackException;
+import de.raindancer118.damascium.shaders.PackProperties;
+import de.raindancer118.damascium.shaders.TextureFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.function.IntSupplier;
+
+/**
+ * The color buffers of a pack. A buffer has two textures as soon as a program reads what it writes, they swap their roles then.
+ * Buffers that no program names do not exist.
+ */
+final class Buffers {
+	/** What a program draws into */
+	final class Surface {
+		private final int[] buffers;
+		final boolean[] second;
+		/** Null without a depth test */
+		private final IntSupplier depth;
+		/** The second one for every other picture, if one of the buffers swaps its textures then */
+		private final int[] ids = new int[2];
+		int width;
+		int height;
+
+		private Surface(int[] buffers, boolean[] second, IntSupplier depth) {
+			this.buffers = buffers;
+			this.second = second;
+			this.depth = depth;
+		}
+
+		/** Whether all of its buffers are as large as the screen */
+		boolean isWhole() {
+			return Arrays.stream(buffers).noneMatch(sizes::containsKey);
+		}
+
+		int id() {
+			return ids[odd ? 1 : 0];
+		}
+
+		private void create() {
+			boolean before = odd;
+			odd = false;
+			ids[0] = createFramebuffer();
+			odd = true;
+			ids[1] = Arrays.stream(buffers).anyMatch(buffer -> swaps[buffer]) ? createFramebuffer() : ids[0];
+			odd = before;
+		}
+
+		private int createFramebuffer() {
+			int id = glCreateFramebuffers();
+			var drawn = new int[buffers.length];
+			for (int i = 0; i < buffers.length; i++) {
+				glNamedFramebufferTexture(id, GL_COLOR_ATTACHMENT0 + i, texture(buffers[i], second[buffers[i]]), 0);
+				drawn[i] = GL_COLOR_ATTACHMENT0 + i;
+			}
+			glNamedFramebufferDrawBuffers(id, drawn);
+			if (buffers.length > 0) {
+				width = widths[buffers[0]];
+				height = heights[buffers[0]];
+			}
+			if (depth != null) {
+				glNamedFramebufferTexture(id, GL_DEPTH_ATTACHMENT, depth.getAsInt(), 0);
+			}
+			int state = glCheckNamedFramebufferStatus(id, GL_FRAMEBUFFER);
+			if (state != GL_FRAMEBUFFER_COMPLETE) {
+				throw new PackException("The driver cannot draw into " + name + " " + Arrays.toString(buffers) + ": " + Integer.toHexString(state));
+			}
+			return id;
+		}
+	}
+
+	private final String name;
+	private final Directives.Buffer[] wishes;
+	private final Map<Integer, PackProperties.Size> sizes;
+	private final boolean[] used;
+	/** Which ones need two textures */
+	private final boolean[] twice;
+	private final boolean[] mipmapped;
+	/** Which ones swap their textures after each picture instead of copying the second into the first */
+	private final boolean[] swaps;
+	/** Null until {@link #skip} */
+	private Leftovers leftovers;
+	/** Whether the textures of {@link #swaps} have swapped their roles right now */
+	private boolean odd;
+	private final int[][] textures;
+	/** One for each texture, only to clear it. The graphics card has a shortcut for that, but not for clearing a texture directly. */
+	private final int[][] framebuffers;
+	final int[] widths;
+	final int[] heights;
+	private final List<Surface> surfaces = new ArrayList<>();
+	/** Twice the number of the buffer, plus one for its second texture */
+	private final List<Integer> smoothed = new ArrayList<>();
+
+	Buffers(String name, Directives.Buffer[] wishes, Map<Integer, PackProperties.Size> sizes) {
+		this.name = name;
+		this.wishes = wishes;
+		this.sizes = sizes;
+		int count = wishes.length;
+		used = new boolean[count];
+		twice = new boolean[count];
+		mipmapped = new boolean[count];
+		swaps = new boolean[count];
+		textures = new int[2][count];
+		framebuffers = new int[2][count];
+		widths = new int[count];
+		heights = new int[count];
+	}
+
+	int count() {
+		return wishes.length;
+	}
+
+	boolean isUsed(int buffer) {
+		return used[buffer];
+	}
+
+	TextureFormat format(int buffer) {
+		return wishes[buffer].format;
+	}
+
+	void use(int buffer) {
+		used[buffer] = true;
+	}
+
+	void useTwice(int buffer) {
+		used[buffer] = true;
+		twice[buffer] = true;
+	}
+
+	void needMipmaps(int buffer) {
+		used[buffer] = true;
+		mipmapped[buffer] = true;
+	}
+
+	/** @param second by buffer, which of the two textures is drawn into */
+	Surface surface(int[] buffers, boolean[] second, IntSupplier depth) {
+		for (int buffer : buffers) {
+			if (buffer >= count()) {
+				throw new PackException("There is no " + name + buffer);
+			}
+			use(buffer);
+		}
+		var surface = new Surface(buffers, second.clone(), depth);
+		surfaces.add(surface);
+		return surface;
+	}
+
+	int texture(int buffer, boolean second) {
+		return textures[twice[buffer] && second != (odd && swaps[buffer]) ? 1 : 0][buffer];
+	}
+
+	/**
+	 * Leaves out clears and copies that nobody would see. Before {@link #create}.
+	 *
+	 * @param second where the picture ends
+	 */
+	void skip(Leftovers leftovers, boolean[] second) {
+		this.leftovers = leftovers;
+		for (int i = 0; i < count(); i++) {
+			swaps[i] = twice[i] && second[i] && !wishes[i].clear && leftovers.canSwap(i);
+		}
+	}
+
+	void create(int width, int height) {
+		delete();
+		for (int i = 0; i < count(); i++) {
+			if (used[i]) {
+				var size = sizes.get(i);
+				widths[i] = size == null ? width : size.width(width);
+				heights[i] = size == null ? height : size.height(height);
+				for (int side = 0; side < (twice[i] ? 2 : 1); side++) {
+					textures[side][i] = create(i);
+					framebuffers[side][i] = glCreateFramebuffers();
+					glNamedFramebufferTexture(framebuffers[side][i], GL_COLOR_ATTACHMENT0, textures[side][i], 0);
+				}
+			}
+		}
+		for (var surface : surfaces) {
+			surface.create();
+			if (surface.buffers.length == 0) {
+				surface.width = width;
+				surface.height = height;
+			}
+		}
+	}
+
+	private int create(int buffer) {
+		var format = format(buffer);
+		int texture = glCreateTextures(GL_TEXTURE_2D);
+		int levels = mipmapped[buffer] ? 32 - Integer.numberOfLeadingZeros(Math.max(widths[buffer], heights[buffer])) : 1;
+		glTextureStorage2D(texture, levels, format == TextureFormat.RGBA ? GL_RGBA8 : format.id, widths[buffer], heights[buffer]);
+		int filter = filter(buffer);
+		glTextureParameteri(texture, GL_TEXTURE_MIN_FILTER, filter);
+		glTextureParameteri(texture, GL_TEXTURE_MAG_FILTER, filter);
+		glTextureParameteri(texture, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		return texture;
+	}
+
+	private int filter(int buffer) {
+		return format(buffer).integer || wishes[buffer].nearest ? GL_NEAREST : GL_LINEAR;
+	}
+
+	/** @param all also the ones that the pack wants to keep, for new textures */
+	void clear(boolean all, float[] fog) {
+		for (int i = 0; i < count(); i++) {
+			if (used[i] && (all || wishes[i].clear)) {
+				float[] color = wishes[i].clearColor != null ? wishes[i].clearColor : fog != null && i == 0 ? fog
+					: fog == null || i == 1 ? new float[] {1, 1, 1, 1} : new float[4];
+				for (int side = 0; side < (twice[i] ? 2 : 1); side++) {
+					if (all || leftovers == null || leftovers.areSeen(i, side == 1)) {
+						clear(framebuffers[side][i], format(i), color);
+					}
+				}
+			}
+		}
+	}
+
+	private static void clear(int framebuffer, TextureFormat format, float[] color) {
+		var whole = new int[] {(int) color[0], (int) color[1], (int) color[2], (int) color[3]};
+		if (!format.integer) {
+			glClearNamedFramebufferfv(framebuffer, GL_COLOR, 0, color);
+		} else if (format.name().endsWith("UI")) {
+			glClearNamedFramebufferuiv(framebuffer, GL_COLOR, 0, whole);
+		} else {
+			glClearNamedFramebufferiv(framebuffer, GL_COLOR, 0, whole);
+		}
+	}
+
+	/** Until {@link #sharpen} the smaller sizes are used as well. */
+	void smooth(int buffer, boolean second) {
+		int texture = texture(buffer, second);
+		glGenerateTextureMipmap(texture);
+		glTextureParameteri(texture, GL_TEXTURE_MIN_FILTER, format(buffer).integer ? GL_NEAREST_MIPMAP_NEAREST : GL_LINEAR_MIPMAP_LINEAR);
+		smoothed.add(buffer * 2 + (texture == textures[1][buffer] ? 1 : 0));
+	}
+
+	void sharpen() {
+		for (int one : smoothed) {
+			glTextureParameteri(textures[one % 2][one / 2], GL_TEXTURE_MIN_FILTER, filter(one / 2));
+		}
+		smoothed.clear();
+	}
+
+	/**
+	 * At the end of the picture everything that the next one wants to read has to be back in the first texture. The other buffers do not
+	 * need it, {@link #clear} empties both of their textures.
+	 */
+	void settle(boolean[] second) {
+		odd = !odd;
+		for (int i = 0; i < count(); i++) {
+			if (second[i] && twice[i] && !wishes[i].clear && !swaps[i]) {
+				glCopyImageSubData(textures[1][i], GL_TEXTURE_2D, 0, 0, 0, 0, textures[0][i], GL_TEXTURE_2D, 0, 0, 0, 0, widths[i], heights[i], 1);
+			}
+		}
+	}
+
+	void delete() {
+		for (int side = 0; side < 2; side++) {
+			glDeleteTextures(textures[side]);
+			glDeleteFramebuffers(framebuffers[side]);
+			Arrays.fill(textures[side], 0);
+			Arrays.fill(framebuffers[side], 0);
+		}
+		for (var surface : surfaces) {
+			glDeleteFramebuffers(surface.ids);
+			Arrays.fill(surface.ids, 0);
+		}
+		smoothed.clear();
+	}
+}

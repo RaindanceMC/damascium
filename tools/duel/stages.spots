@@ -1,0 +1,4 @@
+# Built by Stage above the hills, so these do not mix with scenes.spots in one launch
+mobs 1300 1000 =227 180 22
+storage 1300 1000 =227 180 22
+farm 1300 1000 =227 180 22

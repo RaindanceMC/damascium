@@ -1,0 +1,158 @@
+package de.raindancer118.damascium.shading;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import de.raindancer118.damascium.batch.Batching;
+import de.raindancer118.damascium.shaders.RenderStage;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Draws the map of what the sun or the moon sees.
+ *
+ * <p>What is in it and in which order comes from Iris (ShadowRenderer, LGPL-3.0, https://github.com/IrisShaders/Iris).
+ */
+final class Shadow {
+	private final Pipeline pipeline;
+	private final boolean terrain;
+	private final boolean translucent;
+	private final boolean entities;
+	private final boolean player;
+	private final boolean blockEntities;
+	/** Without {@link #blockEntities} only those that shine, for packs with colored light */
+	private final boolean lights;
+
+	Shadow(Pipeline pipeline) {
+		this.pipeline = pipeline;
+		var properties = pipeline.properties;
+		terrain = properties.flag("shadowTerrain", true);
+		translucent = properties.flag("shadowTranslucent", true);
+		entities = properties.flag("shadowEntities", true);
+		player = properties.flag("shadowPlayer", false);
+		blockEntities = properties.flag("shadowBlockEntities", true);
+		lights = properties.flag("shadowLightBlockEntities", false);
+	}
+
+	void draw(Camera camera, float partialTick) {
+		var at = camera.getPosition();
+		pipeline.beginShadow();
+		pipeline.terrain.isShadow = true;
+		var projection = RenderSystem.getProjectionMatrix();
+		var sorting = RenderSystem.getVertexSorting();
+		var view = RenderSystem.getModelViewStack();
+		view.pushMatrix().set(pipeline.world.shadowView);
+		RenderSystem.applyModelViewMatrix();
+		RenderSystem.setProjectionMatrix(pipeline.world.shadowProjection, VertexSorting.ORTHOGRAPHIC_Z);
+		pipeline.distant.beginShadow();
+		try {
+			if (terrain) {
+				pipeline.distant.drawShadow(false);
+				draw(RenderType.solid(), at);
+				draw(RenderType.cutout(), at);
+				draw(RenderType.cutoutMipped(), at);
+			}
+			things(at, partialTick);
+			pipeline.beforeTranslucentShadow();
+			if (translucent) {
+				pipeline.distant.drawShadow(true);
+				draw(RenderType.translucent(), at);
+			}
+		} finally {
+			pipeline.distant.endShadow();
+			pipeline.terrain.isShadow = false;
+			Marks.stage(RenderStage.NONE);
+			view.popMatrix();
+			RenderSystem.applyModelViewMatrix();
+			RenderSystem.setProjectionMatrix(projection, sorting);
+		}
+		pipeline.endShadow();
+	}
+
+	private void draw(RenderType type, Vec3 at) {
+		var world = pipeline.world;
+		Minecraft.getInstance().levelRenderer.renderSectionLayer(type, at.x, at.y, at.z, world.shadowView, world.shadowProjection);
+	}
+
+	private void things(Vec3 at, float partialTick) {
+		var game = Minecraft.getInstance();
+		var buffers = game.renderBuffers().bufferSource();
+		var batching = (Batching) buffers;
+		// What is not on the map cannot throw a shadow either
+		var map = new Frustum(pipeline.world.shadowView, pipeline.world.shadowProjection);
+		map.prepare(at.x, at.y, at.z);
+		game.getEntityRenderDispatcher().prepare(game.level, game.gameRenderer.getMainCamera(), game.crosshairPickEntity);
+		game.getBlockEntityRenderDispatcher().prepare(game.level, game.gameRenderer.getMainCamera(), game.hitResult);
+		Marks.stage(RenderStage.ENTITIES);
+		batching.damascium$begin();
+		if (entities) {
+			for (var entity : game.level.entitiesForRendering()) {
+				if (!entity.isSpectator() && game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
+					draw(entity, at, buffers);
+				}
+			}
+		} else if (player && !game.player.isSpectator()) {
+			draw(game.player, at, buffers);
+			game.player.getPassengers().forEach(passenger -> draw(passenger, at, buffers));
+			if (game.player.getVehicle() != null) {
+				draw(game.player.getVehicle(), at, buffers);
+			}
+		}
+		batching.damascium$end();
+		buffers.endBatch();
+		if (blockEntities || lights) {
+			Marks.stage(RenderStage.BLOCK_ENTITIES);
+			batching.damascium$begin();
+			drawBlockEntities(map, at, partialTick, buffers);
+			batching.damascium$end();
+			buffers.endBatch();
+		}
+	}
+
+	private static void draw(Entity entity, Vec3 at, MultiBufferSource buffers) {
+		var game = Minecraft.getInstance();
+		float partialTick = game.getTimer().getGameTimeDeltaPartialTick(!game.level.tickRateManager().isEntityFrozen(entity));
+		if (entity.tickCount == 0) {
+			entity.xOld = entity.getX();
+			entity.yOld = entity.getY();
+			entity.zOld = entity.getZ();
+		}
+		((Batching) buffers).damascium$next();
+		var dispatcher = game.getEntityRenderDispatcher();
+		dispatcher.render(entity, Mth.lerp((double) partialTick, entity.xOld, entity.getX()) - at.x, Mth.lerp((double) partialTick, entity.yOld, entity.getY()) - at.y,
+			Mth.lerp((double) partialTick, entity.zOld, entity.getZ()) - at.z, Mth.lerp(partialTick, entity.yRotO, entity.getYRot()), partialTick, new PoseStack(), buffers,
+			dispatcher.getPackedLightCoords(entity, partialTick));
+	}
+
+	private void drawBlockEntities(Frustum map, Vec3 at, float partialTick, MultiBufferSource buffers) {
+		var game = Minecraft.getInstance();
+		var dispatcher = game.getBlockEntityRenderDispatcher();
+		int reach = Math.min(game.options.getEffectiveRenderDistance(), Mth.ceil(pipeline.directives.shadowDistance / 16));
+		int middleX = SectionPos.blockToSectionCoord(at.x);
+		int middleZ = SectionPos.blockToSectionCoord(at.z);
+		var pose = new PoseStack();
+		for (int x = middleX - reach; x <= middleX + reach; x++) {
+			for (int z = middleZ - reach; z <= middleZ + reach; z++) {
+				for (var blockEntity : game.level.getChunk(x, z).getBlockEntities().values()) {
+					var renderer = dispatcher.getRenderer(blockEntity);
+					var pos = blockEntity.getBlockPos();
+					if (renderer != null && (blockEntities || blockEntity.getBlockState().getLightEmission() > 0) && map.isVisible(new AABB(pos).inflate(1)) && renderer.shouldRender(blockEntity, at)) {
+						((Batching) buffers).damascium$next();
+						pose.pushPose();
+						pose.translate(pos.getX() - at.x, pos.getY() - at.y, pos.getZ() - at.z);
+						dispatcher.render(blockEntity, partialTick, pose, buffers);
+						pose.popPose();
+					}
+				}
+			}
+		}
+	}
+}

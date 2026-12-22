@@ -1,0 +1,7 @@
+build/
+.gradle/
+run/
+Project.md
+*.class
+logs/
+__pycache__/

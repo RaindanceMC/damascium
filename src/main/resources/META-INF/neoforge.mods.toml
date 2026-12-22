@@ -1,0 +1,22 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "Damascium Licence (all rights reserved, free to use), parts LGPL-3.0-only"
+
+[[mods]]
+modId = "damascium"
+version = "${version}"
+displayName = "Damascium"
+authors = "Raindancer118"
+logoFile = "icon.png"
+logoBlur = false
+description = "Runs on top of Sodium. Makes Distant Horizons, shaders and Create cheaper to draw."
+
+[[dependencies.damascium]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "CLIENT"
+
+[[mixins]]
+config = "damascium.mixins.json"

@@ -1,0 +1,30 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "Damascium Licence (all rights reserved, free to use), parts LGPL-3.0-only"
+
+[[mods]]
+modId = "damascium"
+version = "${version}"
+displayName = "Damascium"
+authors = "Raindancer118"
+logoFile = "icon.png"
+logoBlur = false
+description = "Makes Minecraft run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore, ImmediatelyFast, Lithium and ModernFix."
+
+[[dependencies.damascium]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.damascium]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "CLIENT"
+
+${conflicts}
+
+${mixins}

@@ -1,0 +1,8 @@
+onboardAccessibility:false
+skipMultiplayerWarning:true
+tutorialStep:none
+renderDistance:6
+simulationDistance:5
+maxFps:260
+enableVsync:false
+pauseOnLostFocus:false

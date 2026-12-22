@@ -1,0 +1,163 @@
+import groovy.json.JsonSlurper
+
+// The same mod as in ../fabric, built from the same sources. Only the package platform exists twice.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = "damascium-neoforge-mc${project.minecraft_version}" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+def shared = file('../fabric/src')
+def fabricOnly = { element -> element.file.toPath().startsWith(shared.toPath()) && (element.path.contains('/platform') || element.name == 'Loader.java') }
+
+repositories {
+	mavenCentral()
+	maven {
+		url = 'https://maven.createmod.net'
+		content {
+			includeGroup 'com.simibubi.create'
+			includeGroup 'net.createmod.ponder'
+		}
+	}
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
+}
+
+sourceSets {
+	main {
+		java.srcDir "$shared/main/java"
+		java.exclude fabricOnly
+		resources.srcDir "$shared/main/resources"
+		resources.exclude 'fabric.mod.json', '*.accesswidener'
+	}
+	bench {
+		java.srcDir "$shared/bench/java"
+		java.exclude fabricOnly
+		resources.srcDir "$shared/bench/resources"
+		resources.exclude 'fabric.mod.json'
+		compileClasspath += main.compileClasspath + main.output
+	}
+	// Empty: the duel plays finished jars, like players do
+	game
+}
+
+/** Fabric's access widener is the only list of what has to be opened, NeoForge gets a translation of it. */
+abstract class TranslateWidener extends DefaultTask {
+	/** NeoForge itself turns these fields into getters while the game starts, and stops it if one is not private. They belong into platform */
+	static final List<String> PRIVATE = ['biome.Biome climateSettings', 'biome.Biome specialEffects', 'levelgen.structure.Structure settings', 'block.FlowerPotBlock potted'].collect { "net.minecraft.world.level.$it".toString() }
+
+	@InputFile
+	abstract RegularFileProperty getFrom()
+
+	@OutputFile
+	abstract RegularFileProperty getTo()
+
+	@TaskAction
+	void translate() {
+		def lines = from.get().asFile.readLines().drop(1).collect { it.replaceAll('#.*', '').trim() }.findAll { it }
+		def opened = [:]
+		lines.each { line ->
+			def part = line.split(/\s+/)
+			def where = part[2].replace('/', '.')
+			def what = part[1] == 'class' ? where : part[1] == 'field' ? "$where ${part[3]}" : "$where ${part[3]}${part[4]}"
+			if (!(part[0] in ['accessible', 'extendable', 'mutable'])) {
+				throw new GradleException("Cannot translate: $line")
+			}
+			if (!(what.toString() in PRIVATE)) {
+				opened[what] = opened[what] || part[0] != 'accessible'
+			}
+		}
+		to.get().asFile.text = opened.collect { what, notFinal -> "public${notFinal ? '-f' : ''} $what\n" }.join()
+	}
+}
+
+def widened = tasks.register('translateWidener', TranslateWidener) {
+	from = file("$shared/main/resources/damascium.accesswidener")
+	to = layout.buildDirectory.file('widener/accesstransformer.cfg')
+}
+
+neoForge {
+	version = project.neoforge_version
+	accessTransformers.from widened.flatMap { it.to }
+	addModdingDependenciesTo sourceSets.bench
+	addModdingDependenciesTo sourceSets.game
+	addModdingDependenciesTo sourceSets.test
+	runs {
+		duel {
+			client()
+			sourceSet = sourceSets.game
+			gameDirectory = file(System.getProperty('duel.dir', 'run'))
+			jvmArguments.addAll "-Xmx${System.getProperty('duel.heap', '4G')}", '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+DisableExplicitGC'
+			programArguments.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
+			System.getProperties().findAll { it.key.toString() ==~ /(duel|damascium)\..*/ }.each { k, v -> systemProperty k.toString(), v.toString() }
+		}
+	}
+}
+
+dependencies {
+	// Shader packs draw its far terrain
+	compileOnly "maven.modrinth:distanthorizonsapi:${project.distanthorizons_api_version}"
+	benchCompileOnly("com.simibubi.create:create-1.21.1:${project.create_version}:slim") { transitive = false }
+	benchCompileOnly("net.createmod.ponder:ponder-neoforge:${project.ponder_version}+mc${project.minecraft_version}") { transitive = false }
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processResources {
+	def fabric = new JsonSlurper().parse(file("$shared/main/resources/fabric.mod.json"))
+	def values = [
+		version: project.version,
+		mixins: fabric.mixins.collect { "[[mixins]]\nconfig = \"$it\"" }.join('\n\n'),
+		// Embeddium only exists here
+		conflicts: (fabric.breaks.keySet() + 'embeddium').collect {
+			"[[dependencies.damascium]]\nmodId = \"$it\"\ntype = \"incompatible\"\nversionRange = \"[0,)\"\nreason = \"Both draw the terrain.\"\nside = \"CLIENT\""
+		}.join('\n\n')
+	]
+	inputs.properties values
+	filesMatching('META-INF/neoforge.mods.toml') { expand values }
+	from(widened) { into 'META-INF' }
+	from('../LICENSE') { into 'META-INF' }
+	from('../licenses') { into 'META-INF/licenses' }
+}
+
+// Who renders in the duel: damascium or vanilla. What else is there, tools/duel.sh puts into the folder
+def withDamascium = System.getProperty('duel.mod', 'damascium') == 'damascium'
+
+// The proofs look into the engine from its own package, and NeoForge does not let two mods share one. So everything becomes one mod
+tasks.register('duelJar', Jar) {
+	archiveBaseName = 'damascium-duel'
+	destinationDirectory = layout.buildDirectory.dir('duel')
+	inputs.property 'withDamascium', withDamascium
+	from(sourceSets.bench.output) {
+		if (withDamascium) {
+			exclude 'META-INF/neoforge.mods.toml'
+		}
+	}
+	if (withDamascium) {
+		from(sourceSets.main.output) {
+			filesMatching('META-INF/neoforge.mods.toml') { filter { it.replace('[[mods]]', '[[mixins]]\nconfig = "damascium_duel.mixins.json"\n\n[[mods]]') } }
+		}
+	}
+}
+
+tasks.register('duelMods', Copy) {
+	from tasks.duelJar
+	into file(System.getProperty('duel.dir', 'run') + '/mods')
+}
+
+tasks.register('duel') { dependsOn 'runDuel' }
+afterEvaluate { tasks.named('runDuel') { dependsOn 'duelMods' } }
+
+test {
+	useJUnitPlatform()
+	inputs.dir "$shared/main/resources"
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.mixin.world",
+  "plugin": "de.raindancer118.damascium.mixin.Choice",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BlockStateBaseMixin", "ChunkSkyLightSourcesMixin", "LevelChunkSectionMixin",
+    "ai.BrainMixin", "ai.DefendVillageTargetGoalMixin", "ai.GateBehaviorMixin", "ai.GoalSelectorMixin", "chunk.ServerChunkCacheMixin",
+    "entity.BlockCollisionsMixin", "entity.BlockGetterMixin", "entity.EntityMixin", "entity.EntitySectionMixin", "entity.EntitySectionStorageMixin", "entity.LevelMixin", "entity.ScoreboardMixin", "entity.SolidEntitiesMixin",
+    "light.LayerLightSectionStorageMixin", "poi.PoiManagerMixin", "poi.SectionStorageMixin", "save.LevelChunkSectionMixin", "save.PalettedContainerMixin", "save.RegionFileVersionMixin", "tags.HolderReferenceMixin", "tags.TagKeyMixin"
+  ],
+  "client": [
+    "arrival.ClientboundLevelChunkPacketDataMixin", "arrival.ClientChunkCacheMixin", "arrival.ClientPacketListenerMixin", "arrival.LevelChunkMixin",
+    "client.ClientChunkCacheMixin", "client.ClientLevelMixin", "client.FogRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

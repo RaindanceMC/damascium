@@ -1,0 +1,73 @@
+package de.raindancer118.damascium.platform;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.chunk.RenderChunkRegion;
+import net.minecraft.client.renderer.chunk.RenderRegionCache;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
+
+/** What models may ask about the section they are built for, besides Minecraft's own questions. Created on the render thread, read by a worker. */
+public abstract class View implements BlockAndTintGetter {
+	private final ClientLevel level;
+	private final LevelChunk[] chunks;
+	/** Block entities tell only the render thread what their models need to know. */
+	private final Long2ObjectFunction<ModelData> modelData;
+	private final List<AdditionalSectionRenderer> extras;
+	/** Mods get the class they know. Only made for them, it copies all blocks once more. */
+	private final RenderChunkRegion forExtras;
+
+	/** @param chunks the chunk itself and its eight neighbours, by row */
+	protected View(ClientLevel level, int x, int y, int z, LevelChunk[] chunks) {
+		this.level = level;
+		this.chunks = chunks;
+		modelData = level.getModelDataManager().snapshotSectionRegion(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);
+		extras = extras(level, x, y, z);
+		forExtras = extras.isEmpty() ? null : new RenderRegionCache().createRegion(level, SectionPos.of(x, y, z), false);
+	}
+
+	private static List<AdditionalSectionRenderer> extras(ClientLevel level, int x, int y, int z) {
+		return ClientHooks.gatherAdditionalRenderers(new BlockPos(x << 4, y << 4, z << 4), level);
+	}
+
+	/** @return true if a mod draws something in this section that belongs to no block */
+	public static boolean hasExtras(ClientLevel level, int x, int y, int z) {
+		return !extras(level, x, y, z).isEmpty();
+	}
+
+	/** Draws what belongs to no block. */
+	public void drawExtras(Function<RenderType, VertexConsumer> layers) {
+		if (forExtras != null) {
+			ClientHooks.addAdditionalGeometry(extras, layers, forExtras, new PoseStack());
+		}
+	}
+
+	@Override
+	public ModelData getModelData(BlockPos pos) {
+		return modelData.get(pos.asLong());
+	}
+
+	@Override
+	public AuxiliaryLightManager getAuxLightManager(ChunkPos pos) {
+		int x = pos.x - chunks[4].getPos().x + 1;
+		int z = pos.z - chunks[4].getPos().z + 1;
+		return x < 0 || x > 2 || z < 0 || z > 2 || chunks[z * 3 + x] == null ? null : chunks[z * 3 + x].getAuxLightManager(pos);
+	}
+
+	@Override
+	public float getShade(float normalX, float normalY, float normalZ, boolean shade) {
+		return level.getShade(normalX, normalY, normalZ, shade);
+	}
+}

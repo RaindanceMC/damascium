@@ -1,0 +1,6 @@
+# name x z heightAboveGround yaw pitch [flight speed in blocks/s]
+hills 1300 1000 25 135 8
+coast 0 0 25 -45 10
+cliff 0 900 25 180 8
+ground 1284 990 2 145 2
+flight 1300 1000 40 135 15 40

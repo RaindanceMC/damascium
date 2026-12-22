@@ -1,0 +1,43 @@
+package de.raindancer118.damascium.engine;
+
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.AABB;
+
+/** What the render thread knows about the section in one slot. */
+final class Section {
+	final int slot;
+	int x;
+	int y;
+	int z;
+	AABB box;
+	/** Changes when the slot gets another position, so late results for the old one are recognized. */
+	int generation;
+	boolean building;
+	/** Built while nobody looks there, see {@link Workers#submitSpare}. */
+	boolean spare;
+	int base;
+	int total;
+	int opaque;
+	/** Quads per opaque layer. */
+	final int[] layers = new int[Layer.OPAQUE];
+	/** Looks different with filled leaves. */
+	boolean leaves;
+	int[] sortable;
+	int[] sortableMarks;
+	boolean sorting;
+	BlockEntity[] blockEntities = Mesh.NO_BLOCK_ENTITIES;
+	BlockEntity[] globalBlockEntities = Mesh.NO_BLOCK_ENTITIES;
+
+	Section(int slot) {
+		this.slot = slot;
+	}
+
+	void move(int x, int y, int z) {
+		this.x = x;
+		this.y = y;
+		this.z = z;
+		box = new AABB(x << 4, y << 4, z << 4, (x << 4) + 16, (y << 4) + 16, (z << 4) + 16);
+		generation++;
+		sorting = false;
+	}
+}

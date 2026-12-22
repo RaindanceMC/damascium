@@ -1,0 +1,55 @@
+// Corners as written by Quads.corner
+#ifdef LISTED
+// Every four vertices are the next quad of the list
+layout(std430, binding = 0) readonly buffer Corners { uvec4 corners[]; };
+layout(std430, binding = 1) readonly buffer Blocks { ivec4 blocks[]; };
+layout(std430, binding = 2) readonly buffer List { uint list[]; };
+#ifdef CHANGED
+layout(std430, binding = 3) readonly buffer Visible { uint visible[]; }; // loses the bits of removed quads
+#endif
+#else
+// One instance per section
+layout(location = 0) in uvec4 corner;
+layout(location = 1) in ivec3 origin;
+#endif
+
+uniform mat4 ModelViewMat;
+uniform mat4 ProjMat;
+uniform vec2 DepthOf; // see docs/PROOF.md
+uniform ivec3 CameraBlock;
+uniform vec3 CameraOffset;
+uniform int FogShape;
+uniform sampler2D Sampler2;
+
+invariant gl_Position;
+
+out float vertexDistance;
+out vec4 vertexColor;
+out vec2 texCoord0;
+
+void main() {
+#ifdef LISTED
+	uint quad = list[gl_VertexID >> 2];
+#ifdef CHANGED
+	if (((visible[quad >> 5] >> (quad & 31u)) & 1u) == 0u) {
+		gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
+		vertexDistance = 0.0;
+		vertexColor = vec4(0.0);
+		texCoord0 = vec2(0.0);
+		return;
+	}
+#endif
+	uvec4 corner = corners[quad * 4u + uint(gl_VertexID & 3)];
+	ivec3 origin = blocks[quad >> 5].xyz;
+#endif
+	vec3 inSection = vec3(corner.x & 0xFFFFu, corner.x >> 16, corner.y & 0xFFFFu) / 2048.0 - 8.0;
+	vec3 pos = inSection + (vec3(origin - CameraBlock) - CameraOffset);
+	gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+	if (DepthOf.y < 0.0) {
+		gl_Position.z = DepthOf.x * gl_Position.w + DepthOf.y;
+	}
+	vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
+	vec2 light = vec2((corner.y >> 16) & 0xFFu, corner.y >> 24) / 256.0;
+	vertexColor = unpackUnorm4x8(corner.z) * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0);
+	texCoord0 = vec2(corner.w & 0xFFFFu, corner.w >> 16) / 65536.0;
+}

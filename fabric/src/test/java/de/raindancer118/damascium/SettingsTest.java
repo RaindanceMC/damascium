@@ -1,0 +1,52 @@
+package de.raindancer118.damascium;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class SettingsTest {
+	@TempDir
+	Path folder;
+
+	@Test
+	void remembersChanges() {
+		var file = folder.resolve("config/damascium.properties");
+		var settings = new Settings(file);
+		settings.titleScreen = true;
+		settings.save();
+		assertTrue(new Settings(file).titleScreen);
+		assertTrue(new Settings(file).renderer);
+	}
+
+	@Test
+	void onlyTheLoadingScreenIsOnByDefault() {
+		var settings = new Settings(folder.resolve("none.properties"));
+		assertTrue(settings.loadingScreen);
+		assertFalse(settings.titleScreen);
+		assertFalse(settings.worldScreens);
+		assertFalse(settings.prepareShaders);
+	}
+
+	@Test
+	void keepsNumbersWithinReason() throws IOException {
+		var file = folder.resolve("damascium.properties");
+		Files.writeString(file, "shaderResolution=0\nleafDistance=1000\nnearbyThings=-5\n");
+		var settings = new Settings(file);
+		assertEquals(50, settings.shaderResolution);
+		assertEquals(Preset.EVERYWHERE, settings.leafDistance);
+		assertEquals(25, settings.nearbyThings);
+	}
+
+	@Test
+	void survivesABrokenFile() throws IOException {
+		var file = folder.resolve("damascium.properties");
+		Files.writeString(file, "renderer=false\nunknown=1\nloadingScreen=\\u00zz\n");
+		assertTrue(new Settings(file).loadingScreen);
+	}
+}

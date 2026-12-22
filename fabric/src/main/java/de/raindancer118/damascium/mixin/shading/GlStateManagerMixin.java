@@ -1,0 +1,16 @@
+package de.raindancer118.damascium.mixin.shading;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import de.raindancer118.damascium.shading.Screen;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(value = GlStateManager.class, remap = false)
+abstract class GlStateManagerMixin {
+	@Inject(method = "_glBindFramebuffer", at = @At("HEAD"))
+	private static void damascium$bound(int target, int framebuffer, CallbackInfo ci) {
+		Screen.forgetBinding();
+	}
+}

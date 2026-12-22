@@ -1,0 +1,6 @@
+# Distant Horizons as it comes, only without looking for updates
+_version = 6
+
+[client.advanced.autoUpdater]
+	enableAutoUpdater = false
+	enableSilentUpdates = false

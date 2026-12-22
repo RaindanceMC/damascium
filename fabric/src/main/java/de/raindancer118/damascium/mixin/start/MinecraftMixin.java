@@ -1,0 +1,38 @@
+package de.raindancer118.damascium.mixin.start;
+
+import com.mojang.datafixers.DataFixer;
+import de.raindancer118.damascium.platform.Leftovers;
+import de.raindancer118.damascium.start.LateFixer;
+import de.raindancer118.damascium.start.OldWorlds;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Once the title screen is there. */
+@Mixin(Minecraft.class)
+abstract class MinecraftMixin {
+	@Shadow
+	@Final
+	private LevelStorageSource levelSource;
+	@Shadow
+	@Final
+	private DataFixer fixerUpper;
+
+	@Inject(method = "onGameLoadFinished", at = @At("HEAD"))
+	private void damascium$afterTheStart(CallbackInfo ci) {
+		Leftovers.forgetNames();
+		if (fixerUpper instanceof LateFixer late) {
+			Thread.ofPlatform().name("Damascium old worlds").daemon().priority(Thread.MIN_PRIORITY).start(() -> {
+				if (OldWorlds.isThereOne(levelSource)) {
+					late.optimize(DataFixTypes.TYPES_FOR_LEVEL_LIST);
+				}
+			});
+		}
+	}
+}

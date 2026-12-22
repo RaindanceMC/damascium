@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.mixin",
+  "plugin": "de.raindancer118.damascium.mixin.Targets",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "client.LevelRendererAccessor",
+    "create.FluidTankAccessor",
+    "create.FluidTankRendererMixin",
+    "dh.DhBufferContainerMixin",
+    "dh.DhGenericRendererMixin",
+    "dh.DhTerrainProgramMixin",
+    "dh.DhVertexBufferMixin",
+    "iris.BlendOverrideAccessor",
+    "iris.IrisLodRenderProgramMixin",
+    "iris.IrisPipelineMixin",
+    "sodium.SodiumBlockEntityMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

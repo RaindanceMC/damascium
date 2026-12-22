@@ -1,0 +1,154 @@
+package de.raindancer118.damascium.engine;
+
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector4f;
+import org.lwjgl.system.MemoryUtil;
+
+/**
+ * Draws for everything in view, worked out by the processor from the boxes of the sections alone. See docs/PROOF.md, lemma 14.
+ * The arithmetic is the one of cull.csh.
+ */
+final class InView {
+	static final int COMMAND_BYTES = 20;
+	/** Sides facing the camera fall into at most this many separate runs. */
+	private static final int RUNS = 4;
+	private static final float MARGIN = -0.03F;
+	private static final int PLACE = 5;
+
+	/** Per slot: where it is, its box and its first quad. */
+	private final int[] places;
+	private final char[] counts;
+	/** Quads per slot and layer, so empty layers cost nothing. */
+	private final int[] totals;
+
+	InView(int slots) {
+		places = new int[slots * (PLACE + 1)];
+		counts = new char[slots * Mesh.GROUPS];
+		totals = new int[slots * Layer.COUNT];
+	}
+
+	/** @param x in blocks, like y and z. @param low and high as in {@link Mesh} */
+	void describe(int slot, int x, int y, int z, int low, int high, int base, int[] counts) {
+		int place = slot * (PLACE + 1);
+		places[place] = x;
+		places[place + 1] = y;
+		places[place + 2] = z;
+		places[place + 3] = low;
+		places[place + 4] = high;
+		places[place + PLACE] = base;
+		forget(slot);
+		for (int group = 0; group < Mesh.GROUPS; group++) {
+			this.counts[slot * Mesh.GROUPS + group] = (char) counts[group];
+			totals[slot * Layer.COUNT + layer(group)] += (char) counts[group];
+		}
+	}
+
+	void forget(int slot) {
+		for (int layer = 0; layer < Layer.COUNT; layer++) {
+			totals[slot * Layer.COUNT + layer] = 0;
+		}
+	}
+
+	private static int layer(int group) {
+		return group < Mesh.TRANSLUCENT ? group / Quads.SIDES : group - Mesh.TRANSLUCENT + Layer.TRANSLUCENT;
+	}
+
+	/** The sections of one list that are in view. */
+	final class Sight {
+		private int[] seen = new int[256];
+		/** One bit per side that faces the camera. */
+		private byte[] sides = new byte[256];
+		private int found;
+
+		/** Finds the sections in view, in the given order. */
+		void look(int[] slots, Vector4f[] planes, Vec3 camera) {
+			if (seen.length < slots.length) {
+				seen = new int[slots.length + slots.length / 2];
+				sides = new byte[seen.length];
+			}
+			found = 0;
+			for (int slot : slots) {
+				int place = slot * (PLACE + 1);
+				int low = places[place + 3];
+				int high = places[place + 4];
+				float x = (float) (places[place] - camera.x) - 8;
+				float y = (float) (places[place + 1] - camera.y) - 8;
+				float z = (float) (places[place + 2] - camera.z) - 8;
+				float lowX = x + (low & 0xFF) / 4F;
+				float lowY = y + (low >> 8 & 0xFF) / 4F;
+				float lowZ = z + (low >> 16 & 0xFF) / 4F;
+				float highX = x + (high & 0xFF) / 4F;
+				float highY = y + (high >> 8 & 0xFF) / 4F;
+				float highZ = z + (high >> 16 & 0xFF) / 4F;
+				if (isInView(planes, lowX, lowY, lowZ, highX, highY, highZ)) {
+					seen[found] = slot;
+					sides[found++] = (byte) (1 << Quads.ANY | (highY > -0.001F ? 1 << Quads.DOWN : 0) | (highX > -0.001F ? 1 << Quads.WEST : 0) | (highZ > -0.001F ? 1 << Quads.NORTH : 0)
+						| (lowY < 0.001F ? 1 << Quads.UP : 0) | (lowZ < 0.001F ? 1 << Quads.SOUTH : 0) | (lowX < 0.001F ? 1 << Quads.EAST : 0));
+				}
+			}
+		}
+
+		/** @return room for how many draws {@link #write} needs */
+		int most(int layer) {
+			return layer < Layer.OPAQUE ? RUNS * found : found;
+		}
+
+		/** Writes the draws of one layer for the sections found last. @return how many there are */
+		int write(int layer, long to) {
+			long at = to;
+			for (int i = 0; i < found; i++) {
+				int slot = seen[i];
+				if (totals[slot * Layer.COUNT + layer] == 0) {
+					continue;
+				}
+				int first = places[slot * (PLACE + 1) + PLACE];
+				for (int before = 0; before < layer; before++) {
+					first += totals[slot * Layer.COUNT + before];
+				}
+				if (layer >= Layer.OPAQUE) {
+					at = put(at, first, totals[slot * Layer.COUNT + layer], slot);
+					continue;
+				}
+				int group = slot * Mesh.GROUPS + layer * Quads.SIDES;
+				int run = 0;
+				for (int side = 0; side < Quads.SIDES; side++) {
+					int quads = counts[group + side];
+					if (quads == 0) {
+						continue;
+					}
+					if ((sides[i] >> side & 1) != 0) {
+						run += quads;
+					} else {
+						if (run > 0) {
+							at = put(at, first - run, run, slot);
+							run = 0;
+						}
+					}
+					first += quads;
+				}
+				if (run > 0) {
+					at = put(at, first - run, run, slot);
+				}
+			}
+			return (int) ((at - to) / COMMAND_BYTES);
+		}
+	}
+
+	private static boolean isInView(Vector4f[] planes, float lowX, float lowY, float lowZ, float highX, float highY, float highZ) {
+		for (var plane : planes) {
+			if (plane.x * (plane.x > 0 ? highX : lowX) + plane.y * (plane.y > 0 ? highY : lowY) + plane.z * (plane.z > 0 ? highZ : lowZ) + plane.w < MARGIN) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static long put(long at, int first, int quads, int slot) {
+		MemoryUtil.memPutInt(at, 6 * quads);
+		MemoryUtil.memPutInt(at + 4, 1);
+		MemoryUtil.memPutInt(at + 8, 0);
+		MemoryUtil.memPutInt(at + 12, 4 * first);
+		MemoryUtil.memPutInt(at + 16, slot);
+		return at + COMMAND_BYTES;
+	}
+}

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.mixin",
+  "plugin": "de.raindancer118.damascium.mixin.Choice",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "memory.ModelBakeryMixin", "memory.SimpleBakedModelMixin", "memory.PalettedContainerConfigurationMixin", "memory.PalettedContainerMixin", "memory.StructureTemplateMixin",
+    "start.BlocksMixin", "start.BlockStateCacheMixin", "start.ClimateListMixin", "start.DataFixersMixin", "start.FontManagerMixin", "start.FontSetMixin", "start.MainMixin", "start.MinecraftMixin", "start.ModelBakeryMixin",
+    "start.SelectWorldScreenMixin", "start.StructureStateMixin", "start.UnihexProviderMixin", "start.WallBlockMixin", "start.WorldLoaderMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,319 @@
+# Why nothing visible is ever left out
+
+Damascium draws only a fraction of the faces Minecraft would. This is the argument that the picture is still the same one. The code follows it: each assumption is either enforced where it says so, or counted on the real graphics card.
+
+## What is claimed
+
+`F` is the set of opaque faces of all built sections within the render distance, measured from the section of the last search. `full(V)` is the picture (colour and depth of every pixel) of
+drawing all of `F` for view `V`, layer by layer, in list order, with depth test `<=`.
+
+A frame *shows* `full(V)` if
+
+1. the depth of every pixel is the same in every bit, and
+2. its colour is that of the face that is nearest there. If several are equally near, it is one of them, and among faces that lie
+   on top of each other the same one as in `full(V)`.
+
+The second part matters where faces cross or meet: on the line where the two halves of a flower intersect, both are equally near. Which one
+a pixel on that line shows depends on what is drawn last, in Minecraft as well.
+
+**Theorem 1.** Every tested frame shows `full(V)`.
+
+**Theorem 2.** Every repeated frame shows `full(V)`.
+
+Not claimed: anything about sections that are not built yet. How soon they are is a matter of speed, see the duel.
+
+## Assumptions about the graphics card
+
+- **A1** `+ - *` on 32 bit floats are off by at most one unit in the last place, `/` by 2.5 (GLSL 4.60, 4.7.1). With `u = 2^-24`,
+  one operation has a relative error of at most `2u`, a division `5u`.
+- **A2** Corners are snapped to a grid of `2^-b` pixels, `b = GL_SUBPIXEL_BITS`. A pixel is covered only if its centre lies in
+  the snapped triangle.
+- **A3** The depth of a covered pixel lies between the depths of the three corners, up to `4u`.
+- **A4** The same shader with the same inputs gives the same result (`invariant`).
+- **A5** Only for lemma 4: `+ *` and `fma` on 32 bit floats are rounded to the nearest, as IEEE 754 says. GLSL promises no more than A1. Without A5 the corners of
+  mobs are off by a few units in the last place instead of equal, about a hundred thousandth of a pixel.
+
+No proof can establish these, they describe hardware. The exact count below checks what follows from them.
+
+## Lemma 1: the box test never hides a visible face
+
+`look(box)` in `depth.glsl` answers `HIDDEN` or `OUTSIDE` only if no pixel of any face inside of the box can pass the depth
+test against the depth buffer the pyramid was made from.
+
+*The box contains the face.* Boxes are rounded outwards to 1/32 block (`Quads.low`, `Quads.high`, `QuadsTest.boxesEncloseTheQuad`).
+Corners are multiples of 1/2048, so both are exact in floats.
+
+*Flat boxes.* If the box has no extent along an axis, each corner appears twice among the eight. `look` then computes only the four
+different ones, with at most as many additions as below. Smallest `w` and the rectangle stay the same.
+
+*Rounding of clip coordinates.* `p` is a point relative to the camera, `c_i = sum_j M_ij p_j` one of its clip coordinates, `M = P V`.
+Let `N_j` be the largest of `sum_k |P_ik| |V_kj|` over the rows x, y and w (`Magnitude`), and
+`m = sum_j N_j (|p_j| + 32) + N_4`. The 32 covers that a corner is the sum of a section's origin and an offset of less than 24.
+
+| | operations per term | error |
+|---|---|---|
+| vertex shader: corner | 2 | `4u m` |
+| vertex shader: `P V`, then times `p` | 4 + 4 | `16u m` |
+| test: corner | 3 | `6u m` |
+| test: `P V` on the processor, rounded to nearest | 4 | `4u m` |
+| test: times `p`, then up to three edges added | 4 + 4 | `16u m` |
+
+Together `46u m`. The code uses `K = 64u = 2^-18`, which leaves room for the terms of second order. So the two shaders disagree by at
+most `e w` with `e = K m / w`, where `w` is the smallest of the eight corners. Boxes with `w < 0.1` or `e > 0.01` count as visible.
+
+*Pixels.* For `|x/w| <= 1` the quotient is off by at most `2e/(1-e) < 2.03e`, in pixels `1.02 e S` for a screen of `S`.
+The code takes `1.25 e S + 2^-b`, which includes the snapping (A2) and the rounding of the last steps. Beyond the edge of the
+screen the same margin keeps every point that is really inside. All `w > 0`, so the picture of the box is the hull of its corners and
+contains the picture of the face. If no pixel centre lies in the widened rectangle, the face covers none.
+
+*Depth.* A perspective projection has `z = a w + b` with the same `a`, `b < 0` for every point (`P` times any movement keeps that).
+The vertex shader computes `z` this way from `w`, and the test uses `a + b/w`, which grows with `w`. So the box is nowhere nearer than at its smallest `w`,
+and `w (1 - e)` is a lower bound for what the vertex shader had. What remains, in units of the depth buffer:
+
+| | error |
+|---|---|
+| `z = a w + b` | `2u` |
+| `z / w` | `2.5u` |
+| to 0..1 | `2u` |
+| depth buffer of 24 bits, and reading it | `2u` |
+| between the corners (A3) | `4u` |
+| test: `a + b/w`, to 0..1 | `5u` |
+| test: adding the margin | `2u` |
+
+Together `19.5u`. The code uses `SLACK = 24u`. If the projection does not have this form, `Gpu` turns the test off.
+
+*Pyramid.* Each texel holds at least the farthest depth of all pixels it covers (`pyramid.csh`: maxima only, pixels outside of the
+screen never matter). The texels read cover the whole widened rectangle. So `HIDDEN` means: at every pixel the face could cover,
+something is already nearer than the face. ∎
+
+## Lemma 2: faces on top of each other keep their order
+
+Where one face covers another in the same place (the coloured overlay on a side of grass), the one drawn last is seen.
+
+- They have the same box and the same section, so the test does the same arithmetic and gives the same answer (A4). By induction
+  over the frames, both are drawn before the test, or both after it, or neither.
+- In different layers, the layers decide, in every step the same way.
+- In the same layer they are in the same block of 32 (`MeshSink`, `QuadsTest.overlaysOfOneBlockStayTogether`). `pick.csh` writes a block in ascending
+  order, and the draws of a layer read the list in ascending order. ∎
+
+## Lemma 3: the search reaches every section with a visible face
+
+`Reach` walks from the middle section `M` and its 26 neighbours from section to section. Let the camera be in any of these 27, and let a face be visible.
+
+- The straight line from the camera to a visible point of the face meets no opaque block. It passes a chain of sections, each sharing a side with
+  the next. (A line through an edge between sections has neighbours that do not, and a visible point is visible from more than one line.)
+- Along a line each coordinate only grows or only shrinks. In a section two or more to the east of `M` the line has moved east, wherever in the 27 it
+  started, so it does not leave to the west. `onwards` forbids exactly these directions, for all six sides.
+- A line is too flat or too steep to cross some sections straight. Measured in sections from `M`, let the camera be at `(p, q)` with `-1 <= p, q < 2`, and let the
+  line enter a section `(a, b)` at `x = a` and leave it at `x = a + 1`, moving east, with `b >= 2`. With `A = a - p >= 0` and `B = b - q > 0` its slope is at least `B / A`,
+  or it would enter below the section, and at most `(B + 1) / (A + 1)`, or it would leave above. Both hold only if `B <= A`. But `B - A = b - a + p - q > b - a - 3`, so there is no
+  such line if `b >= a + 3`. Below the camera, with `b <= -2`, the distance is `B = q - b - 1`, so `B - A >= |b| - a - 3`, and `B = A` leaves only lines through two edges. The same holds for each
+  pair of axes and both ways along them. So a section is crossed straight only if it is at most two further away on every other axis than along the way. `straight` forbids the rest.
+- Nothing leaves through the side where it entered.
+- Inside of each section on the way, the line connects the side where it enters with the one where it leaves, through blocks that are not opaque.
+  `Sight` fills all connected such blocks, so these sides see each other. Sections that are not built are looked through the same way, and until then
+  they count as open, like those that are not loaded.
+- A section is walked through again whenever another entrance turns up. So the search ends only when every way allowed by these rules was followed,
+  and by induction over the chain each of its sections is reached.
+- From above or below the world the line can enter the outermost layer anywhere, so there every section is a start.
+
+*Until the next search is done* the last one is used. It holds as long as the camera is in one of its 27 sections. After a jump, or if a section that was
+in the picture already lets more light through than before, the frame waits for the new search. Sections that are finished need none, they are listed in the same frame. ∎
+
+`ReachTest.everyStraightLineIsFollowed` sends 600,000 random lines through random worlds. It exists because writing down this lemma showed that an earlier search missed sections.
+
+## Theorem 1: tested frames
+
+The frame draws a set `L` (what the last frame found, without faces that were removed or left the reach, so `L` is part of `F`), builds the pyramid, tests every face of `F` and draws
+`T \ L`, where `T` are those that pass. Which faces are in `L` does not matter:
+
+1. Every face of `F` is tested, or belongs to a section that is not in reach (Lemma 3), outside of the view or `HIDDEN` as a whole (Lemma 1 with the box of the
+   section), or faces away from the camera and covers no pixel. No entry gets lost: at most 4 runs of sides per layer face
+   the camera, so there are at most `quads/32 + 2 * 4 * 3 * sections` blocks, and that is the size of the list.
+2. A face that is neither in `L` nor in `T` cannot win any pixel against what `L` left in the depth buffer. Drawing more only brings
+   depth nearer, so it cannot win against the final depth either.
+3. So everything that is nearest in some pixel is drawn, and by Lemma 2 faces on top of each other in the right order. Holes of textures change nothing: a pixel
+   without texture writes no depth and hides nothing.
+
+Nothing outside of `F` is drawn, so no pixel is nearer than in `full(V)`, and by 3. none is farther. ∎
+
+With Distant Horizons the last layer waits until after the test. By 2. it only needs `T`, so what `L` knew of it is not drawn again.
+
+## Theorem 2: repeated frames
+
+A frame is repeated only if view, camera, size of the screen, faces, sections in reach **and every texture with holes** are the same
+as in the tested frame before. Then the same faces are nearest in every pixel. That frame found `T`, and each of them is in it: its box holds a point that is nearest in a pixel, so it lies in front of
+the farthest depth there and passes the test, no matter whether it was in `L`. So the repeated frame draws `T` and nothing else, in the order any tested frame starts with (Lemma 2), and tests nothing. ∎
+
+Enforced by `tested` and `changed` in `Gpu`: `changed` is set by `store`, `free`, `describe`, `choose`, and by `SpriteContentsMixin` when an animated texture with holes
+gets its next picture. Light and colours are read anew in every frame and do not decide what is nearest.
+
+## Lemma 4: body parts get the vertices Minecraft would have written
+
+Minecraft multiplies every corner of every cube with the pose of the body part and writes 36 bytes. `Parts` hands the pose to the graphics card, which does the same
+(`Pulling`). Both results are equal to the last bit:
+
+1. **Place.** JOML computes `m00*x + (m10*y + (m20*z + m30))` in single precision, or the same with fused steps if somebody switched that on. The shader computes the same steps in the
+   same order. `precise` forbids the compiler to regroup or fuse them, and by A5 each step is rounded like on the processor. The
+   corner itself is divided by 16 on the processor, as Minecraft does it.
+2. **Normal.** The normal of a cube's side is an axis or its opposite. So the transformed one is a column of the normal matrix or its opposite, normalized if the pose asks for it. Minecraft
+   packs it by cutting `127*n` towards zero, which is symmetric: the opposite side gets exactly the negative. Three packed columns are enough, and the processor makes them with Minecraft's own code.
+3. **Colour, light, overlay** are the same integers. Unpacking them is defined like the conversion of vertex attributes: `c/255` and `max(c/127, -1)`.
+4. **Texture.** `u0 + (u1-u0)*u` like `TextureAtlasSprite.getU`, with the difference taken on the processor. Without an atlas `u0 = 0` and `u1-u0 = 1`, which changes nothing.
+
+Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms Minecraft does not have, and types whose quads are sorted keep Minecraft's way (`Cubes.read`, `PartShaders.fit`). ∎
+
+The shader may still round `ProjMat * ModelViewMat * Position` differently than its original, as any two shaders of Minecraft may. That matters only where a layer of vertices lies on a layer of parts.
+
+## Lemma 5: the order that may change does not matter
+
+Minecraft draws in the order of the calls. `Order` puts a draw into the first batch of its type that does not come before the last batch of the same thing (one entity or block entity), and,
+if it blends, not before the last batch that blends. If a solid one needs a new batch, it gets it right behind the last one of the same thing. So these orders stay as they are: everything within one thing, and everything that blends among itself.
+What may change places is a solid draw `A` with any draw `B` of another thing. For a pixel both cover:
+
+- `B` solid: the nearer one wins in either order (`LEQUAL`, both write depth). Only at exactly the same depth the last one wins. For that two things have to share a plane, or stand inside of
+  each other: right on the line where their surfaces cross, a pixel may go to the other one. Which one gets it is chance in Minecraft too. (30 mobs squeezed together: 1 of 2,073,600 pixels.)
+- `B` blends and `A` is nearer: drawn first or last, `A` ends up on top and nothing of `B` stays.
+- `B` blends and `A` is behind it: with `A` first, `B` blends over it, as it should. With `B` first, Minecraft either loses `A` (if `B` writes depth) or paints over `B` (if not).
+  The picture can differ here, and then it is Minecraft's that shows the wrong thing.
+
+Within a batch all parts come before all vertices. `PartBuffer` therefore refuses a part once the same thing wrote vertices there, and in batches that blend once anybody did. ∎
+
+`OrderTest` checks the rule on random sequences. `-Dduel.twin=batch` draws the same frozen scene both ways and counts the pixels that differ, next to those that change by themselves. For the lemmas 7 and 8, `-Dduel.twin=pack` reads the terrain
+the way of shader packs, `shadows` compares with a map of everything, and `sway` moves all corners and compares with a picture without culling.
+
+## Lemma 6: sharp skins do not blend
+
+Players, and whatever else wears `entity_translucent`, are drawn with blending, as skins may have glass in them. Hardly any has. `Choosing` draws a body part as solid if
+
+- the shader is Minecraft's `rendertype_entity_translucent(_cull)`, whose colour is `texel * vertex colour * ColorModulator`, thrown away below an alpha of 0.1, then mixed with overlay, light and fog, none of
+  which touches the alpha,
+- the alpha of the part's colour and of the modulator is 1, and
+- every texel of the texture has an alpha of 0 or 255 (`Sharp` looks at each upload, anything drawn into the texture later spoils it), read without smoothing or smaller versions.
+
+So each pixel is thrown away, or has alpha 1. Then blending gives `1 * new + 0 * old`, which is the new colour: the same as without blending. Depth is written and tested the same way in both cases. So the draw
+is solid in the sense of lemma 5, and everything there holds for it. ∎
+
+## Lemma 7: what throws a shadow into the picture
+
+The map of a shader pack's light is only ever read for places `P` in view. What darkens `P` stands at `Q = P + t L` with `t >= 0`, `L` pointing to the light.
+
+*Planes.* A plane of the view with inner side `n . x + w >= 0` holds for `P`. If `n . L >= 0`, it holds for `Q`, too. If not, `ShadowVolume` drops it. For a kept plane `a` and a dropped one `b`,
+`(-b . L) a + (a . L) b` is a sum of both with factors that are not negative, so it holds for `P`, and as it is parallel to `L` also for `Q`. A section outside of one of these planes throws no shadow into the
+picture. `ShadowVolumeTest` tries 50,000 random places.
+
+*Sections.* The map keeps what is nearest to the light. That is the first opaque face the light meets on its way down from the sky, and up to there it only passes blocks that are not opaque. So the section of this face is
+connected to the uppermost layer of the world through sides that see each other, though not on a straight line. With a pack, `Reach` therefore starts from that layer as well and follows every direction (`around`), not only those of
+lemma 3. A cave without any opening is never in there, and does not have to be.
+
+*Sides.* Take a full block without holes: light can only enter it through a side it falls on. That side is drawn, or it is hidden by the next block. If that is a full one too, the light has passed that one before, so the first
+of them in its way has its side drawn. So a side the light does not fall on is never the first face of such blocks, and the solid layer leaves these out. Every section notes which sides
+have faces of anything else (`MeshSink.note`), or whether a full block is hidden by another kind or lacks a side (`leak`), and then draws them all.
+
+*Not covered:* packs that read the map for other places or want to know what is in it, to follow light through blocks. They say so (`everyShadow`), and then nothing is left out. ∎
+
+## Lemma 8: shader packs may move corners
+
+A pack's vertex shader may put a corner elsewhere: leaves in the wind, or the whole picture by part of a pixel. If no corner moves further than `l + p w` blocks along any axis, `w` being its distance after the move, then
+the box of a face, grown by `l + 1.02 p (W + 2 l)` with `W` the farthest `w` of the box, holds the moved face: `w <= W + sqrt(3) (l + p w)`, and for `p < 0.01` that gives `w <= 1.02 (W + 2 l)`. Lemma 1 goes on from there.
+
+The assumption is counted: every drawn corner compares `gl_Position` with where it was (`damascium_outputs`) and reports if it went further. The next frames then allow for half as much again. `l` starts at a quarter of a
+block, `p` is the size of two pixels. A corner that moves too far while it is hidden can be missing for as long as nothing else of its kind is drawn.
+
+Theorem 2 does not hold for packs, as leaves move while nothing changes. So no frame is repeated with them. Sides that face away are left out by where they were before the pack moved them. ∎
+
+## Lemma 9: entities and particles nobody can see
+
+`Reach` contains every section in which a point is visible (lemma 3, the argument does not need a face there). So something whose box touches no section in reach is hidden by opaque blocks (`Engine.mayShow`). Sections that are not
+loaded, and places above or below the world, count as reached.
+
+- *Entities* are inside of the box that Minecraft itself uses to leave out those out of view. Names and outlines show through walls, so whoever has one is always drawn. Leashes and beams have questions of their own
+  after this one, which stay.
+- *Particles* of Minecraft's kind (`SingleQuadParticle.render`) are a square of twice their size, turned in any way around its middle: no corner is further away than `sqrt(2)` times the size. The test against the picture takes
+  the very matrix the picture is drawn with. ∎
+
+## Lemma 10: depth first, then every pixel once
+
+With shader packs the terrain may draw only its depth first, then the culling, then the colors of everything in the list of this frame (`Gpu.drawOpaque`, `PackPainter.Step`).
+
+- Both programs have the same vertex shader and are compiled with `invariant(all)`, so every corner lands on the same bits. The program for the depth is the one for the colors without its outputs: it throws away the same pixels.
+- So the depth buffer holds the nearest depth `d` of every pixel before any color is drawn. The second pass lets through what is not behind `d` and changes no depth. What passes has the depth `d` itself.
+- Whatever has the depth `d` somewhere is visible, so the list of this frame contains it (lemma 1 for this frame's culling, with the margin of lemma 8). Several faces with exactly the depth `d` are drawn in the same order as before, the
+  last one wins (lemma 2). ∎
+
+Which way is faster is measured (`Trial`), both draw the same picture.
+
+## Lemma 11: blocks that stand still
+
+`Still` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `Look` holds everything its code reads: the state of the block, both texts of a sign, the light, for
+double chests and beds the light of the other half. Lids, wobbling pots and skulls that move have no look and are drawn as usual, so are glowing texts (their outline depends on the distance) and letters that change all the time.
+Same look, same reads, same vertices. Textures, models and letters only change where `Still.forget` is called. A renderer that another mod changed is never repeated.
+
+The place is added afterwards instead of at the start of the matrices. Both are sums of the same numbers in another order, rounded to 24 bits: within 64 blocks that is less than 2^-16 blocks, a hundredth of a pixel from one block away. ∎
+
+## Lemma 12: one finished picture may wait
+
+The driver takes in up to three frames before it stops the game. Every frame that waits there is older by the time it can be seen. So `Ahead` starts frame `n` only when the card is done with frame `n-2`: one frame in work, one waiting.
+Let the processor need `c` per frame and the card `g`. For the first `s` = 150 µs the game looks all the time, after that in naps, and then it notices the end by up to `w` too late (a nap of 50 µs, about 110 µs with Linux).
+
+- *While `c >= g` nothing is ever waited for.* Frame `n-2` was handed over at least `c` before frame `n-1` was, and the card needs only `g <= c` for it.
+- *While `g - s <= c < g`,* the wait of `g - c` ends within `s`, so nothing is noticed late.
+- *While `c < g - s`,* frame `n-1` was handed over completely before the card finishes `n-2`, so it goes on at once and is busy for `g`. Frame `n` is handed over `w + c` later. With `w <= s` that is before `g` is over.
+- So the card never stands still because of it, and frames come as fast as with any longer queue.
+- From the last look at mouse and keyboard to the finished picture it takes at most `2g`, with three frames waiting `4g`. Looking comes after the wait (`RenderSystem.flipFrame` asks for events once more after the swap).
+- A single frame with `c` far above the others was hidden by up to two more waiting frames before. That one shows, all others are newer. ∎
+
+The card writes the number of each finished frame into memory that the game reads. Asking the driver instead (`glClientWaitSync`) would make its own thread finish first.
+
+## Lemma 13: columns at the edge of the view
+
+*Claim.* Every column that Minecraft builds is built, at most two seconds after it could be.
+
+Minecraft builds a column when its four direct neighbours are loaded (`hasAllNeighbors`), and what is missing diagonally counts as air.
+`Edges.isBuildable` asks for the same four. The server sends every chunk with `l² + max(0, k - 1)² < d²`, where `k` and `l` are the larger
+and the smaller of the two distances to the player's chunk, each less one. In view are those with `l² + k² < d²`. One step along an axis
+raises only `k` by one, or `l` by one while `l < k`, and both keep the sum below `d²`. So the direct neighbours of a column in view always
+come. A diagonal step raises both, and `(l + 1)² + k²` may reach `d²`: at view distance 8 this happens to 16 of 257 columns.
+
+With all eight neighbours a column opens at once. If only diagonal ones are missing, it opens after two seconds. Should one
+arrive later, Minecraft marks all sections around it as changed, and they are built again. In flight nearly all arrive within the two seconds, so hardly any column is built twice. `EdgesTest` goes through all view distances.
+
+## Lemma 14: frames that only look at sections
+
+Where little is hidden, the test of every face costs more than it saves. While the view moves, `Gpu.drawInView` may instead draw all faces of
+every section in reach whose box is in view, without the sides that face away. `InView` works that out from the same boxes and planes.
+
+- A face that is visible belongs to a section in reach (Lemma 3). Its box holds the face, so it is not outside of any plane of the view by more than the
+  rounding, which is far below the margin of 0.03 blocks: with coordinates up to 2^10 blocks around the camera six products and sums err by less than 2^-10.
+- A side is left out only if the whole box of the section lies behind it. Then the camera sees the back of all its faces, and they cover no pixel.
+- So every visible face is drawn. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
+- Faces on top of each other have the same side, so they are in the same run. Runs are drawn in ascending order (Lemma 2).
+- What the last tested frame found stays as it is meanwhile. Removed faces lose their bits as always, and which faces are in `L` does not matter to the next tested frame (Theorem 1).
+  Only a tested frame may be repeated (`tested` in `Gpu`), so Theorem 2 stays true. ∎
+
+Which way is faster is measured (`Trial`). `InViewTest` compares the choice with every single face of random sections.
+
+## Lemma 15: the way into the window
+
+At the end of a frame Minecraft draws its finished picture into the window: two triangles over everything, no blending, no depth test, a texture read without
+filtering. `Window` lets the card copy it instead (`glBlitNamedFramebuffer`), but only if both have the same size.
+
+- With the same size the centre of pixel `(i, j)` of the window reads exactly texel `(i, j)`. So Minecraft's way writes `picture(i, j)` there, and so does the copy.
+- Minecraft leaves out the alpha of the window, the copy does not. Nobody sees it: Minecraft never asks for a window one can look through.
+- State that Minecraft's way leaves behind is set the same way, and the next frame binds its own framebuffer first. ∎
+
+`-Dduel.twin=window` reads both back from the window and compares them.
+
+## The count
+
+`-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
+the pixels that differ. The camera turns, jumps, flies and stands still. `missing` and `extra` have to be 0. `ties` are pixels with the same depth to
+the last bit and another colour. The first of every 40 frames is taken apart: it names all faces that are nearest there, and they have to cross or meet.
+
+The count itself is checked by breaking the margins on purpose: with the depth margin off by 64 steps of 2^-24 it reports 13 missing pixels per frame, with the rectangle one pixel too narrow 16,000.
+
+## Limits
+
+- When the camera crosses into another section, the edge of the render distance follows one search later. Sections there are at the far end of the fog, which hides them completely.
+- More than 65535 faces of one side in one layer of one section do not fit and are left out. A section of full blocks has at most 4096.
+- Translucent faces are tested per section (Lemma 1) and otherwise all drawn.

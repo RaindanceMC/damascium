@@ -1,0 +1,99 @@
+package de.raindancer118.damascium.mixin.batch;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import de.raindancer118.damascium.batch.Batches;
+import de.raindancer118.damascium.batch.Batching;
+import de.raindancer118.damascium.batch.PartSink;
+import java.util.SequencedMap;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(MultiBufferSource.BufferSource.class)
+abstract class BufferSourceMixin implements Batching {
+	@Shadow
+	@Final
+	protected SequencedMap<RenderType, ByteBufferBuilder> fixedBuffers;
+	@Unique
+	private Batches damascium$batches;
+	@Unique
+	private boolean damascium$collects;
+
+	@Shadow
+	public abstract void endLastBatch();
+
+	@Shadow
+	public abstract VertexConsumer getBuffer(RenderType type);
+
+	@Override
+	public void damascium$begin() {
+		endLastBatch();
+		if (damascium$batches == null) {
+			damascium$batches = new Batches();
+		}
+		damascium$collects = Batches.on;
+	}
+
+	@Override
+	public void damascium$next() {
+		if (damascium$collects) {
+			damascium$batches.next();
+		}
+	}
+
+	@Override
+	public boolean damascium$collects() {
+		return damascium$collects;
+	}
+
+	@Override
+	public PartSink damascium$sink(RenderType type, boolean solid) {
+		return fixedBuffers.containsKey(type) ? (PartSink) getBuffer(type) : damascium$batches.sink(type, solid);
+	}
+
+	@Override
+	public void damascium$end() {
+		if (damascium$collects) {
+			damascium$collects = false;
+			damascium$batches.draw();
+		}
+	}
+
+	@Inject(method = "getBuffer", at = @At("HEAD"), cancellable = true)
+	private void damascium$collect(RenderType type, CallbackInfoReturnable<VertexConsumer> result) {
+		// The types with a buffer of their own are collected by Minecraft already
+		if (damascium$collects && !fixedBuffers.containsKey(type)) {
+			result.setReturnValue(damascium$batches.get(type));
+		}
+	}
+
+	/** Other kinds of sources may end their buffers in a way that knows nothing about body parts. */
+	@Inject(method = "getBuffer", at = @At("TAIL"))
+	private void damascium$acceptParts(RenderType type, CallbackInfoReturnable<VertexConsumer> result) {
+		if (Batches.on && !Batches.plain && (Object) getClass() == MultiBufferSource.BufferSource.class) {
+			((PartSink) result.getReturnValue()).damascium$accept(type, true, false);
+		}
+	}
+
+	@Inject(method = "endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V", at = @At("HEAD"))
+	private void damascium$drawParts(RenderType type, BufferBuilder builder, CallbackInfo ci) {
+		((PartSink) builder).damascium$drawParts();
+	}
+
+	/** Whoever wants something drawn now also wants everything before it. */
+	@Inject(method = {"endLastBatch", "endBatch(Lnet/minecraft/client/renderer/RenderType;)V"}, at = @At("HEAD"))
+	private void damascium$flush(CallbackInfo ci) {
+		if (damascium$collects && !damascium$batches.isEmpty()) {
+			damascium$batches.draw();
+		}
+	}
+}

@@ -1,0 +1,108 @@
+name: build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+  workflow_call:
+
+jobs:
+  fabric:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and unit test
+        run: ./gradlew -p fabric build benchClasses
+
+      # Before the startup test, so a jar is there to look at even if that fails
+      - uses: actions/upload-artifact@v4
+        with:
+          name: damascium-fabric
+          path: fabric/build/libs/damascium-fabric-*.jar
+          if-no-files-found: error
+
+      - name: Software OpenGL
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 libegl1
+
+      - name: Startup test in a real client
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-fabric
+          path: |
+            fabric/build/playtest/*.log
+            fabric/build/playtest/*.txt
+            fabric/build/playtest/*.png
+            fabric/build/playtest/game/crash-reports
+
+  # The same sources, their tests ran for Fabric
+  neoforge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew -p neoforge build benchClasses
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: damascium-neoforge
+          path: neoforge/build/libs/damascium-neoforge-*.jar
+          if-no-files-found: error
+
+  # The older companion for Distant Horizons and Iris
+  companion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and unit test
+        run: ./gradlew build benchClasses
+
+      - name: Software OpenGL
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 libegl1
+
+      - name: Startup test in a real client
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX" tools/playtest-companion.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-companion
+          path: build/playtest

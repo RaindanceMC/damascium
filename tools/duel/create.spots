@@ -1,0 +1,4 @@
+# name x z heightAboveGround|=height yaw pitch: scenes for tools/duel.sh with LOADER=neoforge and MODS=create
+steam 1284 990 14 145 12
+factory 1222 1046 =183 150 14
+moving 1222 1046 =183 150 25

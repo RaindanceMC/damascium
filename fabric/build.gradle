@@ -1,0 +1,97 @@
+plugins {
+	id 'java'
+	id 'net.fabricmc.fabric-loom-remap' version '1.19.7'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = "damascium-fabric-mc${project.minecraft_version}" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// Who renders in the duel: damascium, vanilla, a folder of tools/rivals.py, or lean, which is Minecraft with the two mods for start and memory
+def fighter = providers.systemProperty('duel.mod').getOrElse('damascium')
+
+sourceSets {
+	bench {
+		compileClasspath += main.compileClasspath + main.output
+	}
+}
+
+repositories {
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
+}
+
+configurations {
+	// Sodium needs the Fabric API, so everyone in the duel gets it
+	duelMods { transitive = false }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	// Only to recognize models that draw themselves with it
+	modCompileOnly fabricApi.module('fabric-renderer-api-v1', project.fabric_api_version)
+	// The same for fluids
+	modCompileOnly fabricApi.module('fabric-rendering-fluids-v1', project.fabric_api_version)
+	// Shader packs draw its far terrain
+	compileOnly "maven.modrinth:distanthorizonsapi:${project.distanthorizons_api_version}"
+	duelMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+loom {
+	accessWidenerPath = file('src/main/resources/damascium.accesswidener')
+}
+
+tasks.register('benchJar', Jar) {
+	from sourceSets.bench.output
+	archiveBaseName = 'damascium-duel'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+tasks.register('remapBenchJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = tasks.benchJar.archiveFile
+	classpath.from sourceSets.bench.compileClasspath
+	archiveBaseName = 'damascium-duel'
+	addNestedDependencies = false
+}
+
+// The game as players have it: no development environment, everyone as a finished jar
+tasks.register('duel', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.setFrom(tasks.remapBenchJar, configurations.duelMods)
+	if (fighter == 'damascium') {
+		mods.from tasks.remapJar
+		// -Dduel.with=<folder with jars> to see how it gets along with other mods
+		if (System.getProperty('duel.with')) {
+			mods.from fileTree(System.getProperty('duel.with')) { include '*.jar' }
+		}
+	} else if (fighter == 'lean') {
+		mods.from fileTree('../run/lab/rivals/stack') { include 'modernfix.jar', 'ferrite-core.jar' }
+	} else if (fighter != 'vanilla') {
+		mods.from fileTree("../run/lab/rivals/$fighter") { include '*.jar' }
+	}
+	runDir = file(System.getProperty('duel.dir', 'run'))
+	useXVFB = false
+	jvmArgs.addAll "-Xmx${System.getProperty('duel.heap', '4G')}", '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+DisableExplicitGC'
+	jvmArgs.addAll System.getProperties().findAll { it.key.toString() ==~ /(duel|damascium)\..*/ }.collect { k, v -> "-D$k=$v".toString() }
+	// More for the JVM itself, like -XX:StartFlightRecording to see where the start goes
+	jvmArgs.addAll((System.getProperty('duel.jvm') ?: '').tokenize())
+	programArgs.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
+}
+
+test { useJUnitPlatform() }
+
+processResources {
+	inputs.property 'version', project.version
+	filesMatching('fabric.mod.json') { expand version: project.version }
+	from('../LICENSE') { into 'META-INF' }
+	from('../licenses') { into 'META-INF/licenses' }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

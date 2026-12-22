@@ -1,0 +1,181 @@
+package de.raindancer118.damascium.mixin.shading;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import de.raindancer118.damascium.shaders.RenderStage;
+import de.raindancer118.damascium.shading.Frame;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import org.joml.Matrix4f;
+import org.objectweb.asm.Opcodes;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Slice;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Tells the shader pack where in the picture Minecraft is. */
+@Mixin(LevelRenderer.class)
+abstract class LevelRendererMixin {
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", shift = At.Shift.AFTER, remap = false))
+	private void damascium$begin(DeltaTracker delta, boolean outline, Camera camera, GameRenderer game, LightTexture light, Matrix4f view, Matrix4f projection,
+		CallbackInfo ci) {
+		Frame.begin(delta.getGameTimeDeltaPartialTick(true), camera, view, projection);
+		Frame.beforeSky();
+		Frame.stage(RenderStage.CUSTOM_SKY);
+	}
+
+	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/FogRenderer;levelFogColor()V"))
+	private void damascium$sky(CallbackInfo ci) {
+		Frame.stage(RenderStage.SKY);
+	}
+
+	@Inject(method = "renderSky", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
+	private void damascium$sunset(CallbackInfo ci) {
+		Frame.stage(RenderStage.SUNSET);
+	}
+
+	@Inject(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/ResourceLocation;"))
+	private void damascium$sun(CallbackInfo ci) {
+		Frame.stage(RenderStage.SUN);
+	}
+
+	@Inject(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;MOON_LOCATION:Lnet/minecraft/resources/ResourceLocation;"))
+	private void damascium$moon(CallbackInfo ci) {
+		Frame.stage(RenderStage.MOON);
+	}
+
+	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getStarBrightness(F)F"))
+	private void damascium$stars(CallbackInfo ci) {
+		Frame.stage(RenderStage.STARS);
+	}
+
+	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getEyePosition(F)Lnet/minecraft/world/phys/Vec3;"))
+	private void damascium$void(CallbackInfo ci) {
+		Frame.stage(RenderStage.VOID);
+	}
+
+	/** Fog hides Minecraft's sky, a pack mixes both itself. */
+	@ModifyVariable(method = "renderSky", at = @At("HEAD"), argsOnly = true)
+	private boolean damascium$skyBehindFog(boolean foggy) {
+		return foggy && !Frame.isDrawing();
+	}
+
+	@ModifyExpressionValue(method = "renderSky", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
+	private float[] damascium$noSunsetInWater(float[] color) {
+		return Frame.isInFluid() ? null : color;
+	}
+
+	/** The path of the sun is tilted in packs, but only what turns with it. */
+	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V", ordinal = 0,
+		shift = At.Shift.AFTER), slice = @Slice(from = @At(value = "FIELD", target = "Lcom/mojang/math/Axis;YP:Lcom/mojang/math/Axis;", opcode = Opcodes.GETSTATIC)))
+	private void damascium$tilt(CallbackInfo ci, @Local PoseStack pose) {
+		float angle = Frame.sunPathRotation();
+		if (angle != 0) {
+			pose.mulPose(Axis.ZP.rotationDegrees(angle));
+		}
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=fog"))
+	private void damascium$afterSky(CallbackInfo ci) {
+		Frame.stage(RenderStage.NONE);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=entities"))
+	private void damascium$entities(CallbackInfo ci) {
+		Frame.stage(RenderStage.ENTITIES);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=blockentities"))
+	private void damascium$blockEntities(CallbackInfo ci) {
+		Frame.stage(RenderStage.BLOCK_ENTITIES);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=destroyProgress"))
+	private void damascium$cracks(CallbackInfo ci) {
+		Frame.stage(RenderStage.DESTROY);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=outline"))
+	private void damascium$outline(CallbackInfo ci) {
+		Frame.stage(RenderStage.OUTLINE);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/debug/DebugRenderer;"
+		+ "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;DDD)V"))
+	private void damascium$debug(CallbackInfo ci) {
+		Frame.stage(RenderStage.DEBUG);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=translucent"))
+	private void damascium$translucent(CallbackInfo ci) {
+		Frame.beforeTranslucent();
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=particles"))
+	private void damascium$particles(CallbackInfo ci) {
+		Frame.stage(RenderStage.PARTICLES);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=clouds"))
+	private void damascium$clouds(CallbackInfo ci) {
+		Frame.stage(RenderStage.CLOUDS);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=weather"))
+	private void damascium$weather(CallbackInfo ci) {
+		Frame.stage(RenderStage.RAIN_SNOW);
+	}
+
+	@ModifyArg(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;depthMask(Z)V", ordinal = 0, remap = false))
+	private boolean damascium$rainDepth(boolean isWritten) {
+		return isWritten || Frame.hasDeepRain();
+	}
+
+	/** With the setting for few particles Minecraft leaves out exactly the drops, the sound stays. */
+	@ModifyExpressionValue(method = "tickRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;", ordinal = 1))
+	private Object damascium$drops(Object particles) {
+		return Frame.hidesDrops() ? ParticleStatus.MINIMAL : particles;
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderWorldBorder(Lnet/minecraft/client/Camera;)V"))
+	private void damascium$border(CallbackInfo ci) {
+		Frame.stage(RenderStage.WORLD_BORDER);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"))
+	private void damascium$earlyParticles(DeltaTracker delta, boolean outline, Camera camera, GameRenderer game, LightTexture light, Matrix4f view,
+		Matrix4f projection, CallbackInfo ci) {
+		Frame.earlyParticles(light);
+	}
+
+	@Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
+	private void damascium$hideClouds(CallbackInfo ci) {
+		if (Frame.hidesClouds()) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = "renderLevel", at = @At("RETURN"))
+	private void damascium$end(CallbackInfo ci) {
+		Frame.end();
+	}
+}

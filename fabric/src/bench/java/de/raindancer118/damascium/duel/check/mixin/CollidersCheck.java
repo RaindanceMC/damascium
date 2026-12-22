@@ -1,0 +1,28 @@
+package de.raindancer118.damascium.duel.check.mixin;
+
+import de.raindancer118.damascium.duel.check.Compare;
+import de.raindancer118.damascium.world.Colliders;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.CollisionGetter;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(value = Colliders.class, remap = false)
+abstract class CollidersCheck {
+	@Inject(method = "around", at = @At("RETURN"))
+	private static void damascium_duel$around(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others, CallbackInfoReturnable<List<VoxelShape>> cir) {
+		Compare.around(level, entity, box, others, cir.getReturnValue());
+	}
+
+	@Inject(method = "supporting", at = @At("RETURN"))
+	private static void damascium_duel$supporting(CollisionGetter level, Entity entity, AABB box, CallbackInfoReturnable<Optional<BlockPos>> cir) {
+		Compare.supporting(level, entity, box, cir.getReturnValue());
+	}
+}

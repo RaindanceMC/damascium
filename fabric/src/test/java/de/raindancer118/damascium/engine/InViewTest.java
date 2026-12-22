@@ -1,0 +1,164 @@
+package de.raindancer118.damascium.engine;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Random;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import org.junit.jupiter.api.Test;
+import org.lwjgl.system.MemoryUtil;
+
+class InViewTest {
+	/** Normals of the sides in the order of Quads, the one in the middle has none */
+	private static final int[][] NORMALS = {{0, -1, 0}, {-1, 0, 0}, {0, 0, -1}, null, {0, 1, 0}, {0, 0, 1}, {1, 0, 0}};
+	private static final int SLOTS = 400;
+
+	private final Random random = new Random(1);
+	private final InView inView = new InView(SLOTS);
+	private final InView.Sight sight = inView.new Sight();
+	private final int[][] counts = new int[SLOTS][Mesh.GROUPS];
+	private final int[] bases = new int[SLOTS];
+	private final int[][] places = new int[SLOTS][3];
+	private final int[][] lows = new int[SLOTS][3];
+	private final int[][] highs = new int[SLOTS][3];
+
+	private static int pack(int[] corner) {
+		return corner[0] | corner[1] << 8 | corner[2] << 16;
+	}
+
+	private void fill() {
+		int base = 0;
+		for (int slot = 0; slot < SLOTS; slot++) {
+			for (int axis = 0; axis < 3; axis++) {
+				places[slot][axis] = 16 * (random.nextInt(17) - 8);
+				lows[slot][axis] = 32 + random.nextInt(65);
+				highs[slot][axis] = lows[slot][axis] + random.nextInt(97 - lows[slot][axis]);
+			}
+			for (int group = 0; group < Mesh.GROUPS; group++) {
+				counts[slot][group] = random.nextInt(3) == 0 ? 0 : 1 + random.nextInt(90);
+			}
+			bases[slot] = base;
+			for (int count : counts[slot]) {
+				base += count;
+			}
+			inView.describe(slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]), bases[slot], counts[slot]);
+		}
+	}
+
+	private static boolean contains(Vector4f[] planes, double x, double y, double z) {
+		for (var plane : planes) {
+			if (plane.x * x + plane.y * y + plane.z * z + plane.w < 0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	@Test
+	void everyFaceInViewIsDrawnOnceAndInOrder() {
+		fill();
+		int[] order = random.ints(0, SLOTS).distinct().limit(SLOTS).toArray();
+		var planes = new Vector4f[6];
+		int leftOut = 0;
+		for (int look = 0; look < 40; look++) {
+			var camera = new Vec3(random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30);
+			var matrix = new Matrix4f().perspective(1.2F, 1.78F, 0.05F, 600).rotateX(random.nextFloat() * 3 - 1.5F).rotateY(random.nextFloat() * 6.3F);
+			for (int i = 0; i < 6; i++) {
+				planes[i] = matrix.frustumPlane(i, new Vector4f());
+			}
+			sight.look(order, planes, camera);
+			for (int layer = 0; layer < Layer.COUNT; layer++) {
+				int most = sight.most(layer);
+				long memory = MemoryUtil.nmemAlloc(Math.max(1, (long) most * InView.COMMAND_BYTES));
+				int draws = sight.write(layer, memory);
+				assertTrue(draws <= most, draws + " of " + most);
+				var drawn = new boolean[SLOTS][];
+				int before = -1;
+				int[] ranks = new int[SLOTS];
+				for (int i = 0; i < SLOTS; i++) {
+					ranks[order[i]] = i;
+				}
+				int endBefore = 0;
+				for (int draw = 0; draw < draws; draw++) {
+					long at = memory + (long) draw * InView.COMMAND_BYTES;
+					int quads = MemoryUtil.memGetInt(at) / 6;
+					int first = MemoryUtil.memGetInt(at + 12) / 4;
+					int slot = MemoryUtil.memGetInt(at + 16);
+					assertEquals(1, MemoryUtil.memGetInt(at + 4));
+					assertEquals(0, MemoryUtil.memGetInt(at + 8));
+					assertTrue(ranks[slot] >= before, "the order of the sections changed");
+					assertTrue(ranks[slot] > before || first >= endBefore, "the order of the runs changed");
+					before = ranks[slot];
+					endBefore = first + quads;
+					int total = 0;
+					for (int count : counts[slot]) {
+						total += count;
+					}
+					drawn[slot] = drawn[slot] == null ? new boolean[total] : drawn[slot];
+					for (int quad = first - bases[slot]; quad < first - bases[slot] + quads; quad++) {
+						assertTrue(!drawn[slot][quad], "drawn twice");
+						drawn[slot][quad] = true;
+					}
+				}
+				MemoryUtil.nmemFree(memory);
+				leftOut += check(layer, planes, camera, drawn);
+			}
+		}
+		assertTrue(leftOut > 100_000, "it leaves out next to nothing: " + leftOut);
+	}
+
+	/** @return how many quads were left out, all of them for a reason */
+	private int check(int layer, Vector4f[] planes, Vec3 camera, boolean[][] drawn) {
+		int leftOut = 0;
+		for (int slot = 0; slot < SLOTS; slot++) {
+			int quad = 0;
+			for (int group = 0; group < Mesh.GROUPS; group++) {
+				int groupsLayer = group < Mesh.TRANSLUCENT ? group / Quads.SIDES : group - Mesh.TRANSLUCENT + Layer.TRANSLUCENT;
+				var normal = group < Mesh.TRANSLUCENT ? NORMALS[group % Quads.SIDES] : null;
+				for (int i = 0; i < counts[slot][group]; i++, quad++) {
+					boolean isDrawn = drawn[slot] != null && drawn[slot][quad];
+					if (groupsLayer != layer) {
+						assertTrue(!isDrawn, "belongs to another layer");
+						continue;
+					}
+					if (isDrawn) {
+						continue;
+					}
+					leftOut++;
+					// Any point of the box may be part of such a face
+					double x = place(slot, 0) - camera.x;
+					double y = place(slot, 1) - camera.y;
+					double z = place(slot, 2) - camera.z;
+					boolean faces = normal == null || normal[0] * x + normal[1] * y + normal[2] * z < 0;
+					assertTrue(!faces || !contains(planes, x, y, z), "a visible face is missing");
+				}
+			}
+		}
+		return leftOut;
+	}
+
+	private double place(int slot, int axis) {
+		double low = lows[slot][axis] / 4.0 - 8;
+		double high = highs[slot][axis] / 4.0 - 8;
+		return places[slot][axis] + low + random.nextDouble() * (high - low);
+	}
+
+	@Test
+	void whatIsGoneIsNotDrawn() {
+		fill();
+		var planes = new Vector4f[6];
+		var matrix = new Matrix4f().perspective(1.2F, 1.78F, 0.05F, 600);
+		for (int i = 0; i < 6; i++) {
+			planes[i] = matrix.frustumPlane(i, new Vector4f());
+		}
+		for (int slot = 0; slot < SLOTS; slot++) {
+			inView.forget(slot);
+		}
+		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), planes, Vec3.ZERO);
+		for (int layer = 0; layer < Layer.COUNT; layer++) {
+			assertEquals(0, sight.write(layer, MemoryUtil.NULL));
+		}
+	}
+}
