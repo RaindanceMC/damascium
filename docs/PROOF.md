@@ -5,7 +5,7 @@ Damascium draws only a fraction of the faces Minecraft would. This is the argume
 ## What is claimed
 
 `F` is the set of opaque faces of all built sections within the render distance, measured from the section of the last search. `full(V)` is the picture (colour and depth of every pixel) of
-drawing all of `F` for view `V`, layer by layer, in list order, with depth test `<=`.
+drawing all of `F` for view `V`, layer by layer, in list order, with depth test `<=`. Faces are seen from the front only: a face belongs to `full(V)` if the camera lies in front of its plane.
 
 A frame *shows* `full(V)` if
 
@@ -32,6 +32,9 @@ Not claimed: anything about sections that are not built yet. How soon they are i
 - **A4** The same shader with the same inputs gives the same result (`invariant`).
 - **A5** Only for lemma 4: `+ *` and `fma` on 32 bit floats are rounded to the nearest, as IEEE 754 says. GLSL promises no more than A1. Without A5 the corners of
   mobs are off by a few units in the last place instead of equal, about a hundred thousandth of a pixel.
+
+*The eye.* Walking, getting hurt and mods move the picture on top of where the camera is, up to 0.1 blocks in Minecraft. What counts for every argument below is the point all lines of sight run
+through: the one that `P V` sends to `x = y = w = 0`. `Lens.eye` solves these three equations, and "the camera" means that point.
 
 No proof can establish these, they describe hardware. The exact count below checks what follows from them.
 
@@ -117,10 +120,13 @@ Where one face covers another in the same place (the coloured overlay on a side 
   and by induction over the chain each of its sections is reached.
 - From above or below the world the line can enter the outermost layer anywhere, so there every section is a start.
 
-*Until the next search is done* the last one is used. It holds as long as the camera is in one of its 27 sections. After a jump, or if a section that was
+*The narrow search.* The same walk is done once more from `M` alone. With the camera inside of `M` a line has moved east in every section one or more to the east, and `0 <= p, q <= 1` gives `B - A >= b - a - 1`,
+so `straight` allows a section to be crossed only if it is at most as far away on every other axis as along the way. While the eye is in `M`, the faces of the sections found this way are enough (`Result.near`).
+
+*Until the next search is done* the last one is used. The wide one holds as long as the camera is in one of its 27 sections, which `holdsFor` checks with half a block to spare for the eye. After a jump, or if a section that was
 in the picture already lets more light through than before, the frame waits for the new search. Sections that are finished need none, they are listed in the same frame. ∎
 
-`ReachTest.everyStraightLineIsFollowed` sends 600,000 random lines through random worlds. It exists because writing down this lemma showed that an earlier search missed sections.
+`ReachTest.everyStraightLineIsFollowed` sends 600,000 random lines per search through random worlds. It exists because writing down this lemma showed that an earlier search missed sections.
 
 ## Theorem 1: tested frames
 
@@ -141,11 +147,16 @@ With Distant Horizons the last layer waits until after the test. By 2. it only n
 
 ## Theorem 2: repeated frames
 
-A frame is repeated only if view, camera, size of the screen, faces, sections in reach **and every texture with holes** are the same
-as in the tested frame before. Then the same faces are nearest in every pixel. That frame found `T`, and each of them is in it: its box holds a point that is nearest in a pixel, so it lies in front of
+A frame is repeated only if view, camera, size of the screen, list of sections, faces **of all sections that touch the view and every texture with holes** are the same
+as in the tested frame before. Faces outside of the view cover no pixel, so the same faces are nearest in every pixel. That frame found `T`, and each of them is in it: its box holds a point that is nearest in a pixel, so it lies in front of
 the farthest depth there and passes the test, no matter whether it was in `L`. So the repeated frame draws `T` and nothing else, in the order any tested frame starts with (Lemma 2), and tests nothing. ∎
 
-Enforced by `tested` and `changed` in `Gpu`: `changed` is set by `store`, `free`, `describe`, `choose`, and by `SpriteContentsMixin` when an animated texture with holes
+`T` holds no face of a section outside of the view, so its quads may be replaced meanwhile without anybody drawing them.
+
+*Sections that got their first faces* are listed at once if they touch the view (`Gpu.isInView`, with the planes of this very frame and a box half a section larger on each side, farther than any
+face reaches). Those outside may wait: until they are listed nothing of them is drawn, and nothing would be seen. `Engine.draw` asks again for every new view before anything is drawn.
+
+Enforced by `tested` and `changed` in `Gpu`: `changed` is set by `choose`, by `store`, `free` and `describe` for sections in view, and by `SpriteContentsMixin` when an animated texture with holes
 gets its next picture. Light and colours are read anew in every frame and do not decide what is nearest.
 
 ## Lemma 4: body parts get the vertices Minecraft would have written
@@ -285,7 +296,7 @@ every section in reach whose box is in view, without the sides that face away. `
 
 - A face that is visible belongs to a section in reach (Lemma 3). Its box holds the face, so it is not outside of any plane of the view by more than the
   rounding, which is far below the margin of 0.03 blocks: with coordinates up to 2^10 blocks around the camera six products and sums err by less than 2^-10.
-- A side is left out only if the whole box of the section lies behind it. Then the camera sees the back of all its faces, and they cover no pixel.
+- A side is left out only if the whole box of the section lies behind it, seen from the eye. Then the back of all its faces is all there is to see, and they cover no pixel.
 - So every visible face is drawn. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
 - Faces on top of each other have the same side, so they are in the same run. Runs are drawn in ascending order (Lemma 2).
 - What the last tested frame found stays as it is meanwhile. Removed faces lose their bits as always, and which faces are in `L` does not matter to the next tested frame (Theorem 1).
@@ -304,6 +315,31 @@ filtering. `Window` lets the card copy it instead (`glBlitNamedFramebuffer`), bu
 - Minecraft clears the window before each frame. Both ways write every pixel of it at the end and nothing reads it in between, so the clearing is left out. ∎
 
 `-Dduel.twin=window` reads both back from the window and compares them.
+
+## Lemma 16: two faces in one
+
+Minecraft gives the two planes of a flower and the surface of water a second face each, with the same four corners in opposite order, so that they can be seen from both sides.
+The camera is in front of at most one of them. `MeshSink` stores such a pair as one quad (`Pairs`), and `facing` in `terrain.vsh` turns it towards the camera.
+
+*Which pairs.* `A` and `B` follow each other directly in the same group, `A_j` and `B_j` are their corners.
+
+- Flowers, in the layers with holes: `B_j` lies where `A_(3-j)` lies, everything else about it (light, colour, place in the texture) is that of `A_j`.
+- Water, in the translucent layer: `B_j = A_((4-j) mod 4)`, all of it.
+- In both cases the corners lie in one plane exactly (a determinant of integers is 0), no edge is longer than 8 blocks, and all colours are fully opaque and not black.
+
+So `B` can be worked out from `A` bit by bit, and the shader hands on exactly the corners `B` would have had, in the same order.
+
+*The mark* is alpha 0 at all four corners with colours that are not black. No other quad looks like that: `MeshSink` turns the colours of quads that really are transparent everywhere black, which changes
+nothing, since the alpha test drops every pixel of theirs, and blending weighs their colour with 0.
+
+*The right one.* `n = (A_1 - A_0) x (A_2 - A_0)` is computed in integers, below 2^30 and therefore exact. With the eye at `e` the camera is in front of `A` if `n (e - A_0) > 0`, and in front of `B` if it is less, for `B` has the
+opposite normal. The product in floats has a relative error of less than `16u` of `|n| |e - A_0|`, so the sign is wrong only if the camera is closer to the plane than 2^-20 of its distance to the face. All four
+corners compute the same thing from the same numbers, so they agree (A4). A wrong sign shows the card a back, which it leaves out. The face it should have been is then less than 2^-9 pixels thin.
+
+*The order.* Nothing lies between `A` and `B` in the list. Sorting goes by the middle between corners 0 and 2, which both have in common, and keeps the order of what is equally far. So all
+other faces keep their order relative to both. ∎
+
+`PairsTest` checks what may be joined, `-Dduel.twin=pairs` compares pictures with and without.
 
 ## Lemma 17: an edge too faint to see
 
@@ -326,6 +362,8 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 
 ## Limits
 
+- The card decides which side of a face it sees from corners it has rounded to its grid of 2^-b pixels (A2). Of a face seen so exactly from its edge that it is thinner than that, it may take the back for the front.
+  Minecraft shows a pixel of the wrong side then, now and again, where Damascium shows what `full(V)` has there.
 - When the camera crosses into another section, the edge of the render distance follows one search later. Sections there are at the far end of the fog, which hides them completely.
 - More than 65535 faces of one side in one layer of one section do not fit and are left out. A section of full blocks has at most 4096.
 - Translucent faces are tested per section (Lemma 1) and otherwise all drawn.

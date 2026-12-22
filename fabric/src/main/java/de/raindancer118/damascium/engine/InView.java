@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.system.MemoryUtil;
 
@@ -13,6 +14,7 @@ final class InView {
 	/** Sides facing the camera fall into at most this many separate runs. */
 	private static final int RUNS = 4;
 	private static final float MARGIN = -0.03F;
+	private static final float EDGE_ON = 0.001F;
 	private static final int PLACE = 5;
 
 	/** Per slot: where it is, its box and its first quad. */
@@ -60,14 +62,15 @@ final class InView {
 		private byte[] sides = new byte[256];
 		private int found;
 
-		/** Finds the sections in view, in the given order. */
-		void look(int[] slots, Vector4f[] planes, Vec3 camera) {
-			if (seen.length < slots.length) {
-				seen = new int[slots.length + slots.length / 2];
+		/** Finds the sections in view, in the given order. @param eye from the camera, see {@link Lens#eye} */
+		void look(int[] slots, int count, Vector4f[] planes, Vec3 camera, Vector3f eye) {
+			if (seen.length < count) {
+				seen = new int[count + count / 2];
 				sides = new byte[seen.length];
 			}
 			found = 0;
-			for (int slot : slots) {
+			for (int i = 0; i < count; i++) {
+				int slot = slots[i];
 				int place = slot * (PLACE + 1);
 				int low = places[place + 3];
 				int high = places[place + 4];
@@ -82,8 +85,8 @@ final class InView {
 				float highZ = z + (high >> 16 & 0xFF) / 4F;
 				if (isInView(planes, lowX, lowY, lowZ, highX, highY, highZ)) {
 					seen[found] = slot;
-					sides[found++] = (byte) (1 << Quads.ANY | (highY > -0.001F ? 1 << Quads.DOWN : 0) | (highX > -0.001F ? 1 << Quads.WEST : 0) | (highZ > -0.001F ? 1 << Quads.NORTH : 0)
-						| (lowY < 0.001F ? 1 << Quads.UP : 0) | (lowZ < 0.001F ? 1 << Quads.SOUTH : 0) | (lowX < 0.001F ? 1 << Quads.EAST : 0));
+					sides[found++] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
+						| (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0) | (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0));
 				}
 			}
 		}

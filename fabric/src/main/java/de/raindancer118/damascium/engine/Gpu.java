@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.ARBIndirectParameters;
 import org.lwjgl.opengl.GL;
@@ -133,6 +134,12 @@ final class Gpu {
 	private boolean repeated;
 	private boolean direct;
 	private int[] listed = {};
+	private Reach.Result reach;
+	/** The first ones of the list are enough while the eye stays in its section. */
+	private int nearCount;
+	private int[] nearBlended = {};
+	private boolean near;
+	private Vector3f eye = new Vector3f();
 	private int[] listedBlended = {};
 	/** The last search that reached each slot. */
 	private final int[] reachOf;
@@ -418,7 +425,10 @@ final class Gpu {
 		changed = true;
 	}
 
-	void choose(int[] opaque, int[] translucent, Section[] all) {
+	void choose(Reach.Result reach, byte[] content, Section[] all) {
+		this.reach = reach;
+		int[] opaque = reach.opaque(content);
+		int[] translucent = reach.translucent(content);
 		changed = true;
 		// What left the reach must not be drawn once more
 		reaches++;
@@ -432,6 +442,8 @@ final class Gpu {
 		}
 		listed = opaque;
 		listedBlended = translucent;
+		nearCount = reach.countNear(opaque);
+		nearBlended = reach.near(translucent);
 		opaqueCount = opaque.length;
 		translucentCount = translucent.length;
 		opaqueOrder.ensure(4L * opaqueCount, false);
@@ -447,6 +459,8 @@ final class Gpu {
 		for (int i = 0; i < 6; i++) {
 			matrix.frustumPlane(i, planes[i]);
 		}
+		eye = Lens.eye(matrix);
+		near = reach != null && reach.isIn(camera.x + eye.x, camera.y + eye.y, camera.z + eye.z);
 		sameView = isLastView(matrix, camera);
 	}
 
@@ -558,8 +572,9 @@ final class Gpu {
 
 	/** Lemma 14: all quads in view, hidden or not. */
 	private void listInView(Vec3 camera) {
-		opaqueInView.look(listed, planes, camera);
-		blendedInView.look(listedBlended, planes, camera);
+		int[] blended = near ? nearBlended : listedBlended;
+		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye);
+		blendedInView.look(blended, blended.length, planes, camera, eye);
 		int most = 0;
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			most += sight(layer).most(layer);
@@ -610,7 +625,7 @@ final class Gpu {
 	private void cullOpaque(Matrix4f matrix, Vec3 camera) {
 		opaqueOrder.bindStorage(1);
 		work.bindStorage(5);
-		cull(cullOpaque, opaqueCount, workRegion, matrix, camera);
+		cull(cullOpaque, near ? nearCount : opaqueCount, workRegion, matrix, camera);
 	}
 
 	private void cullBlended(Matrix4f matrix, Vec3 camera) {
@@ -629,6 +644,7 @@ final class Gpu {
 		program.set("Total", total);
 		program.set("Region", region);
 		program.set("Planes", planes);
+		program.set("Eye", eye.x, eye.y, eye.z);
 		look(program, matrix, camera);
 		GL43C.glDispatchCompute((total + 63) / 64, 1, 1);
 	}
@@ -832,6 +848,7 @@ final class Gpu {
 		var depth = Lens.depthOf(projection);
 		program.set("DepthOf", depth[0], depth[1]);
 		place(program, camera);
+		program.set("Eye", eye.x, eye.y, eye.z);
 		program.set("FogShape", RenderSystem.getShaderFogShape().getIndex());
 		program.set("FogStart", RenderSystem.getShaderFogStart());
 		program.set("FogEnd", RenderSystem.getShaderFogEnd());

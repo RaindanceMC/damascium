@@ -40,6 +40,7 @@ public final class Twin {
 			case "ahead" -> Ahead.on = on;
 			case "direct" -> PlainPasses.everythingInView = on;
 			case "window" -> Window.on = on;
+			case "pairs" -> PlainPasses.pairs(on);
 			case "vignette" -> Vignette.on = on;
 			default -> throw new IllegalArgumentException(WANTED);
 		}

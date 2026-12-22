@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.Random;
+import java.util.function.IntPredicate;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 class ReachTest {
@@ -112,10 +114,11 @@ class ReachTest {
 			int height = random.nextInt(28) - 6;
 			var result = new Reach(grid).find(100, height, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 			for (int line = 0; line < 2000; line++) {
-				followed += follow(grid, result, random, height);
+				followed += follow(grid, result::contains, random, height, 1);
+				followed += follow(grid, result::isNear, random, height, 0);
 			}
 		}
-		assertTrue(followed > 1_000_000, "only " + followed + " sections");
+		assertTrue(followed > 2_000_000, "only " + followed + " sections");
 	}
 
 	/** Sides in the same group see each other. */
@@ -131,8 +134,8 @@ class ReachTest {
 	}
 
 	/** @return how many sections the line went through before it hit a wall */
-	private static int follow(Grid grid, Reach.Result result, Random random, int height) {
-		int[] at = {99 + random.nextInt(3), height - 1 + random.nextInt(3), -51 + random.nextInt(3)};
+	private static int follow(Grid grid, IntPredicate found, Random random, int height, int room) {
+		int[] at = {100 - room + random.nextInt(2 * room + 1), height - room + random.nextInt(2 * room + 1), -50 - room + random.nextInt(2 * room + 1)};
 		double[] way = {random.nextGaussian(), random.nextGaussian(), random.nextGaussian()};
 		double[] next = new double[3];
 		for (int axis = 0; axis < 3; axis++) {
@@ -143,7 +146,7 @@ class ReachTest {
 		while (Math.abs(at[0] - 100) <= 6 && Math.abs(at[2] + 50) <= 6 && at[1] >= grid.bottom - 8 && at[1] < grid.bottom + grid.height + 8) {
 			int slot = grid.slot(at[0], at[1], at[2]);
 			if (slot >= 0) {
-				assertTrue(result.contains(slot), () -> "misses " + Arrays.toString(at) + " with the camera around " + height);
+				assertTrue(found.test(slot), () -> "misses " + Arrays.toString(at) + " with the camera around " + height);
 				sections++;
 			}
 			int axis = next[0] < next[1] ? next[0] < next[2] ? 0 : 2 : next[1] < next[2] ? 1 : 2;
@@ -180,6 +183,47 @@ class ReachTest {
 		var result = find(grid);
 		assertArrayEquals(new int[]{near, middle, far}, result.opaque(grid.content));
 		assertArrayEquals(new int[]{far, middle, near}, result.translucent(grid.content));
+	}
+
+	@Test
+	void aCameraThatStaysSeesLess() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		// A wall with a window next to the camera's section
+		for (int y = grid.bottom; y < grid.bottom + grid.height; y++) {
+			for (int z = -56; z <= -44; z++) {
+				grid.sight[grid.slot(101, y, z)] = y == 6 && z == -50 ? Grid.OPEN : 0;
+			}
+		}
+		int level = grid.slot(103, 5, -50);
+		int steep = grid.slot(106, 14, -50);
+		grid.content[level] = Grid.HAS_OPAQUE | Grid.HAS_TRANSLUCENT;
+		grid.content[steep] = Grid.HAS_OPAQUE | Grid.HAS_TRANSLUCENT;
+		var result = find(grid);
+		assertTrue(result.contains(level));
+		assertFalse(result.isNear(level));
+		assertTrue(result.isNear(steep));
+		// Those that are always needed first
+		assertArrayEquals(new int[]{steep, level}, result.opaque(grid.content));
+		assertEquals(1, result.countNear(result.opaque(grid.content)));
+		assertArrayEquals(new int[]{steep}, result.near(result.translucent(grid.content)));
+	}
+
+	@Test
+	void everythingCountsAsNearForPacks() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		var result = new Reach(grid).find(100, 5, -50, true, true, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+		assertEquals(result.all().length, result.countNear(result.all()));
+	}
+
+	@Test
+	void holdsAroundItsSectionWithRoomForTheEye() {
+		var result = find(grid(Grid.READY, Grid.OPEN));
+		assertTrue(result.holdsFor(new Vec3(1600, 80, -800)));
+		assertTrue(result.holdsFor(new Vec3(1584.6, 64.6, -768.6)));
+		assertFalse(result.holdsFor(new Vec3(1584.4, 80, -800)));
+		assertFalse(result.holdsFor(new Vec3(1600, 111.6, -800)));
+		assertTrue(result.isIn(1600.1, 80.1, -799.9));
+		assertFalse(result.isIn(1599.9, 80.1, -799.9));
 	}
 
 	@Test

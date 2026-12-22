@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +37,31 @@ class LensTest {
 	@Test
 	void otherProjectionsAreRecognized() {
 		assertArrayEquals(new float[]{0, 0}, Lens.depthOf(new Matrix4f().ortho(-10, 10, -10, 10, 0.05F, 100)));
+	}
+
+	@Test
+	void theEyeIsWhereAllLinesMeet() {
+		for (int i = 0; i < 1000; i++) {
+			var projection = new Matrix4f().perspective(1.2F, 1.8F, 0.05F, 600);
+			var view = view();
+			float x = random.nextFloat() / 5 - 0.1F;
+			float y = random.nextFloat() / 5 - 0.1F;
+			float z = random.nextFloat() / 5 - 0.1F;
+			// Tilted, then moved: the point (x, y, z) in front of the camera is where the eye ends up
+			var moved = projection.rotateZ(0.05F).rotateX(0.1F).translate(-x, -y, -z);
+			var eye = Lens.eye(moved.mul(view, new Matrix4f()));
+			var expected = view.transpose(new Matrix4f()).transformPosition(new Vector3f(x, y, z));
+			assertEquals(0, expected.distance(eye), 2E-5);
+		}
+	}
+
+	@Test
+	void parallelLinesMeetFarBehind() {
+		var view = view();
+		var eye = Lens.eye(new Matrix4f().ortho(-10, 10, -10, 10, 0.05F, 100).mul(view));
+		var behind = view.transpose(new Matrix4f()).transformDirection(new Vector3f(0, 0, 1));
+		assertTrue(eye.length() > 1E5);
+		assertEquals(1, eye.normalize().dot(behind), 1E-5);
 	}
 
 	/** The bound of lemma 1 against the exact result, computed with doubles. */

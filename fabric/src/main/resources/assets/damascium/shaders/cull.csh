@@ -38,7 +38,9 @@ uniform bool Water; // only the translucent layer, or only the others
 uniform int Lit; // the sides the light falls on
 #else
 uniform vec4 Planes[6];
+uniform vec3 Eye; // from the camera
 const int PlaneCount = 6;
+const float EDGE_ON = 0.001;
 #endif
 uniform ivec3 CameraBlock;
 uniform vec3 CameraOffset;
@@ -85,7 +87,8 @@ void handOn(int layer, uint first, uint quads) {
 
 void handOnSides(uint slot, vec3 low, vec3 high) {
 	// Order of sides as in Quads: down, west, north, any, up, south, east
-	bool faces[7] = bool[7](high.y > -0.001, high.x > -0.001, high.z > -0.001, true, low.y < 0.001, low.z < 0.001, low.x < 0.001);
+	bool faces[7] = bool[7](high.y > Eye.y - EDGE_ON, high.x > Eye.x - EDGE_ON, high.z > Eye.z - EDGE_ON, true,
+		low.y < Eye.y + EDGE_ON, low.z < Eye.z + EDGE_ON, low.x < Eye.x + EDGE_ON);
 	uint first = sections[slot].base;
 	for (int layer = 0; layer < 3; layer++) {
 		uint start = first;

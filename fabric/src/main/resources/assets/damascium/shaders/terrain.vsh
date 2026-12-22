@@ -20,6 +20,9 @@ uniform mat4 ProjMat;
 uniform vec2 DepthOf; // see docs/PROOF.md
 uniform ivec3 CameraBlock;
 uniform vec3 CameraOffset;
+#if defined(FLOWERS) || defined(WATER)
+uniform vec3 Eye; // from the camera
+#endif
 uniform int FogShape;
 uniform sampler2D Sampler2;
 
@@ -34,7 +37,7 @@ ivec3 place(uvec4 corner) {
 	return ivec3(corner.x & 0xFFFFu, corner.x >> 16, corner.y & 0xFFFFu);
 }
 
-// A quad that stands for both sides of a plane shows the one the camera is on. See docs/PROOF.md, lemma 16
+// A quad that stands for both sides of a plane shows the one the eye is on. See docs/PROOF.md, lemma 16
 uvec4 facing(uvec4 corner, uint quad, uint i, ivec3 origin) {
 	uvec4 a = corners[quad * 4u];
 	uvec4 b = corners[quad * 4u + 1u];
@@ -46,8 +49,8 @@ uvec4 facing(uvec4 corner, uint quad, uint i, ivec3 origin) {
 	ivec3 u = place(b) - at;
 	ivec3 v = place(c) - at;
 	ivec3 normal = ivec3(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x);
-	vec3 camera = vec3((CameraBlock - origin) * 2048 + 16384 - at) + CameraOffset * 2048.0;
-	if (dot(vec3(normal), camera) < 0.0) {
+	vec3 eye = vec3((CameraBlock - origin) * 2048 + 16384 - at) + (CameraOffset + Eye) * 2048.0;
+	if (dot(vec3(normal), eye) < 0.0) {
 #ifdef FLOWERS
 		uvec4 other = corners[quad * 4u + 3u - i];
 		corner.x = other.x;

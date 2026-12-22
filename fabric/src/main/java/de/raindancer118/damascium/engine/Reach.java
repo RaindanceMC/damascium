@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import java.util.Arrays;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Finds the sections the camera can possibly see, by walking from section to section through open sides and never turning
@@ -10,31 +11,80 @@ import java.util.Arrays;
  * <p>Sections come out roughly ordered by their distance in steps. docs/PROOF.md, lemma 3 says why none is missing.
  */
 final class Reach {
-	/** @param all every reachable slot, near first, @param slots the same as one bit per slot */
-	record Result(int x, int y, int z, int[] all, long[] slots) {
+	/**
+	 * @param all every reachable slot, near first
+	 * @param slots the same as one bit per slot
+	 * @param near those that are enough as long as the eye stays in the middle section
+	 */
+	record Result(int x, int y, int z, int[] all, long[] slots, long[] near) {
 		boolean contains(int slot) {
 			return (slots[slot >> 6] >>> slot & 1) != 0;
 		}
 
-		/** @return true if nothing visible from this section is missing */
-		boolean holdsFor(int x, int y, int z) {
-			return Math.abs(x - this.x) <= 1 && Math.abs(y - this.y) <= 1 && Math.abs(z - this.z) <= 1;
+		boolean isNear(int slot) {
+			return (near[slot >> 6] >>> slot & 1) != 0;
 		}
 
-		/** @return those with opaque quads, near first */
+		/** @return true if nothing visible from here is missing, wherever walking moves the eye */
+		boolean holdsFor(Vec3 camera) {
+			return isWithin(camera.x, x) && isWithin(camera.y, y) && isWithin(camera.z, z);
+		}
+
+		private static boolean isWithin(double camera, int section) {
+			return camera >= 16 * (section - 1) + EYE && camera < 16 * (section + 2) - EYE;
+		}
+
+		/** @return true if {@link #near} holds for an eye at this place */
+		boolean isIn(double eyeX, double eyeY, double eyeZ) {
+			return Math.floor(eyeX / 16) == x && Math.floor(eyeY / 16) == y && Math.floor(eyeZ / 16) == z;
+		}
+
+		/** @return those with opaque quads, first the ones {@link #isNear near} holds, each part near first */
 		int[] opaque(byte[] content) {
-			return Arrays.stream(all).filter(slot -> (content[slot] & Grid.HAS_OPAQUE) != 0).toArray();
+			int[] found = new int[all.length];
+			int count = 0;
+			for (int slot : all) {
+				if ((content[slot] & Grid.HAS_OPAQUE) != 0 && isNear(slot)) {
+					found[count++] = slot;
+				}
+			}
+			for (int slot : all) {
+				if ((content[slot] & Grid.HAS_OPAQUE) != 0 && !isNear(slot)) {
+					found[count++] = slot;
+				}
+			}
+			return Arrays.copyOf(found, count);
+		}
+
+		int countNear(int[] slots) {
+			int count = 0;
+			for (int slot : slots) {
+				count += isNear(slot) ? 1 : 0;
+			}
+			return count;
+		}
+
+		int[] near(int[] slots) {
+			int[] found = new int[slots.length];
+			int count = 0;
+			for (int slot : slots) {
+				if (isNear(slot)) {
+					found[count++] = slot;
+				}
+			}
+			return Arrays.copyOf(found, count);
 		}
 
 		/** @return those with translucent quads, far first */
 		int[] translucent(byte[] content) {
-			int[] slots = Arrays.stream(all).filter(slot -> (content[slot] & Grid.HAS_TRANSLUCENT) != 0).toArray();
-			for (int i = 0; i < slots.length / 2; i++) {
-				int slot = slots[i];
-				slots[i] = slots[slots.length - 1 - i];
-				slots[slots.length - 1 - i] = slot;
+			int[] found = new int[all.length];
+			int first = found.length;
+			for (int slot : all) {
+				if ((content[slot] & Grid.HAS_TRANSLUCENT) != 0) {
+					found[--first] = slot;
+				}
 			}
-			return slots;
+			return Arrays.copyOfRange(found, first, found.length);
 		}
 	}
 
@@ -42,6 +92,8 @@ final class Reach {
 		boolean test(int x, int z);
 	}
 
+	/** How far the eye may be from where the camera is, in blocks. Minecraft needs a tenth. */
+	private static final double EYE = 0.5;
 	/** In place of the entered side: the camera may be in here or look in from outside of the world, so every side is an exit. */
 	private static final int START = 1 << 6;
 	private static final int EVERYWHERE = 0b111111;
@@ -74,25 +126,37 @@ final class Reach {
 	 * @param around also whatever can throw a shadow on something visible. Light may turn back, see docs/PROOF.md, lemma 6
 	 */
 	Result find(int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, InView inView) {
+		// The neighbours count as start too. The camera may cross over before the next search is done.
+		walk(cameraX, cameraY, cameraZ, cull, around, 1, inView);
+		int[] all = Arrays.copyOf(queue, tail);
+		long[] slots = seen.clone();
+		if (around || !cull) {
+			return new Result(cameraX, cameraY, cameraZ, all, slots, slots);
+		}
+		walk(cameraX, cameraY, cameraZ, true, false, 0, inView);
+		return new Result(cameraX, cameraY, cameraZ, all, slots, seen.clone());
+	}
+
+	/** @param room how many sections the camera may be away from the given one */
+	private void walk(int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, int room, InView inView) {
 		Arrays.fill(seen, 0);
 		tail = 0;
 		againCount = 0;
-		// The neighbours count as start too. The camera may cross over before the next search is done.
 		seed(cameraX, cameraY, cameraZ, inView);
-		for (int z = -1; z <= 1; z++) {
-			for (int y = -1; y <= 1; y++) {
-				for (int x = -1; x <= 1; x++) {
+		for (int z = -room; z <= room; z++) {
+			for (int y = -room; y <= room; y++) {
+				for (int x = -room; x <= room; x++) {
 					seed(cameraX + x, cameraY + y, cameraZ + z, inView);
 				}
 			}
 		}
 		// From outside of the world every section of the outermost layer can be the first
 		int top = grid.bottom + grid.height - 1;
-		if (cameraY <= grid.bottom) {
+		if (cameraY - room < grid.bottom) {
 			seedLayer(cameraX, grid.bottom, cameraZ, inView);
 		}
 		// Light comes from the sky, wherever the camera is
-		if (around || cameraY >= top) {
+		if (around || cameraY + room > top) {
 			seedLayer(cameraX, top, cameraZ, inView);
 		}
 		int head = 0;
@@ -102,7 +166,7 @@ final class Reach {
 			int y = grid.y(slot);
 			int z = grid.z(slot);
 			int exits = around ? exits(slot, cull, EVERYWHERE, EVERYWHERE)
-				: exits(slot, cull, straight(x - cameraX, y - cameraY, z - cameraZ), 0) & onwards(x - cameraX, y - cameraY, z - cameraZ);
+				: exits(slot, cull, straight(x - cameraX, y - cameraY, z - cameraZ, room), 0) & onwards(x - cameraX, y - cameraY, z - cameraZ, room);
 			followed[slot] = entered[slot];
 			for (; exits != 0; exits &= exits - 1) {
 				int direction = Integer.numberOfTrailingZeros(exits);
@@ -114,19 +178,18 @@ final class Reach {
 				}
 			}
 		}
-		return new Result(cameraX, cameraY, cameraZ, Arrays.copyOf(queue, tail), seen.clone());
 	}
 
-	/** Directions in which a straight line can go on here. One section away from the middle the camera may still be on either side. */
-	private static int onwards(int x, int y, int z) {
-		return EVERYWHERE & ~((y > 1 ? 1 : 0) | (y < -1 ? 2 : 0) | (z > 1 ? 4 : 0) | (z < -1 ? 8 : 0) | (x > 1 ? 16 : 0) | (x < -1 ? 32 : 0));
+	/** Directions in which a straight line can go on here. Where the camera may be, it may still be on either side. */
+	private static int onwards(int x, int y, int z, int room) {
+		return EVERYWHERE & ~((y > room ? 1 : 0) | (y < -room ? 2 : 0) | (z > room ? 4 : 0) | (z < -room ? 8 : 0) | (x > room ? 16 : 0) | (x < -room ? 32 : 0));
 	}
 
 	/** Sides a straight line can leave through after it came in right across. Whoever is further off to the side enters and leaves at an angle. */
-	private static int straight(int x, int y, int z) {
-		int offX = Math.abs(x) - 2;
-		int offY = Math.abs(y) - 2;
-		int offZ = Math.abs(z) - 2;
+	private static int straight(int x, int y, int z, int room) {
+		int offX = Math.abs(x) - 2 * room;
+		int offY = Math.abs(y) - 2 * room;
+		int offZ = Math.abs(z) - 2 * room;
 		int besideX = Math.max(offY, offZ);
 		int besideY = Math.max(offX, offZ);
 		int besideZ = Math.max(offX, offY);

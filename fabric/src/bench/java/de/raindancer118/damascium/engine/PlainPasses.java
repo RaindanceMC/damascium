@@ -58,6 +58,12 @@ public final class PlainPasses implements TerrainPasses {
 		this.everything = everything;
 	}
 
+	public static void pairs(boolean on) {
+		MeshSink.pairing = on;
+		// Nothing else about the engine changes, so it would keep its meshes
+		Minecraft.getInstance().levelRenderer.allChanged();
+	}
+
 	public static void pack(boolean on) {
 		current = on ? new PlainPasses(false, false, false) : null;
 	}

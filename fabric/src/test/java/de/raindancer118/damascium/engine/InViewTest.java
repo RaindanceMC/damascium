@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Random;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryUtil;
@@ -68,7 +69,8 @@ class InViewTest {
 			for (int i = 0; i < 6; i++) {
 				planes[i] = matrix.frustumPlane(i, new Vector4f());
 			}
-			sight.look(order, planes, camera);
+			var eye = new Vector3f(random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F);
+			sight.look(order, SLOTS, planes, camera, eye);
 			for (int layer = 0; layer < Layer.COUNT; layer++) {
 				int most = sight.most(layer);
 				long memory = MemoryUtil.nmemAlloc(Math.max(1, (long) most * InView.COMMAND_BYTES));
@@ -103,14 +105,14 @@ class InViewTest {
 					}
 				}
 				MemoryUtil.nmemFree(memory);
-				leftOut += check(layer, planes, camera, drawn);
+				leftOut += check(layer, planes, camera, eye, drawn);
 			}
 		}
 		assertTrue(leftOut > 100_000, "it leaves out next to nothing: " + leftOut);
 	}
 
 	/** @return how many quads were left out, all of them for a reason */
-	private int check(int layer, Vector4f[] planes, Vec3 camera, boolean[][] drawn) {
+	private int check(int layer, Vector4f[] planes, Vec3 camera, Vector3f eye, boolean[][] drawn) {
 		int leftOut = 0;
 		for (int slot = 0; slot < SLOTS; slot++) {
 			int quad = 0;
@@ -131,7 +133,7 @@ class InViewTest {
 					double x = place(slot, 0) - camera.x;
 					double y = place(slot, 1) - camera.y;
 					double z = place(slot, 2) - camera.z;
-					boolean faces = normal == null || normal[0] * x + normal[1] * y + normal[2] * z < 0;
+					boolean faces = normal == null || normal[0] * (x - eye.x) + normal[1] * (y - eye.y) + normal[2] * (z - eye.z) < 0;
 					assertTrue(!faces || !contains(planes, x, y, z), "a visible face is missing");
 				}
 			}
@@ -156,7 +158,7 @@ class InViewTest {
 		for (int slot = 0; slot < SLOTS; slot++) {
 			inView.forget(slot);
 		}
-		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), planes, Vec3.ZERO);
+		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, Vec3.ZERO, new Vector3f());
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			assertEquals(0, sight.write(layer, MemoryUtil.NULL));
 		}

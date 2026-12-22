@@ -1,10 +1,12 @@
 package de.raindancer118.damascium.engine;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /** What the shaders need to know about the camera to judge their own rounding errors. See docs/PROOF.md. */
 final class Lens {
 	private static final float[] NOT_STRAIGHT = {0, 0};
+	private static final float FAR = 1E6F;
 
 	private Lens() {
 	}
@@ -34,6 +36,26 @@ final class Lens {
 		}
 		float b = p[14] - a * p[15];
 		return b < 0 && a > 0 ? new float[]{a, b} : NOT_STRAIGHT;
+	}
+
+	/**
+	 * Where all lines of sight meet, seen from the camera. Walking and other shaking moves it away from there.
+	 *
+	 * @param matrix projection times view
+	 */
+	static Vector3f eye(Matrix4f matrix) {
+		// The one point that lands on x = y = w = 0
+		var x = new Vector3f(matrix.m00(), matrix.m10(), matrix.m20());
+		var y = new Vector3f(matrix.m01(), matrix.m11(), matrix.m21());
+		var w = new Vector3f(matrix.m03(), matrix.m13(), matrix.m23());
+		var eye = x.cross(y, new Vector3f());
+		float size = eye.dot(w);
+		if (Math.abs(size) < 1E-6F) {
+			// Parallel lines come from so far behind that it makes no difference
+			var depth = new Vector3f(matrix.m02(), matrix.m12(), matrix.m22());
+			return eye.normalize(eye.dot(depth) > 0 ? -FAR : FAR);
+		}
+		return eye.mul(-matrix.m33()).sub(y.cross(w, new Vector3f()).mul(matrix.m30())).sub(w.cross(x, new Vector3f()).mul(matrix.m31())).div(size);
 	}
 
 	/** For each coordinate of a point, the most it can add to x, y or w on the screen while the terms still cancel out. */

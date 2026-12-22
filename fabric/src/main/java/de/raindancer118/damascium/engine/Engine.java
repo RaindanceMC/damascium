@@ -370,7 +370,11 @@ public final class Engine {
 			cameraZ = z;
 			this.cull = cull;
 			searchAgain = true;
-			searchNow |= !cull || reach != null && !reach.holdsFor(x, y, z);
+			searchNow |= !cull;
+		}
+		if (reach != null && !reach.holdsFor(position)) {
+			searchAgain = true;
+			searchNow = true;
 		}
 		edges.open(System.nanoTime(), (columnX, columnZ) -> open(columnX, columnZ, false));
 		look();
@@ -386,7 +390,7 @@ public final class Engine {
 	private void list() {
 		listAgain = false;
 		unlisted.clear();
-		gpu.choose(reach.opaque(grid.content), reach.translucent(grid.content), sections);
+		gpu.choose(reach, grid.content, sections);
 	}
 
 	private boolean isAnyInView(ArrayList<Section> sections) {
