@@ -23,7 +23,9 @@ import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SkullBlock;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -148,6 +150,62 @@ class StillTest {
 		}
 	}
 
+	@Test
+	void theShortWayDrawsTheSame() {
+		var random = new Random(119);
+		var camera = new Vec3(3.3, -7.1, 20.7);
+		var place = new PoseStack();
+		place.translate(-camera.x, -camera.y, -camera.z);
+		for (int round = 0; round < 200; round++) {
+			var head = head(random);
+			var ours = new Batches();
+			var theirs = new Batches();
+			assertFalse(Still.again(head, camera, 0.5F, new Collecting(ours)), "never seen");
+			assertTrue(Still.draw(renderer, head, 0.5F, place, new Collecting(theirs), 0x50, 0));
+			assertTrue(Still.again(head, camera, 0.7F, new Collecting(ours)));
+			try (var repeated = mesh(ours, head); var drawn = mesh(theirs, head)) {
+				compare(drawn, repeated);
+			}
+		}
+	}
+
+	@Test
+	void whateverMayChangeABlockEndsTheShortWay() {
+		var head = head(new Random(2));
+		var to = new Collecting(new Batches());
+		var changes = List.<Runnable>of(() -> Still.look(1, 0, false), () -> Still.look(1, 1, false), () -> {
+			Tasks.count++;
+			Still.look(1, 1, false);
+		}, () -> Still.look(1, 1, true), () -> Still.look(1, 1, true), Still::forget);
+		for (var change : changes) {
+			assertTrue(Still.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
+			assertTrue(Still.again(head, Vec3.ZERO, 0, to));
+			change.run();
+			assertFalse(Still.again(head, Vec3.ZERO, 0, to));
+		}
+		assertTrue(Still.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
+		Still.look(1, 1, false);
+		assertTrue(Still.again(head, Vec3.ZERO, 0, to), "a frame alone changes nothing");
+	}
+
+	@Test
+	void fromFarAwayNothingIsDrawn() {
+		var head = head(new Random(3));
+		var batches = new Batches();
+		assertTrue(Still.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
+		assertTrue(Still.again(head, new Vec3(65, 0, 0), 0, new Collecting(batches)));
+		assertTrue(batches.isEmpty());
+	}
+
+	/** Closed at this very moment is not enough, the next frame of the same tick does not look again. */
+	@Test
+	void aLidThatMovesIsNotClosed() {
+		assertTrue(Still.isClosed((LidBlockEntity) partialTick -> 0));
+		assertFalse(Still.isClosed((LidBlockEntity) partialTick -> 0.1F * partialTick));
+		assertFalse(Still.isClosed((LidBlockEntity) partialTick -> 0.1F * (1 - partialTick)));
+		assertFalse(Still.isClosed(head(new Random(4))));
+	}
+
 	/** Parts and vertices are not the same tape. */
 	@Test
 	void aTapeOfAnotherKindIsNotPlayed() {
@@ -156,7 +214,7 @@ class StillTest {
 		var holder = (Recording.Holder) head;
 		var known = holder.damascium$recording();
 		var parts = new Recording.Strip(type(head), false, new int[Pulling.PART_INTS], new int[2], new int[0], 0);
-		holder.damascium$remember(new Recording(known.look(), new Recording.Strip[] {parts}, null, known.generation()));
+		holder.damascium$remember(new Recording(known.renderer(), known.look(), new Recording.Strip[] {parts}, null, known.generation()));
 		assertFalse(Still.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
 	}
 

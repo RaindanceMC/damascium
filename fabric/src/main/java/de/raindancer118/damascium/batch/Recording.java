@@ -2,6 +2,7 @@ package de.raindancer118.damascium.batch;
 
 import java.util.Objects;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 
 /**
  * What a block drew, seen from its own corner.
@@ -9,9 +10,11 @@ import net.minecraft.client.renderer.RenderType;
  * @param strips null if it has to be drawn anew every time
  * @param cloth what moves on it, or null
  */
-public record Recording(Look look, Strip[] strips, Cloth cloth, int generation) {
+public record Recording(BlockEntityRenderer<?> renderer, Look look, Strip[] strips, Cloth cloth, int generation) {
 	/** Everything the picture of a block follows from. The same again means the same picture. */
 	static final class Look {
+		/** When it was last compared with the block, see {@link Still#look}. */
+		int seen;
 		private Object state;
 		private Object first;
 		private Object second;

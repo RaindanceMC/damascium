@@ -6,7 +6,9 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
+import de.raindancer118.damascium.batch.Batches;
 import de.raindancer118.damascium.batch.Batching;
+import de.raindancer118.damascium.batch.Still;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.platform.Stages;
@@ -85,6 +87,9 @@ abstract class LevelRendererMixin {
 	private int ticks;
 	@Unique
 	private Engine damascium$engine;
+	/** How often blocks or their light changed. */
+	@Unique
+	private int damascium$changes;
 	/**
 	 * Sable keeps the sections of its ships beside Minecraft's and builds and draws them from inside of these methods. For it they
 	 * run to their end, with nothing left to do for the world itself.
@@ -246,11 +251,16 @@ abstract class LevelRendererMixin {
 		float partialTick = delta.getGameTimeDeltaPartialTick(false);
 		var renderer = (LevelRenderer) (Object) this;
 		var batching = Batching.of(buffers);
+		Still.look(ticks, damascium$changes, minecraft.screen != null);
+		boolean isUsual = destructionProgress.isEmpty() && !Batches.plain;
 		damascium$engine.blockEntities(frustum, blockEntity -> {
 			if (!Stages.shows(blockEntity, renderer, blockEntityRenderDispatcher, frustum)) {
 				return;
 			}
 			batching.damascium$next();
+			if (isUsual && Still.again(blockEntity, at, partialTick, batching)) {
+				return;
+			}
 			var pos = blockEntity.getBlockPos();
 			pose.pushPose();
 			pose.translate(pos.getX() - at.x, pos.getY() - at.y, pos.getZ() - at.z);
@@ -272,6 +282,7 @@ abstract class LevelRendererMixin {
 
 	@Inject(method = "setSectionDirty(IIIZ)V", at = @At("HEAD"), cancellable = true)
 	private void damascium$changed(int x, int y, int z, boolean important, CallbackInfo ci) {
+		damascium$changes++;
 		if (damascium$engine != null) {
 			damascium$engine.sectionChanged(x, y, z);
 			if (damascium$GUESTS) {

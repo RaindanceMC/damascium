@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.IntStream;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -41,6 +42,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.joml.Quaternionf;
 import org.lwjgl.system.MemoryUtil;
 import sun.misc.Unsafe;
 
@@ -169,6 +171,27 @@ class ClothTest {
 				}
 			}
 		}
+	}
+
+	/** A part is only known by its bits, and there are two kinds of zero. */
+	@Test
+	void theShorterTurnHasTheSameBits() {
+		for (var state : states()) {
+			for (float turn = -0.08F; turn < 0; turn += 0.0001F) {
+				var theirs = new PoseStack();
+				theirs.mulPose(Cloth.hanging(state).pose());
+				theirs.last().normal().set(Cloth.hanging(state).normal());
+				theirs.mulPose(new Quaternionf().rotationZYX(0, 0, turn));
+				assertArrayEquals(bits(theirs.last()), bits(Cloth.turned(Cloth.hanging(state), turn)));
+			}
+		}
+	}
+
+	private static int[] bits(PoseStack.Pose pose) {
+		float[] numbers = new float[25];
+		pose.pose().get(numbers);
+		pose.normal().get(numbers, 16);
+		return IntStream.range(0, 25).map(i -> Float.floatToRawIntBits(numbers[i])).toArray();
 	}
 
 	/** Parts whose pose is that of a cloth at this moment, or nearly. */

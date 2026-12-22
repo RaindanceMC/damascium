@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.blockentity.BannerRenderer;
 import net.minecraft.client.renderer.blockentity.BedRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
 import net.minecraft.client.renderer.blockentity.DecoratedPotRenderer;
@@ -31,7 +32,7 @@ import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
-import org.joml.Matrix4f;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
 
 /**
@@ -40,8 +41,8 @@ import org.joml.Matrix4fc;
  */
 public final class Still {
 	private interface Eye {
-		/** Notes in {@link #LOOK} what the picture follows from. @return false if it is another one every time */
-		boolean see(BlockEntity block, BlockState state, float partialTick, int light);
+		/** Notes in {@link #LOOK} what the picture follows from until the next tick. @return false if it is another one every time */
+		boolean see(BlockEntity block, BlockState state, int light);
 	}
 
 	private static final Map<Class<?>, Eye> EYES = new IdentityHashMap<>();
@@ -50,6 +51,13 @@ public final class Still {
 	private static final Recording.Look LOOK = new Recording.Look();
 	private static PartSink[] sinks = new PartSink[8];
 	private static int generation;
+	/** Moves on whenever a block may look different from before. */
+	private static int moment;
+	private static int ticks;
+	private static int tasks;
+	private static int changes;
+	/** Not if another mod decides there what is drawn. */
+	private static final boolean SHORT = isMinecrafts(BlockEntityRenderDispatcher.class);
 
 	static {
 		learn(ChestRenderer.class, Still::chest);
@@ -82,6 +90,40 @@ public final class Still {
 		generation++;
 	}
 
+	/**
+	 * A new frame begins.
+	 *
+	 * @param tick how many there were
+	 * @param change how often blocks or their light changed
+	 */
+	public static void look(int tick, int change, boolean isAnythingOpen) {
+		// Whoever writes on a sign wants to see each letter
+		if (tick != ticks || change != changes || Tasks.count != tasks || isAnythingOpen) {
+			moment++;
+			ticks = tick;
+			changes = change;
+			tasks = Tasks.count;
+		}
+	}
+
+	/**
+	 * The short way for a block that cannot have changed since the last look at it. Not for shader packs, nobody says here which block it is.
+	 *
+	 * @return false if it has to be looked at
+	 */
+	public static boolean again(BlockEntity block, Vec3 camera, float partialTick, Batching to) {
+		if (!SHORT || !to.damascium$collects()) {
+			return false;
+		}
+		var known = ((Recording.Holder) block).damascium$recording();
+		if (known == null || known.look().seen != moment || known.generation() != generation || known.strips() == null) {
+			return false;
+		}
+		var pos = block.getBlockPos();
+		return !Nearby.shows(known.renderer(), block, camera)
+			|| repeat(known, block, partialTick, to, (float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z));
+	}
+
 	/** @return false if the block has to be drawn in the usual way */
 	public static <T extends BlockEntity> boolean draw(BlockEntityRenderer<T> renderer, T block, float partialTick, PoseStack pose, Batching to, int light, int overlay) {
 		var eye = EYES.get(renderer.getClass());
@@ -89,7 +131,7 @@ public final class Still {
 		if (eye == null || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
 			return false;
 		}
-		if (!eye.see(block, block.getBlockState(), partialTick, light)) {
+		if (!eye.see(block, block.getBlockState(), light)) {
 			return false;
 		}
 		var holder = (Recording.Holder) block;
@@ -98,13 +140,8 @@ public final class Still {
 			known = record(renderer, block, partialTick, light, overlay);
 			holder.damascium$remember(known);
 		}
-		if (known.strips() == null) {
-			return false;
-		}
-		if (known.cloth() != null) {
-			known.cloth().wave(turn(block, partialTick));
-		}
-		return repeat(known.strips(), to, place);
+		known.look().seen = moment;
+		return known.strips() != null && repeat(known, block, partialTick, to, place.m30(), place.m31(), place.m32());
 	}
 
 	private static float turn(BlockEntity block, float partialTick) {
@@ -115,7 +152,7 @@ public final class Still {
 		boolean isBanner = block instanceof BannerBlockEntity;
 		var strips = isPlain(block) ? strips(renderer, block, partialTick, light, overlay, isBanner) : null;
 		var cloth = isBanner && strips != null ? Cloth.find(strips, block.getBlockState(), turn(block, partialTick)) : null;
-		return new Recording(LOOK.copy(), isBanner && cloth == null ? null : strips, cloth, generation);
+		return new Recording(renderer, LOOK.copy(), isBanner && cloth == null ? null : strips, cloth, generation);
 	}
 
 	private static <T extends BlockEntity> Recording.Strip[] strips(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay, boolean isBanner) {
@@ -133,7 +170,11 @@ public final class Still {
 		return stamp == Marks.stamp ? strips : null;
 	}
 
-	private static boolean repeat(Recording.Strip[] strips, Batching to, Matrix4f place) {
+	private static boolean repeat(Recording known, BlockEntity block, float partialTick, Batching to, float x, float y, float z) {
+		if (known.cloth() != null) {
+			known.cloth().wave(turn(block, partialTick));
+		}
+		var strips = known.strips();
 		if (sinks.length < strips.length) {
 			sinks = new PartSink[strips.length];
 		}
@@ -144,7 +185,7 @@ public final class Still {
 			}
 		}
 		for (int i = 0; i < strips.length; i++) {
-			sinks[i].damascium$append(strips[i], place.m30(), place.m31(), place.m32());
+			sinks[i].damascium$append(strips[i], x, y, z);
 		}
 		return true;
 	}
@@ -165,8 +206,8 @@ public final class Still {
 		return found[0];
 	}
 
-	private static boolean chest(BlockEntity block, BlockState state, float partialTick, int light) {
-		if (!isClosed(block, partialTick)) {
+	private static boolean chest(BlockEntity block, BlockState state, int light) {
+		if (!isClosed(block)) {
 			return false;
 		}
 		if (!state.hasProperty(ChestBlock.TYPE) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) {
@@ -174,37 +215,38 @@ public final class Still {
 		}
 		// Both halves open together and are as bright as the brighter one
 		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(ChestBlock.getConnectedDirection(state)));
-		if (other == null || !isClosed(other, partialTick) || !other.getBlockState().is(state.getBlock())
+		if (other == null || !isClosed(other) || !other.getBlockState().is(state.getBlock())
 			|| other.getBlockState().getValue(ChestBlock.TYPE) != state.getValue(ChestBlock.TYPE).getOpposite() || other.getBlockState().getValue(ChestBlock.FACING) != state.getValue(ChestBlock.FACING)) {
 			return false;
 		}
 		return withOther(state, light, other);
 	}
 
-	private static boolean isClosed(BlockEntity block, float partialTick) {
-		return block instanceof LidBlockEntity lid && lid.getOpenNess(partialTick) == 0;
+	/** Until the next tick: in between it goes straight from one to the other. */
+	static boolean isClosed(Object block) {
+		return block instanceof LidBlockEntity lid && lid.getOpenNess(0) == 0 && lid.getOpenNess(1) == 0;
 	}
 
 	private static boolean withOther(BlockState state, int light, BlockEntity other) {
 		return LOOK.set(state, null, null, light | (long) LevelRenderer.getLightColor(other.getLevel(), other.getBlockPos()) << 32);
 	}
 
-	private static boolean bed(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean bed(BlockEntity block, BlockState state, int light) {
 		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(BedBlock.getConnectedDirection(state)));
 		return other != null && other.getBlockState().is(state.getBlock()) && other.getBlockState().getValue(BedBlock.PART) != state.getValue(BedBlock.PART)
 			&& other.getBlockState().getValue(BedBlock.FACING) == state.getValue(BedBlock.FACING) && withOther(state, light, other);
 	}
 
-	private static boolean sign(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean sign(BlockEntity block, BlockState state, int light) {
 		return block instanceof SignBlockEntity sign
 			&& LOOK.set(state, sign.getFrontText(), sign.getBackText(), light | (Minecraft.getInstance().isTextFilteringEnabled() ? 1L << 32 : 0));
 	}
 
-	private static boolean shulkerBox(BlockEntity block, BlockState state, float partialTick, int light) {
-		return block instanceof ShulkerBoxBlockEntity box && box.getProgress(partialTick) == 0 && LOOK.set(state, box.getColor(), null, light);
+	private static boolean shulkerBox(BlockEntity block, BlockState state, int light) {
+		return block instanceof ShulkerBoxBlockEntity box && box.getProgress(0) == 0 && box.getProgress(1) == 0 && LOOK.set(state, box.getColor(), null, light);
 	}
 
-	private static boolean skull(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean skull(BlockEntity block, BlockState state, int light) {
 		if (!(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)) {
 			return false;
 		}
@@ -212,17 +254,17 @@ public final class Still {
 	}
 
 	/** With a pack its vertices are others every time. */
-	private static boolean banner(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean banner(BlockEntity block, BlockState state, int light) {
 		return !Batches.plain && block instanceof BannerBlockEntity banner && Cloth.isKnown(state) && LOOK.set(state, banner.getPatterns(), banner.getBaseColor(), light);
 	}
 
-	private static boolean pot(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean pot(BlockEntity block, BlockState state, int light) {
 		if (!(block instanceof DecoratedPotBlockEntity pot)) {
 			return false;
 		}
 		if (pot.lastWobbleStyle != null) {
-			float way = (pot.getLevel().getGameTime() - pot.wobbleStartedAtTick + partialTick) / pot.lastWobbleStyle.duration;
-			if (way >= 0 && way <= 1) {
+			long since = pot.getLevel().getGameTime() - pot.wobbleStartedAtTick;
+			if (since >= 0 && since <= pot.lastWobbleStyle.duration) {
 				return false;
 			}
 		}

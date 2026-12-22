@@ -268,7 +268,12 @@ Which way is faster is measured (`Trial`), both draw the same picture.
 double chests and beds the light of the other half. Lids, wobbling pots and skulls that move have no look and are drawn as usual, so are glowing texts (their outline depends on the distance) and letters that change all the time.
 Same look, same reads, same vertices. Textures, models and letters only change where `Still.forget` is called. A renderer that another mod changed is never repeated.
 
-The place is added afterwards instead of at the start of the matrices. Both are sums of the same numbers in another order, rounded to 24 bits: within 64 blocks that is less than 2^-16 blocks, a hundredth of a pixel from one block away. ∎
+*Until the next moment one look is enough.* What `Look` holds is written by the render thread only, and between two frames it does that in four ways: in a tick, in a task that waited for it (all that the server sends), as light, which marks its section
+as changed, or while a screen is open, where keys work at once. `Still.look` counts all four, the last one as a change in every frame. As long as none of them came, every look is the same as before, so the block is
+played from its tape without asking for it (`Still.again`). For that a look must be good for a whole tick: a lid counts as closed if it is at the start and at the end of the tick, as in between it goes straight from one to the other. Whether the block is near
+enough is asked in every frame. If another mod changed the class that decides what is drawn, there is no short way.
+
+*The place* is added afterwards instead of at the start of the matrices. Both are sums of the same numbers in another order, rounded to 24 bits: within 64 blocks that is less than 2^-16 blocks, a hundredth of a pixel from one block away. ∎
 
 With a shader pack the tape holds finished vertices instead of parts, and it is played twice, for the shadow map and for the picture. What a pack asks for besides the vertices is which block they belong to. That
 does not come from the tape: whoever plays it back marks the vertices with the block at hand, like the first one that Minecraft writes. So a drawing that belongs to more than one thing never gets on tape

@@ -107,7 +107,8 @@ final class Cloth {
 	static PoseStack.Pose turned(PoseStack.Pose hanging, float turn) {
 		POSE.pose().set(hanging.pose());
 		POSE.normal().set(hanging.normal());
-		TURN.rotationZYX(0, 0, turn);
+		// The same bits as Minecraft's rotationZYX(0, 0, turn), without the sines of nothing
+		TURN.rotationX(turn);
 		POSE.pose().rotate(TURN);
 		POSE.normal().rotate(TURN);
 		return POSE;
