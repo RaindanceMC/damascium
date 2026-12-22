@@ -32,3 +32,6 @@ is not plain goes through the same questions as before.
 **M8 (light).** What a block does with light only depends on its state, unless its class comes from another mod or its shape depends on the place (`Traits.cell` is 0 then, and the block is asked). So it is worked out once
 per state, the light from outside is added on first use, and the upper half of the same number holds the shade as the float it was. The light engine replaces the data of a section instead of changing it. That is
 what Minecraft's own builders rely on too, so holding on to it for one mesh reads the same as asking again.
+
+**M9 (liquids).** `Liquids.hidden` for rows asks the same as for one block, with the answers of 21 blocks side by side: the same liquid above, and the same liquid or a full block on the other five sides
+(`LiquidsTest.rowsAreAnsweredLikeSingleBlocks`). Only liquids of Minecraft's own that no other mod draws take part.

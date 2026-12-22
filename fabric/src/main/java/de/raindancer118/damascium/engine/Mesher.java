@@ -101,7 +101,7 @@ final class Mesher {
 	}
 
 	private void block(Region region, Traits traits, BlockPos pos, int index, int x, int y, int z) {
-		if (traits.fluid && (MINECRAFTS_WAY || !region.isSubmerged(index))) {
+		if (traits.fluid && (MINECRAFTS_WAY || traits.plain || !region.isSubmerged(index))) {
 			var fluid = traits.state.getFluidState();
 			sink.begin(Layer.of(ItemBlockRenderTypes.getRenderLayer(fluid)));
 			sink.mark(Mark.at(traits.liquidMark, x, y, z));

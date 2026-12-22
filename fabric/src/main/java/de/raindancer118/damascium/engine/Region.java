@@ -34,10 +34,13 @@ final class Region extends View {
 	/** What {@link #rows} tells about the 20 blocks of a row, each of them in 21 bits of its own. */
 	static final int AIR = 0;
 	static final int SOLID = 21;
-	/** Solid, and nothing else that matters. If it is buried there is nothing to do. */
+	/** Those of {@link Traits#plain}. */
 	static final int PLAIN = 42;
 	/** The most kinds of blocks in one section that get numbers all at once. */
 	private static final int LARGEST = 256;
+	/** The blocks of a row that belong to the section itself. */
+	private static final long ROW = 0xFFFF << BORDER;
+	private static final long KNOWN_ROW = 1L << 63;
 	private static final BlockState NOTHING = Blocks.AIR.defaultBlockState();
 	/** For each block in here: which of the 27 sections it lies in, and where. */
 	private static final byte[] SECTION = new byte[SIZE * SIZE * SIZE];
@@ -73,6 +76,8 @@ final class Region extends View {
 		private Traits[] kinds = new Traits[1024];
 		private long[] lanes = new long[1024];
 		private final long[] rows = new long[SIZE * SIZE];
+		/** The same for liquids, each row worked out on first use. */
+		private final long[] wet = new long[SIZE * SIZE];
 		private final byte[][] light = new byte[2 * 27][];
 		private final long[] cells = new long[SIZE * SIZE * SIZE];
 		private final float[] shades = new float[2 * 6];
@@ -94,6 +99,7 @@ final class Region extends View {
 	private Traits[] kinds;
 	private int known;
 	private long[] cells;
+	private boolean anyWet;
 
 	/**
 	 * @param chunks the chunk itself and its eight neighbours, by row. Missing diagonal ones count as air, as with Minecraft
@@ -326,8 +332,28 @@ final class Region extends View {
 		long[] rows = cache.rows;
 		int at = (y + BORDER) * SIZE + z + BORDER;
 		long row = rows[at];
-		long buried = row << 1 & row >>> 1 & rows[at - 1] & rows[at + 1] & rows[at - SIZE] & rows[at + SIZE];
-		return (int) (~(row >>> AIR | row >>> PLAIN & buried >>> SOLID) >>> BORDER) & 0xFFFF;
+		long hidden = (row << 1 & row >>> 1 & rows[at - 1] & rows[at + 1] & rows[at - SIZE] & rows[at + SIZE]) >>> SOLID;
+		long liquids = row >>> PLAIN & ~(row >>> SOLID) & ROW;
+		if (liquids != 0) {
+			hidden = hidden & ~liquids | liquids & Liquids.hidden(wet(at), wet(at - SIZE), wet(at + SIZE), wet(at - 1), wet(at + 1));
+		}
+		return (int) (~(row >>> AIR | row >>> PLAIN & hidden) >>> BORDER) & 0xFFFF;
+	}
+
+	private long wet(int at) {
+		long[] wet = cache.wet;
+		if (!anyWet) {
+			anyWet = true;
+			Arrays.fill(wet, 0);
+		}
+		if (wet[at] == 0) {
+			long row = KNOWN_ROW;
+			for (int x = 0; x < SIZE; x++) {
+				row |= Liquids.lanes(traits(at * SIZE + x).liquid) << x;
+			}
+			wet[at] = row;
+		}
+		return wet[at];
 	}
 
 	/** @return one bit for each solid block of the row */

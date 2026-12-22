@@ -161,6 +161,32 @@ class LiquidsTest {
 	}
 
 	@Test
+	void rowsAreAnsweredLikeSingleBlocks() {
+		var random = new Random(5);
+		int hidden = 0;
+		for (int run = 0; run < 20_000; run++) {
+			byte[][] rows = new byte[5][20];
+			long[] lanes = new long[5];
+			int kinds = 1 + random.nextInt(6);
+			for (int row = 0; row < 5; row++) {
+				for (int x = 0; x < 20; x++) {
+					// Water, lava, full, full with water in it, nothing
+					rows[row][x] = new byte[]{1, 4, 2, 5, 0, 6}[random.nextInt(8) == 0 ? random.nextInt(6) : random.nextInt(kinds)];
+					lanes[row] |= Liquids.lanes(rows[row][x]) << x;
+				}
+				lanes[row] |= 1L << 63;
+			}
+			long found = Liquids.hidden(lanes[0], lanes[1], lanes[2], lanes[3], lanes[4]);
+			for (int x = 1; x < 19; x++) {
+				boolean expected = Liquids.hidden(rows[0][x], rows[1][x], rows[2][x], rows[3][x], rows[4][x], rows[0][x - 1], rows[0][x + 1]);
+				assertEquals(expected, (found >>> x & 1) != 0);
+				hidden += expected ? 1 : 0;
+			}
+		}
+		assertTrue(hidden > 10_000, "only " + hidden);
+	}
+
+	@Test
 	void openWaterIsNeverHidden() {
 		byte water = kind(Blocks.WATER.defaultBlockState());
 		byte air = kind(Blocks.AIR.defaultBlockState());

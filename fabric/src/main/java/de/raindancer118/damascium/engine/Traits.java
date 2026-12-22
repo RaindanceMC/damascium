@@ -62,7 +62,7 @@ public final class Traits {
 	/** Glows, whatever light there is. Only means something if light and shade do not depend on the place. */
 	final boolean emissive;
 	final int emission;
-	/** Nothing but solid: once it is buried nobody has to look at it. */
+	/** Nothing but solid, or nothing but a liquid: once it is hidden nobody has to look at it. */
 	final boolean plain;
 	/** What this kind adds to a row, see {@link Region#visible}. */
 	final long lanes;
@@ -93,7 +93,8 @@ public final class Traits {
 		emissive = fixed && state.emissiveRendering(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 		cell = fixed ? cell(state, emissive) : 0;
 		emission = state.getLightEmission();
-		plain = solid && !fluid && !blockEntity && !leaves;
+		boolean liquidOnly = !solid && model == null && cell != 0 && Liquids.isKnown(liquid) && !Mesher.MINECRAFTS_WAY;
+		plain = (solid && !fluid || liquidOnly) && !blockEntity && !leaves;
 		lanes = (air ? 1L << Region.AIR : 0) | (solid ? 1L << Region.SOLID : 0) | (plain ? 1L << Region.PLAIN : 0);
 	}
 

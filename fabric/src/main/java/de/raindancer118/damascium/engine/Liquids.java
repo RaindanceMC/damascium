@@ -13,6 +13,10 @@ final class Liquids {
 	private static final int WATER = 1;
 	private static final int LAVA = 2;
 	private static final int FULL = 4;
+	private static final int WATER_LANE = 0;
+	private static final int LAVA_LANE = 21;
+	private static final int FULL_LANE = 42;
+	private static final long LANE = (1 << 21) - 1;
 
 	private Liquids() {
 	}
@@ -34,5 +38,29 @@ final class Liquids {
 		int same = middle & (WATER | LAVA);
 		int closed = same | FULL;
 		return (above & same) != 0 && (below & closed) != 0 && (north & closed) != 0 && (south & closed) != 0 && (west & closed) != 0 && (east & closed) != 0;
+	}
+
+	/** @return true if the block is a liquid that {@link #hidden} knows about */
+	static boolean isKnown(byte kind) {
+		return (kind & (WATER | LAVA)) != 0;
+	}
+
+	/** @return the same bits further apart, so that those of a whole row fit into one number */
+	static long lanes(byte kind) {
+		return kind & WATER | (long) (kind & LAVA) >> 1 << LAVA_LANE | (long) (kind & FULL) >> 2 << FULL_LANE;
+	}
+
+	/** The question above for a row of blocks along x. The lanes of each block are shifted by one more bit. @return one bit per block */
+	static long hidden(long middle, long below, long above, long north, long south) {
+		return hidden(WATER_LANE, middle, below, above, north, south) | hidden(LAVA_LANE, middle, below, above, north, south);
+	}
+
+	private static long hidden(int lane, long middle, long below, long above, long north, long south) {
+		long closed = closed(lane, middle);
+		return middle >>> lane & above >>> lane & closed(lane, below) & closed(lane, north) & closed(lane, south) & closed << 1 & closed >>> 1 & LANE;
+	}
+
+	private static long closed(int lane, long row) {
+		return (row >>> lane | row >>> FULL_LANE) & LANE;
 	}
 }
