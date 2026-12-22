@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel.mixin;
 
+import de.raindancer118.damascium.duel.Causes;
 import de.raindancer118.damascium.duel.Reveal;
 import de.raindancer118.damascium.duel.Twin;
 import de.raindancer118.damascium.engine.PlainPasses;
@@ -17,6 +18,16 @@ abstract class EngineMixin {
 		if (Reveal.frozen) {
 			ci.cancel();
 		}
+	}
+
+	@Inject(method = "list", at = @At("HEAD"))
+	private void duel$lists(CallbackInfo ci) {
+		Causes.LIST.happened();
+	}
+
+	@Inject(method = "use", at = @At("HEAD"))
+	private void duel$searched(CallbackInfo ci) {
+		Causes.SEARCH.happened();
 	}
 
 	@Inject(method = "passes", at = @At("RETURN"), cancellable = true)

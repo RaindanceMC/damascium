@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel.mixin;
 
+import de.raindancer118.damascium.duel.Causes;
 import de.raindancer118.damascium.duel.GpuTimer;
 import de.raindancer118.damascium.duel.Reveal;
 import de.raindancer118.damascium.engine.Proof;
@@ -31,6 +32,7 @@ abstract class GpuMixin {
 
 	@Inject(method = "store", at = @At("HEAD"))
 	private void duel$store(@Coerce Object section, @Coerce Object mesh, CallbackInfo ci) {
+		Causes.STORE.happened();
 		if (PROOF) {
 			Proof.stored(section);
 		}

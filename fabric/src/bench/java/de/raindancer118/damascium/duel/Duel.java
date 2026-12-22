@@ -70,6 +70,8 @@ public final class Duel {
 	private static final List<String> PROFILED = new ArrayList<>();
 	/** Fingerprints of the last rebuild. */
 	private static final List<String> MESHES = new ArrayList<>();
+	/** What {@link Causes} says about each of them. */
+	private static final List<Integer> WHY = new ArrayList<>();
 	private static final List<Double> CPU = new ArrayList<>();
 	private static final List<Double> TICKS = new ArrayList<>();
 	/** The frames with a tick in them, twenty per second. */
@@ -85,6 +87,10 @@ public final class Duel {
 	private static int calmFrames;
 	/** The last frame before them. They are only there to be sure, so a rebuild ended here. */
 	private static long lastBusy;
+	/** Frames since a rebuild began, and whether to go on until the workers have nothing left to do behind the player either. */
+	private static final List<Double> REBUILDING = new ArrayList<>();
+	private static boolean rebuilding;
+	private static boolean behindToo;
 	private static long worldStart;
 	private static long lastReport;
 	private static Map<Runner, Long> cpuTimes = Map.of();
@@ -103,6 +109,7 @@ public final class Duel {
 	}
 
 	public static void clientTick(long nanos) {
+		Causes.TICK.happened();
 		if (measuring) {
 			TICKS.add(nanos / 1e6);
 			ticked = true;
@@ -153,8 +160,13 @@ public final class Duel {
 			game.setScreen(null);
 		}
 		long now = System.nanoTime();
+		int why = Causes.take();
+		if (rebuilding) {
+			REBUILDING.add((now - lastFrame) / 1e6);
+		}
 		if (measuring) {
 			FRAMES.add((now - lastFrame) / 1e6);
+			WHY.add(why);
 			if (ticked) {
 				TICK_FRAMES.add((now - lastFrame) / 1e6);
 				ticked = false;
@@ -180,7 +192,8 @@ public final class Duel {
 		revealing = false;
 		if (waitForWorld) {
 			boolean built = Twin.isPack() ? game.levelRenderer.getSectionStatistics().contains(", idle") : game.levelRenderer.hasRenderedAllSections();
-			if (!built) {
+			if (!built || behindToo && game.levelRenderer.getSectionStatistics().contains(", busy")) {
+				built = false;
 				lastBusy = now;
 			}
 			calmFrames = built ? calmFrames + 1 : 0;
@@ -192,6 +205,7 @@ public final class Duel {
 				return;
 			}
 			waitForWorld = false;
+			behindToo = false;
 		}
 		if (!STEPS.isEmpty()) {
 			STEPS.poll().run();
@@ -387,12 +401,14 @@ public final class Duel {
 				}
 				cpuTimes = cpuTimes();
 				worldStart = System.nanoTime();
+				REBUILDING.clear();
+				rebuilding = true;
 				game.levelRenderer.allChanged();
 				waitForWorld = true;
 				calmFrames = -20;
 			});
 			STEPS.add(() -> {
-				var text = rebuildCosts();
+				var text = rebuildCosts() + rebuildFrames("during");
 				if (Boolean.getBoolean("duel.meshes")) {
 					var meshes = Proof.meshes();
 					if (!first) {
@@ -407,6 +423,14 @@ public final class Duel {
 					}
 				}
 				System.out.printf("DUEL %-22s rebuild %s%n", key, text);
+				waitForWorld = true;
+				behindToo = true;
+				calmFrames = 0;
+			});
+			// Nobody stands there and waits until everything is done, but whoever measures the frames after it must not start earlier than others
+			STEPS.add(() -> {
+				rebuilding = false;
+				System.out.printf("DUEL %-22s behind the player %.2f s |%s%n", key, (lastBusy - worldStart) / 1e9, rebuildFrames("until then"));
 				if (last) {
 					stopProfile(key + "-rebuild");
 				}
@@ -497,6 +521,12 @@ public final class Duel {
 		var text = new StringBuilder(String.format("%.2f s | cpu seconds", seconds));
 		spent.entrySet().stream().filter(entry -> entry.getValue() > 0.02).forEach(entry -> text.append(String.format(" %s %.2f;", entry.getKey(), entry.getValue())));
 		return text.toString();
+	}
+
+	private static String rebuildFrames(String when) {
+		var sorted = REBUILDING.stream().sorted().toList();
+		REBUILDING.clear();
+		return String.format(" frames %s p99 %.2f ms, worst %.2f ms, %.0f fps;", when, at(sorted, .99), at(sorted, 1), 1000 * sorted.size() / sorted.stream().mapToDouble(d -> d).sum());
 	}
 
 	private static void twin(boolean on) {
@@ -612,6 +642,7 @@ public final class Duel {
 		STEPS.addFirst(() -> {
 			GpuTimer.reset();
 			FRAMES.clear();
+			WHY.clear();
 			CPU.clear();
 			TICKS.clear();
 			TICK_FRAMES.clear();
@@ -643,6 +674,7 @@ public final class Duel {
 		var text = new StringBuilder(String.format("DUEL %-22s frame %.3f ms  fps %.0f  p99 %.2f ms  cpu %.3f ms  gpu %.3f ms  %s |", key, mean, 1000 / mean, at(frames, .99), at(cpu, .5), at(gpu, .5),
 			GpuGuard.state()));
 		text.append(String.format(" input delay %.3f ms;", at(GpuTimer.delays().stream().map(n -> n / 1e6).sorted().toList(), .5)));
+		text.append(" ").append(Causes.of(FRAMES, WHY));
 		text.append(String.format(" with a tick %.2f; tick %.2f; its textures %.2f;", at(TICK_FRAMES.stream().sorted().toList(), .5), at(TICKS.stream().sorted().toList(), .5), animating / 1e6 / Math.max(1, TICKS.size())));
 		GpuTimer.perFrame().forEach((label, ms) -> text.append(String.format(" %s %.3f;", label, ms)));
 		text.append(" ").append(GpuTimer.between()).append(";");
@@ -663,7 +695,7 @@ public final class Duel {
 		});
 	}
 
-	private static double at(List<Double> sorted, double quantile) {
+	static double at(List<Double> sorted, double quantile) {
 		return sorted.isEmpty() ? 0 : sorted.get(Math.min(sorted.size() - 1, (int) (sorted.size() * quantile)));
 	}
 
