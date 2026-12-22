@@ -26,6 +26,8 @@ final class MeshSink implements VertexConsumer {
 	/** What darkens the next quad besides the occlusion of its corners. Only used if that goes into the alpha. */
 	float brightness = 1;
 	private int[] packedMarks = {};
+	/** Whether to store both sides of a plane as one quad, see {@link Pairs}. */
+	static boolean pairing = true;
 	/** See {@link Mesh#leaks}. */
 	private int leaks;
 	private boolean closed;
@@ -191,6 +193,7 @@ final class MeshSink implements VertexConsumer {
 			to[at + corner + 2] = color(from[corner + 2], shade[i], tint);
 			to[at + corner + 3] = from[corner + 3];
 		}
+		pair(group);
 	}
 
 	private int color(int stored, float shade, int tint) {
@@ -248,6 +251,19 @@ final class MeshSink implements VertexConsumer {
 		int at = add(group, Quads.low(quad, 0), Quads.high(quad, 0));
 		if (at >= 0) {
 			System.arraycopy(quad, 0, groups[group], at, Quads.INTS);
+			pair(group);
+		}
+	}
+
+	private void pair(int group) {
+		int kind = Pairs.kind(group);
+		if (kind == Pairs.NONE || marks != null) {
+			return;
+		}
+		int last = (counts[group] - 1) * Quads.INTS;
+		Pairs.disguise(groups[group], last);
+		if (last > 0 && pairing && Pairs.join(groups[group], last, kind)) {
+			counts[group]--;
 		}
 	}
 

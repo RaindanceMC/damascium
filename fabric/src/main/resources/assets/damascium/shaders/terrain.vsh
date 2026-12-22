@@ -1,7 +1,9 @@
 // Corners as written by Quads.corner
+#if defined(LISTED) || defined(FLOWERS) || defined(WATER)
+layout(std430, binding = 0) readonly buffer Corners { uvec4 corners[]; };
+#endif
 #ifdef LISTED
 // Every four vertices are the next quad of the list
-layout(std430, binding = 0) readonly buffer Corners { uvec4 corners[]; };
 layout(std430, binding = 1) readonly buffer Blocks { ivec4 blocks[]; };
 layout(std430, binding = 2) readonly buffer List { uint list[]; };
 #ifdef CHANGED
@@ -9,7 +11,7 @@ layout(std430, binding = 3) readonly buffer Visible { uint visible[]; }; // lose
 #endif
 #else
 // One instance per section
-layout(location = 0) in uvec4 corner;
+layout(location = 0) in uvec4 stored;
 layout(location = 1) in ivec3 origin;
 #endif
 
@@ -27,6 +29,38 @@ out float vertexDistance;
 out vec4 vertexColor;
 out vec2 texCoord0;
 
+#if defined(FLOWERS) || defined(WATER)
+ivec3 place(uvec4 corner) {
+	return ivec3(corner.x & 0xFFFFu, corner.x >> 16, corner.y & 0xFFFFu);
+}
+
+// A quad that stands for both sides of a plane shows the one the camera is on. See docs/PROOF.md, lemma 16
+uvec4 facing(uvec4 corner, uint quad, uint i, ivec3 origin) {
+	uvec4 a = corners[quad * 4u];
+	uvec4 b = corners[quad * 4u + 1u];
+	uvec4 c = corners[quad * 4u + 2u];
+	if ((a.z | b.z | c.z | corners[quad * 4u + 3u].z) >> 24 != 0u) {
+		return corner;
+	}
+	ivec3 at = place(a);
+	ivec3 u = place(b) - at;
+	ivec3 v = place(c) - at;
+	ivec3 normal = ivec3(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x);
+	vec3 camera = vec3((CameraBlock - origin) * 2048 + 16384 - at) + CameraOffset * 2048.0;
+	if (dot(vec3(normal), camera) < 0.0) {
+#ifdef FLOWERS
+		uvec4 other = corners[quad * 4u + 3u - i];
+		corner.x = other.x;
+		corner.y = (corner.y & 0xFFFF0000u) | (other.y & 0xFFFFu);
+#else
+		corner = corners[quad * 4u + ((4u - i) & 3u)];
+#endif
+	}
+	corner.z |= 0xFF000000u;
+	return corner;
+}
+#endif
+
 void main() {
 #ifdef LISTED
 	uint quad = list[gl_VertexID >> 2];
@@ -41,6 +75,14 @@ void main() {
 #endif
 	uvec4 corner = corners[quad * 4u + uint(gl_VertexID & 3)];
 	ivec3 origin = blocks[quad >> 5].xyz;
+#else
+	uint quad = uint(gl_VertexID) >> 2;
+	uvec4 corner = stored;
+#endif
+#if defined(FLOWERS) || defined(WATER)
+	if (corner.z >> 24 == 0u && corner.z != 0u) {
+		corner = facing(corner, quad, uint(gl_VertexID & 3), origin);
+	}
 #endif
 	vec3 inSection = vec3(corner.x & 0xFFFFu, corner.x >> 16, corner.y & 0xFFFFu) / 2048.0 - 8.0;
 	vec3 pos = inSection + (vec3(origin - CameraBlock) - CameraOffset);

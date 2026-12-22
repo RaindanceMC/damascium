@@ -182,11 +182,12 @@ final class Gpu {
 		cullShadow = pack == null ? null : Program.compute("cull", "SHADOW", counted ? "COUNTED" : "UNCOUNTED");
 		pick = Program.compute("pick", loose);
 		for (int layer = 0; layer < Layer.OPAQUE && pack == null; layer++) {
-			opaque[layer] = Program.draw("terrain", "LISTED", ALPHA_TEST[layer]);
-			changedOpaque[layer] = Program.draw("terrain", "LISTED", "CHANGED", ALPHA_TEST[layer]);
-			plain[layer] = Program.draw("terrain", ALPHA_TEST[layer]);
+			String pairs = layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
+			opaque[layer] = Program.draw("terrain", "LISTED", pairs, ALPHA_TEST[layer]);
+			changedOpaque[layer] = Program.draw("terrain", "LISTED", "CHANGED", pairs, ALPHA_TEST[layer]);
+			plain[layer] = Program.draw("terrain", pairs, ALPHA_TEST[layer]);
 		}
-		plain[Layer.TRANSLUCENT] = pack == null ? Program.draw("terrain") : null;
+		plain[Layer.TRANSLUCENT] = pack == null ? Program.draw("terrain", "WATER") : null;
 		plain[Layer.TRIPWIRE] = plain[Layer.CUTOUT];
 		inView = pack == null ? new InView(slots) : null;
 		opaqueInView = pack == null ? inView.new Sight() : null;
@@ -583,6 +584,7 @@ final class Gpu {
 			}
 			types[layer].setupRenderState();
 			prepare(plain[layer], view, projection, camera);
+			quads.bindStorage(0);
 			bindVertexArray(vertexArray);
 			drawRuns(layer);
 			types[layer].clearRenderState();
@@ -806,6 +808,7 @@ final class Gpu {
 		}
 		type.setupRenderState();
 		prepare(plain[layer], view, projection, camera);
+		quads.bindStorage(0);
 		bindVertexArray(vertexArray);
 		if (direct) {
 			drawRuns(layer);
