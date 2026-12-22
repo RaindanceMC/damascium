@@ -43,7 +43,7 @@ classes that override it count (boats, shulkers), and each section counts them. 
 mods can add solid parts of entities there, which are in no section.
 
 **Lemma (fluids).** If no section touched by an entity has a fluid in its palette, `updateFluidHeightAndDoFluidPushing` finds none, stores the height zero and
-returns false.
+returns false. A height that is not there reads as zero, so it is only stored if another one is still there.
 
 **Theorem 5 (places for villagers, `Columns`).** `PoiManager.getInChunk` asks all sections of a chunk from bottom to top and drops the empty ones. Once a chunk has
 been read, sections only ever get content in `getOrCreate`. Both places mark it, so the marked sections in the same order are the same result. Chunks that have

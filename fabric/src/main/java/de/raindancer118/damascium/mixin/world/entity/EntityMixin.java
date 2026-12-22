@@ -46,11 +46,11 @@ abstract class EntityMixin {
 	@Shadow
 	protected abstract int getFireImmuneTicks();
 
-	/** Without fluids nearby only this is left of the original: the height is zero and nothing pushes. */
+	/** Without fluids nearby the height is zero and nothing pushes. Every tick begins without heights, so there is hardly ever one to take back. */
 	@Inject(method = "updateFluidHeightAndDoFluidPushing(Lnet/minecraft/tags/TagKey;D)Z", at = @At("HEAD"), cancellable = true)
 	private void damascium$stayDry(TagKey<Fluid> fluid, double strength, CallbackInfoReturnable<Boolean> cir) {
 		if (Fluids.areFarFrom(level(), getBoundingBox())) {
-			if (!touchingUnloadedChunk()) {
+			if (fluidHeight.getDouble(fluid) != 0.0 && !touchingUnloadedChunk()) {
 				fluidHeight.put(fluid, 0.0);
 			}
 			cir.setReturnValue(false);
