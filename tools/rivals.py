@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetches the mods Damascium is measured against into run/lab/rivals/<fighter>/.
 
-  rivals.py pin                 looks up the newest builds of the mods below and writes tools/duel/rivals.txt
+  rivals.py pin [<mod>…]        looks up the newest builds of the mods below, or only of these, and writes tools/duel/rivals.txt
   rivals.py fetch [<fighter>…]  downloads what is pinned there, for all fighters or only these, checks hash and viruses
 """
 import hashlib
@@ -21,6 +21,8 @@ STACK = ["sodium", "entityculling", "ferrite-core", "lithium", "immediatelyfast"
          "scalablelux", "particle-core", "better-block-entities", "ixeris", "cloth-config", "fabric-language-kotlin", "fzzy-config"]
 # slug@version where the newest release is not the one to play: Nvidium only gets along with this Sodium
 FIGHTERS = {"sodium": ["sodium"], "sodiumextra": ["sodium", "sodium-extra"], "iris": ["sodium", "iris"], "stack": STACK, "stackiris": STACK + ["iris"],
+            # No rivals: these change how blocks look, and that has to go on working (-Dduel.with=run/lab/rivals/guests)
+            "guests": ["continuity", "lambdynamiclights"],
             "nvidium": ["sodium@mc1.21.1-0.6.13-fabric", "nvidium@0.4.1-beta10-1.21-1.21.1"], "vulkanmod": ["vulkanmod"]}
 
 
@@ -29,10 +31,10 @@ def get(url):
         return answer.read()
 
 
-def pin():
+def pin(*wanted):
+    known = {line.split()[0]: line for line in PINS.read_text().splitlines()} if wanted else {}
     query = urllib.parse.urlencode({"loaders": '["fabric"]', "game_versions": '["1.21.1"]'})
-    lines = []
-    for slug in sorted({slug for slugs in FIGHTERS.values() for slug in slugs}):
+    for slug in wanted or {slug for slugs in FIGHTERS.values() for slug in slugs}:
         project, _, version = slug.partition("@")
         found = json.loads(get(f"https://api.modrinth.com/v2/project/{project}/version?{query}"))
         if version:
@@ -40,9 +42,9 @@ def pin():
         else:
             build = next((b for b in found if b["version_type"] == "release"), found[0])
         file = next((f for f in build["files"] if f["primary"]), build["files"][0])
-        lines.append(f'{slug} {build["version_number"]} {file["hashes"]["sha512"]} {file["url"]}')
+        known[slug] = f'{slug} {build["version_number"]} {file["hashes"]["sha512"]} {file["url"]}'
         print(slug, build["version_number"], build["version_type"])
-    PINS.write_text("\n".join(lines) + "\n")
+    PINS.write_text("\n".join(known[slug] for slug in sorted(known)) + "\n")
 
 
 def fetch(*wanted):

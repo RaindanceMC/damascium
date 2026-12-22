@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.batch;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import de.raindancer118.damascium.Foreign;
 import de.raindancer118.damascium.shading.Marks;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -29,7 +30,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
-import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
  * Closed chests, signs and the like look the same in every frame. They are drawn once to a tape and repeated from there until
@@ -70,7 +70,7 @@ public final class Still {
 	/** Another mod may have added something that moves. */
 	private static boolean isMinecrafts(Class<?> type) {
 		return type == Object.class
-			|| Arrays.stream(type.getDeclaredMethods()).noneMatch(method -> method.isAnnotationPresent(MixinMerged.class)) && isMinecrafts(type.getSuperclass());
+			|| !Foreign.isIn(type) && isMinecrafts(type.getSuperclass());
 	}
 
 	/** Textures, models or letters are others now, or a pack wants vertices instead of parts. */

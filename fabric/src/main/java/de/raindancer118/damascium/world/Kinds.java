@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.world;
 
+import de.raindancer118.damascium.Foreign;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Set;
@@ -22,7 +23,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
  * What a block state is like for light and moving things, as bits. Asking for shapes and comparing them takes far longer.
@@ -150,11 +150,7 @@ public final class Kinds {
 
 	/** @return true if a mixin of somebody else may have a say in the shape for a certain place or entity */
 	static boolean isChanged(Class<?> type) {
-		try {
-			return Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.isAnnotationPresent(MixinMerged.class) && isAboutShapes(method));
-		} catch (LinkageError incomplete) {
-			return true;
-		}
+		return Foreign.isIn(type, Kinds::isAboutShapes);
 	}
 
 	private static boolean isShape(Method method) {

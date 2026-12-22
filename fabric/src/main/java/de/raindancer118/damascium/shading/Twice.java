@@ -2,13 +2,13 @@ package de.raindancer118.damascium.shading;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import de.raindancer118.damascium.Foreign;
 import de.raindancer118.damascium.mixin.shading.LivingEntityRendererAccessor;
 import de.raindancer118.damascium.shaders.RenderStage;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.entity.EndermanRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import org.lwjgl.system.MemoryUtil;
-import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /** Keeps what entities drew to the shadow map, because the picture shows the very same a moment later. See docs/proof/shading.md, 10. */
 public final class Twice {
@@ -128,11 +127,11 @@ public final class Twice {
 	}
 
 	private static boolean isKnown(EntityRenderer<?> renderer) {
-		if (!isUnchanged(EntityRenderDispatcher.class) || !isUnchanged(ModelPart.class) || !isUnchanged(ModelPart.Cube.class)) {
+		if (Foreign.isIn(EntityRenderDispatcher.class) || Foreign.isIn(ModelPart.class) || Foreign.isIn(ModelPart.Cube.class)) {
 			return false;
 		}
 		if (CONTRAPTIONS.contains(renderer.getClass().getName())) {
-			return isUnchanged(renderer.getClass()) && isMinecrafts(renderer.getClass().getSuperclass());
+			return !Foreign.isIn(renderer.getClass()) && isMinecrafts(renderer.getClass().getSuperclass());
 		}
 		// Endermen shiver by chance
 		if (renderer instanceof EndermanRenderer || !isMinecrafts(renderer.getClass())) {
@@ -143,13 +142,7 @@ public final class Twice {
 	}
 
 	static boolean isMinecrafts(Class<?> type) {
-		return type == Object.class || (type.getName().startsWith("net.minecraft.") || CONTRAPTIONS.contains(type.getName())) && isUnchanged(type) && isMinecrafts(type.getSuperclass());
-	}
-
-	/** Whether no other mod reaches into it */
-	private static boolean isUnchanged(Class<?> type) {
-		return Arrays.stream(type.getDeclaredMethods()).map(method -> method.getAnnotation(MixinMerged.class))
-			.allMatch(merged -> merged == null || merged.mixin().startsWith("de.raindancer118.damascium.") || merged.mixin().startsWith("net.fabricmc.fabric."));
+		return type == Object.class || (type.getName().startsWith("net.minecraft.") || CONTRAPTIONS.contains(type.getName())) && !Foreign.isIn(type) && isMinecrafts(type.getSuperclass());
 	}
 
 	/** @param source where both passes draw to */

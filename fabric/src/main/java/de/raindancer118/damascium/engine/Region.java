@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.Foreign;
 import de.raindancer118.damascium.platform.View;
 import java.util.Arrays;
 import java.util.Map;
@@ -9,6 +10,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
@@ -44,6 +46,8 @@ final class Region extends View {
 	/** For each block in here: which of the 27 sections it lies in, and where. */
 	private static final byte[] SECTION = new byte[SIZE * SIZE * SIZE];
 	private static final char[] PLACE = new char[SIZE * SIZE * SIZE];
+	/** Some mods let things glow that are no blocks, like the torch in a hand. Only Minecraft's own method tells about them then. */
+	private static final boolean LIT_BY_OTHERS = isLitByOthers(LevelRenderer.class);
 	/** Sections with the same light everywhere. */
 	private static final byte[][] UNIFORM = new byte[16][DataLayer.SIZE];
 	/** Without data the light comes from further above, that is for the engine to find. */
@@ -291,10 +295,14 @@ final class Region extends View {
 		return (long) Float.floatToRawIntBits(shade) << 32;
 	}
 
+	static boolean isLitByOthers(Class<?> renderer) {
+		return Foreign.isIn(renderer, method -> Arrays.asList(method.getParameterTypes()).contains(BlockAndTintGetter.class));
+	}
+
 	private long look(int index) {
 		var block = traits(index);
 		long cell = block.cell;
-		if (cell == 0) {
+		if (cell == 0 || LIT_BY_OTHERS) {
 			var state = block.state;
 			var pos = cache.pos.set(minX + index % SIZE, minY + index / (SIZE * SIZE), minZ + index / SIZE % SIZE);
 			cell = KNOWN | LevelRenderer.getLightColor(this, state, pos) & LIGHT | shaded(block.air ? 1 : state.getShadeBrightness(this, pos));
