@@ -8,7 +8,8 @@ import net.minecraft.world.phys.Vec3;
  * back. The result holds for every place in the middle section and its neighbours and does not depend on where the camera
  * looks, so it is only needed again after crossing into another section. The exact culling happens on the GPU.
  *
- * <p>Sections come out roughly ordered by their distance in steps. docs/PROOF.md, lemma 3 says why none is missing.
+ * <p>Sections come out ordered by their distance in steps, so whatever is behind another comes later. docs/PROOF.md, lemma 3 says
+ * why none is missing, lemma 21 why that order is enough to blend them.
  */
 final class Reach {
 	/**
@@ -102,6 +103,8 @@ final class Reach {
 
 	private final Grid grid;
 	private final int[] queue;
+	/** How many steps each of the queue is away from the camera's section, if nothing was in the way. */
+	private final int[] steps;
 	/** Sections that were entered through another side after they had been left. */
 	private final int[] again;
 	private final byte[] entered;
@@ -114,6 +117,7 @@ final class Reach {
 	Reach(Grid grid) {
 		this.grid = grid;
 		queue = new int[grid.slots()];
+		steps = new int[grid.slots()];
 		again = new int[grid.slots()];
 		entered = new byte[grid.slots()];
 		followed = new byte[grid.slots()];
@@ -127,13 +131,37 @@ final class Reach {
 	Result find(int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, InView inView) {
 		// The neighbours count as start too. The camera may cross over before the next search is done.
 		walk(cameraX, cameraY, cameraZ, cull, around, 1, inView);
-		int[] all = Arrays.copyOf(queue, tail);
+		int[] all = nearFirst();
 		long[] slots = seen.clone();
 		if (around || !cull) {
 			return new Result(cameraX, cameraY, cameraZ, all, slots, slots);
 		}
 		walk(cameraX, cameraY, cameraZ, true, false, 0, inView);
 		return new Result(cameraX, cameraY, cameraZ, all, slots, seen.clone());
+	}
+
+	private int[] nearFirst() {
+		if (tail == 0) {
+			return new int[0];
+		}
+		int least = Integer.MAX_VALUE;
+		int most = 0;
+		for (int i = 0; i < tail; i++) {
+			least = Math.min(least, steps[i]);
+			most = Math.max(most, steps[i]);
+		}
+		int[] next = new int[most - least + 2];
+		for (int i = 0; i < tail; i++) {
+			next[steps[i] - least + 1]++;
+		}
+		for (int i = 1; i < next.length; i++) {
+			next[i] += next[i - 1];
+		}
+		int[] sorted = new int[tail];
+		for (int i = 0; i < tail; i++) {
+			sorted[next[steps[i] - least]++] = queue[i];
+		}
+		return sorted;
 	}
 
 	/** @param room how many sections the camera may be away from the given one */
@@ -160,7 +188,8 @@ final class Reach {
 		}
 		int head = 0;
 		while (head < tail || againCount > 0) {
-			int slot = head < tail ? queue[head++] : again[--againCount];
+			boolean first = head < tail;
+			int slot = first ? queue[head] : again[--againCount];
 			int column = slot / grid.height;
 			int level = slot - column * grid.height;
 			long place = grid.place(column);
@@ -169,6 +198,9 @@ final class Reach {
 			int awayX = x - cameraX;
 			int awayY = grid.bottom + level - cameraY;
 			int awayZ = z - cameraZ;
+			if (first) {
+				steps[head++] = Math.abs(awayX) + Math.abs(awayY) + Math.abs(awayZ);
+			}
 			int exits = around ? exits(slot, cull, EVERYWHERE, EVERYWHERE)
 				: exits(slot, cull, straight(awayX, awayY, awayZ, room), 0) & onwards(awayX, awayY, awayZ, room);
 			followed[slot] = entered[slot];

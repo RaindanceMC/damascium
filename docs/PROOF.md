@@ -421,6 +421,17 @@ So `Order` may treat a pattern like something solid that follows its own cloth. 
 
 `ClothTest` compares the pose with what Minecraft's renderer writes for all states and over all of the 100 ticks after which it repeats.
 
+## Lemma 21: what blends comes from far to near
+
+Whatever is see-through has to be painted after everything behind it. Within a section `Blending` sorts by distance, with the same rule as Minecraft. Between sections the steps count that lie between a section and the one
+of the camera, `|x| + |y| + |z|`, and `Reach` returns them in that order.
+
+Let a line from the camera meet section `A` and later section `B`. Along the line each coordinate only grows or only shrinks, away from the camera. So none of `|x|`, `|y|` and `|z|` gets smaller from `A` to `B`, and as the sections
+differ, one gets larger. So `B` has more steps than `A` and is painted first. Two sections that no line meets both share no pixel, so their order does not matter. ∎
+
+The order in which the search finds them is not enough. It starts with all 27 sections around the camera at once and comes back to some through another entrance, so a pane could be painted before the water behind it.
+`ReachTest.everyStraightLineIsFollowed` checks the order along its lines as well.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
@@ -434,5 +445,6 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 - The card decides which side of a face it sees from corners it has rounded to its grid of 2^-b pixels (A2). Of a face seen so exactly from its edge that it is thinner than that, it may take the back for the front.
   Minecraft shows a pixel of the wrong side then, now and again, where Damascium shows what `full(V)` has there.
 - When the camera crosses into another section, the edge of the render distance follows one search later. Sections there are at the far end of the fog, which hides them completely.
+- The order of what blends follows one search later as well, and within a section as soon as a worker sorted it. Minecraft does both in the background too.
 - More than 65535 faces of one side in one layer of one section do not fit and are left out. A section of full blocks has at most 4096.
 - Translucent faces are tested per section (Lemma 1) and otherwise all drawn.

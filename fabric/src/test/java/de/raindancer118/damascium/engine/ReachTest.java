@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Random;
 import java.util.function.IntPredicate;
 import net.minecraft.world.phys.Vec3;
@@ -115,9 +116,19 @@ class ReachTest {
 			}
 			int height = random.nextInt(28) - 6;
 			var result = new Reach(grid).find(100, height, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+			var places = new int[grid.slots()];
+			for (int i = 0; i < result.all().length; i++) {
+				places[result.all()[i]] = i;
+			}
 			for (int line = 0; line < 2000; line++) {
 				followed += follow(grid, result::contains, random, height, 1);
-				followed += follow(grid, result::isNear, random, height, 0);
+				int[] last = {-1};
+				followed += follow(grid, slot -> {
+					// Lemma 21: what lies behind comes later
+					assertTrue(places[slot] > last[0]);
+					last[0] = places[slot];
+					return result.isNear(slot);
+				}, random, height, 0);
 			}
 		}
 		assertTrue(followed > 2_000_000, "only " + followed + " sections");
@@ -184,7 +195,7 @@ class ReachTest {
 				}
 			}
 		}
-		return queue.stream().mapToInt(i -> i).toArray();
+		return queue.stream().sorted(Comparator.comparingInt(i -> Math.abs(grid.x(i) - cameraX) + Math.abs(grid.y(i) - cameraY) + Math.abs(grid.z(i) - cameraZ))).mapToInt(i -> i).toArray();
 	}
 
 	@Test
