@@ -78,3 +78,26 @@ lie one behind the other. So taking the bytes of all corners at once and filling
 positions and normals come from the same calls with the same numbers. The entity cannot change within a cube, so one mark is enough.
 The 36th byte of a vertex belongs to no attribute, Minecraft leaves in it what was there, here it is 0.
 Other formats, modes and consumers take Minecraft's way. `CubeWriterTest` compares all other bytes for random cubes and poses.
+
+## 10. Built for the shadow, repeated for the picture
+
+`Shadow` draws an entity with the same call as `LevelRenderer.renderEntity`: the same renderer, place, yaw, partial tick and light, an empty pose stack and the same buffers. Between the two calls lie the sky and the
+terrain, no tick. So a renderer that reads nothing else writes the same bytes twice. `Twice` copies them during the first call and hands them out during the second.
+
+**What it copies.** Every `getBuffer` of the entity in its order, and behind each of them the vertices that went into this builder until the entity asked for the same builder again, or was done. The second time the same
+`getBuffer` calls run in the same order, and each is followed by its vertices. Within one entity `Order` (lemma 5) only looks at these calls: it gives out a builder a second time only if no other type was asked for in between. The order of
+things is therefore the one that the entity would have caused itself. Along with the vertices go the marks, counted from the first copied one, and the next vertex of somebody else marks anew.
+
+**When it does not repeat.**
+
+* The numbers differ, compared bit by bit, or the pose is not empty, or the buffers are others, as for glowing outlines.
+* The renderer could read something else. Minecraft's own do not, but for the enderman, which shivers by chance. So `Twice` only knows renderers of Minecraft that no other mod has changed, and the same goes for
+  their models, their layers, `ModelPart` and `EntityRenderDispatcher`. Mixins of Damascium and Fabric API do not count, those of the latter only call what others add, like layers, and these are looked at.
+* Contraptions of Create read the contraption, the light and the partial tick. Its trains also write down where their couplings are and forget it before each drawing, so they stay out.
+* Something was drawn right away in between, a builder was finished, its last vertex is not complete, or it takes lines (whose vertices are doubled later on).
+* `Frame.isShadow` was asked, as for the beam of a beacon that only the picture has.
+
+**What is assumed.** An item or a piece of armor of another mod, held or worn by one of Minecraft's mobs, and whoever waits for NeoForge's events around a mob, writes to the buffers that it gets, and does not look at the clock in between.
+If it does, the picture shows it as it was a few milliseconds earlier. Letters that change all the time are drawn by lot, both passes now show the same lot.
+
+`TwiceTest` lets random entities draw to the real buffers, once directly and once repeated, and compares the builders, their order, every byte and every mark.

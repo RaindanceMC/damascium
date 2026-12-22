@@ -53,6 +53,7 @@ final class Pipeline {
 	final Draws draws;
 	final Terrain terrain;
 	final Shadow shadow;
+	final Twice twice;
 	final DistantTerrain distant;
 	final Horizon horizon = new Horizon();
 	final boolean usesShadow;
@@ -137,6 +138,7 @@ final class Pipeline {
 		result = finalProgram == null ? colors.surface(new int[] {0}, sidesAtEnd, null) : null;
 		draws = new Draws(this);
 		terrain = new Terrain(this);
+		twice = new Twice();
 		shadow = new Shadow(this);
 		distant = new DistantTerrain(this);
 
@@ -551,6 +553,7 @@ final class Pipeline {
 		shadowColors.delete();
 		textures.delete();
 		draws.delete();
+		twice.delete();
 		horizon.delete();
 		for (int i = 0; i < SHADOW_TEXTURES; i++) {
 			glBindSampler(Units.SHADOW_COMPARED + i, 0);

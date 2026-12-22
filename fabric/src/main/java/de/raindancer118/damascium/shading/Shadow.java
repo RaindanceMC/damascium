@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class Shadow {
 	private final Pipeline pipeline;
+	private final Twice twice;
 	private final boolean terrain;
 	private final boolean translucent;
 	private final boolean entities;
@@ -33,6 +34,7 @@ final class Shadow {
 
 	Shadow(Pipeline pipeline) {
 		this.pipeline = pipeline;
+		twice = pipeline.twice;
 		var properties = pipeline.properties;
 		terrain = properties.flag("shadowTerrain", true);
 		translucent = properties.flag("shadowTranslucent", true);
@@ -93,17 +95,26 @@ final class Shadow {
 		game.getBlockEntityRenderDispatcher().prepare(game.level, game.gameRenderer.getMainCamera(), game.hitResult);
 		Marks.stage(RenderStage.ENTITIES);
 		batching.damascium$begin();
+		// What nobody sees is not worth a copy. Whoever does not collect finishes a buffer for each type, then there is nothing to copy
+		Frustum picture = null;
+		if (Twice.on && batching.damascium$collects()) {
+			picture = new Frustum(pipeline.world.view, pipeline.world.projection);
+			picture.prepare(at.x, at.y, at.z);
+			twice.begin(buffers);
+		}
 		if (entities) {
 			for (var entity : game.level.entitiesForRendering()) {
 				if (!entity.isSpectator() && game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
-					draw(entity, at, buffers, batching);
+					draw(entity, at, buffers, batching, picture);
 				}
 			}
 		} else if (player && !game.player.isSpectator()) {
-			draw(game.player, at, buffers, batching);
-			game.player.getPassengers().forEach(passenger -> draw(passenger, at, buffers, batching));
+			draw(game.player, at, buffers, batching, picture);
+			for (var passenger : game.player.getPassengers()) {
+				draw(passenger, at, buffers, batching, picture);
+			}
 			if (game.player.getVehicle() != null) {
-				draw(game.player.getVehicle(), at, buffers, batching);
+				draw(game.player.getVehicle(), at, buffers, batching, picture);
 			}
 		}
 		batching.damascium$end();
@@ -117,7 +128,8 @@ final class Shadow {
 		}
 	}
 
-	private static void draw(Entity entity, Vec3 at, MultiBufferSource buffers, Batching batching) {
+	/** @param picture null if nothing is repeated */
+	private void draw(Entity entity, Vec3 at, MultiBufferSource buffers, Batching batching, Frustum picture) {
 		var game = Minecraft.getInstance();
 		float partialTick = game.getTimer().getGameTimeDeltaPartialTick(!game.level.tickRateManager().isEntityFrozen(entity));
 		if (entity.tickCount == 0) {
@@ -127,9 +139,16 @@ final class Shadow {
 		}
 		batching.damascium$next();
 		var dispatcher = game.getEntityRenderDispatcher();
-		dispatcher.render(entity, Mth.lerp((double) partialTick, entity.xOld, entity.getX()) - at.x, Mth.lerp((double) partialTick, entity.yOld, entity.getY()) - at.y,
-			Mth.lerp((double) partialTick, entity.zOld, entity.getZ()) - at.z, Mth.lerp(partialTick, entity.yRotO, entity.getYRot()), partialTick, new PoseStack(), buffers,
-			dispatcher.getPackedLightCoords(entity, partialTick));
+		double x = Mth.lerp((double) partialTick, entity.xOld, entity.getX()) - at.x;
+		double y = Mth.lerp((double) partialTick, entity.yOld, entity.getY()) - at.y;
+		double z = Mth.lerp((double) partialTick, entity.zOld, entity.getZ()) - at.z;
+		float yaw = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
+		int light = dispatcher.getPackedLightCoords(entity, partialTick);
+		boolean isKept = picture != null && (entity.noCulling || picture.isVisible(entity.getBoundingBoxForCulling().inflate(0.5))) && twice.knows(dispatcher.getRenderer(entity));
+		dispatcher.render(entity, x, y, z, yaw, partialTick, new PoseStack(), isKept ? twice.listen(entity, x, y, z, yaw, partialTick, light) : buffers, light);
+		if (isKept) {
+			twice.keep();
+		}
 	}
 
 	private void drawBlockEntities(Frustum map, Vec3 at, float partialTick, MultiBufferSource buffers, Batching batching) {

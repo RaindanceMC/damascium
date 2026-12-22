@@ -5,22 +5,12 @@ import sun.misc.Unsafe;
 
 /** Lets everything believe that a pack draws. A real one needs a graphics card. */
 public final class FakePack implements AutoCloseable {
-	private static final Field PIPELINE = open(Frame.class, "pipeline");
+	private static final Field PIPELINE = Reach.field(Frame.class, "pipeline");
 
 	public FakePack() {
 		try {
-			PIPELINE.set(null, ((Unsafe) open(Unsafe.class, "theUnsafe").get(null)).allocateInstance(Pipeline.class));
+			PIPELINE.set(null, ((Unsafe) Reach.field(Unsafe.class, "theUnsafe").get(null)).allocateInstance(Pipeline.class));
 		} catch (ReflectiveOperationException broken) {
-			throw new AssertionError(broken);
-		}
-	}
-
-	private static Field open(Class<?> owner, String name) {
-		try {
-			var field = owner.getDeclaredField(name);
-			field.setAccessible(true);
-			return field;
-		} catch (NoSuchFieldException broken) {
 			throw new AssertionError(broken);
 		}
 	}

@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.mixin.shading;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -12,6 +13,9 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -95,6 +99,14 @@ abstract class LevelRendererMixin {
 		args = "ldc=entities"))
 	private void damascium$entities(CallbackInfo ci) {
 		Frame.stage(RenderStage.ENTITIES);
+	}
+
+	/** The shadow map has just been filled with the same. */
+	@WrapWithCondition(method = "renderEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;"
+		+ "render(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
+	private boolean damascium$repeat(EntityRenderDispatcher dispatcher, Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack pose,
+		MultiBufferSource buffers, int light) {
+		return !Frame.repeat(entity, x, y, z, yaw, partialTick, pose, buffers, light);
 	}
 
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",

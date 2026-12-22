@@ -27,6 +27,8 @@ abstract class BufferBuilderMixin implements PartSink {
 	private int vertexSize;
 	@Shadow
 	private int vertices;
+	@Shadow
+	private long vertexPointer;
 	/** Only for buffers that end in a way that draws the parts too. */
 	@Unique
 	private PartBuffer damascium$parts;
@@ -75,6 +77,7 @@ abstract class BufferBuilderMixin implements PartSink {
 				MemoryUtil.memPutFloat(to + 8, MemoryUtil.memGetFloat(to + 8) + z);
 			}
 			vertices += strip.vertexCount();
+			vertexPointer = to - vertexSize;
 		}
 	}
 

@@ -18,6 +18,10 @@ import java.util.List;
 public final class Marks {
 	/** @param from the first vertex, or the first index once a mesh is drawn */
 	public record Run(int from, int entity, int blockEntity, int item, RenderStage stage) {
+		Run at(int from) {
+			return new Run(from, entity, blockEntity, item, stage);
+		}
+
 		boolean isAlike(Run other) {
 			return entity == other.entity && blockEntity == other.blockEntity && item == other.item && stage == other.stage;
 		}
@@ -77,17 +81,45 @@ public final class Marks {
 
 	/** Adds what is drawn now to the runs of a mesh. @param vertex the first one that belongs to it */
 	public static List<Run> add(List<Run> runs, int vertex) {
-		var run = new Run(vertex, entity, blockEntity, item, stage);
+		return add(runs, new Run(vertex, entity, blockEntity, item, stage));
+	}
+
+	private static List<Run> add(List<Run> runs, Run run) {
 		if (runs == null) {
 			runs = new ArrayList<>(2);
 		}
-		if (!runs.isEmpty() && runs.getLast().from == vertex) {
+		if (!runs.isEmpty() && runs.getLast().from == run.from) {
 			runs.removeLast();
 		}
 		if (runs.isEmpty() || !runs.getLast().isAlike(run)) {
 			runs.add(run);
 		}
 		return runs;
+	}
+
+	/** Adds the runs that {@link #cut} returned. @param vertex the first one that belongs to them */
+	public static List<Run> add(List<Run> runs, int vertex, List<Run> more) {
+		for (var run : more) {
+			runs = add(runs, run.at(vertex + run.from));
+		}
+		return runs;
+	}
+
+	/** @return what the vertices between these belong to, counted from the first */
+	public static List<Run> cut(List<Run> runs, int first, int end) {
+		int from = runs.size() - 1;
+		while (from > 0 && runs.get(from).from > first) {
+			from--;
+		}
+		int to = from + 1;
+		while (to < runs.size() && runs.get(to).from < end) {
+			to++;
+		}
+		var cut = new ArrayList<Run>(to - from);
+		for (int i = from; i < to; i++) {
+			cut.add(runs.get(i).at(Math.max(0, runs.get(i).from - first)));
+		}
+		return cut;
 	}
 
 	/** @return the runs of a mesh as they are drawn, counted in indices */
@@ -105,7 +137,7 @@ public final class Marks {
 
 	/** The same runs, but counted in the indices of quads that are drawn in their order */
 	static List<Run> byIndex(List<Run> runs, int verticesPerPart, int indicesPerPart) {
-		return runs.stream().map(run -> new Run(run.from / verticesPerPart * indicesPerPart, run.entity, run.blockEntity, run.item, run.stage)).toList();
+		return runs.stream().map(run -> run.at(run.from / verticesPerPart * indicesPerPart)).toList();
 	}
 
 	/** The same runs for quads that were sorted: whoever stands behind the indices, one after another */
@@ -122,7 +154,7 @@ public final class Marks {
 			}
 			var found = runs.get(run);
 			if (sorted.isEmpty() || !sorted.getLast().isAlike(found)) {
-				sorted.add(new Run(i, found.entity, found.blockEntity, found.item, found.stage));
+				sorted.add(found.at(i));
 			}
 		}
 		return sorted;

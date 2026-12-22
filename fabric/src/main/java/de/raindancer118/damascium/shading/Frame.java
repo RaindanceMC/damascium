@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.shading;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.io.IOException;
@@ -9,6 +10,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BlockItem;
@@ -18,6 +20,7 @@ import net.minecraft.world.item.armortrim.ArmorTrim;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /** The places where Minecraft hands over to the shader pack while it draws a picture. Without a pack nothing happens in here. */
 public final class Frame {
@@ -123,6 +126,7 @@ public final class Frame {
 		run(pack -> {
 			Hand.draw(false, partialTick, camera, pack.world.projection);
 			pack.end();
+			pack.twice.forget();
 		});
 		stop();
 	}
@@ -285,7 +289,18 @@ public final class Frame {
 
 	/** Whether the light looks at the world right now and not the player */
 	public static boolean isShadow() {
-		return pipeline != null && pipeline.terrain.isShadow;
+		if (pipeline == null || !pipeline.terrain.isShadow) {
+			return false;
+		}
+		// Whoever asks draws something else for the picture
+		pipeline.twice.spoil();
+		return true;
+	}
+
+	/** @return whether the entity is in the buffers now, because the light has just seen the very same */
+	public static boolean repeat(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+		return pipeline != null && (pose.last().pose().properties() & Matrix4fc.PROPERTY_IDENTITY) != 0
+			&& pipeline.twice.repeat(entity, x, y, z, yaw, partialTick, light, buffers);
 	}
 
 	/** Whether the round shadows below entities are left out, because the pack throws real ones */
@@ -303,6 +318,7 @@ public final class Frame {
 		if (pipeline == null) {
 			return false;
 		}
+		pipeline.twice.spoil();
 		try {
 			return pipeline.draws.draw(buffer, runs, view, projection, shader);
 		} catch (RuntimeException broken) {

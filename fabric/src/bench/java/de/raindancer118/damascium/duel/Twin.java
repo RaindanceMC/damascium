@@ -6,6 +6,7 @@ import de.raindancer118.damascium.engine.Ahead;
 import de.raindancer118.damascium.engine.PlainPasses;
 import de.raindancer118.damascium.engine.Vignette;
 import de.raindancer118.damascium.engine.Window;
+import de.raindancer118.damascium.shading.Twice;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
@@ -38,6 +39,8 @@ public final class Twin {
 			case "sway" -> PlainPasses.sway(on);
 			case "first" -> PlainPasses.depthOfPack = on;
 			case "ahead" -> Ahead.on = on;
+			// With a real pack that has shadows
+			case "twice" -> Twice.on = on;
 			case "direct" -> PlainPasses.everythingInView = on;
 			case "window" -> Window.on = on;
 			case "pairs" -> PlainPasses.pairs(on);
@@ -48,7 +51,7 @@ public final class Twin {
 
 	/** These need new meshes after each turn. */
 	public static boolean isPack() {
-		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette").contains(WANTED);
+		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice").contains(WANTED);
 	}
 
 	static String name(boolean on) {
