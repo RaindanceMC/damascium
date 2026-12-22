@@ -43,12 +43,18 @@ public final class Batches {
 	private Object last;
 	private Batch batch;
 	private int thing;
+	/** Grows whenever everything was drawn. */
+	private int round = 1;
 
 	/** From now on another entity or block entity draws. */
 	public void next() {
 		order.next();
 		thing++;
 		last = null;
+	}
+
+	int round() {
+		return round;
 	}
 
 	private Kind kind(RenderType type) {
@@ -167,5 +173,6 @@ public final class Batches {
 		batches.clear();
 		order.clear();
 		last = null;
+		round++;
 	}
 }

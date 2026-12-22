@@ -25,6 +25,8 @@ final class Choosing implements VertexConsumer, PartSink {
 	private final ResourceLocation texture;
 	/** Stands for the solid parts, which get batches of their own. */
 	final Object solid = new Object();
+	private int asked;
+	private boolean chooses;
 	/** Where the vertices go until the next part. A quad must not end up in two buffers. */
 	private BufferBuilder vertices;
 
@@ -53,6 +55,15 @@ final class Choosing implements VertexConsumer, PartSink {
 	/** Somebody wants to draw. @return false if the texture or the shader does not allow anything solid at the moment */
 	boolean begin() {
 		vertices = null;
+		// Everything is drawn together in the end, so what counts is the same for all of it
+		if (asked != batches.round()) {
+			asked = batches.round();
+			chooses = isSharp();
+		}
+		return chooses;
+	}
+
+	private boolean isSharp() {
 		var shader = ((RenderType.CompositeRenderType) type).state().shaderState.shader;
 		return shader.isPresent() && shader.get().get() instanceof ShaderInstance current && SHADERS.contains(current.getName()) && PartShaders.isMinecrafts(current)
 			&& Sharp.is(Minecraft.getInstance().getTextureManager().getTexture(texture).getId());

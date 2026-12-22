@@ -36,13 +36,16 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
  * something about them changes. See docs/PROOF.md, lemma 11.
  */
 public final class Still {
-	/** @see #look */
 	private interface Eye {
-		Recording.Look see(BlockEntity block, BlockState state, float partialTick, int light);
+		/** Notes in {@link #LOOK} what the picture follows from. @return false if it is another one every time */
+		boolean see(BlockEntity block, BlockState state, float partialTick, int light);
 	}
 
 	private static final Map<Class<?>, Eye> EYES = new IdentityHashMap<>();
 	private static final Batches TAPE = new Batches();
+	/** Of the block at hand. One for all of them, because hundreds are looked at in every frame. */
+	private static final Recording.Look LOOK = new Recording.Look();
+	private static PartSink[] sinks = new PartSink[8];
 	private static int generation;
 
 	static {
@@ -83,14 +86,13 @@ public final class Still {
 		if (eye == null || TerrainPasses.current() != null || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
 			return false;
 		}
-		var look = eye.see(block, block.getBlockState(), partialTick, light);
-		if (look == null) {
+		if (!eye.see(block, block.getBlockState(), partialTick, light)) {
 			return false;
 		}
 		var holder = (Recording.Holder) block;
 		var known = holder.damascium$recording();
-		if (known == null || known.generation() != generation || !known.look().equals(look)) {
-			known = new Recording(look, isPlain(block) ? record(renderer, block, partialTick, light, overlay) : null, generation);
+		if (known == null || known.generation() != generation || !known.look().isLike(LOOK)) {
+			known = new Recording(LOOK.copy(), isPlain(block) ? record(renderer, block, partialTick, light, overlay) : null, generation);
 			holder.damascium$remember(known);
 		}
 		return known.strips() != null && repeat(known.strips(), to, place);
@@ -108,7 +110,9 @@ public final class Still {
 	}
 
 	private static boolean repeat(Recording.Strip[] strips, Batching to, Matrix4f place) {
-		var sinks = new PartSink[strips.length];
+		if (sinks.length < strips.length) {
+			sinks = new PartSink[strips.length];
+		}
 		for (int i = 0; i < strips.length; i++) {
 			sinks[i] = to.damascium$sink(strips[i].type(), strips[i].solid());
 			if (sinks[i] == null || strips[i].parts().length > 0 && !sinks[i].damascium$takesParts()) {
@@ -131,18 +135,18 @@ public final class Still {
 			.allMatch(line -> line.getVisualOrderText().accept((at, style, letter) -> !style.isObfuscated()));
 	}
 
-	private static Recording.Look chest(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean chest(BlockEntity block, BlockState state, float partialTick, int light) {
 		if (!isClosed(block, partialTick)) {
-			return null;
+			return false;
 		}
 		if (!state.hasProperty(ChestBlock.TYPE) || state.getValue(ChestBlock.TYPE) == ChestType.SINGLE) {
-			return new Recording.Look(state, null, null, light);
+			return LOOK.set(state, null, null, light);
 		}
 		// Both halves open together and are as bright as the brighter one
 		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(ChestBlock.getConnectedDirection(state)));
 		if (other == null || !isClosed(other, partialTick) || !other.getBlockState().is(state.getBlock())
 			|| other.getBlockState().getValue(ChestBlock.TYPE) != state.getValue(ChestBlock.TYPE).getOpposite() || other.getBlockState().getValue(ChestBlock.FACING) != state.getValue(ChestBlock.FACING)) {
-			return null;
+			return false;
 		}
 		return withOther(state, light, other);
 	}
@@ -151,42 +155,42 @@ public final class Still {
 		return block instanceof LidBlockEntity lid && lid.getOpenNess(partialTick) == 0;
 	}
 
-	private static Recording.Look withOther(BlockState state, int light, BlockEntity other) {
-		return new Recording.Look(state, null, null, light | (long) LevelRenderer.getLightColor(other.getLevel(), other.getBlockPos()) << 32);
+	private static boolean withOther(BlockState state, int light, BlockEntity other) {
+		return LOOK.set(state, null, null, light | (long) LevelRenderer.getLightColor(other.getLevel(), other.getBlockPos()) << 32);
 	}
 
-	private static Recording.Look bed(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean bed(BlockEntity block, BlockState state, float partialTick, int light) {
 		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(BedBlock.getConnectedDirection(state)));
-		return other == null || !other.getBlockState().is(state.getBlock()) || other.getBlockState().getValue(BedBlock.PART) == state.getValue(BedBlock.PART)
-			|| other.getBlockState().getValue(BedBlock.FACING) != state.getValue(BedBlock.FACING) ? null : withOther(state, light, other);
+		return other != null && other.getBlockState().is(state.getBlock()) && other.getBlockState().getValue(BedBlock.PART) != state.getValue(BedBlock.PART)
+			&& other.getBlockState().getValue(BedBlock.FACING) == state.getValue(BedBlock.FACING) && withOther(state, light, other);
 	}
 
-	private static Recording.Look sign(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean sign(BlockEntity block, BlockState state, float partialTick, int light) {
 		return block instanceof SignBlockEntity sign
-			? new Recording.Look(state, sign.getFrontText(), sign.getBackText(), light | (Minecraft.getInstance().isTextFilteringEnabled() ? 1L << 32 : 0)) : null;
+			&& LOOK.set(state, sign.getFrontText(), sign.getBackText(), light | (Minecraft.getInstance().isTextFilteringEnabled() ? 1L << 32 : 0));
 	}
 
-	private static Recording.Look shulkerBox(BlockEntity block, BlockState state, float partialTick, int light) {
-		return block instanceof ShulkerBoxBlockEntity box && box.getProgress(partialTick) == 0 ? new Recording.Look(state, box.getColor(), null, light) : null;
+	private static boolean shulkerBox(BlockEntity block, BlockState state, float partialTick, int light) {
+		return block instanceof ShulkerBoxBlockEntity box && box.getProgress(partialTick) == 0 && LOOK.set(state, box.getColor(), null, light);
 	}
 
-	private static Recording.Look skull(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean skull(BlockEntity block, BlockState state, float partialTick, int light) {
 		if (!(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)) {
-			return null;
+			return false;
 		}
-		return new Recording.Look(state, SkullBlockRenderer.getRenderType(kind.getType(), skull.getOwnerProfile()), null, light | (long) Float.floatToIntBits(skull.getAnimation(0)) << 32);
+		return LOOK.set(state, SkullBlockRenderer.getRenderType(kind.getType(), skull.getOwnerProfile()), null, light | (long) Float.floatToIntBits(skull.getAnimation(0)) << 32);
 	}
 
-	private static Recording.Look pot(BlockEntity block, BlockState state, float partialTick, int light) {
+	private static boolean pot(BlockEntity block, BlockState state, float partialTick, int light) {
 		if (!(block instanceof DecoratedPotBlockEntity pot)) {
-			return null;
+			return false;
 		}
 		if (pot.lastWobbleStyle != null) {
 			float way = (pot.getLevel().getGameTime() - pot.wobbleStartedAtTick + partialTick) / pot.lastWobbleStyle.duration;
 			if (way >= 0 && way <= 1) {
-				return null;
+				return false;
 			}
 		}
-		return new Recording.Look(state, pot.getDecorations(), null, light);
+		return LOOK.set(state, pot.getDecorations(), null, light);
 	}
 }

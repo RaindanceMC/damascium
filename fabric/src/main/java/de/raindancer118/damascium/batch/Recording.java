@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.batch;
 
+import java.util.Objects;
 import net.minecraft.client.renderer.RenderType;
 
 /**
@@ -9,7 +10,30 @@ import net.minecraft.client.renderer.RenderType;
  */
 public record Recording(Look look, Strip[] strips, int generation) {
 	/** Everything the picture of a block follows from. The same again means the same picture. */
-	public record Look(Object state, Object first, Object second, long more) {
+	static final class Look {
+		private Object state;
+		private Object first;
+		private Object second;
+		private long more;
+
+		/** @return true, because there is something to see */
+		boolean set(Object state, Object first, Object second, long more) {
+			this.state = state;
+			this.first = first;
+			this.second = second;
+			this.more = more;
+			return true;
+		}
+
+		boolean isLike(Look other) {
+			return state == other.state && more == other.more && Objects.equals(first, other.first) && Objects.equals(second, other.second);
+		}
+
+		Look copy() {
+			var copy = new Look();
+			copy.set(state, first, second, more);
+			return copy;
+		}
 	}
 
 	/**
