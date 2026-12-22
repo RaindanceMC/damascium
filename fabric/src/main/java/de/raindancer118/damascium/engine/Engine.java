@@ -107,6 +107,7 @@ public final class Engine {
 	private final ArrayList<Section> unlisted = new ArrayList<>();
 	private boolean workLeft = true;
 	private final Backlog backlog = new Backlog();
+	private final Copies copies = new Copies();
 	/** The view that nothing in the backlog was in. Until something changes, only what nobody looks at is left of it. */
 	private final Matrix4f finished = new Matrix4f();
 	private Vec3 finishedFrom;
@@ -292,6 +293,7 @@ public final class Engine {
 	}
 
 	public void sectionChanged(int x, int y, int z) {
+		copies.changed(SectionPos.asLong(x, y, z));
 		int slot = grid.slot(x, y, z);
 		if (slot >= 0 && (grid.state[slot] != Grid.UNKNOWN || dirty[slot])) {
 			dirty[slot] = true;
@@ -594,7 +596,7 @@ public final class Engine {
 		if (!workLeft || reach == null || jobs >= mostJobs) {
 			return;
 		}
-		var copies = new Region.Copies();
+		copies.nextFrame();
 		var later = new ArrayList<Section>();
 		int most = passes == null ? LEAST_JOBS - spareJobs : mostJobs;
 		long end = System.nanoTime() + Math.max(COPY_NANOS, busyNanos);
@@ -605,7 +607,7 @@ public final class Engine {
 				var section = sections[slot];
 				if (!isSeen && frustum.isVisible(section.box)) {
 					if (!section.building) {
-						build(section, copies, false);
+						build(section, false);
 					}
 					missing |= dirty[slot];
 					return !hasEnough(end);
@@ -626,19 +628,22 @@ public final class Engine {
 		long spareEnd = passes == null ? System.nanoTime() + spareNanos : end;
 		for (var section : later) {
 			// With a pack they throw shadows into the picture
-			build(section, copies, passes == null);
+			build(section, passes == null);
 			if (passes == null ? System.nanoTime() > spareEnd : hasEnough(end)) {
 				return;
 			}
 		}
 		workLeft = backlog.size() > 0;
+		if (!workLeft) {
+			copies.clear();
+		}
 	}
 
 	private boolean hasEnough(long end) {
 		return jobs >= mostJobs || jobs >= LEAST_JOBS && System.nanoTime() > end;
 	}
 
-	private void build(Section section, Region.Copies copies, boolean spare) {
+	private void build(Section section, boolean spare) {
 		int slot = section.slot;
 		var chunks = chunks(section.x, section.z);
 		if (chunks == null || !level.getLightEngine().lightOnInSection(SectionPos.of(section.x, section.y, section.z))) {

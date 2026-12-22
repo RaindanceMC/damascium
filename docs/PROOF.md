@@ -383,6 +383,16 @@ doubles. The sum of two entries is the sum of the same two rounded products, and
 
 `MovingTest` compares both with Minecraft's rules. The first time an atlas is written, `Moving` reads the first 128 tiles back; if a single byte is wrong there, that atlas stays with single uploads. `-Dduel.check=true` compares the whole atlas after every tick.
 
+## Lemma 19: a copy that serves again
+
+A worker reads copies of a section and of the 26 around it. Neighbours share most of them, so `Copies` keeps the last 4096 as long as there is work left. What a worker gets always equals the section at the moment the job starts.
+
+- A section keeps its blocks in a `PalettedContainer`, and three of its methods write there: `set`, `getAndSet` and `read`, all others go through these or keep every block. `PalettedContainerMixin` counts the calls.
+- Sections of the client are written and copied by the same thread, so no write falls between reading the count and copying.
+- A copy is only handed out again if it was made from the same container and the count has not moved since. Then nothing was written, and the copy still equals the section. 2^32 writes between two looks would be needed to fool it. ∎
+
+Mods may write past these methods. They have to ask for a new picture of the section then, as Minecraft would not notice either, and that throws the copy away. `CopiesTest` writes in all ways and compares.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count

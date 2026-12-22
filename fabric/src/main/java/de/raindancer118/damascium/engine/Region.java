@@ -1,7 +1,6 @@
 package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.platform.View;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Arrays;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -63,12 +62,6 @@ final class Region extends View {
 		}
 	}
 
-	/** Copies made in one frame. Neighbouring sections share most of them. */
-	static final class Copies {
-		private final Long2ObjectOpenHashMap<Packed> blocks = new Long2ObjectOpenHashMap<>();
-		private final Long2ObjectOpenHashMap<Map<BlockPos, BlockEntity>> blockEntities = new Long2ObjectOpenHashMap<>();
-	}
-
 	/** What a worker reuses from section to section. */
 	static final class Cache {
 		/** Which of the kinds each block is. Not the kind itself, storing thousands of references keeps the garbage collector busy. */
@@ -119,13 +112,7 @@ final class Region extends View {
 				blockEntities[column] = Map.of();
 				continue;
 			}
-			long position = chunk.getPos().toLong();
-			var entities = copies.blockEntities.get(position);
-			if (entities == null) {
-				entities = chunk.getBlockEntities().isEmpty() ? Map.of() : Map.copyOf(chunk.getBlockEntities());
-				copies.blockEntities.put(position, entities);
-			}
-			blockEntities[column] = entities;
+			blockEntities[column] = copies.blockEntities(chunk);
 			for (int offset = -1; offset <= 1; offset++) {
 				int index = chunk.getSectionIndexFromSectionY(y + offset);
 				if (index < 0 || index >= chunk.getSectionsCount()) {
@@ -135,13 +122,7 @@ final class Region extends View {
 				if (section.hasOnlyAir()) {
 					continue;
 				}
-				long key = SectionPos.asLong(chunk.getPos().x, y + offset, chunk.getPos().z);
-				var copy = copies.blocks.get(key);
-				if (copy == null) {
-					copy = Packed.copy(section.getStates());
-					copies.blocks.put(key, copy);
-				}
-				sections[column * 3 + offset + 1] = copy;
+				sections[column * 3 + offset + 1] = copies.of(SectionPos.asLong(chunk.getPos().x, y + offset, chunk.getPos().z), section.getStates());
 			}
 		}
 	}
