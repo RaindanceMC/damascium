@@ -105,6 +105,14 @@ class MeshSinkTest {
 		return quads;
 	}
 
+	/** Plants stand a bit beside the grid and take another way. */
+	@ParameterizedTest
+	@CsvSource({"false, 1", "true, 1", "true, 0.7"})
+	void quadsBesideTheGridLookLikeThoseInIt(boolean occlusionInAlpha, float occlusion) {
+		var style = new Style(false, false, occlusionInAlpha, occlusion);
+		assertArrayEquals(stored(style, false), stored(style, true));
+	}
+
 	@Test
 	void copiesLookLikeDrawnThere() {
 		var random = new Random(118);

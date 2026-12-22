@@ -219,7 +219,8 @@ final class MeshSink implements VertexConsumer {
 			int here = baked.plain ? light[i] : Additions.light(light[i], data[at + 6]);
 			quad[corner] = Quads.position(x + Float.intBitsToFloat(data[at])) | Quads.position(y + Float.intBitsToFloat(data[at + 1])) << 16;
 			quad[corner + 1] = Quads.position(z + Float.intBitsToFloat(data[at + 2])) | (here & 0xFF) << 16 | (here >> 16 & 0xFF) << 24;
-			quad[corner + 2] = color(stored, shade[i]) & 0xFFFFFF | (baked.plain ? 255 : Additions.alpha(1, stored)) << 24;
+			int color = color(stored, shade[i]);
+			quad[corner + 2] = baked.plain || style.occlusionInAlpha() ? color : color & 0xFFFFFF | Additions.alpha(1, stored) << 24;
 			quad[corner + 3] = from[corner + 3];
 		}
 		store(baked);
