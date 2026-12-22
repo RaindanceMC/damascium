@@ -29,7 +29,7 @@ The three types ask the state for nothing but `getBlockSupportShape` and are fun
 other two join it with a constant. Shapes do not change. So equal `S` have equal answers, and `ShapePool.intern` replaces a shape only by one with the same cells and
 coordinates. A state that is asked for the same shape again gets the bits worked out for the first one.
 
-Checked by `SturdyTest` for every state of the game, all sides and types. Forgotten after `Blocks.rebuildCache`, so nothing outlives the caches it was made for.
+Checked by `SturdyTest` for every state of the game, all sides and types. Forgotten after `Blocks.rebuildCache`, on 26.x once the game is there, so nothing outlives the caches it was made for.
 
 ## Theorem 3: other time, same result
 
@@ -106,3 +106,19 @@ Checked by `OneAtATimeTest`: both threads get the same crash with the stacks of 
 
 `PalettedContainer.Configuration` is a record of a palette type and a number of bits and never changes, so equal ones can be the same object. The same goes for
 `ZeroBitStorage`, whose only field is its size and whose `copy` already hands out the object itself.
+
+## Theorem 9: shared shapes
+
+*Every shape a block state keeps answers every question as before, and is `Shapes.empty()` or `Shapes.block()` exactly if it was.*
+
+`ShapePool.intern` replaces a shape by another one only if both are of the same class and have the same grid, bounds, filled cells and coordinates, bit for bit. For `ArrayVoxelShape` and `CubeVoxelShape` over a
+`BitSetDiscreteVoxelShape` that is all there is, their methods read nothing else. A `SliceShape` is a function of the shape it is cut from, the axis and the place, and gets replaced if those are the same. Other classes stay as they are.
+Nobody fills a cell after a shape is made. The faces a shape remembers about itself follow from it.
+
+What is left is who compares by identity. Minecraft does so only with the two constants (`Entity`, `BlockCollisions`, `Block.shouldRenderFace`, `FlowingFluid`, `ClimbOnTopOfPowderSnowGoal`), so these two never enter the pool, neither as
+the replaced nor as the replacement, and an equal shape that is not one of them does not become one.
+
+`BlockCaches` shares what a state keeps next to its shapes. Its keys hold every field, so equal keys are equal answers, and a cache is final. On 26.x the six sides of a shape stand in an array that Minecraft itself shares between all empty and
+all full blocks. Nobody writes into it, and `BlockCaches.intern` does not either, it makes its own.
+
+Checked by `ShapePoolTest` and `BlockCachesTest` for every state of the game.
