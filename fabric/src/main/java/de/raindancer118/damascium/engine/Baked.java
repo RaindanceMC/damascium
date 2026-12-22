@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.platform.Additions;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.core.Direction;
 
 /** A quad of a model in the format of the graphics card, as if its block was at the origin. Kept in the quad itself. */
 public final class Baked {
@@ -11,6 +12,7 @@ public final class Baked {
 		void damascium$baked(Baked baked);
 	}
 
+	static final Direction[] DIRECTIONS = Direction.values();
 	/** The directions along each side, in Minecraft's order. It matters where two of them are blocked. */
 	static final int[][] ALONG = {{4, 5, 2, 3}, {5, 4, 2, 3}, {1, 0, 5, 4}, {4, 5, 0, 1}, {1, 0, 2, 3}, {0, 1, 2, 3}};
 	/** The same sides in the order of {@link Quads}. */

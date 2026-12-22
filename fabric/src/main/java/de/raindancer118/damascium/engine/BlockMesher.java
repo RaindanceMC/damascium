@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -15,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
  * {@link Region} keeps in plain arrays here instead of asking the world and several hash maps each time.
  */
 final class BlockMesher {
-	private static final Direction[] DIRECTIONS = Direction.values();
 	private static final int NO_TINT = Integer.MIN_VALUE;
 	private static final int[] STEP = {-Region.SIZE * Region.SIZE, Region.SIZE * Region.SIZE, -Region.SIZE, Region.SIZE, -1, 1};
 
@@ -82,7 +80,7 @@ final class BlockMesher {
 				}
 				continue;
 			}
-			var direction = covers ? DIRECTIONS[side] : null;
+			var direction = covers ? Baked.DIRECTIONS[side] : null;
 			if (asks) {
 				random.setSeed(seed);
 				asked.set(side, model.getQuads(state, direction, random));
@@ -127,7 +125,7 @@ final class BlockMesher {
 	private void flat(Baked quad, int color) {
 		int here = color;
 		if (color == -1) {
-			here = LevelRenderer.getLightColor(region, state, lightFromOutside(quad) ? near.setWithOffset(pos, DIRECTIONS[quad.direction]) : pos);
+			here = LevelRenderer.getLightColor(region, state, lightFromOutside(quad) ? near.setWithOffset(pos, Baked.DIRECTIONS[quad.direction]) : pos);
 		}
 		float brightness = brightness(quad);
 		for (int corner = 0; corner < 4; corner++) {
@@ -139,7 +137,7 @@ final class BlockMesher {
 
 	/** @return how bright the side is, unless that has to be kept apart from the occlusion */
 	private float brightness(Baked quad) {
-		float brightness = region.getShade(DIRECTIONS[quad.direction], quad.shaded);
+		float brightness = region.shade(quad);
 		if (!region.style.occlusionInAlpha()) {
 			return brightness;
 		}
@@ -191,10 +189,10 @@ final class BlockMesher {
 		int b = middle + STEP[along[1]];
 		int c = middle + STEP[along[2]];
 		int d = middle + STEP[along[3]];
-		int cellA = region.cell(a);
-		int cellB = region.cell(b);
-		int cellC = region.cell(c);
-		int cellD = region.cell(d);
+		long cellA = region.cell(a);
+		long cellB = region.cell(b);
+		long cellC = region.cell(c);
+		long cellD = region.cell(d);
 		int further = Additions.FIXED_CORNERS ? 0 : STEP[side];
 		boolean openA = (region.cell(a + further) & Region.LETS_LIGHT_BY) != 0;
 		boolean openB = (region.cell(b + further) & Region.LETS_LIGHT_BY) != 0;
@@ -202,21 +200,20 @@ final class BlockMesher {
 		boolean openD = (region.cell(d + further) & Region.LETS_LIGHT_BY) != 0;
 		int lonely = Additions.FIXED_CORNERS ? b : a;
 		int front = index + STEP[side];
-		int own = region.cell(outside || !region.traits(front).solid ? front : index);
-		float ownShade = region.shade(middle);
-		corner(0, cellA, a, cellC, c, openA || openC ? a + STEP[along[2]] : a, own, ownShade);
-		corner(1, cellA, a, cellD, d, openA || openD ? a + STEP[along[3]] : a, own, ownShade);
-		corner(2, cellB, b, cellC, c, openB || openC ? b + STEP[along[2]] : lonely, own, ownShade);
-		corner(3, cellB, b, cellD, d, openB || openD ? b + STEP[along[3]] : lonely, own, ownShade);
+		int own = (int) region.cell(outside || !region.traits(front).solid ? front : index) & Region.LIGHT;
+		float ownShade = Region.shade(region.cell(middle));
+		corner(0, cellA, cellC, region.cell(openA || openC ? a + STEP[along[2]] : a), own, ownShade);
+		corner(1, cellA, cellD, region.cell(openA || openD ? a + STEP[along[3]] : a), own, ownShade);
+		corner(2, cellB, cellC, region.cell(openB || openC ? b + STEP[along[2]] : lonely), own, ownShade);
+		corner(3, cellB, cellD, region.cell(openB || openD ? b + STEP[along[3]] : lonely), own, ownShade);
 	}
 
-	private void corner(int corner, int cellOne, int one, int cellTwo, int two, int between, int own, float ownShade) {
-		int cellBetween = region.cell(between) & Region.LIGHT;
-		cellOne &= Region.LIGHT;
-		cellTwo &= Region.LIGHT;
-		own &= Region.LIGHT;
-		cornerLight[corner] = (cellOne == 0 ? own : cellOne) + (cellTwo == 0 ? own : cellTwo) + (cellBetween == 0 ? own : cellBetween) + own >> 2 & 0xFF00FF;
-		float open = (region.shade(two) + region.shade(one) + region.shade(between) + ownShade) * 0.25F;
+	private void corner(int corner, long one, long two, long between, int own, float ownShade) {
+		int lightOne = (int) one & Region.LIGHT;
+		int lightTwo = (int) two & Region.LIGHT;
+		int lightBetween = (int) between & Region.LIGHT;
+		cornerLight[corner] = (lightOne == 0 ? own : lightOne) + (lightTwo == 0 ? own : lightTwo) + (lightBetween == 0 ? own : lightBetween) + own >> 2 & 0xFF00FF;
+		float open = (Region.shade(two) + Region.shade(one) + Region.shade(between) + ownShade) * 0.25F;
 		float strength = region.style.occlusion();
 		cornerShade[corner] = strength == 1 ? open : 1 - (1 - open) * strength;
 	}

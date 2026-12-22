@@ -462,7 +462,7 @@ public final class Engine {
 			Workers.submitFirst(mesher -> {
 				var sight = new long[grid.height];
 				for (int i = 0; i < sight.length; i++) {
-					sight[i] = Sight.through(chunk.getSection(i), mesher.palettes);
+					sight[i] = Sight.through(chunk.getSection(i));
 				}
 				looked.add(new Looked(first, generation, sight));
 			});

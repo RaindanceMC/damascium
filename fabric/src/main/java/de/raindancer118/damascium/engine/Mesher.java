@@ -28,7 +28,6 @@ final class Mesher {
 	/** Blocks of other mods that fail. Reported once, there may be thousands of them. */
 	private static final Set<BlockState> BROKEN = ConcurrentHashMap.newKeySet();
 
-	final Palettes palettes = new Palettes();
 	private final MeshSink sink;
 	private final BlockMesher own;
 	private final Function<RenderType, VertexConsumer> layers;
@@ -61,17 +60,16 @@ final class Mesher {
 		try {
 			for (int y = 0; y < 16; y++) {
 				for (int z = 0; z < 16; z++) {
-					for (int x = 0; x < 16; x++) {
-						int index = ((y + Region.BORDER) * Region.SIZE + z + Region.BORDER) * Region.SIZE + x + Region.BORDER;
+					opaque[y << 2 | z >> 2] |= region.solid(y, z) << (z << 4);
+					int first = ((y + Region.BORDER) * Region.SIZE + z + Region.BORDER) * Region.SIZE + Region.BORDER;
+					for (int visible = region.visible(y, z); visible != 0; visible &= visible - 1) {
+						int x = Integer.numberOfTrailingZeros(visible);
+						int index = first + x;
 						var traits = region.traits(index);
-						if (traits.air) {
-							continue;
-						}
 						mesh.leaves |= traits.leaves;
 						pos.set(startX + x, startY + y, startZ + z);
-						if (traits.solid || !traits.fixed && traits.state.isSolidRender(region, pos)) {
-							int bit = y << 8 | z << 4 | x;
-							opaque[bit >> 6] |= 1L << bit;
+						if (traits.cell == 0 && !traits.solid && traits.state.isSolidRender(region, pos)) {
+							opaque[y << 2 | z >> 2] |= 1L << (z << 4 | x);
 						}
 						try {
 							block(region, traits, pos, index, x, y, z);
@@ -110,7 +108,7 @@ final class Mesher {
 			sink.closed(false);
 			blocks.renderLiquid(pos, region, sink, traits.state, fluid);
 		}
-		if (traits.model == null || traits.solid && region.isBuried(index)) {
+		if (traits.model == null || traits.solid && !traits.plain && region.isBuried(index)) {
 			return;
 		}
 		sink.mark(Mark.at(traits.mark, x, y, z));

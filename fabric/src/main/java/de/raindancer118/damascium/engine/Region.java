@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 
@@ -26,27 +25,57 @@ final class Region extends View {
 	/** Blocks around the section that lighting and fluids look at. */
 	static final int BORDER = 2;
 	static final int SIZE = 16 + 2 * BORDER;
-	/** What {@link #cell} tells: light as Minecraft packs it, and whether the block lets light pass its corners. */
+	/** What {@link #cell} tells: light as Minecraft packs it, whether the block lets light pass its corners, and in the upper half {@link #shade}. */
 	static final int LIGHT = 0xFF00FF;
 	static final int LETS_LIGHT_BY = 1 << 28;
 	/** What glowing blocks get, whatever light there is. */
-	private static final int FULL_LIGHT = 0xF000F0;
-	private static final int KNOWN = 1 << 30;
+	static final int FULL_LIGHT = 0xF000F0;
+	static final int KNOWN = 1 << 30;
+	/** What {@link #rows} tells about the 20 blocks of a row, each of them in 21 bits of its own. */
+	static final int AIR = 0;
+	static final int SOLID = 21;
+	/** Solid, and nothing else that matters. If it is buried there is nothing to do. */
+	static final int PLAIN = 42;
+	/** The most kinds of blocks in one section that get numbers all at once. */
+	private static final int LARGEST = 256;
 	private static final BlockState NOTHING = Blocks.AIR.defaultBlockState();
+	/** For each block in here: which of the 27 sections it lies in, and where. */
+	private static final byte[] SECTION = new byte[SIZE * SIZE * SIZE];
+	private static final char[] PLACE = new char[SIZE * SIZE * SIZE];
+	/** Sections with the same light everywhere. */
+	private static final byte[][] UNIFORM = new byte[16][DataLayer.SIZE];
+	/** Without data the light comes from further above, that is for the engine to find. */
+	private static final byte[] MISSING = {};
+
+	static {
+		for (int index = 0; index < SECTION.length; index++) {
+			int x = index % SIZE - BORDER;
+			int y = index / (SIZE * SIZE) - BORDER;
+			int z = index / SIZE % SIZE - BORDER;
+			SECTION[index] = (byte) (((z >> 4) + 1) * 9 + ((x >> 4) + 1) * 3 + (y >> 4) + 1);
+			PLACE[index] = (char) ((y & 15) << 8 | (z & 15) << 4 | x & 15);
+		}
+		for (int light = 0; light < 16; light++) {
+			Arrays.fill(UNIFORM[light], (byte) (light << 4 | light));
+		}
+	}
 
 	/** Copies made in one frame. Neighbouring sections share most of them. */
 	static final class Copies {
-		private final Long2ObjectOpenHashMap<PalettedContainer<BlockState>> blocks = new Long2ObjectOpenHashMap<>();
+		private final Long2ObjectOpenHashMap<Packed> blocks = new Long2ObjectOpenHashMap<>();
 		private final Long2ObjectOpenHashMap<Map<BlockPos, BlockEntity>> blockEntities = new Long2ObjectOpenHashMap<>();
 	}
 
 	/** What a worker reuses from section to section. */
 	static final class Cache {
-		private final Traits[] traits = new Traits[SIZE * SIZE * SIZE];
-		private final Palettes palettes = new Palettes();
-		private final byte[][] light = new byte[2][SIZE * SIZE * SIZE];
-		private final int[] cells = new int[SIZE * SIZE * SIZE];
-		private final float[] shades = new float[SIZE * SIZE * SIZE];
+		/** Which of the kinds each block is. Not the kind itself, storing thousands of references keeps the garbage collector busy. */
+		private final char[] blocks = new char[SIZE * SIZE * SIZE];
+		private Traits[] kinds = new Traits[1024];
+		private long[] lanes = new long[1024];
+		private final long[] rows = new long[SIZE * SIZE];
+		private final byte[][] light = new byte[2 * 27][];
+		private final long[] cells = new long[SIZE * SIZE * SIZE];
+		private final float[] shades = new float[2 * 6];
 		private final Tint tint = new Tint();
 		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	}
@@ -56,18 +85,15 @@ final class Region extends View {
 	private final int minX;
 	private final int minY;
 	private final int minZ;
-	@SuppressWarnings("unchecked")
-	private final PalettedContainer<BlockState>[] sections = new PalettedContainer[27];
+	private final Packed[] sections = new Packed[27];
 	@SuppressWarnings("unchecked")
 	private final Map<BlockPos, BlockEntity>[] blockEntities = new Map[9];
-	private final DataLayer[][] lightData = new DataLayer[2][27];
 	private final boolean[] filled;
-	private Traits[] traits;
-	private byte[][] light;
-	private int[] cells;
-	private float[] shades;
-	private Tint tint;
-	private BlockPos.MutableBlockPos cellPos;
+	private Cache cache;
+	private char[] blocks;
+	private Traits[] kinds;
+	private int known;
+	private long[] cells;
 
 	/**
 	 * @param chunks the chunk itself and its eight neighbours, by row. Missing diagonal ones count as air, as with Minecraft
@@ -106,7 +132,7 @@ final class Region extends View {
 				long key = SectionPos.asLong(chunk.getPos().x, y + offset, chunk.getPos().z);
 				var copy = copies.blocks.get(key);
 				if (copy == null) {
-					copy = section.getStates().copy();
+					copy = Packed.copy(section.getStates());
 					copies.blocks.put(key, copy);
 				}
 				sections[column * 3 + offset + 1] = copy;
@@ -116,59 +142,85 @@ final class Region extends View {
 
 	/** Unpacks the blocks. Runs on the worker. */
 	void open(Cache cache) {
-		traits = cache.traits;
-		light = cache.light;
+		this.cache = cache;
+		blocks = cache.blocks;
+		kinds = cache.kinds;
 		cells = cache.cells;
-		shades = cache.shades;
-		tint = cache.tint;
-		cellPos = cache.pos;
-		tint.open(level, minX + BORDER, minY + BORDER, minZ + BORDER, Minecraft.getInstance().options.biomeBlendRadius().get());
+		known = 0;
+		cache.tint.open(level, minX + BORDER, minY + BORDER, minZ + BORDER, Minecraft.getInstance().options.biomeBlendRadius().get());
 		Arrays.fill(cells, 0);
-		Arrays.fill(light[0], (byte) -1);
-		Arrays.fill(light[1], (byte) -1);
-		// Like Minecraft's own builders: what the engine publishes is never changed again, only replaced
-		var engine = level.getLightEngine();
-		for (int index = 0; index < 27; index++) {
-			var position = SectionPos.of((minX + BORDER >> 4) + index / 3 % 3 - 1, (minY + BORDER >> 4) + index % 3 - 1, (minZ + BORDER >> 4) + index / 9 - 1);
-			lightData[0][index] = engine.getLayerListener(LightLayer.SKY).getDataLayerData(position);
-			lightData[1][index] = engine.getLayerListener(LightLayer.BLOCK).getDataLayerData(position);
+		Arrays.fill(cache.light, null);
+		Arrays.fill(cache.rows, 0);
+		for (int side = 0; side < 6; side++) {
+			cache.shades[2 * side] = getShade(Baked.DIRECTIONS[side], false);
+			cache.shades[2 * side + 1] = getShade(Baked.DIRECTIONS[side], true);
 		}
 		for (int column = 0; column < 9; column++) {
 			for (int offset = 0; offset < 3; offset++) {
-				unpack(cache.palettes, sections[column * 3 + offset], (column % 3 - 1) * 16 + BORDER, (offset - 1) * 16 + BORDER, (column / 3 - 1) * 16 + BORDER, filled[column]);
+				unpack(sections[column * 3 + offset], (column % 3 - 1) * 16 + BORDER, (offset - 1) * 16 + BORDER, (column / 3 - 1) * 16 + BORDER, filled[column]);
 			}
 		}
 	}
 
 	/** Reads the part of a section that lies in here. @param startX and the others where it begins */
-	private void unpack(Palettes from, PalettedContainer<BlockState> section, int startX, int startY, int startZ, boolean filled) {
-		int endX = Math.min(SIZE, startX + 16);
+	private void unpack(Packed section, int startX, int startY, int startZ, boolean filled) {
+		int firstX = Math.max(0, startX);
+		int count = Math.min(SIZE, startX + 16) - firstX;
 		int endY = Math.min(SIZE, startY + 16);
 		int endZ = Math.min(SIZE, startZ + 16);
-		int firstX = Math.max(0, startX);
-		Traits only = Traits.of(NOTHING);
-		if (section != null) {
-			from.open(section);
-			only = from.only();
-		}
-		boolean whole = only == null && startX == BORDER && startY == BORDER && startZ == BORDER;
-		if (whole) {
-			from.unpack();
+		int base = known;
+		int only = -1;
+		long row = 0;
+		boolean few = false;
+		if (section == null || section.only != null) {
+			only = add(section == null ? NOTHING : section.only, filled);
+			row = cache.lanes[only] * ((1L << count) - 1);
+		} else if (section.kinds() <= LARGEST) {
+			few = true;
+			for (int number = 0; number < section.kinds(); number++) {
+				add(section.state(number), filled);
+			}
 		}
 		for (int y = Math.max(0, startY); y < endY; y++) {
 			for (int z = Math.max(0, startZ); z < endZ; z++) {
-				int row = (y * SIZE + z) * SIZE;
-				if (only != null) {
-					Arrays.fill(traits, row + firstX, row + endX, filled ? only.filled : only);
-					continue;
+				int first = (y * SIZE + z) * SIZE + firstX;
+				if (only >= 0) {
+					Arrays.fill(blocks, first, first + count, (char) only);
+				} else {
+					int there = (y - startY << 4 | z - startZ) << 4 | firstX - startX;
+					row = few ? section.read(there, count, base, cache.lanes, blocks, first) : readMany(section, there, count, first, filled);
 				}
-				int there = (y - startY << 4 | z - startZ) << 4;
-				for (int x = firstX; x < endX; x++) {
-					var block = whole ? from.unpacked(there | x - startX) : from.get(there | x - startX);
-					traits[row + x] = filled ? block.filled : block;
-				}
+				cache.rows[y * SIZE + z] |= row << firstX;
 			}
 		}
+	}
+
+	/** Each block becomes a kind of its own, unless it is the same as the last one. */
+	private long readMany(Packed section, int there, int count, int first, boolean filled) {
+		long row = 0;
+		int last = -1;
+		for (int i = 0; i < count; i++) {
+			int number = section.number(there + i);
+			if (number != last) {
+				last = number;
+				add(section.state(number), filled);
+			}
+			blocks[first + i] = (char) (known - 1);
+			row |= cache.lanes[known - 1] << i;
+		}
+		return row;
+	}
+
+	/** @return the number of the kind in here */
+	private int add(BlockState state, boolean filled) {
+		if (known == kinds.length) {
+			cache.kinds = kinds = Arrays.copyOf(kinds, 2 * known);
+			cache.lanes = Arrays.copyOf(cache.lanes, 2 * known);
+		}
+		var kind = Traits.of(state);
+		kinds[known] = filled ? kind.filled : kind;
+		cache.lanes[known] = kinds[known].lanes;
+		return known++;
 	}
 
 	int index(BlockPos pos) {
@@ -182,7 +234,7 @@ final class Region extends View {
 	public BlockState getBlockState(BlockPos pos) {
 		int index = index(pos);
 		if (index >= 0) {
-			return traits[index].state;
+			return traits(index).state;
 		}
 		// Models of mods may look further than any vanilla one
 		int x = pos.getX() - minX - BORDER;
@@ -192,7 +244,7 @@ final class Region extends View {
 			return NOTHING;
 		}
 		var section = sections[(((z >> 4) + 1) * 3 + (x >> 4) + 1) * 3 + (y >> 4) + 1];
-		return section == null ? NOTHING : section.get(x & 15, y & 15, z & 15);
+		return section == null ? NOTHING : section.at((y & 15) << 8 | (z & 15) << 4 | x & 15);
 	}
 
 	@Override
@@ -210,71 +262,88 @@ final class Region extends View {
 	@Override
 	public int getBrightness(LightLayer layer, BlockPos pos) {
 		int index = index(pos);
-		if (index < 0) {
-			return level.getBrightness(layer, pos);
-		}
-		return brightness(layer == LightLayer.SKY ? 0 : 1, index);
+		return index < 0 ? level.getBrightness(layer, pos) : brightness(layer, index);
 	}
 
-	private int brightness(int kind, int index) {
-		byte[] known = light[kind];
-		if (known[index] < 0) {
-			int x = index % SIZE - BORDER;
-			int y = index / (SIZE * SIZE) - BORDER;
-			int z = index / SIZE % SIZE - BORDER;
-			var data = lightData[kind][(((z >> 4) + 1) * 3 + (x >> 4) + 1) * 3 + (y >> 4) + 1];
-			// Without data the light comes from further above, that is for the engine to find
-			known[index] = (byte) (data != null ? data.get(x & 15, y & 15, z & 15)
-				: level.getBrightness(kind == 0 ? LightLayer.SKY : LightLayer.BLOCK, new BlockPos(minX + BORDER + x, minY + BORDER + y, minZ + BORDER + z)));
+	private int brightness(LightLayer layer, int index) {
+		int section = SECTION[index];
+		int which = layer == LightLayer.SKY ? section : 27 + section;
+		byte[] light = cache.light[which];
+		if (light == null) {
+			cache.light[which] = light = light(layer, section);
 		}
-		return known[index];
+		int place = PLACE[index];
+		if (light == MISSING) {
+			return level.getBrightness(layer, new BlockPos(minX + index % SIZE, minY + index / (SIZE * SIZE), minZ + index / SIZE % SIZE));
+		}
+		return light[place >> 1] >> ((place & 1) << 2) & 15;
+	}
+
+	/** Like Minecraft's own builders: what the engine publishes is never changed again, only replaced. */
+	private byte[] light(LightLayer layer, int section) {
+		var position = SectionPos.of((minX + BORDER >> 4) + section / 3 % 3 - 1, (minY + BORDER >> 4) + section % 3 - 1, (minZ + BORDER >> 4) + section / 9 - 1);
+		var data = level.getLightEngine().getLayerListener(layer).getDataLayerData(position);
+		return data == null ? MISSING : data.isDefinitelyHomogenous() ? UNIFORM[data.get(0, 0, 0)] : data.getData();
 	}
 
 	Traits traits(int index) {
-		return traits[index];
+		return kinds[blocks[index]];
 	}
 
-	/** Light of a block, worked out on first use. */
-	int cell(int index) {
-		int cell = cells[index];
+	/** Light of a block and how bright it leaves the corners it touches, worked out on first use. */
+	long cell(int index) {
+		long cell = cells[index];
 		return cell != 0 ? cell : look(index);
 	}
 
-	/** How bright the block leaves the corners it touches. */
-	float shade(int index) {
-		cell(index);
-		return shades[index];
+	static float shade(long cell) {
+		return Float.intBitsToFloat((int) (cell >>> 32));
 	}
 
-	private int look(int index) {
-		var block = traits[index];
-		int cell = KNOWN;
-		if (block.fixed) {
-			cell |= block.emissive ? FULL_LIGHT : brightness(0, index) << 20 | Math.max(brightness(1, index), block.emission) << 4;
-			cell |= block.letsLightBy ? LETS_LIGHT_BY : 0;
-			shades[index] = block.shade;
-		} else {
+	static long shaded(float shade) {
+		return (long) Float.floatToRawIntBits(shade) << 32;
+	}
+
+	private long look(int index) {
+		var block = traits(index);
+		long cell = block.cell;
+		if (cell == 0) {
 			var state = block.state;
-			var pos = cellPos.set(minX + index % SIZE, minY + index / (SIZE * SIZE), minZ + index / SIZE % SIZE);
-			cell |= LevelRenderer.getLightColor(this, state, pos) & LIGHT;
-			shades[index] = block.air ? 1 : state.getShadeBrightness(this, pos);
+			var pos = cache.pos.set(minX + index % SIZE, minY + index / (SIZE * SIZE), minZ + index / SIZE % SIZE);
+			cell = KNOWN | LevelRenderer.getLightColor(this, state, pos) & LIGHT | shaded(block.air ? 1 : state.getShadeBrightness(this, pos));
 			if (block.air || !state.isViewBlocking(this, pos) || state.getLightBlock(this, pos) == 0) {
 				cell |= LETS_LIGHT_BY;
 			}
+		} else if (!block.emissive) {
+			cell |= brightness(LightLayer.SKY, index) << 20 | Math.max(brightness(LightLayer.BLOCK, index), block.emission) << 4;
 		}
 		cells[index] = cell;
 		return cell;
 	}
 
+	/** @return one bit for each block of the row that there is something to do for. The lowest is the first one of the section */
+	int visible(int y, int z) {
+		long[] rows = cache.rows;
+		int at = (y + BORDER) * SIZE + z + BORDER;
+		long row = rows[at];
+		long buried = row << 1 & row >>> 1 & rows[at - 1] & rows[at + 1] & rows[at - SIZE] & rows[at + SIZE];
+		return (int) (~(row >>> AIR | row >>> PLAIN & buried >>> SOLID) >>> BORDER) & 0xFFFF;
+	}
+
+	/** @return one bit for each solid block of the row */
+	long solid(int y, int z) {
+		return cache.rows[(y + BORDER) * SIZE + z + BORDER] >>> SOLID + BORDER & 0xFFFF;
+	}
+
 	/** @return true if six solid neighbours hide the block completely */
 	boolean isBuried(int index) {
-		return traits[index - SIZE * SIZE].solid && traits[index + SIZE * SIZE].solid && traits[index - 1].solid && traits[index + 1].solid && traits[index - SIZE].solid && traits[index + SIZE].solid;
+		return traits(index - SIZE * SIZE).solid && traits(index + SIZE * SIZE).solid && traits(index - 1).solid && traits(index + 1).solid && traits(index - SIZE).solid && traits(index + SIZE).solid;
 	}
 
 	/** @return true if no side of the liquid in this block shows */
 	boolean isSubmerged(int index) {
-		return Liquids.hidden(traits[index].liquid, traits[index - SIZE * SIZE].liquid, traits[index + SIZE * SIZE].liquid, traits[index - SIZE].liquid, traits[index + SIZE].liquid, traits[index - 1].liquid,
-			traits[index + 1].liquid);
+		return Liquids.hidden(traits(index).liquid, traits(index - SIZE * SIZE).liquid, traits(index + SIZE * SIZE).liquid, traits(index - SIZE).liquid, traits(index + SIZE).liquid, traits(index - 1).liquid,
+			traits(index + 1).liquid);
 	}
 
 	@Override
@@ -287,9 +356,14 @@ final class Region extends View {
 		return level.getShade(direction, shaded && !style.shadesItself());
 	}
 
+	/** The same without asking the world each time. */
+	float shade(Baked quad) {
+		return cache.shades[2 * quad.direction + (quad.shaded ? 1 : 0)];
+	}
+
 	@Override
 	public int getBlockTint(BlockPos pos, ColorResolver resolver) {
-		return tint.at(pos, resolver);
+		return cache.tint.at(pos, resolver);
 	}
 
 	@Override

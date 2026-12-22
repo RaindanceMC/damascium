@@ -4,6 +4,8 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 
 /** Which sides of a section can be seen from which others, in the form {@link Grid#sight} keeps. */
 final class Sight {
+	/** Kinds of blocks that are looked at once each, instead of for each block. */
+	private static final int FEW = 256;
 	/** It takes a whole layer to separate two sides. */
 	private static final int LAYER = 256;
 	/** The outermost blocks in a word, which is four rows of 16 blocks along x. */
@@ -17,26 +19,49 @@ final class Sight {
 	}
 
 	/** Reads the live section. The world may change meanwhile, but then the section gets looked at again anyway. */
-	static long through(LevelChunkSection section, Palettes palettes) {
+	static long through(LevelChunkSection section) {
 		if (section.hasOnlyAir()) {
 			return Grid.OPEN;
 		}
-		long[] solid = new long[64];
 		try {
-			palettes.open(section.getStates());
-			if (palettes.only() != null) {
-				return palettes.only().solid ? 0 : Grid.OPEN;
+			var blocks = Packed.view(section.getStates());
+			if (blocks.only != null) {
+				return Traits.of(blocks.only).solid ? 0 : Grid.OPEN;
 			}
-			palettes.unpack();
-			for (int i = 0; i < 4096; i++) {
-				if (palettes.unpacked(i).solid) {
-					solid[i >> 6] |= 1L << i;
-				}
-			}
+			long[] solid = blocks.kinds() <= FEW ? few(blocks) : many(blocks);
+			return solid == null ? Grid.OPEN : through(solid);
 		} catch (RuntimeException changed) {
 			return Grid.OPEN;
 		}
-		return through(solid);
+	}
+
+	/** @return null if no kind of block in there is solid */
+	private static long[] few(Packed blocks) {
+		var lanes = new long[FEW];
+		long any = 0;
+		for (int number = 0; number < blocks.kinds(); number++) {
+			lanes[number] = Traits.of(blocks.state(number)).solid ? 1 : 0;
+			any |= lanes[number];
+		}
+		if (any == 0) {
+			return null;
+		}
+		long[] solid = new long[64];
+		var unused = new char[64];
+		for (int word = 0; word < 64; word++) {
+			solid[word] = blocks.read(word << 6, 64, 0, lanes, unused, 0);
+		}
+		return solid;
+	}
+
+	private static long[] many(Packed blocks) {
+		long[] solid = new long[64];
+		for (int i = 0; i < 4096; i++) {
+			if (Traits.of(blocks.at(i)).solid) {
+				solid[i >> 6] |= 1L << i;
+			}
+		}
+		return solid;
 	}
 
 	/** @param solid one bit per block, x + 16 z + 256 y. Is used up. */

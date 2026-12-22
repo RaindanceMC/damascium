@@ -20,3 +20,15 @@ another mod may have changed any of this. Therefore the answers are compared qua
 
 **M5 (colour).** The colour of a tinted quad depends on the state, the place and the index in the quad. Quads of one block with the same index share it. Dividing the three parts of the tint by 255 once
 instead of for every corner gives the same three numbers, and the order of the multiplications has not changed.
+
+**M6 (copies).** `Packed` copies the words Minecraft stores the numbers of the blocks in, and the list of what they stand for. Nobody writes to either copy, so a worker reads the blocks as they were when the copy
+was made. Lists with more than 4096 entries are those of the whole game, which never change and are not copied. `place * inverse >>> 20` is the division by the numbers per word for all 4096 places, and
+`PackedTest` compares every place with asking the container, for all widths.
+
+**M7 (rows).** `Region.rows` has one bit per block and property (air, solid, plain) for each row along x. A plain block draws nothing once it is hidden: it is solid without any liquid, or it is a liquid without any
+model, and it has no block entity. A solid one is hidden if all six neighbours are solid (`isBuried`), and shifting the row by one gives the neighbours in x, the four rows around it the others. Whatever
+is not plain goes through the same questions as before.
+
+**M8 (light).** What a block does with light only depends on its state, unless its class comes from another mod or its shape depends on the place (`Traits.cell` is 0 then, and the block is asked). So it is worked out once
+per state, the light from outside is added on first use, and the upper half of the same number holds the shade as the float it was. The light engine replaces the data of a section instead of changing it. That is
+what Minecraft's own builders rely on too, so holding on to it for one mesh reads the same as asking again.

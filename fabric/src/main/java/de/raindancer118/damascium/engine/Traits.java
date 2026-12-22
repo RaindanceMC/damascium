@@ -57,12 +57,15 @@ public final class Traits {
 	/** The same leaves without their holes, see {@link Foliage}. All other blocks have themselves in here. */
 	final Traits filled;
 	final boolean leaves;
-	/** Light and shade do not depend on the place. Only then the next four mean anything. */
-	final boolean fixed;
-	final boolean letsLightBy;
-	final float shade;
+	/** What {@link Region#cell} tells besides the light from outside, if that does not depend on the place. Otherwise 0. */
+	final long cell;
+	/** Glows, whatever light there is. Only means something if light and shade do not depend on the place. */
 	final boolean emissive;
 	final int emission;
+	/** Nothing but solid: once it is buried nobody has to look at it. */
+	final boolean plain;
+	/** What this kind adds to a row, see {@link Region#visible}. */
+	final long lanes;
 
 	private Traits(BlockState state, int generation, boolean filled) {
 		this.state = state;
@@ -86,11 +89,19 @@ public final class Traits {
 		this.filled = !filled && block instanceof LeavesBlock && !drawsItself && coversAllSides(state, model) ? new Traits(state, generation, true) : this;
 		leaves = filled || this.filled != this;
 		// Other mods may decide by the place, there is no way to tell
-		fixed = !dynamic && !Additions.glowsByPlace(state) && isMinecrafts(state.isViewBlocking.getClass()) && isMinecrafts(state.emissiveRendering.getClass()) && SHADES_LIKE_MINECRAFT.get(block.getClass());
-		letsLightBy = fixed && (air || !state.isViewBlocking(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) == 0);
-		shade = !fixed ? 0 : air ? 1 : state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		boolean fixed = !dynamic && !Additions.glowsByPlace(state) && isMinecrafts(state.isViewBlocking.getClass()) && isMinecrafts(state.emissiveRendering.getClass()) && SHADES_LIKE_MINECRAFT.get(block.getClass());
 		emissive = fixed && state.emissiveRendering(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		cell = fixed ? cell(state, emissive) : 0;
 		emission = state.getLightEmission();
+		plain = solid && !fluid && !blockEntity && !leaves;
+		lanes = (air ? 1L << Region.AIR : 0) | (solid ? 1L << Region.SOLID : 0) | (plain ? 1L << Region.PLAIN : 0);
+	}
+
+	private static long cell(BlockState state, boolean emissive) {
+		boolean air = state.isAir();
+		boolean letsLightBy = air || !state.isViewBlocking(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) == 0;
+		float shade = air ? 1 : state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		return Region.KNOWN | (letsLightBy ? Region.LETS_LIGHT_BY : 0) | (emissive ? Region.FULL_LIGHT : 0) | Region.shaded(shade);
 	}
 
 	/** Leaves of other mods may be smaller than a block, and then something can be seen past them. */
