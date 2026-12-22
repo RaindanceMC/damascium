@@ -3,7 +3,7 @@
 Code in `world/`, mixins in `mixin/world/`. The tests in `src/test/.../world` compare each part with Minecraft's own code on random inputs.
 
 **Kinds.** Bits per block state, taken from Minecraft's own cache of that state and made anew whenever Minecraft makes that cache anew. A bit about shapes is
-only set if no class between the block and `Block` changes them (found by signature), or if Minecraft has cached the shape itself. States whose shape depends on
+only set if no class between the block and `Block` changes them (found by signature). Fences, fence gates and walls do, but only look at their state. States whose shape depends on
 the place carry `PLACED`, and then Minecraft's own functions are asked. If a mixin of another mod has a say in the shapes of `BlockBehaviour` or its states, as
 mods do that let players walk through walls, every block counts as one that may collide, even air.
 
@@ -24,7 +24,14 @@ heightmaps and light still belong to the render thread.
 **Theorem 3 (collisions with blocks, `Sweep`).** `BlockCollisions` visits all blocks around a box and skips those that cannot matter: at a face of the enlarged
 box only shapes larger than a block count, at an edge only moving pistons, at a corner nothing. `Sweep` skips exactly these and blocks that never collide and full
 blocks the box does not touch, by bits and by whole sections. For everything it stops at, Minecraft's own code decides. The order of the visits is the same, so
-the order of the shapes is too.
+the order of the shapes is too. Fences and walls are larger than a block, but stay in their column and above their floor. The faces of the enlarged box lie at
+least 1e-7 outside of the box, so from the sides and from the top they cannot reach it, and only those at the bottom are asked.
+
+**Lemma (shapes, `Placed`).** `Shapes.joinIsNotEmpty` cuts each axis at all edges of both shapes, brings together what is closer than 1e-7 and looks for a piece
+that is full in both. The box is one cell. A cell that shares nothing with it on some axis never gets a piece with it: where one ends, the other has not begun or
+begins within 1e-7, and then both edges become one. A cell that shares at least 3e-7 on every axis always gets one, because at most 1e-7 can be lost at each end.
+Everything between is left to Minecraft. `Placed.collide` is `VoxelShape.collideX` with the same sums, tolerances and layers. Which cell of a layer is found first
+does not matter, the answer only depends on the layer.
 
 **Theorem 4 (entities nearby, `Nearby`).** `EntitySectionStorage` keeps the names of all sections in a sorted tree and walks through the part between the first and
 the last possible x. The names in question are known, so they can be looked up instead. The tree sorts by the bits of the name: x, then z, then y, negative values

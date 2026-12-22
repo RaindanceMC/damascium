@@ -21,6 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 class KindsTest {
+	private static final int SHAPE = Kinds.HARD | Kinds.CUBE | Kinds.LARGE | Kinds.TALL;
+
 	/** What Mixin leaves behind in a class when a mod lets players walk through walls. */
 	private static class Asks {
 		private void handler$phase(BlockGetter level, BlockPos pos, CollisionContext who, CallbackInfoReturnable<VoxelShape> cir) {
@@ -87,9 +89,9 @@ class KindsTest {
 	@Test
 	void asksForEveryShapeThen() {
 		for (var state : Chunks.ALL) {
-			int own = Kinds.find(state, false), asked = Kinds.find(state, true);
-			assertEquals(Kinds.HARD, asked & (Kinds.HARD | Kinds.CUBE), state.toString());
-			assertEquals(own | Kinds.HARD | Kinds.CUBE, asked | Kinds.CUBE, state.toString());
+			int asked = Kinds.find(state, true);
+			assertEquals(state.hasLargeCollisionShape() ? Kinds.HARD | Kinds.LARGE : Kinds.HARD, asked & SHAPE, state.toString());
+			assertEquals(Kinds.find(state, false) & ~SHAPE, asked & ~SHAPE, state.toString());
 		}
 	}
 }

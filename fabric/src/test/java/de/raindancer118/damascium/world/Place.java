@@ -24,6 +24,14 @@ record Place(ProtoChunk[] chunks) implements CollisionGetter {
 		return new Place(chunks);
 	}
 
+	static Place full(BlockState state) {
+		var chunks = new ProtoChunk[9];
+		for (int i = 0; i < 9; i++) {
+			chunks[i] = Chunks.full(state, i % 3 - 1, i / 3 - 1);
+		}
+		return new Place(chunks);
+	}
+
 	@Override
 	public BlockGetter getChunkForCollisions(int x, int z) {
 		return x < -1 || x > 1 || z < -1 || z > 1 ? null : chunks[(z + 1) * 3 + x + 1];

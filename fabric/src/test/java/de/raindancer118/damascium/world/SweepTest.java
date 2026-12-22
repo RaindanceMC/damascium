@@ -4,11 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Cursor3D;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockCollisions;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.Test;
 
@@ -50,5 +52,21 @@ class SweepTest {
 		}
 		assertTrue(collisions > 20_000, "only " + collisions + " collisions");
 		assertTrue(stops < places / 2, stops + " stops at " + places + " places");
+	}
+
+	/** A fence reaches into the block above it and nowhere else. */
+	@Test
+	void asksFencesOnlyFromAbove() {
+		for (var block : List.of(Blocks.OAK_FENCE, Blocks.COBBLESTONE_WALL, Blocks.OAK_FENCE_GATE)) {
+			var place = Place.full(block.defaultBlockState());
+			var cursor = new Cursor3D(2, 2, 2, 6, 6, 6);
+			var sweep = new Sweep(place, cursor, new AABB(3.1, 3.1, 3.1, 5.9, 5.9, 5.9));
+			int stops = 0;
+			while (sweep.advance()) {
+				assertTrue(cursor.x > 0 && cursor.x < 4 && cursor.z > 0 && cursor.z < 4 && cursor.y < 4, block + " asked from the side");
+				stops++;
+			}
+			assertEquals(3 * 3 * 3 + 3 * 3, stops, block.toString());
+		}
 	}
 }

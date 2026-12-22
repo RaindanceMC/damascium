@@ -54,6 +54,18 @@ final class Chunks {
 			}
 			sections[i] = new LevelChunkSection(states, null);
 		}
+		return chunk(sections, x, z);
+	}
+
+	static ProtoChunk full(BlockState state, int x, int z) {
+		var sections = new LevelChunkSection[HEIGHT.getSectionsCount()];
+		for (int i = 0; i < sections.length; i++) {
+			sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, state, PalettedContainer.Strategy.SECTION_STATES), null);
+		}
+		return chunk(sections, x, z);
+	}
+
+	private static ProtoChunk chunk(LevelChunkSection[] sections, int x, int z) {
 		return new ProtoChunk(new ChunkPos(x, z), UpgradeData.EMPTY, sections, null, null, HEIGHT, null, null);
 	}
 

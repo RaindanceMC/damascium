@@ -2,6 +2,7 @@ package de.raindancer118.damascium.world;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -9,6 +10,10 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -34,32 +39,34 @@ public final class Kinds {
 	static final int HARD = 1 << 8;
 	/** A full block for everyone who collides with it. */
 	static final int CUBE = 1 << 9;
-	/** Reaches into the block next to it. */
+	/** Reaches into the block next to it, nobody knows into which one. */
 	static final int LARGE = 1 << 10;
 	/** The only block that may reach further than that. */
 	static final int PISTON = 1 << 11;
 	static final int FLUID = 1 << 12;
+	/** Reaches into the block above it and into no other one, wherever it stands: fences and walls. */
+	static final int TALL = 1 << 13;
 	private static final int KNOWN = 1 << 31;
 	private static final int EVERYTHING = -1;
 	/** Larger palettes are the one of the whole game. */
 	private static final int LARGEST = 256;
 	private static final Direction[] DIRECTIONS = Direction.values();
+	private static final Class<?>[] SHAPE = {BlockState.class, BlockGetter.class, BlockPos.class, CollisionContext.class};
 
 	/** Mods that let players walk through walls do it there, and then no shape is known before somebody asks. */
 	private static final boolean CHANGED = isChanged(BlockBehaviour.BlockStateBase.class) || isChanged(BlockBehaviour.class) || isChanged(Block.class);
 
-	/** Whether the class of a block leaves all shapes to Block. Found by the signature, the names differ between development and game. */
-	private static final ClassValue<Boolean> PLAIN = new ClassValue<>() {
+	/** Their collision shape only depends on the state. */
+	private static final Set<Class<?>> STEADY = Set.of(Block.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class, WallBlock.class);
+
+	/** Whether neither the place nor the entity matters for how a block collides. Found by the signature, the names differ between development and game. */
+	private static final ClassValue<Boolean> IS_STEADY = new ClassValue<>() {
 		@Override
 		protected Boolean computeValue(Class<?> block) {
 			try {
-				for (var type = block; type != Block.class && type != BlockBehaviour.class; type = type.getSuperclass()) {
-					for (var method : type.getDeclaredMethods()) {
-						var parameters = method.getParameterTypes();
-						if (method.getReturnType() == VoxelShape.class && parameters.length == 4 && parameters[0] == BlockState.class && parameters[1] == BlockGetter.class
-							&& parameters[2] == BlockPos.class && parameters[3] == CollisionContext.class) {
-							return false;
-						}
+				for (var type = block; type != BlockBehaviour.class; type = type.getSuperclass()) {
+					if (isChanged(type) || !STEADY.contains(type) && Arrays.stream(type.getDeclaredMethods()).anyMatch(Kinds::isShape)) {
+						return false;
 					}
 				}
 				return true;
@@ -76,8 +83,13 @@ public final class Kinds {
 		void damascium$kinds(int kinds);
 	}
 
-	/** What a section had in its palette the last time somebody asked. One object, so threads never see half of it. */
-	public record Seen(Palette<BlockState> palette, int size, int kinds) {
+	/**
+	 * What a section had in its palette the last time somebody asked. One object, so threads never see half of it.
+	 *
+	 * @param each the kinds of the blocks by their number in the palette. Nothing if there are too many
+	 */
+	public record Seen(Palette<BlockState> palette, int size, int[] each, int kinds) {
+		private static final Seen TOO_MANY = new Seen(null, 0, new int[0], EVERYTHING);
 	}
 
 	public interface SectionHolder {
@@ -103,28 +115,32 @@ public final class Kinds {
 
 	/** @return the kinds of all blocks in there, and maybe of some that are gone. What is missing is certainly not there. */
 	static int in(LevelChunkSection section) {
-		var palette = section.getStates().data.palette();
+		return look(section, section.getStates().data.palette()).kinds;
+	}
+
+	static Seen look(LevelChunkSection section, Palette<BlockState> palette) {
 		int size = palette.getSize();
 		if (size > LARGEST) {
-			return EVERYTHING;
+			return Seen.TOO_MANY;
 		}
 		if ((Object) section instanceof SectionHolder holder) {
 			var seen = holder.damascium$seen();
 			if (seen == null || seen.palette != palette || seen.size != size) {
-				seen = new Seen(palette, size, all(palette, size));
+				seen = look(palette, size);
 				holder.damascium$seen(seen);
 			}
-			return seen.kinds;
+			return seen;
 		}
-		return all(palette, size);
+		return look(palette, size);
 	}
 
-	private static int all(Palette<BlockState> palette, int size) {
+	private static Seen look(Palette<BlockState> palette, int size) {
+		var each = new int[size];
 		int all = 0;
 		for (int i = 0; i < size; i++) {
-			all |= of(palette.valueFor(i));
+			all |= each[i] = of(palette.valueFor(i));
 		}
-		return all;
+		return new Seen(palette, size, each, all);
 	}
 
 	/** @return true if neither the shape nor the block itself keeps light from passing this side */
@@ -139,6 +155,10 @@ public final class Kinds {
 		} catch (LinkageError incomplete) {
 			return true;
 		}
+	}
+
+	private static boolean isShape(Method method) {
+		return method.getReturnType() == VoxelShape.class && Arrays.equals(method.getParameterTypes(), SHAPE);
 	}
 
 	private static boolean isAboutShapes(Method handler) {
@@ -165,16 +185,13 @@ public final class Kinds {
 				}
 			}
 		}
-		if (changed) {
-			kinds |= HARD;
-		} else if (PLAIN.get(block.getClass())) {
+		if (!changed && IS_STEADY.get(block.getClass())) {
 			var shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-			kinds |= shape == Shapes.block() ? HARD | CUBE : shape.isEmpty() ? 0 : HARD;
-		} else if (block.getClass() != AirBlock.class) {
-			kinds |= HARD;
-		}
-		if (state.hasLargeCollisionShape()) {
-			kinds |= LARGE;
+			if (!shape.isEmpty()) {
+				kinds |= shape == Shapes.block() ? HARD | CUBE : state.hasLargeCollisionShape() ? HARD | (staysInColumn(shape) ? TALL : LARGE) : HARD;
+			}
+		} else {
+			kinds |= (changed || block.getClass() != AirBlock.class ? HARD : 0) | (state.hasLargeCollisionShape() ? LARGE : 0);
 		}
 		if (state.is(Blocks.MOVING_PISTON)) {
 			kinds |= PISTON;
@@ -183,5 +200,10 @@ public final class Kinds {
 			kinds |= FLUID;
 		}
 		return kinds;
+	}
+
+	private static boolean staysInColumn(VoxelShape shape) {
+		return shape.min(Direction.Axis.X) >= 0.0 && shape.max(Direction.Axis.X) <= 1.0 && shape.min(Direction.Axis.Z) >= 0.0 && shape.max(Direction.Axis.Z) <= 1.0
+			&& shape.min(Direction.Axis.Y) >= 0.0;
 	}
 }

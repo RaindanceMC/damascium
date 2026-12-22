@@ -30,8 +30,8 @@ public final class Colliders {
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	private CollisionContext context;
 	private VoxelShape boxShape;
-	/** Null for a full block. */
-	private VoxelShape shape;
+	/** Where the block is does not count yet. Null for a full block. */
+	private VoxelShape own;
 
 	private Colliders(CollisionGetter level, Entity entity, AABB box) {
 		this.level = level;
@@ -51,7 +51,7 @@ public final class Colliders {
 		}
 		var blocks = new Colliders(level, entity, box);
 		while (blocks.next()) {
-			found.add(blocks.shape == null ? new Cube(blocks.pos.getX(), blocks.pos.getY(), blocks.pos.getZ()) : blocks.shape);
+			found.add(blocks.own == null ? new Cube(blocks.pos.getX(), blocks.pos.getY(), blocks.pos.getZ()) : Placed.at(blocks.own, blocks.pos));
 		}
 		return found;
 	}
@@ -75,7 +75,7 @@ public final class Colliders {
 		while (sweep.advance()) {
 			pos.set(cursor.nextX(), cursor.nextY(), cursor.nextZ());
 			if (sweep.isAtCube()) {
-				shape = null;
+				own = null;
 				return true;
 			} else if (collides()) {
 				return true;
@@ -93,18 +93,21 @@ public final class Colliders {
 		if (context == null) {
 			context = entity == null ? CollisionContext.empty() : CollisionContext.of(entity);
 		}
-		var own = state.getCollisionShape(level, pos, context);
+		own = state.getCollisionShape(level, pos, context);
 		if (own == Shapes.block()) {
-			shape = null;
+			own = null;
 			return box.intersects(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0);
 		}
-		shape = own.move(pos.getX(), pos.getY(), pos.getZ());
-		if (shape.isEmpty()) {
+		if (own.isEmpty()) {
 			return false;
 		}
 		if (boxShape == null) {
 			boxShape = Shapes.create(box);
 		}
-		return Shapes.joinIsNotEmpty(shape, boxShape, BooleanOp.AND);
+		return switch (Placed.touch(own, pos, boxShape)) {
+			case YES -> true;
+			case NO -> false;
+			case CLOSE -> Shapes.joinIsNotEmpty(own.move(pos.getX(), pos.getY(), pos.getZ()), boxShape, BooleanOp.AND);
+		};
 	}
 }
