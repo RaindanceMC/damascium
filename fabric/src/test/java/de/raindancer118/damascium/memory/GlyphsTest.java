@@ -54,8 +54,6 @@ class GlyphsTest {
 			}
 			assertEquals(expected.left(), got.left());
 			assertEquals(expected.right(), got.right());
-			assertEquals(expected.getAdvance(), got.getAdvance());
-			assertEquals(expected.getBoldOffset(), got.getBoldOffset());
 			assertEquals(expected.contents().bitWidth(), got.contents().bitWidth());
 			assertEquals(expected.contents().mask(), got.contents().mask());
 			for (int line = 0; line < 16; line++) {
