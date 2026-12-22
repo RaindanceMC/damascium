@@ -2,6 +2,7 @@ package de.raindancer118.damascium.duel;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.Arrays;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL15C;
@@ -9,16 +10,46 @@ import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL45C;
 
-/** Prints with what the disc of the sky is drawn, once in a while. */
+/** Prints with what the disc of the sky is drawn, and how a few pixels change from step to step of that frame, once in a while. */
 public final class SkyProbe {
 	public static final boolean ON = Boolean.getBoolean("duel.sky");
+	/** From the left and the top, in thousandths of the picture. */
+	private static final int[][] PLACES = {{150, 50}, {500, 30}, {830, 90}, {890, 280}, {720, 400}};
 	private static int frames;
+	private static boolean probed;
 
 	private SkyProbe() {
 	}
 
+	public static void beginFrame() {
+		probed = ON && frames++ % 500 == 0;
+	}
+
 	public static boolean due() {
-		return ON && frames++ % 500 == 0;
+		return probed;
+	}
+
+	/** Prints colour and depth of some pixels of whatever is drawn to. */
+	public static void mark(String step, Object what) {
+		if (!probed) {
+			return;
+		}
+		int target = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
+		int source = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING);
+		var window = Minecraft.getInstance().getWindow();
+		var text = new StringBuilder("DUEL sky step ").append(step).append(' ').append(what.toString().split(":")[0]).append(" target ").append(target);
+		GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, target);
+		var color = new int[1];
+		var depth = new float[1];
+		for (var place : PLACES) {
+			int x = window.getWidth() * place[0] / 1000;
+			int y = window.getHeight() * (1000 - place[1]) / 1000;
+			GL11C.glReadPixels(x, y, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, color);
+			GL11C.glReadPixels(x, y, 1, 1, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);
+			text.append(String.format(" | %d %d %d %d at %.6f", color[0] & 0xFF, color[0] >> 8 & 0xFF, color[0] >> 16 & 0xFF, color[0] >>> 24, depth[0]));
+		}
+		GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, source);
+		System.out.println(text.append(" error ").append(GL11C.glGetError()));
 	}
 
 	/** Between the bind and the draw. */
