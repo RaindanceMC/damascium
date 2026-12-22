@@ -40,4 +40,18 @@ final class Section {
 		generation++;
 		sorting = false;
 	}
+
+	void take(Mesh mesh) {
+		total = mesh.total;
+		opaque = mesh.opaque();
+		leaves = mesh.leaves;
+		sortable = mesh.sortable;
+		sortableMarks = mesh.sortableMarks;
+		blockEntities = mesh.blockEntities;
+		globalBlockEntities = mesh.globalBlockEntities;
+	}
+
+	boolean isEmpty() {
+		return total == 0 && blockEntities.length + globalBlockEntities.length == 0;
+	}
 }

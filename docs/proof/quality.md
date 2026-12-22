@@ -15,5 +15,5 @@ do not hide it:
 - Only models with a face on all six sides are filled, the rest keep their holes (`Traits.coversAllSides`). Water next to them still sees leaves, as in Minecraft.
 - A close section reads its neighbours unfilled. Its faces next to a far column are therefore the ones Minecraft has, and the far column has its own face there,
   because it reads close neighbours unfilled, too.
-- A far section leaves out faces next to a far neighbour. When that neighbour comes close, its holes would show the gap, so `Engine.leavesChanged` also rebuilds the
+- A far section leaves out faces next to a far neighbour. When that neighbour comes close, its holes would show the gap, so `Landscape.leavesChanged` also rebuilds the
   sections on all six sides. For the few frames between the first and the last of them a gap can show through a hole, as far away as the option says.

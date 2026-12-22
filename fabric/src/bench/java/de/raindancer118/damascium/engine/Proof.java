@@ -348,9 +348,15 @@ public final class Proof {
 	}
 
 	private static Object get(Object from, String name) throws ReflectiveOperationException {
-		var field = from.getClass().getDeclaredField(name);
-		field.setAccessible(true);
-		return field.get(from);
+		for (Class<?> type = from.getClass(); type != null; type = type.getSuperclass()) {
+			for (var field : type.getDeclaredFields()) {
+				if (field.getName().equals(name)) {
+					field.setAccessible(true);
+					return field.get(from);
+				}
+			}
+		}
+		throw new NoSuchFieldException(name);
 	}
 
 	/** One line for the report, then starts over. */

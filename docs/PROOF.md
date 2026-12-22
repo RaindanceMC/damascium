@@ -243,7 +243,7 @@ Theorem 2 does not hold for packs, as leaves move while nothing changes. So no f
 
 ## Lemma 9: entities and particles nobody can see
 
-`Reach` contains every section in which a point is visible (lemma 3, the argument does not need a face there). So something whose box touches no section in reach is hidden by opaque blocks (`Engine.mayShow`). Sections that are not
+`Reach` contains every section in which a point is visible (lemma 3, the argument does not need a face there). So something whose box touches no section in reach is hidden by opaque blocks (`Landscape.mayShow`). Sections that are not
 loaded, and places above or below the world, count as reached.
 
 - *Entities* are inside of the box that Minecraft itself uses to leave out those out of view. Names and outlines show through walls, so whoever has one is always drawn. Leashes and beams have questions of their own
