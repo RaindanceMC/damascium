@@ -8,8 +8,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Random;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LevelHeightAccessor;
 import org.junit.jupiter.api.Test;
 
 class ColumnsTest {
@@ -18,7 +16,7 @@ class ColumnsTest {
 		var random = new Random(5);
 		for (int count : new int[]{1, 16, 24, 63}) {
 			int bottom = random.nextInt(20) - 10;
-			var columns = new Columns(LevelHeightAccessor.create(bottom * 16, count * 16));
+			var columns = new Columns(bottom, count);
 			var marked = new HashSet<Long>();
 			for (int i = 0; i < 300; i++) {
 				long section = SectionPos.asLong(random.nextInt(9) - 4, bottom + random.nextInt(count), random.nextInt(9) - 4);
@@ -28,7 +26,7 @@ class ColumnsTest {
 			for (int x = -5; x <= 5; x++) {
 				for (int z = -5; z <= 5; z++) {
 					assertFalse(columns.visit(x, z, section -> { }), "not read yet");
-					columns.read(ChunkPos.asLong(x, z));
+					columns.read(x, z);
 					var expected = new ArrayList<Long>();
 					for (int y = bottom; y < bottom + count; y++) {
 						if (marked.contains(SectionPos.asLong(x, y, z))) {
@@ -45,8 +43,8 @@ class ColumnsTest {
 
 	@Test
 	void knowsNothingAboutVeryHighWorlds() {
-		var columns = new Columns(LevelHeightAccessor.create(0, 64 * 16));
-		columns.read(0);
+		var columns = new Columns(0, 64);
+		columns.read(0, 0);
 		columns.mark(0);
 		assertFalse(columns.visit(0, 0, section -> { }));
 	}

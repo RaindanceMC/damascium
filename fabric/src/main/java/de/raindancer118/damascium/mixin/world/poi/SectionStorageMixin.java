@@ -33,7 +33,7 @@ abstract class SectionStorageMixin<R> implements Columns.Holder {
 	@Override
 	public Columns damascium$columns() {
 		if (damascium$columns == null) {
-			damascium$columns = new Columns(levelHeightAccessor);
+			damascium$columns = new Columns(levelHeightAccessor.getMinSection(), levelHeightAccessor.getSectionsCount());
 		}
 		return damascium$columns;
 	}
@@ -41,7 +41,7 @@ abstract class SectionStorageMixin<R> implements Columns.Holder {
 	@Inject(method = "readColumn(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/resources/RegistryOps;Lnet/minecraft/nbt/CompoundTag;)V", at = @At("RETURN"))
 	private void damascium$markColumn(ChunkPos pos, RegistryOps<Tag> ops, CompoundTag tag, CallbackInfo ci) {
 		var columns = damascium$columns();
-		columns.read(pos.toLong());
+		columns.read(pos.x, pos.z);
 		for (int y = levelHeightAccessor.getMinSection(); y < levelHeightAccessor.getMaxSection(); y++) {
 			long section = SectionPos.asLong(pos.x, y, pos.z);
 			var content = storage.get(section);
