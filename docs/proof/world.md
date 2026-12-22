@@ -4,7 +4,8 @@ Code in `world/`, mixins in `mixin/world/`. The tests in `src/test/.../world` co
 
 **Kinds.** Bits per block state, taken from Minecraft's own cache of that state and made anew whenever Minecraft makes that cache anew. A bit about shapes is
 only set if no class between the block and `Block` changes them (found by signature), or if Minecraft has cached the shape itself. States whose shape depends on
-the place carry `PLACED`, and then Minecraft's own functions are asked.
+the place carry `PLACED`, and then Minecraft's own functions are asked. If a mixin of another mod has a say in the shapes of `BlockBehaviour` or its states, as
+mods do that let players walk through walls, every block counts as one that may collide, even air.
 
 **Lemma (sections).** A section only contains states of its palette. So the union of the bits of the palette has every bit that any block in there has. Palettes
 only grow, except when a section is read from a packet, which forgets the union. Palettes of the whole game (over 256 states) count as "everything".

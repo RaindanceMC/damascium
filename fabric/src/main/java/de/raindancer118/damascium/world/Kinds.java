@@ -1,5 +1,7 @@
 package de.raindancer118.damascium.world;
 
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -14,6 +16,8 @@ import net.minecraft.world.level.chunk.Palette;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
  * What a block state is like for light and moving things, as bits. Asking for shapes and comparing them takes far longer.
@@ -40,6 +44,9 @@ public final class Kinds {
 	/** Larger palettes are the one of the whole game. */
 	private static final int LARGEST = 256;
 	private static final Direction[] DIRECTIONS = Direction.values();
+
+	/** Mods that let players walk through walls do it there, and then no shape is known before somebody asks. */
+	private static final boolean CHANGED = isChanged(BlockBehaviour.BlockStateBase.class) || isChanged(BlockBehaviour.class) || isChanged(Block.class);
 
 	/** Whether the class of a block leaves all shapes to Block. Found by the signature, the names differ between development and game. */
 	private static final ClassValue<Boolean> PLAIN = new ClassValue<>() {
@@ -86,12 +93,12 @@ public final class Kinds {
 		if ((Object) state instanceof Holder holder) {
 			int known = holder.damascium$kinds();
 			if (known == 0) {
-				known = find(state);
+				known = find(state, CHANGED);
 				holder.damascium$kinds(known);
 			}
 			return known;
 		}
-		return find(state);
+		return find(state, CHANGED);
 	}
 
 	/** @return the kinds of all blocks in there, and maybe of some that are gone. What is missing is certainly not there. */
@@ -125,7 +132,24 @@ public final class Kinds {
 		return (kinds >> side.ordinal() & OPEN) != 0;
 	}
 
-	private static int find(BlockState state) {
+	/** @return true if a mixin of somebody else may have a say in the shape for a certain place or entity */
+	static boolean isChanged(Class<?> type) {
+		try {
+			return Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.isAnnotationPresent(MixinMerged.class) && isAboutShapes(method));
+		} catch (LinkageError incomplete) {
+			return true;
+		}
+	}
+
+	private static boolean isAboutShapes(Method handler) {
+		var parameters = handler.getParameterTypes();
+		return Arrays.asList(parameters).contains(CollisionContext.class)
+			|| handler.getReturnType() == VoxelShape.class && parameters.length > 0 && parameters[0] == VoxelShape.class
+			|| handler.toGenericString().contains(CallbackInfoReturnable.class.getName() + "<" + VoxelShape.class.getName() + ">");
+	}
+
+	/** @param changed whether another mod may give any block another shape, even air */
+	static int find(BlockState state, boolean changed) {
 		int kinds = KNOWN;
 		var block = state.getBlock();
 		if (block.hasDynamicShape() || state.cache == null) {
@@ -141,7 +165,9 @@ public final class Kinds {
 				}
 			}
 		}
-		if (PLAIN.get(block.getClass())) {
+		if (changed) {
+			kinds |= HARD;
+		} else if (PLAIN.get(block.getClass())) {
 			var shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 			kinds |= shape == Shapes.block() ? HARD | CUBE : shape.isEmpty() ? 0 : HARD;
 		} else if (block.getClass() != AirBlock.class) {
