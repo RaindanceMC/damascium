@@ -12,6 +12,7 @@ import net.minecraft.core.Direction;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import sun.misc.Unsafe;
 
 class MeshSinkTest {
@@ -74,9 +75,14 @@ class MeshSinkTest {
 	}
 
 	private static Baked top() {
+		return top(1);
+	}
+
+	/** @param width how far it goes along x, starting at the block */
+	private static Baked top(float width) {
 		int[] corners = new int[32];
 		for (int i = 0; i < 4; i++) {
-			corners[8 * i] = Float.floatToRawIntBits(i >> 1);
+			corners[8 * i] = Float.floatToRawIntBits((i >> 1) * width);
 			corners[8 * i + 1] = Float.floatToRawIntBits(1);
 			corners[8 * i + 2] = Float.floatToRawIntBits((i + 1 >> 1) & 1);
 			corners[8 * i + 3] = 0xFFC08040;
@@ -111,6 +117,22 @@ class MeshSinkTest {
 	void quadsBesideTheGridLookLikeThoseInIt(boolean occlusionInAlpha, float occlusion) {
 		var style = new Style(false, false, occlusionInAlpha, occlusion);
 		assertArrayEquals(stored(style, false), stored(style, true));
+	}
+
+	/** Boxes are rounded up, there has to be room for that as well. */
+	@ParameterizedTest
+	@ValueSource(floats = {1, 8.9F, 8.9687F, 8.96875F, 8.97F, 8.9999F, 9})
+	void whatCanBeMovedKeepsItsBox(float width) {
+		var quad = top(width);
+		assertEquals(width < 8.96875F, quad.movable);
+		if (quad.movable) {
+			int[] corners = quad.corners.clone();
+			for (int i = 0; i < Quads.INTS; i += Quads.CORNER_INTS) {
+				corners[i] += 15 << 11 | 15 << 27;
+				corners[i + 1] += 15 << 11;
+			}
+			assertEquals(Quads.high(corners, 0), quad.high + (15 << 5 | 15 << 15 | 15 << 25));
+		}
 	}
 
 	@Test

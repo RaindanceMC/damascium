@@ -17,6 +17,8 @@ public final class Baked {
 	static final int[][] ALONG = {{4, 5, 2, 3}, {5, 4, 2, 3}, {1, 0, 5, 4}, {4, 5, 0, 1}, {1, 0, 2, 3}, {0, 1, 2, 3}};
 	/** The same sides in the order of {@link Quads}. */
 	private static final int[] SIDES = {Quads.DOWN, Quads.UP, Quads.NORTH, Quads.SOUTH, Quads.WEST, Quads.EAST};
+	/** Minus the one step that boxes are rounded up by. */
+	private static final float FURTHEST = 9 - 1 / 32F;
 	private static final float EDGE = 1.0E-4F;
 
 	final BakedQuad quad;
@@ -66,7 +68,7 @@ public final class Baked {
 			int at = i * 8;
 			for (int axis = 0; axis < 3; axis++) {
 				float position = Float.intBitsToFloat(data[at + axis]);
-				fits &= position >= -8 && position < 9;
+				fits &= position >= -8 && position < FURTHEST;
 			}
 			Quads.corner(corners, i * Quads.CORNER_INTS, Float.intBitsToFloat(data[at]), Float.intBitsToFloat(data[at + 1]), Float.intBitsToFloat(data[at + 2]),
 				data[at + 3], Float.intBitsToFloat(data[at + 4]), Float.intBitsToFloat(data[at + 5]), 0);
