@@ -1,11 +1,13 @@
-package de.raindancer118.damascium.mixin;
+package de.raindancer118.damascium;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.raindancer118.damascium.mixin.Choice;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/** Not in the package of what it tests, nothing but mixins may be loaded from there. */
 class ChoiceTest {
 	@Test
 	void leavesToOthersWhatTheyDo() {

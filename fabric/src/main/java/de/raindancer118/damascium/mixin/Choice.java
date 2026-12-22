@@ -54,7 +54,8 @@ public final class Choice implements IMixinConfigPlugin {
 			&& !isDoneByOthers(name, Platform::isLoaded);
 	}
 
-	static boolean isDoneByOthers(String name, Predicate<String> isLoaded) {
+	/** @param name of a mixin, below this package */
+	public static boolean isDoneByOthers(String name, Predicate<String> isLoaded) {
 		return OTHERS.entrySet().stream().anyMatch(other -> other.getValue().stream().anyMatch(name::startsWith) && isLoaded.test(other.getKey()));
 	}
 
