@@ -15,6 +15,10 @@ class ChoiceTest {
 			assertTrue(Choice.isDoneByOthers("world.entity.EntityMixin", lithium::equals), lithium);
 			assertFalse(Choice.isDoneByOthers("world.tags.TagKeyMixin", lithium::equals), lithium);
 		}
+		for (var renderer : List.of("sodium", "iris", "vulkanmod")) {
+			assertTrue(Choice.isDoneByOthers("render.LevelRendererMixin", renderer::equals), renderer);
+			assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", renderer::equals), renderer);
+		}
 		assertTrue(Choice.isDoneByOthers("world.poi.PoiManagerMixin", "c2me"::equals));
 		assertTrue(Choice.isDoneByOthers("world.chunk.ServerChunkCacheMixin", "c2me"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", "c2me"::equals));
