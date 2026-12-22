@@ -8,6 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.blockentity.BannerRenderer;
 import net.minecraft.client.renderer.blockentity.BedRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.ChestRenderer;
@@ -16,9 +17,11 @@ import net.minecraft.client.renderer.blockentity.HangingSignRenderer;
 import net.minecraft.client.renderer.blockentity.ShulkerBoxRenderer;
 import net.minecraft.client.renderer.blockentity.SignRenderer;
 import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
@@ -33,7 +36,7 @@ import org.joml.Matrix4fc;
 
 /**
  * Closed chests, signs and the like look the same in every frame. They are drawn once to a tape and repeated from there until
- * something about them changes. See docs/PROOF.md, lemma 11.
+ * something about them changes. See docs/PROOF.md, lemma 11, and lemma 20 for banners.
  */
 public final class Still {
 	private interface Eye {
@@ -56,6 +59,7 @@ public final class Still {
 		learn(BedRenderer.class, Still::bed);
 		learn(SkullBlockRenderer.class, Still::skull);
 		learn(DecoratedPotRenderer.class, Still::pot);
+		learn(BannerRenderer.class, Still::banner);
 	}
 
 	private Still() {
@@ -91,19 +95,38 @@ public final class Still {
 		var holder = (Recording.Holder) block;
 		var known = holder.damascium$recording();
 		if (known == null || known.generation() != generation || !known.look().isLike(LOOK)) {
-			known = new Recording(LOOK.copy(), isPlain(block) ? record(renderer, block, partialTick, light, overlay) : null, generation);
+			known = record(renderer, block, partialTick, light, overlay);
 			holder.damascium$remember(known);
 		}
-		return known.strips() != null && repeat(known.strips(), to, place);
+		if (known.strips() == null) {
+			return false;
+		}
+		if (known.cloth() != null) {
+			known.cloth().wave(turn(block, partialTick));
+		}
+		return repeat(known.strips(), to, place);
 	}
 
-	private static <T extends BlockEntity> Recording.Strip[] record(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay) {
+	private static float turn(BlockEntity block, float partialTick) {
+		return Cloth.turn(block.getBlockPos(), block.getLevel().getGameTime(), partialTick);
+	}
+
+	private static <T extends BlockEntity> Recording record(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay) {
+		boolean isBanner = block instanceof BannerBlockEntity;
+		var strips = isPlain(block) ? strips(renderer, block, partialTick, light, overlay, isBanner) : null;
+		var cloth = isBanner && strips != null ? Cloth.find(strips, block.getBlockState(), turn(block, partialTick)) : null;
+		return new Recording(LOOK.copy(), isBanner && cloth == null ? null : strips, cloth, generation);
+	}
+
+	private static <T extends BlockEntity> Recording.Strip[] strips(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay, boolean isBanner) {
 		TAPE.next();
+		TAPE.onCloth(isBanner);
 		int stamp = Marks.stamp;
 		Recording.Strip[] strips = null;
 		try {
 			renderer.render(block, partialTick, new PoseStack(), TAPE::get, light, overlay);
 		} finally {
+			TAPE.onCloth(false);
 			strips = TAPE.takeAll();
 		}
 		// Whoever repeats it says what all of it belongs to
@@ -132,8 +155,14 @@ public final class Still {
 	}
 
 	private static boolean isPlain(SignText text) {
-		return !text.hasGlowingText() && Arrays.stream(text.getMessages(Minecraft.getInstance().isTextFilteringEnabled()))
-			.allMatch(line -> line.getVisualOrderText().accept((at, style, letter) -> !style.isObfuscated()));
+		return !text.hasGlowingText() && Arrays.stream(text.getMessages(Minecraft.getInstance().isTextFilteringEnabled())).noneMatch(Still::isChanging);
+	}
+
+	private static boolean isChanging(Component line) {
+		var found = new boolean[1];
+		// What accept returns is not the same for all kinds of text
+		line.getVisualOrderText().accept((at, style, letter) -> !(found[0] |= style.isObfuscated()));
+		return found[0];
 	}
 
 	private static boolean chest(BlockEntity block, BlockState state, float partialTick, int light) {
@@ -180,6 +209,11 @@ public final class Still {
 			return false;
 		}
 		return LOOK.set(state, SkullBlockRenderer.getRenderType(kind.getType(), skull.getOwnerProfile()), null, light | (long) Float.floatToIntBits(skull.getAnimation(0)) << 32);
+	}
+
+	/** With a pack its vertices are others every time. */
+	private static boolean banner(BlockEntity block, BlockState state, float partialTick, int light) {
+		return !Batches.plain && block instanceof BannerBlockEntity banner && Cloth.isKnown(state) && LOOK.set(state, banner.getPatterns(), banner.getBaseColor(), light);
 	}
 
 	private static boolean pot(BlockEntity block, BlockState state, float partialTick, int light) {

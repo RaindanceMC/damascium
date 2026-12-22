@@ -3,6 +3,7 @@ package de.raindancer118.damascium.batch;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
@@ -26,8 +27,12 @@ public final class Batches {
 	/** Types with moving textures are new ones in every frame, so nothing may remember all of them. */
 	static final int KNOWN_TYPES = 2048;
 
-	/** What the types are to the order. */
-	private record Kind(boolean blends, Choosing choosing) {
+	/**
+	 * What the types are to the order.
+	 *
+	 * @param patterns what the order knows them as when they lie on something solid. null if the type could not
+	 */
+	private record Kind(boolean blends, Choosing choosing, Object patterns) {
 	}
 
 	/** One buffer, and what was drawn to it. */
@@ -45,6 +50,8 @@ public final class Batches {
 	private Object last;
 	private Batch batch;
 	private int thing;
+	/** While a banner draws, whose patterns lie on its cloth: docs/PROOF.md, lemma 20. */
+	private boolean onCloth;
 	/** Grows whenever everything was drawn. */
 	private int round = 1;
 
@@ -72,7 +79,7 @@ public final class Batches {
 	}
 
 	private Kind kind(RenderType type) {
-		return kinds.computeIfAbsent(type, known -> new Kind(blends(known), Choosing.couldBeSolid(known) ? new Choosing(this, known) : null));
+		return kinds.computeIfAbsent(type, known -> new Kind(blends(known), Choosing.couldBeSolid(known) ? new Choosing(this, known) : null, isPattern(known) ? new Object() : null));
 	}
 
 	/** @see Batching#damascium$sink */
@@ -81,7 +88,14 @@ public final class Batches {
 		if (!solid) {
 			return pick(type, type, kind.blends).parts();
 		}
+		if (kind.patterns != null) {
+			return pick(type, kind.patterns, false).parts();
+		}
 		return chooses(kind) ? pick(type, kind.choosing.solid, false).parts() : null;
+	}
+
+	void onCloth(boolean isOnCloth) {
+		onCloth = isOnCloth;
 	}
 
 	/** @return everything since the last time instead of drawing it. null if it cannot be repeated */
@@ -115,6 +129,9 @@ public final class Batches {
 
 	public VertexConsumer get(RenderType type) {
 		var kind = kind(type);
+		if (onCloth && kind.patterns != null) {
+			return pick(type, kind.patterns, false).builder;
+		}
 		return chooses(kind) ? kind.choosing : pick(type, type, kind.blends).builder;
 	}
 
@@ -159,6 +176,16 @@ public final class Batches {
 		var state = known.state();
 		return state.transparencyState != RenderStateShard.NO_TRANSPARENCY || state.depthTestState != RenderStateShard.LEQUAL_DEPTH_TEST
 			|| state.writeMaskState != RenderStateShard.COLOR_DEPTH_WRITE || state.colorLogicState != RenderStateShard.NO_COLOR_LOGIC || known.sortOnUpload();
+	}
+
+	/** Colours what is there and leaves the depth alone. */
+	private static boolean isPattern(RenderType type) {
+		if (!(type instanceof RenderType.CompositeRenderType known) || type.format() != DefaultVertexFormat.NEW_ENTITY) {
+			return false;
+		}
+		var state = known.state();
+		return state.transparencyState == RenderStateShard.TRANSLUCENT_TRANSPARENCY && state.depthTestState == RenderStateShard.LEQUAL_DEPTH_TEST
+			&& state.writeMaskState == RenderStateShard.COLOR_WRITE && state.colorLogicState == RenderStateShard.NO_COLOR_LOGIC;
 	}
 
 	public boolean isEmpty() {

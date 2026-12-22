@@ -7,8 +7,9 @@ import net.minecraft.client.renderer.RenderType;
  * What a block drew, seen from its own corner.
  *
  * @param strips null if it has to be drawn anew every time
+ * @param cloth what moves on it, or null
  */
-public record Recording(Look look, Strip[] strips, int generation) {
+public record Recording(Look look, Strip[] strips, Cloth cloth, int generation) {
 	/** Everything the picture of a block follows from. The same again means the same picture. */
 	static final class Look {
 		private Object state;
@@ -39,7 +40,7 @@ public record Recording(Look look, Strip[] strips, int generation) {
 	/**
 	 * What went into one buffer: first the parts, as {@link Parts} writes them, then the vertices.
 	 *
-	 * @param solid whether it is among the opaque parts of a type that blends
+	 * @param solid whether these are parts of a type that blends which count as solid
 	 */
 	public record Strip(RenderType type, boolean solid, int[] parts, int[] faces, int[] vertices, int vertexCount) {
 	}

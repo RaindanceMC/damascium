@@ -138,6 +138,25 @@ public final class Parts {
 	void add(PoseStack.Pose pose, Cubes cubes, int light, int overlay, int color, TextureAtlasSprite sprite) {
 		reserve(1, cubes.count);
 		long to = parts + (long) partCount * PART_BYTES;
+		write(pose, to);
+		MemoryUtil.memPutInt(to + 60, FastColor.ABGR32.fromArgb32(color));
+		MemoryUtil.memPutInt(to + 64, overlay);
+		MemoryUtil.memPutInt(to + 68, light);
+		MemoryUtil.memPutFloat(to + 72, sprite == null ? 0 : sprite.getU0());
+		MemoryUtil.memPutFloat(to + 76, sprite == null ? 0 : sprite.getV0());
+		MemoryUtil.memPutFloat(to + 80, sprite == null ? 1 : sprite.getU1() - sprite.getU0());
+		MemoryUtil.memPutFloat(to + 84, sprite == null ? 1 : sprite.getV1() - sprite.getV0());
+		long face = faces + (long) faceCount * FACE_BYTES;
+		for (int i = 0; i < cubes.count; i++, face += FACE_BYTES) {
+			MemoryUtil.memPutInt(face, partCount);
+			MemoryUtil.memPutInt(face + 4, cubes.first + i);
+		}
+		partCount++;
+		faceCount += cubes.count;
+	}
+
+	/** Everything that follows from the pose, {@link Pulling#POSE_INTS} numbers. */
+	static void write(PoseStack.Pose pose, long to) {
 		var place = pose.pose();
 		MemoryUtil.memPutFloat(to, place.m00());
 		MemoryUtil.memPutFloat(to + 4, place.m10());
@@ -154,20 +173,6 @@ public final class Parts {
 		MemoryUtil.memPutInt(to + 48, packed(pose.transformNormal(1, 0, 0, NORMAL)));
 		MemoryUtil.memPutInt(to + 52, packed(pose.transformNormal(0, 1, 0, NORMAL)));
 		MemoryUtil.memPutInt(to + 56, packed(pose.transformNormal(0, 0, 1, NORMAL)));
-		MemoryUtil.memPutInt(to + 60, FastColor.ABGR32.fromArgb32(color));
-		MemoryUtil.memPutInt(to + 64, overlay);
-		MemoryUtil.memPutInt(to + 68, light);
-		MemoryUtil.memPutFloat(to + 72, sprite == null ? 0 : sprite.getU0());
-		MemoryUtil.memPutFloat(to + 76, sprite == null ? 0 : sprite.getV0());
-		MemoryUtil.memPutFloat(to + 80, sprite == null ? 1 : sprite.getU1() - sprite.getU0());
-		MemoryUtil.memPutFloat(to + 84, sprite == null ? 1 : sprite.getV1() - sprite.getV0());
-		long face = faces + (long) faceCount * FACE_BYTES;
-		for (int i = 0; i < cubes.count; i++, face += FACE_BYTES) {
-			MemoryUtil.memPutInt(face, partCount);
-			MemoryUtil.memPutInt(face + 4, cubes.first + i);
-		}
-		partCount++;
-		faceCount += cubes.count;
 	}
 
 	/** Rounded towards zero like Minecraft does it, so the opposite side is exactly the negative. */

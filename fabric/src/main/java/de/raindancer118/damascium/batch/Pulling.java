@@ -15,6 +15,8 @@ final class Pulling {
 	static final int QUAD_INTS = 21;
 	/** Three rows of the pose, three packed normals, colour, overlay, light, and where the texture lies in its atlas. */
 	static final int PART_INTS = 22;
+	/** The first of them: the rows and the normals. */
+	static final int POSE_INTS = 15;
 
 	private static final Pattern VERSION = Pattern.compile("(?m)^\\s*#version\\s+(\\d+).*$");
 	private static final Pattern INPUT = Pattern.compile("(?m)^[ \\t]*in[ \\t]+(\\w+)[ \\t]+(\\w+)[ \\t]*;");

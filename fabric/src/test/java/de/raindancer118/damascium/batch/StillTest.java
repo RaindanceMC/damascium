@@ -156,7 +156,7 @@ class StillTest {
 		var holder = (Recording.Holder) head;
 		var known = holder.damascium$recording();
 		var parts = new Recording.Strip(type(head), false, new int[Pulling.PART_INTS], new int[2], new int[0], 0);
-		holder.damascium$remember(new Recording(known.look(), new Recording.Strip[] {parts}, known.generation()));
+		holder.damascium$remember(new Recording(known.look(), new Recording.Strip[] {parts}, null, known.generation()));
 		assertFalse(Still.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
 	}
 

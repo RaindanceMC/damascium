@@ -396,6 +396,26 @@ A worker reads copies of a section and of the 26 around it. Neighbours share mos
 
 Mods may write past these methods. They have to ask for a new picture of the section then, as Minecraft would not notice either, and that throws the copy away. `CopiesTest` writes in all ways and compares.
 
+## Lemma 20: banners
+
+A banner looks different in every frame, but only its cloth moves. Pole and bar follow from what lemma 11 calls the look (state, patterns, colour, light). The cloth and all patterns on it share one pose, which follows from the state,
+the place and the time. `Cloth` works it out with the steps of `BannerRenderer`, in the same order and with the same types, and writes it into the tape before that is played.
+
+*Which parts are the cloth* is not assumed. When a banner goes on tape, `Cloth` works out the pose for that very moment and looks for it: a part belongs to the cloth if all fifteen numbers of its pose are the same to the last bit. If
+none does, or if a pattern has another pose, the banner is drawn as usual. So this only repeats what it has understood.
+
+*Patterns count as solid.* They blend, and Minecraft sorts their quads by distance. But each of them lies on a face of the bare cloth, which has the same corners, is opaque, writes depth and is drawn first. Let `D` be the depth in the
+picture when a pattern is drawn, and `d` that of the pattern. `D <= d` everywhere on it because of the bare cloth, and the test lets it pass only if `d <= D`. So it is painted exactly where its cloth is nearest, and nowhere else:
+
+- the patterns of two banners never meet in a pixel, unless their cloths have the same depth there, which is the chance of lemma 5. So sorting changes nothing, and their quads may come in the order of the calls,
+- on one cloth the order of the calls is the order of the patterns, as in Minecraft, whose sorting leaves quads with the same distance in their order,
+- whatever is solid and nearer covers the pattern later or keeps it from being painted, so both orders give the same,
+- something else that blends finds the pattern where it finds the cloth, so it is blended over both or hidden behind both. Minecraft loses the pattern if that thing was drawn first and wrote depth.
+
+So `Order` may treat a pattern like something solid that follows its own cloth. ∎
+
+`ClothTest` compares the pose with what Minecraft's renderer writes for all states and over all of the 100 ticks after which it repeats.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
