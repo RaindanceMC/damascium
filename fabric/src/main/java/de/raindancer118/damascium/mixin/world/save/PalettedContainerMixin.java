@@ -1,6 +1,9 @@
 package de.raindancer118.damascium.mixin.world.save;
 
 import de.raindancer118.damascium.world.Packing;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.core.IdMap;
 import net.minecraft.world.level.chunk.PalettedContainer;
@@ -24,9 +27,9 @@ abstract class PalettedContainerMixin<T> {
 	private void damascium$packSingle(IdMap<T> ids, PalettedContainer.Strategy strategy, CallbackInfoReturnable<PalettedContainerRO.PackedData<T>> cir) {
 		acquire();
 		try {
-			@SuppressWarnings("unchecked") var packed = Packing.packSingle((PalettedContainer<T>) (Object) this, ids, strategy);
-			if (packed != null) {
-				cir.setReturnValue(packed);
+			@SuppressWarnings("unchecked") var only = Packing.only((PalettedContainer<T>) (Object) this);
+			if (only != null && strategy.calculateBitsForSerialization(ids, 1) == 0) {
+				cir.setReturnValue(new PalettedContainerRO.PackedData<>(new ArrayList<>(List.of(only)), Optional.empty()));
 			}
 		} finally {
 			release();

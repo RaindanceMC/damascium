@@ -1,12 +1,7 @@
 package de.raindancer118.damascium.world;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 import java.util.function.IntUnaryOperator;
-import net.minecraft.core.IdMap;
 import net.minecraft.world.level.chunk.PalettedContainer;
-import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.chunk.SingleValuePalette;
 
 /**
@@ -41,12 +36,9 @@ public final class Packing {
 		}
 	}
 
-	/** @return null if there is more than one kind of thing in there */
-	public static <T> PalettedContainerRO.PackedData<T> packSingle(PalettedContainer<T> container, IdMap<T> ids, PalettedContainer.Strategy strategy) {
-		if (container.data.palette() instanceof SingleValuePalette<T> palette && palette.value != null && strategy.calculateBitsForSerialization(ids, 1) == 0) {
-			return new PalettedContainerRO.PackedData<>(new ArrayList<>(List.of(palette.value)), Optional.empty());
-		}
-		return null;
+	/** @return the only kind of thing in there, or null if there may be more than one */
+	public static <T> T only(PalettedContainer<T> container) {
+		return container.data.palette() instanceof SingleValuePalette<T> palette ? palette.value : null;
 	}
 
 	/** Like {@link PalettedContainer#count}, but not in the same order. */
