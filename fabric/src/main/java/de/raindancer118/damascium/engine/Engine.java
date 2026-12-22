@@ -40,6 +40,9 @@ public final class Engine {
 	private static final long UPLOAD_NANOS = 2_000_000;
 	/** Copying the blocks for the workers must not hold up a frame either, as soon as they have enough to do. */
 	private static final long COPY_NANOS = 1_000_000;
+	/** Long frames may spend this part of their time on each of the two, otherwise the workers wait for the next one most of the time. */
+	private static final int BUSY_SHARE = 6;
+	private static final long MOST_NANOS = 5_000_000;
 	/** Whatever nobody looks at gets this part of the time between two frames, but at least a little of it. */
 	private static final int SPARE_SHARE = 16;
 	private static final long LEAST_SPARE_NANOS = 40_000;
@@ -84,6 +87,7 @@ public final class Engine {
 	/** Those of them that are waiting for a quiet moment. */
 	private final ArrayDeque<Built> spares = new ArrayDeque<>();
 	private long lastUpdate = System.nanoTime();
+	private long busyNanos;
 	private long spareNanos;
 	private final ConcurrentLinkedQueue<Sorted> sorted = new ConcurrentLinkedQueue<>();
 	private final ConcurrentLinkedQueue<Looked> looked = new ConcurrentLinkedQueue<>();
@@ -352,6 +356,7 @@ public final class Engine {
 		camera = position;
 		view = frustum;
 		long now = System.nanoTime();
+		busyNanos = Math.min((now - lastUpdate) / BUSY_SHARE, MOST_NANOS);
 		spareNanos = Math.clamp((now - lastUpdate) / SPARE_SHARE, LEAST_SPARE_NANOS, COPY_NANOS);
 		lastUpdate = now;
 		int x = SectionPos.posToSectionCoord(position.x);
@@ -472,7 +477,7 @@ public final class Engine {
 
 	private void upload() {
 		int done = 0;
-		long end = System.nanoTime() + UPLOAD_NANOS;
+		long end = System.nanoTime() + Math.max(UPLOAD_NANOS, busyNanos);
 		Built next;
 		while ((next = built.poll()) != null) {
 			done++;
@@ -578,7 +583,7 @@ public final class Engine {
 		}
 		var copies = new Region.Copies();
 		var later = new ArrayList<Section>();
-		long end = System.nanoTime() + COPY_NANOS;
+		long end = System.nanoTime() + Math.max(COPY_NANOS, busyNanos);
 		boolean left = false;
 		for (int slot : reach.all()) {
 			if (!dirty[slot] || grid.state[slot] == Grid.UNKNOWN) {
