@@ -35,9 +35,12 @@ final class Liquids {
 
 	/** @return true if the liquid in the middle draws nothing. False if it may draw, or if it is none of Minecraft's */
 	static boolean hidden(byte middle, byte below, byte above, byte north, byte south, byte west, byte east) {
-		int same = middle & (WATER | LAVA);
-		int closed = same | FULL;
-		return (above & same) != 0 && (below & closed) != 0 && (north & closed) != 0 && (south & closed) != 0 && (west & closed) != 0 && (east & closed) != 0;
+		return (above & middle & (WATER | LAVA)) != 0 && closes(middle, below) && closes(middle, north) && closes(middle, south) && closes(middle, west) && closes(middle, east);
+	}
+
+	/** @return true if the liquid draws nothing towards this neighbour, unless that is above */
+	static boolean closes(byte liquid, byte neighbour) {
+		return (neighbour & (liquid & (WATER | LAVA) | FULL)) != 0;
 	}
 
 	/** @return true if the block is a liquid that {@link #hidden} knows about */

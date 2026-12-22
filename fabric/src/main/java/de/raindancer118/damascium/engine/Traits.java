@@ -43,6 +43,8 @@ public final class Traits {
 	final boolean fluid;
 	/** See {@link Liquids}. */
 	final byte liquid;
+	/** Nothing but a source of a liquid that Minecraft draws. */
+	final boolean still;
 	final boolean blockEntity;
 	/** null if there is none to draw */
 	final BakedModel model;
@@ -94,6 +96,7 @@ public final class Traits {
 		cell = fixed ? cell(state, emissive) : 0;
 		emission = state.getLightEmission();
 		boolean liquidOnly = !solid && model == null && cell != 0 && Liquids.isKnown(liquid) && !Mesher.MINECRAFTS_WAY;
+		still = liquidOnly && state.getFluidState().isSource();
 		plain = (solid && !fluid || liquidOnly) && !blockEntity && !leaves;
 		lanes = (air ? 1L << Region.AIR : 0) | (solid ? 1L << Region.SOLID : 0) | (plain ? 1L << Region.PLAIN : 0);
 	}

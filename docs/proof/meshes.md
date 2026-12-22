@@ -35,3 +35,9 @@ what Minecraft's own builders rely on too, so holding on to it for one mesh read
 
 **M9 (liquids).** `Liquids.hidden` for rows asks the same as for one block, with the answers of 21 blocks side by side: the same liquid above, and the same liquid or a full block on the other five sides
 (`LiquidsTest.rowsAreAnsweredLikeSingleBlocks`). Only liquids of Minecraft's own that no other mod draws take part.
+
+**M10 (lakes).** `Surface` lets Minecraft draw a block of still water or lava once per light and colour and copies it to the others. It does so only for sources with the same state on all eight sides, air above all
+nine, and the same liquid or a full block below. What `LiquidBlockRenderer` reads there: the liquids around (the same everywhere, so every height is that of a source and nothing flows), the light of the block and of
+the one above, the colour of the water at the place, the shade of a side facing up, and the block's place in the section, which it adds to the corners. Light and colour are the key, the shade belongs to the world. The
+sum of the height 8/9 - 0.001 and up to 15 blocks rounds to the same 1/2048 of a block at every height (0.397 behind the point, the error is below 0.01), so moving the stored corners gives what drawing there gives
+(`SurfaceTest`, `MeshSinkTest.copiesLookLikeDrawnThere`). Another mod may have changed the renderer: a copy is only used after two different places gave the same result, and a liquid that did not is always drawn by Minecraft.

@@ -11,6 +11,7 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Takes the corners Minecraft's block renderers emit and stores them packed, sorted by layer and side. */
 final class MeshSink implements VertexConsumer {
+	private static final int[] NOTHING = {};
 	private final int[][] groups = new int[Mesh.GROUPS][256 * Quads.INTS];
 	/** The smallest and the largest corner of each quad, see {@link Quads#low}. */
 	private final int[][] extents = new int[Mesh.GROUPS][2 * 256];
@@ -37,12 +38,15 @@ final class MeshSink implements VertexConsumer {
 	private float y;
 	private float z;
 	private int color = -1;
+	/** Quads made of single corners, see {@link #record}. Null if nobody wants to know. */
+	private int[] recorded;
 	private float u;
 	private float v;
 	private int light;
 
 	void start(Style style) {
 		this.style = style;
+		recorded = null;
 		marks = !style.marks() ? null : marks == null ? new int[Mesh.GROUPS][256] : marks;
 	}
 
@@ -83,6 +87,11 @@ final class MeshSink implements VertexConsumer {
 		}
 		Quads.corner(quad, (corners - 1) * Quads.CORNER_INTS, x, y, z, color, u, v, light);
 		if (corners == 4) {
+			if (recorded != null) {
+				int length = recorded.length;
+				recorded = Arrays.copyOf(recorded, length + Quads.INTS);
+				System.arraycopy(quad, 0, recorded, length, Quads.INTS);
+			}
 			store(null);
 			corners = 0;
 		}
@@ -115,6 +124,38 @@ final class MeshSink implements VertexConsumer {
 	@Override
 	public VertexConsumer setNormal(float x, float y, float z) {
 		return this;
+	}
+
+	/** From now on keeps the quads that are made of single corners. */
+	void record(boolean on) {
+		recorded = on ? NOTHING : null;
+	}
+
+	/** @return the quads since {@link #record}, moved from this block to the first one */
+	int[] recorded(int x, int y, int z) {
+		begin(layer);
+		int[] quads = recorded;
+		recorded = null;
+		for (int corner = 0; corner < quads.length; corner += Quads.CORNER_INTS) {
+			quads[corner] -= x << 11 | y << 27;
+			quads[corner + 1] -= z << 11;
+		}
+		return quads;
+	}
+
+	/** Draws what was recorded in another place. */
+	void copies(int[] quads, int x, int y, int z) {
+		int moveXY = x << 11 | y << 27;
+		int moveZ = z << 11;
+		for (int from = 0; from < quads.length; from += Quads.INTS) {
+			for (int corner = 0; corner < Quads.INTS; corner += Quads.CORNER_INTS) {
+				quad[corner] = quads[from + corner] + moveXY;
+				quad[corner + 1] = quads[from + corner + 1] + moveZ;
+				quad[corner + 2] = quads[from + corner + 2];
+				quad[corner + 3] = quads[from + corner + 3];
+			}
+			store(null);
+		}
 	}
 
 	/** Same arithmetic as the default method, without the detour over byte buffers and single corners. */

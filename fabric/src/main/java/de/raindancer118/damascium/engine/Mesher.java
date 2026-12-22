@@ -32,6 +32,7 @@ final class Mesher {
 	private final BlockMesher own;
 	private final Function<RenderType, VertexConsumer> layers;
 	private final Region.Cache cache = new Region.Cache();
+	private final Surface surface = new Surface();
 	private final RandomSource random = RandomSource.createNewThreadLocalInstance();
 	private final BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
 	private final BlockEntityRenderDispatcher blockEntities = Minecraft.getInstance().getBlockEntityRenderDispatcher();
@@ -106,7 +107,16 @@ final class Mesher {
 			sink.begin(Layer.of(ItemBlockRenderTypes.getRenderLayer(fluid)));
 			sink.mark(Mark.at(traits.liquidMark, x, y, z));
 			sink.closed(false);
-			blocks.renderLiquid(pos, region, sink, traits.state, fluid);
+			var look = surface.of(region, traits, pos, index);
+			if (look != null && look.sure) {
+				sink.copies(look.quads, x, y, z);
+			} else {
+				sink.record(look != null);
+				blocks.renderLiquid(pos, region, sink, traits.state, fluid);
+				if (look != null) {
+					surface.learn(look, pos, sink.recorded(x, y, z));
+				}
+			}
 		}
 		if (traits.model == null || traits.solid && !traits.plain && region.isBuried(index)) {
 			return;
