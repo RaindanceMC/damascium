@@ -300,9 +300,21 @@ filtering. `Window` lets the card copy it instead (`glBlitNamedFramebuffer`), bu
 
 - With the same size the centre of pixel `(i, j)` of the window reads exactly texel `(i, j)`. So Minecraft's way writes `picture(i, j)` there, and so does the copy.
 - Minecraft leaves out the alpha of the window, the copy does not. Nobody sees it: Minecraft never asks for a window one can look through.
-- State that Minecraft's way leaves behind is set the same way, and the next frame binds its own framebuffer first. ∎
+- State that Minecraft's way leaves behind is set the same way, and the next frame binds its own framebuffer first.
+- Minecraft clears the window before each frame. Both ways write every pixel of it at the end and nothing reads it in between, so the clearing is left out. ∎
 
 `-Dduel.twin=window` reads both back from the window and compares them.
+
+## Lemma 17: an edge too faint to see
+
+Minecraft darkens the edges of the picture with a texture over the whole of it: every colour `d` becomes `d (1 - t f)`, where `0 <= t <= 1` comes from the texture and `f` is its strength. In full daylight `f`
+fades towards 0 but stays above it, so all pixels are blended for nothing. `Vignette` leaves that out once `f < 0.499 / 255` for all three colours.
+
+- Colours are stored in steps of 1/255. A card that rounds `t f` to such a step before blending gets 0, and `d` stays what it is.
+- A card that keeps the fraction changes `d` by `d t f < 0.499 / 255`, less than half a step, and rounds back to `d`.
+- The alpha of the picture becomes 1 there. Neither the interface nor the window reads it. ∎
+
+`VignetteTest` goes through all 256 colours, `-Dduel.twin=vignette` compares pictures.
 
 ## The count
 

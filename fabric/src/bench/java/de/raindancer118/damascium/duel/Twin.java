@@ -4,11 +4,15 @@ import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.damascium.batch.Batches;
 import de.raindancer118.damascium.engine.Ahead;
 import de.raindancer118.damascium.engine.PlainPasses;
+import de.raindancer118.damascium.engine.Vignette;
+import de.raindancer118.damascium.engine.Window;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Compares one part of Damascium with Minecraft's own way inside of one launch, in turns. What else the computer does then
@@ -35,13 +39,15 @@ public final class Twin {
 			case "first" -> PlainPasses.depthOfPack = on;
 			case "ahead" -> Ahead.on = on;
 			case "direct" -> PlainPasses.everythingInView = on;
+			case "window" -> Window.on = on;
+			case "vignette" -> Vignette.on = on;
 			default -> throw new IllegalArgumentException(WANTED);
 		}
 	}
 
 	/** These need new meshes after each turn. */
 	public static boolean isPack() {
-		return WANTED != null && !Set.of("batch", "first", "ahead", "direct").contains(WANTED);
+		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette").contains(WANTED);
 	}
 
 	static String name(boolean on) {
@@ -53,6 +59,13 @@ public final class Twin {
 	}
 
 	static void shootNew() {
+		if (WANTED.equals("window")) {
+			// Both from the same picture, otherwise the water has moved meanwhile
+			before.close();
+			Window.on = false;
+			before = shoot();
+			Window.on = true;
+		}
 		ours = shoot();
 	}
 
@@ -75,7 +88,28 @@ public final class Twin {
 		}
 	}
 
+	/** What the window gets instead of what was drawn for it. */
+	private static NativeImage shootWindow() {
+		var picture = Minecraft.getInstance().getMainRenderTarget();
+		picture.unbindWrite();
+		if (!Window.show(picture, picture.width, picture.height)) {
+			picture.blitToScreen(picture.width, picture.height);
+		}
+		var image = new NativeImage(picture.width, picture.height, false);
+		var pixels = MemoryUtil.memAllocInt(picture.width * picture.height);
+		GL11C.glReadPixels(0, 0, picture.width, picture.height, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
+		for (int i = 0; i < pixels.capacity(); i++) {
+			// Nobody sees how opaque a window is
+			image.setPixelRGBA(i % picture.width, i / picture.width, pixels.get(i) | 0xFF000000);
+		}
+		MemoryUtil.memFree(pixels);
+		return image;
+	}
+
 	private static NativeImage shoot() {
+		if (WANTED.equals("window")) {
+			return shootWindow();
+		}
 		return Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget());
 	}
 

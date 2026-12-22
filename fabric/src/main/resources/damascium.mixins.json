@@ -4,7 +4,7 @@
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "BakedQuadMixin", "BlockStateBaseMixin", "EntityRendererMixin", "LevelRendererMixin", "RenderSystemMixin", "ShaderInstanceAccessor", "SingleQuadParticleMixin", "SpriteContentsAccessor", "SpriteContentsMixin",
+    "BakedQuadMixin", "BlockStateBaseMixin", "EntityRendererMixin", "GuiMixin", "LevelRendererMixin", "MinecraftMixin", "RenderSystemMixin", "ShaderInstanceAccessor", "SingleQuadParticleMixin", "SpriteContentsAccessor", "SpriteContentsMixin",
     "batch.BlockEntityMixin", "batch.BlockEntityRenderDispatcherMixin", "batch.BufferBuilderMixin", "batch.BufferSourceMixin", "batch.FontSetMixin", "batch.GameRendererMixin", "batch.GlStateManagerMixin", "batch.LevelRendererMixin", "batch.ModelPartMixin",
     "batch.NativeImageMixin", "batch.TextureUtilMixin",
     "memory.BlocksMixin", "memory.BlockStateBaseMixin", "memory.MultiPartBakedModelMixin", "memory.MultiPartMixin", "memory.StateDefinitionMixin", "memory.StateHolderMixin",
