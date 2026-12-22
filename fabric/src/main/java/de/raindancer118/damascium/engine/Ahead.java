@@ -19,6 +19,12 @@ public final class Ahead {
 	/** A card that hangs, or a driver that keeps its writes to itself, must not stop the game. */
 	private static final long PATIENCE_NANOS = 200_000_000;
 
+	/** A frame that comes too late for the card counts as much as this many that come in time. */
+	private static final int LATE = 16;
+	private static final int TOO_LATE = 2 * LATE;
+	/** For how many frames a second one may wait after that. */
+	private static final int RELIEF = 600;
+
 	public static boolean on = true;
 
 	private static Boolean usable;
@@ -26,6 +32,7 @@ public final class Ahead {
 	/** Where the card writes the number of each frame it is done with. */
 	private static long done;
 	private static int frame;
+	private static int lateness;
 
 	private Ahead() {
 	}
@@ -36,6 +43,7 @@ public final class Ahead {
 			prepare();
 		}
 		if (usable) {
+			lateness = lateness(lateness, MemoryUtil.memGetInt(done) == frame);
 			frame++;
 			try (var stack = MemoryStack.stackPush()) {
 				GL45C.glClearNamedBufferSubData(buffer, GL30C.GL_R32UI, 0, Integer.BYTES, GL30C.GL_RED_INTEGER, GL30C.GL_UNSIGNED_INT, stack.ints(frame));
@@ -50,7 +58,7 @@ public final class Ahead {
 		}
 		long start = System.nanoTime();
 		try {
-			while (!mayStart(frame, MemoryUtil.memGetInt(done))) {
+			while (!mayStart(frame, MemoryUtil.memGetInt(done), lateness)) {
 				long waited = System.nanoTime() - start;
 				if (waited < SPIN_NANOS) {
 					Thread.onSpinWait();
@@ -68,8 +76,21 @@ public final class Ahead {
 	}
 
 	/** @param handed the last frame handed over, @param finished the last one the card is done with */
-	static boolean mayStart(int handed, int finished) {
-		return handed - finished <= 1;
+	static boolean mayStart(int handed, int finished, int lateness) {
+		return handed - finished <= (lateness > TOO_LATE ? 2 : 1);
+	}
+
+	/**
+	 * Where the processor needs about as long as the card, one waiting frame is not enough: whenever the next one takes a little
+	 * longer, the card has nothing to do.
+	 *
+	 * @param idle whether the card was done with everything before it got this frame
+	 */
+	static int lateness(int before, boolean idle) {
+		if (!idle) {
+			return Math.max(0, before - 1);
+		}
+		return before + LATE > TOO_LATE ? TOO_LATE + RELIEF : before + LATE;
 	}
 
 	private static void prepare() {

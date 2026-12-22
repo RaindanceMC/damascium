@@ -283,6 +283,11 @@ Let the processor need `c` per frame and the card `g`. For the first `s` = 150 Â
 - From the last look at mouse and keyboard to the finished picture it takes at most `2g`, with three frames waiting `4g`. Looking comes after the wait (`RenderSystem.flipFrame` asks for events once more after the swap).
 - A single frame with `c` far above the others was hidden by up to two more waiting frames before. That one shows, all others are newer. âˆŽ
 
+*When `c` jumps around `g`,* as beside a large Create factory, the second point fails: `c < g` on average, but a frame with `c > g` finds the card with nothing to do, and one waiting frame is too little to make up for it.
+`Ahead.lateness` counts these. A frame that finds the card idle adds 16, every other one takes 1 away, and above 32 a second frame may wait for the next 600 frames or more. So one late frame changes nothing, three within a few
+frames do, and as soon as the card stays busy the short way to the screen comes back. Until then the picture is at most `3g` old, still less than the driver's own `4g`. While `c >= g` the count is high too, but then nothing waits anyway.
+`AheadTest` plays it with `c` between 6 and 14 ms and `g` = 11 ms: one waiting frame costs 5 % of all frames, the rule 0.1 %.
+
 The card writes the number of each finished frame into memory that the game reads. Asking the driver instead (`glClientWaitSync`) would make its own thread finish first.
 
 ## Lemma 13: columns at the edge of the view
