@@ -1,7 +1,9 @@
 package de.raindancer118.damascium;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -27,6 +29,13 @@ class PresetTest {
 			preset.apply(settings);
 			assertEquals(preset, Preset.of(settings));
 		}
+	}
+
+	@Test
+	void speedDoesNotHideWhatPeopleHaveHungUp() {
+		assertTrue(Preset.FASTEST.decorations());
+		assertFalse(Preset.FASTEST.rain());
+		assertFalse(Preset.FASTEST.anyParticles());
 	}
 
 	@Test

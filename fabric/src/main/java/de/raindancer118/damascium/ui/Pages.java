@@ -48,7 +48,11 @@ record Pages(String name, String note, boolean explained, Icon icon, List<List<O
 				own("leafDistance", 0, Preset.EVERYWHERE, 1, n -> n == 0 ? Words.of("value.nowhere") : n == Preset.EVERYWHERE ? Words.of("value.everywhere") : Words.of("unit.chunks", n),
 					() -> own.leafDistance, n -> own.leafDistance = n),
 				own("shaderResolution", 50, 100, 5, n -> n + " %", () -> own.shaderResolution, n -> own.shaderResolution = n),
-				own("nearbyThings", 25, 100, 5, n -> n + " %", () -> own.nearbyThings, n -> own.nearbyThings = n))));
+				own("nearbyThings", 25, 100, 5, n -> n + " %", () -> own.nearbyThings, n -> own.nearbyThings = n)),
+			List.of(
+				own("rain", () -> own.rain, value -> own.rain = value),
+				own("anyParticles", () -> own.anyParticles, value -> own.anyParticles = value),
+				own("decorations", () -> own.decorations, value -> own.decorations = value))));
 	}
 
 	private static String percent(double share) {

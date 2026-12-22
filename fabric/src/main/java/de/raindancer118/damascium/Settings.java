@@ -38,6 +38,12 @@ public final class Settings {
 	public int leafDistance = Preset.EVERYWHERE;
 	/** Share of the distance up to which Minecraft draws mobs, items and chests, in percent. */
 	public int nearbyThings = 100;
+	/** Whether rain and snow can be seen. They fall either way. */
+	public boolean rain = true;
+	/** Minecraft's own option only goes down to fewer. */
+	public boolean anyParticles = true;
+	/** Item frames and paintings. */
+	public boolean decorations = true;
 
 	private final Path file;
 

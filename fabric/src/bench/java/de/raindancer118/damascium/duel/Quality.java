@@ -32,6 +32,9 @@ final class Quality {
 		new Choice("shaders50", false, () -> Settings.get().shaderResolution = 50),
 		new Choice("near50", false, () -> Settings.get().nearbyThings = 50),
 		new Choice("near25", false, () -> Settings.get().nearbyThings = 25),
+		new Choice("norain", false, () -> Settings.get().rain = false),
+		new Choice("noparticles", false, () -> Settings.get().anyParticles = false),
+		new Choice("nodecorations", false, () -> Settings.get().decorations = false),
 		// Minecraft's own
 		new Choice("flatlight", true, () -> Minecraft.getInstance().options.ambientOcclusion().set(false)),
 		new Choice("noblend", true, () -> Minecraft.getInstance().options.biomeBlendRadius().set(0)),
@@ -64,10 +67,7 @@ final class Quality {
 	}
 
 	private static void reset() {
-		var settings = Settings.get();
-		settings.leafDistance = Preset.EVERYWHERE;
-		settings.nearbyThings = 100;
-		settings.shaderResolution = 100;
+		Preset.MINECRAFT.apply(Settings.get());
 		var options = Minecraft.getInstance().options;
 		options.ambientOcclusion().set(true);
 		options.biomeBlendRadius().set(2);
