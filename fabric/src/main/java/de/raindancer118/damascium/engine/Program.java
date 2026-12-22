@@ -1,14 +1,10 @@
 package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import java.io.IOException;
 import java.nio.FloatBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL20C;
@@ -17,7 +13,6 @@ import org.lwjgl.system.MemoryStack;
 
 /** A linked shader program. Uniforms are looked up by name once. */
 final class Program {
-	private static final Pattern INCLUDE = Pattern.compile("#include \"(.+)\"");
 	/** They stay for good, so another world or view distance does not wait for the driver to compile them again. */
 	private static final Map<String, Program> OWN = new HashMap<>();
 
@@ -83,22 +78,9 @@ final class Program {
 		return link(name, compile(330, GL20C.GL_VERTEX_SHADER, "box.vsh"), compile(330, GL20C.GL_FRAGMENT_SHADER, name + ".fsh"));
 	}
 
-	static String read(String file) {
-		try (var stream = Program.class.getResourceAsStream("/assets/damascium/shaders/" + file)) {
-			return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-		} catch (IOException failure) {
-			throw new IllegalStateException("Cannot read " + file, failure);
-		}
-	}
-
 	private static int compile(int version, int type, String file, String... defines) {
-		var text = new StringBuilder("#version " + version + " core\n");
-		for (var define : defines) {
-			text.append("#define ").append(define).append('\n');
-		}
-		text.append(INCLUDE.matcher(read(file)).replaceAll(match -> Matcher.quoteReplacement(read(match.group(1)))));
 		try {
-			return compile(type, text);
+			return compile(type, "#version " + version + " core\n" + Texts.whole(file, defines));
 		} catch (IllegalStateException failure) {
 			throw new IllegalStateException(file + " " + failure.getMessage());
 		}

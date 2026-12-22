@@ -1,3 +1,9 @@
+#ifndef VULKAN
+// Opaque ones, and those that blend. As in Layer
+const int LAYERS = 3;
+const int BLENDS = 2;
+#endif
+
 // What the steps of a frame hand on to each other. Gpu writes a fresh copy before every frame.
 struct Command {
 	uint count, instances, first;

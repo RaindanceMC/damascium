@@ -1,5 +1,7 @@
 // Answers whether anything inside of a box could be seen, from the depth of what is drawn already. The margins are derived in
 // docs/PROOF.md, lemma 1. A change of the arithmetic here or in terrain.vsh needs a new look at them.
+// Vulkan has no single uniforms. There all of them come from given.glsl, together with farthestAt
+#ifndef VULKAN
 uniform mat4 ViewProjection;
 uniform vec4 Magnitude; // how large the terms of a clip coordinate can get, per coordinate of the point
 uniform vec2 DepthOf; // depth = x + y / w
@@ -7,6 +9,12 @@ uniform vec2 ScreenSize;
 uniform float Snap; // corners are rounded to this fraction of a pixel
 uniform sampler2D Pyramid;
 uniform int Levels;
+const float NEAREST = 0.0; // a depth right in front of the camera
+
+float farthestAt(ivec2 at, int level) {
+	return texelFetch(Pyramid, at, level).r;
+}
+#endif
 
 const int OUTSIDE = 0; // or so small that it hits no pixel
 const int HIDDEN = 1;
@@ -90,12 +98,15 @@ int look(vec3 low, vec3 size) {
 	if (any(greaterThan(to - from, ivec2(3)))) {
 		return VISIBLE; // fills most of the screen, not worth the look
 	}
-	float farthest = 0.0;
+	float farthest = NEAREST;
 	for (int row = from.y; row <= to.y; row++) {
 		for (int column = from.x; column <= to.x; column++) {
-			farthest = max(farthest, texelFetch(Pyramid, ivec2(column, row), level).r);
+			farthest = max(farthest, farthestAt(ivec2(column, row), level));
 		}
 	}
-	float depth = (DepthOf.x + DepthOf.y / (nearest * (1.0 - error))) * 0.5 + 0.5;
+	float depth = DepthOf.x + DepthOf.y / (nearest * (1.0 - error));
+#ifndef VULKAN
+	depth = depth * 0.5 + 0.5;
+#endif
 	return depth > farthest + SLACK ? HIDDEN : VISIBLE;
 }

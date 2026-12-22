@@ -42,18 +42,12 @@ import org.lwjgl.system.MemoryUtil;
  */
 final class Gpu {
 	private static final int SECTION_BYTES = 80;
-	private static final int COMMAND_BYTES = 20;
+	private static final int COMMAND_BYTES = Listing.COMMAND_BYTES;
 	private static final int BOX_BYTES = 8;
 	/** Two gigabytes of them. More only means that growing gets expensive. */
 	private static final long MOST_QUADS = 1 << 25;
 	/** Where a block of quads is, as four numbers. */
 	private static final int BLOCK_BYTES = 16;
-	/** Sides facing the camera fall into at most this many separate runs per layer. */
-	private static final int RUNS = 4;
-	/** Quads per draw. The shared index buffer is that long. */
-	private static final int CHUNK = 1 << 16;
-	/** The dispatch, then the totals. See frame.glsl. */
-	private static final int FRAME_HEAD_BYTES = 48;
 	/** Beyond the texture units Minecraft keeps track of. */
 	private static final int PYRAMID_UNIT = 14;
 	private static final int DEPTH_UNIT = 15;
@@ -120,13 +114,7 @@ final class Gpu {
 	private int pyramidHeight;
 	int opaqueCount;
 	private int translucentCount;
-	private final int[] layerQuads = new int[Layer.OPAQUE];
-	private final int[] listStarts = new int[Layer.OPAQUE];
-	private int listLength;
-	private int opaqueSections;
-	private int chunks;
-	private int workRegion;
-	private boolean resized = true;
+	private final Listing listing = new Listing();
 	/** Something came or went since the last frame, so its list may be incomplete. */
 	private boolean changed = true;
 	/** Whether the last list holds all that is visible in the last view, and how this frame uses it: draws just that or does without. */
@@ -215,7 +203,7 @@ final class Gpu {
 		GL45C.glVertexArrayBindingDivisor(vertexArray, 1, 1);
 		GL45C.glVertexArrayVertexBuffer(vertexArray, 1, sections.id(), 0, SECTION_BYTES);
 		GL45C.glVertexArrayVertexBuffer(vertexArray, 0, quads.id(), 0, 4 * Quads.CORNER_INTS);
-		index(CHUNK);
+		index(Listing.CHUNK);
 	}
 
 	private static String[] with(String first, String... others) {
@@ -320,18 +308,9 @@ final class Gpu {
 		account(section, 1);
 	}
 
-	/** Keeps track of how much the shaders could list at most. */
 	private void account(Section section, int sign) {
 		changed |= isInView(section);
-		int all = 0;
-		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			layerQuads[layer] += sign * section.layers[layer];
-			all += section.layers[layer];
-		}
-		if (all > 0) {
-			opaqueSections += sign;
-			resized = true;
-		}
+		listing.account(section.layers, sign);
 	}
 
 	/** Takes the quads out of the list of the last frame. */
@@ -350,43 +329,6 @@ final class Gpu {
 		arena.give(section.base, whole(section.total));
 		account(section, -1);
 		Arrays.fill(section.layers, 0);
-	}
-
-	private void resize() {
-		resized = false;
-		listLength = 0;
-		int most = 0;
-		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			listStarts[layer] = listLength;
-			listLength += layerQuads[layer];
-			most = Math.max(most, layerQuads[layer]);
-		}
-		// Every run of sides can start and end inside of a block
-		workRegion = listLength / Quads.BLOCK + 2 * RUNS * Layer.OPAQUE * opaqueSections;
-		work.ensure(8L * workRegion, false);
-		chunks = most / CHUNK + 1;
-		int[] data = new int[(FRAME_HEAD_BYTES + 2 * Layer.OPAQUE * chunks * COMMAND_BYTES) / 4];
-		data[1] = 1;
-		data[2] = 1;
-		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			int end = listStarts[layer] + layerQuads[layer];
-			for (int chunk = 0; chunk < chunks; chunk++) {
-				int known = (int) (drawOffset(layer, chunks) / 4) + chunk * COMMAND_BYTES / 4;
-				data[known + 1] = 1;
-				data[known + 3] = 4 * (listStarts[layer] + chunk * CHUNK);
-				int fresh = known + chunks * COMMAND_BYTES / 4;
-				data[fresh + 1] = 1;
-				data[fresh + 2] = 6 * CHUNK;
-				data[fresh + 3] = 4 * (end - (chunks - chunk) * CHUNK);
-			}
-		}
-		emptyFrame.ensure(4L * data.length, false);
-		emptyFrame.write(data);
-	}
-
-	/** Where the draws of a layer start: first those for quads that were drawn before, then as many for new ones. */
-	private static long drawOffset(int layer, int chunks) {
-		return FRAME_HEAD_BYTES + 2L * layer * chunks * COMMAND_BYTES;
 	}
 
 	void replace(int start, int[] data, int[] newMarks) {
@@ -511,12 +453,15 @@ final class Gpu {
 		leftovers = true;
 		changed = false;
 		removed = false;
-		if (resized) {
-			resize();
+		int[] empty = listing.renew();
+		if (empty != null) {
+			work.ensure(8L * listing.blocks, false);
+			emptyFrame.ensure(4L * empty.length, false);
+			emptyFrame.write(empty);
 		}
-		next.chunks = chunks;
-		next.list.ensure(4L * listLength, false);
-		long bytes = drawOffset(Layer.OPAQUE, chunks);
+		next.chunks = listing.chunks;
+		next.list.ensure(4L * listing.length(), false);
+		long bytes = Listing.offset(Layer.OPAQUE, listing.chunks);
 		next.frame.ensure(bytes, false);
 		emptyFrame.copyTo(next.frame, bytes);
 		next.visible.clear();
@@ -625,7 +570,7 @@ final class Gpu {
 	private void cullOpaque(Matrix4f matrix, Vec3 camera) {
 		opaqueOrder.bindStorage(1);
 		work.bindStorage(5);
-		cull(cullOpaque, near ? nearCount : opaqueCount, workRegion, matrix, camera);
+		cull(cullOpaque, near ? nearCount : opaqueCount, listing.blocks, matrix, camera);
 	}
 
 	private void cullBlended(Matrix4f matrix, Vec3 camera) {
@@ -660,9 +605,9 @@ final class Gpu {
 		boxes.bindStorage(5);
 		last.visible.bindStorage(6);
 		pick.use();
-		pick.set("Region", workRegion);
-		pick.set("ListStarts", listStarts[0], listStarts[1], listStarts[2], listLength);
-		pick.set("Chunks", chunks);
+		pick.set("Region", listing.blocks);
+		pick.set("ListStarts", listing.starts[0], listing.starts[1], listing.starts[2], listing.starts[3]);
+		pick.set("Chunks", listing.chunks);
 		look(pick, matrix, camera);
 		next.frame.bind(GL43C.GL_DISPATCH_INDIRECT_BUFFER);
 		GL43C.glDispatchComputeIndirect(0);
@@ -718,7 +663,7 @@ final class Gpu {
 			found.visible.bindStorage(3);
 			bindVertexArray(listArray);
 			found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
-			drawLayer(layer, drawOffset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
+			drawLayer(layer, Listing.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
 			types[layer].clearRenderState();
 		}
 	}
@@ -732,7 +677,7 @@ final class Gpu {
 				found.list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
 				found.visible.bindStorage(TerrainPasses.FIRST_STORAGE + 4);
 				found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
-				drawLayer(layer, drawOffset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
+				drawLayer(layer, Listing.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
 			}
 			pack.end(layer);
 		}

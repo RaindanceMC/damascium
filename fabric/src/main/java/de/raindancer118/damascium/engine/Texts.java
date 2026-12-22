@@ -1,0 +1,31 @@
+package de.raindancer118.damascium.engine;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Our own shaders as the compiler wants them, except for the version. */
+final class Texts {
+	private static final Pattern INCLUDE = Pattern.compile("#include \"(.+)\"");
+
+	private Texts() {
+	}
+
+	static String read(String file) {
+		try (var stream = Texts.class.getResourceAsStream("/assets/damascium/shaders/" + file)) {
+			return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+		} catch (IOException failure) {
+			throw new IllegalStateException("Cannot read " + file, failure);
+		}
+	}
+
+	/** With everything it includes. */
+	static String whole(String file, String... defines) {
+		var text = new StringBuilder();
+		for (var define : defines) {
+			text.append("#define ").append(define).append('\n');
+		}
+		return text.append(INCLUDE.matcher(read(file)).replaceAll(match -> Matcher.quoteReplacement(read(match.group(1))))).toString();
+	}
+}

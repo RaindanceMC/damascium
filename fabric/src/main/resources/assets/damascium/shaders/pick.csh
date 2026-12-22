@@ -13,11 +13,13 @@ layout(std430, binding = 3) writeonly buffer List { uint list[]; };
 layout(std430, binding = 5) readonly buffer Boxes { uvec2 boxes[]; };
 layout(std430, binding = 6) readonly buffer Drawn { uint drawn[]; }; // the same bits of the last frame
 
+#ifndef VULKAN
 uniform int Region;
-uniform ivec4 ListStarts; // of the three layers, and the end of the last
+uniform ivec4 ListStarts; // of the layers, and the end of the last
 uniform int Chunks;
 uniform ivec3 CameraBlock;
 uniform vec3 CameraOffset;
+#endif
 
 const uint CHUNK = 65536u; // quads per draw, as in Gpu
 

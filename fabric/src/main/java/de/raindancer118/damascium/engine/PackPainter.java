@@ -58,7 +58,7 @@ final class PackPainter {
 	}
 
 	static String inputs(int layer, boolean shadow) {
-		return (shadow ? "#define DAMASCIUM_SHADOW\n" : "") + (!shadow && layer < Layer.OPAQUE ? "#define DAMASCIUM_LISTED\n" : "") + Program.read("pack.glsl");
+		return (shadow ? "#define DAMASCIUM_SHADOW\n" : "") + (!shadow && layer < Layer.OPAQUE ? "#define DAMASCIUM_LISTED\n" : "") + Texts.read("pack.glsl");
 	}
 
 	/** Binds everything but what the buffers of the draws are. @return null if the pack leaves this layer out */

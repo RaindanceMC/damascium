@@ -11,7 +11,7 @@ struct Section {
 	int x, y, z;
 	uint low, high; // bounds in 1/4 block, 8 bits per axis, shifted by 8 blocks
 	uint base;
-	uint counts[12]; // two per word: three opaque layers with seven sides each, translucent, tripwire
+	uint counts[(LAYERS * 7 + BLENDS + 1) / 2]; // two per word: opaque layers with seven sides each, then those that blend
 	uint leaks; // sides of the solid layer that have faces of something else than closed blocks
 	uint spare;
 };
@@ -24,8 +24,12 @@ layout(std430, binding = 3) writeonly buffer Commands { Command commands[]; };
 layout(std430, binding = 5) writeonly buffer Work { uvec2 work[]; };
 #endif
 
+#ifndef VULKAN
 uniform int Total;
 uniform int Region; // commands reserved per blended layer, or entries
+uniform ivec3 CameraBlock;
+uniform vec3 CameraOffset;
+#endif
 #ifdef SHADOW
 #ifdef COUNTED
 layout(std430, binding = 2) buffer Lengths { uint lengths[5]; }; // of the lists of commands
@@ -37,13 +41,13 @@ uniform float Spare;
 uniform bool Water; // only the translucent layer, or only the others
 uniform int Lit; // the sides the light falls on
 #else
+#ifndef VULKAN
 uniform vec4 Planes[6];
 uniform vec3 Eye; // from the camera
+#endif
 const int PlaneCount = 6;
 const float EDGE_ON = 0.001;
 #endif
-uniform ivec3 CameraBlock;
-uniform vec3 CameraOffset;
 
 uint count(uint slot, int index) {
 	return (sections[slot].counts[index >> 1] >> ((index & 1) * 16)) & 0xFFFFu;
@@ -90,7 +94,7 @@ void handOnSides(uint slot, vec3 low, vec3 high) {
 	bool faces[7] = bool[7](high.y > Eye.y - EDGE_ON, high.x > Eye.x - EDGE_ON, high.z > Eye.z - EDGE_ON, true,
 		low.y < Eye.y + EDGE_ON, low.z < Eye.z + EDGE_ON, low.x < Eye.x + EDGE_ON);
 	uint first = sections[slot].base;
-	for (int layer = 0; layer < 3; layer++) {
+	for (int layer = 0; layer < LAYERS; layer++) {
 		uint start = first;
 		uint run = 0u;
 		for (int side = 0; side < 7; side++) {
@@ -141,7 +145,7 @@ void main() {
 	high += Spare;
 	bool could = all(lessThan(low, vec3(Reach))) && all(greaterThan(high, vec3(-Reach))) && inView(low, high);
 	uint first = sections[slot].base;
-	for (int layer = 0; layer < 3; layer++) {
+	for (int layer = 0; layer < LAYERS; layer++) {
 		// Only the solid layer leaves out sides. What the light falls on makes at most two runs, a third one joins the second
 		uint wanted = layer == 0 ? uint(Lit) | sections[slot].leaks : 127u;
 		uint starts[2] = uint[2](first, first);
@@ -176,7 +180,7 @@ void main() {
 		}
 	}
 	if (Water) {
-		handOver(4, first, count(slot, 21), could, slot);
+		handOver(LAYERS + 1, first, count(slot, LAYERS * 7), could, slot);
 	}
 #else
 #ifdef LOOSE
@@ -194,12 +198,13 @@ void main() {
 #ifdef BLENDED
 	// Counted from the end: base + everything opaque
 	uint first = sections[slot].base;
-	for (int i = 0; i < 21; i++) {
+	for (int i = 0; i < LAYERS * 7; i++) {
 		first += count(slot, i);
 	}
-	uint translucent = count(slot, 21);
-	uint tripwire = count(slot, 22);
-	commands[index] = Command(translucent * 6u, could && translucent != 0u ? 1u : 0u, 0u, int(first * 4u), slot);
-	commands[Region + index] = Command(tripwire * 6u, could && tripwire != 0u ? 1u : 0u, 0u, int((first + translucent) * 4u), slot);
+	for (int i = 0; i < BLENDS; i++) {
+		uint quads = count(slot, LAYERS * 7 + i);
+		commands[i * Region + index] = Command(quads * 6u, could && quads != 0u ? 1u : 0u, 0u, int(first * 4u), slot);
+		first += quads;
+	}
 #endif
 }

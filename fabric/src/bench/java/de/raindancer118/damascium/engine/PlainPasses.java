@@ -105,7 +105,7 @@ public final class PlainPasses implements TerrainPasses {
 				void main() {
 					if (texture(Sampler0, texCoord0).a * vertexColor.a <= ALPHA_TEST) discard;
 				}
-				""" : Program.read("terrain.fsh").replace("	fragColor = color;", """
+				""" : Texts.read("terrain.fsh").replace("	fragColor = color;", """
 				#ifdef SHADOWED
 					vec3 at = lightPlace * 0.5 + 0.5;
 					if (at.z - 0.002 > texture(Map, at.xy).r) color.rgb *= 0.4;
