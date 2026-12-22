@@ -27,6 +27,8 @@ final class Grid {
 	/** Bit from*6+to: light entering at side "from" can leave at side "to" (ordinals of Direction). */
 	final long[] sight;
 	private final long[] columns;
+	/** The four columns next to each one. */
+	private final int[] beside;
 
 	Grid(int distance, int bottom, int height) {
 		this.distance = distance;
@@ -38,6 +40,15 @@ final class Grid {
 		state = new byte[slots()];
 		content = new byte[slots()];
 		sight = new long[slots()];
+		beside = new int[4 * columns.length];
+		for (int i = 0; i < columns.length; i++) {
+			int x = i % width;
+			int z = i / width;
+			beside[4 * i] = columnIndex(x, z - 1);
+			beside[4 * i + 1] = columnIndex(x, z + 1);
+			beside[4 * i + 2] = columnIndex(x - 1, z);
+			beside[4 * i + 3] = columnIndex(x + 1, z);
+		}
 	}
 
 	int slots() {
@@ -65,6 +76,16 @@ final class Grid {
 		int level = y - bottom;
 		int index = columnIndex(x, z);
 		return level < 0 || level >= height || columns[index] != column(x, z) ? -1 : index * height + level;
+	}
+
+	/** @return where the column is, see {@link #column} */
+	long place(int column) {
+		return columns[column];
+	}
+
+	/** @param side north, south, west or east, as in Direction. @return the column there, or one from the other end of the grid */
+	int beside(int column, int side) {
+		return beside[4 * column + side - 2];
 	}
 
 	int x(int slot) {

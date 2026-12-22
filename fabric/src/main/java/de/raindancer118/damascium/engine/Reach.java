@@ -98,7 +98,6 @@ final class Reach {
 	private static final int START = 1 << 6;
 	private static final int EVERYWHERE = 0b111111;
 	private static final int[] DX = {0, 0, 0, 0, -1, 1};
-	private static final int[] DY = {-1, 1, 0, 0, 0, 0};
 	private static final int[] DZ = {0, 0, -1, 1, 0, 0};
 
 	private final Grid grid;
@@ -162,19 +161,36 @@ final class Reach {
 		int head = 0;
 		while (head < tail || againCount > 0) {
 			int slot = head < tail ? queue[head++] : again[--againCount];
-			int x = grid.x(slot);
-			int y = grid.y(slot);
-			int z = grid.z(slot);
+			int column = slot / grid.height;
+			int level = slot - column * grid.height;
+			long place = grid.place(column);
+			int x = Grid.columnX(place);
+			int z = Grid.columnZ(place);
+			int awayX = x - cameraX;
+			int awayY = grid.bottom + level - cameraY;
+			int awayZ = z - cameraZ;
 			int exits = around ? exits(slot, cull, EVERYWHERE, EVERYWHERE)
-				: exits(slot, cull, straight(x - cameraX, y - cameraY, z - cameraZ, room), 0) & onwards(x - cameraX, y - cameraY, z - cameraZ, room);
+				: exits(slot, cull, straight(awayX, awayY, awayZ, room), 0) & onwards(awayX, awayY, awayZ, room);
 			followed[slot] = entered[slot];
 			for (; exits != 0; exits &= exits - 1) {
 				int direction = Integer.numberOfTrailingZeros(exits);
-				int nextX = x + DX[direction];
-				int nextZ = z + DZ[direction];
-				int next = grid.slot(nextX, y + DY[direction], nextZ);
-				if (next >= 0 && (isSeen(next) || inView.test(nextX, nextZ))) {
-					visit(next, 1 << (direction ^ 1));
+				int entrance = 1 << (direction ^ 1);
+				if (direction == 0) {
+					if (level > 0) {
+						visit(slot - 1, entrance);
+					}
+				} else if (direction == 1) {
+					if (level < grid.height - 1) {
+						visit(slot + 1, entrance);
+					}
+				} else {
+					int beside = grid.beside(column, direction);
+					int nextX = x + DX[direction];
+					int nextZ = z + DZ[direction];
+					int next = beside * grid.height + level;
+					if (grid.place(beside) == Grid.column(nextX, nextZ) && (isSeen(next) || inView.test(nextX, nextZ))) {
+						visit(next, entrance);
+					}
 				}
 			}
 		}

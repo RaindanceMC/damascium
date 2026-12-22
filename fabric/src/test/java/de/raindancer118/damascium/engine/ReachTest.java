@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Random;
 import java.util.function.IntPredicate;
@@ -119,6 +121,103 @@ class ReachTest {
 			}
 		}
 		assertTrue(followed > 2_000_000, "only " + followed + " sections");
+	}
+
+	/** The same search in the plainest way: every neighbour gets looked up by its place. The order counts too, sections are drawn in it. */
+	private static int[] plain(Grid grid, int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, int room, Reach.InView inView) {
+		var queue = new ArrayList<Integer>();
+		var again = new ArrayDeque<Integer>();
+		var entered = new int[grid.slots()];
+		var followed = new int[grid.slots()];
+		int start = 1 << 6;
+		var visit = new Object() {
+			void at(int x, int y, int z, int side) {
+				int slot = grid.slot(x, y, z);
+				if (slot < 0 || side == start && entered[slot] != 0 || entered[slot] == 0 && !inView.test(x, z)) {
+					return;
+				}
+				if (entered[slot] == 0) {
+					queue.add(slot);
+				} else if ((entered[slot] & (side | start)) != 0) {
+					return;
+				} else if (entered[slot] == followed[slot]) {
+					again.push(slot);
+				}
+				entered[slot] |= side;
+			}
+		};
+		visit.at(cameraX, cameraY, cameraZ, start);
+		for (int i = 0; i < 27 * room; i++) {
+			visit.at(cameraX + i % 3 - 1, cameraY + i / 3 % 3 - 1, cameraZ + i / 9 - 1, start);
+		}
+		int top = grid.bottom + grid.height - 1;
+		for (int layer : new int[]{grid.bottom, top}) {
+			if (layer == grid.bottom && cameraY - room >= layer || layer == top && !around && cameraY + room <= layer) {
+				continue;
+			}
+			for (int ring = 0; ring <= 2 * grid.distance + 2; ring++) {
+				for (int x = -ring; x <= ring; x++) {
+					visit.at(cameraX + x, layer, cameraZ + ring - Math.abs(x), start);
+					visit.at(cameraX + x, layer, cameraZ - ring + Math.abs(x), start);
+				}
+			}
+		}
+		for (int head = 0; head < queue.size() || !again.isEmpty(); ) {
+			int slot = head < queue.size() ? queue.get(head++) : again.pop();
+			int[] at = {grid.x(slot), grid.y(slot), grid.z(slot)};
+			int[] away = {at[0] - cameraX, at[1] - cameraY, at[2] - cameraZ};
+			followed[slot] = entered[slot];
+			long sight = grid.state[slot] == Grid.UNKNOWN || !cull && grid.state[slot] == Grid.READY ? Grid.OPEN : grid.sight[slot];
+			for (int to = 0; to < 6; to++) {
+				int axis = to < 2 ? 1 : to < 4 ? 2 : 0;
+				int step = to % 2 * 2 - 1;
+				boolean open = (entered[slot] & start) != 0;
+				int beside = Math.max(Math.abs(away[(axis + 1) % 3]), Math.abs(away[(axis + 2) % 3]));
+				for (int from = 0; from < 6; from++) {
+					boolean straight = around || from != to && (from != (to ^ 1) || away[axis] * step >= beside - 2 * room);
+					open |= straight && (entered[slot] >> from & 1) != 0 && (sight >>> from * 6 + to & 1) != 0;
+				}
+				if (open && (around || away[axis] * step >= -room)) {
+					int[] next = at.clone();
+					next[axis] += step;
+					visit.at(next[0], next[1], next[2], 1 << (to ^ 1));
+				}
+			}
+		}
+		return queue.stream().mapToInt(i -> i).toArray();
+	}
+
+	@Test
+	void findsTheSameInTheSameOrderAsThePlainWay() {
+		var random = new Random(27);
+		int found = 0;
+		for (int world = 0; world < 400; world++) {
+			var grid = grid(Grid.READY, Grid.OPEN);
+			int x = 100 + random.nextInt(40) - 20;
+			int z = -50 + random.nextInt(40) - 20;
+			grid.center(x, z, (first, columnX, columnZ) -> {
+			});
+			for (int slot = 0; slot < grid.slots(); slot++) {
+				grid.state[slot] = (byte) (random.nextInt(20) == 0 ? Grid.UNKNOWN : random.nextInt(4) == 0 ? Grid.WAITING : Grid.READY);
+				grid.sight[slot] = random.nextInt(3) == 0 ? Grid.OPEN : sight(random, 1 + random.nextInt(6));
+			}
+			int y = grid.bottom + random.nextInt(grid.height + 8) - 4;
+			boolean cull = random.nextInt(5) != 0;
+			boolean around = random.nextInt(4) == 0;
+			Reach.InView inView = (columnX, columnZ) -> Math.abs(columnX - x) + Math.abs(columnZ - z) <= 8;
+			int[] expected = plain(grid, x, y, z, cull, around, 1, inView);
+			var result = new Reach(grid).find(x, y, z, cull, around, inView);
+			assertArrayEquals(expected, result.all());
+			for (int slot : expected) {
+				assertTrue(result.contains(slot));
+			}
+			if (cull && !around) {
+				int[] near = plain(grid, x, y, z, true, false, 0, inView);
+				assertArrayEquals(Arrays.stream(near).sorted().toArray(), Arrays.stream(result.near(result.all())).sorted().toArray());
+			}
+			found += expected.length;
+		}
+		assertTrue(found > 200_000, "only " + found);
 	}
 
 	/** Sides in the same group see each other. */
