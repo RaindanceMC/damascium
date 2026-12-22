@@ -410,6 +410,7 @@ public final class SettingsScreen extends Screen {
 	@Override
 	public void removed() {
 		Meter.watch(false);
+		minecraft.getWindow().changeFullscreenVideoMode();
 		minecraft.options.save();
 		Settings.get().save();
 	}

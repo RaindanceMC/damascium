@@ -1,9 +1,12 @@
 package de.raindancer118.damascium.ui;
 
+import com.mojang.blaze3d.platform.Window;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.engine.Replaced;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -12,6 +15,7 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.resources.language.I18n;
 
 /**
@@ -59,6 +63,20 @@ record Pages(String name, String note, boolean explained, Icon icon, List<List<O
 		return Math.round(share * 100) + " %";
 	}
 
+	/** Takes effect when the settings are closed, like in Minecraft. The monitor may go dark for a moment. */
+	private static Option<?> resolution(Window window) {
+		var monitor = window.findBestMonitor();
+		int modes = monitor == null ? 0 : monitor.getModeCount();
+		return new Option.Range(I18n.get("options.fullscreen.resolution"), Words.of("info.resolution"), -1, modes - 1, 1, false, n -> {
+			if (n < 0) {
+				return I18n.get("options.fullscreen.current");
+			}
+			var mode = monitor.getMode(n);
+			return mode.getWidth() + " × " + mode.getHeight() + ", " + mode.getRefreshRate() + " Hz";
+		}, () -> window.getPreferredFullscreenVideoMode().map(mode -> monitor == null ? -1 : monitor.getVideoModeIndex(mode)).orElse(-1),
+			n -> window.setPreferredFullscreenVideoMode(n < 0 ? Optional.empty() : Optional.of(monitor.getMode(n))));
+	}
+
 	/** @param settings shows what can be set in the chosen pack */
 	private static Pages shaders(Settings own, ShaderPacks packs, Runnable settings) {
 		var problem = packs.problem() == null ? "" : Words.of("note.problem", packs.problem().replaceAll("\\s+", " "));
@@ -102,7 +120,9 @@ record Pages(String name, String note, boolean explained, Icon icon, List<List<O
 						options.mipmapLevels().set(n);
 						game.updateMaxMipLevel(n);
 						game.delayTextureReload();
-					})),
+					}),
+				Option.pick("chunkUpdates", options.prioritizeChunkUpdates(), value -> { }, PrioritizeChunkUpdates.NONE, PrioritizeChunkUpdates.PLAYER_AFFECTED,
+					PrioritizeChunkUpdates.NEARBY)),
 			List.of(
 				Option.pick("particles", options.particles(), value -> { }, ParticleStatus.MINIMAL, ParticleStatus.DECREASED, ParticleStatus.ALL),
 				Option.toggle("entityShadows", options.entityShadows())))));
@@ -113,6 +133,7 @@ record Pages(String name, String note, boolean explained, Icon icon, List<List<O
 		pages.add(new Pages(Words.of("page.display"), Icon.DISPLAY, List.of(
 			List.of(
 				Option.toggle("fullscreen", options.fullscreen()),
+				resolution(game.getWindow()),
 				Option.toggle("vsync", options.enableVsync()),
 				new Option.Range(options.framerateLimit().toString(), Words.of("info.framerate"), 1, 26, 1, false,
 					n -> n == 26 ? Words.of("unit.unlimited") : n * 10 + " FPS", () -> options.framerateLimit().get() / 10, n -> options.framerateLimit().set(n * 10)),
@@ -124,7 +145,7 @@ record Pages(String name, String note, boolean explained, Icon icon, List<List<O
 				Option.toggle("bobbing", options.bobView()),
 				Option.pick("attackIndicator", options.attackIndicator(), value -> { }, AttackIndicatorStatus.OFF, AttackIndicatorStatus.CROSSHAIR, AttackIndicatorStatus.HOTBAR),
 				Option.toggle("autosave", options.showAutosaveIndicator())))));
-		pages.add(new Pages("Damascium", Icon.DAMASCIUM, List.of(
+		pages.add(new Pages("Damascium", Replaced.terrain() ? Words.of("note.replaced") : "", false, Icon.DAMASCIUM, List.of(
 			List.of(
 				own("renderer", () -> own.renderer, value -> {
 					own.renderer = value;
