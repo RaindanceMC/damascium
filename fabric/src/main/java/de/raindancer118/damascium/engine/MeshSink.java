@@ -11,9 +11,6 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Takes the corners Minecraft's block renderers emit and stores them packed, sorted by layer and side. */
 final class MeshSink implements VertexConsumer {
-	/** Quads per group beyond this would not fit the 16 bit counters on the graphics card. */
-	private static final int MOST = 0xFFFF;
-
 	private final int[][] groups = new int[Mesh.GROUPS][256 * Quads.INTS];
 	/** The smallest and the largest corner of each quad, see {@link Quads#low}. */
 	private final int[][] extents = new int[Mesh.GROUPS][2 * 256];
@@ -25,14 +22,12 @@ final class MeshSink implements VertexConsumer {
 	private Style style = Style.MINECRAFT;
 	/** What darkens the next quad besides the occlusion of its corners. Only used if that goes into the alpha. */
 	float brightness = 1;
-	private int[] packedMarks = {};
 	/** Whether to store both sides of a plane as one quad, see {@link Pairs}. */
 	static boolean pairing = true;
 	/** See {@link Mesh#leaks}. */
 	private int leaks;
 	private boolean closed;
-	private int[] packed = {};
-	private int[] boxes = {};
+	private final Packer packer = new Packer();
 	private int layer;
 	private int corners;
 	private float x;
@@ -219,7 +214,7 @@ final class MeshSink implements VertexConsumer {
 	/** Makes room for one more. @return where, or -1 if there are too many */
 	private int add(int group, int low, int high) {
 		int count = counts[group];
-		if (count == MOST) {
+		if (count == Packer.MOST) {
 			return -1;
 		}
 		if (groups[group].length < (count + 1) * Quads.INTS) {
@@ -289,70 +284,28 @@ final class MeshSink implements VertexConsumer {
 				System.arraycopy(Blending.sort(mesh.sortableMarks, order), 0, marks[Mesh.TRANSLUCENT], 0, translucent);
 			}
 		}
-		// Every gap is shorter than what follows it
-		reserve(2 * total);
-		int length = 0;
+		packer.start(total, marks != null);
 		var bounds = new Bounds();
 		for (int group = 0; group < Mesh.GROUPS; group++) {
-			int count = mesh.counts[group];
-			if (group >= Mesh.TRANSLUCENT) {
-				System.arraycopy(groups[group], 0, packed, length * Quads.INTS, count * Quads.INTS);
-				if (marks != null) {
-					System.arraycopy(marks[group], 0, packedMarks, length, count);
-				}
-				length += count;
+			int count = counts[group];
+			if (count == 0) {
 				continue;
 			}
-			int start = length;
-			int side = group % Quads.SIDES;
-			int[] order = Quads.outerFirst(groups[group], count, side);
-			for (int i = 0; i < count; ) {
-				int size = Quads.together(groups[group], count, order, i, side);
-				int gap = Quads.gap(length, size);
-				if (length - start + gap + count - i > MOST) {
-					gap = 0;
-				}
-				for (; gap > 0; gap--) {
-					Arrays.fill(packed, length * Quads.INTS, (length + 1) * Quads.INTS, 0);
-					boxes[2 * length] = 1;
-					boxes[2 * length + 1] = 0;
-					length++;
-				}
-				for (int end = i + size; i < end; i++) {
-					int from = order == null ? i : order[i];
-					System.arraycopy(groups[group], from * Quads.INTS, packed, length * Quads.INTS, Quads.INTS);
-					if (marks != null) {
-						packedMarks[length] = marks[group][from];
-					}
-					boxes[2 * length] = extents[group][2 * from];
-					boxes[2 * length + 1] = extents[group][2 * from + 1];
-					length++;
-				}
-			}
-			mesh.counts[group] = length - start;
-		}
-		for (int group = 0; group < Mesh.GROUPS; group++) {
-			for (int i = 0; i < counts[group]; i++) {
-				bounds.add(extents[group][2 * i], extents[group][2 * i + 1]);
+			bounds.add(extents[group], count);
+			int[] own = marks == null ? null : marks[group];
+			if (group >= Mesh.TRANSLUCENT) {
+				packer.add(groups[group], own, count);
+			} else {
+				mesh.counts[group] = packer.add(groups[group], extents[group], own, count, group % Quads.SIDES);
 			}
 		}
 		Arrays.fill(counts, 0);
-		mesh.total = length;
-		mesh.quads = copy(packed, length * Quads.INTS);
-		mesh.boxes = copy(boxes, 2 * mesh.opaque());
-		mesh.marks = marks == null ? null : copy(packedMarks, length);
+		mesh.total = packer.length;
+		mesh.quads = copy(packer.quads, mesh.total * Quads.INTS);
+		mesh.boxes = copy(packer.boxes, 2 * mesh.opaque());
+		mesh.marks = marks == null ? null : copy(packer.marks, mesh.total);
 		mesh.low = bounds.low();
 		mesh.high = bounds.high();
-	}
-
-	private void reserve(int quads) {
-		if (boxes.length < 2 * quads) {
-			packed = new int[quads * Quads.INTS];
-			boxes = new int[2 * quads];
-		}
-		if (marks != null && packedMarks.length < quads) {
-			packedMarks = new int[quads];
-		}
 	}
 
 	private static ByteBuffer copy(int[] data, int length) {
@@ -370,13 +323,17 @@ final class MeshSink implements VertexConsumer {
 		private int y1;
 		private int z1;
 
-		void add(int low, int high) {
-			x0 = Math.min(x0, low & 1023);
-			y0 = Math.min(y0, low >> 10 & 1023);
-			z0 = Math.min(z0, low >> 20 & 1023);
-			x1 = Math.max(x1, high & 1023);
-			y1 = Math.max(y1, high >> 10 & 1023);
-			z1 = Math.max(z1, high >> 20 & 1023);
+		void add(int[] extents, int count) {
+			for (int i = 0; i < count; i++) {
+				int low = extents[2 * i];
+				int high = extents[2 * i + 1];
+				x0 = Math.min(x0, low & 1023);
+				y0 = Math.min(y0, low >> 10 & 1023);
+				z0 = Math.min(z0, low >> 20 & 1023);
+				x1 = Math.max(x1, high & 1023);
+				y1 = Math.max(y1, high >> 10 & 1023);
+				z1 = Math.max(z1, high >> 20 & 1023);
+			}
 		}
 
 		int low() {

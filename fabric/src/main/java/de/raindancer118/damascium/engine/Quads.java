@@ -1,7 +1,5 @@
 package de.raindancer118.damascium.engine;
 
-import java.util.Arrays;
-
 /** How a quad is stored: four corners of 16 bytes, position in 1/2048 block, UV in 1/65536 of the atlas. */
 final class Quads {
 	static final int CORNER_INTS = 4;
@@ -89,36 +87,6 @@ final class Quads {
 		return normal > 0 ? SOUTH : NORTH;
 	}
 
-	/**
-	 * The order that draws quads of one side front to back. Whoever sees them at all looks against their side, so outer
-	 * planes cover inner ones from everywhere. Leaves profit the most: what lies behind them does not get shaded in vain.
-	 *
-	 * @return the quads by index, null to keep them as they are
-	 */
-	static int[] outerFirst(int[] quads, int count, int side) {
-		if (side == ANY) {
-			return null;
-		}
-		boolean positive = side > ANY;
-		long[] keys = new long[count];
-		boolean sorted = true;
-		for (int i = 0; i < count; i++) {
-			int at = i * INTS;
-			int plane = plane(quads, at, side);
-			keys[i] = (long) (positive ? 0xFFFF - plane : plane) << 32 | i;
-			sorted &= i == 0 || keys[i] > keys[i - 1];
-		}
-		if (sorted) {
-			return null;
-		}
-		Arrays.sort(keys);
-		int[] order = new int[count];
-		for (int i = 0; i < count; i++) {
-			order[i] = (int) keys[i];
-		}
-		return order;
-	}
-
 	/** The smallest corner of the quad's box in 1/32 block, rounded down, 10 bits per axis. */
 	static int low(int[] quads, int at) {
 		int x = 0xFFFF;
@@ -145,27 +113,8 @@ final class Quads {
 		return Math.min(x + 63 >> 6, 1023) | Math.min(y + 63 >> 6, 1023) << 10 | Math.min(z + 63 >> 6, 1023) << 20;
 	}
 
-	/**
-	 * The graphics card handles blocks of 32 quads in any order. Quads that lie on top of each other, like the parts of one
-	 * model, have to be in the same one to keep theirs.
-	 *
-	 * @param quads all facing the same side
-	 * @return how many quads from this one on belong to the same place
-	 */
-	static int together(int[] quads, int count, int[] order, int from, int side) {
-		int end = from + 1;
-		int first = (order == null ? from : order[from]) * INTS;
-		while (end < count) {
-			int next = (order == null ? end : order[end]) * INTS;
-			if (!samePlace(quads, first, next, side)) {
-				break;
-			}
-			end++;
-		}
-		return end - from;
-	}
-
-	private static boolean samePlace(int[] quads, int a, int b, int side) {
+	/** @return whether two quads that face the same side belong to the same place */
+	static boolean samePlace(int[] quads, int a, int b, int side) {
 		int c = a + 2 * CORNER_INTS;
 		int d = b + 2 * CORNER_INTS;
 		boolean sameBlock = x(quads, a) + x(quads, c) >> 12 == x(quads, b) + x(quads, d) >> 12
@@ -174,13 +123,8 @@ final class Quads {
 		return sameBlock && (side == ANY || plane(quads, a, side) == plane(quads, b, side));
 	}
 
-	/** @return how many empty quads to put before a group of this size, so it does not cross into the next block */
-	static int gap(int position, int size) {
-		int used = position & BLOCK - 1;
-		return size <= BLOCK && used + size > BLOCK ? BLOCK - used : 0;
-	}
-
-	private static int plane(int[] quads, int at, int side) {
+	/** How far along its axis a quad of this side lies. */
+	static int plane(int[] quads, int at, int side) {
 		return switch (side) {
 			case DOWN, UP -> y(quads, at);
 			case WEST, EAST -> x(quads, at);

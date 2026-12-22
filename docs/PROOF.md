@@ -96,7 +96,7 @@ Where one face covers another in the same place (the coloured overlay on a side 
 - They have the same box and the same section, so the test does the same arithmetic and gives the same answer (A4). By induction
   over the frames, both are drawn before the test, or both after it, or neither.
 - In different layers, the layers decide, in every step the same way.
-- In the same layer they are in the same block of 32 (`MeshSink`, `QuadsTest.overlaysOfOneBlockStayTogether`). `pick.csh` writes a block in ascending
+- In the same layer they are in the same block of 32 (`Packer`, `PackerTest.overlaysOfOneBlockStayTogether`). `pick.csh` writes a block in ascending
   order, and the draws of a layer read the list in ascending order. ∎
 
 ## Lemma 3: the search reaches every section with a visible face
