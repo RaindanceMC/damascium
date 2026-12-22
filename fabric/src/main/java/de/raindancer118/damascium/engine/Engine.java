@@ -106,6 +106,12 @@ public final class Engine {
 	/** The same, but nobody has to know before they come into view. */
 	private final ArrayList<Section> unlisted = new ArrayList<>();
 	private boolean workLeft = true;
+	private final Backlog backlog = new Backlog();
+	/** The view that nothing in the backlog was in. Until something changes, only what nobody looks at is left of it. */
+	private final Matrix4f finished = new Matrix4f();
+	private Vec3 finishedFrom;
+	/** Something in view has to wait, for a worker or for its neighbours. */
+	private boolean missing;
 	/** Sections in view on their way through the workers, with a shader pack all of them. */
 	private int jobs;
 	private int spareJobs;
@@ -267,7 +273,7 @@ public final class Engine {
 				unseen.add(first);
 			}
 		}
-		workLeft = true;
+		workArrived();
 		searchAgain = true;
 	}
 
@@ -289,7 +295,7 @@ public final class Engine {
 		int slot = grid.slot(x, y, z);
 		if (slot >= 0 && (grid.state[slot] != Grid.UNKNOWN || dirty[slot])) {
 			dirty[slot] = true;
-			workLeft = true;
+			workArrived();
 			if (grid.state[slot] != Grid.READY) {
 				unseen.add(slot - slot % grid.height);
 			}
@@ -431,8 +437,14 @@ public final class Engine {
 
 	private void use(Reach.Result result) {
 		reach = result;
-		workLeft = true;
+		workArrived();
 		listAgain = true;
+	}
+
+	private void workArrived() {
+		workLeft = true;
+		finishedFrom = null;
+		backlog.changed();
 	}
 
 	/** Workers find out which sides of unbuilt sections see each other. Otherwise the search could only advance by one section per build. */
@@ -448,6 +460,7 @@ public final class Engine {
 				if (grid.state[slot] != Grid.READY && (grid.state[slot] == Grid.UNKNOWN || grid.sight[slot] != result.sight[i])) {
 					grid.sight[slot] = result.sight[i];
 					grid.state[slot] = Grid.WAITING;
+					workArrived();
 					searchAgain = true;
 				}
 			}
@@ -583,37 +596,42 @@ public final class Engine {
 		}
 		var copies = new Region.Copies();
 		var later = new ArrayList<Section>();
+		int most = passes == null ? LEAST_JOBS - spareJobs : mostJobs;
 		long end = System.nanoTime() + Math.max(COPY_NANOS, busyNanos);
-		boolean left = false;
-		for (int slot : reach.all()) {
-			if (!dirty[slot] || grid.state[slot] == Grid.UNKNOWN) {
-				continue;
-			}
-			left = true;
-			var section = sections[slot];
-			if (section.building) {
-				continue;
-			}
-			if (frustum.isVisible(section.box)) {
-				build(section, copies, false);
-				if (hasEnough(end)) {
+		boolean isSeen = camera.equals(finishedFrom) && picture.equals(finished);
+		missing = false;
+		if (!isSeen || most > 0) {
+			boolean complete = backlog.each(reach.all(), slot -> dirty[slot] && grid.state[slot] != Grid.UNKNOWN, slot -> {
+				var section = sections[slot];
+				if (!isSeen && frustum.isVisible(section.box)) {
+					if (!section.building) {
+						build(section, copies, false);
+					}
+					missing |= dirty[slot];
+					return !hasEnough(end);
+				}
+				if (!section.building && later.size() < most) {
+					later.add(section);
+				}
+				return !isSeen || later.size() < most;
+			});
+			if (!isSeen) {
+				if (!complete) {
 					return;
 				}
-			} else if (later.size() < (passes == null ? LEAST_JOBS - spareJobs : mostJobs)) {
-				later.add(section);
+				finished.set(picture);
+				finishedFrom = missing ? null : camera;
 			}
 		}
-		if (passes == null) {
-			end = System.nanoTime() + spareNanos;
-		}
+		long spareEnd = passes == null ? System.nanoTime() + spareNanos : end;
 		for (var section : later) {
 			// With a pack they throw shadows into the picture
 			build(section, copies, passes == null);
-			if (passes == null ? System.nanoTime() > end : hasEnough(end)) {
+			if (passes == null ? System.nanoTime() > spareEnd : hasEnough(end)) {
 				return;
 			}
 		}
-		workLeft = left;
+		workLeft = backlog.size() > 0;
 	}
 
 	private boolean hasEnough(long end) {
