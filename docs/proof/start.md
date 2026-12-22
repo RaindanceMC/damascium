@@ -14,6 +14,9 @@ packs. The lists of two launches, one of them with `-Ddamascium.off=start,memory
 question first. If the answer is yes, it calls the real one, which is built by the same call as in Minecraft, only later. Building reads nothing that changes
 after the start: it is made of constants of `DataFixers`. `getSchema` always goes to the real one. Building happens under a lock, so it happens once.
 
+On 26.x the same call also builds the `FileFixerUpper`, which moves the files of older worlds. `LateFileFixer` hands everything to the real one, except the question whether a world of version `v` needs it. Minecraft
+answers `f(v) < latest`, where `f` is `v` or 0 and grows with `v`. For today's version the answer is no (`LateFixersTest`), so it is no for every later one, too, and only older ones need the real one.
+
 `DataFixers.optimize` only fills caches in advance. Whoever has a world of an older version gets that in the background once the title screen is there.
 
 Lost: warnings in the log about entities without a data fixer, which are meant for the developers of Minecraft. The first chunk, player or structure of an older

@@ -43,7 +43,8 @@ public final class LateFixer implements DataFixer {
 		return built != null;
 	}
 
-	private DataFixerBuilder.Result built() {
+	/** Builds it if nobody has needed it yet. */
+	public DataFixerBuilder.Result built() {
 		if (built == null) {
 			synchronized (this) {
 				if (built == null) {
