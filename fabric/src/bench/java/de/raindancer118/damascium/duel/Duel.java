@@ -338,6 +338,9 @@ public final class Duel {
 			server.execute(() -> Loader.start(spot.name, server, (int) spot.x, (int) spot.z));
 			awaitWorld();
 		});
+		if (spot.name.equals("hull")) {
+			STEPS.add(() -> Hull.launch(spot.x, game.player.getEyeY(), spot.z, spot.yaw, spot.pitch));
+		}
 		if (Reveal.WANTED != null) {
 			STEPS.add(() -> {
 				Reveal.start(spot.name, OUT);

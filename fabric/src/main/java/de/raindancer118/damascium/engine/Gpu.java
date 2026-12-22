@@ -49,6 +49,8 @@ final class Gpu {
 	/** Where a block of quads is, as four numbers. */
 	private static final int BLOCK_BYTES = 16;
 	/** Beyond the texture units Minecraft keeps track of. */
+	private static final int HULL_BEGIN_UNIT = 12;
+	private static final int HULL_END_UNIT = 13;
 	private static final int PYRAMID_UNIT = 14;
 	private static final int DEPTH_UNIT = 15;
 	private static final int LEVELS = 6;
@@ -768,7 +770,17 @@ final class Gpu {
 			return;
 		}
 		type.setupRenderState();
-		prepare(plain[layer], view, projection, camera);
+		var hulls = layer == Layer.TRANSLUCENT ? Hulls.now() : null;
+		if (hulls == null) {
+			prepare(plain[layer], view, projection, camera);
+		} else {
+			var program = Program.draw("terrain", "WATER", "HULLS");
+			prepare(program, view, projection, camera);
+			program.set("HullBegin", HULL_BEGIN_UNIT);
+			program.set("HullEnd", HULL_END_UNIT);
+			GL45C.glBindTextureUnit(HULL_BEGIN_UNIT, hulls.begin());
+			GL45C.glBindTextureUnit(HULL_END_UNIT, hulls.end());
+		}
 		quads.bindStorage(0);
 		bindVertexArray(vertexArray);
 		if (direct) {
