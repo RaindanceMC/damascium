@@ -31,7 +31,8 @@ final class Tint {
 	private final int[][] raw = new int[RESOLVERS][WIDEST * WIDEST];
 	private final int[] lastLayer = new int[RESOLVERS];
 	private int biomesOf;
-	private final int[] sums = new int[3 * WIDEST * 16];
+	private final long[] sums = new long[WIDEST * 16];
+	private final int[] nearest = new int[16];
 	private ClientLevel level;
 	private int startX;
 	private int startY;
@@ -121,67 +122,82 @@ final class Tint {
 			}
 			return;
 		}
-		blend(raw, to, first, width);
+		blend(raw, radius, to, first, sums);
 	}
 
 	private void readBiomes(int y, int width) {
+		int before = biomesOf;
 		biomesOf = y;
 		if (only != null) {
 			Arrays.fill(biomes, 0, width * width, only.value());
 			return;
 		}
-		for (int i = 0; i < width * width; i++) {
-			biomes[i] = biome(startX - radius + i % width, startY + y, startZ - radius + i / width);
+		int height = startY + y - 2;
+		// Where all biomes around are the same, so are those of the last layer
+		boolean known = before >= 0 && startY + before - 2 >> 2 == height >> 2;
+		int fromX = startX - radius - 2;
+		int fromZ = startZ - radius - 2;
+		for (int z = fromZ >> 2; z <= fromZ + width - 1 >> 2; z++) {
+			for (int x = fromX >> 2; x <= fromX + width - 1 >> 2; x++) {
+				int first = (((height >> 2) - cellY) * CELLS + z - cellZ) * CELLS + x - cellX;
+				boolean same = isSame(first);
+				if (same && known) {
+					continue;
+				}
+				if (!same) {
+					zoom.square(first, height & 3, nearest);
+				}
+				for (int blockZ = Math.max(0, (z << 2) - fromZ), endZ = Math.min(width, (z + 1 << 2) - fromZ); blockZ < endZ; blockZ++) {
+					for (int blockX = Math.max(0, (x << 2) - fromX), endX = Math.min(width, (x + 1 << 2) - fromX); blockX < endX; blockX++) {
+						int cell = same ? first : nearest[(fromZ + blockZ & 3) << 2 | fromX + blockX & 3];
+						biomes[blockZ * width + blockX] = biome(cell);
+					}
+				}
+			}
 		}
 	}
 
-	/** Average of the square around each block: first along x, then along z. */
-	private void blend(int[] raw, int[] to, int first, int width) {
+	/** Average of the square around each block: first along x, then along z. @param sums is used up, one row of 16 per row of colours */
+	static void blend(int[] raw, int radius, int[] to, int first, long[] sums) {
 		int side = 2 * radius + 1;
+		int width = 16 + 2 * radius;
 		for (int z = 0; z < width; z++) {
-			int red = 0;
-			int green = 0;
-			int blue = 0;
-			for (int x = 0; x < width; x++) {
-				int color = raw[z * width + x];
-				red += color >> 16 & 255;
-				green += color >> 8 & 255;
-				blue += color & 255;
-				if (x >= side) {
-					int gone = raw[z * width + x - side];
-					red -= gone >> 16 & 255;
-					green -= gone >> 8 & 255;
-					blue -= gone & 255;
-				}
-				if (x >= side - 1) {
-					int at = 3 * (z * 16 + x - side + 1);
-					sums[at] = red;
-					sums[at + 1] = green;
-					sums[at + 2] = blue;
-				}
+			int row = z * width;
+			long sum = 0;
+			for (int x = 0; x < side - 1; x++) {
+				sum += apart(raw[row + x]);
+			}
+			for (int x = 0; x < 16; x++) {
+				sum += apart(raw[row + x + side - 1]);
+				sums[z << 4 | x] = sum;
+				sum -= apart(raw[row + x]);
 			}
 		}
-		int count = side * side;
+		long part = part(side * side);
 		for (int x = 0; x < 16; x++) {
-			int red = 0;
-			int green = 0;
-			int blue = 0;
-			for (int z = 0; z < width; z++) {
-				int at = 3 * (z * 16 + x);
-				red += sums[at];
-				green += sums[at + 1];
-				blue += sums[at + 2];
-				if (z >= side) {
-					int gone = at - 3 * 16 * side;
-					red -= sums[gone];
-					green -= sums[gone + 1];
-					blue -= sums[gone + 2];
-				}
-				if (z >= side - 1) {
-					to[first | z - side + 1 << 4 | x] = (red / count & 255) << 16 | (green / count & 255) << 8 | blue / count & 255;
-				}
+			long sum = 0;
+			for (int z = 0; z < side - 1; z++) {
+				sum += sums[z << 4 | x];
+			}
+			for (int z = 0; z < 16; z++) {
+				sum += sums[z + side - 1 << 4 | x];
+				int red = (int) ((sum >>> 42) * part >>> 24);
+				int green = (int) ((sum >>> 21 & 0x1FFFFF) * part >>> 24);
+				int blue = (int) ((sum & 0x1FFFFF) * part >>> 24);
+				to[first | z << 4 | x] = red << 16 | green << 8 | blue;
+				sum -= sums[z << 4 | x];
 			}
 		}
+	}
+
+	/** @return what to multiply with instead of dividing by the count, times 2^24. Exact for all sums of up to 15 * 15 colours */
+	static long part(int count) {
+		return ((1 << 24) + count - 1) / count;
+	}
+
+	/** The three colours with 21 bits each, so they add up side by side. */
+	private static long apart(int color) {
+		return (long) (color & 0xFF0000) << 26 | (long) (color & 0xFF00) << 13 | color & 0xFF;
 	}
 
 	private void readCells() {
@@ -204,14 +220,15 @@ final class Tint {
 		}
 	}
 
+	/** @return whether all eight cells a block in between can take its biome from have the same */
+	private boolean isSame(int first) {
+		var biome = cells[first];
+		return biome == cells[first + 1] && biome == cells[first + CELLS] && biome == cells[first + CELLS + 1] && biome == cells[first + CELLS * CELLS]
+			&& biome == cells[first + CELLS * CELLS + 1] && biome == cells[first + CELLS * CELLS + CELLS] && biome == cells[first + CELLS * CELLS + CELLS + 1];
+	}
+
 	@SuppressWarnings("unchecked")
-	private Biome biome(int x, int y, int z) {
-		int at = (((y - 2 >> 2) - cellY) * CELLS + (z - 2 >> 2) - cellZ) * CELLS + (x - 2 >> 2) - cellX;
-		var near = cells[at];
-		if (near == cells[at + 1] && near == cells[at + CELLS] && near == cells[at + CELLS + 1] && near == cells[at + CELLS * CELLS]
-			&& near == cells[at + CELLS * CELLS + 1] && near == cells[at + CELLS * CELLS + CELLS] && near == cells[at + CELLS * CELLS + CELLS + 1]) {
-			return ((Holder<Biome>) near).value();
-		}
-		return ((Holder<Biome>) cells[zoom.cell(x, y, z)]).value();
+	private Biome biome(int cell) {
+		return ((Holder<Biome>) cells[cell]).value();
 	}
 }

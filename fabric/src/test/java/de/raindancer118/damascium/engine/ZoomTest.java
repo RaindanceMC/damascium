@@ -25,11 +25,19 @@ class ZoomTest {
 			int y = random.nextInt(300) - 64;
 			int z = random.nextInt(2_000_000) - 1_000_000;
 			zoom.open(seed, x - 2 >> 2, y - 2 >> 2, z - 2 >> 2);
-			for (int i = 0; i < 2000; i++) {
-				var pos = new BlockPos(x + random.nextInt(30), y + random.nextInt(16), z + random.nextInt(30));
-				minecraft.getBiome(pos);
-				int cell = zoom.cell(pos.getX(), pos.getY(), pos.getZ());
-				assertArrayEquals(asked, new int[]{(x - 2 >> 2) + cell % 10, (y - 2 >> 2) + cell / 100, (z - 2 >> 2) + cell / 10 % 10}, pos::toShortString);
+			int[] found = new int[16];
+			for (int i = 0; i < 200; i++) {
+				int cellX = random.nextInt(8);
+				int cellY = random.nextInt(5);
+				int cellZ = random.nextInt(8);
+				int height = random.nextInt(4);
+				zoom.square((cellY * 10 + cellZ) * 10 + cellX, height, found);
+				for (int block = 0; block < 16; block++) {
+					var pos = new BlockPos(((x - 2 >> 2) + cellX << 2) + 2 + (block & 3), ((y - 2 >> 2) + cellY << 2) + 2 + height, ((z - 2 >> 2) + cellZ << 2) + 2 + (block >> 2));
+					minecraft.getBiome(pos);
+					int cell = found[block];
+					assertArrayEquals(asked, new int[]{(x - 2 >> 2) + cell % 10, (y - 2 >> 2) + cell / 100, (z - 2 >> 2) + cell / 10 % 10}, pos::toShortString);
+				}
 			}
 		}
 	}

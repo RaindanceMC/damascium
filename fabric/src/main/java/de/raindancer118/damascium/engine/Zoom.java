@@ -5,12 +5,14 @@ import net.minecraft.util.LinearCongruentialGenerator;
 
 /**
  * Which cell of 4x4x4 blocks a block takes its biome from. The same as BiomeManager, which moves the eight cells around
- * every block anew. Here each cell of the grid is only moved once.
+ * every block anew. Here each cell of the grid is only moved once, and blocks that choose between the same ones share the rest, too.
  */
 final class Zoom {
 	private final int width;
 	private final double[] moved;
 	private final boolean[] known;
+	private final double[] least = new double[16];
+	private final double[] alongX = new double[4];
 	private long seed;
 	private int cellX;
 	private int cellY;
@@ -31,17 +33,15 @@ final class Zoom {
 		Arrays.fill(known, false);
 	}
 
-	/** @return the place in the grid: (y * width + z) * width + x */
-	int cell(int x, int y, int z) {
-		int fromX = x - 2;
-		int fromY = y - 2;
-		int fromZ = z - 2;
-		int first = (((fromY >> 2) - cellY) * width + (fromZ >> 2) - cellZ) * width + (fromX >> 2) - cellX;
-		double partX = (fromX & 3) / 4.0;
-		double partY = (fromY & 3) / 4.0;
-		double partZ = (fromZ & 3) / 4.0;
-		int nearest = first;
-		double least = Double.POSITIVE_INFINITY;
+	/**
+	 * Finds the cell for 4x4 blocks of the same height at once. They choose between the same eight.
+	 *
+	 * @param first the one of the eight with the lowest coordinates, as place in the grid: (y * width + z) * width + x
+	 * @param height of the blocks above the middle of that cell, from 0 to 3
+	 * @param to the place in the grid of each block's cell, x + 4 z
+	 */
+	void square(int first, int height, int[] to) {
+		Arrays.fill(least, Double.POSITIVE_INFINITY);
 		// The order decides between two that are equally near
 		for (int i = 0; i < 8; i++) {
 			int dx = i >> 2;
@@ -49,21 +49,32 @@ final class Zoom {
 			int dz = i & 1;
 			int cell = first + (dy * width + dz) * width + dx;
 			if (!known[cell]) {
-				move(cell, (fromX >> 2) + dx, (fromY >> 2) + dy, (fromZ >> 2) + dz);
+				move(cell);
 			}
-			double wayX = partX - dx + moved[3 * cell];
-			double wayY = partY - dy + moved[3 * cell + 1];
-			double wayZ = partZ - dz + moved[3 * cell + 2];
-			double distance = wayZ * wayZ + wayY * wayY + wayX * wayX;
-			if (least > distance) {
-				least = distance;
-				nearest = cell;
+			for (int x = 0; x < 4; x++) {
+				double wayX = x / 4.0 - dx + moved[3 * cell];
+				alongX[x] = wayX * wayX;
+			}
+			double wayY = height / 4.0 - dy + moved[3 * cell + 1];
+			double alongY = wayY * wayY;
+			for (int z = 0; z < 4; z++) {
+				double wayZ = z / 4.0 - dz + moved[3 * cell + 2];
+				double part = wayZ * wayZ + alongY;
+				for (int x = 0; x < 4; x++) {
+					double distance = part + alongX[x];
+					if (least[z << 2 | x] > distance) {
+						least[z << 2 | x] = distance;
+						to[z << 2 | x] = cell;
+					}
+				}
 			}
 		}
-		return nearest;
 	}
 
-	private void move(int cell, int x, int y, int z) {
+	private void move(int cell) {
+		int x = cellX + cell % width;
+		int y = cellY + cell / (width * width);
+		int z = cellZ + cell / width % width;
 		long state = LinearCongruentialGenerator.next(seed, x);
 		state = LinearCongruentialGenerator.next(state, y);
 		state = LinearCongruentialGenerator.next(state, z);
