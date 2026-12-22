@@ -13,6 +13,8 @@ final class Section {
 	AABB box;
 	/** Changes when the slot gets another position, so late results for the old one are recognized. */
 	int generation;
+	/** Changes when nobody wants what the workers are building for it any more. */
+	int build;
 	boolean building;
 	/** Built while nobody looks there, see {@link Workers#submitSpare}. */
 	boolean spare;

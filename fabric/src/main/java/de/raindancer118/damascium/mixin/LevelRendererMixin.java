@@ -184,6 +184,7 @@ abstract class LevelRendererMixin {
 		Entity.setViewScale(Mth.clamp(minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5) * minecraft.options.entityDistanceScaling().get());
 		var pos = camera.getBlockPosition();
 		boolean inside = spectator && level.getBlockState(pos).isSolidRender(level, pos);
+		damascium$engine.hurry(minecraft.options.prioritizeChunkUpdates().get());
 		damascium$engine.update(camera.getPosition(), frustum, minecraft.smartCull && !inside);
 	}
 
@@ -284,7 +285,7 @@ abstract class LevelRendererMixin {
 	private void damascium$changed(int x, int y, int z, boolean important, CallbackInfo ci) {
 		damascium$changes++;
 		if (damascium$engine != null) {
-			damascium$engine.sectionChanged(x, y, z);
+			damascium$engine.sectionChanged(x, y, z, important);
 			if (damascium$GUESTS) {
 				viewArea.setDirty(x, y, z, important);
 			}

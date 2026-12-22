@@ -1,18 +1,24 @@
 package de.raindancer118.damascium.engine;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.platform.View;
+import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
@@ -45,6 +51,8 @@ abstract class Landscape {
 	private static final int LEAST_JOBS = Workers.THREADS * 4;
 	private static final int MOST_JOBS = 1024;
 	private static final int MOST_UNLISTED = 512;
+	/** Up to which square of a distance Minecraft calls a section nearby. */
+	private static final int NEARBY = 768;
 	private static final Mesh EMPTY = new Mesh();
 	private static final ExecutorService SEARCH = Executors.newSingleThreadExecutor(job -> {
 		var thread = new Thread(job, "Damascium search");
@@ -52,7 +60,7 @@ abstract class Landscape {
 		return thread;
 	});
 
-	private record Built(Section section, int generation, Mesh mesh, Vec3 from) {
+	private record Built(Section section, int build, Mesh mesh, Vec3 from) {
 	}
 
 	private record Sorted(Section section, int generation, int[] from, int[] quads, int[] marks) {
@@ -104,6 +112,11 @@ abstract class Landscape {
 	private Vec3 finishedFrom;
 	/** Something in view has to wait, for a worker or for its neighbours. */
 	private boolean missing;
+	private PrioritizeChunkUpdates hurry = PrioritizeChunkUpdates.NONE;
+	/** Slots, only if somebody wants to know. */
+	private final IntOpenHashSet changedByPlayer = new IntOpenHashSet();
+	/** For the render thread, and only if it has to build something itself. */
+	private Mesher own;
 	/** Sections in view on their way through the workers, with a shader pack all of them. */
 	private int jobs;
 	private int spareJobs;
@@ -286,11 +299,19 @@ abstract class Landscape {
 		return chunks;
 	}
 
-	public void sectionChanged(int x, int y, int z) {
+	private void sectionChanged(int x, int y, int z) {
+		sectionChanged(x, y, z, false);
+	}
+
+	/** @param byPlayer whether the player did it, see {@link #hurry} */
+	public void sectionChanged(int x, int y, int z, boolean byPlayer) {
 		copies.changed(SectionPos.asLong(x, y, z));
 		int slot = grid.slot(x, y, z);
 		if (slot >= 0 && (grid.state[slot] != Grid.UNKNOWN || dirty[slot])) {
 			dirty[slot] = true;
+			if (byPlayer && hurry != PrioritizeChunkUpdates.NONE) {
+				changedByPlayer.add(slot);
+			}
 			workArrived();
 			if (grid.state[slot] != Grid.READY) {
 				unseen.add(slot - slot % grid.height);
@@ -322,12 +343,15 @@ abstract class Landscape {
 			release(section);
 			section.move(x, grid.bottom + i, z);
 			dirty[first + i] = false;
+			changedByPlayer.remove(first + i);
 		}
 		// A new engine finds everything there already
 		open(x, z, reach != null);
 	}
 
-	void release(Section section) {
+	/** Whatever a worker is still building for the section comes too late. */
+	private void abandon(Section section) {
+		section.build++;
 		if (section.building) {
 			if (section.spare) {
 				spareJobs--;
@@ -336,6 +360,10 @@ abstract class Landscape {
 			}
 			section.building = false;
 		}
+	}
+
+	void release(Section section) {
+		abandon(section);
 		if (section.total > 0 && !closed) {
 			free(section);
 		}
@@ -345,6 +373,11 @@ abstract class Landscape {
 	}
 
 	// Every frame
+
+	/** @param hurry which changes have to be in the picture at once, like Minecraft's option means it */
+	public void hurry(PrioritizeChunkUpdates hurry) {
+		this.hurry = hurry;
+	}
 
 	/** @param cull false for spectators inside of blocks, who see the caves around them */
 	public void update(Vec3 position, Frustum frustum, boolean cull) {
@@ -379,6 +412,7 @@ abstract class Landscape {
 		edges.open(System.nanoTime(), (columnX, columnZ) -> open(columnX, columnZ, false));
 		discover();
 		upload();
+		buildAtOnce();
 		search();
 		if (listAgain && reach != null) {
 			list();
@@ -537,7 +571,7 @@ abstract class Landscape {
 	}
 
 	private void accept(Built next) {
-		if (next.generation == next.section.generation) {
+		if (next.build == next.section.build) {
 			next.section.sortedFor = next.from;
 			sortAgain |= next.mesh.sortable != null && camera.distanceToSqr(next.from) >= 1;
 			accept(next.section, next.mesh);
@@ -626,12 +660,89 @@ abstract class Landscape {
 		return jobs >= mostJobs || jobs >= LEAST_JOBS && System.nanoTime() > end;
 	}
 
-	private void build(Section section, boolean spare) {
+	/** What Minecraft would not put off to a later frame either. See docs/PROOF.md, lemma 23 */
+	private void buildAtOnce() {
+		if (hurry == PrioritizeChunkUpdates.NONE || !workLeft || reach == null) {
+			return;
+		}
+		changedByPlayer.removeIf((int slot) -> !dirty[slot]);
+		var urgent = new IntLinkedOpenHashSet(changedByPlayer);
+		if (hurry == PrioritizeChunkUpdates.NEARBY) {
+			addNearby(urgent);
+		}
+		if (urgent.isEmpty()) {
+			return;
+		}
+		copies.nextFrame();
+		var chosen = new ArrayList<Section>();
+		var regions = new ArrayList<Region>();
+		for (int slot : urgent) {
+			var section = sections[slot];
+			if (grid.state[slot] != Grid.UNKNOWN && reach.contains(slot) && view.isVisible(section.box)) {
+				var region = read(section);
+				if (region != null) {
+					chosen.add(section);
+					regions.add(region);
+				}
+			}
+		}
+		int count = chosen.size();
+		if (count == 0) {
+			return;
+		}
+		if (own == null) {
+			own = Workers.mesher.get();
+		}
+		var from = camera;
+		var meshes = new Mesh[count];
+		var next = new AtomicInteger();
+		var left = new CountDownLatch(count);
+		Workers.Job job = mesher -> {
+			for (int i; (i = next.getAndIncrement()) < count; ) {
+				try {
+					var section = chosen.get(i);
+					meshes[i] = mesh(mesher, regions.get(i), section.x, section.y, section.z, from);
+				} finally {
+					left.countDown();
+				}
+			}
+		};
+		// Whoever has time helps, but nothing depends on them
+		for (int i = 1; i < Math.min(count, Workers.THREADS + 1); i++) {
+			Workers.submitFirst(job);
+		}
+		job.run(own);
+		Uninterruptibles.awaitUninterruptibly(left);
+		for (int i = 0; i < count; i++) {
+			var mesh = meshes[i] == null ? new Mesh() : meshes[i];
+			chosen.get(i).sortedFor = from;
+			accept(chosen.get(i), mesh);
+			mesh.free();
+		}
+	}
+
+	private void addNearby(IntSet urgent) {
+		var here = BlockPos.containing(camera);
+		for (int y = cameraY - 2; y <= cameraY + 2; y++) {
+			for (int z = cameraZ - 2; z <= cameraZ + 2; z++) {
+				for (int x = cameraX - 2; x <= cameraX + 2; x++) {
+					int slot = grid.slot(x, y, z);
+					if (slot >= 0 && dirty[slot] && here.distToLowCornerSqr((x << 4) + 8, (y << 4) + 8, (z << 4) + 8) < NEARBY) {
+						urgent.add(slot);
+					}
+				}
+			}
+		}
+	}
+
+	/** Takes what the workers need to build the section. @return null if it cannot be built yet, or if there is nothing to build */
+	private Region read(Section section) {
 		int slot = section.slot;
 		var chunks = chunks(section.x, section.z);
 		if (!isBuildable(chunks, grid.state[slot] != Grid.READY) || !isLit(section)) {
-			return;
+			return null;
 		}
+		abandon(section);
 		dirty[slot] = false;
 		reading(section);
 		if (isEmpty(chunks[4], section.x, section.y - grid.bottom, section.z)) {
@@ -640,6 +751,15 @@ abstract class Landscape {
 			} else {
 				shown(section);
 			}
+			return null;
+		}
+		builds++;
+		return new Region(level, style, section.x, section.y, section.z, chunks, filled(section.x, section.z), copies);
+	}
+
+	private void build(Section section, boolean spare) {
+		var region = read(section);
+		if (region == null) {
 			return;
 		}
 		section.building = true;
@@ -649,16 +769,14 @@ abstract class Landscape {
 		} else {
 			jobs++;
 		}
-		builds++;
-		var region = new Region(level, style, section.x, section.y, section.z, chunks, filled(section.x, section.z), copies);
-		int generation = section.generation;
+		int build = section.build;
 		int x = section.x;
 		int y = section.y;
 		int z = section.z;
 		var from = camera;
 		Workers.Job job = mesher -> {
 			if (!closed) {
-				(spare ? builtSpare : built).add(new Built(section, generation, mesh(mesher, region, x, y, z, from), from));
+				(spare ? builtSpare : built).add(new Built(section, build, mesh(mesher, region, x, y, z, from), from));
 				if (closed) {
 					freeLate();
 				}

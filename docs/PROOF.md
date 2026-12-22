@@ -432,6 +432,24 @@ differ, one gets larger. So `B` has more steps than `A` and is painted first. Tw
 The order in which the search finds them is not enough. It starts with all 27 sections around the camera at once and comes back to some through another entrance, so a pane could be painted before the water behind it.
 `ReachTest.everyStraightLineIsFollowed` checks the order along its lines as well.
 
+## Lemma 23: changes that may not wait
+
+By default Minecraft builds a changed section in the background, and so does Damascium. With the option *Chunk Builder* it builds some of them in the very frame: those the player changed, or also all whose centre is less than
+the square root of 768 blocks from the block of the camera. Who sets that wants to see a block vanish as early as possible, so it has to hold here as well.
+
+Let `S` be a section that Minecraft builds at once in some frame. Then `S` is dirty, in view and found by Minecraft's search. `buildAtOnce` runs in the same frame, after the camera has moved and before anything is drawn, and looks at every
+section that qualifies:
+
+- *changed by the player:* Minecraft says so in the same call that makes `S` dirty. The slot stays in `changedByPlayer` until `S` was built, so nothing is forgotten while `S` is out of view,
+- *near:* the centre of `S` is at most `sqrt(768) < 28` blocks away on each axis. The camera is in its own section and that section's borders are at most 16 blocks away, so the centre of a section three further
+  is at least `2 * 16 + 8 = 40` blocks away. So two sections to each side are enough.
+
+`S` is in reach (lemma 3) and in the same frustum, so it is built, by the render thread and whoever helps it, and the frame waits for the result. The blocks are read in the frame itself, so they are the ones Minecraft would have read.
+
+An older job of a worker may still be under way for `S`. It has read older blocks and must not come back later: `abandon` changes `Section.build` before the blocks are read, and `accept` only takes a result with the present number. ∎
+
+The one exception are sections that were never shown. They wait for their neighbours as in lemma 13, because a border that is built without them would be wrong.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
