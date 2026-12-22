@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import de.raindancer118.damascium.batch.Batching;
 import de.raindancer118.damascium.engine.Engine;
+import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.platform.Stages;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -75,6 +76,8 @@ abstract class LevelRendererMixin {
 	@Shadow
 	private SectionRenderDispatcher sectionRenderDispatcher;
 	@Shadow
+	private ViewArea viewArea;
+	@Shadow
 	private int lastViewDistance;
 	@Shadow
 	private boolean generateClouds;
@@ -82,6 +85,12 @@ abstract class LevelRendererMixin {
 	private int ticks;
 	@Unique
 	private Engine damascium$engine;
+	/**
+	 * Sable keeps the sections of its ships beside Minecraft's and builds and draws them from inside of these methods. For it they
+	 * run to their end, with nothing left to do for the world itself.
+	 */
+	@Unique
+	private static final boolean damascium$GUESTS = Platform.isLoaded("sable");
 
 	@Shadow
 	public abstract void graphicsChanged();
@@ -132,6 +141,13 @@ abstract class LevelRendererMixin {
 		} else {
 			sectionRenderDispatcher.setLevel(level);
 		}
+		if (damascium$GUESTS) {
+			if (viewArea != null) {
+				viewArea.releaseAllBuffers();
+			}
+			// A single column, only there to be told about changes
+			viewArea = new ViewArea(sectionRenderDispatcher, level, 0, (LevelRenderer) (Object) this);
+		}
 		generateClouds = true;
 		ItemBlockRenderTypes.setFancy(Minecraft.useFancyGraphics());
 		lastViewDistance = distance;
@@ -180,6 +196,14 @@ abstract class LevelRendererMixin {
 
 	@Inject(method = "compileSections", at = @At("HEAD"), cancellable = true)
 	private void damascium$compile(Camera camera, CallbackInfo ci) {
+		if (damascium$engine != null && !damascium$GUESTS) {
+			ci.cancel();
+		}
+	}
+
+	/** Minecraft would go on searching from there, but only the engine searches. Sable's sections get here when they are done. */
+	@Inject(method = "addRecentlyCompiledSection", at = @At("HEAD"), cancellable = true)
+	private void damascium$compiled(SectionRenderDispatcher.RenderSection section, CallbackInfo ci) {
 		if (damascium$engine != null) {
 			ci.cancel();
 		}
@@ -189,6 +213,9 @@ abstract class LevelRendererMixin {
 	private void damascium$draw(RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		if (damascium$engine != null) {
 			damascium$engine.draw(type, view, projection, x, y, z);
+			if (damascium$GUESTS) {
+				return;
+			}
 			Stages.drawn(type, (LevelRenderer) (Object) this, view, projection, ticks, minecraft.gameRenderer.getMainCamera());
 			ci.cancel();
 		}
@@ -247,6 +274,9 @@ abstract class LevelRendererMixin {
 	private void damascium$changed(int x, int y, int z, boolean important, CallbackInfo ci) {
 		if (damascium$engine != null) {
 			damascium$engine.sectionChanged(x, y, z);
+			if (damascium$GUESTS) {
+				viewArea.setDirty(x, y, z, important);
+			}
 			ci.cancel();
 		}
 	}

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
@@ -17,6 +18,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class Choice implements IMixinConfigPlugin {
 	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.", "world.entity.", "world.poi.", "world.save.");
 	private static final List<String> LIGHT = List.of("world.light.");
+	/** Any other mod can forbid injections into interfaces for everybody by asking for an old Java version. */
+	private static final String INTERFACE = "world.entity.BlockGetterMixin";
 	/** Which mod does which parts already, or does them so differently that ours would not fit. */
 	private static final Map<String, List<String>> OTHERS = Map.ofEntries(
 		Map.entry("ferritecore", List.of("memory.")),
@@ -32,7 +35,8 @@ public final class Choice implements IMixinConfigPlugin {
 		Map.entry("c2me", List.of("memory.PalettedContainer", "start.ClimateList", "world.chunk.", "world.poi.")),
 		Map.entry("scalablelux", LIGHT),
 		Map.entry("starlight", LIGHT),
-		Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")));
+		Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")),
+		Map.entry("sable", List.of(INTERFACE)));
 	private static final Map<String, Predicate<Settings>> SWITCHES = Map.of("memory.", settings -> settings.memory, "batch.", settings -> settings.batching);
 	private static final List<String> OFF = List.of(System.getProperty("damascium.off", "").split(","));
 	private static final int BASE = Choice.class.getPackageName().length() + 1;
@@ -45,6 +49,7 @@ public final class Choice implements IMixinConfigPlugin {
 	public boolean shouldApplyMixin(String target, String mixin) {
 		var name = mixin.substring(BASE);
 		return OFF.stream().noneMatch(off -> !off.isBlank() && name.startsWith(off))
+			&& (!name.equals(INTERFACE) || MixinEnvironment.Feature.INJECTORS_IN_INTERFACE_MIXINS.isEnabled())
 			&& SWITCHES.entrySet().stream().noneMatch(entry -> name.startsWith(entry.getKey()) && !entry.getValue().test(Settings.get()))
 			&& !isDoneByOthers(name, Platform::isLoaded);
 	}
