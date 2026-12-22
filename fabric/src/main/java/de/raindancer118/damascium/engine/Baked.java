@@ -17,9 +17,18 @@ public final class Baked {
 	private static final int[] SIDES = {Quads.DOWN, Quads.UP, Quads.NORTH, Quads.SOUTH, Quads.WEST, Quads.EAST};
 	private static final float EDGE = 1.0E-4F;
 
+	final BakedQuad quad;
+	/** Which of the block's colours it gets, -1 for none. */
+	final int tint;
+	/** Darker or brighter depending on the side. */
+	final boolean shaded;
+	/** Wants the same light at all corners. */
+	final boolean flat;
+	/** False if there is more to it than light and colour from outside. */
+	final boolean plain;
 	/** Without light, and with the colour of the model. */
 	final int[] corners = new int[Quads.INTS];
-	/** False if it reaches too far to be moved without leaving the range of the format, or if there is more to it than light and colour from outside. */
+	/** Plain, and does not reach so far that moving it could leave the range of the format. */
 	final boolean movable;
 	/** The side it can be seen from, see {@link Quads#side}. */
 	final int side;
@@ -40,9 +49,14 @@ public final class Baked {
 	final int[] same;
 
 	private Baked(BakedQuad quad) {
+		this.quad = quad;
+		tint = quad.getTintIndex();
+		shaded = quad.isShade();
+		flat = Additions.isFlat(quad);
+		plain = !Additions.isSpecial(quad);
 		int[] data = quad.getVertices();
 		direction = quad.getDirection().ordinal();
-		boolean fits = !Additions.isSpecial(quad);
+		boolean fits = plain;
 		int[] along = ALONG[direction];
 		int[] corner = new int[4];
 		boolean exact = true;

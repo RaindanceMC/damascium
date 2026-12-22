@@ -49,6 +49,8 @@ public final class Traits {
 	/** See {@link Additions#drawsItself}. The layer only means something if it does not. */
 	final boolean drawsItself;
 	final int layer;
+	/** Null until somebody asks. */
+	private Faces faces;
 	/** See {@link Mark}, the second one for the liquid in the block. */
 	final int mark;
 	final int liquidMark;
@@ -103,6 +105,15 @@ public final class Traits {
 			}
 		}
 		return true;
+	}
+
+	/** Only for blocks with a model. Neighbours never need it, and they are most. */
+	Faces faces() {
+		var faces = this.faces;
+		if (faces == null) {
+			this.faces = faces = Faces.of(state, model);
+		}
+		return faces;
 	}
 
 	static Traits of(BlockState state) {

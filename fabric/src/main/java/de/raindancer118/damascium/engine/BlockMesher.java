@@ -1,11 +1,9 @@
 package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.platform.Additions;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -18,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class BlockMesher {
 	private static final Direction[] DIRECTIONS = Direction.values();
+	private static final int NO_TINT = Integer.MIN_VALUE;
 	private static final int[] STEP = {-Region.SIZE * Region.SIZE, Region.SIZE * Region.SIZE, -Region.SIZE, Region.SIZE, -1, 1};
 
 	private final MeshSink sink;
@@ -37,6 +36,13 @@ final class BlockMesher {
 	private int z;
 	/** null for blocks in the grid. Plants stand a bit beside it. */
 	private Vec3 offset;
+	private Faces.Look[] looks = new Faces.Look[8];
+	/** For models that have to be asked each time. */
+	private final Faces.Look asked = new Faces.Look();
+	/** Which side the corners below belong to, and whether to its outside. */
+	private int cornersOf;
+	/** The index the sink has the colour of. */
+	private int tint = NO_TINT;
 
 	BlockMesher(MeshSink sink) {
 		this.sink = sink;
@@ -50,48 +56,55 @@ final class BlockMesher {
 		this.z = z;
 		state = traits.state;
 		offset = state.hasOffsetFunction() ? state.getOffset(region, pos) : null;
+		cornersOf = -1;
+		if (tint != -1) {
+			tint = NO_TINT;
+		}
 		var model = traits.model;
-		boolean smooth = Minecraft.useAmbientOcclusion() && traits.emission == 0 && model.useAmbientOcclusion();
-		long seed = state.getSeed(pos);
-		for (int side = 0; side < 6; side++) {
-			if (!shows(index, side)) {
+		var faces = traits.faces();
+		boolean asks = faces == Faces.UNKNOWN;
+		boolean smooth = traits.emission == 0 && Minecraft.useAmbientOcclusion() && (asks ? model.useAmbientOcclusion() : faces.smooth);
+		long seed = asks || faces.isRandom() ? state.getSeed(pos) : 0;
+		int parts = asks ? 1 : faces.parts();
+		if (asks) {
+			looks[0] = asked;
+		} else {
+			if (looks.length < parts) {
+				looks = new Faces.Look[parts];
+			}
+			faces.choose(seed, random, looks);
+		}
+		for (int side = 0; side <= Faces.ALWAYS; side++) {
+			boolean covers = side < Faces.ALWAYS;
+			if (covers && !shows(index, side)) {
 				if (traits.solid && !region.traits(index + STEP[side]).solid) {
 					sink.leak();
 				}
 				continue;
 			}
-			var direction = DIRECTIONS[side];
-			random.setSeed(seed);
-			var quads = model.getQuads(state, direction, random);
-			if (traits.solid && !hasWhole(quads)) {
-				sink.leak();
+			var direction = covers ? DIRECTIONS[side] : null;
+			if (asks) {
+				random.setSeed(seed);
+				asked.set(side, model.getQuads(state, direction, random));
 			}
-			if (!quads.isEmpty()) {
+			int whole = 0;
+			for (int part = 0; part < parts; part++) {
+				var look = looks[part];
+				whole |= look.whole;
+				var quads = look.quads[side];
+				if (quads.length == 0) {
+					continue;
+				}
 				if (smooth) {
 					smooth(index, quads);
 				} else {
-					flat(quads, LevelRenderer.getLightColor(region, state, near.setWithOffset(pos, direction)));
+					flat(quads, covers ? LevelRenderer.getLightColor(region, state, near.setWithOffset(pos, direction)) : -1);
 				}
 			}
-		}
-		random.setSeed(seed);
-		var quads = model.getQuads(state, null, random);
-		if (!quads.isEmpty()) {
-			if (smooth) {
-				smooth(index, quads);
-			} else {
-				flat(quads, -1);
+			if (covers && traits.solid && (whole >> side & 1) == 0) {
+				sink.leak();
 			}
 		}
-	}
-
-	private static boolean hasWhole(List<BakedQuad> quads) {
-		for (int i = 0, count = quads.size(); i < count; i++) {
-			if (Baked.of(quads.get(i)).whole) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	private boolean shows(int index, int side) {
@@ -104,30 +117,29 @@ final class BlockMesher {
 		return !(neighbour.solid && own.solid) && Cover.shows(state, own.cover, neighbour.state, neighbour.cover, side, region, pos, near);
 	}
 
-	private void flat(List<BakedQuad> quads, int color) {
-		for (int i = 0, count = quads.size(); i < count; i++) {
-			var quad = quads.get(i);
-			flat(quad, Baked.of(quad), color);
+	private void flat(Baked[] quads, int color) {
+		for (var quad : quads) {
+			flat(quad, color);
 		}
 	}
 
 	/** @param color of the light, -1 to look for it */
-	private void flat(BakedQuad quad, Baked baked, int color) {
+	private void flat(Baked quad, int color) {
 		int here = color;
 		if (color == -1) {
-			here = LevelRenderer.getLightColor(region, state, lightFromOutside(baked) ? near.setWithOffset(pos, quad.getDirection()) : pos);
+			here = LevelRenderer.getLightColor(region, state, lightFromOutside(quad) ? near.setWithOffset(pos, DIRECTIONS[quad.direction]) : pos);
 		}
 		float brightness = brightness(quad);
 		for (int corner = 0; corner < 4; corner++) {
 			shade[corner] = brightness;
 			light[corner] = here;
 		}
-		emit(quad, baked);
+		emit(quad);
 	}
 
 	/** @return how bright the side is, unless that has to be kept apart from the occlusion */
-	private float brightness(BakedQuad quad) {
-		float brightness = region.getShade(quad.getDirection(), quad.isShade());
+	private float brightness(Baked quad) {
+		float brightness = region.getShade(DIRECTIONS[quad.direction], quad.shaded);
 		if (!region.style.occlusionInAlpha()) {
 			return brightness;
 		}
@@ -135,36 +147,34 @@ final class BlockMesher {
 		return 1;
 	}
 
-	private void smooth(int index, List<BakedQuad> quads) {
-		int lastSide = -1;
-		boolean lastOutside = false;
-		for (int i = 0, count = quads.size(); i < count; i++) {
-			var quad = quads.get(i);
-			var baked = Baked.of(quad);
-			if (Additions.isFlat(quad)) {
-				flat(quad, baked, -1);
+	private void smooth(int index, Baked[] quads) {
+		for (var quad : quads) {
+			if (quad.flat) {
+				flat(quad, -1);
 				continue;
 			}
-			int side = baked.direction;
-			boolean outside = lightFromOutside(baked);
-			if (side != lastSide || outside != lastOutside) {
-				corners(index, side, outside);
-				lastSide = side;
-				lastOutside = outside;
+			boolean outside = lightFromOutside(quad);
+			int corners = quad.direction << 1 | (outside ? 1 : 0);
+			if (corners != cornersOf) {
+				cornersOf = corners;
+				corners(index, quad.direction, outside);
 			}
-			spread(baked, brightness(quad));
-			emit(quad, baked);
+			spread(quad, brightness(quad));
+			emit(quad);
 		}
 	}
 
-	private void emit(BakedQuad quad, Baked baked) {
-		int color = quad.isTinted() ? colors.getColor(state, region, pos, quad.getTintIndex()) : -1;
-		if (offset == null && baked.movable) {
-			sink.quad(baked, x, y, z, shade, color, light);
+	private void emit(Baked quad) {
+		if (quad.tint != tint) {
+			tint = quad.tint;
+			sink.tint(tint == -1 ? -1 : colors.getColor(state, region, pos, tint));
+		}
+		if (offset == null && quad.movable) {
+			sink.quad(quad, x, y, z, shade, light);
 		} else if (offset == null) {
-			sink.quad(quad, x, y, z, shade, color, light);
+			sink.quad(quad, (float) x, (float) y, (float) z, shade, light);
 		} else {
-			sink.quad(quad, (float) (x + offset.x), (float) (y + offset.y), (float) (z + offset.z), shade, color, light);
+			sink.quad(quad, (float) (x + offset.x), (float) (y + offset.y), (float) (z + offset.z), shade, light);
 		}
 	}
 

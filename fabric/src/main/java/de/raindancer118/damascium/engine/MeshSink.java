@@ -20,6 +20,9 @@ final class MeshSink implements VertexConsumer {
 	private int[][] marks;
 	private int mark;
 	private Style style = Style.MINECRAFT;
+	private float red = 1;
+	private float green = 1;
+	private float blue = 1;
 	/** What darkens the next quad besides the occlusion of its corners. Only used if that goes into the alpha. */
 	float brightness = 1;
 	/** Whether to store both sides of a plane as one quad, see {@link Pairs}. */
@@ -157,23 +160,36 @@ final class MeshSink implements VertexConsumer {
 		store(Baked.of(baked));
 	}
 
-	/** @param tint 0xRRGGBB, @param shade and light one value per corner */
-	void quad(BakedQuad baked, float x, float y, float z, float[] shade, int tint, int[] light) {
-		int[] data = baked.getVertices();
+	/** @param color 0xRRGGBB, what all quads get from now on that look at it */
+	void tint(int color) {
+		red = (color >> 16 & 255) / 255.0F;
+		green = (color >> 8 & 255) / 255.0F;
+		blue = (color & 255) / 255.0F;
+	}
+
+	/** Somewhere between the blocks. @param shade and light one value per corner */
+	void quad(Baked baked, float x, float y, float z, float[] shade, int[] light) {
+		int[] data = baked.quad.getVertices();
+		int[] from = baked.corners;
 		for (int i = 0; i < 4; i++) {
 			int at = i * 8;
-			Quads.corner(quad, i * Quads.CORNER_INTS, x + Float.intBitsToFloat(data[at]), y + Float.intBitsToFloat(data[at + 1]), z + Float.intBitsToFloat(data[at + 2]),
-				color(data[at + 3], shade[i], tint) & 0xFFFFFF | Additions.alpha(1, data[at + 3]) << 24, Float.intBitsToFloat(data[at + 4]), Float.intBitsToFloat(data[at + 5]), Additions.light(light[i], data[at + 6]));
+			int corner = i * Quads.CORNER_INTS;
+			int stored = data[at + 3];
+			int here = baked.plain ? light[i] : Additions.light(light[i], data[at + 6]);
+			quad[corner] = Quads.position(x + Float.intBitsToFloat(data[at])) | Quads.position(y + Float.intBitsToFloat(data[at + 1])) << 16;
+			quad[corner + 1] = Quads.position(z + Float.intBitsToFloat(data[at + 2])) | (here & 0xFF) << 16 | (here >> 16 & 0xFF) << 24;
+			quad[corner + 2] = color(stored, shade[i]) & 0xFFFFFF | (baked.plain ? 255 : Additions.alpha(1, stored)) << 24;
+			quad[corner + 3] = from[corner + 3];
 		}
-		store(Baked.of(baked));
+		store(baked);
 	}
 
 	/** The same for a block without offset, which only has to be moved. */
-	void quad(Baked baked, int x, int y, int z, float[] shade, int tint, int[] light) {
-		int layer = this.layer == Layer.MIPPED && baked.opaque ? Layer.SOLID : this.layer;
-		int group = group(layer, baked.side);
+	void quad(Baked baked, int x, int y, int z, float[] shade, int[] light) {
+		int group = group(layerOf(baked), baked.side);
 		note(group, baked);
-		int at = add(group, baked.low + (x << 5 | y << 15 | z << 25), baked.high + (x << 5 | y << 15 | z << 25));
+		int move = x << 5 | y << 15 | z << 25;
+		int at = add(group, baked.low + move, baked.high + move);
 		if (at < 0) {
 			return;
 		}
@@ -185,21 +201,21 @@ final class MeshSink implements VertexConsumer {
 			int corner = i * Quads.CORNER_INTS;
 			to[at + corner] = from[corner] + moveXY;
 			to[at + corner + 1] = from[corner + 1] + moveZ | (light[i] & 0xFF) << 16 | (light[i] >> 16 & 0xFF) << 24;
-			to[at + corner + 2] = color(from[corner + 2], shade[i], tint);
+			to[at + corner + 2] = color(from[corner + 2], shade[i]);
 			to[at + corner + 3] = from[corner + 3];
 		}
 		pair(group);
 	}
 
-	private int color(int stored, float shade, int tint) {
+	private int color(int stored, float shade) {
 		int alpha = 255;
 		if (style.occlusionInAlpha()) {
 			alpha = (int) (shade * 255);
 			shade = brightness;
 		}
-		int r = (int) ((stored & 255) * shade * ((tint >> 16 & 255) / 255.0F));
-		int g = (int) ((stored >> 8 & 255) * shade * ((tint >> 8 & 255) / 255.0F));
-		int b = (int) ((stored >> 16 & 255) * shade * ((tint & 255) / 255.0F));
+		int r = (int) ((stored & 255) * shade * red);
+		int g = (int) ((stored >> 8 & 255) * shade * green);
+		int b = (int) ((stored >> 16 & 255) * shade * blue);
 		return r & 255 | (g & 255) << 8 | (b & 255) << 16 | alpha << 24;
 	}
 
