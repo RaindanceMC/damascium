@@ -39,6 +39,7 @@ main() {
 	if [ "$loader${MODS:-}" != fabric ]; then
 		rm -rf "${game:?}/mods"; mkdir "$game/mods"
 		for extra in ${MODS:-}; do cp run/playtest/mods/"$extra"-*.jar "$game/mods/"; done
+		[ -z "${MODS_FROM:-}" ] || cp -r "$MODS_FROM"/. "$game/"
 		cp tools/duel/DistantHorizons.toml "$game/config/"
 		if [ -n "${LODS:-}" ]; then
 			cp --reflink=auto "$LODS" "$game/saves/duel/data/DistantHorizons.sqlite"
