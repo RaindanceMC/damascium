@@ -27,6 +27,8 @@ public final class Colliders {
 	private final AABB box;
 	private final Cursor3D cursor;
 	private final Sweep sweep;
+	/** Whether even full blocks have to be asked. */
+	private final boolean asksAll;
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	private CollisionContext context;
 	private VoxelShape boxShape;
@@ -40,6 +42,7 @@ public final class Colliders {
 		cursor = new Cursor3D(Mth.floor(box.minX - EPSILON) - 1, Mth.floor(box.minY - EPSILON) - 1, Mth.floor(box.minZ - EPSILON) - 1,
 			Mth.floor(box.maxX + EPSILON) + 1, Mth.floor(box.maxY + EPSILON) + 1, Mth.floor(box.maxZ + EPSILON) + 1);
 		sweep = new Sweep(level, cursor, box);
+		asksAll = Asking.mayPass(entity);
 	}
 
 	public static List<VoxelShape> around(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others) {
@@ -74,7 +77,7 @@ public final class Colliders {
 	private boolean next() {
 		while (sweep.advance()) {
 			pos.set(cursor.nextX(), cursor.nextY(), cursor.nextZ());
-			if (sweep.isAtCube()) {
+			if (!asksAll && sweep.isAtCube()) {
 				own = null;
 				return true;
 			} else if (collides()) {
@@ -93,7 +96,7 @@ public final class Colliders {
 		if (context == null) {
 			context = entity == null ? CollisionContext.empty() : CollisionContext.of(entity);
 		}
-		own = state.getCollisionShape(level, pos, context);
+		own = Asking.shape(state, level, pos, context);
 		if (own == Shapes.block()) {
 			own = null;
 			return box.intersects(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0);

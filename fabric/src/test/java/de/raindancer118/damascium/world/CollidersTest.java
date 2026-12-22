@@ -7,10 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -19,24 +15,6 @@ import org.junit.jupiter.api.Test;
 
 class CollidersTest {
 	private static final Direction.Axis[] AXES = Direction.Axis.values();
-
-	private static final class Thing extends Entity {
-		Thing() {
-			super(EntityType.MARKER, null);
-		}
-
-		@Override
-		protected void defineSynchedData(SynchedEntityData.Builder builder) {
-		}
-
-		@Override
-		protected void readAdditionalSaveData(CompoundTag tag) {
-		}
-
-		@Override
-		protected void addAdditionalSaveData(CompoundTag tag) {
-		}
-	}
 
 	@Test
 	void stopsEverythingWhereMinecraftDoes() {

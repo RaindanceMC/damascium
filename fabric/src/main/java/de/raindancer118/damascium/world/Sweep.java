@@ -8,9 +8,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -166,11 +164,11 @@ public final class Sweep {
 		if (chunk == null) {
 			return Part.EMPTY;
 		}
-		if ((chunk.getClass() != LevelChunk.class || ((LevelChunk) chunk).getLevel().isDebug()) && chunk.getClass() != ProtoChunk.class) {
+		if (!Asking.knowsSections(chunk)) {
 			return new Part(chunk, null, null, null, ANYTHING);
 		}
 		var known = (ChunkAccess) chunk;
-		int place = y - known.getMinSection();
+		int place = known.getSectionIndexFromSectionY(y);
 		if (place < 0 || place >= known.getSectionsCount()) {
 			return Part.EMPTY;
 		}

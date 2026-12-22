@@ -9,6 +9,7 @@ import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Cursor3D;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockCollisions;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -29,7 +30,7 @@ class SweepTest {
 					box = new AABB(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.ceil(box.maxX), Mth.ceil(box.maxY), Mth.ceil(box.maxZ));
 				}
 				var expected = new ArrayList<BlockPos>();
-				new BlockCollisions<>(place, null, box, random.nextInt(8) == 0, (pos, shape) -> pos.immutable()).forEachRemaining(expected::add);
+				new BlockCollisions<>(place, (Entity) null, box, random.nextInt(8) == 0, (pos, shape) -> pos.immutable()).forEachRemaining(expected::add);
 				var cursor = new Cursor3D(Mth.floor(box.minX - 1e-7) - 1, Mth.floor(box.minY - 1e-7) - 1, Mth.floor(box.minZ - 1e-7) - 1,
 					Mth.floor(box.maxX + 1e-7) + 1, Mth.floor(box.maxY + 1e-7) + 1, Mth.floor(box.maxZ + 1e-7) + 1);
 				var sweep = new Sweep(place, cursor, box);

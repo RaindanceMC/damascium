@@ -30,7 +30,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 public final class Kinds {
 	/** The lowest six bits: light finds nothing in its way on this side, see {@link #opens}. */
-	private static final int OPEN = 1;
+	static final int OPEN = 1;
 	/** Takes light away from the sky wherever it stands. */
 	static final int DIMS = 1 << 6;
 	/** Its shape and its light depend on the place, so the other bits about light say nothing. */
@@ -50,7 +50,6 @@ public final class Kinds {
 	private static final int EVERYTHING = -1;
 	/** Larger palettes are the one of the whole game. */
 	private static final int LARGEST = 256;
-	private static final Direction[] DIRECTIONS = Direction.values();
 	private static final Class<?>[] SHAPE = {BlockState.class, BlockGetter.class, BlockPos.class, CollisionContext.class};
 
 	/** Mods that let players walk through walls do it there, and then no shape is known before somebody asks. */
@@ -166,21 +165,8 @@ public final class Kinds {
 
 	/** @param changed whether another mod may give any block another shape, even air */
 	static int find(BlockState state, boolean changed) {
-		int kinds = KNOWN;
+		int kinds = KNOWN | Asking.light(state);
 		var block = state.getBlock();
-		if (block.hasDynamicShape() || state.cache == null) {
-			kinds |= PLACED;
-		} else {
-			if (state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) != 0) {
-				kinds |= DIMS;
-			}
-			boolean shaped = state.canOcclude() && state.useShapeForLightOcclusion();
-			for (var side : DIRECTIONS) {
-				if (!shaped || state.getFaceOcclusionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, side).isEmpty()) {
-					kinds |= OPEN << side.ordinal();
-				}
-			}
-		}
 		if (!changed && IS_STEADY.get(block.getClass())) {
 			var shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 			if (!shape.isEmpty()) {
