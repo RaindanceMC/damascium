@@ -2,7 +2,9 @@ package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.util.Arrays;
 import java.util.Random;
 import java.util.stream.IntStream;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -132,6 +134,30 @@ class MeshSinkTest {
 				corners[i + 1] += 15 << 11;
 			}
 			assertEquals(Quads.high(corners, 0), quad.high + (15 << 5 | 15 << 15 | 15 << 25));
+		}
+	}
+
+	/** The shader looks for {@link Pairs} in everything that can have holes. */
+	@ParameterizedTest
+	@ValueSource(ints = {Layer.MIPPED, Layer.CUTOUT, Layer.TRANSLUCENT})
+	void nothingInvisibleLooksLikeAPair(int layer) {
+		for (int[] plane : new int[][]{{0, 1, 0, 0, 0, 1}, {1, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 0}, {1, 0, 1, 0, 1, 0}}) {
+			var sink = new MeshSink();
+			sink.start(Style.MINECRAFT);
+			sink.begin(layer);
+			for (int i = 0; i < 4; i++) {
+				int one = i >> 1;
+				int two = i + 1 >> 1 & 1;
+				sink.addVertex(one * plane[0] + two * plane[3], one * plane[1] + two * plane[4], one * plane[2] + two * plane[5]).setColor(10, 20, 30, 0).setUv(0, 0).setLight(0);
+			}
+			var mesh = new Mesh();
+			sink.finish(mesh, 0, 0, 0);
+			int[] quads = new int[mesh.total * Quads.INTS];
+			mesh.quads.asIntBuffer().get(quads);
+			mesh.free();
+			for (int at = 0; at < quads.length; at += Quads.INTS) {
+				assertFalse(Pairs.isPair(quads, at), () -> Arrays.toString(plane));
+			}
 		}
 	}
 

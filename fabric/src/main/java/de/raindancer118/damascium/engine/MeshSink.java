@@ -309,13 +309,13 @@ final class MeshSink implements VertexConsumer {
 	}
 
 	private void pair(int group) {
-		int kind = Pairs.kind(group);
-		if (kind == Pairs.NONE || marks != null) {
+		if (group < Quads.SIDES || marks != null) {
 			return;
 		}
 		int last = (counts[group] - 1) * Quads.INTS;
 		Pairs.disguise(groups[group], last);
-		if (last > 0 && pairing && Pairs.join(groups[group], last, kind)) {
+		int kind = Pairs.kind(group);
+		if (kind != Pairs.NONE && last > 0 && pairing && Pairs.join(groups[group], last, kind)) {
 			counts[group]--;
 		}
 	}
