@@ -52,7 +52,7 @@ abstract class Landscape {
 		return thread;
 	});
 
-	private record Built(Section section, int generation, Mesh mesh) {
+	private record Built(Section section, int generation, Mesh mesh, Vec3 from) {
 	}
 
 	private record Sorted(Section section, int generation, int[] from, int[] quads, int[] marks) {
@@ -113,6 +113,9 @@ abstract class Landscape {
 	Vec3 camera = Vec3.ZERO;
 	private Frustum view;
 	private Vec3 sortedFor = Vec3.ZERO;
+	/** Some quads came in an order for a camera that is elsewhere by now. */
+	private boolean sortAgain;
+	private int sorts;
 	private int cameraX = Integer.MIN_VALUE;
 	private int cameraY;
 	private int cameraZ;
@@ -161,6 +164,19 @@ abstract class Landscape {
 	/** Whether translucent quads have to be drawn far to near. */
 	boolean sorts() {
 		return true;
+	}
+
+	/** Whether what stands in the section can be seen yet. */
+	boolean isShown(Section section) {
+		return true;
+	}
+
+	/** The blocks of the section get read, whatever changes from now on is not in the next mesh. */
+	void reading(Section section) {
+	}
+
+	/** The section looks like it did at the last {@link #reading} now. */
+	void shown(Section section) {
 	}
 
 	public void close() {
@@ -246,6 +262,7 @@ abstract class Landscape {
 			if (isEmpty(chunks[4], x, i, z)) {
 				grid.sight[slot] = Grid.OPEN;
 				grid.state[slot] = Grid.READY;
+				shown(sections[slot]);
 			} else {
 				dirty[slot] = true;
 				unseen.add(first);
@@ -484,6 +501,7 @@ abstract class Landscape {
 		Sorted order;
 		while ((order = sorted.poll()) != null) {
 			var section = order.section;
+			sorts--;
 			if (order.generation == section.generation) {
 				section.sorting = false;
 				// A rebuild in the meantime brings its own order
@@ -520,6 +538,8 @@ abstract class Landscape {
 
 	private void accept(Built next) {
 		if (next.generation == next.section.generation) {
+			next.section.sortedFor = next.from;
+			sortAgain |= next.mesh.sortable != null && camera.distanceToSqr(next.from) >= 1;
 			accept(next.section, next.mesh);
 		}
 		next.mesh.free();
@@ -552,6 +572,7 @@ abstract class Landscape {
 		if (section.blockEntities.length > 0) {
 			withBlockEntities.add(section);
 		}
+		shown(section);
 	}
 
 	/** Gives the workers the nearest changed sections, those in view first. */
@@ -612,9 +633,12 @@ abstract class Landscape {
 			return;
 		}
 		dirty[slot] = false;
+		reading(section);
 		if (isEmpty(chunks[4], section.x, section.y - grid.bottom, section.z)) {
 			if (grid.state[slot] != Grid.READY || !section.isEmpty()) {
 				accept(section, EMPTY);
+			} else {
+				shown(section);
 			}
 			return;
 		}
@@ -634,7 +658,7 @@ abstract class Landscape {
 		var from = camera;
 		Workers.Job job = mesher -> {
 			if (!closed) {
-				(spare ? builtSpare : built).add(new Built(section, generation, mesh(mesher, region, x, y, z, from)));
+				(spare ? builtSpare : built).add(new Built(section, generation, mesh(mesher, region, x, y, z, from), from));
 				if (closed) {
 					freeLate();
 				}
@@ -669,15 +693,21 @@ abstract class Landscape {
 
 	/** Reorders translucent quads after the camera moved: close ones with every block, the rest on entering a new section. */
 	private void sort() {
-		if (!sorts() || camera.distanceToSqr(sortedFor) < 1) {
+		if (!sorts() || !sortAgain && camera.distanceToSqr(sortedFor) < 1) {
 			return;
 		}
-		boolean crossed = SectionPos.of(BlockPos.containing(camera)).asLong() != SectionPos.of(BlockPos.containing(sortedFor)).asLong();
+		sortAgain = false;
 		sortedFor = camera;
 		for (var section : sortable) {
-			if (section.sorting || !crossed && section.box.distanceToSqr(camera) > 32 * 32) {
+			if (!isOutOfOrder(section)) {
 				continue;
 			}
+			if (section.sorting) {
+				sortAgain = true;
+				continue;
+			}
+			sorts++;
+			section.sortedFor = camera;
 			section.sorting = true;
 			int generation = section.generation;
 			int[] from = section.sortable;
@@ -693,12 +723,18 @@ abstract class Landscape {
 		}
 	}
 
+	private boolean isOutOfOrder(Section section) {
+		var from = section.sortedFor;
+		return camera.distanceToSqr(from) >= 1 && (section.box.distanceToSqr(camera) <= 32 * 32 || SectionPos.posToSectionCoord(from.x) != SectionPos.posToSectionCoord(camera.x)
+			|| SectionPos.posToSectionCoord(from.y) != SectionPos.posToSectionCoord(camera.y) || SectionPos.posToSectionCoord(from.z) != SectionPos.posToSectionCoord(camera.z));
+	}
+
 	public void blockEntities(Frustum frustum, Consumer<BlockEntity> consumer) {
 		if (reach == null) {
 			return;
 		}
 		for (var section : withBlockEntities) {
-			if (reach.contains(section.slot) && frustum.isVisible(section.box)) {
+			if (reach.contains(section.slot) && frustum.isVisible(section.box) && isShown(section)) {
 				for (var blockEntity : section.blockEntities) {
 					consumer.accept(blockEntity);
 				}
@@ -710,7 +746,7 @@ abstract class Landscape {
 
 	public boolean isReady(BlockPos pos) {
 		int slot = grid.slot(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
-		return slot >= 0 && grid.state[slot] == Grid.READY;
+		return slot >= 0 && grid.state[slot] == Grid.READY && isShown(sections[slot]);
 	}
 
 	/** Like Minecraft means it: nothing in view is missing. Behind the camera the workers may still be busy. */
@@ -727,7 +763,7 @@ abstract class Landscape {
 	}
 
 	public boolean isIdle() {
-		return reach != null && looks == 0 && unseen.isEmpty() && search == null && !searchAgain && !workLeft && jobs + spareJobs == 0 && edges.isEmpty();
+		return reach != null && looks == 0 && unseen.isEmpty() && search == null && !searchAgain && !workLeft && jobs + spareJobs + sorts == 0 && edges.isEmpty();
 	}
 
 	public int slots() {

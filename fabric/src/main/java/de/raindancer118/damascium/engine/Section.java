@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /** What the render thread knows about the section in one slot. */
 final class Section {
@@ -25,6 +26,8 @@ final class Section {
 	int[] sortable;
 	int[] sortableMarks;
 	boolean sorting;
+	/** Where the camera was that they are in order for. */
+	Vec3 sortedFor = Vec3.ZERO;
 	BlockEntity[] blockEntities = Mesh.NO_BLOCK_ENTITIES;
 	BlockEntity[] globalBlockEntities = Mesh.NO_BLOCK_ENTITIES;
 
