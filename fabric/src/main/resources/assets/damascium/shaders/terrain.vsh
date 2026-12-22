@@ -26,11 +26,11 @@ uniform vec3 Eye; // from the camera
 uniform int FogShape;
 uniform sampler2D Sampler2;
 
+// Different programs draw the same face: it has to lie at the same place, and to have its holes there too
 invariant gl_Position;
-
-out float vertexDistance;
-out vec4 vertexColor;
-out vec2 texCoord0;
+invariant out float vertexDistance;
+invariant out vec4 vertexColor;
+invariant out vec2 texCoord0;
 
 #if defined(FLOWERS) || defined(WATER)
 ivec3 place(uvec4 corner) {

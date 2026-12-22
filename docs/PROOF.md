@@ -29,7 +29,7 @@ Not claimed: anything about sections that are not built yet. How soon they are i
 - **A2** Corners are snapped to a grid of `2^-b` pixels, `b = GL_SUBPIXEL_BITS`. A pixel is covered only if its centre lies in
   the snapped triangle.
 - **A3** The depth of a covered pixel lies between the depths of the three corners, up to `4u`.
-- **A4** The same shader with the same inputs gives the same result (`invariant`).
+- **A4** The same shader with the same inputs gives the same result (`invariant`). For the terrain this covers all outputs of the vertex shader: the place in the texture decides where a face has holes.
 - **A5** Only for lemma 4: `+ *` and `fma` on 32 bit floats are rounded to the nearest, as IEEE 754 says. GLSL promises no more than A1. Without A5 the corners of
   mobs are off by a few units in the last place instead of equal, about a hundred thousandth of a pixel.
 
