@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
@@ -13,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer;
@@ -21,6 +23,8 @@ import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 
 /** What models may ask about the section they are built for, besides Minecraft's own questions. Created on the render thread, read by a worker. */
 public abstract class View implements BlockAndTintGetter {
+	/** Whether it is worth to {@link #ask}. NeoForge has {@link ModelData} for that. */
+	public static final boolean ASKS = false;
 	private final ClientLevel level;
 	private final LevelChunk[] chunks;
 	/** Block entities tell only the render thread what their models need to know. */
@@ -29,13 +33,20 @@ public abstract class View implements BlockAndTintGetter {
 	/** Mods get the class they know. Only made for them, it copies all blocks once more. */
 	private final RenderChunkRegion forExtras;
 
-	/** @param chunks the chunk itself and its eight neighbours, by row */
-	protected View(ClientLevel level, int x, int y, int z, LevelChunk[] chunks) {
+	/**
+	 * @param chunks the chunk itself and its eight neighbours, by row
+	 * @param told always null here
+	 */
+	protected View(ClientLevel level, int x, int y, int z, LevelChunk[] chunks, Map<BlockPos, Object>[] told) {
 		this.level = level;
 		this.chunks = chunks;
 		modelData = level.getModelDataManager().snapshotSectionRegion(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);
 		extras = extras(level, x, y, z);
 		forExtras = extras.isEmpty() ? null : new RenderRegionCache().createRegion(level, SectionPos.of(x, y, z), false);
+	}
+
+	public static Map<BlockPos, Object> ask(Map<BlockPos, BlockEntity> blockEntities) {
+		return Map.of();
 	}
 
 	private static List<AdditionalSectionRenderer> extras(ClientLevel level, int x, int y, int z) {

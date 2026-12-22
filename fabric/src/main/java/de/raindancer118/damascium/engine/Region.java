@@ -99,7 +99,7 @@ final class Region extends View {
 	 * @param filled in which of them leaves have no holes
 	 */
 	Region(ClientLevel level, Style style, int x, int y, int z, LevelChunk[] chunks, boolean[] filled, Copies copies) {
-		super(level, x, y, z, chunks);
+		super(level, x, y, z, chunks, copies.told(chunks));
 		this.level = level;
 		this.style = style;
 		this.filled = filled;

@@ -30,13 +30,21 @@ configurations {
 	duelMods { transitive = false }
 }
 
+loom {
+	accessWidenerPath = file('src/main/resources/damascium.accesswidener')
+	createRemapConfigurations(sourceSets.test)
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	// Only to recognize models that draw themselves with it
-	modCompileOnly fabricApi.module('fabric-renderer-api-v1', project.fabric_api_version)
-	// The same for fluids
+	// What other mods draw blocks and fluids with. Damascium does not need it
+	for (part in ['fabric-block-view-api-v2', 'fabric-renderer-api-v1']) {
+		modCompileOnly fabricApi.module(part, project.fabric_api_version)
+		modTestImplementation fabricApi.module(part, project.fabric_api_version)
+	}
+	// Changes how Minecraft draws fluids, and asks a game that is not there in tests
 	modCompileOnly fabricApi.module('fabric-rendering-fluids-v1', project.fabric_api_version)
 	// Shader packs draw its far terrain
 	compileOnly "maven.modrinth:distanthorizonsapi:${project.distanthorizons_api_version}"
@@ -45,10 +53,6 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	// Applies the mixins in tests too
 	testRuntimeOnly "net.fabricmc:fabric-loader-junit:${project.loader_version}"
-}
-
-loom {
-	accessWidenerPath = file('src/main/resources/damascium.accesswidener')
 }
 
 tasks.register('benchJar', Jar) {

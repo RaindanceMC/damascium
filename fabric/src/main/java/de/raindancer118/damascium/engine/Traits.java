@@ -48,7 +48,7 @@ public final class Traits {
 	final boolean blockEntity;
 	/** null if there is none to draw */
 	final BakedModel model;
-	/** See {@link Additions#drawsItself}. The layer only means something if it does not. */
+	/** See {@link Additions#drawsItself} and {@link Additions#layer}. */
 	final boolean drawsItself;
 	final int layer;
 	/** Null until somebody asks. */
@@ -84,7 +84,8 @@ public final class Traits {
 		liquid = Liquids.kind(state, Cover.isFull(real));
 		blockEntity = state.hasBlockEntity();
 		var passes = Traits.passes;
-		int usual = filled ? Layer.SOLID : model == null || drawsItself ? 0 : Layer.of(Additions.layer(state, model));
+		var type = model == null ? null : Additions.layer(state, model);
+		int usual = filled || type == null ? Layer.SOLID : Layer.of(type);
 		layer = passes == null || filled ? usual : passes.layer(state, usual);
 		mark = passes == null ? 0 : Mark.of(passes.id(state), false, state.getLightEmission());
 		liquidMark = passes == null || !fluid ? 0 : Mark.of(passes.id(state.getFluidState().createLegacyBlock()), true, state.getLightEmission());

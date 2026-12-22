@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -36,7 +37,7 @@ public final class Additions {
 		return FLUID_API && Fluids.drawsItself(fluid);
 	}
 
-	/** @return the only layer of a model that does not draw itself */
+	/** @return the usual layer of a model, the only one if it does not draw itself */
 	public static RenderType layer(BlockState state, BakedModel model) {
 		return ItemBlockRenderTypes.getChunkRenderType(state);
 	}
@@ -51,10 +52,15 @@ public final class Additions {
 		return false;
 	}
 
-	/** Draws a model that draws itself. @param pose at the block */
+	/**
+	 * Draws a model that draws itself.
+	 *
+	 * @param pose at the block
+	 * @param layers opens a layer, or the usual one of the block for null. It is always the same consumer
+	 */
 	public static void draw(BlockRenderDispatcher blocks, BlockState state, BakedModel model, BlockPos pos, View region, PoseStack pose, RandomSource random, Function<RenderType, VertexConsumer> layers) {
-		random.setSeed(state.getSeed(pos));
-		blocks.renderBatched(state, pos, region, pose, layers.apply(layer(state, model)), true, random);
+		var sorted = RENDERING_API ? Rendering.sorted(model, layers) : model;
+		blocks.getModelRenderer().tesselateBlock(region, sorted, state, pos, pose, layers.apply(null), true, random, state.getSeed(pos), OverlayTexture.NO_OVERLAY);
 	}
 
 	/** @return true if the quad has light or transparency of its own */
@@ -86,6 +92,10 @@ public final class Additions {
 	private static final class Rendering {
 		static boolean drawsItself(BakedModel model) {
 			return !((FabricBakedModel) model).isVanillaAdapter();
+		}
+
+		static BakedModel sorted(BakedModel model, Function<RenderType, VertexConsumer> layers) {
+			return new Layered(model, layers);
 		}
 	}
 

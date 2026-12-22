@@ -30,7 +30,9 @@ final class Mesher {
 
 	private final MeshSink sink;
 	private final BlockMesher own;
+	/** See {@link Additions#draw}. */
 	private final Function<RenderType, VertexConsumer> layers;
+	private int usual;
 	private final Region.Cache cache = new Region.Cache();
 	private final Surface surface = new Surface();
 	private final RandomSource random = RandomSource.createNewThreadLocalInstance();
@@ -41,7 +43,7 @@ final class Mesher {
 		sink = new MeshSink();
 		own = new BlockMesher(sink);
 		layers = type -> {
-			sink.begin(Layer.of(type));
+			sink.begin(type == null ? usual : Layer.of(type));
 			return sink;
 		};
 	}
@@ -125,6 +127,7 @@ final class Mesher {
 		sink.closed(traits.solid);
 		if (MINECRAFTS_WAY || traits.drawsItself) {
 			sink.leak();
+			usual = traits.layer;
 			var pose = new PoseStack();
 			pose.translate(x, y, z);
 			Additions.draw(blocks, traits.state, traits.model, pos, region, pose, random, layers);

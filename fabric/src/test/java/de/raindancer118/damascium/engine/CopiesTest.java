@@ -1,12 +1,17 @@
 package de.raindancer118.damascium.engine;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
+import java.util.ConcurrentModificationException;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
@@ -96,6 +101,22 @@ class CopiesTest {
 		var first = copies.of(7, section);
 		copies.changed(7);
 		assertNotSame(first, copies.of(7, section));
+	}
+
+	/** Mods add block entities from other threads, although nobody should. */
+	@Test
+	void aMapThatChangesMeanwhileIsReadAgain() {
+		int[] tries = {0};
+		var restless = new HashMap<>(Map.of(1, 2)) {
+			@Override
+			public Set<Entry<Integer, Integer>> entrySet() {
+				if (tries[0]++ < 3) {
+					throw new ConcurrentModificationException();
+				}
+				return super.entrySet();
+			}
+		};
+		assertEquals(Map.of(1, 2), Copies.patiently(restless));
 	}
 
 	@Test

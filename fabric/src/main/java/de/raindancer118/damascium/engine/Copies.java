@@ -1,7 +1,9 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.platform.View;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ConcurrentModificationException;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -21,6 +23,7 @@ final class Copies {
 	private final Long2ObjectLinkedOpenHashMap<Kept> blocks = new Long2ObjectLinkedOpenHashMap<>();
 	/** Only for one frame, nothing says when they change. */
 	private final Long2ObjectOpenHashMap<Map<BlockPos, BlockEntity>> blockEntities = new Long2ObjectOpenHashMap<>();
+	private final Long2ObjectOpenHashMap<Map<BlockPos, Object>> told = new Long2ObjectOpenHashMap<>();
 
 	Packed of(long place, PalettedContainer<BlockState> section) {
 		int changes = ((Counted) section).damascium$changes();
@@ -43,9 +46,41 @@ final class Copies {
 		long place = chunk.getPos().toLong();
 		var copy = blockEntities.get(place);
 		if (copy == null) {
-			blockEntities.put(place, copy = Map.copyOf(chunk.getBlockEntities()));
+			blockEntities.put(place, copy = patiently(chunk.getBlockEntities()));
 		}
 		return copy;
+	}
+
+	/** Some mods change it from other threads. Rare, and over at once. */
+	static <K, V> Map<K, V> patiently(Map<K, V> map) {
+		while (true) {
+			try {
+				return Map.copyOf(map);
+			} catch (ConcurrentModificationException again) {
+				Thread.onSpinWait();
+			}
+		}
+	}
+
+	/** @return what the block entities of each chunk have to say, see {@link View#ask}. Null if nothing */
+	@SuppressWarnings("unchecked")
+	Map<BlockPos, Object>[] told(LevelChunk[] chunks) {
+		Map<BlockPos, Object>[] all = null;
+		for (int i = 0; View.ASKS && i < chunks.length; i++) {
+			if (chunks[i] == null || chunks[i].getBlockEntities().isEmpty()) {
+				continue;
+			}
+			long place = chunks[i].getPos().toLong();
+			var own = told.get(place);
+			if (own == null) {
+				told.put(place, own = View.ask(blockEntities(chunks[i])));
+			}
+			if (!own.isEmpty()) {
+				all = all == null ? new Map[chunks.length] : all;
+				all[i] = own;
+			}
+		}
+		return all;
 	}
 
 	/** Somebody wants to see it drawn again. Usually it has counted the reason itself, but a mod may write past it. */
@@ -55,11 +90,12 @@ final class Copies {
 
 	void nextFrame() {
 		blockEntities.clear();
+		told.clear();
 	}
 
 	void clear() {
 		blocks.clear();
 		blocks.trim(64);
-		blockEntities.clear();
+		nextFrame();
 	}
 }

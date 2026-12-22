@@ -95,6 +95,9 @@ Where one face covers another in the same place (the coloured overlay on a side 
 
 - They have the same box and the same section, so the test does the same arithmetic and gives the same answer (A4). By induction
   over the frames, both are drawn before the test, or both after it, or neither.
+- The overlay may be smaller, like the edges of connected textures. Then its box lies inside of the other one: its rectangle and its margins are at most as large, its
+  nearest depth is not nearer, and the texels it reads are covered by those that the other one reads, on the same level of the pyramid or a coarser one. So whenever the
+  overlay is visible, the face below is, and the overlay is never drawn before the test while the face below comes after it.
 - In different layers, the layers decide, in every step the same way.
 - In the same layer they are in the same block of 32 (`Packer`, `PackerTest.overlaysOfOneBlockStayTogether`). `pick.csh` writes a block in ascending
   order, and the draws of a layer read the list in ascending order. ∎
