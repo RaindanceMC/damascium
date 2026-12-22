@@ -78,6 +78,8 @@ public final class Duel {
 	private static long waitUntil;
 	private static boolean waitForWorld;
 	private static int calmFrames;
+	/** The last frame before them. They are only there to be sure, so a rebuild ended here. */
+	private static long lastBusy;
 	private static long worldStart;
 	private static long lastReport;
 	private static Map<Runner, Long> cpuTimes = Map.of();
@@ -158,6 +160,9 @@ public final class Duel {
 		}
 		if (waitForWorld) {
 			boolean built = Twin.isPack() ? game.levelRenderer.getSectionStatistics().contains(", idle") : game.levelRenderer.hasRenderedAllSections();
+			if (!built) {
+				lastBusy = now;
+			}
 			calmFrames = built ? calmFrames + 1 : 0;
 			if (Boolean.getBoolean("duel.profile") && now - lastReport > 250_000_000) {
 				lastReport = now;
@@ -459,7 +464,7 @@ public final class Duel {
 	}
 
 	private static String rebuildCosts() {
-		double seconds = (System.nanoTime() - worldStart) / 1e9;
+		double seconds = (Math.max(lastBusy, worldStart) - worldStart) / 1e9;
 		var spent = new TreeMap<String, Double>();
 		cpuTimes().forEach((thread, ns) -> spent.merge(thread.name, (ns - cpuTimes.getOrDefault(thread, 0L)) / 1e9, Double::sum));
 		var text = new StringBuilder(String.format("%.2f s | cpu seconds", seconds));
