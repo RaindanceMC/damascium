@@ -1,11 +1,12 @@
 package de.raindancer118.damascium.mixin.world.entity;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.raindancer118.damascium.world.Around;
 import de.raindancer118.damascium.world.Colliders;
 import de.raindancer118.damascium.world.Fluids;
 import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
 import java.util.List;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.TagKey;
@@ -20,13 +21,18 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 abstract class EntityMixin {
 	@Shadow
 	protected Object2DoubleMap<TagKey<Fluid>> fluidHeight;
+
+	@Shadow
+	public boolean wasOnFire;
+
+	@Shadow
+	private int remainingFireTicks;
 
 	@Shadow
 	public abstract Level level();
@@ -36,6 +42,9 @@ abstract class EntityMixin {
 
 	@Shadow
 	public abstract boolean touchingUnloadedChunk();
+
+	@Shadow
+	protected abstract int getFireImmuneTicks();
 
 	/** Without fluids nearby only this is left of the original: the height is zero and nothing pushes. */
 	@Inject(method = "updateFluidHeightAndDoFluidPushing(Lnet/minecraft/tags/TagKey;D)Z", at = @At("HEAD"), cancellable = true)
@@ -53,28 +62,22 @@ abstract class EntityMixin {
 		cir.setReturnValue(Colliders.around(level, entity, box, others));
 	}
 
-	@Redirect(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockStatesIfLoaded(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
-	private Stream<BlockState> damascium$withoutStream(Level level, AABB box) {
-		return null;
-	}
-
-	@Redirect(method = "move", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;noneMatch(Ljava/util/function/Predicate;)Z"))
-	private boolean damascium$nothingBurns(Stream<BlockState> nothing, Predicate<BlockState> burns) {
-		var box = getBoundingBox().deflate(1.0E-6);
-		return !level().hasChunksAt(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxY), Mth.floor(box.maxZ))
-			|| Around.none(level(), box, burns);
+	/** Hardly anything has touched fire lately. Without blocks, nothing burns. */
+	@WrapOperation(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockStatesIfLoaded(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
+	private Stream<BlockState> damascium$askForFire(Level level, AABB box, Operation<Stream<BlockState>> original) {
+		return Around.asksForFire(wasOnFire, remainingFireTicks, getFireImmuneTicks()) ? original.call(level, box) : Stream.empty();
 	}
 
 	/** Asks the blocks first and only starts a stream if there is something to find. */
-	@Redirect(method = "isInWall", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;betweenClosedStream(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
-	private Stream<BlockPos> damascium$blocksAroundEyes(AABB box) {
+	@WrapOperation(method = "isInWall", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;betweenClosedStream(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
+	private Stream<BlockPos> damascium$blocksAroundEyes(AABB box, Operation<Stream<BlockPos>> original) {
 		var pos = new BlockPos.MutableBlockPos();
 		for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++) {
 			for (int y = Mth.floor(box.minY); y <= Mth.floor(box.maxY); y++) {
 				for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ); z++) {
 					var state = level().getBlockState(pos.set(x, y, z));
 					if (!state.isAir() && state.isSuffocating(level(), pos)) {
-						return BlockPos.betweenClosedStream(box);
+						return original.call(box);
 					}
 				}
 			}

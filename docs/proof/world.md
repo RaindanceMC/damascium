@@ -87,8 +87,12 @@ empty and it has no fluid, both answers are "nothing", which is what we say with
 **Lemma (goals, gates and teams).** A goal cannot have a flag of an empty set. `GateBehavior.tickOrStop` runs the running behaviors in their order and then stops if
 none is running afterwards; `Routine.goOn` does the same in one loop each. Without any member of a team, the team of everybody is null.
 
-**Lemma (fire and walls, `Around`).** Both questions are "is there such a block in the box", so the order does not matter and the first hit decides. If a block near
-the eyes suffocates, Minecraft's own code runs and compares the shapes.
+**Lemma (fire, `Around`).** `Entity.move` ends with the question whether fire or lava is near. If there is none, an entity that does not burn gets back all it can
+take, and one that burned before this move and is wet now hisses. If it did not burn and has all of that already, both answers leave everything as it is, and
+nothing is asked. This is the case for nearly everybody in nearly every tick.
+
+**Lemma (walls).** "Is there such a block in the box" does not depend on the order. If a block near the eyes suffocates, Minecraft's own code runs and compares the
+shapes.
 
 **Lemma (region files, `Gathered`).** The bytes and their order are those of Java's `BufferedOutputStream`, only the lock is missing. One thread writes a chunk, and
 nobody else has the stream.
