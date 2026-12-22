@@ -1,11 +1,13 @@
 package de.raindancer118.damascium.duel.mixin;
 
 import de.raindancer118.damascium.duel.GpuTimer;
+import de.raindancer118.damascium.duel.Reveal;
 import de.raindancer118.damascium.engine.Proof;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
@@ -20,6 +22,12 @@ abstract class GpuMixin {
 	private static final boolean PROOF = System.getProperty("duel.proof") != null;
 	@Unique
 	private static final boolean MESHES = Boolean.getBoolean("duel.meshes");
+	@Shadow
+	private boolean sameView;
+	@Shadow
+	private boolean changed;
+	@Shadow
+	private boolean tested;
 
 	@Inject(method = "store", at = @At("HEAD"))
 	private void duel$store(@Coerce Object section, @Coerce Object mesh, CallbackInfo ci) {
@@ -33,6 +41,11 @@ abstract class GpuMixin {
 
 	@Inject(method = "drawOpaque", at = @At("HEAD"))
 	private void duel$beforeOpaque(CallbackInfo ci) {
+		if (Reveal.frozen) {
+			sameView = true;
+			changed = false;
+			tested = true;
+		}
 		if (PROOF) {
 			Proof.begin();
 		}

@@ -220,18 +220,21 @@ public final class Proof {
 
 	/** Names all quads that are nearest in a pixel. */
 	private static void explain(Gpu gpu, int x, int y, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
-		int[] real = new int[1];
+		int[] color = new int[1];
 		int[] full = new int[1];
-		GL45C.glGetTextureSubImage(Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, real);
+		GL45C.glGetTextureSubImage(Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, color);
 		GL45C.glGetTextureSubImage(FULL.color, 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, full);
-		NOTES.append(String.format("%n   at %d %d, %08x instead of %08x", x, y, real[0], full[0]));
-		name(gpu, x, y, FULL.id, view, projection, camera);
+		NOTES.append(String.format("%n   at %d %d, %08x instead of %08x", x, y, color[0], full[0]));
+		name(gpu, x, y, FULL.id, false, view, projection, camera);
+		int real = Minecraft.getInstance().getMainRenderTarget().frameBufferId;
 		NOTES.append("\n      where the real picture has");
-		name(gpu, x, y, Minecraft.getInstance().getMainRenderTarget().frameBufferId, view, projection, camera);
+		name(gpu, x, y, real, false, view, projection, camera);
+		NOTES.append("\n      and with all holes filled");
+		name(gpu, x, y, real, true, view, projection, camera);
 	}
 
 	/** All quads exactly as deep as the given picture is there. */
-	private static void name(Gpu gpu, int x, int y, int picture, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void name(Gpu gpu, int x, int y, int picture, boolean filled, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		Method prepare = Gpu.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
@@ -240,7 +243,8 @@ public final class Proof {
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			int[] quads = quads(order, layer);
 			types[layer].setupRenderState();
-			prepare.invoke(gpu, ((Program[]) get(gpu, "opaque"))[layer], view, projection, camera);
+			var program = filled ? Program.draw("terrain", "LISTED", layer == Layer.SOLID ? "SINGLE" : "FLOWERS", "OPAQUE") : ((Program[]) get(gpu, "opaque"))[layer];
+			prepare.invoke(gpu, program, view, projection, camera);
 			((Buffer) get(gpu, "quads")).bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);

@@ -71,6 +71,11 @@ public final class Duel {
 	/** Fingerprints of the last rebuild. */
 	private static final List<String> MESHES = new ArrayList<>();
 	private static final List<Double> CPU = new ArrayList<>();
+	private static final List<Double> TICKS = new ArrayList<>();
+	/** The frames with a tick in them, twenty per second. */
+	private static final List<Double> TICK_FRAMES = new ArrayList<>();
+	private static boolean ticked;
+	private static long animating;
 	private static boolean opened;
 	private static boolean planned;
 	private static long openedAt;
@@ -89,6 +94,7 @@ public final class Duel {
 	private static Recording profile;
 	private static Spot flying;
 	private static boolean turning;
+	private static boolean revealing;
 	private static float turningFrom;
 	private static double flyY;
 	private static long flyStart;
@@ -97,6 +103,15 @@ public final class Duel {
 	}
 
 	public static void clientTick(long nanos) {
+		if (measuring) {
+			TICKS.add(nanos / 1e6);
+			ticked = true;
+		}
+	}
+
+	/** Moving textures belong to the tick, too. */
+	public static void animated(long nanos) {
+		animating += measuring ? nanos : 0;
 	}
 
 	public static void cpuFrame(long nanos) {
@@ -140,6 +155,10 @@ public final class Duel {
 		long now = System.nanoTime();
 		if (measuring) {
 			FRAMES.add((now - lastFrame) / 1e6);
+			if (ticked) {
+				TICK_FRAMES.add((now - lastFrame) / 1e6);
+				ticked = false;
+			}
 			if (profile != null) {
 				PROFILED.add(System.currentTimeMillis() + " " + (now - lastFrame) / 1e6);
 			}
@@ -155,9 +174,10 @@ public final class Duel {
 			game.player.setYRot(game.player.getYRot() + (FRAMES.size() % 40 == 0 ? 137 : FRAMES.size() % 20 < 6 ? 0 : 3));
 			game.player.yRotO = game.player.getYRot();
 		}
-		if (now < waitUntil) {
+		if (now < waitUntil || revealing && Reveal.afterFrame()) {
 			return;
 		}
+		revealing = false;
 		if (waitForWorld) {
 			boolean built = Twin.isPack() ? game.levelRenderer.getSectionStatistics().contains(", idle") : game.levelRenderer.hasRenderedAllSections();
 			if (!built) {
@@ -304,6 +324,13 @@ public final class Duel {
 			server.execute(() -> Loader.start(spot.name, server, (int) spot.x, (int) spot.z));
 			awaitWorld();
 		});
+		if (Reveal.WANTED != null) {
+			STEPS.add(() -> {
+				Reveal.start(spot.name, OUT);
+				revealing = true;
+			});
+			return;
+		}
 		if (PREPARE) {
 			if (spot.speed > 0) {
 				STEPS.add(() -> {
@@ -586,6 +613,9 @@ public final class Duel {
 			GpuTimer.reset();
 			FRAMES.clear();
 			CPU.clear();
+			TICKS.clear();
+			TICK_FRAMES.clear();
+			animating = 0;
 			measureStart = System.nanoTime();
 			measuring = true;
 			if (PROOF) {
@@ -613,6 +643,7 @@ public final class Duel {
 		var text = new StringBuilder(String.format("DUEL %-22s frame %.3f ms  fps %.0f  p99 %.2f ms  cpu %.3f ms  gpu %.3f ms  %s |", key, mean, 1000 / mean, at(frames, .99), at(cpu, .5), at(gpu, .5),
 			GpuGuard.state()));
 		text.append(String.format(" input delay %.3f ms;", at(GpuTimer.delays().stream().map(n -> n / 1e6).sorted().toList(), .5)));
+		text.append(String.format(" with a tick %.2f; tick %.2f; its textures %.2f;", at(TICK_FRAMES.stream().sorted().toList(), .5), at(TICKS.stream().sorted().toList(), .5), animating / 1e6 / Math.max(1, TICKS.size())));
 		GpuTimer.perFrame().forEach((label, ms) -> text.append(String.format(" %s %.3f;", label, ms)));
 		text.append(" ").append(GpuTimer.between()).append(";");
 		GpuTimer.cpuTotals().forEach((label, ns) -> text.append(String.format(" cpu:%s %.3f;", label, ns / 1e6 / FRAMES.size())));

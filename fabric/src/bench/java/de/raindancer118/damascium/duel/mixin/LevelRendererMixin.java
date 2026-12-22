@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.duel.GpuTimer;
+import de.raindancer118.damascium.duel.Reveal;
 import de.raindancer118.damascium.duel.Twin;
 import de.raindancer118.damascium.engine.PlainPasses;
 import net.minecraft.client.Camera;
@@ -40,6 +41,9 @@ abstract class LevelRendererMixin {
 	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
 	private void duel$clouds(LevelRenderer self, PoseStack pose, Matrix4f view, Matrix4f projection, float partialTick, double x, double y, double z, Operation<Void> draw) {
+		if (Reveal.bare) {
+			return;
+		}
 		GpuTimer.beginPass("clouds");
 		draw.call(self, pose, view, projection, partialTick, x, y, z);
 		GpuTimer.endPass();
@@ -48,6 +52,9 @@ abstract class LevelRendererMixin {
 	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V"))
 	private void duel$sky(LevelRenderer self, Matrix4f view, Matrix4f projection, float partialTick, Camera camera, boolean foggy, Runnable fog, Operation<Void> draw) {
+		if (Reveal.bare) {
+			return;
+		}
 		GpuTimer.beginPass("sky");
 		draw.call(self, view, projection, partialTick, camera, foggy, fog);
 		GpuTimer.endPass();
