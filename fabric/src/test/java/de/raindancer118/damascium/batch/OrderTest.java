@@ -93,6 +93,22 @@ class OrderTest {
 		assertEquals(2, drawing.batches.size());
 	}
 
+	/** Rows of signs, banners and pots. As a single thing each of them would need draws of its own. */
+	@Test
+	void aStorageRoomNeedsOneBatchPerType() {
+		var room = new Drawing();
+		var single = new Drawing();
+		single.next();
+		for (var types : List.of(List.of("wood", "glass letters"), List.of("cloth", "glass pattern"), List.of("pot"))) {
+			for (int i = 0; i < 64; i++) {
+				room.thing(types.toArray(String[]::new));
+				types.forEach(single::draw);
+			}
+		}
+		assertEquals("pot cloth wood glass letters glass pattern", room.types());
+		assertTrue(single.batches.size() > 200, "a single thing keeps its order");
+	}
+
 	@Test
 	void differentClothesFindTheirPlaceInBetween() {
 		assertEquals("villager snow desert farmer", new Drawing().thing("villager", "desert", "farmer").thing("villager", "snow", "farmer").types());

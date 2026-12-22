@@ -85,7 +85,7 @@ final class Shadow {
 	private void things(Vec3 at, float partialTick) {
 		var game = Minecraft.getInstance();
 		var buffers = game.renderBuffers().bufferSource();
-		var batching = (Batching) buffers;
+		var batching = Batching.of(buffers);
 		// What is not on the map cannot throw a shadow either
 		var map = new Frustum(pipeline.world.shadowView, pipeline.world.shadowProjection);
 		map.prepare(at.x, at.y, at.z);
@@ -96,14 +96,14 @@ final class Shadow {
 		if (entities) {
 			for (var entity : game.level.entitiesForRendering()) {
 				if (!entity.isSpectator() && game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
-					draw(entity, at, buffers);
+					draw(entity, at, buffers, batching);
 				}
 			}
 		} else if (player && !game.player.isSpectator()) {
-			draw(game.player, at, buffers);
-			game.player.getPassengers().forEach(passenger -> draw(passenger, at, buffers));
+			draw(game.player, at, buffers, batching);
+			game.player.getPassengers().forEach(passenger -> draw(passenger, at, buffers, batching));
 			if (game.player.getVehicle() != null) {
-				draw(game.player.getVehicle(), at, buffers);
+				draw(game.player.getVehicle(), at, buffers, batching);
 			}
 		}
 		batching.damascium$end();
@@ -111,13 +111,13 @@ final class Shadow {
 		if (blockEntities || lights) {
 			Marks.stage(RenderStage.BLOCK_ENTITIES);
 			batching.damascium$begin();
-			drawBlockEntities(map, at, partialTick, buffers);
+			drawBlockEntities(map, at, partialTick, buffers, batching);
 			batching.damascium$end();
 			buffers.endBatch();
 		}
 	}
 
-	private static void draw(Entity entity, Vec3 at, MultiBufferSource buffers) {
+	private static void draw(Entity entity, Vec3 at, MultiBufferSource buffers, Batching batching) {
 		var game = Minecraft.getInstance();
 		float partialTick = game.getTimer().getGameTimeDeltaPartialTick(!game.level.tickRateManager().isEntityFrozen(entity));
 		if (entity.tickCount == 0) {
@@ -125,14 +125,14 @@ final class Shadow {
 			entity.yOld = entity.getY();
 			entity.zOld = entity.getZ();
 		}
-		((Batching) buffers).damascium$next();
+		batching.damascium$next();
 		var dispatcher = game.getEntityRenderDispatcher();
 		dispatcher.render(entity, Mth.lerp((double) partialTick, entity.xOld, entity.getX()) - at.x, Mth.lerp((double) partialTick, entity.yOld, entity.getY()) - at.y,
 			Mth.lerp((double) partialTick, entity.zOld, entity.getZ()) - at.z, Mth.lerp(partialTick, entity.yRotO, entity.getYRot()), partialTick, new PoseStack(), buffers,
 			dispatcher.getPackedLightCoords(entity, partialTick));
 	}
 
-	private void drawBlockEntities(Frustum map, Vec3 at, float partialTick, MultiBufferSource buffers) {
+	private void drawBlockEntities(Frustum map, Vec3 at, float partialTick, MultiBufferSource buffers, Batching batching) {
 		var game = Minecraft.getInstance();
 		var dispatcher = game.getBlockEntityRenderDispatcher();
 		int reach = Math.min(game.options.getEffectiveRenderDistance(), Mth.ceil(pipeline.directives.shadowDistance / 16));
@@ -145,7 +145,7 @@ final class Shadow {
 					var renderer = dispatcher.getRenderer(blockEntity);
 					var pos = blockEntity.getBlockPos();
 					if (renderer != null && (blockEntities || blockEntity.getBlockState().getLightEmission() > 0) && map.isVisible(new AABB(pos).inflate(1)) && renderer.shouldRender(blockEntity, at)) {
-						((Batching) buffers).damascium$next();
+						batching.damascium$next();
 						pose.pushPose();
 						pose.translate(pos.getX() - at.x, pos.getY() - at.y, pos.getZ() - at.z);
 						dispatcher.render(blockEntity, partialTick, pose, buffers);

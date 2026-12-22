@@ -188,6 +188,9 @@ What may change places is a solid draw `A` with any draw `B` of another thing. F
 - `B` blends and `A` is behind it: with `A` first, `B` blends over it, as it should. With `B` first, Minecraft either loses `A` (if `B` writes depth) or paints over `B` (if not).
   The picture can differ here, and then it is Minecraft's that shows the wrong thing.
 
+Whoever goes through entities or block entities calls `Batching.next` before each of them. Without it the picture stays right, but everything counts as one thing and keeps its whole order: a room with 64 signs
+then needs 128 draws instead of 2.
+
 Within a batch all parts come before all vertices. `PartBuffer` therefore refuses a part once the same thing wrote vertices there, and in batches that blend once anybody did. ∎
 
 `OrderTest` checks the rule on random sequences. `-Dduel.twin=batch` draws the same frozen scene both ways and counts the pixels that differ, next to those that change by themselves. For the lemmas 7 and 8, `-Dduel.twin=pack` reads the terrain
@@ -204,6 +207,8 @@ Players, and whatever else wears `entity_translucent`, are drawn with blending, 
 
 So each pixel is thrown away, or has alpha 1. Then blending gives `1 * new + 0 * old`, which is the new colour: the same as without blending. Depth is written and tested the same way in both cases. So the draw
 is solid in the sense of lemma 5, and everything there holds for it. ∎
+
+`Choosing` only asks once until everything is drawn: what counts is the texture and the shader at that moment, and all parts share it.
 
 ## Lemma 7: what throws a shadow into the picture
 

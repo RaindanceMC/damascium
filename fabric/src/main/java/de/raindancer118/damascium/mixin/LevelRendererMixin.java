@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
+import de.raindancer118.damascium.batch.Batching;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.platform.Stages;
 import de.raindancer118.damascium.shading.TerrainPasses;
@@ -217,10 +218,12 @@ abstract class LevelRendererMixin {
 		var at = camera.getPosition();
 		float partialTick = delta.getGameTimeDeltaPartialTick(false);
 		var renderer = (LevelRenderer) (Object) this;
+		var batching = Batching.of(buffers);
 		damascium$engine.blockEntities(frustum, blockEntity -> {
 			if (!Stages.shows(blockEntity, renderer, blockEntityRenderDispatcher, frustum)) {
 				return;
 			}
+			batching.damascium$next();
 			var pos = blockEntity.getBlockPos();
 			pose.pushPose();
 			pose.translate(pos.getX() - at.x, pos.getY() - at.y, pos.getZ() - at.z);
@@ -231,7 +234,7 @@ abstract class LevelRendererMixin {
 
 	@Unique
 	private MultiBufferSource damascium$cracks(BlockPos pos, PoseStack pose, MultiBufferSource.BufferSource buffers) {
-		var progress = destructionProgress.get(pos.asLong());
+		var progress = destructionProgress.isEmpty() ? null : destructionProgress.get(pos.asLong());
 		if (progress == null || progress.isEmpty() || progress.last().getProgress() < 0) {
 			return buffers;
 		}
