@@ -15,18 +15,24 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  * beginning of their name below this package. Players have switches for whole parts in the settings.
  */
 public final class Choice implements IMixinConfigPlugin {
-	/** Which mod does which parts already. */
-	private static final Map<String, List<String>> OTHERS = Map.of(
-		"ferritecore", List.of("memory."),
-		"immediatelyfast", List.of("batch."),
-		"iris", List.of("shading."),
-		"modernfix", List.of("start.BlockStateCache", "start.ClimateList", "start.StructureState", "start.UnihexProvider", "start.WallBlock"),
-		"lazydfu", List.of("start.DataFixers"),
-		"lithium", List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.", "world.entity.", "world.poi.", "world.save."),
-		"c2me", List.of("memory.PalettedContainer", "start.ClimateList"),
-		"scalablelux", List.of("world.light."),
-		"starlight", List.of("world.light."),
-		"neoforge", List.of("world.entity.SolidEntitiesMixin"));
+	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.", "world.entity.", "world.poi.", "world.save.");
+	private static final List<String> LIGHT = List.of("world.light.");
+	/** Which mod does which parts already, or does them so differently that ours would not fit. */
+	private static final Map<String, List<String>> OTHERS = Map.ofEntries(
+		Map.entry("ferritecore", List.of("memory.")),
+		Map.entry("immediatelyfast", List.of("batch.")),
+		Map.entry("iris", List.of("shading.")),
+		Map.entry("modernfix", List.of("start.BlockStateCache", "start.ClimateList", "start.StructureState", "start.UnihexProvider", "start.WallBlock")),
+		Map.entry("lazydfu", List.of("start.DataFixers")),
+		Map.entry("lithium", LITHIUM),
+		// What Lithium is called where others have ported it to
+		Map.entry("canary", LITHIUM),
+		Map.entry("radium", LITHIUM),
+		// Loads chunks and the places for villagers in threads of its own
+		Map.entry("c2me", List.of("memory.PalettedContainer", "start.ClimateList", "world.chunk.", "world.poi.")),
+		Map.entry("scalablelux", LIGHT),
+		Map.entry("starlight", LIGHT),
+		Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")));
 	private static final Map<String, Predicate<Settings>> SWITCHES = Map.of("memory.", settings -> settings.memory, "batch.", settings -> settings.batching);
 	private static final List<String> OFF = List.of(System.getProperty("damascium.off", "").split(","));
 	private static final int BASE = Choice.class.getPackageName().length() + 1;
@@ -40,7 +46,11 @@ public final class Choice implements IMixinConfigPlugin {
 		var name = mixin.substring(BASE);
 		return OFF.stream().noneMatch(off -> !off.isBlank() && name.startsWith(off))
 			&& SWITCHES.entrySet().stream().noneMatch(entry -> name.startsWith(entry.getKey()) && !entry.getValue().test(Settings.get()))
-			&& OTHERS.entrySet().stream().noneMatch(other -> Platform.isLoaded(other.getKey()) && other.getValue().stream().anyMatch(name::startsWith));
+			&& !isDoneByOthers(name, Platform::isLoaded);
+	}
+
+	static boolean isDoneByOthers(String name, Predicate<String> isLoaded) {
+		return OTHERS.entrySet().stream().anyMatch(other -> other.getValue().stream().anyMatch(name::startsWith) && isLoaded.test(other.getKey()));
 	}
 
 	@Override
