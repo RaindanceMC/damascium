@@ -172,14 +172,11 @@ abstract class LevelRendererMixin {
 	/** Does not end the method, because Fabric API tells other mods at its end that the terrain can be drawn. What is left of it does nothing. */
 	@Inject(method = "setupRender", at = @At("HEAD"))
 	private void damascium$update(Camera camera, Frustum frustum, boolean captured, boolean spectator, CallbackInfo ci) {
+		if (damascium$engine == null ? Engine.isMissing() : minecraft.options.getEffectiveRenderDistance() != lastViewDistance || damascium$engine.isOutdated()) {
+			allChanged();
+		}
 		if (damascium$engine == null) {
 			return;
-		}
-		if (minecraft.options.getEffectiveRenderDistance() != lastViewDistance || damascium$engine.isOutdated()) {
-			allChanged();
-			if (damascium$engine == null) {
-				return;
-			}
 		}
 		Entity.setViewScale(Mth.clamp(minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5) * minecraft.options.entityDistanceScaling().get());
 		var pos = camera.getBlockPosition();

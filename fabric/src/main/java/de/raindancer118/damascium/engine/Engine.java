@@ -42,7 +42,17 @@ public final class Engine extends Landscape {
 		if (supported == null) {
 			supported = Gpu.supported();
 		}
-		return supported && Settings.get().renderer ? new Engine(level, renderer, distance, passes()) : null;
+		if (!supported || !Settings.get().renderer) {
+			return null;
+		}
+		// A shader pack replaces those of a resource pack, too
+		var passes = passes();
+		return passes == null && Replaced.terrain() ? null : new Engine(level, renderer, distance, passes);
+	}
+
+	/** @return whether there is no engine because of a resource pack, but a shader pack was turned on since */
+	public static boolean isMissing() {
+		return Replaced.terrain() && Settings.get().renderer && Boolean.TRUE.equals(supported) && passes() != null;
 	}
 
 	/** Tells shader packs how the terrain is drawn. Happens by itself with the first world, but they may want to know before. */

@@ -102,6 +102,8 @@ With a shader pack (Complementary Reimagined, 8 chunks):
 
 ## If something looks wrong
 
+With a resource pack that brings its own shaders for the terrain, Minecraft draws the terrain, so the pack looks the way it is meant to. *Video Settings → Damascium* tells you if that is the case.
+
 Open *Video Settings → Damascium* and switch off one part after the other. The one that helps tells which mod gets in the way of which part. Please add that to the report, together with `logs/latest.log`.
 
 ## Building
