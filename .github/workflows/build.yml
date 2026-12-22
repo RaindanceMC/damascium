@@ -74,7 +74,7 @@ jobs:
           path: neoforge/build/libs/damascium-neoforge-*.jar
           if-no-files-found: error
 
-  # The older companion for Distant Horizons and Iris
+  # The older companion for Distant Horizons and Iris. Its startup test, tools/playtest-companion.sh, needs a real graphics card
   companion:
     runs-on: ubuntu-latest
     steps:
@@ -91,18 +91,3 @@ jobs:
 
       - name: Build and unit test
         run: ./gradlew build benchClasses
-
-      - name: Software OpenGL
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 libegl1
-
-      - name: Startup test in a real client
-        timeout-minutes: 30
-        env:
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: xvfb-run -a -s "-screen 0 1920x1080x24 +extension GLX" tools/playtest-companion.sh
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playtest-companion
-          path: build/playtest
