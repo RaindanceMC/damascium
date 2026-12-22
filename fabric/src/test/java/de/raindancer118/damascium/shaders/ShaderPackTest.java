@@ -101,6 +101,17 @@ class ShaderPackTest {
 		}
 	}
 
+	/** The renderer asks for the folder in every frame. */
+	@Test
+	void looksForTheProgramsOfADimensionOnlyOnce() throws IOException {
+		write("world0/composite.fsh", FRAGMENT);
+		write("world-1/composite.fsh", FRAGMENT);
+		try (var pack = open(Map.of())) {
+			Files.delete(folder.resolve("shaders/world-1/composite.fsh"));
+			assertEquals("/world-1", pack.folder("minecraft:the_nether"));
+		}
+	}
+
 	@Test
 	void optionsReachShadersAndProperties() throws IOException {
 		write("lib/settings.glsl", "#define SIZE 1 // [1 2 3]\n//#define BLOOM\n");

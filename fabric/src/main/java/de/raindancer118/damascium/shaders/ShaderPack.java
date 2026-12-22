@@ -59,6 +59,8 @@ public final class ShaderPack implements AutoCloseable {
 	private final Map<String, Unit> units = new ConcurrentHashMap<>();
 	/** Folders by dimension, "*" is for the ones that are not in here */
 	private final Map<String, String> folders = new HashMap<>();
+	/** The files in each of the folders that are programs. Others may lie there as well */
+	private final Map<String, List<String>> programs = new HashMap<>();
 	private final Set<String> disabled = new HashSet<>();
 	private final Options options;
 	private final PackProperties properties;
@@ -72,7 +74,9 @@ public final class ShaderPack implements AutoCloseable {
 		this.standard = standard;
 		findDimensions();
 		for (var folder : new HashSet<>(folders.values())) {
-			for (var name : programs(folder)) {
+			var names = source.list(folder).stream().filter(name -> WORLD_PROGRAMS.contains(name) || PROGRAM.matcher(name).matches()).toList();
+			programs.put(folder, names);
+			for (var name : names) {
 				readWithIncludes(PackPath.resolve(folder, name));
 			}
 		}
@@ -195,10 +199,10 @@ public final class ShaderPack implements AutoCloseable {
 		return otherwise;
 	}
 
-	/** Where the programs of a dimension like "minecraft:the_nether" come from. The same folder means the same programs. */
+	/** Where the programs of a dimension like "minecraft:the_nether" come from. The same folder means the same programs. Asked in every frame. */
 	public String folder(String dimension) {
 		String folder = folders.get(dimension);
-		if (folder != null && !programs(folder).isEmpty()) {
+		if (folder != null && !programs.get(folder).isEmpty()) {
 			return folder;
 		}
 		return folders.getOrDefault("*", "/");
@@ -210,7 +214,7 @@ public final class ShaderPack implements AutoCloseable {
 			throw new IllegalStateException("The pack is closed");
 		}
 		String folder = folder(id);
-		var sources = programs(folder).parallelStream().filter(name -> !isDisabled(folder, name)).collect(Collectors.toConcurrentMap(Function.identity(),
+		var sources = programs.get(folder).parallelStream().filter(name -> !isDisabled(folder, name)).collect(Collectors.toConcurrentMap(Function.identity(),
 			name -> Preprocessor.glsl(unit(PackPath.resolve(folder, name)), this::unit, shaderMacros, warnings)));
 		return new Dimension(folder, sources, properties, warnings);
 	}
@@ -276,13 +280,6 @@ public final class ShaderPack implements AutoCloseable {
 			}
 		}
 		folders.putIfAbsent("*", "/");
-	}
-
-	/** The files in a folder that are programs, others may lie there as well */
-	private List<String> programs(String folder) {
-		var names = new ArrayList<>(source.list(folder));
-		names.removeIf(name -> !WORLD_PROGRAMS.contains(name) && !PROGRAM.matcher(name).matches());
-		return names;
 	}
 
 	private boolean isDisabled(String folder, String file) {
