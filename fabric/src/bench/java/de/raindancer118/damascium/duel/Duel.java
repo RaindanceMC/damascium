@@ -26,7 +26,12 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.ErrorScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.WarningScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -277,6 +282,7 @@ public final class Duel {
 			}
 			command(at + " run tp @a ~ 250 ~");
 			seconds(5);
+			awaitChunks(spot, 60);
 		});
 		var stage = Stage.commands(spot.name, (int) spot.x, (int) spot.z - 14);
 		STEPS.add(() -> {
@@ -527,6 +533,25 @@ public final class Duel {
 			}
 		}
 		return times;
+	}
+
+	/** Commands do nothing where no chunk is, and with many mods it takes longer until one is there. */
+	private static void awaitChunks(Spot spot, int tries) {
+		STEPS.addFirst(() -> {
+			var server = Minecraft.getInstance().getSingleplayerServer();
+			boolean isThere = server.submit(() -> {
+				var level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(Stage.world(spot.name))));
+				var middle = new ChunkPos(BlockPos.containing(spot.x, 0, spot.z));
+				return ChunkPos.rangeClosed(middle, 4).allMatch(chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()));
+			}).join();
+			if (isThere) {
+				return;
+			} else if (tries == 0) {
+				throw new IllegalStateException("No chunks at " + spot);
+			}
+			seconds(1);
+			awaitChunks(spot, tries - 1);
+		});
 	}
 
 	private static void awaitWorld() {

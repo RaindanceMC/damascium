@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.EntityType;
 import net.neoforged.fml.loading.LoadingModList;
 
 /** What the duel needs from the mod loader. Fabric has its own. */
@@ -32,6 +33,9 @@ final class Loader {
 				}
 			} catch (IOException failure) {
 				throw new IllegalStateException(failure);
+			}
+			if (server.overworld().getEntities(EntityType.MARKER, marker -> marker.getTags().contains("steam")).isEmpty()) {
+				throw new IllegalStateException("The steam engines were not built");
 			}
 		}
 	}
