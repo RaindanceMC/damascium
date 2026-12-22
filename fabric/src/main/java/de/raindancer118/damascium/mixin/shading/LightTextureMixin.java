@@ -2,6 +2,7 @@ package de.raindancer118.damascium.mixin.shading;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import de.raindancer118.damascium.shading.Frame;
+import de.raindancer118.damascium.shading.Shading;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,7 +12,9 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class LightTextureMixin {
 	@ModifyReturnValue(method = "calculateDarknessScale", at = @At("RETURN"))
 	private float damascium$tell(float strength) {
-		Frame.darkness(strength * Minecraft.getInstance().options.darknessEffectScale().get().floatValue());
+		if (Shading.isOn()) {
+			Frame.darkness(strength * Minecraft.getInstance().options.darknessEffectScale().get().floatValue());
+		}
 		return strength;
 	}
 }

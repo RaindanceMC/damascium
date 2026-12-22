@@ -61,6 +61,14 @@ public final class Marks {
 		}
 	}
 
+	/** When a picture ends in the middle of something */
+	static void forget() {
+		entity(0);
+		blockEntity(0);
+		item(0);
+		stage(RenderStage.NONE);
+	}
+
 	/** Adds what is drawn now to the runs of a mesh. @param vertex the first one that belongs to it */
 	public static List<Run> add(List<Run> runs, int vertex) {
 		var run = new Run(vertex, entity, blockEntity, item, stage);

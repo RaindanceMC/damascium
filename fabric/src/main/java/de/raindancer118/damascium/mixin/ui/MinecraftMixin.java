@@ -54,7 +54,9 @@ abstract class MinecraftMixin {
 
 	@Inject(method = "runTick", at = @At("HEAD"))
 	private void damascium$frameStarts(boolean render, CallbackInfo ci) {
-		ShaderOverlay.step(() -> runTick(false));
+		if (ShaderOverlay.isBusy()) {
+			ShaderOverlay.step(() -> runTick(false));
+		}
 		Meter.frameStarts();
 	}
 

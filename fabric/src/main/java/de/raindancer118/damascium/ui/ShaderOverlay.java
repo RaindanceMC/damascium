@@ -29,11 +29,13 @@ public final class ShaderOverlay extends Overlay {
 		return preparation != null;
 	}
 
+	/** Whether {@link #step} has something to do, asked before every frame of the game */
+	public static boolean isBusy() {
+		return preparation != null && !working;
+	}
+
 	/** Does a part of the work, to be called before a frame. @param frame draws one in between */
 	public static void step(Runnable frame) {
-		if (preparation == null || working) {
-			return;
-		}
 		working = true;
 		try {
 			if (!preparation.step(frame)) {

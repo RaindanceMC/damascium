@@ -45,20 +45,32 @@ public final class Frame {
 
 	/** A broken pack must not take the game with it, the rest of the picture is Minecraft's then. */
 	private static void run(Work work) {
-		if (pipeline == null) {
-			return;
-		}
 		try {
 			work.run(pipeline);
 		} catch (IOException | RuntimeException broken) {
-			pipeline = null;
-			Shading.fail(broken);
+			fail(broken);
 		}
+	}
+
+	/** From here on everything is Minecraft's again, also in the middle of a picture. */
+	private static void stop() {
+		pipeline = null;
+		solidParticles = null;
+		blockEntityBefore = NOTHING;
+		Marks.forget();
+	}
+
+	private static void fail(Exception broken) {
+		stop();
+		Shading.fail(broken);
 	}
 
 	/** After Minecraft cleared the picture with the color of the fog */
 	public static void begin(float partialTick, Camera camera, Matrix4f view, Matrix4f projection) {
 		pipeline = Shading.pipeline();
+		if (pipeline == null) {
+			return;
+		}
 		Frame.camera = camera;
 		Frame.partialTick = partialTick;
 		run(pack -> {
@@ -71,6 +83,9 @@ public final class Frame {
 	}
 
 	public static void beforeSky() {
+		if (pipeline == null) {
+			return;
+		}
 		run(pack -> {
 			if (pack.usesShadow) {
 				pack.shadow.draw(camera, partialTick);
@@ -91,6 +106,9 @@ public final class Frame {
 	}
 
 	public static void beforeTranslucent() {
+		if (pipeline == null) {
+			return;
+		}
 		run(pack -> {
 			pack.beforeHand();
 			Hand.draw(true, partialTick, camera, pack.world.projection);
@@ -99,12 +117,14 @@ public final class Frame {
 	}
 
 	public static void end() {
+		if (pipeline == null) {
+			return;
+		}
 		run(pack -> {
 			Hand.draw(false, partialTick, camera, pack.world.projection);
 			pack.end();
 		});
-		pipeline = null;
-		Marks.stage(RenderStage.NONE);
+		stop();
 	}
 
 	public static boolean skipsHand(ItemStack stack) {
@@ -126,8 +146,11 @@ public final class Frame {
 
 	/** @return whether anything is left for the usual place, behind the translucent terrain */
 	public static boolean lateParticles() {
-		solidParticles = pipeline != null && pipeline.particles.equals("mixed") ? false : null;
-		return pipeline == null || !pipeline.particles.equals("before");
+		if (pipeline == null) {
+			return true;
+		}
+		solidParticles = pipeline.particles.equals("mixed") ? false : null;
+		return !pipeline.particles.equals("before");
 	}
 
 	public static boolean draws(ParticleRenderType type) {
@@ -158,13 +181,17 @@ public final class Frame {
 	}
 
 	public static void restore(int entity) {
-		Marks.entity(entity);
+		if (pipeline != null) {
+			Marks.entity(entity);
+		}
 	}
 
 	public static void noEntity() {
-		Marks.entity(0);
-		Marks.blockEntity(0);
-		Marks.item(0);
+		if (pipeline != null) {
+			Marks.entity(0);
+			Marks.blockEntity(0);
+			Marks.item(0);
+		}
 	}
 
 	/** A block in a hand or on the ground counts as the block that it would be. */
@@ -205,10 +232,15 @@ public final class Frame {
 	}
 
 	public static void noTrim(int before) {
-		Marks.item(before);
+		if (pipeline != null) {
+			Marks.item(before);
+		}
 	}
 
 	public static void noItem() {
+		if (pipeline == null) {
+			return;
+		}
 		Marks.item(0);
 		if (blockEntityBefore != NOTHING) {
 			Marks.blockEntity(blockEntityBefore);
@@ -274,8 +306,7 @@ public final class Frame {
 		try {
 			return pipeline.draws.draw(buffer, runs, view, projection, shader);
 		} catch (RuntimeException broken) {
-			pipeline = null;
-			Shading.fail(broken);
+			fail(broken);
 			return false;
 		}
 	}

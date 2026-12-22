@@ -158,6 +158,7 @@ final class Pipeline {
 		}
 		centerDepth = asksForCenterDepth ? new CenterDepth(programs, world, directives.centerDepthHalfLife) : null;
 		programs.link(true);
+		world.settle();
 		draws.close();
 		needsDepthOfSolid = programs.read(Units.DEPTHS + 1);
 		needsDepthWithoutHand = programs.read(Units.DEPTHS + 2);

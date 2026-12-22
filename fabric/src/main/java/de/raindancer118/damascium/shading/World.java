@@ -71,6 +71,8 @@ final class World {
 	private static final Map<ResourceKey<?>, Integer> BIOMES = biomes();
 
 	final Map<String, Value> values = new HashMap<>();
+	/** Those that some program asks for and that are the same for a whole picture */
+	private Value[] followed = {};
 	private final Directives directives;
 	private final Names names;
 	private final boolean oldHandLight;
@@ -145,6 +147,11 @@ final class World {
 		return biomes;
 	}
 
+	/** To be called when all programs are there, what none of them asks for does not have to follow the game. */
+	void settle() {
+		followed = values.values().stream().filter(value -> value.isWanted && !value.perDraw).toArray(Value[]::new);
+	}
+
 	/** To be called at the start of each picture, before the first program runs */
 	void begin(float partialTick, Matrix4f view, Matrix4f projection) {
 		this.partialTick = partialTick;
@@ -165,11 +172,9 @@ final class World {
 		moveCamera();
 		shadowView = Light.view(directives, sunAngle(), camera.x, camera.y, camera.z);
 		biome = level() == null || GAME.getCameraEntity() == null ? null : level().getBiome(GAME.getCameraEntity().blockPosition());
-		values.values().forEach(value -> {
-			if (value.isWanted && !value.perDraw) {
-				value.refresh(picture);
-			}
-		});
+		for (var value : followed) {
+			value.refresh(picture);
+		}
 	}
 
 	private void moveCamera() {

@@ -80,11 +80,14 @@ public final class LastPlace {
 	}
 
 	/** Called when the world is drawn, but neither hand nor interface. */
-	public static void worldDrawn(RenderTarget from) {
-		if (!wanted) {
-			return;
+	public static void worldDrawn() {
+		if (wanted) {
+			wanted = false;
+			take(Minecraft.getInstance().getMainRenderTarget());
 		}
-		wanted = false;
+	}
+
+	private static void take(RenderTarget from) {
 		if (taken == null || taken.width != from.width || taken.height != from.height) {
 			if (taken != null) {
 				taken.destroyBuffers();
