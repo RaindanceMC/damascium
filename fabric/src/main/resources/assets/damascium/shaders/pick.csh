@@ -21,8 +21,6 @@ uniform ivec3 CameraBlock;
 uniform vec3 CameraOffset;
 #endif
 
-const uint CHUNK = 65536u; // quads per draw, as in Gpu
-
 shared uint picked[4];
 shared uint known[4];
 shared uint knownStart[4];

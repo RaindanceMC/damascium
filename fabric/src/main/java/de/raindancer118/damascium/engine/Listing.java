@@ -18,9 +18,19 @@ final class Listing {
 	int chunks;
 	/** The most blocks of quads that all sections together can hand on. */
 	int blocks;
+	private final int chunk;
 	private final int[] quads = new int[Layer.OPAQUE];
 	private int sections;
 	private boolean stale = true;
+
+	Listing() {
+		this(CHUNK);
+	}
+
+	/** @param chunk quads per draw, which pick.csh has to know as well */
+	Listing(int chunk) {
+		this.chunk = chunk;
+	}
 
 	/** Where the draws of a layer start: first those for quads that were drawn before, then as many for new ones. */
 	static long offset(int layer, int chunks) {
@@ -60,19 +70,19 @@ final class Listing {
 		Arrays.fill(starts, Layer.OPAQUE, starts.length, length);
 		// Every run of sides can start and end inside of a block
 		blocks = length / Quads.BLOCK + 2 * RUNS * Layer.OPAQUE * sections;
-		chunks = most / CHUNK + 1;
+		chunks = most / chunk + 1;
 		int[] frame = new int[(int) offset(Layer.OPAQUE, chunks) / 4];
 		frame[1] = 1;
 		frame[2] = 1;
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			for (int chunk = 0; chunk < chunks; chunk++) {
-				int known = (int) (offset(layer, chunks) / 4) + chunk * COMMAND_BYTES / 4;
+			for (int i = 0; i < chunks; i++) {
+				int known = (int) (offset(layer, chunks) / 4) + i * COMMAND_BYTES / 4;
 				frame[known + 1] = 1;
-				frame[known + 3] = 4 * (starts[layer] + chunk * CHUNK);
+				frame[known + 3] = 4 * (starts[layer] + i * chunk);
 				int fresh = known + chunks * COMMAND_BYTES / 4;
 				frame[fresh + 1] = 1;
-				frame[fresh + 2] = 6 * CHUNK;
-				frame[fresh + 3] = 4 * (starts[layer + 1] - (chunks - chunk) * CHUNK);
+				frame[fresh + 2] = 6 * chunk;
+				frame[fresh + 3] = 4 * (starts[layer + 1] - (chunks - i) * chunk);
 			}
 		}
 		return frame;

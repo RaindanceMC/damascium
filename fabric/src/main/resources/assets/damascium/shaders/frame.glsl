@@ -9,6 +9,11 @@ const int BLENDS = 2;
 #define ROW 32768u
 #endif
 
+// Quads per draw, as in Listing
+#ifndef CHUNK
+#define CHUNK 65536u
+#endif
+
 // What the steps of a frame hand on to each other. Gpu writes a fresh copy before every frame.
 struct Command {
 	uint count, instances, first;
