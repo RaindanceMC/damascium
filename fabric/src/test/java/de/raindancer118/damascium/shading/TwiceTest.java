@@ -205,6 +205,25 @@ class TwiceTest {
 	}
 
 	@Test
+	void whatComesNextSaysAgainWhatItIs() {
+		var type = types.get(1);
+		var random = new Random(7);
+		var buffers = buffers();
+		var animal = new Animal(5);
+		twice.begin(buffers);
+		Marks.entity(1);
+		Animal.quad(random, twice.listen(animal, 0, 0, 0, 0, 0, 0).getBuffer(type));
+		assertTrue(twice.keep());
+		finish(buffers);
+		Marks.entity(2);
+		Animal.quad(random, buffers.getBuffer(type));
+		assertTrue(twice.repeat(animal, 0, 0, 0, 0, 0, 0, buffers));
+		Animal.quad(random, buffers.getBuffer(type));
+		var stage = Marks.stage;
+		assertEquals(List.of(new Marks.Run(0, 2, 0, 0, stage), new Marks.Run(4, 1, 0, 0, stage), new Marks.Run(8, 2, 0, 0, stage)), finish(buffers).getFirst().runs);
+	}
+
+	@Test
 	void leavesOutWhatCannotBeCopied() {
 		var buffers = buffers();
 		twice.begin(buffers);
