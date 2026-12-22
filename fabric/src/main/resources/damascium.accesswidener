@@ -118,3 +118,16 @@ accessible method net/minecraft/world/level/chunk/storage/SectionStorage getOrLo
 accessible field net/minecraft/world/level/chunk/SingleValuePalette value Ljava/lang/Object;
 accessible field net/minecraft/server/level/DistanceManager ticketTickCounter J
 accessible method net/minecraft/world/level/chunk/PalettedContainer$Strategy calculateBitsForSerialization (Lnet/minecraft/core/IdMap;I)I
+accessible field net/minecraft/client/renderer/texture/SpriteContents byMipLevel [Lcom/mojang/blaze3d/platform/NativeImage;
+accessible class net/minecraft/client/renderer/texture/SpriteContents$InterpolationData
+accessible class net/minecraft/client/renderer/texture/SpriteContents$Ticker
+accessible field net/minecraft/client/renderer/texture/SpriteContents$Ticker frame I
+accessible field net/minecraft/client/renderer/texture/SpriteContents$Ticker subFrame I
+accessible field net/minecraft/client/renderer/texture/SpriteContents$Ticker animationInfo Lnet/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture;
+accessible class net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture
+accessible field net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture frames Ljava/util/List;
+accessible method net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture getFrameX (I)I
+accessible method net/minecraft/client/renderer/texture/SpriteContents$AnimatedTexture getFrameY (I)I
+accessible class net/minecraft/client/renderer/texture/SpriteContents$FrameInfo
+accessible field net/minecraft/client/renderer/texture/SpriteContents$FrameInfo index I
+accessible field net/minecraft/client/renderer/texture/SpriteContents$FrameInfo time I

@@ -366,6 +366,23 @@ fades towards 0 but stays above it, so all pixels are blended for nothing. `Vign
 
 `VignetteTest` goes through all 256 colours, `-Dduel.twin=vignette` compares pictures.
 
+## Lemma 18: all moving textures at once
+
+Fire, water, magma and about fifty others get new pictures while the game runs. In every tick Minecraft sends each size of each of them on its own, 210 rectangles with seven commands each. `Moving` collects the
+rectangles and lets the card write all of them with a single command (`moving.csh`). After the tick every texel of the atlas holds the same four bytes.
+
+- *The same rectangles.* `SpriteContents.upload` runs as before, only its last step is another one: the pixels go into memory of ours right away, so nobody can change them in between.
+- *Every pixel once.* A rectangle is cut into tiles of 8x8, narrower at its right and lower edge. Texel `(a, b)` of it belongs to tile `(a / 8, b / 8)` and no other, and group `i` of the shader writes exactly the texels of tile `i`.
+- *The same bytes.* The shader turns a byte `c` into `c / 255` and the card stores `255 f`, rounded to a whole number. The atlas is `RGBA8`, which is what cards make of Minecraft's `RGBA`. A1 allows `f` an error of a few `u`, so `255 f` is off by less than 2^-14 and rounds to `c`.
+- *The order does not matter.* The textures of an atlas do not overlap, not in the smaller sizes either, since the stitcher places all of them at multiples of the last size. Should the same place be written twice in one tick, what is
+  collected so far is sent before.
+- *Before and after.* The shader waits until everything drawn earlier has read the atlas (`SHADER_IMAGE_ACCESS`), and everything drawn later waits for the shader (`TEXTURE_FETCH`). The filter of the atlas is set to what the last upload would have left. ∎
+
+*Pictures in between.* 23 of them blend from one picture into the next with `(int) (d a + (1 - d) b)` for each colour. `a` and `b` are bytes, so all products `d a` and `(1 - d) b` of a tick fit into two tables of 256
+doubles. The sum of two entries is the sum of the same two rounded products, and therefore the same double.
+
+`MovingTest` compares both with Minecraft's rules. The first time an atlas is written, `Moving` reads the first 128 tiles back; if a single byte is wrong there, that atlas stays with single uploads. `-Dduel.check=true` compares the whole atlas after every tick.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
