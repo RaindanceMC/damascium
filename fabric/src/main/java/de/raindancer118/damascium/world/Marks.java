@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.world;
 
+import java.lang.invoke.VarHandle;
 import java.util.Collection;
 import net.minecraft.tags.TagKey;
 
@@ -46,6 +47,8 @@ public final class Marks {
 		for (int number : numbers) {
 			marks[number >> 6] |= 1L << number;
 		}
+		// Threads that build chunks ask while tags are loaded. Without this, some processors may show them the array before what is in it
+		VarHandle.releaseFence();
 		return marks;
 	}
 
