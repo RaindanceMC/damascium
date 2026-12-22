@@ -118,11 +118,9 @@ final class InView {
 					}
 					if ((sides[i] >> side & 1) != 0) {
 						run += quads;
-					} else {
-						if (run > 0) {
-							at = put(at, first - run, run, slot);
-							run = 0;
-						}
+					} else if (run > 0) {
+						at = put(at, first - run, run, slot);
+						run = 0;
 					}
 					first += quads;
 				}
@@ -134,7 +132,7 @@ final class InView {
 		}
 	}
 
-	private static boolean isInView(Vector4f[] planes, float lowX, float lowY, float lowZ, float highX, float highY, float highZ) {
+	static boolean isInView(Vector4f[] planes, float lowX, float lowY, float lowZ, float highX, float highY, float highZ) {
 		for (var plane : planes) {
 			if (plane.x * (plane.x > 0 ? highX : lowX) + plane.y * (plane.y > 0 ? highY : lowY) + plane.z * (plane.z > 0 ? highZ : lowZ) + plane.w < MARGIN) {
 				return false;

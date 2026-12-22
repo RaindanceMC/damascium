@@ -6,6 +6,7 @@ import de.raindancer118.damascium.platform.View;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -39,8 +40,12 @@ public final class Engine {
 	private static final long UPLOAD_NANOS = 2_000_000;
 	/** Copying the blocks for the workers must not hold up a frame either, as soon as they have enough to do. */
 	private static final long COPY_NANOS = 1_000_000;
+	/** Whatever nobody looks at gets this part of the time between two frames, but at least a little of it. */
+	private static final int SPARE_SHARE = 16;
+	private static final long LEAST_SPARE_NANOS = 40_000;
 	private static final int LEAST_JOBS = Workers.THREADS * 4;
 	private static final int MOST_JOBS = 1024;
+	private static final int MOST_UNLISTED = 512;
 	private static final ExecutorService SEARCH = Executors.newSingleThreadExecutor(job -> {
 		var thread = new Thread(job, "Damascium search");
 		thread.setDaemon(true);
@@ -75,6 +80,11 @@ public final class Engine {
 	private final Foliage foliage;
 	private int leafDistance = Preset.EVERYWHERE;
 	private final ConcurrentLinkedQueue<Built> built = new ConcurrentLinkedQueue<>();
+	private final ConcurrentLinkedQueue<Built> builtSpare = new ConcurrentLinkedQueue<>();
+	/** Those of them that are waiting for a quiet moment. */
+	private final ArrayDeque<Built> spares = new ArrayDeque<>();
+	private long lastUpdate = System.nanoTime();
+	private long spareNanos;
 	private final ConcurrentLinkedQueue<Sorted> sorted = new ConcurrentLinkedQueue<>();
 	private final ConcurrentLinkedQueue<Looked> looked = new ConcurrentLinkedQueue<>();
 	/** First slots of columns whose unbuilt sections need to be looked through, so the search gets past them. */
@@ -89,6 +99,8 @@ public final class Engine {
 	private boolean searchNow;
 	/** Sections in reach got their first quads or lost the last ones. */
 	private boolean listAgain;
+	/** The same, but nobody has to know before they come into view. */
+	private final ArrayList<Section> unlisted = new ArrayList<>();
 	private boolean workLeft = true;
 	/** Sections in view on their way through the workers, with a shader pack all of them. */
 	private int jobs;
@@ -206,10 +218,9 @@ public final class Engine {
 		for (var section : sections) {
 			release(section);
 		}
-		Built late;
-		while ((late = built.poll()) != null) {
-			late.mesh.free();
-		}
+		spares.addAll(built);
+		spares.addAll(builtSpare);
+		spares.forEach(late -> late.mesh.free());
 		gpu.delete();
 		clouds.delete();
 	}
@@ -340,6 +351,9 @@ public final class Engine {
 	public void update(Vec3 position, Frustum frustum, boolean cull) {
 		camera = position;
 		view = frustum;
+		long now = System.nanoTime();
+		spareNanos = Math.clamp((now - lastUpdate) / SPARE_SHARE, LEAST_SPARE_NANOS, COPY_NANOS);
+		lastUpdate = now;
 		int x = SectionPos.posToSectionCoord(position.x);
 		int y = SectionPos.posToSectionCoord(position.y);
 		int z = SectionPos.posToSectionCoord(position.z);
@@ -363,11 +377,25 @@ public final class Engine {
 		upload();
 		search();
 		if (listAgain && reach != null) {
-			listAgain = false;
-			gpu.choose(reach.opaque(grid.content), reach.translucent(grid.content), sections);
+			list();
 		}
 		schedule(frustum);
 		sort();
+	}
+
+	private void list() {
+		listAgain = false;
+		unlisted.clear();
+		gpu.choose(reach.opaque(grid.content), reach.translucent(grid.content), sections);
+	}
+
+	private boolean isAnyInView(ArrayList<Section> sections) {
+		for (var section : sections) {
+			if (gpu.isInView(section)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void search() {
@@ -444,14 +472,12 @@ public final class Engine {
 		Built next;
 		while ((next = built.poll()) != null) {
 			done++;
-			if (next.generation == next.section.generation) {
-				accept(next.section, next.mesh);
-			}
-			next.mesh.free();
+			accept(next);
 			if (System.nanoTime() > end) {
 				break;
 			}
 		}
+		uploadSpares(end);
 		// Enough for the workers until the next frame, however long that takes
 		mostJobs = Math.clamp(3L * done, LEAST_JOBS, MOST_JOBS);
 		Sorted order;
@@ -467,6 +493,37 @@ public final class Engine {
 		}
 	}
 
+	/** Those that came into view meanwhile first. */
+	private void uploadSpares(long end) {
+		while (!builtSpare.isEmpty()) {
+			spares.add(builtSpare.poll());
+		}
+		if (spares.isEmpty()) {
+			return;
+		}
+		for (var i = spares.iterator(); i.hasNext() && System.nanoTime() < end; ) {
+			var next = i.next();
+			if (view.isVisible(next.section.box)) {
+				i.remove();
+				accept(next);
+			}
+		}
+		long spareEnd = System.nanoTime() + spareNanos;
+		while (!spares.isEmpty()) {
+			accept(spares.poll());
+			if (System.nanoTime() > spareEnd) {
+				break;
+			}
+		}
+	}
+
+	private void accept(Built next) {
+		if (next.generation == next.section.generation) {
+			accept(next.section, next.mesh);
+		}
+		next.mesh.free();
+	}
+
 	private void accept(Section section, Mesh mesh) {
 		release(section);
 		int slot = section.slot;
@@ -477,8 +534,15 @@ public final class Engine {
 			grid.sight[slot] = mesh.sight;
 		}
 		searchAgain |= !cull && grid.state[slot] != Grid.READY;
-		listAgain |= grid.content[slot] != content;
-		grid.content[slot] = content;
+		if (grid.content[slot] != content) {
+			grid.content[slot] = content;
+			if (passes == null) {
+				unlisted.add(section);
+			} else {
+				// Throws shadows into the picture from anywhere
+				listAgain = true;
+			}
+		}
 		grid.state[slot] = Grid.READY;
 		section.leaves = mesh.leaves;
 		section.total = mesh.total;
@@ -530,12 +594,15 @@ public final class Engine {
 				later.add(section);
 			}
 		}
+		if (passes == null) {
+			end = System.nanoTime() + spareNanos;
+		}
 		for (var section : later) {
-			if (hasEnough(end) || passes == null && System.nanoTime() > end) {
-				return;
-			}
 			// With a pack they throw shadows into the picture
 			build(section, copies, passes == null);
+			if (passes == null ? System.nanoTime() > end : hasEnough(end)) {
+				return;
+			}
 		}
 		workLeft = left;
 	}
@@ -577,7 +644,7 @@ public final class Engine {
 				if (closed) {
 					result.mesh.free();
 				} else {
-					built.add(result);
+					(spare ? builtSpare : built).add(result);
 				}
 			}
 		};
@@ -649,6 +716,10 @@ public final class Engine {
 				seenHoles = holes;
 				gpu.texturesChanged();
 			}
+			gpu.look(view, projection, position);
+			if (unlisted.size() > MOST_UNLISTED || isAnyInView(unlisted)) {
+				list();
+			}
 			gpu.drawOpaque(view, projection, position);
 		} else if (layer == Layer.CUTOUT) {
 			gpu.drawLeftovers(view, projection, position);
@@ -696,7 +767,7 @@ public final class Engine {
 	}
 
 	public boolean isIdle() {
-		return reach != null && looks == 0 && unseen.isEmpty() && search == null && !searchAgain && !workLeft && jobs + spareJobs == 0 && built.isEmpty() && edges.isEmpty();
+		return reach != null && looks == 0 && unseen.isEmpty() && search == null && !searchAgain && !workLeft && jobs + spareJobs == 0 && edges.isEmpty();
 	}
 
 	public int drawnSections() {

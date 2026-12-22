@@ -146,6 +146,8 @@ final class Gpu {
 	private int lastWidth;
 	private int lastHeight;
 	private final Vector4f[] planes = new Vector4f[6];
+	private final Matrix4f matrix = new Matrix4f();
+	private boolean sameView;
 	private float[] magnitude;
 	private Matrix4f projection;
 	private float[] depthOf;
@@ -312,12 +314,12 @@ final class Gpu {
 
 	/** Keeps track of how much the shaders could list at most. */
 	private void account(Section section, int sign) {
+		changed |= isInView(section);
 		int all = 0;
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			layerQuads[layer] += sign * section.layers[layer];
 			all += section.layers[layer];
 		}
-		changed = true;
 		if (all > 0) {
 			opaqueSections += sign;
 			resized = true;
@@ -394,7 +396,7 @@ final class Gpu {
 	}
 
 	void describe(Section section, Mesh mesh) {
-		changed = true;
+		changed |= isInView(section);
 		if (inView != null) {
 			inView.describe(section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base, mesh.counts);
 		}
@@ -438,20 +440,33 @@ final class Gpu {
 		blendedCommands.ensure(2L * translucentCount * COMMAND_BYTES, false);
 	}
 
+	/** Before the terrain of a frame is drawn. */
+	void look(Matrix4f view, Matrix4f projection, Vec3 camera) {
+		projection.mul(view, matrix);
+		for (int i = 0; i < 6; i++) {
+			matrix.frustumPlane(i, planes[i]);
+		}
+		sameView = isLastView(matrix, camera);
+	}
+
+	/** @return whether the section touches the last view, however far its faces reach out of it */
+	boolean isInView(Section section) {
+		float x = (float) ((section.x << 4) - lastCamera.x) - 8;
+		float y = (float) ((section.y << 4) - lastCamera.y) - 8;
+		float z = (float) ((section.z << 4) - lastCamera.z) - 8;
+		return InView.isInView(planes, x, y, z, x + 32, y + 32, z + 32);
+	}
+
 	/** Draws all opaque terrain and works out which translucent sections are visible. */
 	void drawOpaque(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (opaqueCount + translucentCount == 0) {
 			return;
 		}
-		var matrix = projection.mul(view, new Matrix4f());
-		for (int i = 0; i < 6; i++) {
-			matrix.frustumPlane(i, planes[i]);
-		}
 		magnitude = Lens.magnitude(view, projection);
 		this.projection = projection;
 		depthOf = Lens.depthOf(projection);
 		// What packs move changes from frame to frame
-		boolean same = isLastView(matrix, camera) && !changed && pack == null;
+		boolean same = sameView && !changed && pack == null;
 		repeated = same && tested;
 		if (repeated) {
 			drawKnown(last, false, 0, AT_ONCE, view, projection, camera);
