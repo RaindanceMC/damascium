@@ -3,6 +3,7 @@ package de.raindancer118.damascium.duel;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.damascium.batch.Batches;
 import de.raindancer118.damascium.engine.Ahead;
+import de.raindancer118.damascium.engine.Moving;
 import de.raindancer118.damascium.engine.PlainPasses;
 import de.raindancer118.damascium.engine.Vignette;
 import de.raindancer118.damascium.engine.Window;
@@ -45,13 +46,14 @@ public final class Twin {
 			case "window" -> Window.on = on;
 			case "pairs" -> PlainPasses.pairs(on);
 			case "vignette" -> Vignette.on = on;
+			case "moving" -> Moving.on = on;
 			default -> throw new IllegalArgumentException(WANTED);
 		}
 	}
 
 	/** These need new meshes after each turn. */
 	public static boolean isPack() {
-		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice").contains(WANTED);
+		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice", "moving").contains(WANTED);
 	}
 
 	static String name(boolean on) {
