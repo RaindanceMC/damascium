@@ -15,6 +15,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import org.joml.Matrix4f;
@@ -49,6 +50,11 @@ abstract class GameRendererMixin {
 
 	@Shadow
 	public abstract void bobView(PoseStack pose, float partialTick);
+
+	@Inject(method = "reloadShaders", at = @At("HEAD"))
+	private void damascium$forget(ResourceProvider resources, CallbackInfo ci) {
+		Shading.forget();
+	}
 
 	@Inject(method = "renderLevel", at = @At("HEAD"))
 	private void damascium$update(DeltaTracker delta, CallbackInfo ci) {

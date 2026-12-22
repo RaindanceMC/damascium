@@ -24,6 +24,23 @@ final class Draws {
 	private record Key(Program program, AlphaTest test, String inputs, boolean shadow) {
 	}
 
+	/** What was found out about a shader of the game, so that no draw compares names again */
+	private static final class Known {
+		final boolean isOutline;
+		/** Whether its letters have a single channel */
+		final boolean isGray;
+		final boolean isParticle;
+		/** By stage, with the shadow behind the picture. Null for those that stay Minecraft's. */
+		private final Variant[] variants = new Variant[LATE_PARTICLES + 1];
+		private final boolean[] isChosen = new boolean[LATE_PARTICLES + 1];
+
+		Known(String name) {
+			isOutline = name.equals("rendertype_outline");
+			isGray = name.startsWith("rendertype_text_intensity");
+			isParticle = name.equals("particle");
+		}
+	}
+
 	private static final int STAGES = RenderStage.values().length;
 	/** Behind all stages, for the picture and for the shadow */
 	private static final int LATE_PARTICLES = STAGES * 2;
@@ -34,8 +51,9 @@ final class Draws {
 
 	private final Pipeline pipeline;
 	private final Map<Key, Variant> variants = new HashMap<>();
-	/** By shader, then by stage, with the shadow behind the picture */
-	private final Map<ShaderInstance, Variant[]> chosen = new IdentityHashMap<>();
+	private final Map<ShaderInstance, Known> known = new IdentityHashMap<>();
+	/** Whether a part of the particles comes after the deferred programs */
+	private final boolean mixesParticles;
 	private final Set<Integer> grayFonts = new HashSet<>();
 	/** What the pack paints itself, or does without */
 	private final Set<RenderStage> hidden = EnumSet.noneOf(RenderStage.class);
@@ -46,6 +64,7 @@ final class Draws {
 
 	Draws(Pipeline pipeline) {
 		this.pipeline = pipeline;
+		mixesParticles = pipeline.particles.equals("mixed");
 		before = pipeline.colors.surface(new int[] {0}, pipeline.sidesBefore, pipeline::depth);
 		after = pipeline.colors.surface(new int[] {0}, pipeline.sidesAfter, pipeline::depth);
 		hide("sky", RenderStage.SKY, RenderStage.SUNSET, RenderStage.VOID);
@@ -133,32 +152,48 @@ final class Draws {
 		}
 	}
 
-	private Variant find(ShaderInstance shader, RenderStage stage, boolean shadow) {
-		var known = chosen.computeIfAbsent(shader, any -> new Variant[LATE_PARTICLES + 1]);
-		boolean late = stage == RenderStage.PARTICLES && !shadow && pipeline.translucent && pipeline.particles.equals("mixed") && shader.getName().equals("particle");
-		int index = late ? LATE_PARTICLES : stage.ordinal() + (shadow ? STAGES : 0);
-		if (known[index] == null) {
-			known[index] = late ? choose(shader, Substitutes.LATE_PARTICLES, false) : choose(shader, stage, shadow);
+	private Known known(ShaderInstance shader) {
+		var found = known.get(shader);
+		if (found == null) {
+			found = new Known(shader.getName());
+			known.put(shader, found);
 		}
-		return known[index];
+		return found;
+	}
+
+	private Variant find(ShaderInstance shader, Known known, RenderStage stage, boolean shadow) {
+		boolean late = stage == RenderStage.PARTICLES && !shadow && mixesParticles && known.isParticle && pipeline.translucent;
+		int index = late ? LATE_PARTICLES : stage.ordinal() + (shadow ? STAGES : 0);
+		if (!known.isChosen[index]) {
+			known.isChosen[index] = true;
+			known.variants[index] = late ? choose(shader, Substitutes.LATE_PARTICLES, false) : choose(shader, stage, shadow);
+		}
+		return known.variants[index];
+	}
+
+	/** The game loads its shaders and letters anew, textures may get the numbers of old ones. */
+	void forget() {
+		known.clear();
+		grayFonts.clear();
 	}
 
 	/** @return false if Minecraft has to draw it itself, the right framebuffer is bound then */
 	boolean draw(VertexBuffer buffer, List<Marks.Run> runs, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
-		if (shader.getName().equals("rendertype_outline")) {
+		var known = known(shader);
+		if (known.isOutline) {
 			return false;
 		}
 		if (hidden.contains(Marks.stage)) {
 			return true;
 		}
 		boolean shadow = pipeline.terrain.isShadow;
-		if (find(shader, Marks.stage, shadow) == null) {
+		if (find(shader, known, Marks.stage, shadow) == null) {
 			if (!shadow) {
 				Screen.bind(pipeline.translucent ? after : before);
 			}
 			return shadow;
 		}
-		if (shader.getName().startsWith("rendertype_text_intensity")) {
+		if (known.isGray) {
 			spread(RenderSystem.getShaderTexture(0));
 		}
 		var world = pipeline.world;
@@ -176,9 +211,9 @@ final class Draws {
 		int next;
 		for (int i = 0; i < runs.size(); i = next) {
 			var run = runs.get(i);
-			var variant = find(shader, run.stage(), shadow);
+			var variant = find(shader, known, run.stage(), shadow);
 			next = i + 1;
-			while (next < runs.size() && find(shader, runs.get(next).stage(), shadow) == variant
+			while (next < runs.size() && find(shader, known, runs.get(next).stage(), shadow) == variant
 				&& (variant == null || !variant.handle().linked.tellsApart(run, runs.get(next)))) {
 				next++;
 			}
@@ -217,6 +252,6 @@ final class Draws {
 
 	void delete() {
 		variants.clear();
-		chosen.clear();
+		known.clear();
 	}
 }

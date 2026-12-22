@@ -23,6 +23,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import org.lwjgl.opengl.GL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,6 +50,8 @@ public final class Shading {
 	private static boolean isOutdated = true;
 	/** Whether Distant Horizons draws, packs are compiled for one of both */
 	private static boolean isDistant;
+	/** The dimension of the last picture */
+	private static ResourceKey<Level> place;
 
 	private Shading() {
 	}
@@ -123,6 +127,13 @@ public final class Shading {
 		return problem;
 	}
 
+	/** The game loads its shaders or letters anew. */
+	public static void forget() {
+		if (pipeline != null) {
+			pipeline.draws.forget();
+		}
+	}
+
 	public static boolean isOn() {
 		return pipeline != null;
 	}
@@ -147,6 +158,9 @@ public final class Shading {
 
 	/** Before each picture, while nothing is being drawn */
 	public static void update() {
+		if (!isOutdated && pack == null && problem == null) {
+			return;
+		}
 		var game = Minecraft.getInstance();
 		if (!selected().isEmpty() && isDistant != Distance.isDrawn()) {
 			isDistant = !isDistant;
@@ -170,8 +184,11 @@ public final class Shading {
 		} else if (problem != null && pipeline != null) {
 			close();
 			game.levelRenderer.allChanged();
-		} else if (pack != null && pipeline != null && !pack.folder(dimension()).equals(pipeline.dimension.folder)) {
-			start();
+		} else if (pipeline != null && place != game.level.dimension()) {
+			place = game.level.dimension();
+			if (!pack.folder(dimension()).equals(pipeline.dimension.folder)) {
+				start();
+			}
 		}
 	}
 
