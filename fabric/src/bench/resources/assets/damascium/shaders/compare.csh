@@ -8,8 +8,10 @@ layout(std430, binding = 0) buffer Result {
 	uint missing; // something nearer is in B only
 	uint extra; // something nearer is in A only
 	uint ties; // the same depth, another color
-	uint place; // of the first missing one, x + 65536 y
+	uint place; // of one missing or extra pixel, x + 65536 y
 	uint tie;
+	float ours;
+	float full;
 };
 
 void main() {
@@ -19,12 +21,15 @@ void main() {
 	}
 	float a = texelFetch(DepthA, at, 0).r;
 	float b = texelFetch(DepthB, at, 0).r;
-	if (a > b) {
-		if (atomicAdd(missing, 1u) == 0u) {
-			place = uint(at.x) | uint(at.y) << 16;
+	if (a != b) {
+		if (a > b) {
+			atomicAdd(missing, 1u);
+		} else {
+			atomicAdd(extra, 1u);
 		}
-	} else if (a < b) {
-		atomicAdd(extra, 1u);
+		place = uint(at.x) | uint(at.y) << 16;
+		ours = a;
+		full = b;
 	} else if (texelFetch(ColorA, at, 0) != texelFetch(ColorB, at, 0)) {
 		if (atomicAdd(ties, 1u) == 0u) {
 			tie = uint(at.x) | uint(at.y) << 16;

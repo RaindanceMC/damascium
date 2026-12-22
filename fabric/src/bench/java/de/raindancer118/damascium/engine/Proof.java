@@ -149,7 +149,7 @@ public final class Proof {
 	private static void check(Gpu gpu, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		if (list == null) {
 			list = new Buffer(1 << 20);
-			result = new Buffer(20);
+			result = new Buffer(28);
 			compare = Program.compute("compare");
 		}
 		order = (int[]) get(gpu, "listed");
@@ -187,8 +187,8 @@ public final class Proof {
 			badFrames++;
 			if (noted++ < 12) {
 				explain(gpu, counted[3] & 0xFFFF, counted[3] >>> 16, view, projection, camera);
-				NOTES.append(String.format("%n   frame %d: %d missing, %d extra, one at %d %d, %s, sections in reach %d", frames, counted[0], counted[1], counted[3] & 0xFFFF, counted[3] >>> 16,
-					again ? "repeated" : direct ? "in view" : "tested", order.length));
+				NOTES.append(String.format("%n   frame %d: %d missing, %d extra, one at %d %d, depth %.9f instead of %.9f, %s, sections in reach %d", frames, counted[0], counted[1], counted[3] & 0xFFFF,
+					counted[3] >>> 16, Float.intBitsToFloat(counted[5]), Float.intBitsToFloat(counted[6]), again ? "repeated" : direct ? "in view" : "tested", order.length));
 			}
 		}
 	}
@@ -225,6 +225,13 @@ public final class Proof {
 		GL45C.glGetTextureSubImage(Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, real);
 		GL45C.glGetTextureSubImage(FULL.color, 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, full);
 		NOTES.append(String.format("%n   at %d %d, %08x instead of %08x", x, y, real[0], full[0]));
+		name(gpu, x, y, FULL.id, view, projection, camera);
+		NOTES.append("\n      where the real picture has");
+		name(gpu, x, y, Minecraft.getInstance().getMainRenderTarget().frameBufferId, view, projection, camera);
+	}
+
+	/** All quads exactly as deep as the given picture is there. */
+	private static void name(Gpu gpu, int x, int y, int picture, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		Method prepare = Gpu.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
@@ -238,7 +245,7 @@ public final class Proof {
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
 			Gpu.bindVertexArray((int) get(gpu, "listArray"));
-			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, FULL.id);
+			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture);
 			GL11C.glDepthFunc(GL11C.GL_EQUAL);
 			GL11C.glColorMask(false, false, false, false);
 			GL11C.glEnable(GL11C.GL_SCISSOR_TEST);
@@ -283,7 +290,7 @@ public final class Proof {
 		NOTES.append(String.format(" uv %.5f/%.5f", (corners[3] & 0xFFFF) / 65536.0, (corners[3] >>> 16) / 65536.0));
 	}
 
-	/** @return pixels missing, extra and tied in the given picture compared with the full one, and where the first is missing */
+	/** @return pixels missing, extra and tied in the given picture compared with the full one, where, one that is tied, and the two depths */
 	private static int[] compare(int color, int depth) {
 		int[] textures = {color, FULL.color, depth, FULL.depth};
 		String[] names = {"ColorA", "ColorB", "DepthA", "DepthB"};
@@ -296,7 +303,7 @@ public final class Proof {
 		result.bindStorage(0);
 		GL43C.glDispatchCompute((width + 7) / 8, (height + 7) / 8, 1);
 		GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
-		int[] counted = new int[5];
+		int[] counted = new int[7];
 		GL45C.glGetNamedBufferSubData(result.id(), 0, counted);
 		return counted;
 	}
