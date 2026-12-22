@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.Random;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,7 @@ class RecentTest {
 		long tick = 0;
 		int known = 0;
 		for (int i = 0; i < 400_000; i++) {
-			long name = ChunkPos.asLong(random.nextInt(40) - 20, random.nextInt(40) - 20);
+			long name = random.nextInt(40) - 20 & 0xFFFFFFFFL | random.nextLong(40) - 20 << 32;
 			int what = random.nextInt(1000);
 			if (what == 0) {
 				tick++;

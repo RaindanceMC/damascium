@@ -1,7 +1,6 @@
 package de.raindancer118.damascium.world;
 
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -32,10 +31,9 @@ public final class Arrival {
 	}
 
 	/** On the thread of the network. The level may be the one before, if the render thread is behind. {@link #take} finds out. */
-	public static void unpack(ClientboundLevelChunkWithLightPacket packet, ClientLevel level) {
+	public static void unpack(ClientboundLevelChunkPacketData data, Level level, ChunkPos pos) {
 		try {
-			var data = packet.getChunkData();
-			var chunk = new LevelChunk(level, new ChunkPos(packet.getX(), packet.getZ()));
+			var chunk = new LevelChunk(level, pos);
 			var buffer = data.getReadBuffer();
 			for (var section : chunk.getSections()) {
 				section.read(buffer);

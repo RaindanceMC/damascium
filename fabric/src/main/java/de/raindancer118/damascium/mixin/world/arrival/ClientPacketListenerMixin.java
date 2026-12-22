@@ -6,6 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
+import net.minecraft.world.level.ChunkPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +23,7 @@ abstract class ClientPacketListenerMixin {
 	private void damascium$unpack(ClientboundLevelChunkWithLightPacket packet, CallbackInfo ci) {
 		var current = level;
 		if (current != null && !Minecraft.getInstance().isSameThread()) {
-			Arrival.unpack(packet, current);
+			Arrival.unpack(packet.getChunkData(), current, new ChunkPos(packet.getX(), packet.getZ()));
 		}
 	}
 
