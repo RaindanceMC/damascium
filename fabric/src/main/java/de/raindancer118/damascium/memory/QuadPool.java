@@ -6,6 +6,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
@@ -24,7 +25,7 @@ public final class QuadPool {
 
 		@Override
 		public int hashCode() {
-			return ((Arrays.hashCode(corners) * 31 + tint) * 31 + System.identityHashCode(sprite)) * 31 + side.ordinal();
+			return ((Arrays.hashCode(corners) * 31 + tint) * 31 + System.identityHashCode(sprite)) * 31 + Objects.hashCode(side);
 		}
 	}
 

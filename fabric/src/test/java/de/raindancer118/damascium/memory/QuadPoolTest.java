@@ -73,6 +73,15 @@ class QuadPoolTest {
 		assertEquals(List.of(one, two), pool.share(List.of(one, two)));
 	}
 
+	/** Some mods bake faces that do not look into any direction. */
+	@Test
+	void facesWithoutSideAreSharedToo() {
+		var pool = new QuadPool();
+		var one = pool.share(List.of(new BakedQuad(new int[32], 0, null, null, true)));
+		assertSame(one, pool.share(List.of(new BakedQuad(new int[32], 0, null, null, true))));
+		assertNotSame(one, pool.share(List.of(new BakedQuad(new int[32], 0, Direction.UP, null, true))));
+	}
+
 	@Test
 	void thePoolGoesWhenTheBakingEnds() {
 		assertNull(Baking.pool());
