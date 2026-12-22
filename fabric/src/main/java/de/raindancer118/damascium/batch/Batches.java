@@ -23,6 +23,8 @@ public final class Batches {
 	/** While a shader pack draws: its programs want finished vertices, and it decides itself what blends. */
 	public static boolean plain;
 	private static final int START_SIZE = 64 * 1024;
+	/** Types with moving textures are new ones in every frame, so nothing may remember all of them. */
+	static final int KNOWN_TYPES = 2048;
 
 	/** What the types are to the order. */
 	private record Kind(boolean blends, Choosing choosing) {
@@ -53,8 +55,20 @@ public final class Batches {
 		last = null;
 	}
 
+	/** Everything on tape is of the other kind then, or belongs to another pack. */
+	public static void plain(boolean isPlain) {
+		if (plain != isPlain) {
+			plain = isPlain;
+			Still.forget();
+		}
+	}
+
 	int round() {
 		return round;
+	}
+
+	int knownTypes() {
+		return kinds.size();
 	}
 
 	private Kind kind(RenderType type) {
@@ -77,7 +91,7 @@ public final class Batches {
 		try {
 			for (int i = 0; i < strips.length; i++) {
 				var batch = batches.get(i);
-				var parts = batch.parts().damascium$giveParts();
+				var parts = plain ? null : batch.parts().damascium$giveParts();
 				int[] vertices = {};
 				int count = 0;
 				try (var mesh = batch.builder.build()) {
@@ -169,10 +183,13 @@ public final class Batches {
 		}
 	}
 
-	private void clear() {
+	void clear() {
 		batches.clear();
 		order.clear();
 		last = null;
 		round++;
+		if (kinds.size() > KNOWN_TYPES) {
+			kinds.clear();
+		}
 	}
 }

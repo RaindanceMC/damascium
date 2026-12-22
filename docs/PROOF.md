@@ -267,6 +267,10 @@ Same look, same reads, same vertices. Textures, models and letters only change w
 
 The place is added afterwards instead of at the start of the matrices. Both are sums of the same numbers in another order, rounded to 24 bits: within 64 blocks that is less than 2^-16 blocks, a hundredth of a pixel from one block away. ∎
 
+With a shader pack the tape holds finished vertices instead of parts, and it is played twice, for the shadow map and for the picture. What a pack asks for besides the vertices is which block they belong to. That
+does not come from the tape: whoever plays it back marks the vertices with the block at hand, like the first one that Minecraft writes. So a drawing that belongs to more than one thing never gets on tape
+(`Marks.stamp` has moved then), and switching packs throws all tapes away. `StillTest` compares every byte and every mark with what Minecraft's renderer writes.
+
 ## Lemma 12: one finished picture may wait
 
 The driver takes in up to three frames before it stops the game. Every frame that waits there is older by the time it can be seen. So `Ahead` starts frame `n` only when the card is done with frame `n-2`: one frame in work, one waiting.

@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.batch;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import de.raindancer118.damascium.shading.TerrainPasses;
+import de.raindancer118.damascium.shading.Marks;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -73,7 +73,7 @@ public final class Still {
 			|| Arrays.stream(type.getDeclaredMethods()).noneMatch(method -> method.isAnnotationPresent(MixinMerged.class)) && isMinecrafts(type.getSuperclass());
 	}
 
-	/** Textures, models or letters are others now. */
+	/** Textures, models or letters are others now, or a pack wants vertices instead of parts. */
 	public static void forget() {
 		generation++;
 	}
@@ -82,8 +82,7 @@ public final class Still {
 	public static <T extends BlockEntity> boolean draw(BlockEntityRenderer<T> renderer, T block, float partialTick, PoseStack pose, Batching to, int light, int overlay) {
 		var eye = EYES.get(renderer.getClass());
 		var place = pose.last().pose();
-		// Packs want to know which block draws, tapes do not remember that
-		if (eye == null || TerrainPasses.current() != null || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
+		if (eye == null || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
 			return false;
 		}
 		if (!eye.see(block, block.getBlockState(), partialTick, light)) {
@@ -100,13 +99,15 @@ public final class Still {
 
 	private static <T extends BlockEntity> Recording.Strip[] record(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay) {
 		TAPE.next();
+		int stamp = Marks.stamp;
 		Recording.Strip[] strips = null;
 		try {
 			renderer.render(block, partialTick, new PoseStack(), TAPE::get, light, overlay);
 		} finally {
 			strips = TAPE.takeAll();
 		}
-		return strips;
+		// Whoever repeats it says what all of it belongs to
+		return stamp == Marks.stamp ? strips : null;
 	}
 
 	private static boolean repeat(Recording.Strip[] strips, Batching to, Matrix4f place) {

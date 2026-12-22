@@ -222,7 +222,7 @@ public final class Shading {
 			}
 		}
 		if (had || pipeline != null) {
-			Batches.plain = pipeline != null;
+			Batches.plain(pipeline != null);
 			Minecraft.getInstance().levelRenderer.allChanged();
 		}
 	}
@@ -231,7 +231,7 @@ public final class Shading {
 		if (pipeline != null) {
 			pipeline.delete();
 			pipeline = null;
-			Batches.plain = false;
+			Batches.plain(false);
 		}
 	}
 

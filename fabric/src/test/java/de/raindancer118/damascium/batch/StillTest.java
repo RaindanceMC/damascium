@@ -1,0 +1,174 @@
+package de.raindancer118.damascium.batch;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
+import de.raindancer118.damascium.shading.FakePack;
+import de.raindancer118.damascium.shading.Marked;
+import de.raindancer118.damascium.shading.Marks;
+import java.util.List;
+import java.util.Random;
+import net.minecraft.SharedConstants;
+import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SkullBlock;
+import net.minecraft.world.level.block.entity.SkullBlockEntity;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+/** With heads, whose renderer does not need a running game. */
+class StillTest {
+	private static final int VERTEX = 36;
+	private static Block[] heads;
+	private static SkullBlockRenderer renderer;
+
+	/** What the level's buffers do between the first and the last block entity */
+	private record Collecting(Batches batches) implements Batching {
+		@Override
+		public void damascium$begin() {
+		}
+
+		@Override
+		public void damascium$next() {
+			batches.next();
+		}
+
+		@Override
+		public boolean damascium$collects() {
+			return true;
+		}
+
+		@Override
+		public PartSink damascium$sink(RenderType type, boolean solid) {
+			return batches.sink(type, solid);
+		}
+
+		@Override
+		public void damascium$end() {
+		}
+	}
+
+	@BeforeAll
+	static void start() {
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
+		heads = new Block[] {Blocks.SKELETON_SKULL, Blocks.CREEPER_HEAD, Blocks.ZOMBIE_HEAD, Blocks.WITHER_SKELETON_SKULL};
+		var models = new EntityModelSet();
+		models.onResourceManagerReload(null);
+		renderer = new SkullBlockRenderer(new BlockEntityRendererProvider.Context(null, null, null, null, models, null));
+	}
+
+	@BeforeEach
+	void plain() {
+		Batches.plain = true;
+	}
+
+	@AfterEach
+	void usual() {
+		Batches.plain = false;
+		Still.forget();
+	}
+
+	private static SkullBlockEntity head(Random random) {
+		var state = heads[random.nextInt(heads.length)].defaultBlockState().setValue(SkullBlock.ROTATION, random.nextInt(16));
+		return new SkullBlockEntity(BlockPos.ZERO, state);
+	}
+
+	private static PoseStack at(Random random) {
+		var pose = new PoseStack();
+		pose.translate(random.nextDouble() * 128 - 64, random.nextDouble() * 128 - 64, random.nextDouble() * 128 - 64);
+		return pose;
+	}
+
+	private static RenderType type(SkullBlockEntity head) {
+		return SkullBlockRenderer.getRenderType(((SkullBlock) head.getBlockState().getBlock()).getType(), null);
+	}
+
+	/** Every vertex of a pack comes from here, so none may be different, and each has to know its block. */
+	@Test
+	void repeatsForAPackWhatMinecraftWrites() {
+		var random = new Random(118);
+		try (var pack = new FakePack()) {
+			var ours = new Batches();
+			var theirs = new Batches();
+			for (int round = 0; round < 500; round++) {
+				var head = head(random);
+				int count = 1 + random.nextInt(4);
+				for (int i = 0; i < count; i++) {
+					var pose = at(random);
+					int light = random.nextInt(4) << 4;
+					pack.draws(0, 1 + i % 2);
+					ours.next();
+					assertTrue(Still.draw(renderer, head, 0.5F, pose, new Collecting(ours), light, 0));
+					theirs.next();
+					renderer.render(head, 0.5F, pose, theirs::get, light, 0);
+				}
+				try (var repeated = mesh(ours, head); var drawn = mesh(theirs, head)) {
+					compare(drawn, repeated);
+				}
+				ours.clear();
+				theirs.clear();
+			}
+		}
+	}
+
+	private static MeshData mesh(Batches batches, SkullBlockEntity head) {
+		return ((BufferBuilder) batches.get(type(head))).buildOrThrow();
+	}
+
+	private static List<Marks.Run> runs(MeshData mesh) {
+		return ((Marked) (Object) mesh).damascium$runs();
+	}
+
+	private static void compare(MeshData drawn, MeshData repeated) {
+		assertEquals(drawn.drawState(), repeated.drawState());
+		assertEquals(runs(drawn), runs(repeated));
+		var expected = drawn.vertexBuffer();
+		var actual = repeated.vertexBuffer();
+		for (int vertex = 0; vertex < expected.limit(); vertex += VERTEX) {
+			for (int i = 0; i < 12; i += 4) {
+				assertEquals(expected.getFloat(vertex + i), actual.getFloat(vertex + i), 0x1p-16);
+			}
+			for (int i = 12; i < VERTEX - 1; i++) {
+				assertEquals(expected.get(vertex + i), actual.get(vertex + i));
+			}
+		}
+	}
+
+	/** Parts and vertices are not the same tape. */
+	@Test
+	void aTapeOfAnotherKindIsNotPlayed() {
+		var head = head(new Random(1));
+		assertTrue(Still.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
+		var holder = (Recording.Holder) head;
+		var known = holder.damascium$recording();
+		var parts = new Recording.Strip(type(head), false, new int[Pulling.PART_INTS], new int[2], new int[0], 0);
+		holder.damascium$remember(new Recording(known.look(), new Recording.Strip[] {parts}, known.generation()));
+		assertFalse(Still.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
+	}
+
+	/** Charged creepers, withers and breezes make a new type in every frame. */
+	@Test
+	void typesOfOneFrameAreForgotten() {
+		var batches = new Batches();
+		var texture = ResourceLocation.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
+		for (int frame = 0; frame < 3 * Batches.KNOWN_TYPES; frame++) {
+			batches.get(RenderType.energySwirl(texture, frame, 0));
+			batches.takeAll();
+			assertTrue(batches.knownTypes() <= Batches.KNOWN_TYPES + 1);
+		}
+	}
+}

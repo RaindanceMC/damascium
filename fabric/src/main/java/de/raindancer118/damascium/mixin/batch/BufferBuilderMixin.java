@@ -8,6 +8,7 @@ import de.raindancer118.damascium.batch.PartBuffer;
 import de.raindancer118.damascium.batch.PartSink;
 import de.raindancer118.damascium.batch.Parts;
 import de.raindancer118.damascium.batch.Recording;
+import de.raindancer118.damascium.shading.Marks;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.lwjgl.system.MemoryUtil;
@@ -63,6 +64,9 @@ abstract class BufferBuilderMixin implements PartSink {
 		}
 		if (strip.vertexCount() > 0) {
 			endLastVertex();
+			if (this instanceof Marks.Target marking) {
+				marking.damascium$mark();
+			}
 			long to = buffer.reserve(4 * strip.vertices().length);
 			MemoryUtil.memIntBuffer(to, strip.vertices().length).put(strip.vertices());
 			for (int i = 0; i < strip.vertexCount(); i++, to += vertexSize) {

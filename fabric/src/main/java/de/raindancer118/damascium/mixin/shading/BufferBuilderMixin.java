@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /** Notes which vertices belong to which entity. Costs one comparison per vertex, or per cube. */
 @Mixin(BufferBuilder.class)
-abstract class BufferBuilderMixin implements CubeWriter.Target {
+abstract class BufferBuilderMixin implements CubeWriter.Target, Marks.Target {
 	@Shadow
 	@Final
 	private static boolean IS_LITTLE_ENDIAN;
@@ -71,6 +71,11 @@ abstract class BufferBuilderMixin implements CubeWriter.Target {
 			vertexPointer = to + (long) (count - 1) * vertexSize;
 		}
 		return true;
+	}
+
+	@Override
+	public void damascium$mark() {
+		damascium$mark(vertices);
 	}
 
 	@ModifyExpressionValue(method = "beginVertex", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertices:I", opcode = Opcodes.GETFIELD))

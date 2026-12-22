@@ -23,6 +23,12 @@ public final class Marks {
 		}
 	}
 
+	/** A builder that notes what its vertices belong to */
+	public interface Target {
+		/** What is written next belongs to what is drawn now. */
+		void damascium$mark();
+	}
+
 	/** Grows with every change, a builder compares it for each vertex. */
 	public static int stamp;
 	static int entity;
