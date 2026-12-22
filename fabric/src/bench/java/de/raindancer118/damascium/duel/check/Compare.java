@@ -5,12 +5,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.CubicSampler;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -58,6 +60,11 @@ public final class Compare {
 	public static void haze(Vec3 at, CubicSampler.Vec3Fetcher color, Vec3 found) {
 		var expected = CubicSampler.gaussianSampleVec3(at, color);
 		Checks.same("sky and fog color", expected.equals(found), () -> "at " + at + " it is " + expected + " and not " + found);
+	}
+
+	public static void rain(Level level, BlockPos pos, Holder<Biome> found) {
+		var expected = level.getBiome(pos);
+		Checks.same("biome in the rain", expected == found, () -> "at " + pos + " it is " + expected + " and not " + found);
 	}
 
 	public static void tag(Collection<?> tags, TagKey<?> tag, boolean found) {

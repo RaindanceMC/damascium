@@ -4,5 +4,6 @@
   "plugin": "de.raindancer118.damascium.duel.check.Asked",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["CollidersCheck", "FluidsCheck", "HazeCheck", "HolderReferenceCheck", "PoiManagerCheck", "ServerChunkCacheCheck"],
+  "client": ["RainfallCheck"],
   "injectors": { "defaultRequire": 1 }
 }

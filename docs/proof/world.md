@@ -75,6 +75,11 @@ that has got its ticket in this tick can be handed out again, until the tick is 
 within the first of them. Which biomes these are only changes if the eye gets to other ones, or if a chunk near it comes, goes or changes. The color itself is asked
 for in every frame, once per different biome, with Minecraft's own function. The additions and their order are the same, so the result is the same to the last bit.
 
+**Lemma (rain, `Rainfall`).** Where it rains, Minecraft searches for the biomes of 21 x 21 columns at the height of the eye in every frame. `BiomeManager.getBiome` only
+depends on the place, the seed of the level and the biomes of 2 x 2 x 2 cells with a side of 4 blocks. Along x these are the cells `(x - 2) >> 2` and the one after it.
+One of them lies in the chunk from 0 to 15 if and only if x is between -2 and 17, and the same goes for z. So if a chunk comes, goes or changes, it is enough to forget
+its own columns and those up to two blocks around it. If the eye gets to another height, all of them are forgotten.
+
 **Theorem 10 (reading and saving sections, `Packing`).** To save a section, Minecraft gives every block the number of its state in a new palette. Asking twice for
 the same state gives the same number, so asking once per old number is enough. A section with a palette of one value has nothing but zeros in it, which are not
 saved. When a section is read, its blocks are counted by state and the counts are added up, so it does not matter in which order they come.

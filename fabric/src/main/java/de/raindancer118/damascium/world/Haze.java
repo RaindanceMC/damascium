@@ -31,15 +31,30 @@ public final class Haze {
 	private int fromY;
 	private int fromZ;
 	private boolean known;
+	private Rainfall rainfall;
+
+	/** Nobody needs it until it rains. */
+	public Rainfall rainfall() {
+		if (rainfall == null) {
+			rainfall = new Rainfall();
+		}
+		return rainfall;
+	}
 
 	/** The chunk came, went or got other biomes. */
 	public void change(int x, int z) {
+		if (rainfall != null) {
+			rainfall.forget(x, z);
+		}
 		if (x >= fromX >> 2 && x <= fromX + SIDE - 1 >> 2 && z >= fromZ >> 2 && z <= fromZ + SIDE - 1 >> 2) {
 			known = false;
 		}
 	}
 
 	public void change() {
+		if (rainfall != null) {
+			rainfall.forget();
+		}
 		known = false;
 	}
 

@@ -11,7 +11,7 @@
   ],
   "client": [
     "arrival.ClientboundLevelChunkPacketDataMixin", "arrival.ClientChunkCacheMixin", "arrival.ClientPacketListenerMixin", "arrival.LevelChunkMixin",
-    "client.ClientChunkCacheMixin", "client.ClientLevelMixin", "client.FogRendererMixin"
+    "client.ClientChunkCacheMixin", "client.ClientLevelMixin", "client.FogRendererMixin", "client.LevelRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }
