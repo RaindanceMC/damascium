@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One launch of one fighter in the shared duel world: tools/duel.sh <name> <damascium|vanilla|lean|sodium|iris|stack|stackiris|nvidium|vulkanmod> [-Dduel.x=y ...]
+# One launch of one fighter in the shared duel world: tools/duel.sh <name> <damascium|vanilla|lean|sodium|sodiumextra|iris|stack|stackiris|nvidium|vulkanmod> [-Dduel.x=y ...]
 # All but the first two come from tools/rivals.py, lean is ModernFix and FerriteCore only. PACK=<zip> turns that shader pack on, OPTIONS=<file> sets its options.
 # LANGUAGE_CODE, GUI_SCALE, WIDTH and HEIGHT change the window for looking at the screens.
 # LANE=look plays next to whoever is being measured, for runs that only compare pictures.

@@ -12,7 +12,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ORDER = ["vanilla", "sodium", "iris", "stack", "stackiris", "damascium"]
+ORDER = ["vanilla", "sodium", "sodiumextra", "iris", "stack", "stackiris", "damascium"]
 PACKED = {"shader": "pack ", "small": "pack small ", "far": "pack far "}
 best = defaultdict(dict)
 group = ""
@@ -47,7 +47,7 @@ for report in Path(sys.argv[1]).glob("**/report.txt"):
                 keep(f"{found[1]} input delay, ms", fighter, float(delay[1]))
 
 MARKS = ("<!-- numbers from tools/league.py -->", "<!-- end of numbers -->")
-COLUMNS = {"vanilla": "Minecraft", "sodium": "Sodium", "stack": "17 mods together", "damascium": "Damascium"}
+COLUMNS = {"vanilla": "Minecraft", "sodium": "Sodium", "sodiumextra": "Sodium and Sodium Extra", "stack": "17 mods together", "damascium": "Damascium"}
 PACK_COLUMNS = {"iris": "Iris and Sodium", "stackiris": "17 mods and Iris", "damascium": "Damascium"}
 ROWS = [("Standing in the jungle, 8 chunks", "hills/rd8 frame, ms"), ("Looking around in the jungle, 8 chunks", "hills/rd8/turn frame, ms"),
         ("Looking around at a cliff, 8 chunks", "cliff/rd8/turn frame, ms"), ("Flying over the jungle, 8 chunks", "flight/rd8 frame, ms"),

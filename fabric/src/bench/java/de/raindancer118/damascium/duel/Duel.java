@@ -229,10 +229,11 @@ public final class Duel {
 	/** A duel against the wrong opponent would go unnoticed otherwise. */
 	private static void checkFighter() {
 		var fighter = System.getProperty("duel.mod", "damascium");
-		var expected = Map.of("damascium", List.of("damascium"), "vanilla", List.<String>of(), "lean", List.of("ferritecore"), "sodium", List.of("sodium"), "iris", List.of("sodium", "iris"),
+		var expected = Map.of("damascium", List.of("damascium"), "vanilla", List.<String>of(), "lean", List.of("ferritecore"), "sodium", List.of("sodium"),
+			"sodiumextra", List.of("sodium", "sodium-extra"), "iris", List.of("sodium", "iris"),
 			"stack", List.of("sodium", "lithium", "ferritecore"), "stackiris", List.of("sodium", "lithium", "ferritecore", "iris"),
 			"nvidium", List.of("sodium", "nvidium"), "vulkanmod", List.of("vulkanmod")).get(fighter);
-		for (var mod : List.of("damascium", "sodium", "iris", "lithium", "ferritecore", "nvidium", "vulkanmod")) {
+		for (var mod : List.of("damascium", "sodium", "sodium-extra", "iris", "lithium", "ferritecore", "nvidium", "vulkanmod")) {
 			// Whoever plays with -Dduel.with wants others beside the fighter
 			if (Loader.isLoaded(mod) != expected.contains(mod) && !(Loader.isLoaded(mod) && System.getProperty("duel.with") != null)) {
 				throw new IllegalStateException("This is supposed to be the " + fighter + " launch, but " + mod + " says otherwise");

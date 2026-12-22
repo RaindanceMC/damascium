@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fetches the mods Damascium is measured against into run/lab/rivals/<fighter>/.
 
-  rivals.py pin     looks up the newest builds of the mods below and writes tools/duel/rivals.txt
-  rivals.py fetch   downloads what is pinned there, checks hash and viruses
+  rivals.py pin                 looks up the newest builds of the mods below and writes tools/duel/rivals.txt
+  rivals.py fetch [<fighter>…]  downloads what is pinned there, for all fighters or only these, checks hash and viruses
 """
 import hashlib
 import json
@@ -20,7 +20,7 @@ TARGET = ROOT / "run/lab/rivals"
 STACK = ["sodium", "entityculling", "ferrite-core", "lithium", "immediatelyfast", "modernfix", "moreculling", "badoptimizations", "krypton", "c2me-fabric",
          "scalablelux", "particle-core", "better-block-entities", "ixeris", "cloth-config", "fabric-language-kotlin", "fzzy-config"]
 # slug@version where the newest release is not the one to play: Nvidium only gets along with this Sodium
-FIGHTERS = {"sodium": ["sodium"], "iris": ["sodium", "iris"], "stack": STACK, "stackiris": STACK + ["iris"],
+FIGHTERS = {"sodium": ["sodium"], "sodiumextra": ["sodium", "sodium-extra"], "iris": ["sodium", "iris"], "stack": STACK, "stackiris": STACK + ["iris"],
             "nvidium": ["sodium@mc1.21.1-0.6.13-fabric", "nvidium@0.4.1-beta10-1.21-1.21.1"], "vulkanmod": ["vulkanmod"]}
 
 
@@ -45,10 +45,13 @@ def pin():
     PINS.write_text("\n".join(lines) + "\n")
 
 
-def fetch():
+def fetch(*wanted):
+    fighters = {fighter: FIGHTERS[fighter] for fighter in wanted or FIGHTERS}
+    needed = {slug for slugs in fighters.values() for slug in slugs}
     pins = {line.split()[0]: line.split()[1:] for line in PINS.read_text().splitlines()}
     with tempfile.TemporaryDirectory(dir=ROOT / "run/lab") as folder:
-        for slug, (_, expected, url) in pins.items():
+        for slug in sorted(needed):
+            _, expected, url = pins[slug]
             data = get(url)
             if hashlib.sha512(data).hexdigest() != expected:
                 sys.exit(f"{slug}: wrong hash")
@@ -57,7 +60,7 @@ def fetch():
         print(scan.stdout.strip())
         if scan.returncode != 0:
             sys.exit("scan failed, nothing installed")
-        for fighter, slugs in FIGHTERS.items():
+        for fighter, slugs in fighters.items():
             place = TARGET / fighter
             place.mkdir(parents=True, exist_ok=True)
             for old in place.glob("*.jar"):
@@ -66,4 +69,4 @@ def fetch():
                 (place / f"{slug}.jar").write_bytes(Path(folder, slug + ".jar").read_bytes())
 
 
-{"pin": pin, "fetch": fetch}[sys.argv[1]]()
+{"pin": pin, "fetch": fetch}[sys.argv[1]](*sys.argv[2:])
