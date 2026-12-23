@@ -5,8 +5,13 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.stream.Stream;
 import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.EntityGetter;
+import net.minecraft.world.level.Level;
 
 /** Whether a player is close enough to a chunk for it to live. See docs/proof/world.md, theorem 21. */
 public final class Close {
@@ -28,6 +33,12 @@ public final class Close {
 			.noneMatch(method -> Foreign.isChanged(ChunkMap.class, method));
 	}
 
+	private static final class Finding {
+		static final boolean MINECRAFTS = !Foreign.isIn(EntityGetter.class) && Stream.of(ServerLevel.class, Level.class).noneMatch(type -> Foreign.isIn(type, method -> method.getReturnType() == Player.class))
+			&& !Foreign.isIn(Entity.class, method -> method.getReturnType() == double.class || Arrays.toString(method.getGenericParameterTypes()).contains("Double"));
+	}
+
+	public final Nearest<Player> nearest = new Nearest<>();
 	private ServerPlayer[] all = NOBODY;
 
 	/** Like in any other map, whoever is there already stays. */
@@ -39,6 +50,7 @@ public final class Close {
 	}
 
 	public void go(ServerPlayer player) {
+		nearest.forget();
 		all = Arrays.stream(all).filter(other -> !player.equals(other)).toArray(ServerPlayer[]::new);
 	}
 
@@ -54,6 +66,11 @@ public final class Close {
 			}
 		}
 		return false;
+	}
+
+	/** Whether nobody else has a say in which player is the nearest one. */
+	public static boolean isMinecraftsNearest() {
+		return Finding.MINECRAFTS;
 	}
 
 	static boolean isClose(int chunkX, int chunkZ, double x, double z) {

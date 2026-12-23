@@ -39,7 +39,7 @@ public final class Choice implements IMixinConfigPlugin {
 		// Makes new land with functions of its own, and loads and saves chunks and the places for villagers in threads of its own
 		Map.entry("c2me", List.of("ground.", "memory.PalettedContainer", "sharing.", "start.ClimateList", "world.chunk.", "world.idle.", "world.load.", "world.poi.", "world.save.ChunkSerializer", "world.ticking.", "world.unload.")),
 		// Decides on its own when a connection sends, and finds out who is close to an entity
-		Map.entry("vmp", List.of("sending.ConnectionMixin", "sending.ServerGamePacketListenerImplMixin", "sending.TrackedEntityMixin")),
+		Map.entry("vmp", List.of("sending.ConnectionMixin", "sending.ServerGamePacketListenerImplMixin", "sending.TrackedEntityMixin", "world.spawn.NearestPlayer")),
 		// Writes blocks past the container
 		Map.entry("noisium", List.of("ground.", "sharing.")),
 		Map.entry("moonrise", List.of("sharing.")),

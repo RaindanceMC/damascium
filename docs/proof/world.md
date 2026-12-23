@@ -212,6 +212,10 @@ which nothing in it moves. When exactly such a chunk goes depends on the time th
 answer with a wrapper around it, and that one asks the chunk itself for starts and references. *Whose turn it is.* The chunks that `tickChunks` goes through tick, so they have such a level, unless levels have changed since it began. Then the cache was emptied, `Recent` counts
 that, and hears of no more chunks. ∎
 
+**Theorem 24 (the nearest player, `Nearest`).** For one place in a chunk, Minecraft looks up to twelve times who is closest to a place next to it, and asks each player whether he is a spectator and where he is. Until a mob is made, there is only Minecraft's own code in between, and it only looks. So
+the players and their places may be written down once. The distances are calculated in the same order of operations, and of two equal ones the first counts. Before a mob is made, `Nearest` forgets everything. If another mod changes who is found or how far away somebody is,
+Minecraft asks everybody each time. ∎
+
 **Theorem 25 (pieces of a structure).** A structure can decide which mobs appear in its pieces. To find out whether a place is in one, Minecraft goes through all pieces, and a trial chamber has hundreds. The box of the whole structure is made of the boxes of all pieces and
 may only be larger, so a place outside of it is in no piece. The pieces of old structures like the swamp hut move once more when they are built, after the whole box is known. So this only holds for structures out of a jigsaw, whose pieces lie still from the beginning. ∎
 
