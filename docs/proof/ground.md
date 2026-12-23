@@ -1,0 +1,61 @@
+# Ground: why every block of a new chunk is the one that Minecraft puts there
+
+Code in `ground/`, mixins in `mixin/ground/`. New chunks are what a server works on most as soon as somebody walks into land that nobody has seen, and Distant Horizons lets the same generator make its far away land.
+
+**What Minecraft does.** A chunk of the overworld has 98,304 blocks. A *density* decides for each of them: above 0 there is stone, else air or water. It is calculated from many noises at the corners of *cells*, 4 × 8 × 4 blocks
+large, and interpolated in between. Then Minecraft visits every block of every cell, from the sky down to the bedrock: it moves up to eight interpolations by one step, and asks the *aquifer* what is in a hole, which looks for the
+closest three of twelve places around it. For most blocks all of that is only done to find out that air is air and stone is stone.
+
+**Rounding.** All numbers are `double`, and "the same" means every bit. *fl(x)* is *x* rounded to the closest `double`, *u* = 2⁻⁵³. Rounding keeps order: if *x* ≤ *y*, then *fl(x)* ≤ *fl(y)*.
+
+**Lemma 1 (one interpolation).** *Let r̂ be what `Mth.lerp(t, a, b)`, that is fl(a + fl(t · fl(b − a))), gives for 0 ≤ t < 1, and K ≥ |a|, |b|. Then min(a, b) − 6Ku − 2⁻¹⁰⁷³ ≤ r̂ ≤ max(a, b) + 6Ku + 2⁻¹⁰⁷³.*
+The exact value *a + t(b − a)* lies between *a* and *b*. The difference has a relative error of at most *u*, the product another one (or, if it is tiny, an error of at most 2⁻¹⁰⁷⁵), both together at most
+|*b − a*|(2*u* + *u²*) ≤ 2*K*(2*u* + *u²*). The sum adds a relative error of at most *u* on something that is not larger than *K*(1 + 5*u*). ∎
+
+**Lemma 2 (one cell).** *Whatever order the three interpolations between eight corners have, the result lies between the smallest corner minus w and the largest plus w, where w = K · 2⁻⁴⁸ + 2⁻¹⁰²² and K is the largest |corner|.*
+Three times Lemma 1, with a *K* that grows by less than the factor 1 + 7*u* each time, gives less than 19*Ku* + 2⁻¹⁰⁷¹. *w* is 32*Ku* + 2⁻¹⁰²², and adding it to the corner costs at most another 2*Ku* + 2⁻¹⁰⁷⁵. ∎
+
+**Theorem 1 (`Bounds`).** *For each cell, `low` ≤ value ≤ `high` holds for whatever the density function gives anywhere in the cell, in Minecraft's own arithmetic.* By induction over how the function is built:
+
+1. An interpolated function: Lemma 2. A constant: itself. What a cache holds (`CacheAllInCell`, `CacheOnce`, `Cache2D`) is what the function in it gives.
+2. *a + b*, *a · b*, *a + c*, *a · c*: each is one operation on `double`, and since rounding keeps order it takes its smallest and largest values at the ends of the two ranges. For the product those are the four products of ends. Minecraft's product is 0 without
+   looking at *b* if *a* = 0. Then 0 lies in the range of *a*, so 0 lies between the four products.
+3. min(*a*, *b*): Minecraft gives *a* without looking at *b* if *a* is below the lowest value *m* that *b* claims to have. Nobody has to believe that claim: in that case the result is *a*, at most min(`high`(*a*), *m*); else it is at most
+   min(`high`(*a*), `high`(*b*)). `high` is the larger of the two. `low` is min(`low`(*a*), `low`(*b*)) in both cases. max(*a*, *b*) is the mirror image.
+4. |*a*|, *a²*, *a³*, half or a quarter of the negative: they rise with |*a*| or with *a*, also when rounded. `clamp` does as well.
+5. `squeeze` is *c*/2 − *c³*/24 with *c* = *a* limited to [−1, 1]. The exact function rises, its values stay below 0.46, and four operations each err by at most 2⁻⁵⁴, so the ends are widened by 2⁻⁵⁰.
+6. A choice by range: if the range of the input lies entirely inside or entirely outside, it is the range of that branch, else both together.
+7. The ground that structures ask for (`Beardifier`) is exactly 0 if there are none around the chunk. Everything else may be anything from −∞ to ∞. If something is not a number, it compares as false below, and nothing is skipped. ∎
+
+**Theorem 2 (air).** *Let y be a height in a chunk. If the density of a block there is not above 0, there is air, provided that*
+
+- *the fluid that belongs to height y everywhere (`FluidPicker`) is not lava at y, and*
+- *of all places the aquifer could look at from height y anywhere in the chunk, the highest water level M is ≤ y, and either M ≤ y − 5 or all levels are equal.*
+
+The aquifer (`NoiseBasedAquifer.computeSubstance`) looks at three of these places, the closest first, with levels *A*, *B*, *C* ≤ *y*. A place whose level is not above *y* has air at *y*. So the first one says "air", and that is the answer unless a
+*pressure* between two of the places, times a factor above 0, lifts the density above 0.
+
+1. The pressure between places with levels *A* and *B* is 0 if they are equal.
+2. Else it is 2 · (*n* + *p*) with *p* = (|*A* − *B*|/2 − |*y* + ½ − (*A* + *B*)/2|) / 2.5, as neither of them has lava or water at *y*. The bracket is max(*A*, *B*) − *y* − ½, exactly, since those are halves of small integers. With max(*A*, *B*) ≤ *y* − 5 it is
+   ≤ −5.5, so *p* ≤ −2.2, and below −2 Minecraft takes *n* = 0. The pressure is negative.
+3. A density ≤ 0 plus something ≤ 0 is not above 0. All ways through the rest of the method give the answer of the first place. ∎
+
+For dimensions without aquifers, air is where the fluid of the height is air. That is their whole rule.
+
+*Which places.* From a block at (*x*, *y*, *z*) Minecraft looks at the grid columns ⌊(*x* − 5)/16⌋ and the next one, the same for *z*, and the layers ⌊(*y* + 1)/12⌋ − 1 to + 1. For *x* in a chunk those are its own column and the two next to it. So nine places in
+each of three layers are all there are. Where a place is and which level it has is a function of the seed and the place alone, so it does not matter that somebody asks for it earlier than Minecraft would.
+
+**Theorem 3 (cells).** *Leaving out these cells changes nothing:*
+
+- *`high` ≤ 0, and theorem 2 holds for every height of the cell. All its blocks are air, and Minecraft does not write air.*
+- *`low` > 0, and there cannot be an ore vein. All its blocks are the stone of the dimension.* A block with density above 0 is left to the veins, and those leave it alone if its height is outside of −60 to 50, or if |toggle| < 0.4: they compare |toggle| plus
+  something ≤ 0 with 0.4. Theorem 1 gives the range of the toggle.
+
+What the interpolations hold afterwards is set anew by the next cell that is not left out, from the corners alone. ∎
+
+**Theorem 4 (heights).** *For 128 stones that are written from top to bottom it is enough to tell the height maps about the 16 highest.* `Heightmap.update` with a block that counts at height *y* leaves the entry of the column at *y* + 1 or higher. Each lower
+stone of the same column is at least two below that, and `update` returns at once. ∎
+
+**What checks this.** `BoundsTest` builds random functions with random corners, among them zeros, numbers of all sizes and signs, and compares every block of the cell with its range. `AirTest` goes through random water levels, distances and densities around the
+edges of theorem 2 with Minecraft's own aquifer. `PlanetTest` compares every block, height, biome and place where water has to flow in 640 chunks with a list that Minecraft wrote without this mod: overworld, Nether, End, amplified, caves, floating islands, and
+with structures standing around.

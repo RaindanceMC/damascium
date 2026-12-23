@@ -1,0 +1,49 @@
+package de.raindancer118.damascium.mixin.ground;
+
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import de.raindancer118.damascium.ground.Filling;
+import java.util.function.Supplier;
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Aquifer;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(NoiseBasedChunkGenerator.class)
+abstract class NoiseBasedChunkGeneratorMixin {
+	@Shadow
+	@Final
+	private Holder<NoiseGeneratorSettings> settings;
+	@Shadow
+	@Final
+	private Supplier<Aquifer.FluidPicker> globalFluidPicker;
+
+	@Shadow
+	private native NoiseChunk createNoiseChunk(ChunkAccess chunk, StructureManager structures, Blender blender, RandomState random);
+
+	@WrapMethod(method = "doFill")
+	private ChunkAccess damascium$fill(Blender blender, StructureManager structures, RandomState random, ChunkAccess chunk, int bottom, int cells, Operation<ChunkAccess> original) {
+		var noise = chunk.getOrCreateNoiseChunk(any -> createNoiseChunk(any, structures, blender, random));
+		if (!Filling.isPossible(noise, chunk, settings.value())) {
+			return original.call(blender, structures, random, chunk, bottom, cells);
+		}
+		new Filling(noise, chunk, settings.value(), globalFluidPicker.get(), bottom, cells).fill();
+		return chunk;
+	}
+
+	/** Marks the method, for whoever asks if another mod is in it: which fluid belongs to a height must not depend on the place. */
+	@ModifyReturnValue(method = "createFluidPicker", at = @At("RETURN"))
+	private static Aquifer.FluidPicker damascium$sameEverywhere(Aquifer.FluidPicker fluids) {
+		return fluids;
+	}
+}
