@@ -44,8 +44,18 @@ buffer still has room, whether somebody has freed it, and where in memory it goe
 2. That the buffer has room is checked once for all: `ensureWritable` fails with the same exception as the first number that does not fit, and if there is less to read than there should be, Minecraft reads and finds the end itself.
 3. Buffers in several pieces, those that may not be written to, and arrays with less than 16 numbers go Minecraft's way. ∎
 
+**Theorem 5 (`Seen`).** *The set of players who see an entity gives the same answers as the one of Minecraft.* After each of the comparisons above, `updatePlayer` adds the player to that set or takes them out of it, and nearly always
+they were in it, or not in it, already. In Minecraft that is a lookup in a hash table, at four places in memory that are rarely at hand. `Seen` keeps that set and one bit for each of the first 128 connections beside it.
+
+1. *Seats.* A connection gets the number of its bit when somebody first asks for it, and keeps it. If all are taken, a new one gets the seat of a connection that is closed. The old one has none from then on, and `Seats.changes` goes
+   up by one. So as long as `changes` stays the same, two connections never have the same seat, and none gets another one.
+2. *The bits.* If a set has seen the present `changes`, the bit of a seat is set exactly if the connection that sits there is in the set: `add`, `remove`, `clear` and the iterator change both together, and there is no other way in. If
+   `changes` has moved, the bits are thrown away and written again from the set before anybody reads them.
+3. *Answers.* With the bit set, `add` changes nothing and says so. With the bit not set, the same goes for `remove`. In all other cases, and for whoever has no seat, the set of Minecraft does what it always does. ∎
+
 **What checks this.** `OutboxTest` runs random tasks from several threads and compares orders. `ConnectionTest` does the same with a real `Connection` and real event loops. `OnceTest` compares every byte with a new `Deflater`, from several threads
-at once. `RangeTest` compares the answers for random distances, ranges and view distances, and for those exactly on the edge. `LongsTest`
+at once. `RangeTest` compares the answers for random distances, ranges and view distances, and for those exactly on the edge.
+`SeenTest` lets more players come and go than there are seats and asks both sets the same things. `LongsTest`
 writes and reads arrays of all lengths in eleven kinds of buffers and compares them byte by byte with `writeLong`.
 
 **What it brings.** Measured with 50 connections on one computer, without a game around them:
