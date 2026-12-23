@@ -91,6 +91,13 @@ public final class Ahead<T> implements Iterator<T> {
 		}
 		int found = 0;
 		for (int i = 0; i < count; i++) {
+			var restless = (Object) group[i] instanceof Restless.Chunk known ? known.damascium$restless() : null;
+			if (restless != null) {
+				for (long left = restless.bits(); left != 0 && found < MOST; left &= left - 1) {
+					ticking[found++] = sections[i][Long.numberOfTrailingZeros(left)];
+				}
+				continue;
+			}
 			for (var section : sections[i]) {
 				if (section.isRandomlyTicking() && found < MOST) {
 					ticking[found++] = section;

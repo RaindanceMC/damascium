@@ -222,6 +222,13 @@ Minecraft asks everybody each time. ∎
 **Theorem 25 (pieces of a structure).** A structure can decide which mobs appear in its pieces. To find out whether a place is in one, Minecraft goes through all pieces, and a trial chamber has hundreds. The box of the whole structure is made of the boxes of all pieces and
 may only be larger, so a place outside of it is in no piece. The pieces of old structures like the swamp hut move once more when they are built, after the whole box is known. So this only holds for structures out of a jigsaw, whose pieces lie still from the beginning. ∎
 
+**Theorem 26 (sections with random ticks, `Restless`).** In every tick Minecraft asks all sections of a chunk whether a block in there may react to a random tick. Few do, but each question reads a section from somewhere else in memory, 24 per chunk. `Restless` keeps one
+bit per section.
+
+*The same answer.* The answer depends on two numbers in the section. Minecraft only changes them in `setBlockState` and `recalcBlockCounts`. The first one leaves them alone if the old and the new block agree on whether they react and on whether they hold a fluid. In all other cases the section tells its chunk, and the next question
+asks all of them again, even in the middle of a walk through them, because a random tick may have changed a section further up. A chunk keeps the same sections for as long as it lives, and learns of them when it is made, before anybody ticks it. *Others.* If another mod changes the class of the section, all are asked as before. One
+that reaches into the numbers from somewhere else is found out after 64 ticks at the latest. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
