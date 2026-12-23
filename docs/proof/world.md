@@ -212,6 +212,9 @@ which nothing in it moves. When exactly such a chunk goes depends on the time th
 answer with a wrapper around it, and that one asks the chunk itself for starts and references. *Whose turn it is.* The chunks that `tickChunks` goes through tick, so they have such a level, unless levels have changed since it began. Then the cache was emptied, `Recent` counts
 that, and hears of no more chunks. ∎
 
+**Theorem 23 (random ticks, `Kinds`).** In every section with a block that may do something, three blocks are hit in every tick. If neither the block nor its fluid reacts to that, nothing happens. Both only depend on the state, and `Kinds` remembers for each number of a palette whether one
+of them reacts, until the palette is another one or has grown. If nothing happens, the loop gets air instead of the block, and air does not react either. Which places are hit does not depend on the blocks. If another mod changes the loop, it gets the block. ∎
+
 **Theorem 24 (the nearest player, `Nearest`).** For one place in a chunk, Minecraft looks up to twelve times who is closest to a place next to it, and asks each player whether he is a spectator and where he is. Until a mob is made, there is only Minecraft's own code in between, and it only looks. So
 the players and their places may be written down once. The distances are calculated in the same order of operations, and of two equal ones the first counts. Before a mob is made, `Nearest` forgets everything. If another mod changes who is found or how far away somebody is,
 Minecraft asks everybody each time. ∎

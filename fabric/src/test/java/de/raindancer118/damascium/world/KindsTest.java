@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.Merged;
 import java.io.IOException;
+import java.util.Random;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -89,5 +90,32 @@ class KindsTest {
 			assertEquals(state.hasLargeCollisionShape() ? Kinds.HARD | Kinds.LARGE : Kinds.HARD, asked & SHAPE, state.toString());
 			assertEquals(Kinds.find(state, false) & ~SHAPE, asked & ~SHAPE, state.toString());
 		}
+	}
+
+	@Test
+	void knowsWhatARandomTickCanLeaveOut() {
+		var random = new Random(23);
+		int calm = 0, restless = 0;
+		for (int round = 0; round < 60; round++) {
+			for (var section : Chunks.random(random, 0, 0, random.nextDouble()).getSections()) {
+				for (int i = 0; i < 400; i++) {
+					int x = random.nextInt(16), y = random.nextInt(16), z = random.nextInt(16);
+					if (i % 50 == 0) {
+						section.setBlockState(x, y, z, Chunks.ALL.get(random.nextInt(Chunks.ALL.size())), false);
+					}
+					var state = section.getBlockState(x, y, z);
+					boolean happens = state.isRandomlyTicking() || state.getFluidState().isRandomlyTicking();
+					if (Kinds.isCalm(section, x, y, z)) {
+						assertFalse(happens, state::toString);
+						calm++;
+					} else {
+						// Palettes that are too large say nothing
+						assertTrue(happens || section.getStates().data.palette().getSize() > 256, state::toString);
+						restless++;
+					}
+				}
+			}
+		}
+		assertTrue(calm > 10_000 && restless > 1000, calm + " and " + restless);
 	}
 }

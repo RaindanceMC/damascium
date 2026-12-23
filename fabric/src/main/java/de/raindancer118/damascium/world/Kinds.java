@@ -47,6 +47,8 @@ public final class Kinds {
 	static final int FLUID = 1 << 12;
 	/** Reaches into the block above it and into no other one, wherever it stands: fences and walls. */
 	static final int TALL = 1 << 13;
+	/** Does something when a random tick hits it, or its water or lava does. */
+	static final int RESTLESS = 1 << 14;
 	private static final int KNOWN = 1 << 31;
 	private static final int EVERYTHING = -1;
 	/** Larger palettes are the one of the whole game. */
@@ -122,6 +124,14 @@ public final class Kinds {
 		return look(section, section.getStates().data.palette()).kinds;
 	}
 
+	/** @return true if nothing happens when a random tick hits the block at this place in the section. See docs/proof/world.md, theorem 23 */
+	public static boolean isCalm(LevelChunkSection section, int x, int y, int z) {
+		var data = section.getStates().data;
+		var each = look(section, data.palette()).each;
+		int block = data.storage().get(y << 8 | z << 4 | x);
+		return block < each.length && (each[block] & RESTLESS) == 0;
+	}
+
 	static Seen look(LevelChunkSection section, Palette<BlockState> palette) {
 		int size = palette.getSize();
 		if (size > LARGEST) {
@@ -186,6 +196,9 @@ public final class Kinds {
 		}
 		if (!state.getFluidState().isEmpty()) {
 			kinds |= FLUID;
+		}
+		if (state.isRandomlyTicking() || state.getFluidState().isRandomlyTicking()) {
+			kinds |= RESTLESS;
 		}
 		return kinds;
 	}
