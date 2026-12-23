@@ -4,12 +4,14 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.raindancer118.damascium.world.Ahead;
 import de.raindancer118.damascium.world.Close;
+import de.raindancer118.damascium.world.Recent;
 import java.util.Iterator;
 import java.util.List;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -24,7 +26,13 @@ abstract class ServerChunkCacheMixin {
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Ljava/util/List;iterator()Ljava/util/Iterator;"))
 	private Iterator<ServerChunkCache.ChunkAndHolder> damascium$readAhead(List<ServerChunkCache.ChunkAndHolder> chunks, Operation<Iterator<ServerChunkCache.ChunkAndHolder>> iterate) {
 		var close = ((Close.Players) chunkMap).damascium$close();
-		return new Ahead<>(chunks, iterate.call(chunks), ServerChunkCache.ChunkAndHolder::chunk, chunk -> close.isAnybody(chunk.getPos()));
+		var recent = (Object) this instanceof Recent.Keeper keeper ? keeper : null;
+		int changes = recent == null ? 0 : recent.damascium$changes();
+		return new Ahead<>(chunks, iterate.call(chunks), ServerChunkCache.ChunkAndHolder::chunk, chunk -> close.isAnybody(chunk.getPos()), chunk -> {
+			if (recent != null && recent.damascium$changes() == changes) {
+				recent.damascium$isHere((LevelChunk) chunk);
+			}
+		});
 	}
 
 	/** Most chunks are far away from everybody, and that takes no map to find out. */

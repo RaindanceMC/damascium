@@ -124,7 +124,8 @@ class ChunkTimeTest {
 		int value = seed;
 		Iterator<ChunkAccess> all = chunks.iterator();
 		if (way.equals("ahead")) {
-			all = new Ahead<>(chunks, all, chunk -> chunk, chunk -> true);
+			all = new Ahead<>(chunks, all, chunk -> chunk, chunk -> true, chunk -> {
+			});
 		}
 		while (all.hasNext()) {
 			var chunk = all.next();

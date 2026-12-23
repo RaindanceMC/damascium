@@ -203,6 +203,15 @@ of a tick. Everything that waits for something else than the next tick still loo
 meanwhile, and all three questions only look, so the order does not matter: if there is no such player, the answer is no. `Close` has the same players as Minecraft's map, because it learns of everybody who is put into it or taken out, and it calculates the same distance in the same order
 of operations. If somebody is close, Minecraft's own code runs. The same if another mod changes the distance. ∎
 
+**Theorem 22 (chunks at hand, `Recent`).** Whoever asks the server for a chunk gives it a ticket for this tick, even if it has been there all along. With every tick, thousands of tickets are made and thrown away again. If the chunk has a level of 32 or less,
+which means that blocks tick in it, `Recent` hands it out without one.
+
+*The levels stay the same.* The level of a chunk is the least of what its own tickets say and one more than the levels of its neighbors. A ticket for a question says 33 or more. The chunk has at most 32 for another reason, and each neighbor at most 33 because of that. So the ticket never
+decides about any level as long as that reason is there, and once it is gone, the level is above 32 and questions give tickets again. What remains is a jump: if somebody leaves so fast that the level goes from 32 to above 33 at once, the ticket would have kept the chunk for one more tick, in
+which nothing in it moves. When exactly such a chunk goes depends on the time that is left in a tick anyway. *The chunk is the same.* Minecraft waits for the future of the step `FULL`, and `Recent` only takes a chunk from it that is done. *Structures.* Before a finished chunk, all earlier steps
+answer with a wrapper around it, and that one asks the chunk itself for starts and references. *Whose turn it is.* The chunks that `tickChunks` goes through tick, so they have such a level, unless levels have changed since it began. Then the cache was emptied, `Recent` counts
+that, and hears of no more chunks. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

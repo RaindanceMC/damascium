@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 
 class AheadTest {
 	private static <T> Ahead<T> ahead(List<T> list, Function<T, ChunkAccess> chunk, Random random) {
-		return new Ahead<>(list, list.iterator(), chunk, any -> random.nextInt(3) > 0);
+		return new Ahead<>(list, list.iterator(), chunk, any -> random.nextInt(3) > 0, any -> {
+		});
 	}
 
 	@Test
@@ -42,6 +43,22 @@ class AheadTest {
 	@Test
 	void anEmptyListHasNoNext() {
 		assertFalse(ahead(List.<ChunkAccess>of(), chunk -> chunk, new Random(1)).hasNext());
+	}
+
+	@Test
+	void saysWhoseTurnItIs() {
+		var random = new Random(6);
+		var chunks = new ArrayList<ChunkAccess>();
+		for (int i = 0; i < 100; i++) {
+			chunks.add(Chunks.random(random, i, 0, 0.5));
+		}
+		var turns = new ArrayList<ChunkAccess>();
+		var ahead = new Ahead<ChunkAccess>(chunks, chunks.iterator(), chunk -> chunk, chunk -> chunk.getPos().x % 3 == 0, turns::add);
+		for (int i = 0; i < chunks.size(); i++) {
+			assertEquals((i + 2) / 3, turns.size());
+			ahead.next();
+		}
+		assertEquals(chunks.stream().filter(chunk -> chunk.getPos().x % 3 == 0).toList(), turns);
 	}
 
 	/** Minecraft's own loop stops if somebody changes the list. */

@@ -6,10 +6,22 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * The chunks somebody asked the server for in this tick. Minecraft remembers the last four, which is too few for animals all over
- * the place. See docs/proof/world.md, theorem 8.
+ * the place. See docs/proof/world.md, theorems 8 and 22.
  */
 public final class Recent {
-	private static final int SIDE = 16;
+	private static final int SIDE = 32;
+
+	/** The chunks of a world. Only for the server thread. */
+	public interface Keeper {
+		/** @return a chunk that ticks, or that ends next to one that does, without giving it a ticket. Null if it is no such chunk */
+		LevelChunk damascium$atHand(long name);
+
+		/** Another number means that chunks may have come or gone. */
+		int damascium$changes();
+
+		/** @param chunk one that ticks */
+		void damascium$isHere(LevelChunk chunk);
+	}
 
 	private final LevelChunk[] chunks = new LevelChunk[SIDE * SIDE];
 	private final long[] names = new long[SIDE * SIDE];

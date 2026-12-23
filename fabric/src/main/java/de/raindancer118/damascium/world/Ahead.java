@@ -2,6 +2,7 @@ package de.raindancer118.damascium.world;
 
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.util.BitStorage;
@@ -24,6 +25,7 @@ public final class Ahead<T> implements Iterator<T> {
 	private final Iterator<T> chunks;
 	private final Function<T, ChunkAccess> chunk;
 	private final Predicate<ChunkAccess> ticks;
+	private final Consumer<ChunkAccess> turn;
 	private final ChunkAccess[] group = new ChunkAccess[GROUP];
 	private final LevelChunkSection[][] sections = new LevelChunkSection[GROUP][];
 	private final long[][] heights = new long[GROUP][];
@@ -32,15 +34,21 @@ public final class Ahead<T> implements Iterator<T> {
 	private final BitStorage[] storages = new BitStorage[MOST];
 	private final Palette<?>[] palettes = new Palette[MOST];
 	private int next;
+	/** A bit for each of the group with which Minecraft does something. */
+	private int busy;
 	/** Keeps the compiler from leaving out what only warms up the cache. */
 	long warmth;
 
-	/** @param ticks a guess whether Minecraft does anything with this chunk */
-	public Ahead(List<T> list, Iterator<T> chunks, Function<T, ChunkAccess> chunk, Predicate<ChunkAccess> ticks) {
+	/**
+	 * @param ticks a guess whether Minecraft does anything with this chunk
+	 * @param turn hears of each of those right before it is its turn
+	 */
+	public Ahead(List<T> list, Iterator<T> chunks, Function<T, ChunkAccess> chunk, Predicate<ChunkAccess> ticks, Consumer<ChunkAccess> turn) {
 		this.list = list;
 		this.chunks = chunks;
 		this.chunk = chunk;
 		this.ticks = ticks;
+		this.turn = turn;
 	}
 
 	@Override
@@ -53,17 +61,22 @@ public final class Ahead<T> implements Iterator<T> {
 		if (next % GROUP == 0) {
 			warm();
 		}
-		next++;
-		return chunks.next();
+		var now = chunks.next();
+		if ((busy >> next++ % GROUP & 1) != 0) {
+			turn.accept(chunk.apply(now));
+		}
+		return now;
 	}
 
 	/** Every loop asks the memory for things that do not depend on each other, so it can fetch them at the same time. */
 	private void warm() {
 		int count = 0;
+		busy = 0;
 		for (int i = next; i < Math.min(next + GROUP, list.size()); i++) {
 			var here = chunk.apply(list.get(i));
 			if (ticks.test(here)) {
 				group[count++] = here;
+				busy |= 1 << i - next;
 			}
 		}
 		for (int i = 0; i < count; i++) {

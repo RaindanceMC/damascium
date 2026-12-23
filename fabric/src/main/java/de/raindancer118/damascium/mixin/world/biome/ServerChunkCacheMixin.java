@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.mixin.world.biome;
 
+import de.raindancer118.damascium.world.Recent;
 import de.raindancer118.damascium.world.Settled;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
@@ -24,7 +25,17 @@ abstract class ServerChunkCacheMixin implements Settled.Loaded {
 	/** Like getChunkNow, which also remembers the chunk for those who would give it a ticket otherwise. */
 	@Override
 	public ChunkAccess damascium$loaded(int x, int z) {
-		var holder = Thread.currentThread() == mainThread ? getVisibleChunkIfPresent(ChunkPos.asLong(x, z)) : null;
+		if (Thread.currentThread() != mainThread) {
+			return null;
+		}
+		long name = ChunkPos.asLong(x, z);
+		if ((Object) this instanceof Recent.Keeper keeper) {
+			var chunk = keeper.damascium$atHand(name);
+			if (chunk != null) {
+				return chunk;
+			}
+		}
+		var holder = getVisibleChunkIfPresent(name);
 		return holder == null ? null : holder.getChunkIfPresent(ChunkStatus.FULL);
 	}
 }
