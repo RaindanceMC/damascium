@@ -2,6 +2,13 @@
 
 Damascium makes Minecraft run faster and leaves the picture as it is. It is one mod instead of the usual pile of them, for Minecraft 1.21.1 with Fabric or NeoForge.
 
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/marke/readme/reveal-still.webp">
+  <img src="docs/marke/readme/reveal.webp" width="100%" alt="A jungle as the player sees it. The camera then leaves the player, and only what was drawn for that view stays: the front of the nearest trees and hills. The rest of the world appears in grey.">
+</picture>
+
+What you see, and all that is drawn for it. The grey rest of the world is loaded and stays out, because from where you stand it is hidden.
+
 ## What it does
 
 - **Terrain:** the graphics card works out itself which faces you can see and draws only those. In a forest that is about a quarter of them.
@@ -11,6 +18,72 @@ Damascium makes Minecraft run faster and leaves the picture as it is. It is one 
 - **Screens:** a loading screen of its own, and video settings that show how long a frame takes while you change them. A title screen and world screens are there too, switched off until you want them.
 
 The picture stays the one Minecraft draws. [docs/PROOF.md](docs/PROOF.md) explains why nothing visible is ever left out, and the startup test counts the pixels.
+
+## Numbers
+
+Time per frame unless it says otherwise, so less is better. Same world, same settings, one launch each, a Quadro T1000 with 4 GB at 1920 × 1080. The 17 mods are Sodium, Lithium, FerriteCore, ImmediatelyFast, ModernFix, EntityCulling, MoreCulling, C2ME and those they are usually installed with ([list](tools/duel/rivals.txt)). `tools/league.sh` repeats the measurement.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/marke/readme/terrain-dark.svg">
+  <img src="docs/marke/readme/terrain-light.svg" width="100%" alt="Time per frame without shader packs, Damascium next to Sodium and 17 mods together. The table below has the same numbers.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/marke/readme/shaders-dark.svg">
+  <img src="docs/marke/readme/shaders-light.svg" width="100%" alt="Time per frame with a shader pack, Damascium next to Iris with Sodium and 17 mods with Iris. The table below has the same numbers.">
+</picture>
+
+<!-- numbers from tools/league.py -->
+| | Sodium | 17 mods together | Damascium |
+| --- | ---: | ---: | ---: |
+| Standing in the jungle, 8 chunks | 1.02 ms | 1.03 ms | **0.62 ms** |
+| Looking around in the jungle, 8 chunks | 1.08 ms | 1.09 ms | **0.94 ms** |
+| Looking around at a cliff, 8 chunks | 0.77 ms | 0.76 ms | **0.72 ms** |
+| Flying over the jungle, 8 chunks | 0.88 ms | 0.88 ms | **0.79 ms** |
+| Looking around in the jungle, 16 chunks | 2.39 ms | 2.38 ms | **1.47 ms** |
+| Below the trees, 16 chunks | 2.14 ms | 2.12 ms | **0.73 ms** |
+| Flying over the jungle, 16 chunks | 2.18 ms | 2.26 ms | **1.62 ms** |
+| The slowest 1 % of frames while flying | 4.14 ms | 5.86 ms | **3.44 ms** |
+| From the mouse to the picture while flying | 5.94 ms | 5.88 ms | **4.55 ms** |
+| Building the chunks in view anew, 16 chunks | 1.06 s | 0.70 s | **0.36 s** |
+| Until those behind you are built too | 1.06 s | **0.70 s** | 3.07 s |
+| Game start | 12.1 s | 13.6 s | **8.34 s** |
+| Joining a world | 3.85 s | 4.40 s | **2.11 s** |
+| Memory for the world, 16 chunks | 792 MB | 750 MB | **486 MB** |
+
+With a shader pack (Complementary Reimagined, 8 chunks):
+
+| | Iris and Sodium | 17 mods and Iris | Damascium |
+| --- | ---: | ---: | ---: |
+| Standing in the jungle | 17.9 ms | 18.4 ms | **14.1 ms** |
+| Looking around in the jungle | 18.9 ms | 19.6 ms | **14.5 ms** |
+| Looking at a cliff | 18.9 ms | 19.0 ms | **18.1 ms** |
+| On the ground below the trees | 18.8 ms | 19.6 ms | **14.5 ms** |
+| Flying over it | 16.5 ms | 16.8 ms | **13.3 ms** |
+| The slowest 1 % of frames while flying | 18.4 ms | 19.1 ms | **14.7 ms** |
+| From the mouse to the picture while flying | 49.1 ms | 50.0 ms | **26.4 ms** |
+| 240 animals | 17.1 ms | 16.5 ms | **15.2 ms** |
+<!-- end of numbers -->
+
+Each number is the better of two passes. Distant Horizons has not been measured again for this version. Before, a frame with it and the pack took 25.4 ms in the jungle, 28.8 with 17 mods and Iris, and 28.9 ms at the coast, where those needed only 26.8.
+
+## Shader packs
+
+Put them into the folder `shaderpacks`, as with Iris. *Video Settings → Shader packs* chooses one and opens its settings. A pack chosen in Iris before stays chosen, and its settings are kept. With *Prepare shaders while the game starts*, a new pack is compiled during the next start instead of when a world opens.
+
+If a pack is too slow, lower *Shader resolution* on the page *Speed*. At 65 % the graphics card needs a good 40 % less time, and fine details blur a little.
+
+## Settings
+
+*Options → Video Settings* opens the settings of Damascium. The world keeps running next to them, and the time per frame is measured before and after every change.
+
+<img src="docs/marke/readme/settings.webp" width="100%" alt="The settings on the left, the running world next to them. The render distance was just changed and glows red, below it says how long a frame takes now and before.">
+
+The page *Speed* holds everything that looks worse than Minecraft in exchange for time. It is all off at first. The presets *Balanced* and *Fastest* set the whole page at once, *Same as Minecraft* puts everything back.
+
+<img src="docs/marke/readme/loading.webp" width="100%" alt="The loading screen: lines like in Damascus steel, glowing red where the game is being loaded, with the D of Damascium in the middle.">
+
+The loading screen. Every step of loading is a blow on the steel, and it glows where one just landed.
 
 ## What it replaces
 
@@ -47,69 +120,6 @@ Put the same jar into the `mods` folder of a Fabric or NeoForge server. Players 
 - **Distant Horizons:** put it next to Damascium, and the server makes far terrain and sends it to everybody who has Distant Horizons too.
 
 [docs/proof/sending.md](docs/proof/sending.md) explains why every player still gets the same bytes in the same order. Paper and its relatives only load plugins, so Damascium does not run there.
-
-## Settings
-
-*Options → Video Settings* opens the settings of Damascium. The world keeps running next to them, and the time per frame is measured before and after every change.
-
-The page *Speed* holds everything that looks worse than Minecraft in exchange for time. It is all off at first. The presets *Balanced* and *Fastest* set the whole page at once, *Same as Minecraft* puts everything back.
-
-## Shader packs
-
-Put them into the folder `shaderpacks`, as with Iris. *Video Settings → Shader packs* chooses one and opens its settings. A pack chosen in Iris before stays chosen, and its settings are kept. With *Prepare shaders while the game starts*, a new pack is compiled during the next start instead of when a world opens.
-
-If a pack is too slow, lower *Shader resolution* on the page *Speed*. At 65 % the graphics card needs a good 40 % less time, and fine details blur a little.
-
-## Numbers
-
-Time per frame unless it says otherwise, so less is better. Same world, same settings, one launch each, a Quadro T1000 with 4 GB at 1920 × 1080. The 17 mods are Sodium, Lithium, FerriteCore, ImmediatelyFast, ModernFix, EntityCulling, MoreCulling, C2ME and those they are usually installed with ([list](tools/duel/rivals.txt)). `tools/league.sh` repeats the measurement.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/marke/readme/terrain-dark.svg">
-  <img src="docs/marke/readme/terrain-light.svg" width="100%" alt="Time per frame without shader packs, Damascium next to Sodium and 17 mods together. The table below has the same numbers.">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/marke/readme/shaders-dark.svg">
-  <img src="docs/marke/readme/shaders-light.svg" width="100%" alt="Time per frame with a shader pack, Damascium next to Iris with Sodium and 17 mods with Iris. The table below has the same numbers.">
-</picture>
-
-<!-- numbers from tools/league.py -->
-| | Sodium | 17 mods together | Damascium |
-| --- | ---: | ---: | ---: |
-| Standing in the jungle, 8 chunks | 1.02 ms | 1.03 ms | **0.86 ms** |
-| Looking around in the jungle, 8 chunks | **1.08 ms** | 1.09 ms | 1.14 ms |
-| Looking around at a cliff, 8 chunks | 0.77 ms | **0.76 ms** | 1.01 ms |
-| Flying over the jungle, 8 chunks | **0.89 ms** | 0.90 ms | 1.33 ms |
-| Looking around in the jungle, 16 chunks | 2.40 ms | 2.41 ms | **1.70 ms** |
-| Below the trees, 16 chunks | 2.12 ms | 2.12 ms | **0.96 ms** |
-| Flying over the jungle, 16 chunks | 2.29 ms | 2.83 ms | **1.88 ms** |
-| The slowest 1 % of frames while flying | 7.59 ms | 11.3 ms | **4.36 ms** |
-| From the mouse to the picture while flying | 6.04 ms | 6.41 ms | **3.27 ms** |
-| 240 animals | – | 2.84 ms | **1.90 ms** |
-| Storage room with 320 chests, signs and banners | – | **0.72 ms** | 0.83 ms |
-| Building all chunks anew, 16 chunks | **0.67 s** | 0.79 s | 0.98 s |
-| Game start | 12.1 s | 13.6 s | **8.22 s** |
-| Joining a world | 3.71 s | 4.42 s | **2.11 s** |
-| A tick with 300 animals, hoppers and redstone | – | 8.65 ms | **6.67 ms** |
-| Memory for the world, 16 chunks | 796 MB | 736 MB | **592 MB** |
-
-With a shader pack (Complementary Reimagined, 8 chunks):
-
-| | Iris and Sodium | 17 mods and Iris | Damascium |
-| --- | ---: | ---: | ---: |
-| Standing in the jungle | 17.8 ms | 18.4 ms | **14.3 ms** |
-| Looking around in the jungle | 18.8 ms | 19.6 ms | **14.6 ms** |
-| Looking at a cliff | 18.9 ms | 19.0 ms | **18.5 ms** |
-| On the ground below the trees | 18.8 ms | 19.6 ms | **14.7 ms** |
-| Flying over it | 16.4 ms | 16.8 ms | **13.7 ms** |
-| The slowest 1 % of frames while flying | 18.5 ms | 19.0 ms | **16.0 ms** |
-| From the mouse to the picture while flying | 49.1 ms | 50.0 ms | **27.1 ms** |
-| 240 animals | 17.1 ms | 16.4 ms | **15.4 ms** |
-| Standing in the jungle, 854 × 480 | – | 7.22 ms | **6.43 ms** |
-| Standing in the jungle, with Distant Horizons | – | 28.8 ms | **25.4 ms** |
-| At the coast, with Distant Horizons | – | **26.8 ms** | 28.9 ms |
-<!-- end of numbers -->
 
 ## If something looks wrong
 
