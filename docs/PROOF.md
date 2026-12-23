@@ -56,12 +56,13 @@ Let `N_j` be the largest of `sum_k |P_ik| |V_kj|` over the rows x, y and w (`Mag
 | | operations per term | error |
 |---|---|---|
 | vertex shader: corner | 2 | `4u m` |
-| vertex shader: `P V`, then times `p` | 4 + 4 | `16u m` |
+| vertex shader: `P V`, on the processor or by a shader pack | 4 | `4u m` or `8u m` |
+| vertex shader: times `p` | 4 | `8u m` |
 | test: corner | 3 | `6u m` |
 | test: `P V` on the processor, rounded to nearest | 4 | `4u m` |
 | test: times `p`, then up to three edges added | 4 + 4 | `16u m` |
 
-Together `46u m`. The code uses `K = 64u = 2^-18`, which leaves room for the terms of second order. So the two shaders disagree by at
+Together at most `46u m`. The code uses `K = 64u = 2^-18`, which leaves room for the terms of second order. So the two shaders disagree by at
 most `e w` with `e = K m / w`, where `w` is the smallest of the eight corners. Boxes with `w < 0.1` or `e > 0.01` count as visible.
 
 *Pixels.* For `|x/w| <= 1` the quotient is off by at most `2e/(1-e) < 2.03e`, in pixels `1.02 e S` for a screen of `S`.

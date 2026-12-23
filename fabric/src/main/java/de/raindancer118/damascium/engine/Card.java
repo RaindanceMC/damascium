@@ -70,6 +70,7 @@ abstract class Card {
 	boolean sameView;
 	final Vector4f[] planes = new Vector4f[6];
 	final Matrix4f matrix = new Matrix4f();
+	private final Matrix4f product = new Matrix4f();
 	private final Matrix4f lastMatrix = new Matrix4f();
 	private Vec3 lastCamera = Vec3.ZERO;
 	private int lastWidth;
@@ -318,8 +319,7 @@ abstract class Card {
 
 	void prepare(Program program, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		program.use();
-		program.set("ModelViewMat", view);
-		program.set("ProjMat", projection);
+		program.set("ViewProjection", projection.mul(view, product));
 		var depth = Lens.depthOf(projection);
 		program.set("DepthOf", depth[0], depth[1]);
 		place(program, camera);

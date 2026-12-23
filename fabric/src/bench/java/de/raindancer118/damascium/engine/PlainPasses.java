@@ -122,6 +122,7 @@ public final class PlainPasses implements TerrainPasses {
 				uniform mat4 Light;
 				uniform int FogShape;
 				uniform sampler2D Sampler2;
+				uniform vec4 ColorModulator;
 				out float vertexDistance;
 				out vec4 vertexColor;
 				out vec2 texCoord0;
@@ -136,7 +137,7 @@ public final class PlainPasses implements TerrainPasses {
 					gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 					vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
 					vec2 light = vec2(iris_UV2) / 256.0;
-					vertexColor = iris_Color * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0);
+					vertexColor = iris_Color * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
 					texCoord0 = iris_UV0;
 					lightPlace = (Light * vec4(pos, 1.0)).xyz;
 					damascium_outputs();

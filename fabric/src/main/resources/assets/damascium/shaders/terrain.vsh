@@ -27,8 +27,7 @@ layout(location = 1) in ivec3 origin;
 #endif
 #include "colour.glsl"
 
-uniform mat4 ModelViewMat;
-uniform mat4 ProjMat;
+uniform mat4 ViewProjection;
 uniform vec2 DepthOf; // see docs/PROOF.md
 uniform ivec3 CameraBlock;
 uniform vec3 CameraOffset;
@@ -37,6 +36,7 @@ uniform vec3 Eye; // from the camera
 #endif
 uniform int FogShape;
 uniform sampler2D Sampler2;
+uniform vec4 ColorModulator;
 
 // Different programs draw the same face: it has to lie at the same place, and to have its holes there too
 invariant gl_Position;
@@ -105,12 +105,12 @@ void main() {
 #endif
 	// Exact but for the last step, so sections that share a corner put it into the same place. See docs/PROOF.md, lemma 28
 	vec3 pos = vec3((origin - CameraBlock) * 2048 + place(corner) - 16384) / 2048.0 - CameraOffset;
-	gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+	gl_Position = ViewProjection * vec4(pos, 1.0);
 	if (DepthOf.y < 0.0) {
 		gl_Position.z = DepthOf.x * gl_Position.w + DepthOf.y;
 	}
 	vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
 	vec2 light = vec2((corner.y >> 16) & 0xFFu, corner.y >> 24) / 256.0;
-	vertexColor = colour(corner.z) * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0);
+	vertexColor = colour(corner.z) * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
 	texCoord0 = vec2(corner.w & 0xFFFFu, corner.w >> 16) / 65536.0;
 }

@@ -3,7 +3,6 @@ layout(early_fragment_tests) in;
 #endif
 
 uniform sampler2D Sampler0;
-uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
 uniform vec4 FogColor;
@@ -32,7 +31,7 @@ void main() {
 		discard;
 	}
 #endif
-	vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;
+	vec4 color = texture(Sampler0, texCoord0) * vertexColor;
 #ifdef ALPHA_TEST
 	if (color.a < ALPHA_TEST) {
 		discard;
