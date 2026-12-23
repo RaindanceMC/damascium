@@ -287,6 +287,9 @@ enough is asked in every frame. If another mod changed the class that decides wh
 
 *The place* is added afterwards instead of at the start of the matrices. Both are sums of the same numbers in another order, rounded to 24 bits: within 64 blocks that is less than 2^-16 blocks, a hundredth of a pixel from one block away. ∎
 
+A pixel whose centre is that close to an edge may show the other side of it. The storage room (`-Dduel.twin=batch`) has both cases: 256 chests, signs, boxes and pots are not turned, all of their numbers fit into 24 bits, and not
+a single pixel differs. 64 banners are scaled by 2/3 and wave, and 42 of 2,073,600 pixels differ, all on the edges of their cloths, 31 of them side by side on one upper edge.
+
 With a shader pack the tape holds finished vertices instead of parts, and it is played twice, for the shadow map and for the picture. What a pack asks for besides the vertices is which block they belong to. That
 does not come from the tape: whoever plays it back marks the vertices with the block at hand, like the first one that Minecraft writes. So a drawing that belongs to more than one thing never gets on tape
 (`Marks.stamp` has moved then), and switching packs throws all tapes away. `StillTest` compares every byte and every mark with what Minecraft's renderer writes.
