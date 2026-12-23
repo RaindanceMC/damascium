@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import jdk.jfr.Recording;
+import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -69,6 +70,8 @@ public final class Host {
 		ticks[tickCount++] = took;
 		if (!isPlanned) {
 			isPlanned = true;
+			// Otherwise threads carry the name of what they do right now, and their time cannot be told apart
+			SharedConstants.IS_RUNNING_IN_IDE = false;
 			System.out.printf("DUEL %-22s %.1f s after the start of Java%n", "ready", ManagementFactory.getRuntimeMXBean().getUptime() / 1e3);
 			plan(server);
 		}
