@@ -338,7 +338,7 @@ public final class Duel {
 			server.execute(() -> Loader.start(spot.name, server, (int) spot.x, (int) spot.z));
 			awaitWorld();
 		});
-		if (spot.name.equals("hull")) {
+		if (spot.name.startsWith("hull")) {
 			STEPS.add(() -> Hull.launch(spot.x, game.player.getEyeY(), spot.z, spot.yaw, spot.pitch));
 		}
 		if (Reveal.WANTED != null) {
@@ -507,6 +507,10 @@ public final class Duel {
 			}
 			STEPS.add(() -> {
 				shoot(spot.name + "-rd" + distance);
+				if (Boolean.getBoolean("duel.panorama")) {
+					// Six pictures that never see the window
+					game.grabPanoramixScreenshot(OUT.resolve(spot.name + "-panorama").toFile(), 1024, 1024);
+				}
 				game.options.cloudStatus().set(CloudStatus.FANCY);
 				command("tick unfreeze");
 				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt")));

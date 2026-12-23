@@ -1,2 +1,3 @@
 # Sable has to be there: LOADER=neoforge MODS_FROM=<folder with mods/sable….jar>
-hull 0 0 =78 -45 30
+hull 25 -6 =90 -45 45
+hull2 46 27 =75 180 50
