@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.Nice;
+import de.raindancer118.damascium.Settings;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.TimeUnit;
@@ -15,7 +16,8 @@ final class Workers {
 	}
 
 	/** Leaves room for the render thread, the integrated server and the driver. */
-	static final int THREADS = Integer.getInteger("damascium.threads", Math.max(1, Runtime.getRuntime().availableProcessors() / 2 + 1));
+	private static final int FITTING = Math.max(1, Runtime.getRuntime().availableProcessors() / 2 + 1);
+	static final int THREADS = Integer.getInteger("damascium.threads", Settings.get().threads > 0 ? Settings.get().threads : FITTING);
 	private static final LinkedBlockingDeque<Job> JOBS = new LinkedBlockingDeque<>();
 	private static final ConcurrentLinkedQueue<Job> SPARE = new ConcurrentLinkedQueue<>();
 	private static final AtomicInteger SPARE_THREADS = new AtomicInteger();
