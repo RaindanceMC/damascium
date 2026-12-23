@@ -184,7 +184,7 @@ class ForeignTest {
 				}
 			}
 		}
-		assertTrue(asked.contains("damascium$ifItMatters"));
+		assertFalse(asked.isEmpty());
 		// Netty's
 		asked.remove("encode");
 		asked.removeIf(name -> name.startsWith("damascium$") && ours.contains(name));

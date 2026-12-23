@@ -8,7 +8,6 @@ import io.netty.buffer.Unpooled;
 import java.util.Random;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
@@ -36,7 +35,7 @@ class ParcelTest {
 	/** Client and server have lists of their own. */
 	private static Registry<Biome> biomes() {
 		var all = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
-		VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME).listElements().forEach(biome -> all.register(biome.key(), biome.value(), RegistrationInfo.BUILT_IN));
+		Containers.registries().lookupOrThrow(Registries.BIOME).listElements().forEach(biome -> all.register(biome.key(), biome.value(), RegistrationInfo.BUILT_IN));
 		return all.freeze();
 	}
 

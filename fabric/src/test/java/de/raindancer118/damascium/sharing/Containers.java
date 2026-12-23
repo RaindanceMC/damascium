@@ -3,8 +3,10 @@ package de.raindancer118.damascium.sharing;
 import com.mojang.serialization.Codec;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.IdMap;
 import net.minecraft.core.Registry;
+import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -40,5 +42,9 @@ final class Containers {
 
 	static Holder<Biome> biome(Registry<Biome> biomes, int id) {
 		return biomes.getHolder(id).orElseThrow();
+	}
+
+	static HolderLookup.Provider registries() {
+		return VanillaRegistries.createLookup();
 	}
 }
