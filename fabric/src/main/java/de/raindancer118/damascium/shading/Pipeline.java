@@ -93,11 +93,14 @@ final class Pipeline {
 	private int height;
 	private int depth;
 	private boolean fresh;
+	/** Some packs turn their colors into those of the monitor themselves. */
+	private final boolean knowsColorSpaces;
 
 	Pipeline(ShaderPack pack, Dimension dimension, Linker linker) throws IOException {
 		this.dimension = dimension;
 		directives = dimension.directives;
 		properties = pack.properties();
+		knowsColorSpaces = properties.flag("supportsColorCorrection", false);
 		names = new Names(pack.ids());
 		String ordering = properties.particles();
 		particles = ordering != null ? ordering : dimension.steps(Pass.DEFERRED).isEmpty() ? "mixed" : "after";
@@ -510,6 +513,9 @@ final class Pipeline {
 		colors.sharpen();
 		colors.settle(sidesAtEnd);
 		target.bindWrite(true);
+		if (!knowsColorSpaces) {
+			ColorSpace.current().apply(target.getColorTextureId());
+		}
 	}
 
 	void beginShadow() {

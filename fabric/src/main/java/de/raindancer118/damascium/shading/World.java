@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shading;
 
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.platform.Additions;
 import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.RenderStage;
@@ -499,7 +500,7 @@ final class World {
 				}
 			}
 		});
-		whole("currentColorSpace", () -> 0);
+		whole("currentColorSpace", () -> Settings.get().colorSpace);
 	}
 
 	private float rain() {

@@ -101,3 +101,17 @@ things is therefore the one that the entity would have caused itself. Along with
 If it does, the picture shows it as it was a few milliseconds earlier. Letters that change all the time are drawn by lot, both passes now show the same lot.
 
 `TwiceTest` lets random entities draw to the real buffers, once directly and once repeated, and compares the builders, their order, every byte and every mark.
+
+## 11. The colors of the monitor
+
+A pack paints numbers of sRGB. A monitor that is set to another color space takes the same numbers for other light. `ColorSpace` rewrites the finished picture, so that the eye gets the light that the pack meant. Without the setting nothing runs.
+
+Let `S` and `M` be the matrices whose columns are the light of full red, green and blue of sRGB and of the monitor, as X, Y and Z, both scaled so that `(1, 1, 1)` gives the same daylight white. `ColorSpace` turns the numbers `n` into light `l = s(n)` with the curve
+of sRGB, into `m = M⁻¹ S l`, and into numbers `c⁻¹(m)` with the curve `c` of the monitor.
+
+* **The light is the same.** The monitor shows `M c(c⁻¹(M⁻¹ S l)) = S l`.
+* **Nothing is cut off.** Each row of `M⁻¹ S` sums to 1, because `M⁻¹ S (1, 1, 1) = M⁻¹ white = (1, 1, 1)`. And no entry is negative: a column holds the shares of red, green and blue of the monitor in one primary of sRGB, and these are negative only if it lies outside of the
+  triangle of the monitor. Those of P3, Rec. 2020 and Adobe RGB hold the one of sRGB, the last one shares red and blue with it. So every value of `m` is a mean of values between 0 and 1, and is one itself.
+* **Grey stays grey**, since `l = (g, g, g)` gives `m = (g, g, g)`. ∎
+
+What remains is rounding to the 256 steps of the window. `ColorSpaceTest` checks sums, signs and the same light, and the matrices of the standards.

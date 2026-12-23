@@ -12,6 +12,7 @@ import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL45C;
 
 /** Shapes and pictures of the interface, in window pixels. */
 public final class Painter {
@@ -20,6 +21,7 @@ public final class Painter {
 	private static Program steel;
 	private static Program mark;
 	private static Program enlarge;
+	private static Program recolor;
 	private static DynamicTexture markTexture;
 	private static int vertexArray;
 
@@ -90,6 +92,27 @@ public final class Painter {
 		RenderSystem.activeTexture(GL13C.GL_TEXTURE0);
 		RenderSystem.bindTexture(texture);
 		enlarge.set("Picture", 0);
+		end();
+	}
+
+	/**
+	 * Rewrites the bound target in place. Each pixel is read by nobody but the one that writes it, which is allowed behind a barrier.
+	 *
+	 * @param picture the texture of the bound target, @param rows mix light of sRGB into other colors, @param curve see recolor.fsh
+	 */
+	public static void recolor(int picture, Vector4f[] rows, float curve) {
+		if (recolor == null) {
+			recolor = Program.interfacePart("recolor");
+		}
+		var window = Minecraft.getInstance().getWindow();
+		begin(recolor, 0, 0, window.getWidth(), window.getHeight());
+		RenderSystem.disableBlend();
+		RenderSystem.activeTexture(GL13C.GL_TEXTURE0);
+		RenderSystem.bindTexture(picture);
+		recolor.set("Picture", 0);
+		recolor.set("Rows", rows);
+		recolor.set("Curve", curve);
+		GL45C.glTextureBarrier();
 		end();
 	}
 
