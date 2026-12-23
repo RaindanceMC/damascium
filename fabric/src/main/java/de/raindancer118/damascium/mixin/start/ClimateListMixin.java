@@ -2,6 +2,7 @@ package de.raindancer118.damascium.mixin.start;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import de.raindancer118.damascium.start.Delayed;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.Util;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * chunks look something up in it. So somebody else builds it meanwhile, and whoever comes too early waits for the rest of the work.
  */
 @Mixin(Climate.ParameterList.class)
-abstract class ClimateListMixin {
+abstract class ClimateListMixin implements Delayed {
 	/** Shorter lists are done sooner than handed over. */
 	@Unique
 	private static final int LONG = 1000;
@@ -34,7 +35,11 @@ abstract class ClimateListMixin {
 	@WrapOperation(method = "findValueIndex(Lnet/minecraft/world/level/biome/Climate$TargetPoint;Lnet/minecraft/world/level/biome/Climate$DistanceMetric;)Ljava/lang/Object;",
 		at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/biome/Climate$ParameterList;index:Lnet/minecraft/world/level/biome/Climate$RTree;"))
 	private Climate.RTree<?> damascium$treeWhenReady(Climate.ParameterList<?> list, Operation<Climate.RTree<?>> original) {
-		var tree = damascium$tree;
-		return tree == null ? original.call(list) : tree.join();
+		return damascium$tree == null ? original.call(list) : damascium$tree();
+	}
+
+	@Override
+	public Climate.RTree<?> damascium$tree() {
+		return damascium$tree.join();
 	}
 }

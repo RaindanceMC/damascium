@@ -56,6 +56,20 @@ What the interpolations hold afterwards is set anew by the next cell that is not
 **Theorem 4 (heights).** *For 128 stones that are written from top to bottom it is enough to tell the height maps about the 16 highest.* `Heightmap.update` with a block that counts at height *y* leaves the entry of the column at *y* + 1 or higher. Each lower
 stone of the same column is at least two below that, and `update` returns at once. ∎
 
+**Theorem 5 (biomes, `Layers` and `Columns`).** Minecraft asks for a biome in 1,536 places of a chunk. Each time it calculates six *climate* values, among them the depth, and looks for the entry in a list of 7,593 whose ranges they are closest to. The
+distance is a sum of seven squares of whole numbers, one for each value and one that belongs to the entry. *All these answers follow from one search per column and per range of depths that occurs in the list.*
+
+1. *Five values are the same in the whole column.* `Columns` only takes them if they are built from constants, from noises that multiply the height by 0, and from what the chunk has stored per column (`FlatCache`, which holds every column of the chunk). None of those
+   depends on the height. ±0 times something plus a constant that is not −0 is the constant.
+2. *What Minecraft's search finds.* It goes through a tree in a fixed order and starts with the entry that it found the last time in the same thread. It enters a branch if the distance to the box around the branch is smaller than the best so far, and takes an entry if
+   it is strictly closer. No box is further away than what is in it. So the result is the last entry if nothing is closer, and else the first one in the order of the tree among the closest.
+3. *One layer.* Entries with the same range of depths form a *layer*. In a column the distance of an entry is *r* + *d*², where *d* only depends on the layer and the height, and *r* only on the entry and the column. So the closest of a layer are those with the smallest *r*
+   at every height, and the first among them is always the same. `Layers` finds it with Minecraft's search in a tree from which the other layers are left out, which keeps the order.
+4. *All of them.* The smallest distance is the smallest *r* + *d*² of all layers, and the first entry with it is the first of those that the layers with this sum have. Then the last entry is compared, as in 2.
+5. *Numbers.* The ranges fit into 16 bits and climate values up to 2²⁸ are allowed, so no sum gets above 2⁶³. For anything larger, which only a broken data pack makes, `Columns` lets Minecraft search.
+
+The places are asked for by Minecraft's own code in its own order, and it finds the same last entry afterwards. ∎
+
 **What checks this.** `BoundsTest` builds random functions with random corners, among them zeros, numbers of all sizes and signs, and compares every block of the cell with its range. `AirTest` goes through random water levels, distances and densities around the
-edges of theorem 2 with Minecraft's own aquifer. `PlanetTest` compares every block, height, biome and place where water has to flow in 640 chunks with a list that Minecraft wrote without this mod: overworld, Nether, End, amplified, caves, floating islands, and
+edges of theorem 2 with Minecraft's own aquifer. `LayersTest` searches in random lists, small ones full of ties and the real one of the overworld, side by side with Minecraft. `PlanetTest` compares every block, height, biome and place where water has to flow in 640 chunks with a list that Minecraft wrote without this mod: overworld, Nether, End, amplified, caves, floating islands, and
 with structures standing around.
