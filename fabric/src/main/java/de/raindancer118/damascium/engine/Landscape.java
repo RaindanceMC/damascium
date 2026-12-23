@@ -259,7 +259,7 @@ abstract class Landscape {
 	 */
 	private void open(int x, int z, boolean patient) {
 		int first = grid.slot(x, grid.bottom, z);
-		if (first < 0 || grid.state[first] != Grid.UNKNOWN || dirty[first]) {
+		if (first < 0 || !isWaiting(first)) {
 			return;
 		}
 		var chunks = chunks(x, z);
@@ -272,6 +272,9 @@ abstract class Landscape {
 		}
 		for (int i = 0; i < grid.height; i++) {
 			int slot = first + i;
+			if (!isUnknown(slot)) {
+				continue;
+			}
 			if (isEmpty(chunks[4], x, i, z)) {
 				grid.sight[slot] = Grid.OPEN;
 				grid.state[slot] = Grid.READY;
@@ -283,6 +286,20 @@ abstract class Landscape {
 		}
 		workArrived();
 		searchAgain = true;
+	}
+
+	/** @return true for a column that never was there, and for one that left again before anybody looked into it */
+	private boolean isWaiting(int first) {
+		for (int i = 0; i < grid.height; i++) {
+			if (isUnknown(first + i)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private boolean isUnknown(int slot) {
+		return grid.state[slot] == Grid.UNKNOWN && !dirty[slot];
 	}
 
 	private boolean isEmpty(LevelChunk chunk, int x, int index, int z) {
@@ -447,6 +464,11 @@ abstract class Landscape {
 		if (search != null && (searchNow || search.isDone())) {
 			use(search.join());
 			search = null;
+			if (!reach.holdsFor(camera)) {
+				// It was for where the camera has been in the meantime
+				searchAgain = true;
+				searchNow = true;
+			}
 		}
 		// Without any sight the first one would find everything, and the workers would build it
 		if (!searchAgain || search != null || reach == null && looks > 0) {
@@ -745,8 +767,10 @@ abstract class Landscape {
 		abandon(section);
 		dirty[slot] = false;
 		reading(section);
-		if (isEmpty(chunks[4], section.x, section.y - grid.bottom, section.z)) {
-			if (grid.state[slot] != Grid.READY || !section.isEmpty()) {
+		boolean first = grid.state[slot] != Grid.READY;
+		// If something was there, it stays until the workers have what was behind it
+		if ((first || section.isEmpty() && grid.sight[slot] == Grid.OPEN) && isEmpty(chunks[4], section.x, section.y - grid.bottom, section.z)) {
+			if (first) {
 				accept(section, EMPTY);
 			} else {
 				shown(section);
@@ -799,11 +823,11 @@ abstract class Landscape {
 		return filled;
 	}
 
-	/** A failed section stays empty. Without any result it would count as unfinished forever. */
+	/** A failed section stays empty. Without any result it would count as unfinished forever, so this is for errors as well. */
 	private static Mesh mesh(Mesher mesher, Region region, int x, int y, int z, Vec3 from) {
 		try {
 			return mesher.build(region, x, y, z, from);
-		} catch (RuntimeException failure) {
+		} catch (Throwable failure) {
 			LoggerFactory.getLogger("Damascium").error("Cannot build section {} {} {}", x, y, z, failure);
 			return new Mesh();
 		}

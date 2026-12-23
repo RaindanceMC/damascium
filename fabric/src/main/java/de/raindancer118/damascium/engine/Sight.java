@@ -30,7 +30,7 @@ final class Sight {
 			}
 			long[] solid = blocks.kinds() <= FEW ? few(blocks) : many(blocks);
 			return solid == null ? Grid.OPEN : through(solid);
-		} catch (RuntimeException changed) {
+		} catch (Throwable changed) {
 			return Grid.OPEN;
 		}
 	}
