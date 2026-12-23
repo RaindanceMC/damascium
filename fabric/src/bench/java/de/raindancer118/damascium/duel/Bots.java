@@ -44,6 +44,8 @@ public final class Bots {
 	private final Inflater inflater = new Inflater();
 	private final byte[] head = new byte[64];
 	private final Set<Long> chunks = new HashSet<>();
+	private Thread thread;
+	private volatile Socket socket;
 	private DataOutputStream out;
 	private boolean isCompressed;
 	private int state = LOGIN;
@@ -75,7 +77,7 @@ public final class Bots {
 		for (int i = 0; i < count; i++) {
 			var bot = new Bots(i);
 			bots.add(bot);
-			Thread.ofVirtual().start(bot::play);
+			bot.thread = Thread.ofVirtual().start(bot::play);
 			Thread.sleep(50);
 		}
 		new BufferedReader(new InputStreamReader(System.in)).lines().forEach(line -> {
@@ -88,6 +90,9 @@ public final class Bots {
 		});
 		ended = true;
 		report(bots);
+		for (var bot : bots) {
+			bot.hangUp();
+		}
 	}
 
 	private static void report(List<Bots> bots) {
@@ -113,6 +118,14 @@ public final class Bots {
 			missing.isEmpty() ? 0 : missing.get((int) (.99 * (missing.size() - 1))), slowest);
 	}
 
+	/** Reads on until the server hangs up too. What nobody read would come back to it as an error. */
+	private void hangUp() throws IOException, InterruptedException {
+		if (thread.isAlive()) {
+			socket.shutdownOutput();
+			thread.join(10_000);
+		}
+	}
+
 	private synchronized void forget() {
 		bytes = 0;
 		received = 0;
@@ -121,6 +134,7 @@ public final class Bots {
 
 	private void play() {
 		try (var socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
+			this.socket = socket;
 			socket.setTcpNoDelay(true);
 			out = new DataOutputStream(socket.getOutputStream());
 			var in = new DataInputStream(new BufferedInputStream(socket.getInputStream(), 1 << 16));
