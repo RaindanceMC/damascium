@@ -165,7 +165,7 @@ final class Gpu {
 	}
 
 	Gpu(int slots, TerrainPasses passes) {
-		arena = new Arena(Math.min(whole((int) Math.max(density * slots, LEAST_QUADS)), most));
+		arena = new Arena(whole((int) Math.min(Math.max(density * slots, LEAST_QUADS), most)));
 		corners = new Corners(arena.capacity(), most);
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) most * BOX_BYTES);
 		blocks = new Buffer((long) arena.capacity() / Quads.BLOCK * BLOCK_BYTES);
