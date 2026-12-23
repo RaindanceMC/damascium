@@ -1,7 +1,9 @@
 package de.raindancer118.damascium.ui;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.shading.Shading;
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -54,6 +56,7 @@ public final class SettingsScreen extends Screen {
 	/** The screens of the shader pack that are open, each one inside of the one below. Empty outside of its settings. */
 	private final Deque<String> inPack = new ArrayDeque<>();
 	private int ticks;
+	private boolean startsAtPacks;
 
 	public SettingsScreen(Screen parent) {
 		super(Component.literal(Words.of("settings.title")));
@@ -63,6 +66,10 @@ public final class SettingsScreen extends Screen {
 	@Override
 	protected void init() {
 		pages = Pages.all(this::openPack);
+		if (startsAtPacks) {
+			startsAtPacks = false;
+			choosePage(Icon.SHADERS);
+		}
 		shaderPacks = PackFolder.state();
 		fill();
 		Meter.watch(minecraft.level != null);
@@ -87,6 +94,39 @@ public final class SettingsScreen extends Screen {
 		}
 	}
 
+	/** Shows the shader packs. */
+	SettingsScreen atPacks() {
+		startsAtPacks = true;
+		return this;
+	}
+
+	private void choosePage(Icon icon) {
+		page = Math.max(0, pages.stream().map(Pages::icon).toList().indexOf(icon));
+	}
+
+	/** Shader packs, and in the settings of a pack also a file with others. */
+	@Override
+	public void onFilesDrop(List<Path> files) {
+		if (PackFolder.packs == null) {
+			return;
+		}
+		for (var file : files) {
+			if (!inPack.isEmpty() && file.toString().endsWith(".txt")) {
+				packPage.load(file);
+				return;
+			}
+			try {
+				PackFolder.add(file, Shading.folder());
+			} catch (IOException failure) {
+				LoggerFactory.getLogger("Damascium").warn("Cannot copy {}", file, failure);
+			}
+		}
+		inPack.clear();
+		choosePage(Icon.SHADERS);
+		search("");
+		ticks = -1;
+	}
+
 	private void openPack() {
 		try {
 			var pack = PackFolder.packs.selected();
@@ -97,7 +137,7 @@ public final class SettingsScreen extends Screen {
 			}
 			// The way here may have been a search
 			search = "";
-			page = pages.stream().map(Pages::icon).toList().indexOf(Icon.SHADERS);
+			choosePage(Icon.SHADERS);
 			enter("");
 		} catch (IOException | RuntimeException broken) {
 			// The page of the packs already tells what is wrong with it
@@ -132,10 +172,7 @@ public final class SettingsScreen extends Screen {
 				var rows = new ArrayList<Row<?, ?>>();
 				for (var option : group) {
 					if (wanted.isEmpty() || (option.name() + " " + option.info()).toLowerCase(Locale.ROOT).contains(wanted)) {
-						var row = addWidget(Row.of(option, this::changed));
-						// Choices say themselves what they are, and they are as high as the row
-						row.explained = from.explained() && !(option instanceof Option.Pick<?>);
-						rows.add(row);
+						rows.add(addWidget(Row.of(option, this::changed)));
 					}
 				}
 				if (!rows.isEmpty()) {
@@ -232,13 +269,16 @@ public final class SettingsScreen extends Screen {
 		int lines = inPack.isEmpty() || !search.isEmpty() ? 3 : 5;
 		float bottom = canvas.height - FOOTER - lines * LINE_HEIGHT - 8;
 		var note = search.isEmpty() ? shown.note() : "";
-		float header = HEADER + (note.isEmpty() ? 0 : 12);
 		float title = right;
 		if (search.isEmpty() && !inPack.isEmpty()) {
 			title = button(canvas, Words.of("settings.back"), right, 16, false, this::back, mouseX, mouseY) - 16;
 		}
-		canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, Type.STRONG), left, 42, 24, Type.STRONG, Look.TEXT);
-		if (!note.isEmpty()) {
+		float named = canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, Type.STRONG), left, 42, 24, Type.STRONG, Look.TEXT);
+		boolean isBeside = canvas.width(note, 13, Type.TEXT) <= title - left - named - 24;
+		float header = HEADER + (isBeside ? 0 : 12);
+		if (isBeside) {
+			canvas.rightAligned(note, title, 42, 13, Type.TEXT, Look.TEXT_SOFT);
+		} else {
 			canvas.text(canvas.fit(note, right - left, 13, Type.TEXT), left, 65, 13, Type.TEXT, Look.TEXT_SOFT);
 		}
 		if (groups.isEmpty()) {

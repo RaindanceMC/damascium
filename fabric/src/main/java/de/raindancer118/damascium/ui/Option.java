@@ -12,7 +12,7 @@ import net.minecraft.client.resources.language.I18n;
 sealed interface Option<T> {
 	String name();
 
-	/** What it does, in a sentence. */
+	/** What its name does not say, may be empty. */
 	String info();
 
 	T value();
@@ -83,17 +83,21 @@ sealed interface Option<T> {
 		}
 	}
 
+	static String name(OptionInstance<?> option) {
+		return Words.calm(option.toString(), Words.language());
+	}
+
 	static Toggle toggle(String key, OptionInstance<Boolean> option) {
-		return new Toggle(option.toString(), Words.of("info." + key), option::get, option::set);
+		return new Toggle(name(option), Words.about(key), option::get, option::set);
 	}
 
 	static Range range(String key, OptionInstance<Integer> option, int least, int most, int step, boolean late, Function<Integer, String> label) {
-		return new Range(option.toString(), Words.of("info." + key), least, most, step, late, label, option::get, option::set);
+		return new Range(name(option), Words.about(key), least, most, step, late, label, option::get, option::set);
 	}
 
 	@SafeVarargs
 	static <T> Pick<T> pick(String key, OptionInstance<T> option, Consumer<T> afterwards, T... choices) {
-		return new Pick<>(option.toString(), Words.of("info." + key), List.of(choices), value -> plain(option, value), option::get, value -> {
+		return new Pick<>(name(option), Words.about(key), List.of(choices), value -> plain(option, value), option::get, value -> {
 			option.set(value);
 			afterwards.accept(value);
 		});
@@ -108,6 +112,6 @@ sealed interface Option<T> {
 		}
 		var prefix = option.toString() + ": ";
 		// Minecraft is very excited about its fabulous graphics
-		return (text.startsWith(prefix) ? text.substring(prefix.length()) : text).replaceFirst("!$", "");
+		return Words.calm((text.startsWith(prefix) ? text.substring(prefix.length()) : text).replaceFirst("!$", ""), Words.language());
 	}
 }

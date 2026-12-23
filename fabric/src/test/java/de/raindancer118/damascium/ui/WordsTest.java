@@ -34,9 +34,11 @@ class WordsTest {
 			for (var file : files.filter(Files::isRegularFile).toList()) {
 				var match = asked.matcher(Files.readString(file));
 				while (match.find()) {
-					var key = match.group(1) != null ? match.group(1) : "info." + match.group(3);
-					assertTrue(match.group(2) == null || known.contains("option." + match.group(3)), file + " asks for a name of " + match.group(3));
-					assertTrue(key.endsWith(".") || known.contains(key), file + " asks for " + key);
+					if (match.group(1) != null) {
+						assertTrue(match.group(1).endsWith(".") || known.contains(match.group(1)), file + " asks for " + match.group(1));
+					} else if (match.group(2) != null) {
+						assertTrue(known.contains("option." + match.group(3)), file + " asks for a name of " + match.group(3));
+					}
 				}
 			}
 		}
@@ -48,6 +50,14 @@ class WordsTest {
 			var text = new String(getClass().getResourceAsStream("/assets/damascium/lang/" + language + ".json").readAllBytes(), StandardCharsets.UTF_8);
 			assertFalse(text.contains("!"), language);
 		}
+	}
+
+	@Test
+	void optionsOfMinecraftLookLikeOurs() {
+		assertEquals("Max framerate", Words.calm("Max Framerate", "en_us"));
+		assertEquals("GUI scale", Words.calm("GUI Scale", "en_gb"));
+		assertEquals("Use VSync", Words.calm("Use VSync", "en_us"));
+		assertEquals("Weiches Licht", Words.calm("Weiches Licht", "de_de"));
 	}
 
 	@Test

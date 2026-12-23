@@ -13,13 +13,10 @@ import org.lwjgl.glfw.GLFW;
 abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	/** Room for the control and the name next to it. */
 	static final float HEIGHT = 44;
-	private static final float EXPLANATION = 18;
 	final O option;
 	private final BiConsumer<Option<?>, Object> changed;
 	private final Heat heat = new Heat();
 	private boolean settling;
-	/** Shows the first sentence about the option below its name at all times. */
-	boolean explained;
 	float left;
 	float top;
 	float right;
@@ -44,13 +41,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	}
 
 	float height() {
-		return explained ? HEIGHT + EXPLANATION : HEIGHT;
-	}
-
-	/** What an option does is told in its first sentence. */
-	static String firstSentence(String text) {
-		int end = text.indexOf(". ");
-		return end < 0 ? text : text.substring(0, end + 1);
+		return HEIGHT;
 	}
 
 	void place(float left, float top, float right, float clipTop, float clipBottom) {
@@ -103,9 +94,6 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 		float room = control(canvas, mouseX, mouseY);
 		canvas.text(canvas.fit(option.name(), room - left - 16, 15, Type.TEXT), left, top + HEIGHT / 2 + 5, 15, Type.TEXT, Look.TEXT);
-		if (explained) {
-			canvas.text(canvas.fit(firstSentence(option.info()), right - left, 13, Type.TEXT), left, top + HEIGHT + 3, 13, Type.TEXT, Look.TEXT_FAINT);
-		}
 	}
 
 	/** @return its left edge */
@@ -271,7 +259,13 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			var choices = option.choices();
 			edges = new float[choices.size() + 1];
 			for (int i = 0; i < choices.size(); i++) {
-				edges[i + 1] = edges[i] + Math.round(canvas.width(option.label().apply(choices.get(i)), 14, Type.TEXT)) + 24;
+				edges[i + 1] = edges[i] + Math.round(canvas.width(option.label().apply(choices.get(i)), 14, Type.TEXT));
+			}
+			// Long words move closer together before the name loses its end
+			float room = right - left - canvas.width(option.name(), 15, Type.TEXT) - 24 - edges[choices.size()];
+			int around = Math.clamp((int) room / choices.size(), 12, 24);
+			for (int i = 1; i < edges.length; i++) {
+				edges[i] += i * around;
 			}
 			float x = right - edges[choices.size()] - 4;
 			float y = top + (HEIGHT - 32) / 2;
