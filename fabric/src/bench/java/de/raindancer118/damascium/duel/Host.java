@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import jdk.jfr.Recording;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -41,6 +42,7 @@ public final class Host {
 	private static long collected;
 	private static Map<Long, Long> threadTimes = Map.of();
 	private static Process bots;
+	private static Recording profile;
 
 	private Host() {
 	}
@@ -137,6 +139,9 @@ public final class Host {
 		pause(SECONDS);
 		once(server -> {
 			report(scene + "/" + players);
+			if (profile != null) {
+				Profile.stop(profile, Path.of(""), scene);
+			}
 			if (bots != null) {
 				bots.getOutputStream().close();
 			}
@@ -179,6 +184,7 @@ public final class Host {
 		threadTimes = threadTimes();
 		processTime = PROCESS.getProcessCpuTime();
 		collected = collected();
+		profile = Profile.start();
 		measuredSince = System.nanoTime();
 	}
 

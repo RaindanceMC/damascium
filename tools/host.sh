@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # One server without a screen under load, with players that come in over the network: tools/host.sh <name> <damascium|vanilla|servers> [-Dduel.x=y ...]
 # SCENES=farm:4,crowd:50,spread:20,pioneers:8 says what happens there, and with how many players each. LOADER=neoforge plays the build for NeoForge.
-# WORLD=<folder> starts with a copy of that world, KEEP=<folder> keeps the world afterwards. Ends with an error if anything went wrong, so this is the
-# startup test of the server too. Only listens to this computer, and anybody may come in without an account: never open it to others.
+# -Dduel.profile=true writes down what the threads do, for tools/hot.py. WORLD=<folder> starts with a copy of that world, KEEP=<folder> keeps the world
+# afterwards. Ends with an error if anything went wrong, so this is the startup test of the server too. Only listens to this computer, and anybody may come in without an account: never open it to others.
 main() {
 	set -euo pipefail
 	cd "$(dirname "$0")/.."
@@ -21,6 +21,7 @@ main() {
 		grep -aq 'DUEL done' "$out/run.log" || echo 'FAILED the server did not get to the end'
 	} > "$out/report.txt"
 	[ -z "${KEEP:-}" ] || { rm -rf "${KEEP:?}"; mv "$game/world" "$KEEP"; }
+	find "$game" -maxdepth 1 -name '*.jfr' -exec mv -t "$out" {} +
 	rm -rf "${game:?}"
 	cat "$out/report.txt"
 	! grep -q FAILED "$out/report.txt" || { tail -60 "$out/run.log"; exit 1; }

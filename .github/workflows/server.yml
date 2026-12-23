@@ -43,6 +43,8 @@ jobs:
               WORLD=$PWD/run/world tools/host.sh "server/$round" "$fighter" || true
             done
           done
+          # On its own, looking slows it down
+          WORLD=$PWD/run/world tools/host.sh server/profile damascium -Dduel.profile=true || true
 
       - name: Compare
         run: tail -n +1 run/out/server/*/*/report.txt | tee -a "$GITHUB_STEP_SUMMARY"

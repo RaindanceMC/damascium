@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -707,29 +706,16 @@ public final class Duel {
 	}
 
 	private static void startProfile() {
-		if (Boolean.getBoolean("duel.profile")) {
-			profile = new Recording();
-			var period = Duration.ofMillis(Integer.getInteger("duel.period", 5));
-			profile.enable("jdk.ExecutionSample").withPeriod(period);
-			profile.enable("jdk.NativeMethodSample").withPeriod(period);
-			profile.enable("jdk.GCPhasePause");
-			PROFILED.clear();
-			profile.start();
-		}
+		profile = Profile.start();
+		PROFILED.clear();
 	}
 
 	private static void stopProfile(String key) {
 		if (profile == null) {
 			return;
 		}
-		try {
-			profile.stop();
-			profile.dump(OUT.resolve(key.replace('/', '-') + ".jfr"));
-		} catch (IOException failure) {
-			throw new IllegalStateException(failure);
-		}
+		Profile.stop(profile, OUT, key);
 		write(key.replace('/', '-') + "-frames.txt", PROFILED);
-		profile.close();
 		profile = null;
 	}
 
