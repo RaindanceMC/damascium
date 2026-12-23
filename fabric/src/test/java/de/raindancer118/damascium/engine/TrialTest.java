@@ -1,6 +1,5 @@
 package de.raindancer118.damascium.engine;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,15 +22,20 @@ class TrialTest {
 		return taken;
 	}
 
+	/** Asking once costs five frames. */
+	private static void assertMostly(boolean second, int taken) {
+		assertTrue(second ? taken >= 95 : taken <= 5, taken + " of 100 frames took the second way");
+	}
+
 	@Test
 	void staysWithTheFasterWay() {
-		assertEquals(100, play(new Trial(), 200, 100, frame -> 3000, frame -> 2000));
-		assertEquals(0, play(new Trial(), 200, 100, frame -> 2000, frame -> 3000));
+		assertMostly(true, play(new Trial(), 200, 100, frame -> 3000, frame -> 2000));
+		assertMostly(false, play(new Trial(), 200, 100, frame -> 2000, frame -> 3000));
 	}
 
 	@Test
 	void outliersDecideNothing() {
-		assertEquals(0, play(new Trial(), 400, 100, frame -> frame % 5 == 0 ? 90_000 : 2000, frame -> 3000));
+		assertMostly(false, play(new Trial(), 400, 100, frame -> frame % 5 == 0 ? 90_000 : 2000, frame -> 3000));
 	}
 
 	@Test
@@ -39,15 +43,43 @@ class TrialTest {
 		var trial = new Trial();
 		play(trial, 200, 0, frame -> 2000, frame -> 3000);
 		assertFalse(trial.second());
-		assertEquals(100, play(trial, 200, 100, frame -> 5000, frame -> 3000));
-		assertEquals(0, play(trial, 200, 100, frame -> 2000, frame -> 4500));
+		assertMostly(true, play(trial, 200, 100, frame -> 5000, frame -> 3000));
+		assertMostly(false, play(trial, 200, 100, frame -> 2000, frame -> 4500));
 	}
 
 	@Test
 	void noticesThatOnlyTheOtherWayGotFaster() {
 		var trial = new Trial();
 		play(trial, 200, 0, frame -> 2000, frame -> 3000);
-		assertEquals(100, play(trial, 2 * Trial.TRUST, 100, frame -> 2000, frame -> 1000));
+		assertMostly(true, play(trial, 2 * Trial.TRUST, 100, frame -> 2000, frame -> 1000));
+	}
+
+	/** Each frame of a world that is still being built takes longer than the last. */
+	@Test
+	void growingWorldsDoNotHideTheFasterWay() {
+		var trial = new Trial();
+		play(trial, 100, 0, frame -> 60L * (frame + 1), frame -> 30L * (frame + 1));
+		int fast = play(trial, 100, 100, frame -> 6000, frame -> 3000);
+		assertTrue(fast >= 90, fast + " of 100 frames took the fast way");
+	}
+
+	@Test
+	void newShadersMayTakeAWhileToGetFast() {
+		int[] used = {0};
+		int fast = play(new Trial(), 400, 100, frame -> 6000, frame -> used[0]++ < 8 ? 9000 : 3000);
+		assertTrue(fast >= 90, fast + " of 100 frames took the fast way");
+	}
+
+	@Test
+	void lostAnswersAreAskedForAgain() {
+		var trial = new Trial();
+		for (int frame = 0; frame < 100; frame++) {
+			boolean isSecond = trial.second();
+			if (trial.wantsTime() && frame > 6) {
+				trial.took(isSecond, isSecond ? 2000 : 3000);
+			}
+		}
+		assertTrue(trial.second());
 	}
 
 	/** So few that they do not even show in the slowest hundredth of the frames. */

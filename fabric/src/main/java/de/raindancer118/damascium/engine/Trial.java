@@ -4,61 +4,85 @@ import java.util.Arrays;
 
 /**
  * Picks between two ways to the same picture. Which one is faster depends on the graphics card, the shader pack and the place.
- * So now and then a frame is timed, and once the time does not fit any more the other way gets a few frames.
+ * So now and then a frame is timed, and once the time does not fit any more a few frames take turns. Only frames right next to each other
+ * can be compared, while a world is still being built every one takes longer than the last.
  */
 final class Trial {
-	/** This many frames are enough for a median. */
+	/** This many frames of each way are enough for a median. */
 	private static final int SAMPLES = 5;
 	/** Every so many frames one is timed while nothing is in question. */
 	private static final int GLANCE = 8;
-	/** After so many frames the question comes up again, whatever the times say. */
+	/** After so many frames the question comes up again, whatever the times say. Drivers often need a while until a new shader is as fast as it gets, so twice as many each time the answer stays. */
+	private static final int DOUBT = 60;
 	static final int TRUST = 600;
+	/** What the slower way costs while asking may be this part of the time in between. */
+	private static final int SHARE = 32;
+	/** After so many frames an answer is lost. */
+	private static final int LATE = 8;
 
-	private final long[] times = new long[SAMPLES];
-	private int count;
+	private final long[][] times = new long[2][SAMPLES];
+	private final int[] counts = new int[2];
 	private boolean best;
-	/** The other way is being tried. */
-	private boolean trying;
-	/** What the better way took when it won, 0 until then. */
+	private boolean asking = true;
+	/** Frames that still take turns. */
+	private int turns = 2 * SAMPLES;
+	/** What the better way took when it won. */
 	private long usual;
+	/** Since the last decision, how many it takes at least until the next question, and until it comes up by itself. */
 	private int frames;
-	/** A place where times jump but the answer stays is asked about less and less. */
-	private int patience;
+	private long patience;
+	private int trust = DOUBT / 2;
 
 	/** @return whether this frame should go the second way */
 	boolean second() {
-		return best != trying;
+		return best != (asking && turns > 0 && turns % 2 != 0);
 	}
 
-	/** Once per frame. @return whether to find out how long it takes */
+	/** Once per frame, after {@link #second}. @return whether to find out how long it takes */
 	boolean wantsTime() {
-		return ++frames % GLANCE == 0 || trying || usual == 0;
+		frames++;
+		if (!asking) {
+			return frames % GLANCE == 0;
+		}
+		boolean timed = turns > 0;
+		if (--turns < -LATE) {
+			turns = 2;
+		}
+		return timed;
 	}
 
 	/** May be told some frames late. */
 	void took(boolean second, long nanos) {
-		if (second != (best != trying)) {
-			return;
+		int way = second ? 1 : 0;
+		if (counts[way] < SAMPLES) {
+			times[way][counts[way]++] = nanos;
 		}
-		times[count++] = nanos;
-		if (count < SAMPLES) {
-			return;
-		}
-		count = 0;
-		Arrays.sort(times);
-		long median = times[SAMPLES / 2];
-		if (trying) {
-			trying = false;
-			frames = 0;
-			boolean better = median < usual;
-			patience = better ? 0 : Math.min(2 * patience + SAMPLES * GLANCE, TRUST / 2);
-			if (better) {
-				best = !best;
-				usual = median;
+		if (asking) {
+			if (counts[0] == SAMPLES && counts[1] == SAMPLES) {
+				decide(median(0), median(1));
 			}
-		} else if (usual == 0 || frames >= TRUST || frames >= patience && Math.abs(median - usual) > usual / 4) {
-			usual = median;
-			trying = true;
+		} else if (counts[best ? 1 : 0] == SAMPLES) {
+			long now = median(best ? 1 : 0);
+			Arrays.fill(counts, 0);
+			if (frames >= patience && (frames >= trust || Math.abs(now - usual) > usual / 4)) {
+				asking = true;
+				turns = 2 * SAMPLES;
+			}
 		}
+	}
+
+	private void decide(long first, long second) {
+		asking = false;
+		trust = best == second < first ? Math.min(2 * trust, TRUST) : DOUBT;
+		best = second < first;
+		usual = Math.min(first, second);
+		patience = Math.min(TRUST, SHARE * SAMPLES * Math.abs(first - second) / Math.max(1, usual));
+		frames = 0;
+		Arrays.fill(counts, 0);
+	}
+
+	private long median(int way) {
+		Arrays.sort(times[way]);
+		return times[way][SAMPLES / 2];
 	}
 }
