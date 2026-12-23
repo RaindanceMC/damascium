@@ -14,6 +14,13 @@ const int BLENDS = 2;
 #define CHUNK 65536u
 #endif
 
+// All groups want the same few counters at once. In one cache line they would wait for each other, and so would everybody who
+// reads something next to them
+struct Counter {
+	uint count;
+	uint apart[31];
+};
+
 // What the steps of a frame hand on to each other. Gpu writes a fresh copy before every frame.
 struct Command {
 	uint count, instances, first;
@@ -24,7 +31,7 @@ struct Command {
 layout(std430, binding = 4) buffer Frame {
 	uint groupsX, groupsY, groupsZ; // to work through all entries
 	uint entries;
-	uint totals[6]; // quads per layer that were drawn already, then those that are new
-	uint spare0, spare1;
+	uint apart[28];
+	Counter totals[6]; // quads per layer that were drawn already, then those that are new
 	Command draws[]; // per layer CHUNKS draws for the former, then CHUNKS for the latter
 };

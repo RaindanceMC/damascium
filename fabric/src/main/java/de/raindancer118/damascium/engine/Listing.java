@@ -2,13 +2,15 @@ package de.raindancer118.damascium.engine;
 
 import java.util.Arrays;
 
-/** Divides the list of visible quads among the opaque layers, and into draws the shared index buffer is long enough for. See frame.glsl and pick.csh. */
+/** Divides the list of visible quads among the opaque layers, and into draws the shared index buffer is long enough for. See frame.glsl and tally.csh. */
 final class Listing {
 	static final int COMMAND_BYTES = 20;
 	/** Quads per draw. */
 	static final int CHUNK = 1 << 16;
+	/** As in frame.glsl, far enough apart for no two to share a cache line. */
+	static final int COUNTER_BYTES = 128;
 	/** The dispatch, then the totals. */
-	private static final int HEAD_BYTES = 48;
+	private static final int HEAD_BYTES = 7 * COUNTER_BYTES;
 	/** Sides facing the camera fall into at most this many separate runs per layer. */
 	private static final int RUNS = 4;
 
@@ -27,7 +29,7 @@ final class Listing {
 		this(CHUNK);
 	}
 
-	/** @param chunk quads per draw, which pick.csh has to know as well */
+	/** @param chunk quads per draw, which tally.csh has to know as well */
 	Listing(int chunk) {
 		this.chunk = chunk;
 	}
@@ -81,7 +83,6 @@ final class Listing {
 				frame[known + 3] = 4 * (starts[layer] + i * chunk);
 				int fresh = known + chunks * COMMAND_BYTES / 4;
 				frame[fresh + 1] = 1;
-				frame[fresh + 2] = 6 * chunk;
 				frame[fresh + 3] = 4 * (starts[layer + 1] - (chunks - i) * chunk);
 			}
 		}

@@ -61,6 +61,7 @@ final class Gpu extends Card {
 	private final Program cullOpaque;
 	private final Program cullBlended;
 	private final Program pick;
+	private final Program tally = Program.compute("tally");
 	private final Program shrink = Program.compute("pyramid");
 	private final Program shrinkFurther = Program.compute("pyramid", "CONTINUED");
 	private final Program[] opaque = new Program[Layer.OPAQUE];
@@ -72,7 +73,7 @@ final class Gpu extends Card {
 	private final Program cullShadow;
 	/** The card can read how many draws there are, so those with nothing to draw do not even get into the list. */
 	private final boolean counted;
-	private final Buffer shadowLengths = new Buffer(4 * SHADOW_LISTS);
+	private final Buffer shadowLengths = new Buffer(Listing.COUNTER_BYTES * SHADOW_LISTS);
 	/** For frames without any test. null with shader packs. */
 	private final Ring draws;
 	private final long[] drawsOf = new long[Layer.COUNT];
@@ -423,10 +424,13 @@ final class Gpu extends Card {
 		pick.use();
 		pick.set("Region", listing.blocks);
 		pick.set("ListStarts", listing.starts[0], listing.starts[1], listing.starts[2], listing.starts[3]);
-		pick.set("Chunks", listing.chunks);
 		look(pick, matrix, camera);
 		next.frame.bind(GL43C.GL_DISPATCH_INDIRECT_BUFFER);
 		GL43C.glDispatchComputeIndirect(0);
+		GL42C.glMemoryBarrier(GL43C.GL_SHADER_STORAGE_BARRIER_BIT);
+		tally.use();
+		tally.set("Chunks", listing.chunks);
+		GL43C.glDispatchCompute((6 * listing.chunks + 31) / 32, 1, 1);
 		GL42C.glMemoryBarrier(GL42C.GL_COMMAND_BARRIER_BIT | GL43C.GL_SHADER_STORAGE_BARRIER_BIT);
 	}
 
@@ -513,7 +517,7 @@ final class Gpu extends Card {
 				long offset = (long) list * opaqueCount * COMMAND_BYTES;
 				if (counted) {
 					shadowLengths.bind(ARBIndirectParameters.GL_PARAMETER_BUFFER_ARB);
-					ARBIndirectParameters.glMultiDrawElementsIndirectCountARB(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, 4L * list, count, COMMAND_BYTES);
+					ARBIndirectParameters.glMultiDrawElementsIndirectCountARB(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, (long) Listing.COUNTER_BYTES * list, count, COMMAND_BYTES);
 				} else {
 					GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, count, COMMAND_BYTES);
 				}

@@ -32,7 +32,7 @@ uniform vec3 CameraOffset;
 #endif
 #ifdef SHADOW
 #ifdef COUNTED
-layout(std430, binding = 2) buffer Lengths { uint lengths[5]; }; // of the lists of commands
+layout(std430, binding = 2) buffer Lengths { Counter lengths[5]; }; // of the lists of commands
 #endif
 uniform vec4 Planes[15];
 uniform int PlaneCount;
@@ -76,7 +76,7 @@ void handOn(int layer, uint first, uint quads) {
 	if (entry + count > uint(Region)) {
 		return; // cannot happen, there is room for every run
 	}
-	uint groups = (entry + count + 3u) / 4u;
+	uint groups = (entry + count + 1u) / 2u;
 	atomicMax(groupsX, min(groups, ROW));
 	if (groups > ROW) {
 		atomicMax(groupsY, (groups + ROW - 1u) / ROW);
@@ -127,7 +127,7 @@ void handOnSides(uint slot, vec3 low, vec3 high) {
 void handOver(int list, uint first, uint quads, bool could, uint slot) {
 #ifdef COUNTED
 	if (could && quads != 0u) {
-		commands[list * Region + int(atomicAdd(lengths[list], 1u))] = Command(quads * 6u, 1u, 0u, int(first * 4u), slot);
+		commands[list * Region + int(atomicAdd(lengths[list].count, 1u))] = Command(quads * 6u, 1u, 0u, int(first * 4u), slot);
 	}
 #else
 	commands[list * Region + int(gl_GlobalInvocationID.x)] = Command(quads * 6u, could && quads != 0u ? 1u : 0u, 0u, int(first * 4u), slot);

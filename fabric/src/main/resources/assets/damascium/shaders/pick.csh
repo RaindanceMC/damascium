@@ -1,7 +1,7 @@
 // Tests every quad on its own against the depth of what is drawn already, block by block. Lists those that could be seen:
 // from the start of a layer the ones that are drawn already, from its end the new ones that still have to be. Together they
 // are what the next frame starts with.
-layout(local_size_x = 128) in;
+layout(local_size_x = 64) in;
 
 #include "frame.glsl"
 #include "depth.glsl"
@@ -16,15 +16,14 @@ layout(std430, binding = 6) readonly buffer Drawn { uint drawn[]; }; // the same
 #ifndef VULKAN
 uniform int Region;
 uniform ivec4 ListStarts; // of the layers, and the end of the last
-uniform int Chunks;
 uniform ivec3 CameraBlock;
 uniform vec3 CameraOffset;
 #endif
 
-shared uint picked[4];
-shared uint known[4];
-shared uint knownStart[4];
-shared uint freshStart[4];
+shared uint picked[2];
+shared uint known[2];
+shared uint knownStart[2];
+shared uint freshStart[2];
 
 bool canBeSeen(uint quad, uint block) {
 	uvec3 low = uvec3(boxes[quad].x, boxes[quad].x >> 10, boxes[quad].x >> 20) & 1023u;
@@ -43,38 +42,10 @@ bool canBeSeen(uint quad, uint block) {
 	return look(from, size) == VISIBLE;
 }
 
-uint reserveKnown(uint layer, uint quads) {
-	uint start = atomicAdd(totals[layer], quads);
-	uint chunk = start / CHUNK;
-	uint fits = min(quads, (chunk + 1u) * CHUNK - start);
-	uint draw = 2u * layer * uint(Chunks) + chunk;
-	atomicAdd(draws[draw].count, fits * 6u);
-	if (fits < quads) {
-		atomicAdd(draws[draw + 1u].count, (quads - fits) * 6u);
-	}
-	return uint(ListStarts[layer]) + start;
-}
-
-// Fills the layer from its end. Chunks are drawn from the last to the first, each from its first filled place, so the list
-// is still drawn in ascending order
-uint reserveFresh(uint layer, uint quads) {
-	uint start = atomicAdd(totals[3u + layer], quads);
-	uint chunk = start / CHUNK;
-	uint fits = min(quads, (chunk + 1u) * CHUNK - start);
-	uint draw = (2u * layer + 2u) * uint(Chunks) - 1u - chunk;
-	atomicAdd(draws[draw].count, fits * 6u);
-	atomicAdd(draws[draw].first, 0u - fits * 6u);
-	if (fits < quads) {
-		atomicAdd(draws[draw - 1u].count, (quads - fits) * 6u);
-		atomicAdd(draws[draw - 1u].first, 0u - (quads - fits) * 6u);
-	}
-	return uint(ListStarts[layer + 1u]) - start - quads;
-}
-
 void main() {
 	uint part = gl_LocalInvocationID.x >> 5;
 	uint i = gl_LocalInvocationID.x & 31u;
-	uint entry = (gl_WorkGroupID.y * ROW + gl_WorkGroupID.x) * 4u + part;
+	uint entry = (gl_WorkGroupID.y * ROW + gl_WorkGroupID.x) * 2u + part;
 	bool valid = entry < min(entries, uint(Region));
 	uvec2 item = valid ? work[entry] : uvec2(0u);
 	uint block = item.x & 0x7FFFFFFu;
@@ -96,10 +67,11 @@ void main() {
 		atomicOr(visible[block], now);
 		known[part] = before;
 		if (before != 0u) {
-			knownStart[part] = reserveKnown(layer, uint(bitCount(before)));
+			knownStart[part] = uint(ListStarts[layer]) + atomicAdd(totals[layer].count, uint(bitCount(before)));
 		}
 		if (now != before) {
-			freshStart[part] = reserveFresh(layer, uint(bitCount(now ^ before)));
+			uint quads = uint(bitCount(now ^ before));
+			freshStart[part] = uint(ListStarts[layer + 1u]) - quads - atomicAdd(totals[3u + layer].count, quads);
 		}
 	}
 	memoryBarrierShared();

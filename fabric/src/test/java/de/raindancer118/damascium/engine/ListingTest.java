@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -18,43 +19,62 @@ class ListingTest {
 		return random.ints(Layer.OPAQUE, 0, most).toArray();
 	}
 
-	/** What pick.csh does with the frame, for all quads in groups of up to 32. */
-	private boolean[] fill(int[] frame, int[] quads, double known) {
-		var listed = new boolean[listing.length()];
+	/** What pick.csh puts where, in blocks of up to 32. Adds up how many quads there are per layer and kind. */
+	private boolean[] fill(int[] quads, double known, int[] totals) {
+		var filled = new boolean[listing.length()];
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			int first = (int) (Listing.offset(layer, listing.chunks) / 4);
-			var total = new int[2];
 			for (int left = quads[layer]; left > 0; ) {
 				int count = Math.min(left, 1 + random.nextInt(32));
 				left -= count;
 				boolean fresh = random.nextDouble() >= known;
-				int start = total[fresh ? 1 : 0];
-				total[fresh ? 1 : 0] += count;
+				int kind = fresh ? 3 + layer : layer;
+				int start = fresh ? listing.starts[layer + 1] - count - totals[kind] : listing.starts[layer] + totals[kind];
+				totals[kind] += count;
 				for (int i = start; i < start + count; i++) {
-					int chunk = i / Listing.CHUNK;
-					int draw = first + 5 * (fresh ? 2 * listing.chunks - 1 - chunk : chunk);
-					frame[draw] += 6;
-					frame[draw + 2] -= fresh ? 6 : 0;
+					assertFalse(filled[i]);
+					filled[i] = true;
 				}
 			}
-			// Together the draws have to show every place that was filled, in ascending order
+		}
+		return filled;
+	}
+
+	/** What tally.csh does with the frame. */
+	private void tally(int[] frame, int[] totals) {
+		int draws = (int) (Listing.offset(0, listing.chunks) / 4);
+		for (int kind = 0; kind < 6; kind++) {
+			for (int chunk = 0; chunk < listing.chunks; chunk++) {
+				int quads = Math.min(Math.max(totals[kind], chunk * Listing.CHUNK) - chunk * Listing.CHUNK, Listing.CHUNK);
+				int layer = kind % 3;
+				int draw = draws + 5 * (kind < 3 ? 2 * layer * listing.chunks + chunk : (2 * layer + 2) * listing.chunks - 1 - chunk);
+				frame[draw] = 6 * quads;
+				if (kind >= 3) {
+					frame[draw + 2] = 6 * (Listing.CHUNK - quads);
+				}
+			}
+		}
+	}
+
+	private boolean[] drawn(int[] frame) {
+		var drawn = new boolean[listing.length()];
+		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
+			int first = (int) (Listing.offset(layer, listing.chunks) / 4);
 			int behind = listing.starts[layer];
 			for (int draw = first; draw < first + 10 * listing.chunks; draw += 5) {
 				assertEquals(1, frame[draw + 1]);
 				assertEquals(0, frame[draw + 4]);
-				assertTrue(frame[draw] <= 6 * Listing.CHUNK);
-				int from = frame[draw + 3] / 4 + frame[draw + 2] / 6;
+				assertTrue(frame[draw + 2] >= 0 && frame[draw + 2] + frame[draw] <= 6 * Listing.CHUNK);
 				if (frame[draw] == 0) {
 					continue;
 				}
-				assertTrue(from >= behind);
+				int from = frame[draw + 3] / 4 + frame[draw + 2] / 6;
+				assertTrue(from >= behind, "in ascending order");
 				behind = from + frame[draw] / 6;
 				assertTrue(behind <= listing.starts[layer + 1]);
-				Arrays.fill(listed, from, behind, true);
+				Arrays.fill(drawn, from, behind, true);
 			}
-			assertEquals(quads[layer], total[0] + total[1]);
 		}
-		return listed;
+		return drawn;
 	}
 
 	@Test
@@ -70,9 +90,11 @@ class ListingTest {
 					continue;
 				}
 				for (double known : new double[]{0, 0.5, 1}) {
-					for (boolean place : fill(frame.clone(), all, known)) {
-						assertTrue(place);
-					}
+					var totals = new int[6];
+					var places = fill(all, known, totals);
+					var draws = frame.clone();
+					tally(draws, totals);
+					assertArrayEquals(places, drawn(draws));
 				}
 			}
 			listing.account(all, -1);
@@ -81,6 +103,23 @@ class ListingTest {
 			}
 			assertNotNull(listing.renew());
 			assertEquals(0, listing.length());
+		}
+	}
+
+	/** Not everything is visible. What is left out in the middle must not be drawn. */
+	@Test
+	void onlyFilledPlacesAreDrawn() {
+		var all = new int[Layer.OPAQUE];
+		Arrays.fill(all, 200_000);
+		listing.account(all, 1);
+		var frame = listing.renew();
+		for (int turn = 0; turn < 40; turn++) {
+			var some = random.ints(Layer.OPAQUE, 0, turn % 4 == 0 ? 60 : 200_001).toArray();
+			var totals = new int[6];
+			var places = fill(some, random.nextDouble(), totals);
+			var draws = frame.clone();
+			tally(draws, totals);
+			assertArrayEquals(places, drawn(draws));
 		}
 	}
 
@@ -93,7 +132,7 @@ class ListingTest {
 		var section = new int[Layer.OPAQUE];
 		section[1] = 40;
 		listing.account(section, 1);
-		assertEquals(5 * 2 * Layer.OPAQUE + 12, listing.renew().length);
+		assertEquals(5 * 2 * Layer.OPAQUE + 7 * Listing.COUNTER_BYTES / 4, listing.renew().length);
 		var starts = new int[4];
 		Arrays.fill(starts, 2, 4, 40);
 		assertArrayEquals(starts, listing.starts);
