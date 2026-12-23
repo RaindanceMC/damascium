@@ -123,6 +123,10 @@ Where one face covers another in the same place (the coloured overlay on a side 
   and by induction over the chain each of its sections is reached.
 - From above or below the world the line can enter the outermost layer anywhere, so there every section is a start.
 
+*Faces that lean out.* Some flowers stand beside the middle of their block, and models may be larger than it. So a line can end on a face without passing the section the face belongs to. It then ends in one of
+the 26 sections around that one, as no face reaches half a section far. Whether a section has such faces shows in its box (`LEANS_OUT`). `addLeaning` adds each of them that has a found section among those 26, or one the
+search did not cover.
+
 *The narrow search.* The same walk is done once more from `M` alone. With the camera inside of `M` a line has moved east in every section one or more to the east, and `0 <= p, q <= 1` gives `B - A >= b - a - 1`,
 so `straight` allows a section to be crossed only if it is at most as far away on every other axis as along the way. While the eye is in `M`, the faces of the sections found this way are enough (`Result.near`).
 
@@ -322,12 +326,12 @@ arrive later, Minecraft marks all sections around it as changed, and they are bu
 ## Lemma 14: frames that only look at sections
 
 Where little is hidden, the test of every face costs more than it saves. While the view moves, `Gpu.drawInView` may instead draw all faces of
-every section in reach whose box is in view, without the sides that face away. `InView` works that out from the same boxes and planes.
+every section in reach that a line of sight can meet (Lemma 25) and whose box is in view, without the sides that face away. `InView` works that out from the same boxes and planes.
 
 - A face that is visible belongs to a section in reach (Lemma 3). Its box holds the face, so it is not outside of any plane of the view by more than the
   rounding, which is far below the margin of 0.03 blocks: with coordinates up to 2^10 blocks around the camera six products and sums err by less than 2^-10.
 - A side is left out only if the whole box of the section lies behind it, seen from the eye. Then the back of all its faces is all there is to see, and they cover no pixel.
-- So every visible face is drawn. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
+- So every visible face is drawn, with Lemma 25 for the sections left out. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
 - Faces on top of each other have the same side, so they are in the same run. Runs are drawn in ascending order (Lemma 2).
 - What the last tested frame found stays as it is meanwhile. Removed faces lose their bits as always, and which faces are in `L` does not matter to the next tested frame (Theorem 1).
   Only a tested frame may be repeated (`tested` in `Gpu`), so Theorem 2 stays true. ∎
@@ -463,6 +467,23 @@ section that qualifies:
 An older job of a worker may still be under way for `S`. It has read older blocks and must not come back later: `abandon` changes `Section.build` before the blocks are read, and `accept` only takes a result with the present number. ∎
 
 The one exception are sections that were never shown. They wait for their neighbours as in lemma 13, because a border that is built without them would be wrong.
+
+## Lemma 25: lines of sight of a single view
+
+The narrow search of Lemma 3 holds for every place of the eye in `M` and every direction. A frame that only looks at sections (Lemma 14) knows both, so `Glance` walks once more, with fewer ways to go. Let a point be visible in this view.
+
+- *It stays in the view.* The four planes of the view that run through the eye enclose a convex set. The eye and the point are in it, so the whole line between them is, and each section it passes touches the set. `look` goes on only
+  from sections that do. The near plane does not count, as the line begins in front of it.
+- *It leads away.* The line leaves a section to the east only if the eastern side is east of the eye, and so on (`onwards`).
+- *It is steep enough.* Let the middle of a section be `a` away from the eye along the axis of the crossing and `b` along another one, both without sign. Coming in on one side and leaving through the opposite one, the line is
+  `a - 8` and then `a + 8` away along the first axis, so along the other one it moves from at least `b - 8` to at most `b + 8`. Both numbers grow in the same ratio: `(b - 8) / (a - 8) <= (b + 8) / (a + 8)`, which is `b <= a`
+  (`straight`). For `b < 8` that is true anyway, as `a >= 8`.
+- *Once is enough.* Each step leads one section further away from `M`, counted along the axes. `Result.way` lists the sections in this order. So when it is a section's turn, all of its entrances are known.
+- Every section it may leave out would be found by the walk of Lemma 3 as well, so `way` holds all there are. Numbers are off by less than 2^-10 blocks here, and each comparison leaves 0.03 or more.
+
+Sections with faces that lean out are never left out. If the eye is not in `M` or outside of the world, there is no glance and all of the reach is taken. ∎
+
+`GlanceTest` sends 600,000 lines through random worlds and views, also right along the borders of sections.
 
 ## The count
 

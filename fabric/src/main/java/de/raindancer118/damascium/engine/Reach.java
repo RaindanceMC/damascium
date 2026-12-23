@@ -16,8 +16,9 @@ final class Reach {
 	 * @param all every reachable slot, near first
 	 * @param slots the same as one bit per slot
 	 * @param near those that are enough as long as the eye stays in the middle section
+	 * @param way the same, near first, or null if lines of sight do not matter or begin outside of the world
 	 */
-	record Result(int x, int y, int z, int[] all, long[] slots, long[] near) {
+	record Result(int x, int y, int z, int[] all, long[] slots, long[] near, int[] way) {
 		boolean contains(int slot) {
 			return (slots[slot >> 6] >>> slot & 1) != 0;
 		}
@@ -96,10 +97,10 @@ final class Reach {
 	/** How far the eye may be from where the camera is, in blocks. Minecraft needs a tenth. */
 	private static final double EYE = 0.5;
 	/** In place of the entered side: the camera may be in here or look in from outside of the world, so every side is an exit. */
-	private static final int START = 1 << 6;
+	static final byte START = 1 << 6;
 	private static final int EVERYWHERE = 0b111111;
-	private static final int[] DX = {0, 0, 0, 0, -1, 1};
-	private static final int[] DZ = {0, 0, -1, 1, 0, 0};
+	static final int[] DX = {0, 0, 0, 0, -1, 1};
+	static final int[] DZ = {0, 0, -1, 1, 0, 0};
 
 	private final Grid grid;
 	private final int[] queue;
@@ -134,10 +135,10 @@ final class Reach {
 		int[] all = nearFirst();
 		long[] slots = seen.clone();
 		if (around || !cull) {
-			return new Result(cameraX, cameraY, cameraZ, all, slots, slots);
+			return new Result(cameraX, cameraY, cameraZ, all, slots, slots, null);
 		}
 		walk(cameraX, cameraY, cameraZ, true, false, 0, inView);
-		return new Result(cameraX, cameraY, cameraZ, all, slots, seen.clone());
+		return new Result(cameraX, cameraY, cameraZ, all, slots, seen.clone(), grid.slot(cameraX, cameraY, cameraZ) < 0 ? null : nearFirst());
 	}
 
 	private int[] nearFirst() {
@@ -226,6 +227,36 @@ final class Reach {
 				}
 			}
 		}
+		addLeaning(cameraX, cameraY, cameraZ, inView);
+	}
+
+	/** A line of sight can meet a face that leans out of its section without passing that one. */
+	private void addLeaning(int cameraX, int cameraY, int cameraZ, InView inView) {
+		for (int slot = 0; slot < grid.slots(); slot++) {
+			if ((grid.content[slot] & Grid.LEANS_OUT) == 0 || isSeen(slot)) {
+				continue;
+			}
+			int x = grid.x(slot);
+			int y = grid.y(slot);
+			int z = grid.z(slot);
+			if (inView.test(x, z) && isAnySeenAround(x, y, z, inView)) {
+				steps[tail] = Math.abs(x - cameraX) + Math.abs(y - cameraY) + Math.abs(z - cameraZ);
+				visit(slot, START);
+			}
+		}
+	}
+
+	/** What lies beyond the search counts as seen. */
+	private boolean isAnySeenAround(int x, int y, int z, InView inView) {
+		for (int i = 0; i < 27; i++) {
+			int besideX = x + i % 3 - 1;
+			int besideZ = z + i / 9 - 1;
+			int beside = grid.slot(besideX, y + i / 3 % 3 - 1, besideZ);
+			if (beside < 0 || isSeen(beside) || !inView.test(besideX, besideZ)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** Directions in which a straight line can go on here. Where the camera may be, it may still be on either side. */
@@ -281,11 +312,14 @@ final class Reach {
 
 	/** @param straight sides to leave through after coming in right across. @param back sides to leave through after coming in there */
 	private int exits(int slot, boolean cull, int straight, int back) {
-		int from = entered[slot];
+		return pass(!cull && grid.state[slot] == Grid.READY ? Grid.OPEN : grid.sight(slot), entered[slot], straight, back);
+	}
+
+	/** @param from the sides to come in through. @return the sides to leave through */
+	static int pass(long sight, int from, int straight, int back) {
 		if ((from & START) != 0) {
 			return EVERYWHERE;
 		}
-		long sight = grid.state[slot] == Grid.UNKNOWN || !cull && grid.state[slot] == Grid.READY ? Grid.OPEN : grid.sight[slot];
 		int exits = 0;
 		for (; from != 0; from &= from - 1) {
 			int side = Integer.numberOfTrailingZeros(from);

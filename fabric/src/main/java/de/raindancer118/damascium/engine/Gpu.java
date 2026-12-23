@@ -105,6 +105,7 @@ final class Gpu {
 	private final Buffer shadowLengths = new Buffer(4 * SHADOW_LISTS);
 	/** For frames without any test. null with shader packs, like all that follows. */
 	private final InView inView;
+	private final Glance glance;
 	private final InView.Sight opaqueInView;
 	private final InView.Sight blendedInView;
 	private final Ring draws;
@@ -163,7 +164,8 @@ final class Gpu {
 		}
 	}
 
-	Gpu(int slots, TerrainPasses passes) {
+	Gpu(Grid grid, TerrainPasses passes) {
+		int slots = grid.slots();
 		arena = Arena.of(density * slots, most);
 		corners = new Corners(arena.capacity(), most);
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) most * BOX_BYTES);
@@ -188,6 +190,7 @@ final class Gpu {
 		plain[Layer.TRANSLUCENT] = pack == null ? terrain("WATER") : null;
 		plain[Layer.TRIPWIRE] = plain[Layer.CUTOUT];
 		inView = pack == null ? new InView(slots) : null;
+		glance = pack == null ? new Glance(grid) : null;
 		opaqueInView = pack == null ? inView.new Sight() : null;
 		blendedInView = pack == null ? inView.new Sight() : null;
 		draws = pack == null ? new Ring(1 << 18) : null;
@@ -418,7 +421,7 @@ final class Gpu {
 		float x = (float) ((section.x << 4) - lastCamera.x) - 8;
 		float y = (float) ((section.y << 4) - lastCamera.y) - 8;
 		float z = (float) ((section.z << 4) - lastCamera.z) - 8;
-		return InView.isInView(planes, x, y, z, x + 32, y + 32, z + 32);
+		return InView.isInView(planes, planes.length, x, y, z, x + 32, y + 32, z + 32);
 	}
 
 	/** Draws all opaque terrain and works out which translucent sections are visible. */
@@ -526,8 +529,9 @@ final class Gpu {
 	/** Lemma 14: all quads in view, hidden or not. */
 	private void listInView(Vec3 camera) {
 		int[] blended = near ? nearBlended : listedBlended;
-		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye);
-		blendedInView.look(blended, blended.length, planes, camera, eye);
+		var glance = near && this.glance.look(reach, planes, camera, eye) ? this.glance : null;
+		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye, glance);
+		blendedInView.look(blended, blended.length, planes, camera, eye, glance);
 		int most = 0;
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			most += sight(layer).most(layer);

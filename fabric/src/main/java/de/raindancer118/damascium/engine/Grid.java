@@ -16,6 +16,8 @@ final class Grid {
 	static final long OPEN = (1L << 36) - 1;
 	static final byte HAS_OPAQUE = 1;
 	static final byte HAS_TRANSLUCENT = 2;
+	/** Some faces reach into another section. */
+	static final byte LEANS_OUT = 4;
 	private static final long NOWHERE = Long.MIN_VALUE;
 
 	final int distance;
@@ -86,6 +88,11 @@ final class Grid {
 	/** @param side north, south, west or east, as in Direction. @return the column there, or one from the other end of the grid */
 	int beside(int column, int side) {
 		return beside[4 * column + side - 2];
+	}
+
+	/** @return which sides of the section see each other, as far as anybody knows */
+	long sight(int slot) {
+		return state[slot] == UNKNOWN ? OPEN : sight[slot];
 	}
 
 	int x(int slot) {

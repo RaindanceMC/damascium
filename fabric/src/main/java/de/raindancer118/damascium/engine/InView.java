@@ -16,6 +16,7 @@ final class InView {
 	private static final float MARGIN = -0.03F;
 	private static final float EDGE_ON = 0.001F;
 	private static final int PLACE = 5;
+	private static final int LEANS_OUT = 1 << 24;
 
 	/** Per slot: where it is, its box and its first quad. */
 	private final int[] places;
@@ -35,7 +36,7 @@ final class InView {
 		places[place] = x;
 		places[place + 1] = y;
 		places[place + 2] = z;
-		places[place + 3] = low;
+		places[place + 3] = low | (leansOut(low, high) ? LEANS_OUT : 0);
 		places[place + 4] = high;
 		places[place + PLACE] = base;
 		forget(slot);
@@ -43,6 +44,11 @@ final class InView {
 			this.counts[slot * Mesh.GROUPS + group] = (char) counts[group];
 			totals[slot * Layer.COUNT + layer(group)] += (char) counts[group];
 		}
+	}
+
+	/** @return whether a box reaches out of its section, see {@link Mesh#low} */
+	static boolean leansOut(int low, int high) {
+		return (low & 0xFF) < 32 || (low >> 8 & 0xFF) < 32 || (low >> 16 & 0xFF) < 32 || (high & 0xFF) > 96 || (high >> 8 & 0xFF) > 96 || (high >> 16 & 0xFF) > 96;
 	}
 
 	void forget(int slot) {
@@ -62,8 +68,8 @@ final class InView {
 		private byte[] sides = new byte[256];
 		private int found;
 
-		/** Finds the sections in view, in the given order. @param eye from the camera, see {@link Lens#eye} */
-		void look(int[] slots, int count, Vector4f[] planes, Vec3 camera, Vector3f eye) {
+		/** Finds the sections in view, in the given order. @param eye from the camera, see {@link Lens#eye}. @param glance at the same view, or null */
+		void look(int[] slots, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, Glance glance) {
 			if (seen.length < count) {
 				seen = new int[count + count / 2];
 				sides = new byte[seen.length];
@@ -73,6 +79,9 @@ final class InView {
 				int slot = slots[i];
 				int place = slot * (PLACE + 1);
 				int low = places[place + 3];
+				if (glance != null && !glance.meets(slot) && (low & LEANS_OUT) == 0) {
+					continue;
+				}
 				int high = places[place + 4];
 				float x = (float) (places[place] - camera.x) - 8;
 				float y = (float) (places[place + 1] - camera.y) - 8;
@@ -83,7 +92,7 @@ final class InView {
 				float highX = x + (high & 0xFF) / 4F;
 				float highY = y + (high >> 8 & 0xFF) / 4F;
 				float highZ = z + (high >> 16 & 0xFF) / 4F;
-				if (isInView(planes, lowX, lowY, lowZ, highX, highY, highZ)) {
+				if (isInView(planes, planes.length, lowX, lowY, lowZ, highX, highY, highZ)) {
 					seen[found] = slot;
 					sides[found++] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
 						| (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0) | (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0));
@@ -135,8 +144,10 @@ final class InView {
 		}
 	}
 
-	static boolean isInView(Vector4f[] planes, float lowX, float lowY, float lowZ, float highX, float highY, float highZ) {
-		for (var plane : planes) {
+	/** @param count how many of the planes matter */
+	static boolean isInView(Vector4f[] planes, int count, float lowX, float lowY, float lowZ, float highX, float highY, float highZ) {
+		for (int i = 0; i < count; i++) {
+			var plane = planes[i];
 			if (plane.x * (plane.x > 0 ? highX : lowX) + plane.y * (plane.y > 0 ? highY : lowY) + plane.z * (plane.z > 0 ? highZ : lowZ) + plane.w < MARGIN) {
 				return false;
 			}

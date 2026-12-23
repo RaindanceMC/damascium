@@ -604,13 +604,15 @@ abstract class Landscape {
 	private void accept(Section section, Mesh mesh) {
 		release(section);
 		int slot = section.slot;
-		byte content = (byte) ((mesh.opaque() > 0 ? Grid.HAS_OPAQUE : 0) | (mesh.total > mesh.opaque() ? Grid.HAS_TRANSLUCENT : 0));
+		byte content = (byte) ((mesh.opaque() > 0 ? Grid.HAS_OPAQUE : 0) | (mesh.total > mesh.opaque() ? Grid.HAS_TRANSLUCENT : 0)
+			| (mesh.total > 0 && InView.leansOut(mesh.low, mesh.high) ? Grid.LEANS_OUT : 0));
 		if (grid.sight[slot] != mesh.sight) {
 			searchNow |= grid.state[slot] == Grid.READY && (mesh.sight & ~grid.sight[slot]) != 0;
 			searchAgain = true;
 			grid.sight[slot] = mesh.sight;
 		}
 		searchAgain |= !cull && grid.state[slot] != Grid.READY;
+		searchAgain |= (content & Grid.LEANS_OUT) != 0 && reach != null && !reach.contains(slot);
 		if (grid.content[slot] != content) {
 			grid.content[slot] = content;
 			if (everywhere) {

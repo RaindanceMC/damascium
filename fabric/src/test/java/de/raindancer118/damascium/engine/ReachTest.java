@@ -20,7 +20,7 @@ class ReachTest {
 	private static final int WEST = 4;
 	private static final int EAST = 5;
 
-	private static Grid grid(byte state, long sight) {
+	static Grid grid(byte state, long sight) {
 		var grid = new Grid(6, -4, 24);
 		grid.center(100, -50, (first, x, z) -> {
 		});
@@ -29,7 +29,7 @@ class ReachTest {
 		return grid;
 	}
 
-	private static Reach.Result find(Grid grid) {
+	static Reach.Result find(Grid grid) {
 		return new Reach(grid).find(100, 5, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 	}
 
@@ -50,6 +50,28 @@ class ReachTest {
 		assertTrue(result.contains(grid.slot(100, 1, -50)));
 		assertFalse(result.contains(grid.slot(100, 0, -50)));
 		assertFalse(result.contains(grid.slot(105, -4, -45)));
+	}
+
+	/** Flowers do not always stay in their block. */
+	@Test
+	void facesThatLeanOutAreFoundFromNextDoor() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		for (int x = 94; x <= 106; x++) {
+			for (int z = -56; z <= -44; z++) {
+				grid.sight[grid.slot(x, 1, z)] = 0;
+			}
+		}
+		int below = grid.slot(103, 0, -50);
+		int farBelow = grid.slot(103, -1, -50);
+		assertFalse(find(grid).contains(below));
+		grid.content[below] = Grid.HAS_OPAQUE | Grid.LEANS_OUT;
+		grid.content[farBelow] = Grid.HAS_OPAQUE | Grid.LEANS_OUT;
+		grid.content[grid.slot(103, -2, -50)] = Grid.HAS_OPAQUE;
+		var result = find(grid);
+		assertTrue(result.contains(below));
+		assertTrue(result.isNear(below));
+		assertFalse(result.contains(grid.slot(103, -2, -50)));
+		assertFalse(result.contains(grid.slot(100, 0, -50)));
 	}
 
 	@Test
@@ -232,7 +254,7 @@ class ReachTest {
 	}
 
 	/** Sides in the same group see each other. */
-	private static long sight(Random random, int groups) {
+	static long sight(Random random, int groups) {
 		int[] group = random.ints(6, 0, groups).toArray();
 		long sight = 0;
 		for (int from = 0; from < 6; from++) {
@@ -251,12 +273,17 @@ class ReachTest {
 		for (int axis = 0; axis < 3; axis++) {
 			next[axis] = random.nextDouble() / Math.abs(way[axis]);
 		}
+		return follow(grid, found, at, way, next);
+	}
+
+	/** @param at the section where the line begins. @param next how far it is to the next section, for each axis */
+	static int follow(Grid grid, IntPredicate found, int[] at, double[] way, double[] next) {
 		int entered = -1;
 		int sections = 0;
 		while (Math.abs(at[0] - 100) <= 6 && Math.abs(at[2] + 50) <= 6 && at[1] >= grid.bottom - 8 && at[1] < grid.bottom + grid.height + 8) {
 			int slot = grid.slot(at[0], at[1], at[2]);
 			if (slot >= 0) {
-				assertTrue(found.test(slot), () -> "misses " + Arrays.toString(at) + " with the camera around " + height);
+				assertTrue(found.test(slot), () -> "misses " + Arrays.toString(at));
 				sections++;
 			}
 			int axis = next[0] < next[1] ? next[0] < next[2] ? 0 : 2 : next[1] < next[2] ? 1 : 2;

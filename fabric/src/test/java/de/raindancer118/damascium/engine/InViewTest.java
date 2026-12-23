@@ -70,7 +70,7 @@ class InViewTest {
 				planes[i] = matrix.frustumPlane(i, new Vector4f());
 			}
 			var eye = new Vector3f(random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F);
-			sight.look(order, SLOTS, planes, camera, eye);
+			sight.look(order, SLOTS, planes, camera, eye, null);
 			for (int layer = 0; layer < Layer.COUNT; layer++) {
 				int most = sight.most(layer);
 				long memory = MemoryUtil.nmemAlloc(Math.max(1, (long) most * InView.COMMAND_BYTES));
@@ -158,7 +158,7 @@ class InViewTest {
 		for (int slot = 0; slot < SLOTS; slot++) {
 			inView.forget(slot);
 		}
-		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, Vec3.ZERO, new Vector3f());
+		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, Vec3.ZERO, new Vector3f(), null);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			assertEquals(0, sight.write(layer, MemoryUtil.NULL));
 		}

@@ -36,7 +36,7 @@ public final class Engine extends Landscape {
 		this.passes = passes;
 		passesVersion = passes == null ? 0 : passes.version();
 		Traits.forget(passes);
-		gpu = new Gpu(slots(), passes);
+		gpu = new Gpu(grid, passes);
 	}
 
 	/** @return null if the graphics card lacks something or the player wants it that way, then Minecraft keeps rendering itself */
