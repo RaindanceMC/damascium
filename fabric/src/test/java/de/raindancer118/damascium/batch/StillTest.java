@@ -10,10 +10,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.shading.FakePack;
 import de.raindancer118.damascium.shading.Marked;
 import de.raindancer118.damascium.shading.Marks;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
@@ -68,9 +73,12 @@ class StillTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		heads = new Block[] {Blocks.SKELETON_SKULL, Blocks.CREEPER_HEAD, Blocks.ZOMBIE_HEAD, Blocks.WITHER_SKELETON_SKULL};
-		var models = new EntityModelSet();
+		renderer = renderer(new EntityModelSet());
+	}
+
+	private static SkullBlockRenderer renderer(EntityModelSet models) {
 		models.onResourceManagerReload(null);
-		renderer = new SkullBlockRenderer(new BlockEntityRendererProvider.Context(null, null, null, null, models, null));
+		return new SkullBlockRenderer(new BlockEntityRendererProvider.Context(null, null, null, null, models, null));
 	}
 
 	@BeforeEach
@@ -186,6 +194,24 @@ class StillTest {
 		assertTrue(Still.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
 		Still.look(1, 1, false);
 		assertTrue(Still.again(head, Vec3.ZERO, 0, to), "a frame alone changes nothing");
+	}
+
+	/** Mods with animated models hand out parts of their own. Here the children do what such a part does when it is drawn. */
+	@Test
+	void modelsOfOthersAreDrawnEveryTime() {
+		var animated = renderer(new EntityModelSet() {
+			@Override
+			public ModelPart bakeLayer(ModelLayerLocation layer) {
+				return new ModelPart(List.of(), new HashMap<>(Map.of("head", super.bakeLayer(layer).getChild("head"))) {
+					@Override
+					public Collection<ModelPart> values() {
+						Still.moves++;
+						return super.values();
+					}
+				});
+			}
+		});
+		assertFalse(Still.draw(animated, head(new Random(5)), 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
 	}
 
 	@Test

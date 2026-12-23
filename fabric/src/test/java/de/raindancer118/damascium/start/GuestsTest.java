@@ -113,8 +113,9 @@ class GuestsTest {
 	}
 
 	@Test
-	void damasciumItselfIsNoGuest() throws IOException {
-		assertFalse(mayLoadClasses(Choice.class));
+	void damasciumItselfIsNoGuest() {
+		var config = "{\"plugin\": \"" + Choice.class.getName() + "\"}";
+		assertFalse(mayLoadClasses(config, null));
 	}
 
 	@Test

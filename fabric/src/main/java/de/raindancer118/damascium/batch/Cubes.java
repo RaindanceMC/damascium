@@ -1,5 +1,9 @@
 package de.raindancer118.damascium.batch;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import de.raindancer118.damascium.Foreign;
+import java.io.Serializable;
 import java.util.List;
 import net.minecraft.client.model.geom.ModelPart;
 import org.lwjgl.opengl.GL15C;
@@ -10,6 +14,12 @@ import org.lwjgl.opengl.GL45C;
 
 /** The cubes of one body part. They never change, so they stay on the graphics card. */
 public final class Cubes {
+	private interface Drawing extends Serializable {
+		void draw(ModelPart.Cube cube, PoseStack.Pose pose, VertexConsumer to, int light, int overlay, int color);
+	}
+
+	/** Not if another mod bends them or draws something else. See docs/PROOF.md, lemma 4 */
+	public static final boolean ARE_MINECRAFTS = !Foreign.isChanged(ModelPart.class, "damascium$draw") && !Foreign.isChanged(ModelPart.Cube.class, Foreign.name((Drawing) ModelPart.Cube::compile));
 	private static final int START_BYTES = 1 << 20;
 
 	/** Where the quads of all parts lie. Starts over when the models are loaded again. */

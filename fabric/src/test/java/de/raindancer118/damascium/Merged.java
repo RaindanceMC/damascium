@@ -18,7 +18,8 @@ public final class Merged {
 		return of(type, "other.StateMixin", node -> { });
 	}
 
-	static Class<?> of(Class<?> type, String mixin, Consumer<ClassNode> more) throws IOException {
+	/** @return the class the way it looks once all mixins are in it */
+	static ClassNode node(Class<?> type, String mixin) throws IOException {
 		var node = new ClassNode();
 		try (var in = type.getResourceAsStream(type.getName().replaceAll(".*\\.", "") + ".class")) {
 			new ClassReader(in).accept(node, 0);
@@ -30,6 +31,11 @@ public final class Merged {
 				mark.visit("priority", 1000);
 			}
 		}
+		return node;
+	}
+
+	static Class<?> of(Class<?> type, String mixin, Consumer<ClassNode> more) throws IOException {
+		var node = node(type, mixin);
 		more.accept(node);
 		var writer = new ClassWriter(0);
 		node.accept(writer);

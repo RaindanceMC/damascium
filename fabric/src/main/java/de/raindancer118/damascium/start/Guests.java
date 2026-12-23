@@ -20,6 +20,8 @@ public final class Guests {
 	/** Everything else in a config is data, or runs before the game begins. */
 	private static final List<String> OWN_CODE = List.of("refmapWrapper", "parent");
 	private static final List<String> OWN_INJECTORS = List.of("injectionPoints", "dynamicSelectors");
+	/** Damascium looks at finished classes itself. Everything that needs is loaded before the game begins. */
+	private static final String OWN = "de.raindancer118.damascium.mixin.Choice";
 	private static final String WHILE_APPLYING = "(Ljava/lang/String;Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Lorg/spongepowered/asm/mixin/extensibility/IMixinInfo;)V";
 
 	private Guests() {
@@ -39,8 +41,11 @@ public final class Guests {
 				if (hasAny(config, OWN_CODE) || config.has("injectors") && hasAny(config.getAsJsonObject("injectors"), OWN_INJECTORS)) {
 					return true;
 				}
-				if (config.has("plugin") && !isIdle(mod.read(config.get("plugin").getAsString().replace('.', '/') + ".class"))) {
-					return true;
+				if (config.has("plugin")) {
+					var plugin = config.get("plugin").getAsString();
+					if (!plugin.equals(OWN) && !isIdle(mod.read(plugin.replace('.', '/') + ".class"))) {
+						return true;
+					}
 				}
 			}
 			return false;

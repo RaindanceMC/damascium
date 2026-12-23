@@ -1,12 +1,16 @@
 package de.raindancer118.damascium.batch;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.Foreign;
 import de.raindancer118.damascium.shading.Marks;
+import java.io.Serializable;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.blockentity.BannerRenderer;
 import net.minecraft.client.renderer.blockentity.BedRenderer;
@@ -45,6 +49,21 @@ public final class Still {
 		boolean see(BlockEntity block, BlockState state, int light);
 	}
 
+	private interface Render extends Serializable {
+		void render(ModelPart part, PoseStack pose, VertexConsumer to, int light, int overlay);
+	}
+
+	private interface Colored extends Serializable {
+		void render(ModelPart part, PoseStack pose, VertexConsumer to, int light, int overlay, int color);
+	}
+
+	private interface Pose extends Serializable {
+		void turn(ModelPart part, PoseStack pose);
+	}
+
+	/** Not if another mod can move or replace the parts of all models. */
+	private static final boolean PARTS_STAY = Cubes.ARE_MINECRAFTS && Stream.of(Foreign.name((Render) ModelPart::render), Foreign.name((Colored) ModelPart::render),
+		Foreign.name((Pose) ModelPart::translateAndRotate)).noneMatch(method -> Foreign.isChanged(ModelPart.class, method));
 	private static final Map<Class<?>, Eye> EYES = new IdentityHashMap<>();
 	private static final Batches TAPE = new Batches();
 	/** Of the block at hand. One for all of them, because hundreds are looked at in every frame. */
@@ -56,6 +75,8 @@ public final class Still {
 	private static int ticks;
 	private static int tasks;
 	private static int changes;
+	/** How often something was drawn that may look different every time, although no block says so. */
+	public static int moves;
 	/** Not if another mod decides there what is drawn. */
 	private static final boolean SHORT = isMinecrafts(BlockEntityRenderDispatcher.class);
 
@@ -74,7 +95,7 @@ public final class Still {
 	}
 
 	private static void learn(Class<?> renderer, Eye eye) {
-		if (isMinecrafts(renderer)) {
+		if (isMinecrafts(renderer) && PARTS_STAY) {
 			EYES.put(renderer, eye);
 		}
 	}
@@ -159,6 +180,7 @@ public final class Still {
 		TAPE.next();
 		TAPE.onCloth(isBanner);
 		int stamp = Marks.stamp;
+		int still = moves;
 		Recording.Strip[] strips = null;
 		try {
 			renderer.render(block, partialTick, new PoseStack(), TAPE::get, light, overlay);
@@ -167,7 +189,7 @@ public final class Still {
 			strips = TAPE.takeAll();
 		}
 		// Whoever repeats it says what all of it belongs to
-		return stamp == Marks.stamp ? strips : null;
+		return stamp == Marks.stamp && still == moves ? strips : null;
 	}
 
 	private static boolean repeat(Recording known, BlockEntity block, float partialTick, Batching to, float x, float y, float z) {

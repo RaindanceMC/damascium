@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.mixin;
 
+import de.raindancer118.damascium.Foreign;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.platform.Platform;
 import java.util.List;
@@ -45,6 +46,7 @@ public final class Choice implements IMixinConfigPlugin {
 
 	@Override
 	public void onLoad(String mixinPackage) {
+		Foreign.prepare();
 	}
 
 	@Override
@@ -81,5 +83,6 @@ public final class Choice implements IMixinConfigPlugin {
 
 	@Override
 	public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {
+		Foreign.look(target);
 	}
 }

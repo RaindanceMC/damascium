@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.world;
 
+import de.raindancer118.damascium.Foreign;
 import java.io.Serializable;
-import java.lang.invoke.SerializedLambda;
 import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
@@ -18,20 +18,23 @@ public final class Solids {
 	private interface Asking extends BiPredicate<Entity, Entity>, Serializable {
 	}
 
-	private static final String IS_SOLID = name((Asked) Entity::canBeCollidedWith);
-	private static final String MEETS_SOLID = name((Asking) Entity::canCollideWith);
+	private static final String IS_SOLID = Foreign.name((Asked) Entity::canBeCollidedWith);
+	private static final String MEETS_SOLID = Foreign.name((Asking) Entity::canCollideWith);
+	/** Whether another mod answers for all of them. */
+	private static final boolean ALL_SOLID = Foreign.isChanged(Entity.class, IS_SOLID);
+	private static final boolean ALL_CHOOSE = Foreign.isChanged(Entity.class, MEETS_SOLID);
 
 	/** The dragon brings its parts along, which are entities of their own. */
 	private static final ClassValue<Boolean> SOLID = new ClassValue<>() {
 		@Override
 		protected Boolean computeValue(Class<?> type) {
-			return EnderDragon.class.isAssignableFrom(type) || answersItself(type, IS_SOLID);
+			return ALL_SOLID || EnderDragon.class.isAssignableFrom(type) || answersItself(type, IS_SOLID);
 		}
 	};
 	private static final ClassValue<Boolean> CHOOSES = new ClassValue<>() {
 		@Override
 		protected Boolean computeValue(Class<?> type) {
-			return answersItself(type, MEETS_SOLID, Entity.class);
+			return ALL_CHOOSE || answersItself(type, MEETS_SOLID, Entity.class);
 		}
 	};
 
@@ -53,17 +56,6 @@ public final class Solids {
 			return type.getMethod(name, parameters).getDeclaringClass() != Entity.class;
 		} catch (NoSuchMethodException | LinkageError unknown) {
 			return true;
-		}
-	}
-
-	/** Methods are called differently in development and in the game, but the compiler and the remapper know. */
-	private static String name(Serializable reference) {
-		try {
-			var write = reference.getClass().getDeclaredMethod("writeReplace");
-			write.setAccessible(true);
-			return ((SerializedLambda) write.invoke(reference)).getImplMethodName();
-		} catch (ReflectiveOperationException impossible) {
-			throw new IllegalStateException(impossible);
 		}
 	}
 }

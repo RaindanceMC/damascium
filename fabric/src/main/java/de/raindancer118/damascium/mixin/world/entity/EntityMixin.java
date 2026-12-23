@@ -2,6 +2,7 @@ package de.raindancer118.damascium.mixin.world.entity;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import de.raindancer118.damascium.Foreign;
 import de.raindancer118.damascium.world.Around;
 import de.raindancer118.damascium.world.Colliders;
 import de.raindancer118.damascium.world.Fluids;
@@ -19,12 +20,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 abstract class EntityMixin {
+	/** Not if another mod adds something to run into. */
+	@Unique
+	private static final boolean damascium$COLLECTS = !Foreign.isChanged(Entity.class, "damascium$collect");
+
 	@Shadow
 	protected Object2DoubleMap<TagKey<Fluid>> fluidHeight;
 
@@ -59,7 +65,9 @@ abstract class EntityMixin {
 
 	@Inject(method = "collectColliders", at = @At("HEAD"), cancellable = true)
 	private static void damascium$collect(Entity entity, Level level, List<VoxelShape> others, AABB box, CallbackInfoReturnable<List<VoxelShape>> cir) {
-		cir.setReturnValue(Colliders.around(level, entity, box, others));
+		if (damascium$COLLECTS) {
+			cir.setReturnValue(Colliders.around(level, entity, box, others));
+		}
 	}
 
 	/** Hardly anything has touched fire lately. Without blocks, nothing burns. */
