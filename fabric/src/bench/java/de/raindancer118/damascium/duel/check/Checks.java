@@ -69,8 +69,10 @@ public final class Checks {
 					if (edges == 1 && !state.hasLargeCollisionShape() || edges == 2 && !state.is(Blocks.MOVING_PISTON)) {
 						continue;
 					}
-					var shape = state.getCollisionShape(level, pos, context).move(x, y, z);
-					if (!shape.isEmpty() && Shapes.joinIsNotEmpty(shape, boxShape, BooleanOp.AND)) {
+					var own = state.getCollisionShape(level, pos, context);
+					var shape = own.move(x, y, z);
+					// Minecraft only forgives a tiny overlap with other shapes than full blocks
+					if (own == Shapes.block() ? box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0) : !shape.isEmpty() && Shapes.joinIsNotEmpty(shape, boxShape, BooleanOp.AND)) {
 						hits.add(new Hit(pos, shape));
 					}
 				}
