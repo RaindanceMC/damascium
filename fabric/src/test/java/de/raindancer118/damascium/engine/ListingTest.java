@@ -42,15 +42,15 @@ class ListingTest {
 	/** What tally.csh does with the frame. */
 	private void tally(int[] frame, int[] totals) {
 		int draws = (int) (Listing.offset(0, listing.chunks) / 4);
-		for (int kind = 0; kind < 6; kind++) {
-			for (int chunk = 0; chunk < listing.chunks; chunk++) {
-				int quads = Math.min(Math.max(totals[kind], chunk * Listing.CHUNK) - chunk * Listing.CHUNK, Listing.CHUNK);
-				int layer = kind % 3;
-				int draw = draws + 5 * (kind < 3 ? 2 * layer * listing.chunks + chunk : (2 * layer + 2) * listing.chunks - 1 - chunk);
-				frame[draw] = 6 * quads;
-				if (kind >= 3) {
-					frame[draw + 2] = 6 * (Listing.CHUNK - quads);
-				}
+		for (int place = 0; place < 2 * Layer.OPAQUE * listing.chunks; place++) {
+			int layer = place / 2 % Layer.OPAQUE;
+			boolean fresh = place % 2 != 0;
+			int chunk = place / (2 * Layer.OPAQUE);
+			int quads = Math.min(Math.max(totals[fresh ? 3 + layer : layer] - chunk * Listing.CHUNK, 0), Listing.CHUNK);
+			int draw = draws + 5 * (fresh ? (2 * layer + 2) * listing.chunks - 1 - chunk : 2 * layer * listing.chunks + chunk);
+			frame[draw] = 6 * quads;
+			if (fresh) {
+				frame[draw + 2] = 6 * (Listing.CHUNK - quads);
 			}
 		}
 	}
