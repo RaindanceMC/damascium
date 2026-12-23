@@ -30,7 +30,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Walks through all screens and takes a picture of each: tools/duel.sh ui damascium -Dduel.show=true
  * {@code -Dduel.looks=en_us:3,de_de:2,de_de:4} shows the settings in these languages and GUI scales, an empty one leaves them out.
- * {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out {@link Switches} instead of the screens.
+ * {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out {@link Switches} instead of the screens,
+ * with a pack {@link PackSwitches}.
  */
 final class Show {
 	private static final Path OUT = Path.of(System.getProperty("duel.out", "duel-out"));
@@ -183,7 +184,11 @@ final class Show {
 			}
 		}
 		if (Boolean.getBoolean("duel.switches")) {
-			Switches.plan(game);
+			if (Shading.selected().isEmpty()) {
+				Switches.plan(game);
+			} else {
+				PackSwitches.plan(game);
+			}
 		} else if (!LOOKS.isEmpty()) {
 			planSettings(game);
 		} else if (!Shading.selected().isEmpty()) {
@@ -248,10 +253,15 @@ final class Show {
 		step(0.2, () -> shoot("settings-search"));
 	}
 
-	/** Opens the settings of the chosen pack and one screen in there. */
-	private static void planPack(Minecraft game, int packs) {
+	/** On the page with the packs */
+	static void openPack(int packs) {
 		// Below the packs, no pack and a gap
 		step(1.5, () -> click(400 * unit(), (76 + 22 + 44 * (packs + 1) + 28) * unit()));
+	}
+
+	/** Opens the settings of the chosen pack and one screen in there. */
+	private static void planPack(Minecraft game, int packs) {
+		openPack(packs);
 		step(0.2, () -> shoot("settings-pack-main"));
 		step(1, () -> game.screen.mouseScrolled(0, 0, 0, -20));
 		step(0.2, () -> shoot("settings-pack-main-end"));
