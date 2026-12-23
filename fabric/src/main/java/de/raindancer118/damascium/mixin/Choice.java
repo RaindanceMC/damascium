@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.transformer.ext.Extensions;
  */
 public final class Choice implements IMixinConfigPlugin {
 	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.", "world.entity.", "world.poi.", "world.save.");
-	private static final List<String> LIGHT = List.of("world.light.");
+	private static final List<String> LIGHT = List.of("sharing.light.", "world.light.");
 	/** Any other mod can forbid injections into interfaces for everybody by asking for an old Java version. */
 	private static final String INTERFACE = "world.entity.BlockGetterMixin";
 	/** Which mod does which parts already, or does them so differently that ours would not fit. */
@@ -37,15 +37,17 @@ public final class Choice implements IMixinConfigPlugin {
 		Map.entry("canary", LITHIUM),
 		Map.entry("radium", LITHIUM),
 		// Makes new land with functions of its own, and loads and saves chunks and the places for villagers in threads of its own
-		Map.entry("c2me", List.of("ground.", "memory.PalettedContainer", "start.ClimateList", "world.chunk.", "world.poi.", "world.save.ChunkSerializer", "world.unload.")),
+		Map.entry("c2me", List.of("ground.", "memory.PalettedContainer", "sharing.", "start.ClimateList", "world.chunk.", "world.poi.", "world.save.ChunkSerializer", "world.unload.")),
 		// Decides on its own when a connection sends, and finds out who is close to an entity
 		Map.entry("vmp", List.of("sending.ConnectionMixin", "sending.ServerGamePacketListenerImplMixin", "sending.TrackedEntityMixin")),
-		Map.entry("noisium", List.of("ground.")),
+		// Writes blocks past the container
+		Map.entry("noisium", List.of("ground.", "sharing.")),
+		Map.entry("moonrise", List.of("sharing.")),
 		Map.entry("scalablelux", LIGHT),
 		Map.entry("starlight", LIGHT),
 		Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")),
 		Map.entry("sable", List.of(INTERFACE)));
-	private static final Map<String, Predicate<Settings>> SWITCHES = Map.of("memory.", settings -> settings.memory, "batch.", settings -> settings.batching);
+	private static final Map<String, Predicate<Settings>> SWITCHES = Map.of("memory.", settings -> settings.memory, "sharing.", settings -> settings.memory, "batch.", settings -> settings.batching);
 	private static final List<String> OFF = List.of(System.getProperty("damascium.off", "").split(","));
 	private static final int BASE = Choice.class.getPackageName().length() + 1;
 

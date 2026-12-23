@@ -13,7 +13,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 
 /** What the workers read instead of the world. A section belongs to 27 of their jobs, one copy serves all of them. See docs/PROOF.md, lemma 19 */
 final class Copies {
-	/** About 12 MB. Enough for everything around the sections that come next, up to a distance of 32 chunks. */
+	/** Enough for everything around the sections that come next, up to a distance of 32 chunks. Under 1 MB as long as the world has not changed since, and at most about 12. */
 	static final int MOST = 4096;
 
 	/** @param changes how many the section had seen when it was copied */

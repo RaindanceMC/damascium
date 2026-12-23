@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.sharing.Shared;
 import net.minecraft.util.BitStorage;
 import net.minecraft.util.SimpleBitStorage;
 import net.minecraft.world.level.block.state.BlockState;
@@ -8,7 +9,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 
 /**
  * The blocks of one section the way Minecraft stores them: small numbers, and a list of what they stand for. A copy for a worker
- * consists of just these two, a copy of the whole container has a lot more to it.
+ * consists of just these two, and shares the numbers with the section until that changes.
  */
 final class Packed {
 	/** A section has no more blocks. Whoever offers more kinds means those of the whole game, and they never change. */
@@ -25,8 +26,7 @@ final class Packed {
 	/** 2^20 / perWord, rounded up. Exact for all places in a section. */
 	private final int inverse;
 
-	private Packed(PalettedContainer<BlockState> section, boolean copy) {
-		var data = section.data;
+	private Packed(PalettedContainer.Data<BlockState> data, boolean copy) {
 		var palette = data.palette();
 		var storage = data.storage();
 		bits = storage.getBits();
@@ -62,13 +62,14 @@ final class Packed {
 	}
 
 	/** Stays as it is while the world changes. Not for sections that change at the same time. */
+	@SuppressWarnings("unchecked")
 	static Packed copy(PalettedContainer<BlockState> section) {
-		return new Packed(section, true);
+		return section instanceof Shared<?> shared ? new Packed(((Shared<BlockState>) shared).damascium$share(), false) : new Packed(section.data, true);
 	}
 
 	/** For looking at a section that may change meanwhile. New blocks may have numbers beyond {@link #kinds} then. */
 	static Packed view(PalettedContainer<BlockState> section) {
-		return new Packed(section, false);
+		return new Packed(section.data, false);
 	}
 
 	/** @return how many numbers there are, or a larger number than there are blocks if they are those of the whole game */

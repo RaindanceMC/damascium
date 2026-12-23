@@ -418,6 +418,8 @@ A worker reads copies of a section and of the 26 around it. Neighbours share mos
 - Sections of the client are written and copied by the same thread, so no write falls between reading the count and copying.
 - A copy is only handed out again if it was made from the same container and the count has not moved since. Then nothing was written, and the copy still equals the section. 2^32 writes between two looks would be needed to fool it. ∎
 
+A copy takes the numbers of the section along instead of copying them, by theorem 1 in `docs/proof/sharing.md`: whoever writes into the section makes new ones first.
+
 Mods may write past these methods. They have to ask for a new picture of the section then, as Minecraft would not notice either, and that throws the copy away. `CopiesTest` writes in all ways and compares.
 
 ## Lemma 20: banners

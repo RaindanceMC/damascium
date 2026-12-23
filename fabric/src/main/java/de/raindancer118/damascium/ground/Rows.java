@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.ground;
 
+import de.raindancer118.damascium.sharing.Shared;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 
@@ -20,6 +21,7 @@ final class Rows {
 	 */
 	static void set(LevelChunkSection section, int x, int y, int z, int width, BlockState state) {
 		var states = section.getStates();
+		Shared.own(states);
 		// Makes room if there is none yet, so the storage may be a new one afterwards
 		int id = states.data.palette().idFor(state);
 		var storage = states.data.storage();
@@ -51,6 +53,7 @@ final class Rows {
 		if (section.hasOnlyAir() || !states.data.palette().maybeHas(any -> any == old)) {
 			return;
 		}
+		Shared.own(states);
 		int id = states.data.palette().idFor(state);
 		var data = states.data;
 		replace(data.storage().getRaw(), data.storage().getBits(), from << 8, to << 8, data.palette().idFor(old), id);

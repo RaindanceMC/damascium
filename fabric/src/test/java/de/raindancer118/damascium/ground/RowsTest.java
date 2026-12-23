@@ -1,13 +1,44 @@
 package de.raindancer118.damascium.ground;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.util.SimpleBitStorage;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import org.junit.jupiter.api.Test;
 
 class RowsTest {
+	/** They write past the container, so nobody else may have the same numbers. */
+	@Test
+	void copiesDoNotChangeWithIt() {
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
+		var air = Blocks.AIR.defaultBlockState();
+		var stone = Blocks.STONE.defaultBlockState();
+		var other = Blocks.DEEPSLATE.defaultBlockState();
+		var section = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, air, PalettedContainer.Strategy.SECTION_STATES), null);
+		Rows.set(section, 0, 0, 0, 16, stone);
+		var early = section.getStates().copy();
+		Rows.set(section, 0, 5, 0, 16, stone);
+		var late = section.getStates().copy();
+		Rows.replace(section, 0, 16, stone, other);
+		for (int i = 0; i < 4096; i++) {
+			int x = i & 15;
+			int y = i >> 8;
+			int z = i >> 4 & 15;
+			assertSame(y == 0 ? stone : air, early.get(x, y, z));
+			assertSame(y == 0 || y == 5 ? stone : air, late.get(x, y, z));
+			assertSame(y == 0 || y == 5 ? other : air, section.getBlockState(x, y, z));
+		}
+	}
+
 	@Test
 	void replacesLikeOneByOne() {
 		var random = new Random(118);

@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.Foreign;
 import de.raindancer118.damascium.platform.View;
+import de.raindancer118.damascium.sharing.SharedLight;
 import java.util.Arrays;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -16,7 +17,6 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
@@ -48,8 +48,6 @@ final class Region extends View {
 	private static final char[] PLACE = new char[SIZE * SIZE * SIZE];
 	/** Some mods let things glow that are no blocks, like the torch in a hand. Only Minecraft's own method tells about them then. */
 	private static final boolean LIT_BY_OTHERS = isLitByOthers(LevelRenderer.class);
-	/** Sections with the same light everywhere. */
-	private static final byte[][] UNIFORM = new byte[16][DataLayer.SIZE];
 	/** Without data the light comes from further above, that is for the engine to find. */
 	private static final byte[] MISSING = {};
 
@@ -60,9 +58,6 @@ final class Region extends View {
 			int z = index / SIZE % SIZE - BORDER;
 			SECTION[index] = (byte) (((z >> 4) + 1) * 9 + ((x >> 4) + 1) * 3 + (y >> 4) + 1);
 			PLACE[index] = (char) ((y & 15) << 8 | (z & 15) << 4 | x & 15);
-		}
-		for (int light = 0; light < 16; light++) {
-			Arrays.fill(UNIFORM[light], (byte) (light << 4 | light));
 		}
 	}
 
@@ -274,7 +269,7 @@ final class Region extends View {
 	private byte[] light(LightLayer layer, int section) {
 		var position = SectionPos.of((minX + BORDER >> 4) + section / 3 % 3 - 1, (minY + BORDER >> 4) + section % 3 - 1, (minZ + BORDER >> 4) + section / 9 - 1);
 		var data = level.getLightEngine().getLayerListener(layer).getDataLayerData(position);
-		return data == null ? MISSING : data.isDefinitelyHomogenous() ? UNIFORM[data.get(0, 0, 0)] : data.getData();
+		return data == null ? MISSING : data.isDefinitelyHomogenous() ? SharedLight.EVEN[data.get(0, 0, 0)] : SharedLight.read(data);
 	}
 
 	Traits traits(int index) {
