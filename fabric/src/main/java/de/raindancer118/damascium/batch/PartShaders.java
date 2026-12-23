@@ -103,5 +103,6 @@ public final class PartShaders {
 		COPIES.clear();
 		MINECRAFTS.clear();
 		Cubes.forget();
+		Still.forget();
 	}
 }

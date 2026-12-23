@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.batch;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -65,7 +66,7 @@ final class Choosing implements VertexConsumer, PartSink {
 
 	private boolean isSharp() {
 		var shader = ((RenderType.CompositeRenderType) type).state().shaderState.shader;
-		return shader.isPresent() && shader.get().get() instanceof ShaderInstance current && SHADERS.contains(current.getName()) && PartShaders.isMinecrafts(current)
+		return RenderSystem.getShaderColor()[3] == 1.0F && shader.isPresent() && shader.get().get() instanceof ShaderInstance current && SHADERS.contains(current.getName()) && PartShaders.isMinecrafts(current)
 			&& Sharp.is(Minecraft.getInstance().getTextureManager().getTexture(texture).getId());
 	}
 
