@@ -8,6 +8,7 @@ import de.raindancer118.damascium.shaders.Glslang;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,6 +31,16 @@ class TerrainShaderTest {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = defines.split(",");
 		assertNull(Glslang.check(folder, Map.of("vert", text("terrain.vsh", names), "frag", text("terrain.fsh", names))));
+	}
+
+	/** A shader pack needs others than the game without one, so a mistake in them stays unseen until somebody chooses a pack. */
+	@ParameterizedTest
+	@ValueSource(strings = {"pyramid", "pyramid,CONTINUED", "cull,OPAQUE", "cull,BLENDED", "cull,OPAQUE,LOOSE", "cull,BLENDED,LOOSE", "cull,SHADOW,COUNTED", "cull,SHADOW,UNCOUNTED",
+		"pick", "pick,LOOSE", "tally", "moving"})
+	void everyStepOfAFrameCompiles(String program, @TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		var names = program.split(",");
+		assertNull(Glslang.check(folder, Map.of("comp", text(names[0] + ".csh", Arrays.copyOfRange(names, 1, names.length)))));
 	}
 
 	@ParameterizedTest
