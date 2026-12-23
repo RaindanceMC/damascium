@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.transformer.ext.Extensions;
  * beginning of their name below this package. Players have switches for whole parts in the settings.
  */
 public final class Choice implements IMixinConfigPlugin {
-	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.", "world.entity.", "world.poi.", "world.save.");
+	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.", "world.entity.", "world.poi.", "world.save.", "world.ticks.");
 	private static final List<String> LIGHT = List.of("sharing.light.", "world.light.");
 	/** Any other mod can forbid injections into interfaces for everybody by asking for an old Java version. */
 	private static final String INTERFACE = "world.entity.BlockGetterMixin";

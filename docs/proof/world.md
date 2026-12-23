@@ -143,6 +143,13 @@ has it, so it still is what the chunk was when it was saved. *Nobody can tell.* 
 the content there and then, as before, and whoever puts something into it puts it into the same map. Several threads that look at once get one content, made once, under a lock, and the work under it waits for nobody. *Errors.* If packing fails, the thread that
 writes the file gets the error, and Minecraft reports it as a chunk that could not be saved, as it does otherwise. ∎
 
+**Theorem 15 (ticks that wait, `Due`).** Each chunk has a queue of the ticks that are due later, those from its file that nobody has queued yet, and a set of all their places, so that no place gets the same tick twice. For the set, Minecraft makes another tick of
+each one in the file. Water in new land asks for a few hundred per chunk, and most chunks are too far away for anything in them to tick. `Due` fills the set when somebody asks it for the first time.
+
+*The same answers.* As long as nobody has asked, nothing has been added or taken away: `schedule`, `poll` and `removeIf` all ask the set. The only thing that may have happened is `unpack`, which moves the ticks from the file into the queue and leaves the set alone.
+So the places of queue and file together are those Minecraft put into the set at the beginning. `poll` and `removeIf` take the tick out of the queue before they ask. If its place is there only once, it is missing in the new set, and taking it away changes nothing.
+If it is there twice, it is in the set and then taken away, as in Minecraft. After the first question it is the same set with the same calls. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
