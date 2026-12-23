@@ -190,7 +190,9 @@ final class Switches {
 		Show.step(1, () -> {
 			var block = Blocks.MOVING_PISTON.defaultBlockState();
 			game.level.setBlock(STONE, block, 0);
-			game.level.setBlockEntity(MovingPistonBlock.newMovingBlockEntity(STONE, block, Blocks.GOLD_BLOCK.defaultBlockState(), Direction.UP, true, false));
+			game.level.setBlockEntity(MovingPistonBlock.newMovingBlockEntity(STONE, block, Blocks.GOLD_BLOCK.defaultBlockState(), Direction.DOWN, true, false));
+			// Usually the block that was pushed away does that
+			game.levelRenderer.setBlocksDirty(STONE.getX(), STONE.getY(), STONE.getZ(), STONE.getX(), STONE.getY(), STONE.getZ());
 		});
 		Show.step(0.5, () -> Show.shoot("switches-garden"));
 		for (var name : new String[] {"itemFrames", "paintings", "armorStands", "beaconBeams", "enchantingBooks", "movingPistons", "playerNames", "hiddenMobs"}) {
@@ -272,8 +274,13 @@ final class Switches {
 		check("fogStart", 20);
 		Show.step(1, () -> command("tp @a ~0.5 ~ ~-3 180 -20"));
 		check("sky", false);
+		// Above the jungle the sky is almost the usual one, in the End it is black
+		Show.step(1, () -> command("fillbiome ~-15 ~-15 ~-18 ~15 ~15 ~12 minecraft:the_end"));
 		check("skyColors", false);
-		Show.step(1, () -> game.options.cloudStatus().set(CloudStatus.FANCY));
+		Show.step(1, () -> {
+			command("fillbiome ~-15 ~-15 ~-18 ~15 ~15 ~12 minecraft:plains");
+			game.options.cloudStatus().set(CloudStatus.FANCY);
+		});
 		check("cloudHeight", 240);
 		Show.step(1, () -> {
 			game.options.cloudStatus().set(CloudStatus.OFF);
@@ -288,7 +295,17 @@ final class Switches {
 			command("tp @a ~0.5 ~ ~-3 0 -60");
 		});
 		check("stars", false);
+		// The corners get dark in dark places, and night vision shows them
+		Show.step(8, () -> {
+			command("fill ~-5 ~30 ~-5 ~5 ~36 ~5 minecraft:smooth_stone hollow");
+			command("effect give @a minecraft:night_vision infinite 0 true");
+			command("tp @a ~0.5 ~31 ~0.5 0 20");
+		});
 		check("vignette", false);
+		Show.step(1, () -> {
+			command("effect clear @a");
+			command("tp @a ~0.5 ~ ~0.5 0 5");
+		});
 		Show.step(1, () -> command("time set 6000"));
 		for (int ahead : new int[] {0, 1, 3}) {
 			Show.step(2, () -> set("framesAhead", ahead));
