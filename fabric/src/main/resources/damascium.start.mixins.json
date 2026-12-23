@@ -3,10 +3,13 @@
   "package": "de.raindancer118.damascium.mixin",
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "memory.BlocksMixin", "memory.BlockStateBaseMixin", "memory.PalettedContainerConfigurationMixin", "memory.PalettedContainerMixin", "memory.StateDefinitionMixin", "memory.StateHolderMixin", "memory.StructureTemplateMixin",
+    "start.BlocksMixin", "start.BlockStateCacheMixin", "start.ClimateListMixin", "start.DataFixersMixin", "start.StructureStateMixin", "start.WallBlockMixin"
+  ],
   "client": [
-    "memory.ModelBakeryMixin", "memory.SimpleBakedModelMixin", "memory.PalettedContainerConfigurationMixin", "memory.PalettedContainerMixin", "memory.StructureTemplateMixin",
-    "start.BlocksMixin", "start.BlockStateCacheMixin", "start.ClimateListMixin", "start.DataFixersMixin", "start.FontManagerMixin", "start.FontSetMixin", "start.MainMixin", "start.MinecraftMixin", "start.ModelBakeryMixin",
-    "start.SelectWorldScreenMixin", "start.StructureStateMixin", "start.UnihexProviderMixin", "start.WallBlockMixin", "start.WorldLoaderMixin"
+    "memory.ModelBakeryMixin", "memory.SimpleBakedModelMixin",
+    "start.FontManagerMixin", "start.FontSetMixin", "start.MainMixin", "start.MinecraftMixin", "start.ModelBakeryMixin", "start.SelectWorldScreenMixin", "start.UnihexProviderMixin", "start.WorldLoaderMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }
