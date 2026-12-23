@@ -559,6 +559,8 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 - The card decides which side of a face it sees from corners it has rounded to its grid of 2^-b pixels (A2). Of a face seen so exactly from its edge that it is thinner than that, it may take the back for the front.
   Minecraft shows a pixel of the wrong side then, now and again, where Damascium shows what `full(V)` has there.
   It takes a camera in the very plane of the face, for example at x = 0.0 above a step. There one frame in six had such a pixel, somewhere in the picture.
+- Mesa's software renderer draws triangles in pairs, and what it makes of a face seen exactly from its edge depends on which faces share the draw: of the same faces it filled 22 pixels in one draw and 33 one triangle
+  at a time, where a graphics card had 38 both times. With the camera at x = z = 0 the count finds such a pixel in 17 of 1,004 frames that go without a test, so the startup test stands beside the grid.
 - With a shader pack that moves corners, and for terrain that Minecraft draws itself, Lemma 28 does not hold. There may be cracks between sections as in Minecraft.
 - When the camera crosses into another section, the edge of the render distance follows one search later. Sections there are at the far end of the fog, which hides them completely.
 - The order of what blends follows one search later as well, and within a section as soon as a worker sorted it. Minecraft does both in the background too.

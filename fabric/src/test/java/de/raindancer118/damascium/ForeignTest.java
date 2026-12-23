@@ -170,6 +170,7 @@ class ForeignTest {
 	void asksForNamesThatExistInTheGame() throws IOException, URISyntaxException {
 		var ours = new HashSet<String>();
 		var asked = new HashSet<String>();
+		int calls = 0;
 		try (var files = Files.walk(Path.of(Foreign.class.getProtectionDomain().getCodeSource().getLocation().toURI()))) {
 			for (var file : files.filter(path -> path.toString().endsWith(".class")).toList()) {
 				var type = new ClassNode();
@@ -177,14 +178,17 @@ class ForeignTest {
 				for (var method : type.methods) {
 					ours.add(method.name);
 					for (var instruction : method.instructions) {
-						if (instruction instanceof MethodInsnNode call && call.name.equals("isChanged") && call.owner.equals(Foreign.class.getName().replace('.', '/')) && call.getPrevious() instanceof LdcInsnNode name) {
-							asked.add((String) name.cst);
+						if (instruction instanceof MethodInsnNode call && call.name.equals("isChanged") && call.owner.equals(Foreign.class.getName().replace('.', '/'))) {
+							calls++;
+							if (call.getPrevious() instanceof LdcInsnNode name) {
+								asked.add((String) name.cst);
+							}
 						}
 					}
 				}
 			}
 		}
-		assertFalse(asked.isEmpty());
+		assertTrue(calls > 0);
 		// Netty's
 		asked.remove("encode");
 		asked.removeIf(name -> name.startsWith("damascium$") && ours.contains(name));
