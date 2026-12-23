@@ -5,20 +5,25 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.CubicSampler;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class Compare {
@@ -52,6 +57,15 @@ public final class Compare {
 		}
 		var expected = Optional.ofNullable(best);
 		Checks.same("supporting block", expected.equals(found), () -> entity + " stands on " + expected + " and not on " + found);
+	}
+
+	public static void wall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there, boolean wall) {
+		boolean expected = Shapes.mergedFaceOccludes(here.getCollisionShape(level, from), there.getCollisionShape(level, to), direction);
+		Checks.same("walls between fluids", expected == wall, () -> "from " + here + " at " + from + " " + direction + " to " + there);
+	}
+
+	public static void amount(BlockPos pos, Direction direction, FluidState expected, FluidState found) {
+		Checks.same("fluids that spread", expected == found, () -> "from " + pos + " " + direction + " goes " + expected + " and not " + found);
 	}
 
 	public static void dry(Level level, AABB bounds, boolean dry) {

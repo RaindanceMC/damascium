@@ -125,6 +125,16 @@ no for nearly every place in the air. Only after both Minecraft draws again.
 **Lemma (again the same chunk).** `LocalMobCapCalculator` lives for one tick and never changes the list of players near a chunk once it has made it. So the last list may be kept. `PersistentEntitySectionManager.canPositionTick` only changes its answer in `updateChunkStatus`.
 Answers kept until then are the ones the map would give.
 
+**Theorem 13 (where water can go, `Flows`).** When water or lava flows, Minecraft works out for the block below and for each of the four sides how much of it would stand there (`getNewLiquid`), which asks up to six more blocks. Only then does it ask whether it can go
+there at all. In a new chunk nearly every fluid that ticks has only stone and full water around it. So `Flows` asks first and leaves out the amount where the answer is no.
+
+*To the sides.* `getSpread` uses the amount in two places: it hands its kind to `canPassThrough`, and it notes it down if that says yes. `canPassThrough` says no if the block there is a source of the same fluid or if a wall is in between, whatever the kind is. *Down.*
+`canSpreadTo` says no if a wall is in between, whatever the kind is, and so does `isWaterHole`, the only other one that gets it. In both cases nobody sees the amount. *Nobody misses the question.* `getNewLiquid` only looks. On NeoForge it asks other mods whether a source may
+form, and the answer is thrown away together with the amount. This holds for Minecraft's own water and lava, as long as no other mod changes `getSpread`, `spread`, `canPassThrough`, `canSpreadTo` or `isWaterHole`. ∎
+
+**Lemma (walls between fluids).** `canPassThroughWall` keeps its last 200 answers in a map. `Shapes.mergedFaceOccludes`, which it asks otherwise, says yes at once if one of the two shapes is the full block. If both are empty, it cuts both away and asks whether a full block
+has anything that nothing covers, so it says no. Both are quicker to see than the map can be asked. Blocks whose shape depends on the place never use the map, and their shapes are asked the same way.
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
