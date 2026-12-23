@@ -722,6 +722,10 @@ final class Gpu {
 					GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, count, COMMAND_BYTES);
 				}
 			}
+			if (counted) {
+				// As long as it is bound, Mesa also cuts off the lists of draws that do not ask for it
+				GL15C.glBindBuffer(ARBIndirectParameters.GL_PARAMETER_BUFFER_ARB, 0);
+			}
 		}
 		if (count > 0) {
 			pack.end(layer);
