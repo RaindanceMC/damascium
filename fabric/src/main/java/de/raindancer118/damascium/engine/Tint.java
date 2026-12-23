@@ -1,5 +1,7 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.Details;
+import de.raindancer118.damascium.Settings;
 import java.util.Arrays;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -43,6 +45,7 @@ final class Tint {
 	private int cellZ;
 	private boolean cellsKnown;
 	private Holder<Biome> only;
+	private boolean isPlain;
 
 	void open(ClientLevel level, int startX, int startY, int startZ, int radius) {
 		this.level = level;
@@ -50,6 +53,7 @@ final class Tint {
 		this.startY = startY;
 		this.startZ = startZ;
 		this.radius = Math.min(radius, MOST_RADIUS);
+		isPlain = !Settings.get().biomeColors;
 		cellsKnown = false;
 		biomesOf = -1;
 		Arrays.fill(lastLayer, -1);
@@ -58,6 +62,10 @@ final class Tint {
 	}
 
 	int at(BlockPos pos, ColorResolver resolver) {
+		int plain = isPlain ? Details.plainTint(resolver) : -1;
+		if (plain != -1) {
+			return plain;
+		}
 		int x = pos.getX() - startX;
 		int y = pos.getY() - startY;
 		int z = pos.getZ() - startZ;

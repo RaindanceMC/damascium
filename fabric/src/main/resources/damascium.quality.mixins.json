@@ -3,6 +3,10 @@
   "package": "de.raindancer118.damascium.mixin.quality",
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
-  "client": ["BlockEntityRenderDispatcherMixin", "EntityMixin", "GameRendererMixin", "LevelRendererMixin", "MinecraftMixin", "ParticleEngineMixin", "PostChainMixin"],
+  "client": [
+    "BeaconRendererMixin", "BlockEntityRenderDispatcherMixin", "CameraMixin", "ClientLevelMixin", "DebugScreenOverlayMixin", "DimensionSpecialEffectsMixin",
+    "EnchantTableRendererMixin", "EntityMixin", "EntityRendererMixin", "FogRendererMixin", "GameRendererMixin", "GuiMixin", "ItemBlockRenderTypesMixin", "LevelRendererMixin",
+    "MinecraftMixin", "ParticleEngineMixin", "PistonHeadRendererMixin", "PostChainMixin", "TickerMixin", "ToastComponentMixin", "WindowMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

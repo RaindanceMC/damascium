@@ -3,6 +3,7 @@ package de.raindancer118.damascium.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.Engine;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -21,7 +22,7 @@ abstract class EntityRendererMixin {
 			return false;
 		}
 		var engine = Engine.current();
-		return engine == null || entity.shouldShowName() || Minecraft.getInstance().shouldEntityAppearGlowing(entity)
+		return engine == null || !Settings.get().hiddenMobs || entity.shouldShowName() || Minecraft.getInstance().shouldEntityAppearGlowing(entity)
 			|| engine.mayShow(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
 	}
 }
