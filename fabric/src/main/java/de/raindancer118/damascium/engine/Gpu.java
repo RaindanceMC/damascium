@@ -450,8 +450,10 @@ final class Gpu {
 			return;
 		}
 		if (pack == null) {
-			direct = !same && trial.second();
-			if (!same) {
+			// The pyramid is made of the depth in Minecraft's main target
+			boolean isMain = Target.isMain();
+			direct = !same && (!isMain || trial.second());
+			if (!same && isMain) {
 				startTrial();
 			}
 			if (direct) {

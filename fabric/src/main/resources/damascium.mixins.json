@@ -4,7 +4,7 @@
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "BakedQuadMixin", "BlockStateBaseMixin", "EntityRendererMixin", "GameRendererMixin", "GuiMixin", "InterpolationDataMixin", "LevelRendererMixin", "MinecraftMixin", "NativeImageAccessor", "PalettedContainerMixin", "RenderSystemMixin", "ShaderInstanceAccessor", "SingleQuadParticleMixin", "SpriteContentsAccessor", "SpriteContentsMixin", "TextureAtlasMixin",
+    "BakedQuadMixin", "BlockStateBaseMixin", "EntityRendererMixin", "GameRendererMixin", "GlStateManagerMixin", "GuiMixin", "InterpolationDataMixin", "LevelRendererMixin", "MinecraftMixin", "NativeImageAccessor", "PalettedContainerMixin", "RenderSystemMixin", "ShaderInstanceAccessor", "SingleQuadParticleMixin", "SpriteContentsAccessor", "SpriteContentsMixin", "TextureAtlasMixin",
     "batch.BlockableEventLoopMixin", "batch.BlockEntityMixin", "batch.BlockEntityRenderDispatcherMixin", "batch.BufferBuilderMixin", "batch.BufferSourceMixin", "batch.CubeMixin", "batch.FontSetMixin", "batch.GameRendererMixin", "batch.GlStateManagerMixin", "batch.LevelRendererMixin", "batch.ModelPartMixin",
     "batch.NativeImageMixin", "batch.TextureUtilMixin",
     "memory.BlocksMixin", "memory.BlockStateBaseMixin", "memory.MultiPartBakedModelMixin", "memory.MultiPartMixin", "memory.StateDefinitionMixin", "memory.StateHolderMixin",
