@@ -1,18 +1,64 @@
 package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.ref.WeakReference;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import sun.misc.Unsafe;
 
 class WorkersTest {
+	/** Without a game there is no real one. */
+	private static final Queue<WeakReference<Mesher>> MADE = new ConcurrentLinkedQueue<>();
+
 	@BeforeAll
-	static void start() {
-		Workers.mesher = () -> null;
+	static void start() throws ReflectiveOperationException {
+		var field = Unsafe.class.getDeclaredField("theUnsafe");
+		field.setAccessible(true);
+		var unsafe = (Unsafe) field.get(null);
+		Workers.patience = 50;
+		Workers.mesher = () -> {
+			try {
+				var mesher = (Mesher) unsafe.allocateInstance(Mesher.class);
+				MADE.add(new WeakReference<>(mesher));
+				return mesher;
+			} catch (InstantiationException impossible) {
+				throw new AssertionError(impossible);
+			}
+		};
+	}
+
+	@Test
+	void whoHasNothingToDoKeepsNothing() throws InterruptedException {
+		for (int round = 0; round < 3; round++) {
+			int jobs = 100;
+			var done = new CountDownLatch(jobs);
+			var without = new AtomicInteger();
+			for (int i = 0; i < jobs; i++) {
+				Workers.submit(mesher -> {
+					if (mesher == null) {
+						without.incrementAndGet();
+					}
+					done.countDown();
+				});
+			}
+			assertTrue(done.await(10, TimeUnit.SECONDS));
+			assertEquals(0, without.get());
+			assertFalse(MADE.isEmpty());
+			for (int i = 0; i < 100 && !MADE.isEmpty(); i++) {
+				Thread.sleep(50);
+				System.gc();
+				MADE.removeIf(one -> one.refersTo(null));
+			}
+			assertTrue(MADE.isEmpty(), MADE.size() + " left");
+		}
 	}
 
 	@Test

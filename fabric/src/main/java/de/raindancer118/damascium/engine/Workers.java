@@ -3,6 +3,7 @@ package de.raindancer118.damascium.engine;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import org.slf4j.LoggerFactory;
 
@@ -19,6 +20,8 @@ final class Workers {
 	private static final Semaphore SPARE_THREAD = new Semaphore(1);
 	/** Needs a running game, tests do without. */
 	static Supplier<Mesher> mesher = Mesher::new;
+	/** After so many milliseconds without a job, a thread lets go of its mesher, which has grown to a few MB. */
+	static int patience = 20_000;
 	private static boolean started;
 
 	private Workers() {
@@ -74,10 +77,18 @@ final class Workers {
 	}
 
 	private static void work() {
-		var own = mesher.get();
+		Mesher own = null;
 		while (true) {
 			try {
-				JOBS.take().run(own);
+				var job = own == null ? JOBS.take() : JOBS.poll(patience, TimeUnit.MILLISECONDS);
+				if (job == null) {
+					own = null;
+					continue;
+				}
+				if (own == null) {
+					own = mesher.get();
+				}
+				job.run(own);
 			} catch (InterruptedException stop) {
 				return;
 			} catch (Throwable failure) {
