@@ -199,7 +199,7 @@ public final class Batches {
 				batch.parts().damascium$drawParts();
 				var mesh = batch.builder.build();
 				if (mesh != null) {
-					if (batch.type.sortOnUpload()) {
+					if (batch.type.sortOnUpload() && !FarToNear.sort(mesh, batch.room, RenderSystem.getVertexSorting())) {
 						mesh.sortQuads(batch.room, RenderSystem.getVertexSorting());
 					}
 					batch.type.draw(mesh);

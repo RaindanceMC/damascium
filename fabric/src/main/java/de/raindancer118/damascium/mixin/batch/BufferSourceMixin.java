@@ -1,10 +1,15 @@
 package de.raindancer118.damascium.mixin.batch;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexSorting;
 import de.raindancer118.damascium.batch.Batches;
 import de.raindancer118.damascium.batch.Batching;
+import de.raindancer118.damascium.batch.FarToNear;
 import de.raindancer118.damascium.batch.PartSink;
 import java.util.SequencedMap;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -98,6 +103,12 @@ abstract class BufferSourceMixin implements Batching {
 	@Inject(method = "endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V", at = @At("HEAD"))
 	private void damascium$drawParts(RenderType type, BufferBuilder builder, CallbackInfo ci) {
 		((PartSink) builder).damascium$drawParts();
+	}
+
+	@WrapOperation(method = "endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V", at = @At(value = "INVOKE",
+		target = "Lcom/mojang/blaze3d/vertex/MeshData;sortQuads(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/vertex/VertexSorting;)Lcom/mojang/blaze3d/vertex/MeshData$SortState;"))
+	private MeshData.SortState damascium$sort(MeshData mesh, ByteBufferBuilder room, VertexSorting sorting, Operation<MeshData.SortState> minecrafts) {
+		return FarToNear.sort(mesh, room, sorting) ? null : minecrafts.call(mesh, room, sorting);
 	}
 
 	/** Whoever wants something drawn now also wants everything before it. */

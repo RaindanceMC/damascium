@@ -485,6 +485,23 @@ Sections with faces that lean out are never left out. If the eye is not in `M` o
 
 `GlanceTest` sends 600,000 lines through random worlds and views, also right along the borders of sections.
 
+## Lemma 26: there is only one sorted order
+
+Minecraft sorts the quads of some types before it draws them: it takes the point halfway between the first and the third corner of quad `i`, gives it the distance `d(i)`, and sorts the numbers `0 ... n - 1` with a merge sort that
+compares `d(j)` with `d(i)` by `Float.compare` and leaves equal ones in their order.
+
+`Float.compare` is a total order of all floats: `-0` is less than `0`, and `NaN` is equal to itself and more than anything else. So "`i` comes first if `d(i)` is more than `d(j)`, or if they are equal and `i < j`" is a total order of the numbers
+in which no two are equal. Only one arrangement of `n` numbers follows such an order, and Minecraft's stable sort finds it. So does any other sort by that order, down to the last index. ∎
+
+`Ranks` writes this order into one integer. Let `b` be the bits of a distance, where all `NaN` have the same. As signed integers, the bits of positive floats are in the order of the floats, those of negative ones in the reverse order and below. Turning all but
+the sign of the negative ones around puts them right, and turning all bits of the result around reverses the order. The upper half of the integer is the rank and the lower half is `i`, which decides between equal ranks.
+A long list goes through a radix sort by the rank alone, which leaves equal ones in the order of `i`.
+
+The distances have the same bits as Minecraft's: the same additions, divisions and `distanceSquared` in the same order, which Java computes the same everywhere. This is for the two distances Minecraft has, from the camera and along
+the line of sight. For any other, for vertices that do not begin with their position, and as soon as another mod works on `MeshData`, `SortState` or `VertexSorting`, Minecraft sorts.
+
+`FarToNearTest` compares the indices with Minecraft's, byte by byte: random distances, many equal ones, `NaN`, `-0` and infinity, short and long lists.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
