@@ -40,6 +40,11 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
 
+      # With players that speak the protocol of an unmodified client
+      - name: Startup test of a server
+        timeout-minutes: 15
+        run: SCENES=farm:4,crowd:20,pioneers:4 tools/host.sh start-fabric damascium -Dduel.seconds=10 -Dduel.settle=10
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,8 +54,9 @@ jobs:
             fabric/build/playtest/*.txt
             fabric/build/playtest/*.png
             fabric/build/playtest/game/crash-reports
+            run/out/start-fabric
 
-  # The same sources, their tests ran for Fabric
+  # The same sources, most of their tests ran for Fabric
   neoforge:
     runs-on: ubuntu-latest
     steps:
@@ -73,6 +79,16 @@ jobs:
           name: damascium-neoforge
           path: neoforge/build/libs/damascium-neoforge-*.jar
           if-no-files-found: error
+
+      - name: Startup test of a server
+        timeout-minutes: 15
+        run: LOADER=neoforge SCENES=farm:4,crowd:20,pioneers:4 tools/host.sh start-neoforge damascium -Dduel.seconds=10 -Dduel.settle=10
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-neoforge
+          path: run/out/start-neoforge
 
   # The older companion for Distant Horizons and Iris. Its startup test, tools/playtest-companion.sh, needs a real graphics card
   companion:
