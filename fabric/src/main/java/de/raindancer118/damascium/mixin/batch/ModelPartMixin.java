@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.batch.CubeHolder;
 import de.raindancer118.damascium.batch.Cubes;
 import de.raindancer118.damascium.batch.Parts;
-import de.raindancer118.damascium.batch.Still;
+import de.raindancer118.damascium.batch.Strangers;
 import java.util.List;
 import net.minecraft.client.model.geom.ModelPart;
 import org.spongepowered.asm.mixin.Final;
@@ -29,12 +29,15 @@ abstract class ModelPartMixin implements CubeHolder {
 		return damascium$cubes = Cubes.of(damascium$cubes, cubes);
 	}
 
+	@Inject(method = "<init>", at = @At("TAIL"))
+	private void damascium$meet(CallbackInfo ci) {
+		if (((Object) this).getClass() != ModelPart.class) {
+			Strangers.present = true;
+		}
+	}
+
 	@Inject(method = "compile", at = @At("HEAD"), cancellable = true)
 	private void damascium$draw(PoseStack.Pose pose, VertexConsumer to, int light, int overlay, int color, CallbackInfo ci) {
-		if (((Object) this).getClass() != ModelPart.class) {
-			// Parts of other mods may move whenever they like
-			Still.moves++;
-		}
 		if (Cubes.ARE_MINECRAFTS && (cubes.isEmpty() || Parts.draw(to, pose, this, cubes, light, overlay, color))) {
 			ci.cancel();
 		}

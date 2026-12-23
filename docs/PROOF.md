@@ -273,8 +273,8 @@ Which way is faster is measured (`Trial`), both draw the same picture.
 
 `Still` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `Look` holds everything its code reads: the state of the block, both texts of a sign, the light, for
 double chests and beds the light of the other half. Lids, wobbling pots and skulls that move have no look and are drawn as usual, so are glowing texts (their outline depends on the distance) and letters that change all the time.
-Same look, same reads, same vertices. Textures, models and letters only change where `Still.forget` is called. A renderer that another mod changed is never repeated. Its model may be another one as well: a part that is no plain `ModelPart`, or any part if a foreign mixin has a say in `render` or `translateAndRotate`, counts in
-`Still.moves` when it is drawn, and a drawing during which that happens never gets on tape.
+Same look, same reads, same vertices. Textures, models and letters only change where `Still.forget` is called. A renderer that another mod changed is never repeated. Its model may be another one as well. So nothing is repeated any more from the moment on
+somebody makes a part that is no plain `ModelPart` (`Strangers`), nor at all if a foreign mixin has a say in `render` or `translateAndRotate`, nor for heads of a kind Minecraft does not have.
 
 *Until the next moment one look is enough.* What `Look` holds is written by the render thread only, and between two frames it does that in four ways: in a tick, in a task that waited for it (all that the server sends), as light, which marks its section
 as changed, or while a screen is open, where keys work at once. `Still.look` counts all four, the last one as a change in every frame. As long as none of them came, every look is the same as before, so the block is

@@ -26,6 +26,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.AbstractSkullBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
@@ -75,8 +76,6 @@ public final class Still {
 	private static int ticks;
 	private static int tasks;
 	private static int changes;
-	/** How often something was drawn that may look different every time, although no block says so. */
-	public static int moves;
 	/** Not if another mod decides there what is drawn. */
 	private static final boolean SHORT = isMinecrafts(BlockEntityRenderDispatcher.class);
 
@@ -133,7 +132,7 @@ public final class Still {
 	 * @return false if it has to be looked at
 	 */
 	public static boolean again(BlockEntity block, Vec3 camera, float partialTick, Batching to) {
-		if (!SHORT || !to.damascium$collects()) {
+		if (!SHORT || Strangers.present || !to.damascium$collects()) {
 			return false;
 		}
 		var known = ((Recording.Holder) block).damascium$recording();
@@ -149,7 +148,7 @@ public final class Still {
 	public static <T extends BlockEntity> boolean draw(BlockEntityRenderer<T> renderer, T block, float partialTick, PoseStack pose, Batching to, int light, int overlay) {
 		var eye = EYES.get(renderer.getClass());
 		var place = pose.last().pose();
-		if (eye == null || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
+		if (eye == null || Strangers.present || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
 			return false;
 		}
 		if (!eye.see(block, block.getBlockState(), light)) {
@@ -180,7 +179,6 @@ public final class Still {
 		TAPE.next();
 		TAPE.onCloth(isBanner);
 		int stamp = Marks.stamp;
-		int still = moves;
 		Recording.Strip[] strips = null;
 		try {
 			renderer.render(block, partialTick, new PoseStack(), TAPE::get, light, overlay);
@@ -189,7 +187,7 @@ public final class Still {
 			strips = TAPE.takeAll();
 		}
 		// Whoever repeats it says what all of it belongs to
-		return stamp == Marks.stamp && still == moves ? strips : null;
+		return stamp == Marks.stamp ? strips : null;
 	}
 
 	private static boolean repeat(Recording known, BlockEntity block, float partialTick, Batching to, float x, float y, float z) {
@@ -269,7 +267,9 @@ public final class Still {
 	}
 
 	private static boolean skull(BlockEntity block, BlockState state, int light) {
-		if (!(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)) {
+		if (!(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)
+			|| !(kind.getType() instanceof SkullBlock.Types)) {
+			// Other kinds have models of other mods
 			return false;
 		}
 		return LOOK.set(state, SkullBlockRenderer.getRenderType(kind.getType(), skull.getOwnerProfile()), null, light | (long) Float.floatToIntBits(skull.getAnimation(0)) << 32);

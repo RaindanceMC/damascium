@@ -10,14 +10,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.shading.FakePack;
 import de.raindancer118.damascium.shading.Marked;
 import de.raindancer118.damascium.shading.Marks;
-import java.util.Collection;
-import java.util.HashMap;
+import java.lang.invoke.MethodHandles;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -35,6 +33,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 /** With heads, whose renderer does not need a running game. */
 class StillTest {
@@ -90,6 +91,7 @@ class StillTest {
 	void usual() {
 		Batches.plain = false;
 		Still.forget();
+		Strangers.present = false;
 	}
 
 	private static SkullBlockEntity head(Random random) {
@@ -196,22 +198,31 @@ class StillTest {
 		assertTrue(Still.again(head, Vec3.ZERO, 0, to), "a frame alone changes nothing");
 	}
 
-	/** Mods with animated models hand out parts of their own. Here the children do what such a part does when it is drawn. */
+	/** Parts are final until a mod opens them, as others.accesswidener does here. */
+	private static void stranger() throws ReflectiveOperationException {
+		var parent = Type.getInternalName(ModelPart.class);
+		var writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+		writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, Type.getInternalName(StillTest.class) + "$Stranger", null, parent, null);
+		var made = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/util/List;Ljava/util/Map;)V", null, null);
+		for (int i = 0; i < 3; i++) {
+			made.visitVarInsn(Opcodes.ALOAD, i);
+		}
+		made.visitMethodInsn(Opcodes.INVOKESPECIAL, parent, "<init>", "(Ljava/util/List;Ljava/util/Map;)V", false);
+		made.visitInsn(Opcodes.RETURN);
+		made.visitMaxs(0, 0);
+		MethodHandles.lookup().defineClass(writer.toByteArray()).getConstructor(List.class, Map.class).newInstance(List.of(), Map.of());
+	}
+
+	/** Mods with animated models have parts of their own. Some of them never call anything of ours when they are drawn. */
 	@Test
-	void modelsOfOthersAreDrawnEveryTime() {
-		var animated = renderer(new EntityModelSet() {
-			@Override
-			public ModelPart bakeLayer(ModelLayerLocation layer) {
-				return new ModelPart(List.of(), new HashMap<>(Map.of("head", super.bakeLayer(layer).getChild("head"))) {
-					@Override
-					public Collection<ModelPart> values() {
-						Still.moves++;
-						return super.values();
-					}
-				});
-			}
-		});
-		assertFalse(Still.draw(animated, head(new Random(5)), 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
+	void modelsOfOthersAreDrawnEveryTime() throws ReflectiveOperationException {
+		var head = head(new Random(5));
+		var to = new Collecting(new Batches());
+		assertTrue(Still.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
+		assertTrue(Still.again(head, Vec3.ZERO, 0, to));
+		stranger();
+		assertFalse(Still.again(head, Vec3.ZERO, 0, to));
+		assertFalse(Still.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
 	}
 
 	@Test
