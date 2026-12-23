@@ -3,6 +3,6 @@
   "package": "de.raindancer118.damascium.mixin.sending",
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["CompressionEncoderMixin", "ConnectionMixin"],
+  "mixins": ["CompressionEncoderMixin", "ConnectionMixin", "TrackedEntityMixin"],
   "injectors": { "defaultRequire": 1 }
 }
