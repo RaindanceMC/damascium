@@ -106,17 +106,24 @@ public final class Proof {
 			return;
 		}
 		try {
-			int[] head = new int[10];
+			int[] head = new int[7 * Listing.COUNTER_BYTES / 4];
 			GL45C.glGetNamedBufferSubData(((Buffer) get(get(gpu, "last"), "frame")).id(), 0, head);
-			System.out.printf("NUMBERS sections %d, blocks %,d, drawn before %,d, new %,d%n", ((int[]) get(gpu, "listed")).length, head[3], head[4] + head[5] + head[6], head[7] + head[8] + head[9]);
+			System.out.printf("NUMBERS sections %d, blocks %,d, drawn before %,d, new %,d%n", ((int[]) get(gpu, "listed")).length, head[3], total(head, 0), total(head, Layer.OPAQUE));
 		} catch (ReflectiveOperationException failure) {
 			throw new IllegalStateException(failure);
 		}
 	}
 
+	private static int total(int[] head, int from) {
+		return IntStream.range(from, from + Layer.OPAQUE).map(kind -> head[(kind + 1) * Listing.COUNTER_BYTES / 4]).sum();
+	}
+
 	public static List<String> meshes() {
 		return MESHES.entrySet().stream().map(entry -> entry.getKey() + ": " + entry.getValue()).toList();
 	}
+
+	/** How to draw a quad once more to find out whether it is the one in a pixel. */
+	private enum Way { TESTED, FILLED, IN_VIEW }
 
 	private static final class Picture {
 		int id;
@@ -339,21 +346,23 @@ public final class Proof {
 		GL45C.glGetTextureSubImage(Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, color);
 		GL45C.glGetTextureSubImage(FULL.color, 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, full);
 		NOTES.append(String.format("%n   at %d %d, %08x instead of %08x", x, y, color[0], full[0]));
-		name(gpu, x, y, FULL.id, false, view, projection, camera);
+		name(gpu, x, y, FULL.id, Way.TESTED, view, projection, camera);
 		int real = Minecraft.getInstance().getMainRenderTarget().frameBufferId;
 		NOTES.append("\n      where the real picture has");
-		name(gpu, x, y, real, false, view, projection, camera);
+		name(gpu, x, y, real, Way.TESTED, view, projection, camera);
+		NOTES.append("\n      and drawn the way without a test");
+		name(gpu, x, y, real, Way.IN_VIEW, view, projection, camera);
 		NOTES.append("\n      and with all holes filled");
-		name(gpu, x, y, real, true, view, projection, camera);
+		name(gpu, x, y, real, Way.FILLED, view, projection, camera);
 		var player = Minecraft.getInstance().player;
 		NOTES.append(String.format("%n      from %s, yaw %s, pitch %s. Around it", camera, player.getYRot(), player.getXRot()));
 		for (int side = 0; side < 4; side++) {
-			name(gpu, x + (side == 0 ? 1 : side == 1 ? -1 : 0), y + (side == 2 ? 1 : side == 3 ? -1 : 0), FULL.id, false, view, projection, camera);
+			name(gpu, x + (side == 0 ? 1 : side == 1 ? -1 : 0), y + (side == 2 ? 1 : side == 3 ? -1 : 0), FULL.id, Way.TESTED, view, projection, camera);
 		}
 	}
 
 	/** All quads exactly as deep as the given picture is there. */
-	private static void name(Gpu gpu, int x, int y, int picture, boolean filled, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void name(Gpu gpu, int x, int y, int picture, Way way, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		Method prepare = Card.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
@@ -362,18 +371,22 @@ public final class Proof {
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			int[] quads = quads(order, layer);
 			types[layer].setupRenderState();
-			var program = filled ? Program.draw("terrain", "LISTED", layer == Layer.SOLID ? "SINGLE" : "FLOWERS", "OPAQUE") : ((Program[]) get(gpu, "opaque"))[layer];
+			var program = switch (way) {
+				case TESTED -> ((Program[]) get(gpu, "opaque"))[layer];
+				case FILLED -> Program.draw("terrain", "LISTED", layer == Layer.SOLID ? "SINGLE" : "FLOWERS", "OPAQUE");
+				case IN_VIEW -> ((Program[]) get(gpu, "plain"))[layer];
+			};
 			prepare.invoke(gpu, program, view, projection, camera);
 			((Corners) get(gpu, "corners")).buffer.bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
-			Card.bindVertexArray((int) get(gpu, "listArray"));
+			Card.bindVertexArray((int) get(gpu, way == Way.IN_VIEW ? "vertexArray" : "listArray"));
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture);
 			GL11C.glDepthFunc(GL11C.GL_EQUAL);
 			GL11C.glColorMask(false, false, false, false);
 			GL11C.glEnable(GL11C.GL_SCISSOR_TEST);
 			GL11C.glScissor(x, y, 1, 1);
-			name(gpu, quads, 0, quads.length, layer, samples);
+			name(gpu, quads, 0, quads.length, layer, samples, way);
 			GL11C.glDisable(GL11C.GL_SCISSOR_TEST);
 			GL11C.glColorMask(true, true, true, true);
 			GL11C.glDepthFunc(query);
@@ -383,22 +396,46 @@ public final class Proof {
 		GL15C.glDeleteQueries(samples);
 	}
 
-	private static void name(Gpu gpu, int[] quads, int from, int to, int layer, int query) throws ReflectiveOperationException {
+	/** As instances of their sections. */
+	private static void drawInView(int[] quads, int from, int to) {
+		for (int slot : order) {
+			var section = SECTIONS.get(slot);
+			int first = from;
+			while (section != null && first < to && (quads[first] < section.base || quads[first] >= section.base + section.total)) {
+				first++;
+			}
+			int last = first;
+			while (section != null && last < to && quads[last] >= section.base && quads[last] < section.base + section.total) {
+				last++;
+			}
+			if (last > first) {
+				GL42C.glDrawElementsInstancedBaseVertexBaseInstance(GL11C.GL_TRIANGLES, 6 * (last - first), GL11C.GL_UNSIGNED_INT, 0, 1, 4 * quads[first], slot);
+			}
+		}
+	}
+
+	private static void name(Gpu gpu, int[] quads, int from, int to, int layer, int query, Way way) throws ReflectiveOperationException {
 		if (from == to) {
 			return;
 		}
-		list.write(Arrays.copyOfRange(quads, from, to));
+		if (way != Way.IN_VIEW) {
+			list.write(Arrays.copyOfRange(quads, from, to));
+		}
 		GL15C.glBeginQuery(GL15C.GL_SAMPLES_PASSED, query);
-		for (int first = 0; first < to - from; first += CHUNK) {
-			GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, to - from - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
+		if (way == Way.IN_VIEW) {
+			drawInView(quads, from, to);
+		} else {
+			for (int first = 0; first < to - from; first += CHUNK) {
+				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, to - from - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
+			}
 		}
 		GL15C.glEndQuery(GL15C.GL_SAMPLES_PASSED);
 		if (GL15C.glGetQueryObjecti(query, GL15C.GL_QUERY_RESULT) == 0) {
 			return;
 		}
 		if (to - from > 1) {
-			name(gpu, quads, from, (from + to) / 2, layer, query);
-			name(gpu, quads, (from + to) / 2, to, layer, query);
+			name(gpu, quads, from, (from + to) / 2, layer, query, way);
+			name(gpu, quads, (from + to) / 2, to, layer, query, way);
 			return;
 		}
 		int quad = quads[from];
