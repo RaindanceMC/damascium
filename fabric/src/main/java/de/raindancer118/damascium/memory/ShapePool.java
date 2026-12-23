@@ -60,13 +60,16 @@ public final class ShapePool {
 		if (shape == Shapes.empty() || shape == Shapes.block()) {
 			return shape;
 		}
-		if (shape instanceof SliceShape slice && slice.shape instanceof SubShape part) {
+		var kind = shape.getClass();
+		if (kind == SliceShape.class && shape.shape.getClass() == SubShape.class) {
+			var slice = (SliceShape) shape;
+			var part = (SubShape) shape.shape;
 			var whole = intern(slice.delegate);
 			int at = slice.axis.choose(part.startX, part.startY, part.startZ);
 			return SHAPES.computeIfAbsent(new Slice(whole, slice.axis, at), key -> whole == slice.delegate ? slice : new SliceShape(whole, slice.axis, at));
 		}
-		if ((shape instanceof ArrayVoxelShape || shape instanceof CubeVoxelShape) && shape.shape instanceof BitSetDiscreteVoxelShape bits) {
-			return SHAPES.computeIfAbsent(new Content(shape.getClass(), numbers(shape, bits)), key -> shape);
+		if ((kind == ArrayVoxelShape.class || kind == CubeVoxelShape.class) && shape.shape.getClass() == BitSetDiscreteVoxelShape.class) {
+			return SHAPES.computeIfAbsent(new Content(kind, numbers(shape, (BitSetDiscreteVoxelShape) shape.shape)), key -> shape);
 		}
 		return shape;
 	}

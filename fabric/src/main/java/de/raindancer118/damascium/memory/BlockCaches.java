@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.memory;
 
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,8 @@ public final class BlockCaches {
 	private record Answers(boolean solidRender, boolean skylight, int lightBlock, List<Integer> occlusion, int collision, boolean large, boolean full, int sturdy) {
 	}
 
+	/** Mods may keep something of their own in there, which nobody could compare. */
+	static final boolean KNOWS_ALL = Arrays.stream(Cache.class.getDeclaredFields()).filter(field -> !Modifier.isStatic(field.getModifiers())).count() == Answers.class.getRecordComponents().length;
 	private static final Map<Answers, Cache> CACHES = new ConcurrentHashMap<>();
 
 	private BlockCaches() {
@@ -28,7 +31,7 @@ public final class BlockCaches {
 		for (int i = 0; i < cache.faceSturdy.length; i++) {
 			sturdy |= cache.faceSturdy[i] ? 1 << i : 0;
 		}
-		if (cache.faceSturdy.length > Integer.SIZE) {
+		if (!KNOWS_ALL || cache.faceSturdy.length > Integer.SIZE) {
 			return cache;
 		}
 		var occlusion = cache.occlusionShapes == null ? null : Arrays.stream(cache.occlusionShapes).map(ShapePool::number).toList();
