@@ -14,6 +14,7 @@ import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.platform.Stages;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.Set;
 import java.util.SortedSet;
 import net.minecraft.Util;
@@ -29,6 +30,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SectionOcclusionGraph;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
@@ -80,6 +82,12 @@ abstract class LevelRendererMixin {
 	@Shadow
 	private ViewArea viewArea;
 	@Shadow
+	@Final
+	private SectionOcclusionGraph sectionOcclusionGraph;
+	@Shadow
+	@Final
+	private ObjectArrayList<SectionRenderDispatcher.RenderSection> visibleSections;
+	@Shadow
 	private int lastViewDistance;
 	@Shadow
 	private boolean generateClouds;
@@ -110,6 +118,18 @@ abstract class LevelRendererMixin {
 			damascium$engine = null;
 			Engine.show(null);
 		}
+	}
+
+	/** Minecraft may have drawn the terrain until now. Otherwise the block entities it saw last would stay forever. */
+	@Unique
+	private void damascium$clear() {
+		if (viewArea != null) {
+			viewArea.releaseAllBuffers();
+			viewArea = null;
+		}
+		sectionRenderDispatcher.blockUntilClear();
+		sectionOcclusionGraph.waitAndReset(null);
+		visibleSections.clear();
 	}
 
 	@Inject(method = "setLevel", at = @At("HEAD"))
@@ -146,10 +166,8 @@ abstract class LevelRendererMixin {
 		} else {
 			sectionRenderDispatcher.setLevel(level);
 		}
+		damascium$clear();
 		if (damascium$GUESTS) {
-			if (viewArea != null) {
-				viewArea.releaseAllBuffers();
-			}
 			// A single column, only there to be told about changes
 			viewArea = new ViewArea(sectionRenderDispatcher, level, 0, (LevelRenderer) (Object) this);
 		}
