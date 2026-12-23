@@ -24,7 +24,7 @@ heightmaps and light still belong to the render thread.
 **Theorem 3 (collisions with blocks, `Sweep`).** `BlockCollisions` visits all blocks around a box and skips those that cannot matter: at a face of the enlarged
 box only shapes larger than a block count, at an edge only moving pistons, at a corner nothing. `Sweep` skips exactly these and blocks that never collide and full
 blocks the box does not touch, by bits and by whole sections. For everything it stops at, Minecraft's own code decides. The order of the visits is the same, so
-the order of the shapes is too. Fences and walls are larger than a block, but stay in their column and above their floor. The faces of the enlarged box lie at
+the order of the shapes is too. If a foreign mixin has a say in any method that gives a shape, in the state or the block, every block may collide (`Kinds`). Fences and walls are larger than a block, but stay in their column and above their floor. The faces of the enlarged box lie at
 least 1e-7 outside of the box, so from the sides and from the top they cannot reach it, and only those at the bottom are asked.
 
 **Lemma (shapes, `Placed`).** `Shapes.joinIsNotEmpty` cuts each axis at all edges of both shapes, brings together what is closer than 1e-7 and looks for a piece
@@ -39,7 +39,7 @@ of z and y after the positive ones. `Nearby` counts in that order.
 
 **Lemma (solid entities).** `Entity.canCollideWith` is false unless the other one answers `canBeCollidedWith` with true, and `Entity` itself answers false. So only
 classes that override it count (boats, shulkers), and each section counts them. If there are none around, the list of collisions is empty. Entities that override
-`canCollideWith` always take Minecraft's way. With NeoForge this is left out: other
+`canCollideWith` always take Minecraft's way. If another mod changes one of the two methods in `Entity`, everybody counts or everybody takes that way. With NeoForge this is left out: other
 mods can add solid parts of entities there, which are in no section.
 
 **Lemma (fluids).** If no section touched by an entity has a fluid in its palette, `updateFluidHeightAndDoFluidPushing` finds none, stores the height zero and
@@ -55,6 +55,7 @@ has the order of the maps, and whether an activity is active is asked at the sam
 **Theorem 6 (particles of biomes, `Ambience`).** `ClientLevel.doAnimateTick` asks for the biome of a place only to let its ambient particle appear, and does nothing
 if the biome has none. The biome it gets is one of a chunk that has arrived, or the one for places without a chunk. If none of these ever had such a particle, not
 asking makes no difference, not even to the random numbers. The answer only ever changes from "none" to "some", in both places where biomes arrive.
+Who hears of them is Minecraft's own `ClientChunkCache`. If a mod replaces it by another class, everything is asked as before, here and in theorem 9 and the lemma about rain.
 
 **Lemma (cubes).** A full block at a whole position is one filled cell from p to p + 1 on each axis. Put into `VoxelShape.collideX`, all searches for an index become
 two comparisons per axis, with the same tolerance of 1e-7 and the same roundings. `Colliders` makes the same list of shapes as `Entity.collectColliders`. A block

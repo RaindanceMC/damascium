@@ -175,7 +175,9 @@ Minecraft multiplies every corner of every cube with the pose of the body part a
 3. **Colour, light, overlay** are the same integers. Unpacking them is defined like the conversion of vertex attributes: `c/255` and `max(c/127, -1)`.
 4. **Texture.** `u0 + (u1-u0)*u` like `TextureAtlasSprite.getU`, with the difference taken on the processor. Without an atlas `u0 = 0` and `u1-u0 = 1`, which changes nothing.
 
-Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms Minecraft does not have, and types whose quads are sorted keep Minecraft's way (`Cubes.read`, `PartShaders.fit`). ∎
+Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms Minecraft does not have, and types whose quads are sorted keep Minecraft's way (`Cubes.read`, `PartShaders.fit`).
+So does everything as soon as another mod changes how `ModelPart` or its cubes are written. `Foreign` reads that from the finished classes: a method counts as changed if a handler of a foreign mixin is called in it, or might still
+be built into it later (MixinExtras wraps things last). ∎
 
 The shader may still round `ProjMat * ModelViewMat * Position` differently than its original, as any two shaders of Minecraft may. That matters only where a layer of vertices lies on a layer of parts.
 
@@ -190,6 +192,8 @@ What may change places is a solid draw `A` with any draw `B` of another thing. F
 - `B` blends and `A` is nearer: drawn first or last, `A` ends up on top and nothing of `B` stays.
 - `B` blends and `A` is behind it: with `A` first, `B` blends over it, as it should. With `B` first, Minecraft either loses `A` (if `B` writes depth) or paints over `B` (if not).
   The picture can differ here, and then it is Minecraft's that shows the wrong thing.
+- `B` has no depth test, like the faint part of a name tag that is to be seen through walls. It keeps its place among everything that blends. With `A` first, `B` lies over it wherever `A` stands, which is what such a type is for.
+  With `B` first, Minecraft paints over it, even if `A` is behind the tag.
 
 Whoever goes through entities or block entities calls `Batching.next` before each of them. Without it the picture stays right, but everything counts as one thing and keeps its whole order: a room with 64 signs
 then needs 128 draws instead of 2.
@@ -211,7 +215,8 @@ Players, and whatever else wears `entity_translucent`, are drawn with blending, 
 So each pixel is thrown away, or has alpha 1. Then blending gives `1 * new + 0 * old`, which is the new colour: the same as without blending. Depth is written and tested the same way in both cases. So the draw
 is solid in the sense of lemma 5, and everything there holds for it. ∎
 
-`Choosing` only asks once until everything is drawn: what counts is the texture and the shader at that moment, and all parts share it.
+`Choosing` only asks once until everything is drawn: what counts is the texture, the shader and the modulator at that moment, and all parts share it. Not covered: somebody who draws first, makes the modulator see-through
+afterwards and only then lets Minecraft draw what has gathered.
 
 ## Lemma 7: what throws a shadow into the picture
 
@@ -266,7 +271,8 @@ Which way is faster is measured (`Trial`), both draw the same picture.
 
 `Still` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `Look` holds everything its code reads: the state of the block, both texts of a sign, the light, for
 double chests and beds the light of the other half. Lids, wobbling pots and skulls that move have no look and are drawn as usual, so are glowing texts (their outline depends on the distance) and letters that change all the time.
-Same look, same reads, same vertices. Textures, models and letters only change where `Still.forget` is called. A renderer that another mod changed is never repeated.
+Same look, same reads, same vertices. Textures, models and letters only change where `Still.forget` is called. A renderer that another mod changed is never repeated. Its model may be another one as well: a part that is no plain `ModelPart`, or any part if a foreign mixin has a say in `render` or `translateAndRotate`, counts in
+`Still.moves` when it is drawn, and a drawing during which that happens never gets on tape.
 
 *Until the next moment one look is enough.* What `Look` holds is written by the render thread only, and between two frames it does that in four ways: in a tick, in a task that waited for it (all that the server sends), as light, which marks its section
 as changed, or while a screen is open, where keys work at once. `Still.look` counts all four, the last one as a change in every frame. As long as none of them came, every look is the same as before, so the block is
@@ -324,7 +330,10 @@ every section in reach whose box is in view, without the sides that face away. `
 - What the last tested frame found stays as it is meanwhile. Removed faces lose their bits as always, and which faces are in `L` does not matter to the next tested frame (Theorem 1).
   Only a tested frame may be repeated (`tested` in `Gpu`), so Theorem 2 stays true. ∎
 
-Which way is faster is measured (`Trial`). `InViewTest` compares the choice with every single face of random sections.
+All of this is about Minecraft's own picture. Somebody who lets the level be drawn into another one, for a panorama or a mirror, gets every section in view this way at once (`Target`): the depth and the last tested frame
+belong to the main picture and say nothing about any other.
+
+Which way is faster is measured (`Trial`), only in the main picture. `InViewTest` compares the choice with every single face of random sections.
 
 ## Lemma 15: the way into the window
 
@@ -465,4 +474,6 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 - When the camera crosses into another section, the edge of the render distance follows one search later. Sections there are at the far end of the fog, which hides them completely.
 - The order of what blends follows one search later as well, and within a section as soon as a worker sorted it. Minecraft does both in the background too.
 - More than 65535 faces of one side in one layer of one section do not fit and are left out. A section of full blocks has at most 4096.
+- All corners lie in one buffer. If they need more than the card allows (`Corners.most`: at least 128 MB as a storage buffer, and where that is below 1 GB as many as a buffer texture may have), nothing is left out: Damascium says so in the
+  log and Minecraft draws the terrain from then on.
 - Translucent faces are tested per section (Lemma 1) and otherwise all drawn.

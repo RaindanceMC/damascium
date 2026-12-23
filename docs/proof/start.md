@@ -36,7 +36,9 @@ Checked by `SturdyTest` for every state of the game, all sides and types. Forgot
 
 ## Theorem 3: other time, same result
 
-*Strongholds.* `generateRingPositions` draws all random numbers itself and hands over tasks that each have their own random source, made before (`fork`), and read only the biome source.
+*Strongholds.* `generateRingPositions` draws all random numbers itself and hands over tasks that each have their own random source, made before (`fork`), and read only the biome source
+and the tags of biomes. Tags only change with `/reload`, and only if a data pack was changed in the meantime. In the first ten seconds of a world it can then happen that a stronghold is searched for with the new tags already, as it
+is with the next start of that world anyway.
 So neither order nor thread nor time change a position. The only reader is `getRingPositionsFor`, which waits for the futures. Before it waits, `hurry` gives everything that is
 left to Minecraft's own workers. A task is taken from the queue exactly once, by the slow thread or by `hurry`, and none is added to the queue after `hurried` is set, because both happen under the lock.
 
@@ -55,6 +57,7 @@ wait for a name a helper holds, which is a class of Minecraft or anything such a
 - MixinExtras. It uses only itself, Mixin and ASM. The part of it that classes of the game mention, `Operation` and the `Local...Ref`s, and what it needed in our launches is loaded before the first helper starts.
 - Plugins of mods. While the transformer changes a class, Mixin calls `preApply` and `postApply` of a plugin and nothing else. All other methods run while the configs are prepared, before `Main.main` and so before any helper. `Guests` reads
   the bytecode of every plugin: both methods have to be in the class itself and consist of one `return`. Fabric API's only plugin is like that.
+- Damascium's own plugin. Its `postApply` hands the class to `Foreign`, which uses itself, its record `Change`, Java and ASM. `onLoad` has both loaded, long before any helper. `ForeignTest` writes down what is loaded after that.
 - Other classes a config can name (`refmapWrapper`, `injectionPoints`, `dynamicSelectors`, the plugin of a `parent`), and extensions somebody has hung into the transformer. `Guests` and `Transformer` look for them.
 
 If any mod has something else than that, or something that cannot be read, there are no helpers and the game loads its classes as it does without Damascium. The lists only exist for Fabric, on NeoForge nobody helps at all.
@@ -115,13 +118,13 @@ Checked by `OneAtATimeTest`: both threads get the same crash with the stacks of 
 *Every shape a block state keeps answers every question as before, and is `Shapes.empty()` or `Shapes.block()` exactly if it was.*
 
 `ShapePool.intern` replaces a shape by another one only if both are of the same class and have the same grid, bounds, filled cells and coordinates, bit for bit. For `ArrayVoxelShape` and `CubeVoxelShape` over a
-`BitSetDiscreteVoxelShape` that is all there is, their methods read nothing else. A `SliceShape` is a function of the shape it is cut from, the axis and the place, and gets replaced if those are the same. Other classes stay as they are.
+`BitSetDiscreteVoxelShape` that is all there is, their methods read nothing else. Classes that extend one of these are others. A `SliceShape` is a function of the shape it is cut from, the axis and the place, and gets replaced if those are the same. Other classes stay as they are.
 Nobody fills a cell after a shape is made. The faces a shape remembers about itself follow from it.
 
 What is left is who compares by identity. Minecraft does so only with the two constants (`Entity`, `BlockCollisions`, `Block.shouldRenderFace`, `FlowingFluid`, `ClimbOnTopOfPowderSnowGoal`), so these two never enter the pool, neither as
 the replaced nor as the replacement, and an equal shape that is not one of them does not become one.
 
-`BlockCaches` shares what a state keeps next to its shapes. Its keys hold every field, so equal keys are equal answers, and a cache is final. On 26.x the six sides of a shape stand in an array that Minecraft itself shares between all empty and
+`BlockCaches` shares what a state keeps next to its shapes. Its keys hold every field (if a mod adds one, nothing is shared), so equal keys are equal answers, and a cache is final. On 26.x the six sides of a shape stand in an array that Minecraft itself shares between all empty and
 all full blocks. Nobody writes into it, and `BlockCaches.intern` does not either, it makes its own.
 
 Checked by `ShapePoolTest` and `BlockCachesTest` for every state of the game.
