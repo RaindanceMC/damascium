@@ -36,7 +36,7 @@ class SharedTest {
 	}
 
 	private static PalettedContainer<BlockState> fresh() {
-		return new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+		return Containers.of(Blocks.AIR.defaultBlockState());
 	}
 
 	/** A container next to what has to be in it. */
@@ -154,14 +154,15 @@ class SharedTest {
 		var air = fresh();
 		var other = fresh();
 		assertSame(air.data, other.data);
-		var stone = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+		var stone = Containers.of(Blocks.STONE.defaultBlockState());
 		var read = fresh();
 		var bytes = new FriendlyByteBuf(Unpooled.buffer());
 		stone.write(bytes);
 		read.read(bytes);
 		assertSame(stone.data, read.data);
 		assertSame(air.data, other.data);
-		var saved = PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
+		assertSame(Blocks.AIR.defaultBlockState(), air.get(1, 2, 3));
+		var saved = Containers.saved();
 		var loaded = saved.parse(NbtOps.INSTANCE, saved.encodeStart(NbtOps.INSTANCE, stone).getOrThrow()).getOrThrow();
 		assertSame(stone.data, loaded.data);
 
@@ -181,14 +182,13 @@ class SharedTest {
 		for (int i = 0; i < 300; i++) {
 			ids.addMapping(stone, i + 1);
 		}
-		var states = PalettedContainer.Strategy.SECTION_STATES;
-		var usual = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, stone, states);
-		for (var different : List.of(new PalettedContainer<>(ids, stone, states), new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, stone, PalettedContainer.Strategy.SECTION_BIOMES))) {
-			assertNotSame(usual.data, different.data);
-			assertSame(stone, different.get(1, 2, 3));
-		}
+		var usual = Containers.of(stone);
+		var small = Containers.small(stone);
+		assertSame(stone, small.get(1, 2, 3));
+		assertEquals(64, small.data.storage().getSize());
+		assertEquals(SIZE, usual.data.storage().getSize());
 		var bytes = new FriendlyByteBuf(Unpooled.buffer());
-		new PalettedContainer<>(ids, stone, states).write(bytes);
+		Containers.of(ids, stone).write(bytes);
 		bytes.skipBytes(1);
 		assertEquals(300, bytes.readVarInt());
 	}

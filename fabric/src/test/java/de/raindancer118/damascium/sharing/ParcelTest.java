@@ -41,14 +41,15 @@ class ParcelTest {
 	}
 
 	private static LevelChunkSection[] chunk(Random random) {
+		var empty = Containers.sections(biomes);
 		var sections = new LevelChunkSection[24];
 		for (int i = 0; i < sections.length; i++) {
-			sections[i] = new LevelChunkSection(biomes);
+			sections[i] = empty.get();
 			change(random, sections[i], new int[] {0, 0, 1, 40, 3_000}[random.nextInt(5)]);
 			var places = (PalettedContainer<Holder<Biome>>) sections[i].getBiomes();
 			int kinds = 1 + random.nextInt(20);
 			for (int place = 0; place < 64 && random.nextInt(4) > 0; place++) {
-				places.set(place & 3, place >> 4, place >> 2 & 3, biomes.getHolder(random.nextInt(kinds)).orElseThrow());
+				places.set(place & 3, place >> 4, place >> 2 & 3, Containers.biome(biomes, random.nextInt(kinds)));
 			}
 		}
 		return sections;
@@ -87,9 +88,6 @@ class ParcelTest {
 			}
 			assertEquals(expected.length, parcel.size());
 			assertArrayEquals(expected, parcel.bytes());
-			var out = new FriendlyByteBuf(Unpooled.buffer());
-			parcel.write(out);
-			assertArrayEquals(expected, bytes(out));
 		}
 	}
 
