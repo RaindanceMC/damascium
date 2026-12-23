@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.longs.Long2ObjectFunction;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
@@ -20,11 +22,14 @@ import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.AddSectionGeometryEvent.AdditionalSectionRenderer;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
+import org.slf4j.LoggerFactory;
 
 /** What models may ask about the section they are built for, besides Minecraft's own questions. Created on the render thread, read by a worker. */
 public abstract class View implements BlockAndTintGetter {
 	/** Whether it is worth to {@link #ask}. NeoForge has {@link ModelData} for that. */
 	public static final boolean ASKS = false;
+	/** Reported once, they would fail in every section. */
+	private static final Set<Class<?>> BROKEN = ConcurrentHashMap.newKeySet();
 	private final ClientLevel level;
 	private final LevelChunk[] chunks;
 	/** Block entities tell only the render thread what their models need to know. */
@@ -58,10 +63,16 @@ public abstract class View implements BlockAndTintGetter {
 		return !extras(level, x, y, z).isEmpty();
 	}
 
-	/** Draws what belongs to no block. */
+	/** Draws what belongs to no block. What fails stays invisible, the blocks around it do not. */
 	public void drawExtras(Function<RenderType, VertexConsumer> layers) {
-		if (forExtras != null) {
-			ClientHooks.addAdditionalGeometry(extras, layers, forExtras, new PoseStack());
+		for (var extra : extras) {
+			try {
+				ClientHooks.addAdditionalGeometry(List.of(extra), layers, forExtras, new PoseStack());
+			} catch (RuntimeException | LinkageError failure) {
+				if (BROKEN.add(extra.getClass())) {
+					LoggerFactory.getLogger("Damascium").error("{} cannot draw at {}", extra, forExtras, failure);
+				}
+			}
 		}
 	}
 

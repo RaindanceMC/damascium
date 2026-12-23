@@ -59,6 +59,7 @@ final class Mesher {
 		var opaque = new long[64];
 		var local = new ArrayList<BlockEntity>();
 		var global = new ArrayList<BlockEntity>();
+		boolean done = false;
 		ModelBlockRenderer.enableCaching();
 		try {
 			for (int y = 0; y < 16; y++) {
@@ -82,7 +83,7 @@ final class Mesher {
 									collect(blockEntity, local, global);
 								}
 							}
-						} catch (RuntimeException failure) {
+						} catch (RuntimeException | LinkageError failure) {
 							sink.leak();
 							if (BROKEN.add(traits.state)) {
 								LoggerFactory.getLogger("Damascium").error("Cannot build {} at {}, it stays invisible", traits.state, pos.toShortString(), failure);
@@ -93,9 +94,13 @@ final class Mesher {
 			}
 			sink.closed(false);
 			region.drawExtras(layers);
+			done = true;
 		} finally {
 			ModelBlockRenderer.clearCache();
 			sink.finish(mesh, (float) (camera.x - startX), (float) (camera.y - startY), (float) (camera.z - startZ));
+			if (!done) {
+				mesh.free();
+			}
 		}
 		mesh.sight = Sight.through(opaque);
 		mesh.blockEntities = local.toArray(Mesh.NO_BLOCK_ENTITIES);
