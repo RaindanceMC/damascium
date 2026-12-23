@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.duel;
 
 import com.sun.management.OperatingSystemMXBean;
+import de.raindancer118.damascium.duel.check.Checks;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
@@ -100,6 +101,7 @@ public final class Host {
 			play(parts[0], Integer.parseInt(parts[1]), server.getPlayerList().getViewDistance(), server.getPort());
 		}
 		once(now -> {
+			Checks.print();
 			System.out.println("DUEL done");
 			now.halt(false);
 		});

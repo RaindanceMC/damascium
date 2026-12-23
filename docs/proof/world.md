@@ -110,6 +110,21 @@ is in the queue at the beginning of the tick gets one turn, those who line up ag
 *Nothing happens that could not happen in Minecraft.* How long its loop runs depends on a clock. Each run with `OneRound` is one where the clock stops the loop after the first round, which Minecraft has to be ready for, because a tick may have no time left at any moment.
 Everybody still gets a turn in every tick, in the order of the queue. When a world is closed or saved completely, no tick is running, and Minecraft waits until everybody is done. ∎
 
+**Theorem 12 (places where mobs may appear, `Draws`).** For every chunk and every kind of mob that may appear, Minecraft draws a place: x and z from 0 to 15, then y from the bottom of the world to one above the highest block of that column. If y is at the
+bottom, or the block there conducts redstone, nothing else happens. Otherwise it draws on and maybe lets mobs appear. `Draws` draws the next few places of a chunk at once, without touching the generator, and brings all their blocks into the cache together.
+Memory answers several questions at a time, but only if nobody waits for one answer before asking the next. When Minecraft wants to look at the next place and `Draws` knows that nothing happens there, the generator is moved on to where it would be, and that is all.
+
+*The places are the same.* A draw depends on the state of the generator, the chunk and its heights, and not on the kind of mob. The generator is x → 25214903917 x + 11 mod 2^48, `Draws` computes with the same numbers, and three or more steps later is the start of
+the next draw. Before a place is used, the state for which it was drawn is compared with the one the generator has now. If somebody else has drawn in between, they differ, and `Draws` starts again from there. *Nothing happens at the same places.* Blocks and heights
+only change once Minecraft does something. After every place where it does, and at the beginning of every chunk, `Draws` forgets what it has. *Nobody notices.* If a place is not quiet, the generator has not moved, and Minecraft's own code draws and asks once more. The
+check for two threads at the same generator stays: the new state is only written if the old one is still there. If another mod changes how a place is drawn or what happens there, or the world has another generator, Minecraft's own code always runs. ∎
+
+**Lemma (first the ground).** `isValidSpawnPostitionForType` asks whether the biome or a structure lets this mob appear here and then whether it could stand here. Both only look, and the answer is yes only if both say yes. So the ground may be asked first, which is close by and says
+no for nearly every place in the air. Only after both Minecraft draws again.
+
+**Lemma (again the same chunk).** `LocalMobCapCalculator` lives for one tick and never changes the list of players near a chunk once it has made it. So the last list may be kept. `PersistentEntitySectionManager.canPositionTick` only changes its answer in `updateChunkStatus`.
+Answers kept until then are the ones the map would give.
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

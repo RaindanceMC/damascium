@@ -8,11 +8,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.CubicSampler;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -65,6 +69,17 @@ public final class Compare {
 	public static void rain(Level level, BlockPos pos, Holder<Biome> found) {
 		var expected = level.getBiome(pos);
 		Checks.same("biome in the rain", expected == found, () -> "at " + pos + " it is " + expected + " and not " + found);
+	}
+
+	public static void draws(ChunkAccess chunk, long before, boolean skipped, long after) {
+		var random = new LegacyRandomSource(0);
+		random.seed.set(before);
+		int x = chunk.getPos().getMinBlockX() + random.nextInt(16);
+		int z = chunk.getPos().getMinBlockZ() + random.nextInt(16);
+		int y = Mth.randomBetweenInclusive(random, chunk.getMinBuildHeight(), chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 1);
+		var pos = new BlockPos(x, y, z);
+		boolean quiet = y <= chunk.getMinBuildHeight() || chunk.getBlockState(pos).isRedstoneConductor(chunk, pos);
+		Checks.same(quiet ? "places without mobs" : "places for mobs", quiet == skipped && after == (quiet ? random.seed.get() : before), () -> pos + " in " + chunk.getPos() + ", passed " + skipped);
 	}
 
 	public static void tag(Collection<?> tags, TagKey<?> tag, boolean found) {
