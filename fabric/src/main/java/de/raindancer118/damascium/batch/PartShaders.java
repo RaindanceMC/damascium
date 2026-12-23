@@ -3,6 +3,7 @@ package de.raindancer118.damascium.batch;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import de.raindancer118.damascium.engine.Abilities;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -36,7 +37,7 @@ public final class PartShaders {
 
 	/** Whether {@link Parts} can draw this type. */
 	static boolean fit(RenderType type) {
-		if (!(type instanceof RenderType.CompositeRenderType known) || type.format() != DefaultVertexFormat.NEW_ENTITY || type.mode() != VertexFormat.Mode.QUADS) {
+		if (Abilities.OLD || !(type instanceof RenderType.CompositeRenderType known) || type.format() != DefaultVertexFormat.NEW_ENTITY || type.mode() != VertexFormat.Mode.QUADS) {
 			return false;
 		}
 		var shader = known.state().shaderState.shader;
