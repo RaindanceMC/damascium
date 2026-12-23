@@ -2,6 +2,7 @@ package de.raindancer118.damascium.ground;
 
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Locale;
 import jdk.jfr.Recording;
 import org.junit.jupiter.api.Test;
@@ -10,28 +11,28 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 /** How long a chunk takes, step by step, on one thread at a time: -Dground.time=<file for the profile>. */
 @EnabledIfSystemProperty(named = "ground.time", matches = ".+")
 class PlanetTimeTest {
+	private static final String[] STEPS = {"biomes", "stone", "surface"};
+
 	@Test
 	void measure() throws Exception {
 		var planet = Planet.overworld(118);
-		run(planet, 0, 200);
+		run("warm", planet, 0, 200, 37, 41);
 		try (var profile = new Recording()) {
 			profile.enable("jdk.ExecutionSample").withPeriod(Duration.ofMillis(5));
 			profile.start();
-			for (int round = 0; round < 4; round++) {
-				run(planet, 1000 + 100 * round, 200);
+			for (int round = 0; round < 3; round++) {
+				run("far apart", planet, 1000 + 100 * round, 200, 37, 41);
+				run("side by side", planet, 5000 + 100 * round, 200, 1, 1);
 			}
 			profile.stop();
 			profile.dump(Path.of(System.getProperty("ground.time")));
 		}
 	}
 
-	private static void run(Planet planet, int from, int count) {
-		long biomes = 0;
-		long stone = 0;
-		long surface = 0;
+	private static void run(String name, Planet planet, int from, int count, int stepX, int stepZ) {
+		var times = new long[3][count];
 		for (int i = 0; i < count; i++) {
-			// Far apart, for many landscapes
-			var chunk = planet.empty(from + i % 20 * 37, from + i / 20 * 41);
+			var chunk = planet.empty(from + i % 20 * stepX, from + i / 20 * stepZ);
 			var around = planet.around(chunk);
 			long start = System.nanoTime();
 			planet.addBiomes(chunk);
@@ -39,10 +40,15 @@ class PlanetTimeTest {
 			planet.addStone(chunk);
 			long third = System.nanoTime();
 			planet.addSurface(chunk, around);
-			biomes += second - start;
-			stone += third - second;
-			surface += System.nanoTime() - third;
+			times[0][i] = second - start;
+			times[1][i] = third - second;
+			times[2][i] = System.nanoTime() - third;
 		}
-		System.out.printf(Locale.ROOT, "GROUND biomes %.3f ms, stone %.3f ms, surface %.3f ms per chunk%n", biomes / 1e6 / count, stone / 1e6 / count, surface / 1e6 / count);
+		var line = new StringBuilder("GROUND ").append(name).append(", ms per chunk, half of them and the fastest tenth below:");
+		for (int step = 0; step < 3; step++) {
+			Arrays.sort(times[step]);
+			line.append(String.format(Locale.ROOT, " %s %.2f %.2f", STEPS[step], times[step][count / 2] / 1e6, times[step][count / 10] / 1e6));
+		}
+		System.out.println(line);
 	}
 }
