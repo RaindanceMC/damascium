@@ -3,7 +3,7 @@
 # gets without leaving anything out. Needs a display with OpenGL 4.5, on a server for example:
 # LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
 # WITH=<folder with jars> adds other mods.
-# Then again with the shader pack in tools/playtest/pack, which paints the terrain pink, once with Minecraft drawing the terrain.
+# Then as an old graphics card draws it, and with the shader pack in tools/playtest/pack, which paints the terrain pink, once with Minecraft drawing the terrain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 all=$PWD/fabric/build/playtest out=$PWD/fabric/build/playtest
@@ -13,7 +13,7 @@ export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none WIDTH=${WIDTH
 fail() { echo "startup test failed: $1"; tail -60 "$out/run.log"; exit 1; }
 start() {
 	timeout -k 10 "${LIMIT:-1200}" ./gradlew -p fabric duel --no-daemon --console=plain -Dduel.mod=damascium "-Dduel.dir=$all/game" "-Dduel.out=$out" \
-		"-Dduel.spots=$PWD/tools/playtest/start.spots" -Dduel.rd=4 -Dduel.rounds=1 -Dduel.seconds=3 -Dduel.wait=0 -Dduel.heap=2G \
+		"-Dduel.spots=$PWD/tools/playtest/${SPOTS:-start}.spots" -Dduel.rd=4 -Dduel.rounds=1 -Dduel.seconds=3 -Dduel.wait=0 -Dduel.heap=2G \
 		${WITH:+"-Dduel.with=$WITH"} "$@" > "$out/run.log" 2>&1 || fail "the game ended with an error"
 	grep -aq 'DUEL done' "$out/run.log" || fail "the game did not get to the end"
 	grep -a 'DUEL' "$out/run.log" | sed 's/.*DUEL/DUEL/' | tee "$out/report.txt"
@@ -29,6 +29,16 @@ proof
 start -Dduel.proof=true -Dduel.direct=false
 proof
 grep -aq ' 0 without a test' "$out/report.txt" || fail "nothing was tested for being hidden"
+
+# The same picture from a driver without anything newer than OpenGL 3.3, as every Mac and many old cards have it
+out=$all/new; mkdir -p "$out"
+SPOTS=land start
+out=$all/old; mkdir -p "$out"
+( . tools/playtest/old.sh; SPOTS=land start "-Dduel.jvm=$OLD_LWJGL" )
+if grep -aq 'Minecraft draws the terrain' "$out/run.log"; then fail "old graphics cards do not get their terrain"; fi
+different=$(java tools/playtest/Different.java "$all/new/land-rd4.png" "$out/land-rd4.png")
+echo "$different pixels look different on an old graphics card"
+[ "$different" -le 50 ] || fail "old graphics cards show another picture"
 
 painted() {
 	pink=$(java tools/playtest/Pink.java "$out/$1-rd4.png")
