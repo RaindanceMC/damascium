@@ -71,6 +71,19 @@ distance is a sum of seven squares of whole numbers, one for each value and one 
 
 The places are asked for by Minecraft's own code in its own order, and it finds the same last entry afterwards. ∎
 
+**Theorem 6 (surface and caves side by side, `Aside`).** Minecraft calculates biomes and stone on all processor cores, but puts grass, sand and caves on in a single queue, together with trees, structures and light. *Surface and caves of different chunks can be made
+at the same time and in any order, and every chunk still gets what Minecraft puts there.*
+
+1. *What they write.* Both steps are declared to change blocks in no chunk but their own. They write its blocks, heights, places where water has to flow, the mask of its caves and what its `NoiseChunk` remembers. The next step of a chunk only starts when the one before is
+   finished, and a chunk is only saved when nobody works with it, so there is one thread at a time for all of these. The futures in between make what one thread wrote visible to the next.
+2. *What they read of others.* The surface reads biomes up to one chunk away. All chunks there have theirs by then, and no later step changes them. Caves ask every chunk up to 8 away for its position and for the carvers of its biome. The first one to ask stores the answer
+   there. It only depends on the position and the seed, and it is an object that exists since the start, so it makes no difference who stores it, or if two do.
+3. *What belongs to all.* The generator, the noises, the rules for the surface and the settings of the carvers never change after the start. Noises that are made on demand are in maps for several threads. What a search for a biome or a temperature remembers belongs to a
+   thread, and which thread that is has always been open: the queue runs on the same ones. The random numbers of both steps start anew for every chunk or column from its position and the seed.
+4. *What is left out.* Next to chunks from before 1.18 both steps update the heights that are stored for the transition between old and new land, which is shared. They stay in the queue if there is one within the range that Minecraft looks at, and so do chunks that are
+   upgraded, and those that were loaded half finished, because they have to look at structures again. If another mod changed one of the classes, or brought rules or carvers of its own, everything stays in the queue.
+5. *Errors.* If a step fails, the future passes it on to where failures of the stone go, and the server stops with a report as before. ∎
+
 **What checks this.** `BoundsTest` builds random functions with random corners, among them zeros, numbers of all sizes and signs, and compares every block of the cell with its range. `AirTest` goes through random water levels, distances and densities around the
-edges of theorem 2 with Minecraft's own aquifer. `LayersTest` searches in random lists, small ones full of ties and the real one of the overworld, side by side with Minecraft. `PlanetTest` compares every block, height, biome and place where water has to flow in 640 chunks with a list that Minecraft wrote without this mod: overworld, Nether, End, amplified, caves, floating islands, and
-with structures standing around.
+edges of theorem 2 with Minecraft's own aquifer. `LayersTest` searches in random lists, small ones full of ties and the real one of the overworld, side by side with Minecraft. `PlanetTest` compares every block, height, biome, cave and place where water has to flow in 836 chunks with a list that Minecraft wrote without this mod: overworld, Nether, End, amplified, caves, floating islands, and
+with structures standing around. It works on many of them at once, 196 of them side by side with the same neighbors.
