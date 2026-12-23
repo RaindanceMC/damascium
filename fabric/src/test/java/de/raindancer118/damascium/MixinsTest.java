@@ -1,10 +1,12 @@
 package de.raindancer118.damascium;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import de.raindancer118.damascium.batch.Cubes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,6 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.entity.Entity;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Type;
@@ -51,6 +55,16 @@ class MixinsTest {
 		}
 		assertEquals(new TreeMap<>(), broken);
 		assertTrue(targets.size() > 80, "Only found " + targets.size());
+	}
+
+	/** Otherwise every shortcut would be off without anybody noticing. */
+	@Test
+	void nobodyElseIsInTheWay() {
+		assertTrue(Foreign.isChanged(String.class, "length"));
+		assertTrue(Cubes.ARE_MINECRAFTS);
+		assertFalse(Foreign.isChanged(ModelPart.class, "damascium$draw"));
+		assertFalse(Foreign.isChanged(ModelPart.Cube.class, "damascium$write"));
+		assertFalse(Foreign.isChanged(Entity.class, "damascium$collect"));
 	}
 
 	private static List<String> targets(String mixin) throws IOException {

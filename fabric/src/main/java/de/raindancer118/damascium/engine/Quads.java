@@ -24,6 +24,11 @@ final class Quads {
 	private Quads() {
 	}
 
+	/** @return how many that is with the last block full */
+	static int whole(int quads) {
+		return (quads + BLOCK - 1) / BLOCK * BLOCK;
+	}
+
 	static int position(float value) {
 		return Math.clamp(Math.round((value + SHIFT) * SCALE), 0, 0xFFFF);
 	}

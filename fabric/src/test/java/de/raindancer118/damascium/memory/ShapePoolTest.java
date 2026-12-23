@@ -10,7 +10,6 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.shapes.ArrayVoxelShape;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.SliceShape;
@@ -67,11 +66,9 @@ class ShapePoolTest {
 	/** Whatever another mod adds to a shape, nobody here knows it. */
 	@Test
 	void shapesOfOthersStay() {
-		var shape = Shapes.box(0.1, 0.2, 0.3, 0.4, 0.5, 0.6);
-		assertSame(ArrayVoxelShape.class, shape.getClass());
-		var own = ShapePool.intern(shape);
-		var other = new ArrayVoxelShape(shape.shape, shape.getCoords(Direction.Axis.X).toDoubleArray(), shape.getCoords(Direction.Axis.Y).toDoubleArray(),
-			shape.getCoords(Direction.Axis.Z).toDoubleArray()) {
+		var shape = Block.box(1, 2, 3, 4, 5, 6);
+		var own = ShapePool.intern(new SliceShape(shape, Direction.Axis.Y, 0));
+		var other = new SliceShape(shape, Direction.Axis.Y, 0) {
 		};
 		assertSame(other, ShapePool.intern(other));
 		assertSame(own, ShapePool.intern(own));

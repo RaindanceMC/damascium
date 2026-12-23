@@ -4,13 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.raindancer118.damascium.batch.Cubes;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.world.entity.Entity;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
@@ -142,16 +139,6 @@ class ForeignTest {
 	@Test
 	void expectsWhatIsBuiltInLater() throws IOException {
 		assertEquals(List.of("isEmpty", "count", "size"), changed(Merged.node(Late.class, "other.StateMixin"), "isEmpty", "count", "size", "none"));
-	}
-
-	/** Otherwise every shortcut would be off without anybody noticing. */
-	@Test
-	void hasSeenTheClassesItIsAskedAbout() {
-		assertTrue(Foreign.isChanged(String.class, "length"));
-		assertTrue(Cubes.ARE_MINECRAFTS);
-		assertFalse(Foreign.isChanged(ModelPart.class, "damascium$draw"));
-		assertFalse(Foreign.isChanged(ModelPart.Cube.class, "damascium$write"));
-		assertFalse(Foreign.isChanged(Entity.class, "damascium$collect"));
 	}
 
 	/** Compatibility with a mod that is not there. Nobody could look at the methods then. */

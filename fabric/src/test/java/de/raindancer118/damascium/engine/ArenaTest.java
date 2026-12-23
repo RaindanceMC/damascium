@@ -58,18 +58,28 @@ class ArenaTest {
 		assertEquals(0, arena.take(10_000));
 	}
 
+	/** The last world may have been much denser than this one is large. */
+	@Test
+	void startsWithinTheLimit() {
+		int most = 1 << 25;
+		assertEquals(1 << 20, Arena.of(0, most).capacity());
+		assertEquals((1 << 20) + 32, Arena.of((1 << 20) + 1, most).capacity());
+		assertEquals(most, Arena.of(1e12F, most).capacity());
+		assertEquals(64, Arena.of(1e12F, 64).capacity());
+	}
+
 	/** Shaders cannot read behind the end, so there it has to stop. */
 	@Test
 	void growsUpToTheLimit() {
 		int most = 1 << 20;
-		assertEquals(1024 + 64, Gpu.grown(1024, 10, true, most));
-		assertEquals(1024 + 512, Gpu.grown(1024, 10, false, most));
-		assertEquals(1024 + 5024, Gpu.grown(1024, 5000, true, most));
-		assertEquals(most, Gpu.grown(most - 64, 10, false, most));
-		assertEquals(most, Gpu.grown(most, 10, true, most));
+		assertEquals(1024 + 64, Arena.grown(1024, 10, true, most));
+		assertEquals(1024 + 512, Arena.grown(1024, 10, false, most));
+		assertEquals(1024 + 5024, Arena.grown(1024, 5000, true, most));
+		assertEquals(most, Arena.grown(most - 64, 10, false, most));
+		assertEquals(most, Arena.grown(most, 10, true, most));
 		var arena = new Arena(most);
 		assertEquals(0, arena.take(most));
-		arena.grow(Gpu.grown(most, 32, true, most));
+		arena.grow(Arena.grown(most, 32, true, most));
 		assertEquals(-1, arena.take(32));
 		arena.give(0, most);
 		assertEquals(0, arena.take(most));

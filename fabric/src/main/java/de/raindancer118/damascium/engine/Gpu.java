@@ -61,7 +61,6 @@ final class Gpu {
 	private static final int AT_ONCE = Platform.isLoaded("distanthorizons") ? Layer.CUTOUT : Layer.OPAQUE;
 	private static Boolean supportsPacks;
 
-	private static final int LEAST_QUADS = 1 << 20;
 	/** Quads per slot in the last world. The next one starts with as much memory, growing step by step holds up the chunks. */
 	private static float density;
 
@@ -165,7 +164,7 @@ final class Gpu {
 	}
 
 	Gpu(int slots, TerrainPasses passes) {
-		arena = new Arena(whole((int) Math.min(Math.max(density * slots, LEAST_QUADS), most)));
+		arena = Arena.of(density * slots, most);
 		corners = new Corners(arena.capacity(), most);
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) most * BOX_BYTES);
 		blocks = new Buffer((long) arena.capacity() / Quads.BLOCK * BLOCK_BYTES);
@@ -257,22 +256,12 @@ final class Gpu {
 		GL45C.glVertexArrayElementBuffer(listArray, indices.id());
 	}
 
-	private static int whole(int quads) {
-		return (quads + Quads.BLOCK - 1) / Quads.BLOCK * Quads.BLOCK;
-	}
-
-	/** @return the next capacity */
-	static int grown(int capacity, int count, boolean inPlace, int most) {
-		// Without copying, small steps are cheap and waste less
-		return Math.min(whole(capacity + Math.max(capacity / (inPlace ? 16 : 2), count)), most);
-	}
-
 	/** @return false if there is no room left for it */
 	boolean store(Section section, Mesh mesh) {
-		int count = whole(mesh.total);
+		int count = Quads.whole(mesh.total);
 		int start = arena.take(count);
 		if (start < 0) {
-			arena.grow(grown(arena.capacity(), count, corners.buffer.growsInPlace(), most));
+			arena.grow(Arena.grown(arena.capacity(), count, corners.buffer.growsInPlace(), most));
 			long capacity = arena.capacity();
 			corners.buffer.ensure(capacity * Quads.BYTES, true);
 			boxes.ensure(capacity * BOX_BYTES, true);
@@ -308,7 +297,7 @@ final class Gpu {
 		int placed = pack == null ? opaqueQuads : mesh.total;
 		if (placed > 0) {
 			try (var stack = MemoryStack.stackPush()) {
-				int used = whole(placed) / Quads.BLOCK;
+				int used = Quads.whole(placed) / Quads.BLOCK;
 				var place = used <= 256 ? stack.malloc(used * BLOCK_BYTES) : MemoryUtil.memAlloc(used * BLOCK_BYTES);
 				for (int i = 0; i < used; i++) {
 					place.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(0);
@@ -334,7 +323,7 @@ final class Gpu {
 	/** Takes the quads out of the list of the last frame. */
 	private void forget(Section section) {
 		if (section.opaque > 0) {
-			last.visible.clear((long) section.base / Quads.BLOCK * 4, 4L * whole(section.opaque) / Quads.BLOCK);
+			last.visible.clear((long) section.base / Quads.BLOCK * 4, 4L * Quads.whole(section.opaque) / Quads.BLOCK);
 			removed = true;
 		}
 	}
@@ -344,7 +333,7 @@ final class Gpu {
 		if (inView != null) {
 			inView.forget(section.slot);
 		}
-		arena.give(section.base, whole(section.total));
+		arena.give(section.base, Quads.whole(section.total));
 		account(section, -1);
 		Arrays.fill(section.layers, 0);
 	}
