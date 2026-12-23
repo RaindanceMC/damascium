@@ -135,11 +135,15 @@ abstract class LevelRendererMixin {
 	@Inject(method = "setLevel", at = @At("HEAD"))
 	private void damascium$leave(ClientLevel next, CallbackInfo ci) {
 		damascium$close();
+		if (next == null) {
+			Engine.tidy();
+		}
 	}
 
 	@Inject(method = "close", at = @At("HEAD"))
 	private void damascium$end(CallbackInfo ci) {
 		damascium$close();
+		Engine.tidy();
 	}
 
 	/** Without a level Minecraft does nothing, but still gets to the end, where other mods wait to start over as well. */
@@ -151,6 +155,7 @@ abstract class LevelRendererMixin {
 		}
 		int distance = minecraft.options.getEffectiveRenderDistance();
 		damascium$engine = Engine.create(level, (LevelRenderer) (Object) this, distance);
+		Engine.tidy();
 		if ((Object) this == minecraft.levelRenderer) {
 			Engine.show(damascium$engine);
 		}

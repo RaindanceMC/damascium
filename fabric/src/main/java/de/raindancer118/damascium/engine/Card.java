@@ -364,7 +364,7 @@ abstract class Card {
 
 	void delete() {
 		density = (float) arena.used() / slots;
-		buffers().forEach(Buffer::delete);
+		buffers().forEach(Buffer::leave);
 		corners.delete();
 		GL30C.glDeleteVertexArrays(vertexArray);
 	}

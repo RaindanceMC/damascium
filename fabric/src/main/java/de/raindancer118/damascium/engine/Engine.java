@@ -93,6 +93,11 @@ public final class Engine extends Landscape {
 		holes++;
 	}
 
+	/** Frees what closed engines left for the next one. */
+	public static void tidy() {
+		Buffer.deleteLeft();
+	}
+
 	@Override
 	public void close() {
 		super.close();

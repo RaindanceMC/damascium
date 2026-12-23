@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.engine;
 
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import org.lwjgl.opengl.ARBSparseBuffer;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
@@ -19,6 +21,8 @@ import org.lwjgl.system.MemoryUtil;
  */
 final class Buffer {
 	private static final long PAGE = Abilities.OLD ? 0 : pageSize();
+	/** Large ones of the engine before this one. Getting hundreds of megabytes takes a while, and what is in them does not matter. */
+	private static final List<Buffer> LEFT = new ArrayList<>();
 
 	private int id;
 	private long size;
@@ -40,6 +44,16 @@ final class Buffer {
 	static Buffer large(long size, long most) {
 		if (PAGE == 0) {
 			return new Buffer(size);
+		}
+		for (var left : LEFT) {
+			if (left.reserved == pages(most)) {
+				LEFT.remove(left);
+				// A little more will be needed soon enough
+				if (left.size < size || left.size > size + size / 4) {
+					left.commit(size);
+				}
+				return left;
+			}
 		}
 		var buffer = new Buffer();
 		buffer.reserved = pages(most);
@@ -63,7 +77,9 @@ final class Buffer {
 		long to = pages(needed);
 		// Drivers may leave out the variant without binding
 		bind(GL31C.GL_COPY_WRITE_BUFFER);
-		ARBSparseBuffer.glBufferPageCommitmentARB(GL31C.GL_COPY_WRITE_BUFFER, size, to - size, true);
+		if (to != size) {
+			ARBSparseBuffer.glBufferPageCommitmentARB(GL31C.GL_COPY_WRITE_BUFFER, Math.min(size, to), Math.abs(to - size), to > size);
+		}
 		size = to;
 	}
 
@@ -164,5 +180,20 @@ final class Buffer {
 
 	void delete() {
 		GL15C.glDeleteBuffers(id);
+	}
+
+	/** Instead of {@link #delete}, for somebody who probably needs the same again right away. Nobody else may write to it any more. */
+	void leave() {
+		if (reserved > 0) {
+			LEFT.add(this);
+		} else {
+			delete();
+		}
+	}
+
+	/** Nobody came for these. */
+	static void deleteLeft() {
+		LEFT.forEach(Buffer::delete);
+		LEFT.clear();
 	}
 }
