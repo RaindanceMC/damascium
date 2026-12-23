@@ -46,6 +46,8 @@ public final class Proof {
 	private static long orderTies;
 	private static long orderFrames;
 	private static long quadsTested;
+	private static long flaws;
+	private static int flawedFrames;
 	private static int noted;
 
 	private Proof() {
@@ -171,6 +173,12 @@ public final class Proof {
 			draw(gpu, BACKWARDS, backwards, view, projection, camera);
 			orderTies += compare(BACKWARDS.color, BACKWARDS.depth)[2];
 			orderFrames++;
+		} else {
+			// The very same once more. Where even that differs, the driver does not draw the same thing twice
+			draw(gpu, BACKWARDS, order, view, projection, camera);
+			int[] again = compare(BACKWARDS.color, BACKWARDS.depth);
+			flaws += again[0] + again[1] + again[2];
+			flawedFrames += again[0] + again[1] + again[2] > 0 ? 1 : 0;
 		}
 		if (counted[2] > 0 && (frames % 40 == 3) && NOTES.length() < 3000) {
 			explain(gpu, counted[4] & 0xFFFF, counted[4] >>> 16, view, projection, camera);
@@ -361,8 +369,8 @@ public final class Proof {
 
 	/** One line for the report, then starts over. */
 	public static String result() {
-		var text = String.format("proof: %d frames (%d repeated, %d without a test), %,d quads and %,d pixels each | missing %d, extra %d, in %d frames | ties per frame %.0f, from the order alone %.0f",
-			frames, repeated, untested, frames == 0 ? 0 : quadsTested / frames, width * height, missing, extra, badFrames, (double) ties / Math.max(1, frames), (double) orderTies / Math.max(1, orderFrames)) + NOTES;
+		var text = String.format("proof: %d frames (%d repeated, %d without a test), %,d quads and %,d pixels each | missing %d, extra %d, in %d frames | ties per frame %.0f, from the order alone %.0f | the same picture twice: %d differ, in %d frames",
+			frames, repeated, untested, frames == 0 ? 0 : quadsTested / frames, width * height, missing, extra, badFrames, (double) ties / Math.max(1, frames), (double) orderTies / Math.max(1, orderFrames), flaws, flawedFrames) + NOTES;
 		NOTES.setLength(0);
 		noted = 0;
 		frames = 0;
@@ -375,6 +383,8 @@ public final class Proof {
 		orderFrames = 0;
 		ties = 0;
 		quadsTested = 0;
+		flaws = 0;
+		flawedFrames = 0;
 		return text;
 	}
 }
