@@ -9,7 +9,12 @@ import java.io.IOException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.junit.jupiter.api.Test;
@@ -36,6 +41,19 @@ class KindsTest {
 		}
 	}
 
+	/** Handlers do not have to say what they return. */
+	@SuppressWarnings("rawtypes")
+	private static class SaysNothing {
+		private void handler$phase(CallbackInfoReturnable cir) {
+		}
+	}
+
+	private static class Wraps {
+		private VoxelShape wrap$phase(BlockGetter level, BlockPos pos) {
+			return null;
+		}
+	}
+
 	private static class Harmless {
 		private void handler$cache(CallbackInfo ci) {
 		}
@@ -54,9 +72,13 @@ class KindsTest {
 		assertTrue(Kinds.isChanged(Merged.of(Asks.class)));
 		assertTrue(Kinds.isChanged(Merged.of(AsksNobody.class)));
 		assertTrue(Kinds.isChanged(Merged.of(Replaces.class)));
+		assertTrue(Kinds.isChanged(Merged.of(SaysNothing.class)));
+		assertTrue(Kinds.isChanged(Merged.of(Wraps.class)));
 		assertFalse(Kinds.isChanged(Merged.of(Harmless.class)));
 		assertFalse(Kinds.isChanged(BlockBehaviour.BlockStateBase.class));
-		assertFalse(Kinds.isChanged(Block.class));
+		for (var type : new Class<?>[] {Block.class, BlockBehaviour.class, BlockState.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class, WallBlock.class}) {
+			assertFalse(Kinds.isChanged(type), type.getName());
+		}
 	}
 
 	/** A shape another mod has a say in can be any shape, for air as well. */

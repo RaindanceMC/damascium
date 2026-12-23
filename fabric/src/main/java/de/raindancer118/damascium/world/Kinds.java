@@ -4,6 +4,7 @@ import de.raindancer118.damascium.Foreign;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -52,8 +53,12 @@ public final class Kinds {
 	private static final int LARGEST = 256;
 	private static final Class<?>[] SHAPE = {BlockState.class, BlockGetter.class, BlockPos.class, CollisionContext.class};
 
+	/** Damascium has a mixin for each of them, so it knows everything others do in there. */
+	private static final Set<Class<?>> WATCHED = Set.of(BlockBehaviour.BlockStateBase.class, BlockBehaviour.class, Block.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class,
+		WallBlock.class);
+
 	/** Mods that let players walk through walls do it there, and then no shape is known before somebody asks. */
-	private static final boolean CHANGED = isChanged(BlockBehaviour.BlockStateBase.class) || isChanged(BlockBehaviour.class) || isChanged(Block.class);
+	private static final boolean CHANGED = Stream.of(BlockState.class, BlockBehaviour.BlockStateBase.class, BlockBehaviour.class, Block.class).anyMatch(Kinds::isChanged);
 
 	/** Their collision shape only depends on the state. */
 	private static final Set<Class<?>> STEADY = Set.of(Block.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class, WallBlock.class);
@@ -149,7 +154,8 @@ public final class Kinds {
 
 	/** @return true if a mixin of somebody else may have a say in the shape for a certain place or entity */
 	static boolean isChanged(Class<?> type) {
-		return Foreign.isIn(type, Kinds::isAboutShapes);
+		return Foreign.isIn(type, Kinds::isAboutShapes)
+			|| WATCHED.contains(type) && Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getReturnType() == VoxelShape.class && Foreign.isChanged(type, method.getName()));
 	}
 
 	private static boolean isShape(Method method) {
@@ -157,9 +163,9 @@ public final class Kinds {
 	}
 
 	private static boolean isAboutShapes(Method handler) {
-		var parameters = handler.getParameterTypes();
-		return Arrays.asList(parameters).contains(CollisionContext.class)
-			|| handler.getReturnType() == VoxelShape.class && parameters.length > 0 && parameters[0] == VoxelShape.class
+		var parameters = Arrays.asList(handler.getGenericParameterTypes());
+		// Without its type nobody knows what a handler returns
+		return handler.getReturnType() == VoxelShape.class || parameters.contains(CollisionContext.class) || parameters.contains(CallbackInfoReturnable.class)
 			|| handler.toGenericString().contains(CallbackInfoReturnable.class.getName() + "<" + VoxelShape.class.getName() + ">");
 	}
 
