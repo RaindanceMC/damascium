@@ -27,6 +27,7 @@ final class Stage {
 	static List<String> commands(String name, int x, int z) {
 		return switch (name) {
 			case "mobs" -> mobs(x, z);
+			case "glow" -> glow(x, z);
 			case "players" -> platform(x, z);
 			case "storage" -> storage(x, z);
 			case "shelves" -> shelves(x, z);
@@ -63,6 +64,16 @@ final class Stage {
 			all.add("summon armor_stand" + at(x - 20 + i, z + 2) + "{ShowArms:1b,NoGravity:1b,ArmorItems:[{id:\"diamond_boots\",count:1},{id:\"iron_leggings\",count:1},"
 				+ "{id:\"diamond_chestplate\",count:1,components:{\"minecraft:enchantments\":{levels:{\"minecraft:protection\":4}}}},{id:\"golden_helmet\",count:1}]}");
 			all.add("summon item" + at(x - 20 + i, z + 4) + "{NoGravity:1b,Age:-32768,PickupDelay:32767,Item:{id:\"" + (i % 2 == 0 ? "diamond_sword" : "oak_log") + "\",count:" + (1 + i) + "}}");
+		}
+		return all;
+	}
+
+	/** Things with an outline, one of them behind a wall. */
+	private static List<String> glow(int x, int z) {
+		var all = platform(x, z);
+		all.add("fill " + (x - 2) + " " + (HEIGHT + 1) + " " + (z - 2) + " " + (x + 2) + " " + (HEIGHT + 4) + " " + (z - 2) + " stone");
+		for (int i = 0; i < 12; i++) {
+			all.add("summon " + ANIMALS[i] + at(x - 11 + 2 * i, z - 6) + "{NoAI:1b,Silent:1b,Glowing:1b,PersistenceRequired:1b}");
 		}
 		return all;
 	}

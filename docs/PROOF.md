@@ -502,6 +502,19 @@ the line of sight. For any other, for vertices that do not begin with their posi
 
 `FarToNearTest` compares the indices with Minecraft's, byte by byte: random distances, many equal ones, `NaN`, `-0` and infinity, short and long lists.
 
+## Lemma 27: a layer with nothing in it
+
+Minecraft draws the outlines of glowing things into a picture of their own and lays that over the whole screen at the end of every frame, also when nothing glows. `Outlines` leaves this out while the layer is empty.
+
+- *What an empty layer does.* It was cleared to `(0, 0, 0, 0)`. Minecraft blends it as `s a + d (1 - a)`, and with `s = 0` and `a = 0` that is `d`: every colour stays what it is. The alpha is not written at all. So the picture is the
+  same without it. The shader only reads the layer, and it always is Minecraft's own: it is loaded once at the start, from Minecraft's files and not from those of resource packs.
+- *When it is empty.* Right after Minecraft has cleared it, and as long as nobody touches it. Whoever draws into it has to bind its framebuffer, which Minecraft and what is built on it do through `GlStateManager`, or to ask `LevelRenderer` for
+  it first. Either makes `Outlines` forget that it is empty until the next time it is cleared. Entities that glow, the effect that draws their outlines, and mods with outlines of their own all go that way. Binding it only to look at it
+  counts as well, which costs nothing but the time Minecraft always takes.
+- State that Minecraft's way leaves behind is set the same way. ∎
+
+`OutlinesTest` goes through what may happen to the layer, `-Dduel.twin=outlines` compares pictures.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
