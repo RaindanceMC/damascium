@@ -69,7 +69,9 @@ Each number is the better of two passes. Distant Horizons has not been measured 
 
 ## Shader packs
 
-Put them into the folder `shaderpacks`, as with Iris. *Video Settings → Shader packs* chooses one and opens its settings. A pack chosen in Iris before stays chosen, and its settings are kept. With *Prepare shaders while the game starts*, a new pack is compiled during the next start instead of when a world opens.
+Put them into the folder `shaderpacks`, as with Iris, or drop them onto the open settings. *Video Settings → Shader packs* chooses one and opens its settings, which can be saved to a file and loaded again. A pack chosen in Iris before stays chosen, and its settings are kept. With *Prepare shaders while the game starts*, a new pack is compiled during the next start instead of when a world opens.
+
+Three keys help while playing: `K` switches the pack off and on, `R` reads it again, `O` opens the list. If your monitor is set to DCI-P3, Display P3, Rec. 2020 or Adobe RGB, say so there, and the colors come out as the pack means them.
 
 If a pack is too slow, lower *Shader resolution* on the page *Speed*. At 65 % the graphics card needs a good 40 % less time, and fine details blur a little.
 
@@ -79,7 +81,20 @@ If a pack is too slow, lower *Shader resolution* on the page *Speed*. At 65 % th
 
 <img src="docs/marke/readme/settings.webp" width="100%" alt="The settings on the left, the running world next to them. The render distance was just changed and glows red, below it says how long a frame takes now and before.">
 
-The page *Speed* holds everything that looks worse than Minecraft in exchange for time. It is all off at first. The presets *Balanced* and *Fastest* set the whole page at once, *Same as Minecraft* puts everything back.
+At first everything looks as in Minecraft. What lowers the quality stands on the pages *Speed*, *Details* and *Motion*, and nowhere else.
+
+| Page | What it sets |
+| --- | --- |
+| Distance | chunks, simulation, mobs, clouds and their height |
+| Quality | everything Minecraft has for the picture, with leaves and rain apart from the graphics |
+| Details | sky, sun, moon, stars, rain, fog and where it begins, vignette, colors by biome, item frames, paintings, armor stands, beacon beams and their height, enchanting books, moving pistons, names |
+| Motion | which textures move, and every kind of particle by itself, those of other mods too |
+| Speed | leaves without holes in the distance, resolution and shadow distance of shader packs, how far mobs and chests are drawn |
+| Shader packs | see above |
+| Display | window, VSync, also adaptive, frame rate, interface, frame rate and coordinates in a corner, a calmer debug screen, which messages pop up |
+| Damascium | each part of the mod, threads, frames that the processor may be ahead, screens |
+
+The presets on *Speed* set what brings the most: *Balanced*, *Fastest*, and *Same as Minecraft*, which puts it all back.
 
 <img src="docs/marke/readme/loading.webp" width="100%" alt="The loading screen: lines like in Damascus steel, glowing red where the game is being loaded, with the D of Damascium in the middle.">
 
