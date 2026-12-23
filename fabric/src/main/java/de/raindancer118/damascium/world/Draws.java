@@ -94,7 +94,7 @@ public final class Draws {
 	}
 
 	private void look(ChunkAccess chunk, long from, int count) {
-		int bottom = chunk.getMinBuildHeight();
+		int bottom = -chunk.getSectionIndex(0) << 4;
 		state = from;
 		for (int i = 0; i < count; i++) {
 			states[i] = state;
@@ -117,10 +117,10 @@ public final class Draws {
 	/** Every loop asks the memory for things that do not depend on each other, so it can fetch them at the same time. */
 	private void warm(ChunkAccess chunk, int count) {
 		var sections = chunk.getSections();
-		int bottom = chunk.getMinSection();
+		int above = chunk.getSectionIndex(0);
 		int sum = 0;
 		for (int i = 0; i < count; i++) {
-			int section = (ys[i] >> 4) - bottom;
+			int section = (ys[i] >> 4) + above;
 			// One above the highest block may be outside of the world
 			containers[i] = sections[Math.min(section, sections.length - 1)].getStates();
 		}

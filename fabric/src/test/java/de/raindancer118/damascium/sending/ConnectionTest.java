@@ -23,7 +23,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -89,7 +89,7 @@ class ConnectionTest {
 		var random = new Random(118);
 		var expected = new ArrayList<>();
 		for (int i = 0; i < 5000; i++) {
-			var packet = new ClientboundSetCarriedItemPacket(i);
+			var packet = new ServerboundSetCarriedItemPacket(i);
 			boolean flush = random.nextInt(40) == 0;
 			line.connection.send(packet, null, flush);
 			expected.add(packet);
@@ -110,8 +110,8 @@ class ConnectionTest {
 	void causesComeFirst() throws InterruptedException {
 		var line = open("causes");
 		for (int i = 0; i < 300; i++) {
-			var cause = new ClientboundSetCarriedItemPacket(i);
-			var effect = new ClientboundSetCarriedItemPacket(-i - 1);
+			var cause = new ServerboundSetCarriedItemPacket(i);
+			var effect = new ServerboundSetCarriedItemPacket(-i - 1);
 			line.connection.send(cause, null, false);
 			var other = new Thread(() -> line.connection.send(effect, null, true));
 			other.start();
@@ -124,7 +124,7 @@ class ConnectionTest {
 	@Test
 	void closingDoesNotOvertake() throws InterruptedException {
 		var line = open("closing");
-		var last = new ClientboundSetCarriedItemPacket(8);
+		var last = new ServerboundSetCarriedItemPacket(8);
 		line.connection.send(last, null, false);
 		line.connection.disconnect(net.minecraft.network.chat.Component.empty());
 		assertTrue(line.settled().contains(last));
@@ -133,7 +133,7 @@ class ConnectionTest {
 	@Test
 	void waitingIsOn() throws InterruptedException {
 		var line = open("waiting");
-		line.connection.send(new ClientboundSetCarriedItemPacket(1), null, false);
+		line.connection.send(new ServerboundSetCarriedItemPacket(1), null, false);
 		assertEquals(List.of(), line.settled(), "the mixin is not applied");
 		line.connection.flushChannel();
 		assertEquals(2, line.settled().size());

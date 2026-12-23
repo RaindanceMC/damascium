@@ -30,11 +30,11 @@ class DrawsTest {
 		int x = chunk.getPos().getMinBlockX() + random.nextInt(16);
 		int z = chunk.getPos().getMinBlockZ() + random.nextInt(16);
 		int top = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 1;
-		return new BlockPos(x, Mth.randomBetweenInclusive(random, chunk.getMinBuildHeight(), top), z);
+		return new BlockPos(x, Mth.randomBetweenInclusive(random, Chunks.bottom(chunk), top), z);
 	}
 
 	private static boolean isQuiet(ChunkAccess chunk, BlockPos pos) {
-		return pos.getY() < chunk.getMinBuildHeight() + 1 || chunk.getBlockState(pos).isRedstoneConductor(chunk, pos);
+		return pos.getY() < Chunks.bottom(chunk) + 1 || chunk.getBlockState(pos).isRedstoneConductor(chunk, pos);
 	}
 
 	private void play(Draws draws, ChunkAccess chunk, LegacyRandomSource theirs, LegacyRandomSource ours, Random random) {
@@ -50,7 +50,7 @@ class DrawsTest {
 				loud++;
 				assertEquals(before, ours.seed.get(), "it is Minecraft's turn, and it has to draw the same place");
 				assertEquals(pos, draw(chunk, ours));
-				chunk.setBlockState(pos, random.nextBoolean() ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), false);
+				Chunks.put(chunk, pos, random.nextBoolean() ? Blocks.STONE : Blocks.AIR);
 				assertEquals(theirs.nextFloat(), ours.nextFloat());
 			}
 			assertEquals(theirs.seed.get(), ours.seed.get());
@@ -90,7 +90,7 @@ class DrawsTest {
 			draws.begin();
 			if (!draws.skip(stone, random)) {
 				// Right above the ground
-				assertEquals(stone.getMaxBuildHeight(), draw(stone, random).getY());
+				assertEquals(Chunks.bottom(stone) + stone.getHeight(), draw(stone, random).getY());
 				loud++;
 			}
 		}
@@ -114,7 +114,7 @@ class DrawsTest {
 		}
 		var random = new LegacyRandomSource(seed);
 		var pos = draw(chunk, random);
-		chunk.setBlockState(pos, Blocks.WATER.defaultBlockState(), false);
+		Chunks.put(chunk, pos, Blocks.WATER);
 		draws.begin();
 		assertFalse(draws.skip(chunk, new LegacyRandomSource(seed)));
 	}

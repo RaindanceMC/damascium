@@ -13,16 +13,15 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(LocalMobCapCalculator.class)
 abstract class LocalMobCapCalculatorMixin {
 	@Unique
-	private long damascium$last;
+	private ChunkPos damascium$last;
 	@Unique
 	private List<ServerPlayer> damascium$near;
 
 	@WrapMethod(method = "getPlayersNear")
 	private List<ServerPlayer> damascium$remember(ChunkPos chunk, Operation<List<ServerPlayer>> find) {
-		long name = chunk.toLong();
-		if (damascium$near == null || damascium$last != name) {
+		if (!chunk.equals(damascium$last)) {
 			damascium$near = find.call(chunk);
-			damascium$last = name;
+			damascium$last = chunk;
 		}
 		return damascium$near;
 	}

@@ -4,12 +4,14 @@ import java.util.List;
 import java.util.Random;
 import java.util.stream.StreamSupport;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.ProtoChunk;
@@ -63,6 +65,14 @@ final class Chunks {
 			sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, state, PalettedContainer.Strategy.SECTION_STATES), null);
 		}
 		return chunk(sections, x, z);
+	}
+
+	static int bottom(ChunkAccess chunk) {
+		return chunk.getMinBuildHeight();
+	}
+
+	static void put(ChunkAccess chunk, BlockPos pos, Block block) {
+		chunk.setBlockState(pos, block.defaultBlockState(), false);
 	}
 
 	private static ProtoChunk chunk(LevelChunkSection[] sections, int x, int z) {
