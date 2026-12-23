@@ -34,7 +34,7 @@ final class Quality {
 		new Choice("near25", false, () -> Settings.get().nearbyThings = 25),
 		new Choice("norain", false, () -> Settings.get().rain = false),
 		new Choice("noparticles", false, () -> Settings.get().anyParticles = false),
-		new Choice("nodecorations", false, () -> Settings.get().decorations = false),
+		new Choice("nodecorations", false, () -> Settings.get().itemFrames = Settings.get().paintings = false),
 		// Minecraft's own
 		new Choice("flatlight", true, () -> Minecraft.getInstance().options.ambientOcclusion().set(false)),
 		new Choice("noblend", true, () -> Minecraft.getInstance().options.biomeBlendRadius().set(0)),

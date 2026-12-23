@@ -30,7 +30,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Walks through all screens and takes a picture of each: tools/duel.sh ui damascium -Dduel.show=true
  * {@code -Dduel.looks=en_us:3,de_de:2,de_de:4} shows the settings in these languages and GUI scales, an empty one leaves them out.
- * {@code -Dduel.tour=the_nether,the_end} visits these dimensions.
+ * {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out {@link Switches} instead of the screens.
  */
 final class Show {
 	private static final Path OUT = Path.of(System.getProperty("duel.out", "duel-out"));
@@ -41,7 +41,8 @@ final class Show {
 	/** Shows the settings of this shader pack, too, without drawing with it: {@code -Dduel.packs=/path/to/Pack.zip} */
 	private static final String PACK = System.getProperty("duel.packs", "");
 	private static final boolean PACKS = !PACK.isEmpty();
-	private static final int PAGES = 6;
+	private static final int PAGES = 8;
+	private static final int SHADERS = 5;
 	private static final String LOOKS = System.getProperty("duel.looks", "en_us:3,de_de:2,de_de:4");
 	private static final long START = System.nanoTime();
 	private static boolean planned;
@@ -82,7 +83,7 @@ final class Show {
 		next = System.nanoTime() + (long) (seconds * 1e9);
 	}
 
-	private static void step(double seconds, Runnable action) {
+	static void step(double seconds, Runnable action) {
 		STEPS.add(() -> {
 			action.run();
 			wait(seconds);
@@ -133,6 +134,11 @@ final class Show {
 		}
 
 		@Override
+		public String last() {
+			return "";
+		}
+
+		@Override
 		public void select(String name) {
 			selected = name;
 		}
@@ -176,11 +182,13 @@ final class Show {
 				step(0.2, () -> shoot("world-" + dimension));
 			}
 		}
-		if (!LOOKS.isEmpty()) {
+		if (Boolean.getBoolean("duel.switches")) {
+			Switches.plan(game);
+		} else if (!LOOKS.isEmpty()) {
 			planSettings(game);
 		} else if (!Shading.selected().isEmpty()) {
 			step(1, () -> game.setScreen(new VideoSettingsScreen(new PauseScreen(true), game, game.options)));
-			step(1.5, () -> clickPage(3));
+			step(1.5, () -> clickPage(SHADERS));
 			step(0.2, () -> shoot("settings-packs"));
 			planPack(game, Shading.packs().size());
 			planSmall(game);
@@ -215,10 +223,12 @@ final class Show {
 				// The first look at a page waits for the measured frame time
 				step(index == 0 ? 3 : 0.7, () -> clickPage(index));
 				step(0.2, () -> shoot("settings-" + look.replace(':', '-') + "-" + index));
+				step(0.2, () -> game.screen.mouseScrolled(0, 0, 0, -12));
+				step(0.2, () -> shoot("settings-" + look.replace(':', '-') + "-" + index + "-below"));
 			}
 		}
 		if (PACKS) {
-			step(0.2, () -> clickPage(3));
+			step(0.2, () -> clickPage(SHADERS));
 			step(1.5, () -> clickRow(3));
 			step(0.2, () -> shoot("settings-pack-problem"));
 			step(1.5, () -> clickRow(2));
@@ -273,7 +283,7 @@ final class Show {
 		step(0, () -> Settings.get().shaderResolution = 100);
 	}
 
-	private static void shoot(String name) {
+	static void shoot(String name) {
 		try (var image = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget())) {
 			Files.createDirectories(OUT);
 			image.writeToFile(OUT.resolve(name + ".png"));
