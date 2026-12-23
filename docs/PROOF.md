@@ -519,6 +519,17 @@ Minecraft draws the outlines of glowing things into a picture of their own and l
 
 `OutlinesTest` goes through what may happen to the layer, `-Dduel.twin=outlines` compares pictures.
 
+## Lemma 28: no cracks between sections
+
+Two faces that share an edge leave no pixel between them as long as both corners of the edge get exactly the same numbers. Inside of a section they do. Where two sections meet, the same corner is written once as 16 from the origin of
+one and once as 0 from that of the other. Minecraft first subtracts the camera from the origin, rounds, and then adds the corner. The results may differ in the last bit, and now and then a pixel falls into that crack and shows a cave or the sky.
+
+- *The same place.* `terrain.vsh` and `pack.glsl` add the corner to `origin - CameraBlock` first. Corners are multiples of 2^-11, and up to 2^12 blocks from the camera the sum has at most 24 bits, so it is exact and does not depend on the section.
+  `CameraOffset` is subtracted once at the end, from the same number. `precise` forbids the compiler to regroup this. From there on every section goes through the same operations with the same numbers.
+- *Nothing else changes.* It is one rounding less than before, so the bound of Lemma 1 holds. ∎
+
+Calculated in single precision for 1.2 million edges between two sections, 1920 by 1080 pixels and 1/256 pixel as the grid of A2: with the old order 0.16 % of them had a corner in two places, and 62 pixels lay between the two. Now both are 0.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
@@ -531,6 +542,8 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 
 - The card decides which side of a face it sees from corners it has rounded to its grid of 2^-b pixels (A2). Of a face seen so exactly from its edge that it is thinner than that, it may take the back for the front.
   Minecraft shows a pixel of the wrong side then, now and again, where Damascium shows what `full(V)` has there.
+  It takes a camera in the very plane of the face, for example at x = 0.0 above a step. There one frame in six had such a pixel, somewhere in the picture.
+- With a shader pack that moves corners, and for terrain that Minecraft draws itself, Lemma 28 does not hold. There may be cracks between sections as in Minecraft.
 - When the camera crosses into another section, the edge of the render distance follows one search later. Sections there are at the far end of the fog, which hides them completely.
 - The order of what blends follows one search later as well, and within a section as soon as a worker sorted it. Minecraft does both in the background too.
 - More than 65535 faces of one side in one layer of one section do not fit and are left out. A section of full blocks has at most 4096.

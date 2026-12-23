@@ -94,7 +94,8 @@ void main() {
 	}
 #endif
 	vec3 inSection = vec3(corner.x & 0xFFFFu, corner.x >> 16, corner.y & 0xFFFFu) / 2048.0 - 8.0;
-	vec3 pos = inSection + (vec3(origin - CameraBlock) - CameraOffset);
+	// The first sum is exact, so sections that share a corner put it into the same place. See docs/PROOF.md, lemma 28
+	precise vec3 pos = vec3(origin - CameraBlock) + inSection - CameraOffset;
 	gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 	if (DepthOf.y < 0.0) {
 		gl_Position.z = DepthOf.x * gl_Position.w + DepthOf.y;

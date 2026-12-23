@@ -65,8 +65,9 @@ void damascium_inputs() {
 	vec3 c = damascium_place(cornerC);
 	vec3 d = damascium_place(cornerD);
 	vec3 here = damascium_place(corner);
-	iris_Position = here + (vec3(damascium_blocks[quad >> 5].xyz - damascium_CameraBlock) - damascium_CameraOffset);
-	damascium_from = iris_Position;
+	precise vec3 position = vec3(damascium_blocks[quad >> 5].xyz - damascium_CameraBlock) + here - damascium_CameraOffset; // docs/PROOF.md, lemma 28
+	iris_Position = position;
+	damascium_from = position;
 	iris_Color = unpackUnorm4x8(corner.z);
 	iris_UV0 = damascium_uv(corner);
 	iris_UV2 = ivec2((corner.y >> 16) & 0xFFu, corner.y >> 24);
