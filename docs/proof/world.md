@@ -103,6 +103,13 @@ shapes.
 **Lemma (region files, `Gathered`).** The bytes and their order are those of Java's `BufferedOutputStream`, only the lock is missing. One thread writes a chunk, and
 nobody else has the stream.
 
+**Theorem 11 (chunks that go, `OneRound`).** In every tick with time left, Minecraft works through the chunks that nobody needs anymore. If one of them is still needed to make a new chunk next to it, its task lines up again at the end of the same
+queue, and Minecraft goes on until the queue is empty or the tick is over. So a single chunk like that takes all the time there is, 50 ms in every tick, and the server thread has none left for the steps that would finish the new chunk. With `OneRound` everybody who
+is in the queue at the beginning of the tick gets one turn, those who line up again get the next one in the next tick.
+
+*Nothing happens that could not happen in Minecraft.* How long its loop runs depends on a clock. Each run with `OneRound` is one where the clock stops the loop after the first round, which Minecraft has to be ready for, because a tick may have no time left at any moment.
+Everybody still gets a turn in every tick, in the order of the queue. When a world is closed or saved completely, no tick is running, and Minecraft waits until everybody is done. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
