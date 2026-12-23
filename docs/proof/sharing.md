@@ -37,6 +37,10 @@ the packet, the file, the light below the last section, and whoever builds the p
 **Theorem 5 (full light).** *A layer that has 15 everywhere needs no bytes.* `get`, `set`, `copy` and `getData` of `new DataLayer(15)` answer the same as those of a layer with 2048 bytes of 255. Minecraft asks a layer for two more things. `isEmpty` is false for both.
 `isDefinitelyHomogenous` is asked only by `repeatFirstLayer`, which returns 15 everywhere either way. This does not hold for a layer of zeros: `isEmpty` tells them apart, so they keep their bytes. ∎
 
+**Theorem 6 (`Alike`).** *Containers with one and the same thing everywhere may have the same `Data`.* Such data are a storage without numbers and a palette with one value. All a container ever asks them for is that value, its number in the list of the game, and how
+many places there are. `Alike` compares all three before it hands them out, so the answers are the same. Each container that gets them has a note by theorem 1, so whoever writes makes its own first, and those ask their own container for room. The palette that all share
+belongs to no container and never has to grow. A write that comes past all four places would end with an error instead of changing other sections. They live as long as a section has them, and hold on to no container. ∎
+
 **When it stays the usual way.** If another mod changes one of the methods that write these bytes, or the packet, Minecraft writes them at once. *What is assumed.* Mods write blocks through the three methods. Those known to do otherwise turn all of
 this off (`Choice`). Nobody writes into the bytes of a finished packet or a tag that is about to be saved.
 

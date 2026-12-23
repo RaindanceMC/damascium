@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.IdMapper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.block.Block;
@@ -145,6 +147,50 @@ class SharedTest {
 			assertFalse(Once.isSame(one.data, other.data));
 			assertTrue(Once.isSame(one.data, one.copy().data));
 		}
+	}
+
+	@Test
+	void sectionsOfOneKindAreAlike() {
+		var air = fresh();
+		var other = fresh();
+		assertSame(air.data, other.data);
+		var stone = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+		var read = fresh();
+		var bytes = new FriendlyByteBuf(Unpooled.buffer());
+		stone.write(bytes);
+		read.read(bytes);
+		assertSame(stone.data, read.data);
+		assertSame(air.data, other.data);
+		var saved = PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
+		var loaded = saved.parse(NbtOps.INSTANCE, saved.encodeStart(NbtOps.INSTANCE, stone).getOrThrow()).getOrThrow();
+		assertSame(stone.data, loaded.data);
+
+		stone.set(1, 2, 3, Blocks.DIRT.defaultBlockState());
+		assertSame(Blocks.DIRT.defaultBlockState(), stone.get(1, 2, 3));
+		assertSame(Blocks.STONE.defaultBlockState(), stone.get(1, 2, 4));
+		assertSame(Blocks.STONE.defaultBlockState(), read.get(1, 2, 3));
+		assertSame(Blocks.STONE.defaultBlockState(), loaded.getAndSet(1, 2, 3, Blocks.STONE.defaultBlockState()));
+	}
+
+	/** The same thing with another number, and in a container with fewer places. */
+	@Test
+	void onlyWhatAnswersTheSameIsAlike() {
+		var stone = Blocks.STONE.defaultBlockState();
+		var ids = new IdMapper<BlockState>();
+		ids.add(Blocks.DIRT.defaultBlockState());
+		for (int i = 0; i < 300; i++) {
+			ids.addMapping(stone, i + 1);
+		}
+		var states = PalettedContainer.Strategy.SECTION_STATES;
+		var usual = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, stone, states);
+		for (var different : List.of(new PalettedContainer<>(ids, stone, states), new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, stone, PalettedContainer.Strategy.SECTION_BIOMES))) {
+			assertNotSame(usual.data, different.data);
+			assertSame(stone, different.get(1, 2, 3));
+		}
+		var bytes = new FriendlyByteBuf(Unpooled.buffer());
+		new PalettedContainer<>(ids, stone, states).write(bytes);
+		bytes.skipBytes(1);
+		assertEquals(300, bytes.readVarInt());
 	}
 
 	/** Like server and client: what one has written arrives at the other, and then they have it together until one of them goes on. */

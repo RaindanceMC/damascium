@@ -2,6 +2,7 @@ package de.raindancer118.damascium.mixin.sharing;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import de.raindancer118.damascium.sharing.Alike;
 import de.raindancer118.damascium.sharing.Shared;
 import net.minecraft.core.IdMap;
 import net.minecraft.world.level.chunk.PalettedContainer;
@@ -64,6 +65,14 @@ abstract class PalettedContainerMixin<T> implements Shared<T> {
 		var copy = new PalettedContainer<>(registry, strategy, shared);
 		((Shared<T>) copy).damascium$take(shared);
 		return copy;
+	}
+
+	@Inject(method = {"<init>*", "read"}, at = @At("RETURN"))
+	private void damascium$likeOthers(CallbackInfo ci) {
+		var alike = Alike.of(data, registry);
+		if (alike != null) {
+			damascium$take(alike);
+		}
 	}
 
 	@Inject(method = {"set(ILjava/lang/Object;)V", "read"}, at = @At("HEAD"))
