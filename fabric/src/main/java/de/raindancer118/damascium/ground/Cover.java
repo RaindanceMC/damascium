@@ -29,6 +29,7 @@ public final class Cover implements BlockColumn {
 	static final boolean MINECRAFTS = !Foreign.isChanged(SurfaceSystem.class, "damascium$cover")
 		&& Stream.concat(Arrays.stream(SurfaceRules.class.getDeclaredClasses()), Stream.of(SurfaceSystem.class, SurfaceRules.class, ProtoChunk.class)).noneMatch(Foreign::isIn);
 	private static final boolean ASKS_CHUNKS = Stream.of(WorldGenRegion.class, LevelReader.class).noneMatch(Foreign::isIn);
+	private static final boolean ZOOMS = !Foreign.isIn(BiomeManager.class);
 	private static final int DRY = Integer.MIN_VALUE;
 
 	private final SurfaceSystem system;
@@ -88,8 +89,11 @@ public final class Cover implements BlockColumn {
 
 	/** The level looks for the chunk again for every biome, but only those next to this one are ever needed. */
 	private BiomeManager nearby(BiomeManager level) {
-		if (!ASKS_CHUNKS || level.noiseBiomeSource.getClass() != WorldGenRegion.class) {
+		if (!ASKS_CHUNKS) {
 			return level;
+		}
+		if (level.noiseBiomeSource.getClass() != WorldGenRegion.class) {
+			return zones(level.noiseBiomeSource, level);
 		}
 		var region = (WorldGenRegion) level.noiseBiomeSource;
 		int minX = chunk.getPos().x - 1;
@@ -98,7 +102,11 @@ public final class Cover implements BlockColumn {
 		for (int i = 0; i < 9; i++) {
 			around[i] = region.getChunk(minX + i / 3, minZ + i % 3, ChunkStatus.BIOMES);
 		}
-		return level.withDifferentSource((x, y, z) -> around[(QuartPos.toSection(x) - minX) * 3 + QuartPos.toSection(z) - minZ].getNoiseBiome(x, y, z));
+		return zones((x, y, z) -> around[(QuartPos.toSection(x) - minX) * 3 + QuartPos.toSection(z) - minZ].getNoiseBiome(x, y, z), level);
+	}
+
+	private BiomeManager zones(BiomeManager.NoiseBiomeSource source, BiomeManager level) {
+		return ZOOMS ? new Zones(source, level.biomeZoomSeed, chunk.getPos(), chunk) : level.withDifferentSource(source);
 	}
 
 	private int surface() {
