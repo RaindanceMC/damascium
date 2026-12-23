@@ -430,6 +430,9 @@ picture when a pattern is drawn, and `d` that of the pattern. `D <= d` everywher
 
 So `Order` may treat a pattern like something solid that follows its own cloth. ∎
 
+Minecraft has a buffer of its own for all patterns, drawn after the last block entity. Patterns from the tape do not go there but behind their cloth, unless another mod gave the cloth such a buffer as well: then the pattern
+would come first, so the banner is drawn as usual (`BatchingTest.patternsAreDrawnWithTheirCloth`).
+
 `ClothTest` compares the pose with what Minecraft's renderer writes for all states and over all of the 100 ticks after which it repeats.
 
 ## Lemma 21: what blends comes from far to near

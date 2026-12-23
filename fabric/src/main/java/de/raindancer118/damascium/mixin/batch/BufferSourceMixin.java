@@ -27,6 +27,9 @@ abstract class BufferSourceMixin implements Batching {
 	private Batches damascium$batches;
 	@Unique
 	private boolean damascium$collects;
+	/** Part of the thing at hand is drawn after the batches. */
+	@Unique
+	private boolean damascium$isLate;
 
 	@Shadow
 	public abstract void endLastBatch();
@@ -45,6 +48,7 @@ abstract class BufferSourceMixin implements Batching {
 
 	@Override
 	public void damascium$next() {
+		damascium$isLate = false;
 		if (damascium$collects) {
 			damascium$batches.next();
 		}
@@ -57,7 +61,14 @@ abstract class BufferSourceMixin implements Batching {
 
 	@Override
 	public PartSink damascium$sink(RenderType type, boolean solid) {
-		return fixedBuffers.containsKey(type) ? (PartSink) getBuffer(type) : damascium$batches.sink(type, solid);
+		boolean isFixed = fixedBuffers.containsKey(type);
+		// Minecraft's buffer for patterns sorts them and takes no parts. They need neither, but must not come before their cloth
+		var sink = isFixed && (!solid || damascium$isLate) ? null : damascium$batches.sink(type, solid);
+		if (sink == null && isFixed) {
+			damascium$isLate = true;
+			return (PartSink) getBuffer(type);
+		}
+		return sink;
 	}
 
 	@Override
