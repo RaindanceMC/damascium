@@ -284,7 +284,7 @@ public final class Proof {
 		}
 		int quad = quads[from];
 		int[] corners = new int[16];
-		GL45C.glGetNamedBufferSubData(((Buffer) get(gpu, "quads")).id(), 64L * quad, corners);
+		GL45C.glGetNamedBufferSubData(((Corners) get(gpu, "corners")).buffer.id(), 64L * quad, corners);
 		int[] block = new int[4];
 		GL45C.glGetNamedBufferSubData(((Buffer) get(gpu, "blocks")).id(), 16L * (quad / 32), block);
 		NOTES.append(String.format("%n      layer %d quad %d section %d %d %d:", layer, quad, block[0] >> 4, block[1] >> 4, block[2] >> 4));
