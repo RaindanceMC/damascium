@@ -508,7 +508,9 @@ public final class Duel {
 				shoot(spot.name + "-rd" + distance);
 				if (Boolean.getBoolean("duel.panorama")) {
 					// Six pictures that never see the window
-					game.grabPanoramixScreenshot(OUT.resolve(spot.name + "-panorama").toFile(), 1024, 1024);
+					var folder = OUT.resolve(spot.name + "-panorama").toFile();
+					folder.mkdirs();
+					game.grabPanoramixScreenshot(folder, 1024, 1024);
 				}
 				game.options.cloudStatus().set(CloudStatus.FANCY);
 				command("tick unfreeze");
