@@ -3,12 +3,16 @@ package de.raindancer118.damascium.ui;
 import de.raindancer118.damascium.shaders.Menu;
 import de.raindancer118.damascium.shaders.Options;
 import de.raindancer118.damascium.shaders.Profiles;
+import de.raindancer118.damascium.shaders.ShaderPack;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -83,10 +87,13 @@ final class PackPage {
 		}
 		groups.add(group);
 		if (screen.isEmpty() && !options.all().isEmpty()) {
-			groups.add(List.of(new Option.Action(words.apply("option.resetPack"), words.apply("info.resetPack"), words.apply("value.reset"), this::reset)));
+			groups.add(List.of(
+				new Option.Action(words.apply("option.resetPack"), "", words.apply("value.reset"), this::reset),
+				new Option.Action(words.apply("option.savePack"), "", words.apply("value.save"), () -> PackFolder.choose(true, PackFolder.label(pack) + ".txt", this::save)),
+				new Option.Action(words.apply("option.loadPack"), "", words.apply("value.load"), () -> PackFolder.choose(false, "", this::load))));
 		}
 		groups.removeIf(List::isEmpty);
-		return new Pages(screen.isEmpty() ? PackFolder.label(pack) : text("screen." + screen, screen), options.all().isEmpty() ? words.apply("note.nothingToSet") : "", false,
+		return new Pages(screen.isEmpty() ? PackFolder.label(pack) : text("screen." + screen, screen), options.all().isEmpty() ? words.apply("note.nothingToSet") : "",
 			Icon.SHADERS, List.copyOf(groups));
 	}
 
@@ -131,10 +138,40 @@ final class PackPage {
 		}
 	}
 
-	private void reset() {
+	private Map<String, String> standard() {
 		var standard = new HashMap<String, String>();
 		options.changed().keySet().forEach(key -> standard.put(key, options.get(key).standard()));
-		change(standard);
+		return standard;
+	}
+
+	private void reset() {
+		change(standard());
+	}
+
+	/** Writes what Iris and OptiFine can read as well. */
+	void save(Path file) {
+		var lines = new TreeMap<>(options.changed()).entrySet().stream().map(option -> option.getKey() + "=" + option.getValue()).toList();
+		try {
+			Files.write(file, lines);
+		} catch (IOException failure) {
+			LoggerFactory.getLogger("Damascium").warn("Cannot write {}", file, failure);
+		}
+	}
+
+	/** Afterwards the pack is set like whoever saved the file had it, whatever was changed here. */
+	void load(Path file) {
+		var values = standard();
+		try {
+			ShaderPack.settings(file).forEach((key, value) -> {
+				if (options.get(key) != null) {
+					values.put(key, value);
+				}
+			});
+		} catch (IOException | RuntimeException broken) {
+			LoggerFactory.getLogger("Damascium").warn("Cannot read {}", file, broken);
+			return;
+		}
+		change(values);
 	}
 
 	private String text(String key, String otherwise) {

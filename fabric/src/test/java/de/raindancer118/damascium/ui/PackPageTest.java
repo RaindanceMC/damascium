@@ -36,6 +36,11 @@ class PackPageTest {
 		}
 
 		@Override
+		public String last() {
+			return "";
+		}
+
+		@Override
 		public void select(String name) {
 		}
 
@@ -115,7 +120,7 @@ class PackPageTest {
 	void standsWhereThePackWantsIt() throws IOException {
 		var main = screen(page(), "");
 		assertEquals("Pack", main.name());
-		assertEquals(List.of(List.of("option.preset"), List.of("Light", "Style"), List.of("option.resetPack")),
+		assertEquals(List.of(List.of("option.preset"), List.of("Light", "Style"), List.of("option.resetPack", "option.savePack", "option.loadPack")),
 			main.groups().stream().map(group -> group.stream().map(Option::name).toList()).toList());
 		((Option.Action) find(main, "Light")).change(true);
 		assertEquals(List.of("LIGHT"), entered);
@@ -166,6 +171,18 @@ class PackPageTest {
 		assertEquals("3", saved.get("SHADOWS"));
 		assertEquals("true", saved.get("FOG"));
 		assertNull(profile.value());
+	}
+
+	@Test
+	void aFileBringsBackAllOfIt() throws IOException {
+		saved.put("SHADOWS", "3");
+		var file = folder.resolve("mine.txt");
+		page().save(file);
+		assertEquals(List.of("SHADOWS=3"), Files.readAllLines(file));
+		saved.putAll(Map.of("SHADOWS", "1", "FOG", "false"));
+		Files.writeString(file, "SHADOWS=3\nGONE=1\n");
+		page().load(file);
+		assertEquals(Map.of("FOG", "true", "SHADOWS", "3"), saved);
 	}
 
 	@Test

@@ -26,6 +26,11 @@ public final class PackPage implements ShaderPacks {
 	}
 
 	@Override
+	public String last() {
+		return Shading.last();
+	}
+
+	@Override
 	public void select(String name) {
 		Shading.select(name);
 	}
