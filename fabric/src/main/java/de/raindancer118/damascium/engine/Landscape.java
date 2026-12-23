@@ -48,6 +48,10 @@ abstract class Landscape {
 	/** Whatever nobody looks at gets this part of the time between two frames, but at least a little of it. */
 	private static final int SPARE_SHARE = 16;
 	private static final long LEAST_SPARE_NANOS = 40_000;
+	/** More of it as long as there are holes behind a camera that stays around. Whoever turns around would see them. */
+	private static final int CATCH_UP_SHARE = 4;
+	private static final long LEAST_CATCH_UP_NANOS = 250_000;
+	private static final int CATCH_UP_THREADS = Math.max(1, Workers.THREADS - 1);
 	private static final int LEAST_JOBS = Workers.THREADS * 4;
 	private static final int MOST_JOBS = 1024;
 	private static final int MOST_UNLISTED = 512;
@@ -123,6 +127,10 @@ abstract class Landscape {
 	private int builds;
 	private int looks;
 	private int mostJobs = LEAST_JOBS;
+	private int mostSpareJobs = LEAST_JOBS;
+	private final Pace pace = new Pace(System.nanoTime());
+	/** Something that nobody looks at has never been built. */
+	private boolean holes;
 	Vec3 camera = Vec3.ZERO;
 	private Frustum view;
 	private Vec3 sortedFor = Vec3.ZERO;
@@ -402,12 +410,15 @@ abstract class Landscape {
 		view = frustum;
 		long now = System.nanoTime();
 		busyNanos = Math.min((now - lastUpdate) / BUSY_SHARE, MOST_NANOS);
-		spareNanos = Math.clamp((now - lastUpdate) / SPARE_SHARE, LEAST_SPARE_NANOS, COPY_NANOS);
+		boolean catchUp = holes && !pace.isTravelling(now);
+		spareNanos = Math.clamp((now - lastUpdate) / (catchUp ? CATCH_UP_SHARE : SPARE_SHARE), catchUp ? LEAST_CATCH_UP_NANOS : LEAST_SPARE_NANOS, COPY_NANOS);
+		Workers.allowSpare(catchUp ? CATCH_UP_THREADS : 1);
 		lastUpdate = now;
 		int x = SectionPos.posToSectionCoord(position.x);
 		int y = SectionPos.posToSectionCoord(position.y);
 		int z = SectionPos.posToSectionCoord(position.z);
 		if (x != cameraX || z != cameraZ) {
+			pace.crossed(now);
 			grid.center(x, z, this::moveColumn);
 		}
 		if (x != cameraX || z != cameraZ || leafDistance != Settings.get().leafDistance) {
@@ -570,9 +581,12 @@ abstract class Landscape {
 
 	/** Those that came into view meanwhile first. */
 	private void uploadSpares(long end) {
+		int done = 0;
 		while (!builtSpare.isEmpty()) {
 			spares.add(builtSpare.poll());
+			done++;
 		}
+		mostSpareJobs = Math.clamp(3L * done, LEAST_JOBS, MOST_JOBS);
 		if (spares.isEmpty()) {
 			return;
 		}
@@ -640,7 +654,7 @@ abstract class Landscape {
 		}
 		copies.nextFrame();
 		var later = new ArrayList<Section>();
-		int most = everywhere ? mostJobs : LEAST_JOBS - spareJobs;
+		int most = everywhere ? mostJobs : mostSpareJobs - spareJobs;
 		long end = System.nanoTime() + Math.max(COPY_NANOS, busyNanos);
 		boolean isSeen = camera.equals(finishedFrom) && picture.equals(finished);
 		missing = false;
@@ -666,6 +680,9 @@ abstract class Landscape {
 				finished.set(picture);
 				finishedFrom = missing ? null : camera;
 			}
+		}
+		if (!later.isEmpty()) {
+			holes = later.stream().anyMatch(section -> grid.state[section.slot] != Grid.READY);
 		}
 		long spareEnd = everywhere ? end : System.nanoTime() + spareNanos;
 		for (var section : later) {

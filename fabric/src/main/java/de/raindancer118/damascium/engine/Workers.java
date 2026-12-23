@@ -3,8 +3,8 @@ package de.raindancer118.damascium.engine;
 import de.raindancer118.damascium.Nice;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingDeque;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.slf4j.LoggerFactory;
 
@@ -18,7 +18,8 @@ final class Workers {
 	static final int THREADS = Integer.getInteger("damascium.threads", Math.max(1, Runtime.getRuntime().availableProcessors() / 2 + 1));
 	private static final LinkedBlockingDeque<Job> JOBS = new LinkedBlockingDeque<>();
 	private static final ConcurrentLinkedQueue<Job> SPARE = new ConcurrentLinkedQueue<>();
-	private static final Semaphore SPARE_THREAD = new Semaphore(1);
+	private static final AtomicInteger SPARE_THREADS = new AtomicInteger();
+	private static volatile int mostSpare = 1;
 	/** Needs a running game, tests do without. */
 	static Supplier<Mesher> mesher = Mesher::new;
 	/** After so many milliseconds without a job, a thread lets go of its mesher, which has grown to a few MB. */
@@ -39,17 +40,27 @@ final class Workers {
 		JOBS.addFirst(job);
 	}
 
-	/** For what nobody waits for. A single thread, more of them cost frames while flying. */
+	/** For what nobody waits for. */
 	static void submitSpare(Job job) {
 		SPARE.add(job);
-		if (SPARE_THREAD.tryAcquire()) {
+		addSpareThread();
+	}
+
+	/** @param threads how many may do what nobody waits for, at least one. More of them cost frames while flying. */
+	static void allowSpare(int threads) {
+		mostSpare = threads;
+	}
+
+	private static void addSpareThread() {
+		int most = mostSpare;
+		if (SPARE_THREADS.getAndUpdate(count -> count < most ? count + 1 : count) < most) {
 			submit(Workers::workOnSpare);
 		}
 	}
 
 	/** Does one and gets in line again, so everything urgent goes first. */
 	private static void workOnSpare(Mesher mesher) {
-		var job = SPARE.poll();
+		var job = SPARE_THREADS.get() <= mostSpare ? SPARE.poll() : null;
 		if (job != null) {
 			try {
 				job.run(mesher);
@@ -58,10 +69,10 @@ final class Workers {
 			}
 			return;
 		}
-		SPARE_THREAD.release();
-		// Whoever added one since the look into the queue did not get a thread for it
-		if (!SPARE.isEmpty() && SPARE_THREAD.tryAcquire()) {
-			submit(Workers::workOnSpare);
+		SPARE_THREADS.decrementAndGet();
+		// Whoever added one since the look into the queue may not have got a thread for it, and too many may have left at once
+		if (!SPARE.isEmpty()) {
+			addSpareThread();
 		}
 	}
 
