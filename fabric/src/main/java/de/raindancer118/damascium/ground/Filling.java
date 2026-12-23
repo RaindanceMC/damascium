@@ -119,9 +119,26 @@ public final class Filling {
 					}
 				}
 			}
+			if (x == 16 / width - 1) {
+				end();
+			}
 			noise.swapSlices();
 		}
 		noise.stopInterpolation();
+	}
+
+	/** Caves ask if lava has to flow without calculating it. What they get is the answer for the last block of the stone. */
+	private void end() {
+		if (density.low > 0) {
+			aquifer.computeSubstance(noise, 1);
+			return;
+		}
+		int last = width - 1;
+		noise.selectCellYZ(0, 16 / width - 1);
+		noise.updateForY(bottom * height, 0);
+		noise.updateForX(minX + 15, (double) last / width);
+		noise.updateForZ(minZ + 15, (double) last / width);
+		noise.getInterpolatedState();
 	}
 
 	private boolean isAir(int low) {

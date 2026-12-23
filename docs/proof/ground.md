@@ -51,7 +51,8 @@ each of three layers are all there are. Where a place is and which level it has 
 - *`low` > 0, and there cannot be an ore vein. All its blocks are the stone of the dimension.* A block with density above 0 is left to the veins, and those leave it alone if its height is outside of −60 to 50, or if |toggle| < 0.4: they compare |toggle| plus
   something ≤ 0 with 0.4. Theorem 1 gives the range of the toggle.
 
-What the interpolations hold afterwards is set anew by the next cell that is not left out, from the corners alone. ∎
+What the interpolations hold afterwards is set anew by the next cell that is not left out, from the corners alone. The aquifer remembers if the last block it was asked about has to flow, and caves read that before they ask about a block of their own. So the last block
+of the chunk is always asked about, or any other with a density above 0 if it has one: the answer is no for all of them. ∎
 
 **Theorem 4 (heights).** *For 128 stones that are written from top to bottom it is enough to tell the height maps about the 16 highest.* `Heightmap.update` with a block that counts at height *y* leaves the entry of the column at *y* + 1 or higher. Each lower
 stone of the same column is at least two below that, and `update` returns at once. ∎

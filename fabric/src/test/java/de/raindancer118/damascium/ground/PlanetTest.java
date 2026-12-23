@@ -8,24 +8,28 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.IntStream;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every block, height, biome and place where water has to flow of many chunks, compared with what Minecraft 1.21.1 makes without any mod.
+ * Every block, height, biome, cave and place where water has to flow of many chunks, compared with what Minecraft 1.21.1 makes without any mod.
  * {@code -Dground.write=true} writes the list down anew. Only ever do that without the mixins of {@code ground}.
  */
 class PlanetTest {
 	private static final Path LIST = Path.of("src/test/resources/ground/minecraft-1.21.1.txt");
 	private static final Heightmap.Types[] HEIGHTS = {Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG};
-	private static final Map<BlockState, Long> NAMES = new HashMap<>();
+	private static final Map<BlockState, Long> NAMES = new ConcurrentHashMap<>();
 
 	private static long hash(long hash, long value) {
 		return (hash ^ value) * 0x100000001b3L ^ hash >>> 29;
@@ -65,22 +69,43 @@ class PlanetTest {
 		return "%016x %016x %016x %016x".formatted(blocks, heights, flowing, biomes);
 	}
 
+	private static String print(String name, Planet planet, ChunkAccess chunk, Map<ChunkPos, ChunkAccess> around) {
+		planet.addStone(chunk);
+		var stone = print(chunk);
+		planet.addSurface(chunk, around);
+		var surface = print(chunk);
+		planet.addCaves(chunk, around);
+		long caves = 1;
+		for (long value : ((ProtoChunk) chunk).getOrCreateCarvingMask(GenerationStep.Carving.AIR).toArray()) {
+			caves = hash(caves, value);
+		}
+		return "%s %d %d %d: %s | %s | %s %016x".formatted(name, planet.seed, chunk.getPos().x, chunk.getPos().z, stone, surface, print(chunk), caves);
+	}
+
 	private static List<String> chunks(String name, Planet planet, int count) {
 		var random = new Random(planet.seed);
-		var lines = new ArrayList<String>();
+		var places = new ArrayList<ChunkPos>();
 		for (int i = 0; i < count; i++) {
 			// Around the middle, far out, and where numbers get large
 			int far = i % 10 == 0 ? 1_800_000 : i % 3 == 0 ? 200 : 20_000;
-			int x = random.nextInt(2 * far) - far;
-			int z = random.nextInt(2 * far) - far;
-			var chunk = planet.empty(x, z);
-			planet.addBiomes(chunk);
-			planet.addStone(chunk);
-			var stone = print(chunk);
-			planet.addSurface(chunk, planet.around(chunk));
-			lines.add("%s %d %d %d: %s | %s".formatted(name, planet.seed, x, z, stone, print(chunk)));
+			places.add(new ChunkPos(random.nextInt(2 * far) - far, random.nextInt(2 * far) - far));
 		}
-		return lines;
+		return places.parallelStream().map(place -> {
+			var chunk = planet.empty(place.x, place.z);
+			planet.addBiomes(chunk);
+			return print(name, planet, chunk, planet.around(chunk));
+		}).toList();
+	}
+
+	/** Side by side: while one gets its surface and caves, its neighbors get their stone. */
+	private static List<String> square(String name, Planet planet, int size) {
+		var chunks = new ConcurrentHashMap<ChunkPos, ChunkAccess>();
+		IntStream.range(0, (size + 2) * (size + 2)).parallel().forEach(i -> {
+			var chunk = planet.empty(i % (size + 2) - 1, i / (size + 2) - 1);
+			planet.addBiomes(chunk);
+			chunks.put(chunk.getPos(), chunk);
+		});
+		return IntStream.range(0, size * size).parallel().mapToObj(i -> print(name, planet, chunks.get(new ChunkPos(i % size, i / size)), chunks)).toList();
 	}
 
 	@Test
@@ -94,12 +119,13 @@ class PlanetTest {
 		lines.addAll(chunks("islands", Planet.shaped(NoiseGeneratorSettings.FLOATING_ISLANDS, 7), 30));
 		lines.addAll(chunks("nether", Planet.nether(118), 60));
 		lines.addAll(chunks("end", Planet.end(118), 60));
+		lines.addAll(square("neighbors", Planet.overworld(7), 14));
 		if (Boolean.getBoolean("ground.write")) {
 			Files.createDirectories(LIST.getParent());
 			Files.write(LIST, lines);
 		}
 		var expected = Files.readAllLines(LIST);
-		assertTrue(expected.size() > 600);
+		assertTrue(expected.size() > 800);
 		for (int i = 0; i < expected.size(); i++) {
 			assertEquals(expected.get(i), lines.get(i));
 		}

@@ -5,32 +5,41 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.RegistryLayer;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.tags.TagKey;
+import net.minecraft.tags.TagLoader;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -48,6 +57,7 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
+import sun.misc.Unsafe;
 
 /** Minecraft's own worlds without a server: biomes, stone, water and surface of any chunk, the way its generator makes them. */
 final class Planet {
@@ -142,6 +152,11 @@ final class Planet {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource()))) {
+			// Without them no cave can replace anything
+			var blocks = new TagLoader<>(BuiltInRegistries.BLOCK::getHolder, Registries.tagsDirPath(Registries.BLOCK)).loadAndBuild(resources);
+			var tags = new HashMap<TagKey<Block>, List<Holder<Block>>>();
+			blocks.forEach((name, members) -> tags.put(TagKey.create(Registries.BLOCK, name), List.copyOf(members)));
+			BuiltInRegistries.BLOCK.bindTags(tags);
 			var layers = RegistryLayer.createRegistryAccess();
 			var known = layers.getAccessForLoading(RegistryLayer.WORLDGEN);
 			return layers.replaceFrom(RegistryLayer.WORLDGEN, RegistryDataLoader.load(resources, known, RegistryDataLoader.WORLDGEN_REGISTRIES)).compositeAccess();
@@ -170,7 +185,7 @@ final class Planet {
 
 	/** The chunks around it, which only have biomes. */
 	Map<ChunkPos, ChunkAccess> around(ChunkAccess chunk) {
-		var around = new HashMap<ChunkPos, ChunkAccess>();
+		var around = new ConcurrentHashMap<ChunkPos, ChunkAccess>();
 		ChunkPos.rangeClosed(chunk.getPos(), 1).filter(place -> !place.equals(chunk.getPos())).forEach(place -> {
 			var neighbor = empty(place.x, place.z);
 			addBiomes(neighbor);
@@ -181,7 +196,47 @@ final class Planet {
 	}
 
 	void addSurface(ChunkAccess chunk, Map<ChunkPos, ChunkAccess> around) {
-		var biomes = new BiomeManager((x, y, z) -> around.get(new ChunkPos(QuartPos.toSection(x), QuartPos.toSection(z))).getNoiseBiome(x, y, z), BiomeManager.obfuscateSeed(seed));
-		generator.buildSurface(chunk, new WorldGenerationContext(generator, height), random, structures, biomes, REGISTRIES.registryOrThrow(Registries.BIOME), Blender.empty());
+		generator.buildSurface(chunk, new WorldGenerationContext(generator, height), random, structures, biomes(around), REGISTRIES.registryOrThrow(Registries.BIOME), Blender.empty());
+	}
+
+	/** Those further away join the ones around it, as far as the caves ask for them. */
+	void addCaves(ChunkAccess chunk, Map<ChunkPos, ChunkAccess> around) {
+		var region = Region.of(place -> around.computeIfAbsent(place, missing -> empty(missing.x, missing.z)));
+		generator.applyCarvers(region, seed, random, biomes(around), structures, chunk, GenerationStep.Carving.AIR);
+	}
+
+	private BiomeManager biomes(Map<ChunkPos, ChunkAccess> around) {
+		return new BiomeManager((x, y, z) -> around.get(new ChunkPos(QuartPos.toSection(x), QuartPos.toSection(z))).getNoiseBiome(x, y, z), BiomeManager.obfuscateSeed(seed));
+	}
+
+	/** Without a level behind it, so it only answers what is overridden here. */
+	private static final class Region extends WorldGenRegion {
+		private Function<ChunkPos, ChunkAccess> chunks;
+
+		private Region() {
+			super(null, null, null, null);
+		}
+
+		static Region of(Function<ChunkPos, ChunkAccess> chunks) {
+			try {
+				var unsafe = Unsafe.class.getDeclaredField("theUnsafe");
+				unsafe.setAccessible(true);
+				var region = (Region) ((Unsafe) unsafe.get(null)).allocateInstance(Region.class);
+				region.chunks = chunks;
+				return region;
+			} catch (ReflectiveOperationException impossible) {
+				throw new IllegalStateException(impossible);
+			}
+		}
+
+		@Override
+		public ChunkAccess getChunk(int x, int z) {
+			return chunks.apply(new ChunkPos(x, z));
+		}
+
+		@Override
+		public RegistryAccess registryAccess() {
+			return REGISTRIES;
+		}
 	}
 }
