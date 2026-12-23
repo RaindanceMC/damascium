@@ -10,6 +10,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,6 +20,13 @@ abstract class StructureManagerCheck {
 	@Shadow
 	@Final
 	private LevelAccessor level;
+
+	@WrapMethod(method = "structureHasPieceAt")
+	private boolean damascium_duel$pieces(BlockPos pos, StructureStart start, Operation<Boolean> has) {
+		boolean found = has.call(pos, start);
+		Checks.same("pieces of structures", found == start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().isInside(pos)), () -> pos + " in " + start.getBoundingBox());
+		return found;
+	}
 
 	@WrapMethod(method = "getAllStructuresAt")
 	private Map<Structure, LongSet> damascium_duel$references(BlockPos pos, Operation<Map<Structure, LongSet>> find) {
