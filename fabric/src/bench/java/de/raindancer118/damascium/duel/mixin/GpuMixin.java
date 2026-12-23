@@ -4,6 +4,7 @@ import de.raindancer118.damascium.duel.Causes;
 import de.raindancer118.damascium.duel.GpuTimer;
 import de.raindancer118.damascium.duel.Reveal;
 import de.raindancer118.damascium.engine.Proof;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,7 +36,7 @@ abstract class GpuMixin {
 	private void duel$store(@Coerce Object section, @Coerce Object mesh, CallbackInfoReturnable<Boolean> cir) {
 		Causes.STORE.happened();
 		if (PROOF) {
-			Proof.stored(section);
+			Proof.stored(section, mesh);
 		}
 		if (MESHES) {
 			Proof.built(section, mesh);
@@ -50,7 +51,7 @@ abstract class GpuMixin {
 			tested = true;
 		}
 		if (PROOF) {
-			Proof.begin();
+			Proof.begin(this);
 		}
 	}
 
@@ -61,6 +62,13 @@ abstract class GpuMixin {
 		}
 		if (PROOF) {
 			Proof.end(this, view, projection, camera);
+		}
+	}
+
+	@Inject(method = "drawBlended(Lnet/minecraft/client/renderer/RenderType;ILorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/world/phys/Vec3;)V", at = @At("RETURN"))
+	private void duel$afterBlended(RenderType type, int layer, Matrix4f view, Matrix4f projection, Vec3 camera, CallbackInfo ci) {
+		if (PROOF && type == RenderType.translucent()) {
+			Proof.endBlended(this, view, projection, camera);
 		}
 	}
 

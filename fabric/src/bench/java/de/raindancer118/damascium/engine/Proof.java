@@ -1,17 +1,22 @@
 package de.raindancer118.damascium.engine;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.shading.TerrainPasses;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL42C;
@@ -20,11 +25,16 @@ import org.lwjgl.opengl.GL45C;
 
 /**
  * The count of docs/PROOF.md: draws every quad of every section in reach without any test into a picture of its own, and lets
- * the graphics card count the pixels in which the real one differs in any bit of color or depth.
+ * the graphics card count the pixels in which the real one differs in any bit of color or depth. With a shader pack it counts the
+ * pixels in which any quad would be nearer than what is there.
  */
 public final class Proof {
 	private static final int CHUNK = 1 << 16;
+	/** Never longer than what the pattern of indices is good for */
+	private static final int SHORT = 256;
 	private static final Map<Integer, Section> SECTIONS = new HashMap<>();
+	/** How many quads of the translucent layer, by slot */
+	private static final Map<Integer, Integer> WATER = new HashMap<>();
 	private static final Map<String, String> MESHES = new TreeMap<>();
 	private static final StringBuilder NOTES = new StringBuilder();
 	private static int[] order = {};
@@ -53,8 +63,10 @@ public final class Proof {
 	private Proof() {
 	}
 
-	public static void stored(Object section) {
-		SECTIONS.put(((Section) section).slot, (Section) section);
+	public static void stored(Object section, Object mesh) {
+		int slot = ((Section) section).slot;
+		SECTIONS.put(slot, (Section) section);
+		WATER.put(slot, ((Mesh) mesh).counts[Mesh.TRANSLUCENT]);
 	}
 
 	/** A fingerprint per section, to compare what two versions build. */
@@ -132,7 +144,10 @@ public final class Proof {
 		}
 	}
 
-	public static void begin() {
+	public static void begin(Object gpu) {
+		if (pack(gpu) != null) {
+			return;
+		}
 		var target = Minecraft.getInstance().getMainRenderTarget();
 		width = target.width;
 		height = target.height;
@@ -142,10 +157,106 @@ public final class Proof {
 
 	public static void end(Object gpu, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		try {
-			check((Gpu) gpu, view, projection, camera);
+			if (pack(gpu) == null) {
+				check((Gpu) gpu, view, projection, camera);
+			} else {
+				frames++;
+				checkPacked((Gpu) gpu, 0, Layer.OPAQUE, view, projection, camera);
+			}
 		} catch (ReflectiveOperationException failure) {
 			throw new IllegalStateException(failure);
 		}
+	}
+
+	/** After the water was drawn with a shader pack */
+	public static void endBlended(Object gpu, Matrix4f view, Matrix4f projection, Vec3 camera) {
+		if (pack(gpu) == null) {
+			return;
+		}
+		try {
+			checkPacked((Gpu) gpu, Layer.TRANSLUCENT, Layer.TRANSLUCENT + 1, view, projection, camera);
+		} catch (ReflectiveOperationException failure) {
+			throw new IllegalStateException(failure);
+		}
+	}
+
+	private static PackPainter pack(Object gpu) {
+		try {
+			return (PackPainter) get(gpu, "pack");
+		} catch (ReflectiveOperationException failure) {
+			throw new IllegalStateException(failure);
+		}
+	}
+
+	/**
+	 * A pack paints into textures of its own, and whatever it likes. But its programs put a corner into the same place every time, so
+	 * no quad of all sections in reach may be in front of what is there. Every pixel in which one is counts as missing.
+	 */
+	private static void checkPacked(Gpu gpu, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+		if (list == null) {
+			list = new Buffer(1 << 20);
+		}
+		order = sections(gpu, from < Layer.OPAQUE ? "listed" : "listedBlended");
+		var pack = pack(gpu);
+		Method bind = Gpu.class.getDeclaredMethod("bindPacked", Program.class);
+		bind.setAccessible(true);
+		int query = GL15C.glGenQueries();
+		long before = missing;
+		for (int layer = from; layer < to; layer++) {
+			var program = pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
+			int[] quads = quads(order, layer);
+			if (program != null && quads.length > 0) {
+				bind.invoke(gpu, program);
+				if (layer < Layer.OPAQUE) {
+					program.set("damascium_Changed", 0);
+					list.ensure(4L * quads.length, false);
+					list.write(quads);
+					list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
+				}
+				RenderSystem.colorMask(false, false, false, false);
+				RenderSystem.depthMask(false);
+				RenderSystem.depthFunc(GL11C.GL_LESS);
+				quadsTested += quads.length;
+				GL15C.glBeginQuery(GL15C.GL_SAMPLES_PASSED, query);
+				if (layer < Layer.OPAQUE) {
+					for (int first = 0; first < quads.length; first += CHUNK) {
+						GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, quads.length - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
+					}
+				} else {
+					for (int first = 0; first < quads.length; ) {
+						int count = 1;
+						while (first + count < quads.length && quads[first + count] == quads[first] + count && count < SHORT) {
+							count++;
+						}
+						GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * count, GL11C.GL_UNSIGNED_INT, 0, 4 * quads[first]);
+						first += count;
+					}
+				}
+				GL15C.glEndQuery(GL15C.GL_SAMPLES_PASSED);
+				int holes = GL15C.glGetQueryObjecti(query, GL15C.GL_QUERY_RESULT);
+				missing += holes;
+				if (holes > 0 && noted++ < 12) {
+					NOTES.append(String.format("%n   frame %d: %d missing in layer %d, sections in reach %d", frames, holes, layer, order.length));
+				}
+				RenderSystem.depthFunc(GL11C.GL_LEQUAL);
+			}
+			pack.end(layer);
+		}
+		GL15C.glDeleteQueries(query);
+		badFrames += missing > before ? 1 : 0;
+		width = pack.passes.width();
+		height = pack.passes.height();
+		Gpu.release();
+	}
+
+	private static int[] sections(Gpu gpu, String listed) throws ReflectiveOperationException {
+		if (!System.getProperty("duel.proof").equals("all")) {
+			return (int[]) get(gpu, listed);
+		}
+		int distance = Minecraft.getInstance().options.getEffectiveRenderDistance();
+		var reach = (Reach.Result) get(engine(), "reach");
+		return SECTIONS.values().stream().filter(section -> section.total > 0 && ChunkTrackingView.isInViewDistance(reach.x(), reach.z(), distance, section.x, section.z))
+			.mapToInt(section -> section.slot).toArray();
 	}
 
 	private static void check(Gpu gpu, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
@@ -154,13 +265,7 @@ public final class Proof {
 			result = new Buffer(28);
 			compare = Program.compute("compare");
 		}
-		order = (int[]) get(gpu, "listed");
-		if (System.getProperty("duel.proof").equals("all")) {
-			int distance = Minecraft.getInstance().options.getEffectiveRenderDistance();
-			var reach = (Reach.Result) get(engine(), "reach");
-			order = SECTIONS.values().stream().filter(section -> section.total > 0 && ChunkTrackingView.isInViewDistance(reach.x(), reach.z(), distance, section.x, section.z))
-				.mapToInt(section -> section.slot).toArray();
-		}
+		order = sections(gpu, "listed");
 		var target = Minecraft.getInstance().getMainRenderTarget();
 		draw(gpu, FULL, order, view, projection, camera);
 		int[] counted = compare(target.getColorTextureId(), target.getDepthTextureId());
@@ -239,6 +344,11 @@ public final class Proof {
 		name(gpu, x, y, real, false, view, projection, camera);
 		NOTES.append("\n      and with all holes filled");
 		name(gpu, x, y, real, true, view, projection, camera);
+		var player = Minecraft.getInstance().player;
+		NOTES.append(String.format("%n      from %s, yaw %s, pitch %s. Around it", camera, player.getYRot(), player.getXRot()));
+		for (int side = 0; side < 4; side++) {
+			name(gpu, x + (side == 0 ? 1 : side == 1 ? -1 : 0), y + (side == 2 ? 1 : side == 3 ? -1 : 0), FULL.id, false, view, projection, camera);
+		}
 	}
 
 	/** All quads exactly as deep as the given picture is there. */
@@ -247,7 +357,7 @@ public final class Proof {
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
 		int query = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
-		int samples = org.lwjgl.opengl.GL15C.glGenQueries();
+		int samples = GL15C.glGenQueries();
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			int[] quads = quads(order, layer);
 			types[layer].setupRenderState();
@@ -269,7 +379,7 @@ public final class Proof {
 			types[layer].clearRenderState();
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, Minecraft.getInstance().getMainRenderTarget().frameBufferId);
 		}
-		org.lwjgl.opengl.GL15C.glDeleteQueries(samples);
+		GL15C.glDeleteQueries(samples);
 	}
 
 	private static void name(Gpu gpu, int[] quads, int from, int to, int layer, int query) throws ReflectiveOperationException {
@@ -277,12 +387,12 @@ public final class Proof {
 			return;
 		}
 		list.write(Arrays.copyOfRange(quads, from, to));
-		org.lwjgl.opengl.GL15C.glBeginQuery(org.lwjgl.opengl.GL15C.GL_SAMPLES_PASSED, query);
+		GL15C.glBeginQuery(GL15C.GL_SAMPLES_PASSED, query);
 		for (int first = 0; first < to - from; first += CHUNK) {
 			GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, to - from - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
 		}
-		org.lwjgl.opengl.GL15C.glEndQuery(org.lwjgl.opengl.GL15C.GL_SAMPLES_PASSED);
-		if (org.lwjgl.opengl.GL15C.glGetQueryObjecti(query, org.lwjgl.opengl.GL15C.GL_QUERY_RESULT) == 0) {
+		GL15C.glEndQuery(GL15C.GL_SAMPLES_PASSED);
+		if (GL15C.glGetQueryObjecti(query, GL15C.GL_QUERY_RESULT) == 0) {
 			return;
 		}
 		if (to - from > 1) {
@@ -299,7 +409,20 @@ public final class Proof {
 		for (int i = 0; i < 4; i++) {
 			NOTES.append(String.format(" %.3f/%.3f/%.3f", (corners[4 * i] & 0xFFFF) / 2048.0 - 8, (corners[4 * i] >>> 16) / 2048.0 - 8, (corners[4 * i + 1] & 0xFFFF) / 2048.0 - 8));
 		}
-		NOTES.append(String.format(" uv %.5f/%.5f", (corners[3] & 0xFFFF) / 65536.0, (corners[3] >>> 16) / 65536.0));
+		NOTES.append(String.format(" uv %.5f/%.5f light %x", (corners[3] & 0xFFFF) / 65536.0, (corners[3] >>> 16) / 65536.0, corners[1] >>> 16));
+		int[] middle = new int[3];
+		for (int axis = 0; axis < 3; axis++) {
+			double sum = 0;
+			for (int i = 0; i < 4; i++) {
+				sum += ((axis == 0 ? corners[4 * i] : axis == 1 ? corners[4 * i] >>> 16 : corners[4 * i + 1]) & 0xFFFF) / 8192.0 - 2;
+			}
+			middle[axis] = block[axis] + (int) Math.floor(sum);
+		}
+		for (var at : BlockPos.betweenClosed(middle[0] - 1, middle[1] - 1, middle[2] - 1, middle[0] + 1, middle[1] + 1, middle[2] + 1)) {
+			if (at.distManhattan(new BlockPos(middle[0], middle[1], middle[2])) < 2) {
+				NOTES.append(String.format(" %s=%s", at.toShortString().replace(" ", ""), Minecraft.getInstance().level.getBlockState(at).toString().replaceAll("Block.minecraft:(\\w+).", "$1")));
+			}
+		}
 	}
 
 	/** @return pixels missing, extra and tied in the given picture compared with the full one, where, one that is tied, and the two depths */
@@ -321,27 +444,17 @@ public final class Proof {
 	}
 
 	private static int[] quads(int[] order, int layer) {
-		int count = 0;
-		for (int slot : order) {
-			var section = SECTIONS.get(slot);
-			count += section == null ? 0 : section.layers[layer];
-		}
-		int[] quads = new int[count];
-		int at = 0;
+		var quads = IntStream.builder();
 		for (int slot : order) {
 			var section = SECTIONS.get(slot);
 			if (section == null) {
 				continue;
 			}
-			int first = section.base;
-			for (int before = 0; before < layer; before++) {
-				first += section.layers[before];
-			}
-			for (int i = 0; i < section.layers[layer]; i++) {
-				quads[at++] = first + i;
-			}
+			boolean water = layer == Layer.TRANSLUCENT;
+			int first = section.base + (water ? section.opaque : Arrays.stream(section.layers, 0, layer).sum());
+			IntStream.range(first, first + (water ? WATER.get(slot) : section.layers[layer])).forEach(quads);
 		}
-		return quads;
+		return quads.build().toArray();
 	}
 
 	private static Engine engine() throws ReflectiveOperationException {
