@@ -18,7 +18,7 @@ public final class Glslang {
 	}
 
 	/** Compiles and links. @return what is wrong, or null */
-	static String check(Path folder, Shader shader) throws IOException, InterruptedException {
+	public static String check(Path folder, Shader shader) throws IOException, InterruptedException {
 		return check(folder, shader.sources.entrySet().stream().collect(Collectors.toMap(source -> ENDINGS.get(source.getKey()), Map.Entry::getValue)));
 	}
 

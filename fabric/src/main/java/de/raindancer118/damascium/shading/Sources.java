@@ -122,7 +122,7 @@ final class Sources {
 		return inputs;
 	}
 
-	/** Follows #define, #ifdef, #ifndef, #else and #endif, which the inputs of a program cannot have, and leaves out comments. */
+	/** Follows #define without a value, #ifdef, #ifndef, #else and #endif, which the inputs of a program cannot have, and leaves out comments. */
 	static String lines(String text) {
 		Set<String> defined = new HashSet<>();
 		var open = new ArrayDeque<Boolean>();
@@ -132,6 +132,9 @@ final class Sources {
 			switch (words[0]) {
 				case "#define" -> {
 					if (!open.contains(false)) {
+						if (words.length > 2 || words[1].contains("(")) {
+							throw new IllegalArgumentException("Nothing puts in what this stands for: " + line);
+						}
 						defined.add(words[1]);
 					}
 				}
@@ -140,6 +143,9 @@ final class Sources {
 				case "#else" -> open.push(!open.pop());
 				case "#endif" -> open.pop();
 				default -> {
+					if (words[0].startsWith("#")) {
+						throw new IllegalArgumentException("Nothing follows this: " + line);
+					}
 					if (!open.contains(false)) {
 						int comment = line.indexOf("//");
 						result.append(comment < 0 ? line : line.substring(0, comment)).append('\n');

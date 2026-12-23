@@ -1,0 +1,79 @@
+package de.raindancer118.damascium.shading;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.raindancer118.damascium.shaders.AlphaTest;
+import de.raindancer118.damascium.shaders.Glslang;
+import de.raindancer118.damascium.shaders.Macros;
+import de.raindancer118.damascium.shaders.ProgramId;
+import de.raindancer118.damascium.shaders.ShaderPack;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class SourcesTest {
+	/** Asks for everything that the terrain can tell a pack */
+	private static final String VERTEX = """
+		#version 120
+		attribute vec4 mc_Entity; attribute vec4 mc_midTexCoord; attribute vec4 at_tangent; attribute vec4 at_midBlock;
+		varying vec4 all;
+		void main() {
+			gl_Position = ftransform();
+			all = mc_Entity + mc_midTexCoord + at_tangent + at_midBlock + gl_Color + gl_MultiTexCoord0 + gl_MultiTexCoord1 + vec4(gl_Normal, 0.0);
+		}
+		""";
+	private static final String FRAGMENT = "#version 120\nvarying vec4 all;\nvoid main() { gl_FragData[0] = all; }\n";
+	private static final Pattern MACRO = Pattern.compile("\\bDAMASCIUM_\\w+");
+
+	@TempDir
+	Path folder;
+
+	@ParameterizedTest
+	@ValueSource(strings = {"", "LISTED", "SHADOW", "TEXELS", "TEXELS LISTED", "TEXELS SHADOW"})
+	void aPackGetsItsTerrain(String kind) throws Exception {
+		var text = new StringBuilder();
+		for (var word : kind.split(" ")) {
+			text.append(word.isEmpty() ? "" : "#define DAMASCIUM_" + word + "\n");
+		}
+		try (var stream = SourcesTest.class.getResourceAsStream("/assets/damascium/shaders/pack.glsl")) {
+			text.append(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+		}
+		var shaders = Files.createDirectories(folder.resolve("pack/shaders"));
+		Files.writeString(shaders.resolve("gbuffers_terrain.vsh"), VERTEX);
+		Files.writeString(shaders.resolve("gbuffers_terrain.fsh"), FRAGMENT);
+		try (var pack = ShaderPack.open(folder.resolve("pack"), Map.of(), new Macros(Map.of("MC_VERSION", "12101")), Set.of())) {
+			var program = pack.dimension("minecraft:overworld").program(ProgramId.TERRAIN_SOLID);
+			var shader = program.translate(Sources.terrain(text.toString()).depthFirst(), AlphaTest.OFF);
+			for (var source : shader.sources.values()) {
+				assertEquals(0, MACRO.matcher(source).results().count(), source);
+			}
+			if (Files.isExecutable(Glslang.PATH)) {
+				assertNull(Glslang.check(folder, shader));
+			}
+		}
+	}
+
+	@Test
+	void followsConditions() {
+		assertEquals("b\nd\n", Sources.lines("#define ONE\n#ifndef ONE\na\n#else\nb\n#endif\n#ifdef TWO\nc\n#endif\nd // e\n").replaceAll(" +", ""));
+	}
+
+	/** Dropping it without a word is what broke every pack once. */
+	@Test
+	void refusesWhatItCannotDo() {
+		assertThrows(IllegalArgumentException.class, () -> Sources.lines("#define CORNER(i) corners[i]\n"));
+		assertThrows(IllegalArgumentException.class, () -> Sources.lines("#define SIZE 4\n"));
+		assertThrows(IllegalArgumentException.class, () -> Sources.lines("#if SIZE > 3\n#endif\n"));
+		assertTrue(Sources.lines("#ifdef NOT\n#define SIZE 4\n#endif\n").isEmpty());
+	}
+}
