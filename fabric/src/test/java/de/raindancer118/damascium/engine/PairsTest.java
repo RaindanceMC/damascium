@@ -164,4 +164,19 @@ class PairsTest {
 		assertArrayEquals(before, fading);
 		assertFalse(Pairs.isPair(fading, 0));
 	}
+
+	/** The shader decides for each corner on its own. */
+	@Test
+	void aSingleColourIsEnoughToBeTakenForAPair() {
+		for (int corner = 0; corner < 4; corner++) {
+			int[] quads = flower(0, 0);
+			for (int i = 0; i < 4; i++) {
+				quads[i * Quads.CORNER_INTS + 2] = i == corner ? 0x00FFFFFF : 0;
+			}
+			Pairs.disguise(quads, 0);
+			for (int i = 0; i < 4; i++) {
+				assertEquals(0, quads[i * Quads.CORNER_INTS + 2]);
+			}
+		}
+	}
 }

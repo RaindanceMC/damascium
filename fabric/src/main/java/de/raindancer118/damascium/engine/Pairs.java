@@ -63,11 +63,8 @@ final class Pairs {
 	}
 
 	static boolean isPair(int[] quads, int at) {
-		int a = quads[at + 2];
-		int b = quads[at + 6];
-		int c = quads[at + 10];
-		int d = quads[at + 14];
-		return ((a | b | c | d) & OPAQUE) == 0 && a != 0 && b != 0 && c != 0 && d != 0;
+		int colors = quads[at + 2] | quads[at + 6] | quads[at + 10] | quads[at + 14];
+		return (colors & OPAQUE) == 0 && colors != 0;
 	}
 
 	private static boolean isFlat(int[] quads, int at) {
