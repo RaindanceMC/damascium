@@ -7,7 +7,7 @@ Damascium makes Minecraft run faster and leaves the picture as it is. It is one 
 - **Terrain:** the graphics card works out itself which faces you can see and draws only those. In a forest that is about a quarter of them.
 - **Chunks:** several processor cores build them, those you are looking at first.
 - **Mobs, items and chests:** what looks alike is drawn at once instead of one by one.
-- **Memory:** blocks share what is the same about them.
+- **Memory:** blocks share what is the same about them. If you play alone, the world is in memory once instead of twice.
 - **Screens:** a loading screen of its own, and video settings that show how long a frame takes while you change them. A title screen and world screens are there too, switched off until you want them.
 
 The picture stays the one Minecraft draws. [docs/PROOF.md](docs/PROOF.md) explains why nothing visible is ever left out, and the startup test counts the pixels.
@@ -35,7 +35,18 @@ There is no release yet. Until then, [build the jar](#building) yourself.
 2. Put the jar for it into the `mods` folder, `damascium-fabric-mc1.21.1-….jar` or `damascium-neoforge-mc1.21.1-….jar`. Fabric API is not needed.
 3. Take Sodium and Iris out of that folder.
 
-The graphics card needs OpenGL 4.5, which almost all from 2012 on have. On older ones and on macOS, Minecraft keeps drawing the terrain itself.
+It runs wherever Minecraft does. Graphics cards with OpenGL 4.5, which almost all from 2012 on have, pick the faces to draw themselves. On older ones and on Macs the processor picks them. Shader packs need OpenGL 4.5.
+
+## On a server
+
+Put the same jar into the `mods` folder of a Fabric or NeoForge server. Players need nothing for it, they can join with plain Minecraft.
+
+- **Ticks:** mobs, collisions, hoppers and flowing water ask fewer questions and get the same answers.
+- **New land:** it is the same down to the last block, and there sooner.
+- **Network:** a chunk that several players get is packed once, away from the thread that runs the world.
+- **Distant Horizons:** put it next to Damascium, and the server makes far terrain and sends it to everybody who has Distant Horizons too.
+
+[docs/proof/sending.md](docs/proof/sending.md) explains why every player still gets the same bytes in the same order. Paper and its relatives only load plugins, so Damascium does not run there.
 
 ## Settings
 

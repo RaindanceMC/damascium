@@ -3,7 +3,7 @@
   "id": "damascium",
   "version": "${version}",
   "name": "Damascium",
-  "description": "Makes Minecraft run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore, ImmediatelyFast, Lithium and ModernFix.",
+  "description": "Makes Minecraft and its servers run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore, ImmediatelyFast, Lithium and ModernFix.",
   "authors": ["Raindancer118"],
   "license": ["LicenseRef-Damascium", "LGPL-3.0-only"],
   "icon": "icon.png",

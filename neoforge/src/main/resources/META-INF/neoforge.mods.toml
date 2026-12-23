@@ -9,7 +9,7 @@ displayName = "Damascium"
 authors = "Raindancer118"
 logoFile = "icon.png"
 logoBlur = false
-description = "Makes Minecraft run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore, ImmediatelyFast, Lithium and ModernFix."
+description = "Makes Minecraft and its servers run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore, ImmediatelyFast, Lithium and ModernFix."
 
 [[dependencies.damascium]]
 modId = "minecraft"
