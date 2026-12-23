@@ -23,8 +23,17 @@ Tasks that do not flush wait in a list of the connection and go to the loop toge
 each packet, so the output is a function of the input alone. `Once` remembers inputs and outputs, and hands out an output only if the whole input is equal, byte by byte. Not even a hash has to be trusted: it only finds the candidate. ∎
 
 - If somebody else is compressing the same bytes right now, the loop waits for them instead of doing the same work, for 5 ms at most. It would have been busy for that time itself.
-- It is off as long as there is only one connection, and holds at most 1/128 of the memory the game may have, never more than 32 MB. The oldest go first, and nothing stays longer than 30 s after the last large packet of a tick that could use it.
+- It is off as long as there is only one connection, and holds at most 1/128 of the memory the game may have, never more than 32 MB. The oldest go first. Each new large packet also takes out whatever is older than 30 s.
 - If another mod changes `CompressionEncoder`, or puts another compressor into the pipeline, as Krypton does, Minecraft or that mod compresses.
 
 **What checks this.** `OutboxTest` runs random tasks from several threads and compares orders. `ConnectionTest` does the same with a real `Connection` and real event loops. `OnceTest` compares every byte with a new `Deflater`, from several threads
 at once.
+
+**What it brings.** Measured with 50 connections on one computer, without a game around them:
+
+| | Minecraft | Damascium |
+|---|---:|---:|
+| server thread, 2,500 small packets in one tick, loops asleep | 4.7 ms | 0.28 ms |
+| the same while the loops happen to be awake | 0.20 ms | 0.28 ms |
+| loop, 60 kB that another player already got | 1.3 ms | 0.09 ms |
+| loop, 60 kB that nobody else gets (median) | 1.591 ms | 1.604 ms |

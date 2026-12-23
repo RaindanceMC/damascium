@@ -22,6 +22,8 @@ class ChoiceTest {
 		assertTrue(Choice.isDoneByOthers("world.poi.PoiManagerMixin", "c2me"::equals));
 		assertTrue(Choice.isDoneByOthers("world.chunk.ServerChunkCacheMixin", "c2me"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", "c2me"::equals));
+		assertTrue(Choice.isDoneByOthers("sending.ConnectionMixin", "vmp"::equals));
+		assertFalse(Choice.isDoneByOthers("sending.CompressionEncoderMixin", "vmp"::equals));
 		assertTrue(Choice.isDoneByOthers("world.entity.BlockGetterMixin", "sable"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", "sable"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", mod -> false));
