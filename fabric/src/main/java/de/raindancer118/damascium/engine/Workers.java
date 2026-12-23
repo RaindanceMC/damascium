@@ -14,7 +14,7 @@ final class Workers {
 	}
 
 	/** Leaves room for the render thread, the integrated server and the driver. */
-	static final int THREADS = Math.max(1, Runtime.getRuntime().availableProcessors() / 2 + 1);
+	static final int THREADS = Integer.getInteger("damascium.threads", Math.max(1, Runtime.getRuntime().availableProcessors() / 2 + 1));
 	private static final LinkedBlockingDeque<Job> JOBS = new LinkedBlockingDeque<>();
 	private static final ConcurrentLinkedQueue<Job> SPARE = new ConcurrentLinkedQueue<>();
 	private static final Semaphore SPARE_THREAD = new Semaphore(1);

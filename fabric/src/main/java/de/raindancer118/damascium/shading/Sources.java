@@ -1,6 +1,5 @@
 package de.raindancer118.damascium.shading;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Inputs;
 import java.util.ArrayDeque;
@@ -53,7 +52,7 @@ final class Sources {
 		}
 		""";
 	private static final List<String> TEXT = List.of("Position", "Color", "UV0", "UV2");
-	private static final List<String> BLOCK = DefaultVertexFormat.BLOCK.getElementAttributeNames();
+	private static final List<String> BLOCK = List.of("Position", "Color", "UV0", "UV2", "Normal");
 
 	private Sources() {
 	}
