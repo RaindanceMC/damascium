@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.shading.Mark;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -115,7 +116,7 @@ public final class PlainPasses implements TerrainPasses {
 			if (colorless) {
 				fragment = fragment.replace("out vec4 fragColor;", "vec4 fragColor;");
 			}
-			programs[layer] = Program.link("plain", Program.compile(GL20C.GL_VERTEX_SHADER, head(layer) + PackPainter.inputs(layer, lit) + """
+			programs[layer] = Program.link("plain", Program.compile(GL20C.GL_VERTEX_SHADER, head(layer) + Mark.DECODE + PackPainter.inputs(layer, lit) + """
 				uniform mat4 ModelViewMat;
 				uniform mat4 ProjMat;
 				uniform mat4 Light;

@@ -5,12 +5,14 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BlockItem;
@@ -311,6 +313,31 @@ public final class Frame {
 	/** Whether the sides of blocks are as bright as their light, for everything that Minecraft builds itself */
 	public static boolean shadesItself() {
 		return pipeline != null && pipeline.terrain.shadesItself();
+	}
+
+	/**
+	 * A section of the terrain that Minecraft keeps, see {@link Sections}.
+	 *
+	 * @return whether Minecraft has nothing left to do
+	 */
+	public static boolean section(VertexBuffer buffer, RenderType type, float x, float y, float z, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
+		if (pipeline == null) {
+			return false;
+		}
+		var world = pipeline.world;
+		var before = Marks.stage;
+		Marks.stage(Terrain.stage(type));
+		world.isMarked = true;
+		world.chunkOffset[0] = x;
+		world.chunkOffset[1] = y;
+		world.chunkOffset[2] = z;
+		try {
+			return draw(buffer, List.of(), view, projection, shader);
+		} finally {
+			world.isMarked = false;
+			Arrays.fill(world.chunkOffset, 0);
+			Marks.stage(before);
+		}
 	}
 
 	/** @return whether Minecraft has nothing left to do */

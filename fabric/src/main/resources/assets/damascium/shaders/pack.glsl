@@ -83,10 +83,9 @@ void damascium_inputs() {
 	vec3 bitangent = turn * (alongB.x * (c - a) - alongC.x * (b - a));
 	at_tangent = vec4(tangent, dot(bitangent, cross(tangent, iris_Normal)) < 0.0 ? -1.0 : 1.0);
 
-	uint mark = damascium_marks[quad]; // see Mark
-	mc_Entity = vec4(float(int(mark & 0x7FFFu) - 1), (mark & 0x8000u) != 0u ? 1.0 : -1.0, 0.0, 1.0);
-	vec3 middle = vec3((mark >> 16) & 15u, (mark >> 20) & 15u, (mark >> 24) & 15u) + 0.5;
-	at_midBlock = vec4((middle - here) * 64.0, float(mark >> 28));
+	uint mark = damascium_marks[quad];
+	mc_Entity = iris_blockOf(mark);
+	at_midBlock = iris_middleOf(mark, here);
 }
 
 void damascium_outputs() {

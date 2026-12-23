@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shading;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Inputs;
 import java.util.ArrayDeque;
@@ -44,7 +45,15 @@ final class Sources {
 			return vec4(tangent, dot(bitangent, cross(tangent, normal)) < 0.0 ? -1.0 : 1.0);
 		}
 		""";
+	/** Only what {@link Sections} has seen has a mark. */
+	private static final String MARKS = Mark.DECODE + """
+		uniform int iris_Marked;
+		uint iris_mark() {
+			return iris_Marked == 0 ? 0u : iris_word(0, 7) >> 24 | iris_word(1, 7) >> 24 << 8 | iris_word(2, 7) >> 24 << 16 | iris_word(3, 7) >> 24 << 24;
+		}
+		""";
 	private static final List<String> TEXT = List.of("Position", "Color", "UV0", "UV2");
+	private static final List<String> BLOCK = DefaultVertexFormat.BLOCK.getElementAttributeNames();
 
 	private Sources() {
 	}
@@ -69,17 +78,18 @@ final class Sources {
 		boolean text = elements.equals(TEXT);
 		String normal = elements.contains("Normal") ? "iris_Normal" : text ? "iris_face()" : "vec3(0, 1, 0)";
 		// A fan or a strip has no quads either, but nothing that asks for tangents is drawn with these
-		var inputs = new Inputs(VERSION, GAME + (corners ? CORNERS.formatted(VERTICES, words, uv) : ""))
+		boolean block = elements.equals(BLOCK);
+		var inputs = new Inputs(VERSION, GAME + (corners ? CORNERS.formatted(VERTICES, words, uv) : "") + (block ? MARKS : ""))
 			.vertex("gl_Vertex", "vec3", "iris_Position + iris_ChunkOffset")
 			.vertex("gl_Color", "vec4", elements.contains("Color") ? "iris_Color * iris_ColorModulator" : "iris_ColorModulator")
 			.vertex("gl_Normal", "vec3", normal)
 			.vertex("gl_MultiTexCoord0", "vec2", textured ? "iris_UV0" : "vec2(0.5)")
 			.vertex("gl_MultiTexCoord1", "ivec2", elements.contains("UV2") && !bright ? "iris_UV2" : "ivec2(240)")
 			.vertex("vaUV1", "ivec2", elements.contains("UV1") ? "iris_UV1" : "ivec2(0, 10)")
-			.vertex("mc_Entity", "vec4", "vec4(0, 0, 0, 1)")
+			.vertex("mc_Entity", "vec4", block ? "iris_Marked == 0 ? vec4(0, 0, 0, 1) : iris_blockOf(iris_mark())" : "vec4(0, 0, 0, 1)")
 			.vertex("mc_midTexCoord", "vec4", corners ? "iris_middle()" : textured ? "vec4(iris_UV0, 0, 1)" : "vec4(0.5, 0.5, 0, 1)")
 			.vertex("at_tangent", "vec4", corners ? "iris_tangent(" + normal + ")" : "vec4(1, 0, 0, 1)")
-			.vertex("at_midBlock", "vec4", "vec4(0)")
+			.vertex("at_midBlock", "vec4", block ? "iris_Marked == 0 ? vec4(0) : iris_middleOf(iris_mark(), iris_Position)" : "vec4(0)")
 			.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelViewMat")
 			.everywhere("gl_NormalMatrix", "mat3", "iris_NormalMat")
 			.everywhere("gl_TextureMatrix[0]", "mat4", "iris_TextureMat")
@@ -104,7 +114,7 @@ final class Sources {
 			own = own.replaceAll("\\b" + name + "\\b", "iris_" + name);
 		}
 		var inputs = new Inputs(VERSION, "uniform mat4 iris_ModelViewMat; uniform mat4 iris_ProjMat; uniform mat3 iris_NormalMat; uniform vec4 iris_ColorModulator;\n"
-			+ own)
+			+ Mark.DECODE + own)
 			.vertex("gl_Vertex", "vec3", "iris_Position")
 			.vertex("gl_Color", "vec4", "iris_Color * iris_ColorModulator")
 			.vertex("gl_Normal", "vec3", "iris_Normal")

@@ -6,6 +6,7 @@ import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -33,6 +34,11 @@ final class Terrain implements TerrainPasses {
 
 	Terrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
+	}
+
+	static RenderStage stage(RenderType type) {
+		return type == RenderType.solid() ? RenderStage.TERRAIN_SOLID : type == RenderType.cutoutMipped() ? RenderStage.TERRAIN_CUTOUT_MIPPED
+			: type == RenderType.cutout() ? RenderStage.TERRAIN_CUTOUT : type == RenderType.tripwire() ? RenderStage.TRIPWIRE : RenderStage.TERRAIN_TRANSLUCENT;
 	}
 
 	/** Asks for the programs. Without {@link TerrainPasses#provide} nobody could draw with them. */

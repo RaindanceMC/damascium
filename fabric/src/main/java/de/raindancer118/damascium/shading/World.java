@@ -109,6 +109,8 @@ final class World {
 	Matrix4f drawView = new Matrix4f();
 	Matrix4f drawProjection = new Matrix4f();
 	final float[] chunkOffset = new float[3];
+	/** Whether the vertices come from {@link Sections} */
+	boolean isMarked;
 	private final Matrix3f normals = new Matrix3f();
 
 	World(Directives directives, Names names, boolean oldHandLight) {
@@ -606,6 +608,7 @@ final class World {
 		});
 		perDraw("iris_ColorModulator", 4, to -> System.arraycopy(RenderSystem.getShaderColor(), 0, to, 0, 4));
 		perDraw("iris_ChunkOffset", 3, to -> System.arraycopy(chunkOffset, 0, to, 0, 3));
+		wholePerDraw("iris_Marked", () -> isMarked ? 1 : 0);
 		perDraw("iris_LineWidth", 1, to -> to[0] = RenderSystem.getShaderLineWidth());
 		perDraw("iris_ScreenSize", 2, to -> {
 			to[0] = GAME.getMainRenderTarget().width;

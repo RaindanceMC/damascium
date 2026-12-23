@@ -3,7 +3,9 @@ package de.raindancer118.damascium.mixin.shading;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.math.Axis;
 import de.raindancer118.damascium.shaders.RenderStage;
 import de.raindancer118.damascium.shading.Frame;
@@ -14,7 +16,11 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.objectweb.asm.Opcodes;
@@ -184,6 +190,26 @@ abstract class LevelRendererMixin {
 		if (Frame.hidesClouds()) {
 			ci.cancel();
 		}
+	}
+
+	/** The pack's program is still bound, and the place of this uniform belongs to something else there. */
+	@WrapWithCondition(method = "renderSectionLayer", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/shaders/Uniform;upload()V"))
+	private boolean damascium$place(Uniform offset) {
+		return !Frame.isDrawing();
+	}
+
+	@WrapWithCondition(method = "renderSectionLayer", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;draw()V"))
+	private boolean damascium$section(VertexBuffer buffer, @Local(argsOnly = true) RenderType type, @Local(argsOnly = true, ordinal = 0) double x,
+		@Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z, @Local(argsOnly = true, ordinal = 0) Matrix4f view,
+		@Local(argsOnly = true, ordinal = 1) Matrix4f projection, @Local SectionRenderDispatcher.RenderSection section, @Local ShaderInstance shader) {
+		BlockPos origin = section.getOrigin();
+		if (Frame.section(buffer, type, (float) (origin.getX() - x), (float) (origin.getY() - y), (float) (origin.getZ() - z), view, projection, shader)) {
+			return false;
+		}
+		if (Frame.isDrawing() && shader.CHUNK_OFFSET != null) {
+			shader.CHUNK_OFFSET.upload();
+		}
+		return true;
 	}
 
 	@Inject(method = "renderLevel", at = @At("RETURN"))

@@ -3,6 +3,7 @@ package de.raindancer118.damascium.engine;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.platform.Additions;
+import de.raindancer118.damascium.shading.Mark;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;

@@ -1,15 +1,20 @@
 package de.raindancer118.damascium.shading;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Glslang;
+import de.raindancer118.damascium.shaders.Inputs;
 import de.raindancer118.damascium.shaders.Macros;
 import de.raindancer118.damascium.shaders.ProgramId;
+import de.raindancer118.damascium.shaders.Shader;
 import de.raindancer118.damascium.shaders.ShaderPack;
+import de.raindancer118.damascium.shaders.Stage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,18 +53,31 @@ class SourcesTest {
 		try (var stream = SourcesTest.class.getResourceAsStream("/assets/damascium/shaders/pack.glsl")) {
 			text.append(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
 		}
+		for (var source : translate(Sources.terrain(text.toString()).depthFirst()).sources.values()) {
+			assertEquals(0, MACRO.matcher(source).results().count(), source);
+		}
+	}
+
+	/** Without the engine the marks are in Minecraft's own vertices. */
+	@Test
+	void aPackGetsMinecraftsTerrain() throws Exception {
+		var format = DefaultVertexFormat.BLOCK;
+		var shader = translate(Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, false));
+		assertTrue(shader.sources.get(Stage.VERTEX).contains("iris_blockOf(iris_mark())"), shader.sources.get(Stage.VERTEX));
+		var entity = DefaultVertexFormat.NEW_ENTITY;
+		assertFalse(translate(Sources.game(entity.getElementAttributeNames(), entity.getVertexSize() / 4, false)).sources.get(Stage.VERTEX).contains("iris_mark"));
+	}
+
+	private Shader translate(Inputs inputs) throws Exception {
 		var shaders = Files.createDirectories(folder.resolve("pack/shaders"));
 		Files.writeString(shaders.resolve("gbuffers_terrain.vsh"), VERTEX);
 		Files.writeString(shaders.resolve("gbuffers_terrain.fsh"), FRAGMENT);
 		try (var pack = ShaderPack.open(folder.resolve("pack"), Map.of(), new Macros(Map.of("MC_VERSION", "12101")), Set.of())) {
-			var program = pack.dimension("minecraft:overworld").program(ProgramId.TERRAIN_SOLID);
-			var shader = program.translate(Sources.terrain(text.toString()).depthFirst(), AlphaTest.OFF);
-			for (var source : shader.sources.values()) {
-				assertEquals(0, MACRO.matcher(source).results().count(), source);
-			}
+			var shader = pack.dimension("minecraft:overworld").program(ProgramId.TERRAIN_SOLID).translate(inputs, AlphaTest.OFF);
 			if (Files.isExecutable(Glslang.PATH)) {
 				assertNull(Glslang.check(folder, shader));
 			}
+			return shader;
 		}
 	}
 
