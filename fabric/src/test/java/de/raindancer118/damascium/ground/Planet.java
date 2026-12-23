@@ -12,6 +12,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -163,8 +165,16 @@ final class Planet {
 		}
 	}
 
+	Registry<Biome> biomes() {
+		return REGISTRIES.registryOrThrow(Registries.BIOME);
+	}
+
+	Holder<Biome> biome(ResourceKey<Biome> name) {
+		return biomes().getHolderOrThrow(name);
+	}
+
 	ProtoChunk empty(int x, int z) {
-		return new ProtoChunk(new ChunkPos(x, z), UpgradeData.EMPTY, height, REGISTRIES.registryOrThrow(Registries.BIOME), null);
+		return new ProtoChunk(new ChunkPos(x, z), UpgradeData.EMPTY, height, biomes(), null);
 	}
 
 	void addBiomes(ChunkAccess chunk) {
@@ -196,7 +206,7 @@ final class Planet {
 	}
 
 	void addSurface(ChunkAccess chunk, Map<ChunkPos, ChunkAccess> around) {
-		generator.buildSurface(chunk, new WorldGenerationContext(generator, height), random, structures, biomes(around), REGISTRIES.registryOrThrow(Registries.BIOME), Blender.empty());
+		generator.buildSurface(chunk, new WorldGenerationContext(generator, height), random, structures, biomes(around), biomes(), Blender.empty());
 	}
 
 	/** Those further away join the ones around it, as far as the caves ask for them. */

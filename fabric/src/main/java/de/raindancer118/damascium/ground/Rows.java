@@ -38,4 +38,40 @@ final class Rows {
 		}
 		section.nonEmptyBlockCount += width * width;
 	}
+
+	/**
+	 * Whole layers of a section.
+	 *
+	 * @param from the lowest one
+	 * @param to the first one above
+	 * @param old and state are both solid, see {@link Beneath#isSolid}
+	 */
+	static void replace(LevelChunkSection section, int from, int to, BlockState old, BlockState state) {
+		var states = section.getStates();
+		if (section.hasOnlyAir() || !states.data.palette().maybeHas(any -> any == old)) {
+			return;
+		}
+		int id = states.data.palette().idFor(state);
+		var data = states.data;
+		replace(data.storage().getRaw(), data.storage().getBits(), from << 8, to << 8, data.palette().idFor(old), id);
+	}
+
+	/** Every {@code old} from one index up to the other becomes {@code id}. */
+	static void replace(long[] numbers, int bits, int from, int to, int old, int id) {
+		int each = 64 / bits;
+		long ones = 0;
+		for (int i = 0; i < each; i++) {
+			ones |= 1L << i * bits;
+		}
+		long highest = ones << bits - 1;
+		long others = ones * ((1L << bits - 1) - 1);
+		for (int at = from / each; at * each < to; at++) {
+			long apart = numbers[at] ^ ones * old;
+			long equal = ~((apart & others) + others | apart) & highest;
+			int first = Math.max(from - at * each, 0);
+			int count = Math.min(to - at * each, each) - first;
+			equal &= -1L >>> 64 - count * bits << first * bits;
+			numbers[at] ^= (equal - (equal >>> bits - 1) | equal) & ones * (old ^ id);
+		}
+	}
 }

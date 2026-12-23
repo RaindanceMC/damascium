@@ -30,7 +30,7 @@ public final class Filling {
 	static final int VEINS_FROM = -60;
 	static final int VEINS_TO = 50;
 	static final double VEINS = 0.4F;
-	private static final boolean MINECRAFTS = !Foreign.isChanged(NoiseBasedChunkGenerator.class, "damascium$fill")
+	static final boolean MINECRAFTS = !Foreign.isChanged(NoiseBasedChunkGenerator.class, "damascium$fill")
 		&& !Foreign.isChanged(NoiseBasedChunkGenerator.class, "damascium$sameEverywhere")
 		&& Stream.of(NoiseChunk.class, NoiseChunk.NoiseInterpolator.class, NoiseChunk.CacheAllInCell.class, NoiseChunk.CacheOnce.class, NoiseChunk.Cache2D.class,
 			Aquifer.NoiseBasedAquifer.class, Aquifer.FluidStatus.class, OreVeinifier.class, Beardifier.class, DensityFunctions.Ap2.class, DensityFunctions.Clamp.class,

@@ -17,6 +17,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatusTasks;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -106,6 +107,16 @@ class PlanetTest {
 			chunks.put(chunk.getPos(), chunk);
 		});
 		return IntStream.range(0, size * size).parallel().mapToObj(i -> print(name, planet, chunks.get(new ChunkPos(i % size, i / size)), chunks)).toList();
+	}
+
+	/** Otherwise the comparison would be one of Minecraft with itself. */
+	@Test
+	void isMadeByDamascium() throws ClassNotFoundException {
+		Planet.prepare();
+		Class.forName(ChunkStatusTasks.class.getName());
+		assertTrue(Aside.MINECRAFTS);
+		assertTrue(Cover.MINECRAFTS);
+		assertTrue(Filling.MINECRAFTS);
 	}
 
 	@Test
