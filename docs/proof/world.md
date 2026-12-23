@@ -168,6 +168,13 @@ thousands of chunks. With `Pause`, a tick in which it got through all of them is
 its mark until it is saved, so the next search finds it, at most four ticks later, a fifth of a second. While there is more to save than one tick may save, there is no pause at all. Chunks that go, and everything when the world is saved as a whole or closed, take other ways: those save each chunk
 before this search is asked. ∎
 
+**Theorem 18 (loading chunks, `Sooner`).** Reading a chunk from its file ends on the server thread, which makes the containers of all its sections out of tags. The thread that has just brought the tag up to date has them in its cache and nobody waits for it. With `Sooner`,
+that thread makes the containers and leaves the result with the tag of each section, where the server thread picks it up instead of making it again.
+
+*The same containers.* What comes out only depends on the tag and on the lists of blocks and biomes, which do not change while a world is loaded. The result goes along as it is, together with its errors, so they are reported at the same place and in the same order as before. *Nobody else
+has them.* The tag gives each result away once. Whoever asks again gets a new one, made there and then, and so does everybody after somebody has put something into the tag of a container. On the way from one thread to the other, only a check for the status looks at the tag of the chunk. *Nobody notices.* The tag still has the same content for everybody who looks into it. If making the result fails with an exception, nothing is left with the tag, and the
+server thread fails as it always did. If another mod changes how Minecraft reads a chunk, nothing is prepared. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

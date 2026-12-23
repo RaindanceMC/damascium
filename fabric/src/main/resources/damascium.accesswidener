@@ -268,3 +268,5 @@ accessible method net/minecraft/world/level/material/FlowingFluid isWaterHole (L
 accessible method net/minecraft/nbt/CompoundTag <init> (Ljava/util/Map;)V
 accessible field net/minecraft/nbt/CompoundTag tags Ljava/util/Map;
 accessible field net/minecraft/server/level/ThreadedLevelLightEngine taskMailbox Lnet/minecraft/util/thread/ProcessorMailbox;
+accessible method net/minecraft/world/level/chunk/storage/ChunkSerializer makeBiomeCodec (Lnet/minecraft/core/Registry;)Lcom/mojang/serialization/Codec;
+accessible field net/minecraft/world/level/chunk/storage/ChunkSerializer BLOCK_STATE_CODEC Lcom/mojang/serialization/Codec;

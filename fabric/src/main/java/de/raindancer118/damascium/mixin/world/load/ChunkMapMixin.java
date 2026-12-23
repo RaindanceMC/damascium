@@ -1,0 +1,39 @@
+package de.raindancer118.damascium.mixin.world.load;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.world.Sooner;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+
+@Mixin(ChunkMap.class)
+abstract class ChunkMapMixin {
+	@Unique
+	private static final boolean damascium$MINECRAFTS = !Foreign.isChanged(ChunkSerializer.class, "damascium$takePrepared");
+	@Shadow
+	@Final
+	ServerLevel level;
+
+	/** Runs on the thread that has read the tag, right after that. */
+	@ModifyExpressionValue(method = "scheduleChunkLoad", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;readChunk(Lnet/minecraft/world/level/ChunkPos;)Ljava/util/concurrent/CompletableFuture;"))
+	private CompletableFuture<Optional<CompoundTag>> damascium$prepare(CompletableFuture<Optional<CompoundTag>> read) {
+		if (!damascium$MINECRAFTS) {
+			return read;
+		}
+		var biomes = ChunkSerializer.makeBiomeCodec(level.registryAccess().registryOrThrow(Registries.BIOME));
+		return read.thenApply(chunk -> {
+			chunk.ifPresent(tag -> Sooner.prepare(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes));
+			return chunk;
+		});
+	}
+}
