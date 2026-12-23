@@ -3,6 +3,6 @@
   "id": "damascium_duel",
   "version": "1",
   "name": "Damascium Duel",
-  "environment": "client",
+  "environment": "*",
   "mixins": ["damascium_duel.mixins.json", "damascium_duel.check.mixins.json"]
 }

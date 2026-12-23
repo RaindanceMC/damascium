@@ -3,9 +3,12 @@
 
   rivals.py pin [<mod>…]        looks up the newest builds of the mods below, or only of these, and writes tools/duel/rivals.txt
   rivals.py fetch [<fighter>…]  downloads what is pinned there, for all fighters or only these, checks hash and viruses
+
+GitHub has no virus scanner. There the hash alone has to do: only what was scanned at home is pinned.
 """
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -23,6 +26,8 @@ STACK = ["sodium", "entityculling", "ferrite-core", "lithium", "immediatelyfast"
 FIGHTERS = {"sodium": ["sodium"], "sodiumextra": ["sodium", "sodium-extra"], "iris": ["sodium", "iris"], "stack": STACK, "stackiris": STACK + ["iris"],
             # No rivals: these change how blocks look, and that has to go on working (-Dduel.with=run/lab/rivals/guests)
             "guests": ["continuity", "lambdynamiclights"],
+            # On a server without a screen, tools/host.sh
+            "servers": ["lithium", "ferrite-core", "modernfix", "krypton", "c2me-fabric", "scalablelux", "vmp-fabric", "noisium", "servercore", "alternate-current"],
             "nvidium": ["sodium@mc1.21.1-0.6.13-fabric", "nvidium@0.4.1-beta10-1.21-1.21.1"], "vulkanmod": ["vulkanmod"]}
 
 
@@ -58,10 +63,11 @@ def fetch(*wanted):
             if hashlib.sha512(data).hexdigest() != expected:
                 sys.exit(f"{slug}: wrong hash")
             Path(folder, slug + ".jar").write_bytes(data)
-        scan = subprocess.run(["clamscan", "--infected", "--recursive", folder], capture_output=True, text=True)
-        print(scan.stdout.strip())
-        if scan.returncode != 0:
-            sys.exit("scan failed, nothing installed")
+        if "GITHUB_ACTIONS" not in os.environ:
+            scan = subprocess.run(["clamscan", "--infected", "--recursive", folder], capture_output=True, text=True)
+            print(scan.stdout.strip())
+            if scan.returncode != 0:
+                sys.exit("scan failed, nothing installed")
         for fighter, slugs in fighters.items():
             place = TARGET / fighter
             place.mkdir(parents=True, exist_ok=True)

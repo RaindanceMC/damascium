@@ -359,7 +359,7 @@ public final class Duel {
 			return;
 		}
 		if (spot.name.equals("players")) {
-			STEPS.add(() -> Stage.invite(game.level, (int) spot.x, (int) spot.z - 14));
+			STEPS.add(() -> Guests.invite(game.level, (int) spot.x, (int) spot.z - 14));
 		}
 		if (spot.name.equals("farm")) {
 			STEPS.add(() -> seconds(5));
@@ -561,7 +561,7 @@ public final class Duel {
 	private static void clearStage() {
 		command("kill @e[type=!player]");
 		command("forceload remove all");
-		Stage.sendHome(Minecraft.getInstance().level);
+		Guests.sendHome(Minecraft.getInstance().level);
 	}
 
 	/** How long the server needs for a tick when it does not have to wait for the next one. */

@@ -1,22 +1,16 @@
 package de.raindancer118.damascium.duel;
 
-import com.mojang.authlib.GameProfile;
-import de.raindancer118.damascium.duel.mixin.PlayerAccessor;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
-/** Scenes nature does not provide, built from commands on a platform in the air: same place and same things for every fighter. */
+/**
+ * Scenes nature does not provide, built from commands on a platform in the air: same place and same things for every fighter. A server
+ * without a screen builds them too, so nothing of the client may be in here.
+ */
 final class Stage {
-	private static final int HEIGHT = 220;
+	static final int HEIGHT = 220;
 	private static final String[] ANIMALS = {"cow", "sheep", "pig", "chicken", "villager", "iron_golem", "horse", "wolf", "cat", "bee", "llama", "zombie_horse"};
 	private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "cyan"};
 
@@ -76,41 +70,6 @@ final class Stage {
 			all.add("summon " + ANIMALS[i] + at(x - 11 + 2 * i, z - 6) + "{NoAI:1b,Silent:1b,Glowing:1b,PersistenceRequired:1b}");
 		}
 		return all;
-	}
-
-	/** Stands still. Minecraft goes on moving players even if time is frozen. */
-	private static final class Guest extends RemotePlayer {
-		Guest(ClientLevel level, GameProfile profile) {
-			super(level, profile);
-		}
-
-		@Override
-		public void tick() {
-			tickCount = 0;
-		}
-	}
-
-	static void sendHome(ClientLevel level) {
-		level.players().stream().filter(Guest.class::isInstance).toList().forEach(guest -> level.removeEntity(guest.getId(), Entity.RemovalReason.DISCARDED));
-	}
-
-	/** A full server: players in the game's own skins and in armour, only on this side of the connection. */
-	static void invite(ClientLevel level, int x, int z) {
-		for (int i = 0; i < 160; i++) {
-			var guest = new Guest(level, new GameProfile(new UUID(118, i * 7919L), "Guest" + i));
-			guest.setId(-1000 - i);
-			guest.moveTo(x - 20 + i % 20 * 2, HEIGHT + 1, z - 20 + i / 20 * 2, i * 37 % 360, 0);
-			guest.setYHeadRot(guest.getYRot());
-			guest.setYBodyRot(guest.getYRot());
-			guest.setOldPosAndRot();
-			guest.getEntityData().set(PlayerAccessor.damascium$layers(), (byte) 127);
-			guest.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(i % 2 == 0 ? Items.DIAMOND_SWORD : Items.OAK_LOG));
-			if (i % 3 == 0) {
-				guest.setItemSlot(EquipmentSlot.CHEST, new ItemStack(i % 2 == 0 ? Items.IRON_CHESTPLATE : Items.ELYTRA));
-				guest.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
-			}
-			level.addEntity(guest);
-		}
 	}
 
 	private static List<String> storage(int x, int z) {

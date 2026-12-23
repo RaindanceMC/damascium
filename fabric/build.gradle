@@ -69,25 +69,33 @@ tasks.register('remapBenchJar', net.fabricmc.loom.task.RemapJarTask) {
 }
 
 // The game as players have it: no development environment, everyone as a finished jar
-tasks.register('duel', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	mods.setFrom(tasks.remapBenchJar, configurations.duelMods)
+def compete = { run ->
+	run.mods.setFrom(tasks.remapBenchJar, configurations.duelMods)
 	if (fighter == 'damascium') {
-		mods.from tasks.remapJar
+		run.mods.from tasks.remapJar
 		// -Dduel.with=<folder with jars> to see how it gets along with other mods
 		if (System.getProperty('duel.with')) {
-			mods.from fileTree(System.getProperty('duel.with')) { include '*.jar' }
+			run.mods.from fileTree(System.getProperty('duel.with')) { include '*.jar' }
 		}
 	} else if (fighter == 'lean') {
-		mods.from fileTree('../run/lab/rivals/stack') { include 'modernfix.jar', 'ferrite-core.jar' }
+		run.mods.from fileTree('../run/lab/rivals/stack') { include 'modernfix.jar', 'ferrite-core.jar' }
 	} else if (fighter != 'vanilla') {
-		mods.from fileTree("../run/lab/rivals/$fighter") { include '*.jar' }
+		run.mods.from fileTree("../run/lab/rivals/$fighter") { include '*.jar' }
 	}
-	runDir = file(System.getProperty('duel.dir', 'run'))
-	useXVFB = false
-	jvmArgs.addAll "-Xmx${System.getProperty('duel.heap', '4G')}", '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+DisableExplicitGC'
-	jvmArgs.addAll System.getProperties().findAll { it.key.toString() ==~ /(duel|damascium)\..*/ }.collect { k, v -> "-D$k=$v".toString() }
+	run.runDir = file(System.getProperty('duel.dir', 'run'))
+	run.jvmArgs.addAll "-Xmx${System.getProperty('duel.heap', '4G')}"
+	run.jvmArgs.addAll System.getProperties().findAll { it.key.toString() ==~ /(duel|damascium)\..*/ }.collect { k, v -> "-D$k=$v".toString() }
 	// More for the JVM itself, like -XX:StartFlightRecording to see where the start goes
-	jvmArgs.addAll((System.getProperty('duel.jvm') ?: '').tokenize())
+	run.jvmArgs.addAll((System.getProperty('duel.jvm') ?: '').tokenize())
+}
+
+// A server without a screen: tools/host.sh
+tasks.register('host', net.fabricmc.loom.task.prod.ServerProductionRunTask) { compete(it) }
+
+tasks.register('duel', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	compete(it)
+	useXVFB = false
+	jvmArgs.addAll '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+DisableExplicitGC'
 	programArgs.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
 }
 
