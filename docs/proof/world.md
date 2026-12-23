@@ -150,6 +150,17 @@ each one in the file. Water in new land asks for a few hundred per chunk, and mo
 So the places of queue and file together are those Minecraft put into the set at the beginning. `poll` and `removeIf` take the tick out of the queue before they ask. If its place is there only once, it is missing in the new set, and taking it away changes nothing.
 If it is there twice, it is in the set and then taken away, as in Minecraft. After the first question it is the same set with the same calls. ∎
 
+**Theorem 16 (biomes far from any border, `Settled`).** The biome of a block is that of one of the eight corners of a cell of 4 x 4 x 4 blocks around it. Which one it is depends on the seed, and Minecraft computes eight distances for that, each from ten large multiplications. If the biome
+is the same at all eight corners, the choice does not matter.
+
+*The same biome.* The corners are the points (x, y, z) and their neighbors in the grid, with x = floor((block - 2) / 4) and so on. Minecraft asks the chunk of the chosen corner, which moves y into the world and asks the container of that section. `Settled` asks the containers of all
+sections with a corner in them, at most eight in four chunks. If the palette of a container is one for a single value, everything in it has that value. If all of them have the same one, so has the chosen corner. *Without side effects.* `Settled` only uses chunks that are
+completely there, and it asks for them in the way that never loads anything and never waits. For such a chunk, Minecraft's question for the step `BIOMES` leads to the same sections. If one is missing, if there are several biomes or if another thread asks,
+Minecraft computes the distances. The same if another mod changes `getBiome`.
+
+*New land.* Minecraft writes the biomes of a new section into a container whose palette already has the biome of an empty world, so it needs two entries and 64 bits even if there is only one biome. `Settled.simplest` looks at all 64 cells once they are filled. If they are the
+same, the section gets a container for a single value with that biome. Every question to it has the same answer, and saving it gives the same result, because Minecraft makes a new palette out of the values that are there. Chunks from a file have had such containers all along. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

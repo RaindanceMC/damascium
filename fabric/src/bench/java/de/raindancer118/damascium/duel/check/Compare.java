@@ -7,6 +7,8 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.CubicSampler;
 import net.minecraft.util.Mth;
@@ -16,6 +18,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.CollisionGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -94,6 +97,18 @@ public final class Compare {
 		var pos = new BlockPos(x, y, z);
 		boolean quiet = y <= chunk.getMinBuildHeight() || chunk.getBlockState(pos).isRedstoneConductor(chunk, pos);
 		Checks.same(quiet ? "places without mobs" : "places for mobs", quiet == skipped && after == (quiet ? random.seed.get() : before), () -> pos + " in " + chunk.getPos() + ", passed " + skipped);
+	}
+
+	/** @param found null if nobody knows without computing it */
+	public static void biome(ServerChunkCache chunks, BlockPos pos, Holder<Biome> found) {
+		if (found == null) {
+			Checks.same("biomes near a border", true, null);
+			return;
+		}
+		var level = (ServerLevel) chunks.getLevel();
+		// A source that Damascium does not know, so this is Minecraft's own way
+		var expected = new BiomeManager(level::getNoiseBiome, level.getBiomeManager().biomeZoomSeed).getBiome(pos);
+		Checks.same("biomes", expected == found, () -> pos + " is in " + expected + " and not in " + found);
 	}
 
 	public static void tag(Collection<?> tags, TagKey<?> tag, boolean found) {
