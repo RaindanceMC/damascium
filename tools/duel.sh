@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One launch of one fighter in the shared duel world: tools/duel.sh <name> <damascium|vanilla|lean|sodium|sodiumextra|iris|stack|stackiris|nvidium|vulkanmod> [-Dduel.x=y ...]
 # All but the first two come from tools/rivals.py, lean is ModernFix and FerriteCore only. PACK=<zip> turns that shader pack on, OPTIONS=<file> sets its options.
-# LANGUAGE_CODE, GUI_SCALE, WIDTH and HEIGHT change the window for looking at the screens.
+# LANGUAGE_CODE, GUI_SCALE, WIDTH and HEIGHT change the window for looking at the screens. DRIVER=mesa draws with the card that has Mesa's driver, the report says which one it was.
 # LANE=look plays next to whoever is being measured, for runs that only compare pictures.
 # LOADER=neoforge plays the build for NeoForge (damascium or vanilla), MODS="create distanthorizons" adds those from run/playtest/mods.
 # LODS=<DistantHorizons.sqlite> gives everyone the same finished far terrain and keeps Distant Horizons from building more of it meanwhile.
@@ -48,8 +48,15 @@ main() {
 	fi
 	unset WAYLAND_DISPLAY
 	export JAVA_HOME=${JAVA_HOME:-/usr/lib/jvm/java-25-temurin}
-	export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
-	export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json VK_LOADER_DRIVERS_SELECT=nvidia_icd.json
+	case ${DRIVER:-nvidia} in
+	nvidia)
+		export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
+		export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json VK_LOADER_DRIVERS_SELECT=nvidia_icd.json ;;
+	mesa)
+		unset __NV_PRIME_RENDER_OFFLOAD __VK_LAYER_NV_optimus
+		export __GLX_VENDOR_LIBRARY_NAME=mesa __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_SELECT='intel_icd*,radeon_icd*' ;;
+	*) echo "no driver called $DRIVER"; return 1 ;;
+	esac
 	export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none
 	timeout -k 10 "${LIMIT:-1800}" gamescope --backend headless -W "${WIDTH:-1920}" -H "${HEIGHT:-1080}" -r 1000 -- \
 		"$copy/gradlew" -p "$copy/$loader" duel --no-daemon --console=plain "-Dduel.mod=$mod" "-Dduel.dir=$game" "-Dduel.out=$out" \

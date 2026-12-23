@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel;
 
+import com.mojang.blaze3d.platform.GlUtil;
 import de.raindancer118.damascium.duel.check.Checks;
 import de.raindancer118.damascium.engine.Proof;
 import java.io.IOException;
@@ -139,6 +140,7 @@ public final class Duel {
 			if (game.screen != null && ++idleFrames > 60) {
 				opened = true;
 				System.out.println("DUEL start " + Costs.sinceLaunch());
+				System.out.println("DUEL drawn by " + GlUtil.getRenderer() + ", " + GlUtil.getOpenGLVersion());
 				openedAt = System.nanoTime();
 				open(game);
 			}
