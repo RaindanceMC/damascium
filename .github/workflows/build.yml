@@ -45,16 +45,22 @@ jobs:
         timeout-minutes: 15
         run: SCENES=farm:4,crowd:20,pioneers:4 tools/host.sh start-fabric damascium -Dduel.seconds=10 -Dduel.settle=10
 
+      - name: The same with Distant Horizons
+        timeout-minutes: 15
+        run: |
+          mkdir -p run/lab && python3 tools/rivals.py fetch horizon
+          SCENES=horizon:32,pioneers:4 tools/host.sh start-horizon damascium -Dduel.seconds=20 -Dduel.settle=10 "-Dduel.with=$PWD/run/lab/rivals/horizon"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: playtest-fabric
           path: |
+            run/out
             fabric/build/playtest/*.log
             fabric/build/playtest/*.txt
             fabric/build/playtest/*.png
             fabric/build/playtest/game/crash-reports
-            run/out/start-fabric
 
   # The same sources, most of their tests ran for Fabric
   neoforge:

@@ -73,14 +73,14 @@ def compete = { run ->
 	run.mods.setFrom(tasks.remapBenchJar, configurations.duelMods)
 	if (fighter == 'damascium') {
 		run.mods.from tasks.remapJar
-		// -Dduel.with=<folder with jars> to see how it gets along with other mods
-		if (System.getProperty('duel.with')) {
-			run.mods.from fileTree(System.getProperty('duel.with')) { include '*.jar' }
-		}
 	} else if (fighter == 'lean') {
 		run.mods.from fileTree('../run/lab/rivals/stack') { include 'modernfix.jar', 'ferrite-core.jar' }
 	} else if (fighter != 'vanilla') {
 		run.mods.from fileTree("../run/lab/rivals/$fighter") { include '*.jar' }
+	}
+	// -Dduel.with=<folder with jars> gives everybody those too, to see how they get along
+	if (System.getProperty('duel.with')) {
+		run.mods.from fileTree(System.getProperty('duel.with')) { include '*.jar' }
 	}
 	run.runDir = file(System.getProperty('duel.dir', 'run'))
 	run.jvmArgs.addAll "-Xmx${System.getProperty('duel.heap', '4G')}"

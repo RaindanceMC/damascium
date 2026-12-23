@@ -28,7 +28,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Fetch the others
-        run: mkdir -p run/lab && python3 tools/rivals.py fetch servers
+        run: mkdir -p run/lab && python3 tools/rivals.py fetch servers horizon
 
       - name: Prepare the world
         run: KEEP=$PWD/run/world SCENES=spread:20 tools/host.sh prepare vanilla -Dduel.haste=.25 -Dduel.seconds=160
@@ -43,11 +43,17 @@ jobs:
               WORLD=$PWD/run/world tools/host.sh "server/$round" "$fighter" || true
             done
           done
+          for round in $(seq "$ROUNDS"); do
+            for fighter in vanilla damascium servers; do
+              SCENES=horizon:64 tools/host.sh "horizon/$round" "$fighter" "-Dduel.with=$PWD/run/lab/rivals/horizon" || true
+            done
+          done
           # On its own, looking slows it down
           WORLD=$PWD/run/world tools/host.sh server/profile damascium -Dduel.profile=true || true
+          SCENES=horizon:64 tools/host.sh horizon/profile damascium -Dduel.profile=true "-Dduel.with=$PWD/run/lab/rivals/horizon" || true
 
       - name: Compare
-        run: tail -n +1 run/out/server/*/*/report.txt | tee -a "$GITHUB_STEP_SUMMARY"
+        run: tail -n +1 run/out/{server,horizon}/*/*/report.txt | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()

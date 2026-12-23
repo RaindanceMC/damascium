@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import jdk.jfr.Recording;
+import net.minecraft.commands.CommandSource;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -88,6 +90,10 @@ public final class Host {
 			.forEach(line -> command(now, line)));
 		for (var scene : SCENES.split(",")) {
 			var parts = scene.split(":");
+			if (parts[0].equals("horizon")) {
+				lookFar(Integer.parseInt(parts[1]));
+				continue;
+			}
 			play(parts[0], Integer.parseInt(parts[1]), server.getPlayerList().getViewDistance(), server.getPort());
 		}
 		once(now -> {
@@ -138,10 +144,7 @@ public final class Host {
 		});
 		pause(SECONDS);
 		once(server -> {
-			report(scene + "/" + players);
-			if (profile != null) {
-				Profile.stop(profile, Path.of(""), scene);
-			}
+			finish(scene + "/" + players, scene);
 			if (bots != null) {
 				bots.getOutputStream().close();
 			}
@@ -161,6 +164,22 @@ public final class Host {
 			System.out.printf("DUEL %-22s heap %d MB, process %s%n", scene + "/" + players, ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20, resident());
 			command(server, "kill @e[type=!player]");
 			command(server, "forceload remove all");
+		});
+	}
+
+	/** Distant Horizons builds far terrain where nobody has been, as fast as it can. */
+	private static void lookFar(int chunks) {
+		once(server -> command(server, "dh pregen start minecraft:overworld 40000 40000 " + chunks));
+		pause(SETTLE);
+		once(server -> {
+			ask(server, "dh pregen status");
+			measure();
+		});
+		pause(SECONDS);
+		once(server -> {
+			finish("horizon/" + chunks, "horizon");
+			ask(server, "dh pregen status");
+			command(server, "dh pregen stop");
 		});
 	}
 
@@ -186,6 +205,13 @@ public final class Host {
 		collected = collected();
 		profile = Profile.start();
 		measuredSince = System.nanoTime();
+	}
+
+	private static void finish(String key, String scene) {
+		report(key);
+		if (profile != null) {
+			Profile.stop(profile, Path.of(""), scene);
+		}
 	}
 
 	private static void report(String key) {
@@ -257,6 +283,31 @@ public final class Host {
 
 	private static void command(MinecraftServer server, String line) {
 		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), line);
+	}
+
+	/** A command whose answer matters. */
+	private static void ask(MinecraftServer server, String line) {
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSource(new CommandSource() {
+			@Override
+			public void sendSystemMessage(Component answer) {
+				System.out.printf("DUEL %-22s %s%n", line, answer.getString());
+			}
+
+			@Override
+			public boolean acceptsSuccess() {
+				return true;
+			}
+
+			@Override
+			public boolean acceptsFailure() {
+				return true;
+			}
+
+			@Override
+			public boolean shouldInformAdmins() {
+				return false;
+			}
+		}), line);
 	}
 
 	private interface Action {

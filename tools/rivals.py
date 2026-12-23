@@ -26,6 +26,8 @@ STACK = ["sodium", "entityculling", "ferrite-core", "lithium", "immediatelyfast"
 FIGHTERS = {"sodium": ["sodium"], "sodiumextra": ["sodium", "sodium-extra"], "iris": ["sodium", "iris"], "stack": STACK, "stackiris": STACK + ["iris"],
             # No rivals: these change how blocks look, and that has to go on working (-Dduel.with=run/lab/rivals/guests)
             "guests": ["continuity", "lambdynamiclights"],
+            # What far terrain comes from, on servers too (-Dduel.with=run/lab/rivals/horizon)
+            "horizon": ["distanthorizons@3.4.1-1.21.1"],
             # On a server without a screen, tools/host.sh
             "servers": ["lithium", "ferrite-core", "modernfix", "krypton", "c2me-fabric", "scalablelux", "vmp-fabric", "noisium", "servercore", "alternate-current"],
             "nvidium": ["sodium@mc1.21.1-0.6.13-fabric", "nvidium@0.4.1-beta10-1.21-1.21.1"], "vulkanmod": ["vulkanmod"]}
