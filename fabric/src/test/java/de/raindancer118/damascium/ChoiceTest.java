@@ -23,6 +23,7 @@ class ChoiceTest {
 		assertTrue(Choice.isDoneByOthers("world.chunk.ServerChunkCacheMixin", "c2me"::equals));
 		assertTrue(Choice.isDoneByOthers("world.ticking.ChunkMapMixin", "c2me"::equals));
 		assertTrue(Choice.isDoneByOthers("world.idle.MinecraftServerMixin", "c2me"::equals));
+		assertFalse(Choice.isDoneByOthers("world.spawn.PlayerMapMixin", "c2me"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", "c2me"::equals));
 		assertTrue(Choice.isDoneByOthers("sending.ConnectionMixin", "vmp"::equals));
 		assertFalse(Choice.isDoneByOthers("sending.CompressionEncoderMixin", "vmp"::equals));

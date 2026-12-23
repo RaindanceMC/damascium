@@ -199,6 +199,10 @@ looked and before it sleeps, it does not fall asleep: Java remembers the call. L
 another one. In between an update is on its way, which takes everything with it. *When the tick begins.* The end of the sleep is the moment that Minecraft compares with, so it is no later than before. *Others.* Work of another mod that nobody announces is found after 5 ms at the latest, in a tenth
 of a tick. Everything that waits for something else than the next tick still looks as often as before. ∎
 
+**Theorem 21 (chunks far from everybody, `Close`).** A chunk only lives if mobs may appear in it and a player who is not a spectator is closer than 128 blocks. To find out, Minecraft looks into two maps, and then at the players. `Close` looks at the players first. Nobody moves
+meanwhile, and all three questions only look, so the order does not matter: if there is no such player, the answer is no. `Close` has the same players as Minecraft's map, because it learns of everybody who is put into it or taken out, and it calculates the same distance in the same order
+of operations. If somebody is close, Minecraft's own code runs. The same if another mod changes the distance. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
