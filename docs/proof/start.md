@@ -57,7 +57,7 @@ wait for a name a helper holds, which is a class of Minecraft or anything such a
 - MixinExtras. It uses only itself, Mixin and ASM. The part of it that classes of the game mention, `Operation` and the `Local...Ref`s, and what it needed in our launches is loaded before the first helper starts.
 - Plugins of mods. While the transformer changes a class, Mixin calls `preApply` and `postApply` of a plugin and nothing else. All other methods run while the configs are prepared, before `Main.main` and so before any helper. `Guests` reads
   the bytecode of every plugin: both methods have to be in the class itself and consist of one `return`. Fabric API's only plugin is like that.
-- Damascium's own plugin. Its `postApply` hands the class to `Foreign`, which uses itself, its record `Change`, Java and ASM. `onLoad` has both loaded, long before any helper. `ForeignTest` writes down what is loaded after that.
+- Damascium's own plugin. It hangs `Foreign.Finished` into the transformer, which looks at finished classes with `Foreign`, its record `Change`, Java, ASM and Mixin. `onLoad` has all of them loaded, long before any helper. `ForeignTest` writes down what is loaded after that.
 - Other classes a config can name (`refmapWrapper`, `injectionPoints`, `dynamicSelectors`, the plugin of a `parent`), and extensions somebody has hung into the transformer. `Guests` and `Transformer` look for them.
 
 If any mod has something else than that, or something that cannot be read, there are no helpers and the game loads its classes as it does without Damascium. The lists only exist for Fabric, on NeoForge nobody helps at all.

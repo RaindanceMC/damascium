@@ -18,14 +18,14 @@ public final class Merged {
 		return of(type, "other.StateMixin", node -> { });
 	}
 
-	/** @return the class the way it looks once all mixins are in it */
+	/** @return the class the way it looks once all mixins are in it. Pieces of a method have no mark. */
 	static ClassNode node(Class<?> type, String mixin) throws IOException {
 		var node = new ClassNode();
 		try (var in = type.getResourceAsStream(type.getName().replaceAll(".*\\.", "") + ".class")) {
 			new ClassReader(in).accept(node, 0);
 		}
 		for (var method : node.methods) {
-			if (method.name.contains("$")) {
+			if (method.name.contains("$") && !method.name.startsWith("lambda$") && !method.name.startsWith("mixinextras$")) {
 				var mark = method.visitAnnotation(Type.getDescriptor(MixinMerged.class), true);
 				mark.visit("mixin", mixin);
 				mark.visit("priority", 1000);

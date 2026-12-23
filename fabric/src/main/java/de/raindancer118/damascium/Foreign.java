@@ -7,19 +7,25 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
-import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
-import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
-import org.objectweb.asm.tree.TypeInsnNode;
 import org.slf4j.LoggerFactory;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+import org.spongepowered.asm.mixin.transformer.ext.Extensions;
+import org.spongepowered.asm.mixin.transformer.ext.IExtension;
+import org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /** What other mods have built into a class. Many shortcuts are only right as long as nobody changes what they leave out. */
@@ -27,90 +33,123 @@ public final class Foreign {
 	/** Damascium knows what it does itself, and the Fabric API only passes on questions. */
 	private static final List<String> FAMILIAR = List.of("de.raindancer118.damascium.", "net.fabricmc.fabric.");
 	private static final String MARK = Type.getDescriptor(MixinMerged.class);
-	/** MixinExtras builds these in after everybody has looked. */
-	private static final String LATE = "wrap";
-	/** What is known about the classes that Damascium changes as well. */
+	/** Classes that Damascium changes as well, until they are finished. */
+	private static final Set<String> AWAITED = ConcurrentHashMap.newKeySet();
+	/** What is known about those that are. */
 	private static final Map<String, List<Change>> CHANGES = new ConcurrentHashMap<>();
 
 	/**
 	 * A method in which another mod has a say.
 	 *
-	 * @param names its own and those of all handlers in it
+	 * @param handlers those of ours in it
 	 */
-	record Change(Set<String> names, String mixin) {
+	record Change(String name, Set<String> handlers, String mixin) {
 		boolean isIn(String method) {
-			return names.contains(method) || names.stream().anyMatch(name -> name.endsWith("$" + method));
+			return name.equals(method) || handlers.stream().anyMatch(handler -> handler.equals(method) || handler.endsWith("$" + method));
+		}
+	}
+
+	/** Plugins see a class too early: MixinExtras builds half of what it has into it after them. */
+	private static final class Finished implements IExtension {
+		@Override
+		public boolean checkActive(MixinEnvironment environment) {
+			return true;
+		}
+
+		@Override
+		public void preApply(ITargetClassContext context) {
+		}
+
+		@Override
+		public void postApply(ITargetClassContext context) {
+		}
+
+		@Override
+		public void export(MixinEnvironment environment, String name, boolean force, ClassNode type) {
+			if (AWAITED.remove(type.name)) {
+				CHANGES.put(type.name.replace('/', '.'), changes(type));
+			}
 		}
 	}
 
 	private Foreign() {
 	}
 
-	/** From here on {@link #look} loads no class, which could freeze the start. See docs/proof/start.md, theorem 3. */
-	public static void prepare() {
-		new Change(Set.of(), "");
+	/** From here on nothing in this class loads another one, which could freeze the start. See docs/proof/start.md, theorem 3. */
+	public static void prepare(Extensions extensions) {
+		new Change("", Set.of(), "");
+		extensions.add(new Finished());
 	}
 
-	/** Takes a look at a class that has all its mixins. */
-	public static void look(ClassNode type) {
-		CHANGES.put(type.name.replace('/', '.'), changes(type));
+	/** @param type in which all mixins of Damascium may be now, but not those of all the others */
+	public static void await(ClassNode type) {
+		AWAITED.add(type.name);
 	}
 
 	static List<Change> changes(ClassNode type) {
-		var foreign = new HashMap<String, String>();
+		var merged = new HashMap<String, String>();
 		for (var method : type.methods) {
 			var mixin = mixin(method);
-			if (mixin != null && isForeign(mixin)) {
-				foreign.put(method.name + method.desc, mixin);
+			if (mixin != null) {
+				merged.put(method.name + method.desc, mixin);
 			}
 		}
-		if (foreign.isEmpty()) {
+		if (merged.values().stream().noneMatch(Foreign::isForeign)) {
 			return List.of();
 		}
-		var late = new HashMap<>(foreign);
-		late.keySet().removeIf(handler -> !handler.startsWith(LATE));
-		for (var method : type.methods) {
-			for (var instruction : method.instructions) {
-				if (instruction instanceof MethodInsnNode call && call.owner.equals(type.name)) {
-					late.remove(call.name + call.desc);
-				}
-			}
-		}
 		var changes = new ArrayList<Change>();
-		for (var method : type.methods) {
-			var names = new HashSet<>(Set.of(method.name));
-			String mixin = foreign.get(method.name + method.desc);
-			for (var instruction : method.instructions) {
-				if (instruction instanceof MethodInsnNode call && call.owner.equals(type.name)) {
-					names.add(call.name);
-					mixin = foreign.getOrDefault(call.name + call.desc, mixin);
+		parts(type).forEach((method, parts) -> {
+			var own = new HashSet<String>();
+			String foreign = null;
+			for (var part : parts) {
+				var mixin = merged.get(part);
+				if (mixin != null && isForeign(mixin)) {
+					foreign = mixin;
+				} else if (mixin != null) {
+					own.add(name(part));
 				}
 			}
-			for (var handler : late.entrySet()) {
-				var call = handler.getKey();
-				if (mixin == null && mayGetInto(method, Type.getReturnType(call.substring(call.indexOf('('))))) {
-					mixin = handler.getValue();
-				}
+			if (foreign != null) {
+				changes.add(new Change(name(method), own, foreign));
 			}
-			if (mixin != null) {
-				changes.add(new Change(names, mixin));
-			}
-		}
+		});
 		return changes;
 	}
 
-	/** @param result what the handler returns, which is what the wrapped thing returned */
-	private static boolean mayGetInto(MethodNode method, Type result) {
-		if (Type.getReturnType(method.desc).equals(result)) {
-			return true;
-		}
-		for (AbstractInsnNode instruction : method.instructions) {
-			if (instruction instanceof FieldInsnNode || instruction instanceof TypeInsnNode
-				|| instruction instanceof MethodInsnNode call && Type.getReturnType(call.desc).equals(result)) {
-				return true;
+	private static String name(String method) {
+		return method.substring(0, method.indexOf('('));
+	}
+
+	/** @return each method with itself and all methods of the same class that it calls or hands to somebody. The compiler and MixinExtras move pieces of a method into others, what is in there counts as well. */
+	private static Map<String, Set<String>> parts(ClassNode type) {
+		var all = new LinkedHashMap<String, Set<String>>();
+		for (var method : type.methods) {
+			var parts = new LinkedHashSet<>(Set.of(method.name + method.desc));
+			for (var instruction : method.instructions) {
+				if (instruction instanceof MethodInsnNode call && call.owner.equals(type.name)) {
+					parts.add(call.name + call.desc);
+				} else if (instruction instanceof InvokeDynamicInsnNode made) {
+					for (var argument : made.bsmArgs) {
+						if (argument instanceof Handle handle && handle.getOwner().equals(type.name) && handle.getTag() >= Opcodes.H_INVOKEVIRTUAL) {
+							parts.add(handle.getName() + handle.getDesc());
+						}
+					}
+				}
 			}
+			all.put(method.name + method.desc, parts);
 		}
-		return false;
+		boolean grows;
+		do {
+			grows = false;
+			for (var parts : all.values()) {
+				for (var part : List.copyOf(parts)) {
+					if (part.startsWith("lambda$") || part.contains("mixinextras$")) {
+						grows |= parts.addAll(all.getOrDefault(part, Set.of()));
+					}
+				}
+			}
+		} while (grows);
+		return all;
 	}
 
 	/** @return the mixin a method is from, or null if it has always been there */

@@ -11,6 +11,8 @@ import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
+import org.spongepowered.asm.mixin.transformer.ext.Extensions;
 
 /**
  * Leaves out what another mod does already. For comparisons, -Ddamascium.off=memory,ui.TitleScreen leaves out mixins by the
@@ -46,7 +48,7 @@ public final class Choice implements IMixinConfigPlugin {
 
 	@Override
 	public void onLoad(String mixinPackage) {
-		Foreign.prepare();
+		Foreign.prepare((Extensions) ((IMixinTransformer) MixinEnvironment.getCurrentEnvironment().getActiveTransformer()).getExtensions());
 	}
 
 	@Override
@@ -83,6 +85,6 @@ public final class Choice implements IMixinConfigPlugin {
 
 	@Override
 	public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-		Foreign.look(target);
+		Foreign.await(target);
 	}
 }

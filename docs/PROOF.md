@@ -176,8 +176,8 @@ Minecraft multiplies every corner of every cube with the pose of the body part a
 4. **Texture.** `u0 + (u1-u0)*u` like `TextureAtlasSprite.getU`, with the difference taken on the processor. Without an atlas `u0 = 0` and `u1-u0 = 1`, which changes nothing.
 
 Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms Minecraft does not have, and types whose quads are sorted keep Minecraft's way (`Cubes.read`, `PartShaders.fit`).
-So does everything as soon as another mod changes how `ModelPart` or its cubes are written. `Foreign` reads that from the finished classes: a method counts as changed if a handler of a foreign mixin is called in it, or might still
-be built into it later (MixinExtras wraps things last). ∎
+So does everything as soon as another mod changes how `ModelPart` or its cubes are written. `Foreign` reads that from the finished classes: a method counts as changed if a handler of a foreign mixin is called in it or in a piece of it that the compiler
+or MixinExtras has moved into a method of its own. It looks once all of them are done (`IExtension.export`), as plugins would still miss half of what MixinExtras does. ∎
 
 The shader may still round `ProjMat * ModelViewMat * Position` differently than its original, as any two shaders of Minecraft may. That decides what is in front where a layer of vertices lies on a
 layer of parts, and it can move a corner by one step of the grid the graphics card rounds corners to, usually 1/256 of a pixel. A pixel whose centre is that close to an edge may then show the other side of the edge:

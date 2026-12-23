@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.spongepowered.asm.mixin.transformer.ext.Extensions;
 
 class ForeignTest {
 	private static class Changed {
@@ -68,10 +70,14 @@ class ForeignTest {
 	void looksWithoutLoadingAnything() throws ReflectiveOperationException, IOException {
 		var loader = new Asked();
 		var foreign = loader.loadClass(Foreign.class.getName());
-		foreign.getMethod("prepare").invoke(null);
+		var extensions = new Extensions(null);
+		foreign.getMethod("prepare", Extensions.class).invoke(null, extensions);
+		var types = List.of(Merged.node(Target.class, "other.TargetMixin"), Merged.node(Pieces.class, "other.PiecesMixin"));
 		loader.names.clear();
-		foreign.getMethod("look", ClassNode.class).invoke(null, Merged.node(Target.class, "other.TargetMixin"));
-		foreign.getMethod("look", ClassNode.class).invoke(null, Merged.node(Changed.class, "other.ChangedMixin"));
+		for (var type : types) {
+			foreign.getMethod("await", ClassNode.class).invoke(null, type);
+			extensions.getExtensions().getFirst().export(null, type.name, false, type);
+		}
 		assertEquals(List.of(), loader.names.stream().filter(name -> Stream.of("java.", "org.objectweb.asm.", "org.spongepowered.asm.").noneMatch(name::startsWith)).toList());
 	}
 
@@ -98,27 +104,30 @@ class ForeignTest {
 		}
 	}
 
-	private static class Late {
-		private int size;
-
-		private boolean wrapOperation$aaa000$other$ask(Object asked) {
-			return true;
+	/** The way a class looks once MixinExtras is done with it. A record has more in it that is asked for by name. */
+	private record Pieces(int size) {
+		private int wrapOperation$aaa000$other$ask(IntSupplier original) {
+			return original.getAsInt();
 		}
 
-		boolean isEmpty() {
-			return true;
+		private int mixinextras$bridge$ask() {
+			return wrapOperation$aaa000$other$ask(() -> 1);
 		}
 
-		int count() {
-			return isEmpty() ? 0 : 1;
+		int bridged() {
+			return mixinextras$bridge$ask();
 		}
 
-		int size() {
-			return size;
+		IntSupplier handedOver() {
+			return this::mixinextras$bridge$ask;
 		}
 
-		int none() {
-			return Math.abs(-3);
+		IntSupplier inside() {
+			return () -> 1 + bridged() + wrapOperation$aaa000$other$ask(() -> 2);
+		}
+
+		int caller() {
+			return bridged();
 		}
 	}
 
@@ -130,15 +139,16 @@ class ForeignTest {
 	@Test
 	void knowsWhichMethodsOthersWorkOn() throws IOException {
 		var type = Merged.node(Target.class, "other.StateMixin");
-		assertEquals(List.of("isSolid", "solid"), changed(type, "isSolid", "solid", "size", "grow", "more"));
+		// Theirs may be called like a method that nobody touched
+		assertEquals(List.of("isSolid"), changed(type, "isSolid", "solid", "size", "grow", "more"));
 		assertEquals("other.StateMixin", Foreign.changes(type).getFirst().mixin());
 		assertEquals(List.of(), Foreign.changes(Merged.node(Target.class, "net.fabricmc.fabric.mixin.StateMixin")));
 	}
 
-	/** Nobody calls the handler yet, but what it returns says where it may end up. A field may be wrapped as well. */
+	/** Whoever calls a changed method is not changed itself, unless what it calls is a piece of it. */
 	@Test
-	void expectsWhatIsBuiltInLater() throws IOException {
-		assertEquals(List.of("isEmpty", "count", "size"), changed(Merged.node(Late.class, "other.StateMixin"), "isEmpty", "count", "size", "none"));
+	void findsWhatIsOnlyInAPieceOfAMethod() throws IOException {
+		assertEquals(List.of("bridged", "handedOver", "inside"), changed(Merged.node(Pieces.class, "other.StateMixin"), "bridged", "handedOver", "inside", "caller", "size", "toString"));
 	}
 
 	/** Compatibility with a mod that is not there. Nobody could look at the methods then. */
