@@ -33,7 +33,9 @@ class PresetTest {
 
 	@Test
 	void speedDoesNotHideWhatPeopleHaveHungUp() {
-		assertTrue(Preset.FASTEST.decorations());
+		var settings = fresh();
+		Preset.FASTEST.apply(settings);
+		assertTrue(settings.itemFrames && settings.paintings);
 		assertFalse(Preset.FASTEST.rain());
 		assertFalse(Preset.FASTEST.anyParticles());
 	}

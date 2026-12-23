@@ -38,12 +38,84 @@ public final class Settings {
 	public int leafDistance = Preset.EVERYWHERE;
 	/** Share of the distance up to which Minecraft draws mobs, items and chests, in percent. */
 	public int nearbyThings = 100;
+	/** Up to how many chunks away things throw shadows with a shader pack. Never farther than the pack wants. */
+	public int shadowDistance = Preset.EVERYWHERE;
+
+	// What can be left out of the picture. Nothing of it changes what happens in the world
+	public boolean sky = true;
+	public boolean sun = true;
+	public boolean moon = true;
+	public boolean stars = true;
+	public boolean fog = true;
+	/** Where the fog at the end of the view begins, in percent of the way that Minecraft chooses. */
+	public int fogStart = 100;
+	/** Whether the sky, and grass, leaves and water, have the colors of their biome. */
+	public boolean skyColors = true;
+	public boolean biomeColors = true;
+	public boolean vignette = true;
 	/** Whether rain and snow can be seen. They fall either way. */
 	public boolean rain = true;
+	public boolean rainSplashes = true;
+	/** Leaves with holes, and rain up to ten blocks away instead of five: 0 as the graphics say, 1 fast, 2 fancy */
+	public int leaves = 0;
+	public int rainReach = 0;
 	/** Minecraft's own option only goes down to fewer. */
 	public boolean anyParticles = true;
-	/** Item frames and paintings. */
-	public boolean decorations = true;
+	public boolean breakingBlocks = true;
+	public boolean brokenBlocks = true;
+	/** Names of the kinds of particles that are left out, with commas in between. */
+	public String hiddenParticles = "";
+	public boolean itemFrames = true;
+	public boolean paintings = true;
+	public boolean armorStands = true;
+	public boolean beaconBeams = true;
+	/** How many blocks high the beam of a beacon is at most, or 0 for as high as Minecraft draws it. */
+	public int beaconHeight = 0;
+	public boolean enchantingBooks = true;
+	public boolean movingPistons = true;
+	public boolean playerNames = true;
+	public boolean itemFrameNames = true;
+
+	/** Whether textures move at all, and which of them. */
+	public boolean animations = true;
+	public boolean movingWater = true;
+	public boolean movingLava = true;
+	public boolean movingFire = true;
+	public boolean movingPortals = true;
+	public boolean movingSculk = true;
+	public boolean movingBlocks = true;
+
+	// What stands in the corner of the screen, and which notes appear there
+	/** 0 nothing, 1 frames per second, 2 the slowest ones as well */
+	public int frameRate = 0;
+	public boolean coordinates = false;
+	/** 0 top left, 1 top right, 2 bottom left, 3 bottom right */
+	public int corner = 0;
+	public boolean cornerShade = true;
+	public boolean advancementNotes = true;
+	public boolean recipeNotes = true;
+	public boolean systemNotes = true;
+	public boolean tutorialNotes = true;
+	/** The debug screen counts a few times per second instead of in every picture. */
+	public boolean calmDebug = false;
+	/** The view drops at once when sneaking. */
+	public boolean instantSneak = false;
+	/** Height of the clouds, or {@link #CLOUDS_OF_WORLD} for that of the dimension. */
+	public int cloudHeight = CLOUDS_OF_WORLD;
+
+	/** With VSync on, shows a late picture at once. */
+	public boolean adaptiveSync = false;
+	/** Threads that build chunks, or 0 for as many as fit the processor. */
+	public int threads = 0;
+	/** How many pictures the processor may be ahead of the graphics card, or 0 for as many as the driver likes. */
+	public int framesAhead = 0;
+	/** Leaves out mobs that are hidden behind terrain. */
+	public boolean hiddenMobs = true;
+	/** Which colors the monitor shows, see ColorSpace. Only with a shader pack. */
+	public int colorSpace = 0;
+
+	/** Below everything the slider has. */
+	public static final int CLOUDS_OF_WORLD = -72;
 
 	private final Path file;
 
@@ -54,6 +126,17 @@ public final class Settings {
 		shaderResolution = Math.clamp(shaderResolution, 50, 100);
 		leafDistance = Math.clamp(leafDistance, 0, Preset.EVERYWHERE);
 		nearbyThings = Math.clamp(nearbyThings, 25, 100);
+		shadowDistance = Math.clamp(shadowDistance, 0, Preset.EVERYWHERE);
+		fogStart = Math.clamp(fogStart, 0, 100);
+		leaves = Math.clamp(leaves, 0, 2);
+		rainReach = Math.clamp(rainReach, 0, 2);
+		beaconHeight = Math.clamp(beaconHeight, 0, 512);
+		frameRate = Math.clamp(frameRate, 0, 2);
+		corner = Math.clamp(corner, 0, 3);
+		cloudHeight = Math.clamp(cloudHeight, CLOUDS_OF_WORLD, 384);
+		threads = Math.clamp(threads, 0, Runtime.getRuntime().availableProcessors());
+		framesAhead = Math.clamp(framesAhead, 0, 5);
+		colorSpace = Math.clamp(colorSpace, 0, 4);
 	}
 
 	public static Settings get() {
@@ -83,6 +166,8 @@ public final class Settings {
 			try {
 				if (field.getType() == boolean.class) {
 					field.setBoolean(this, Boolean.parseBoolean(text.strip()));
+				} else if (field.getType() == String.class) {
+					field.set(this, text.strip());
 				} else {
 					field.setInt(this, Integer.parseInt(text.strip()));
 				}

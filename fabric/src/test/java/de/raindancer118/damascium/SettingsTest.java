@@ -44,6 +44,26 @@ class SettingsTest {
 	}
 
 	@Test
+	void remembersTheParticlesThatAreLeftOut() {
+		var file = folder.resolve("damascium.properties");
+		var settings = new Settings(file);
+		settings.hiddenParticles = "minecraft:flame,minecraft:smoke";
+		settings.save();
+		assertEquals("minecraft:flame,minecraft:smoke", new Settings(file).hiddenParticles);
+	}
+
+	@Test
+	void nothingIsLeftOutAtFirst() throws IllegalAccessException {
+		var settings = new Settings(folder.resolve("none.properties"));
+		var optional = java.util.Set.of("titleScreen", "worldScreens", "prepareShaders", "coordinates", "calmDebug", "instantSneak", "adaptiveSync");
+		for (var field : Settings.class.getFields()) {
+			if (field.getType() == boolean.class) {
+				assertEquals(!optional.contains(field.getName()), field.getBoolean(settings), field.getName());
+			}
+		}
+	}
+
+	@Test
 	void survivesABrokenFile() throws IOException {
 		var file = folder.resolve("damascium.properties");
 		Files.writeString(file, "renderer=false\nunknown=1\nloadingScreen=\\u00zz\n");
