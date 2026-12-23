@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ChunkMap.TrackedEntity.class)
 abstract class TrackedEntityMixin {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !Foreign.isChanged(ChunkMap.TrackedEntity.class, "updatePlayer");
+	private static final boolean damascium$MINECRAFTS = !Foreign.isChanged(ChunkMap.TrackedEntity.class, "damascium$ifItMatters");
 
 	@WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap$TrackedEntity;getEffectiveRange()I"))
 	private int damascium$ifItMatters(ChunkMap.TrackedEntity self, Operation<Integer> range, @Local Vec3 way, @Local int chunks) {

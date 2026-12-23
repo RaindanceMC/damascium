@@ -5,13 +5,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.spongepowered.asm.mixin.transformer.ext.Extensions;
 
 class ForeignTest {
@@ -156,5 +163,31 @@ class ForeignTest {
 	void suspectsWhatItCannotRead() throws IOException {
 		var incomplete = Merged.of(Changed.class, "other.StateMixin", node -> node.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "missing", "(Lnot/There;)V", null, null).visitEnd());
 		assertTrue(Foreign.isIn(incomplete, method -> false));
+	}
+
+	/** Minecraft's own names are others in the game than here, and a name that nobody has never counts as changed. */
+	@Test
+	void asksForNamesThatExistInTheGame() throws IOException, URISyntaxException {
+		var ours = new HashSet<String>();
+		var asked = new HashSet<String>();
+		try (var files = Files.walk(Path.of(Foreign.class.getProtectionDomain().getCodeSource().getLocation().toURI()))) {
+			for (var file : files.filter(path -> path.toString().endsWith(".class")).toList()) {
+				var type = new ClassNode();
+				new ClassReader(Files.readAllBytes(file)).accept(type, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+				for (var method : type.methods) {
+					ours.add(method.name);
+					for (var instruction : method.instructions) {
+						if (instruction instanceof MethodInsnNode call && call.name.equals("isChanged") && call.owner.equals(Foreign.class.getName().replace('.', '/')) && call.getPrevious() instanceof LdcInsnNode name) {
+							asked.add((String) name.cst);
+						}
+					}
+				}
+			}
+		}
+		assertTrue(asked.contains("damascium$ifItMatters"));
+		// Netty's
+		asked.remove("encode");
+		asked.removeIf(name -> name.startsWith("damascium$") && ours.contains(name));
+		assertEquals(new HashSet<>(), asked);
 	}
 }
