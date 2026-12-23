@@ -179,7 +179,9 @@ Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms M
 So does everything as soon as another mod changes how `ModelPart` or its cubes are written. `Foreign` reads that from the finished classes: a method counts as changed if a handler of a foreign mixin is called in it, or might still
 be built into it later (MixinExtras wraps things last). ∎
 
-The shader may still round `ProjMat * ModelViewMat * Position` differently than its original, as any two shaders of Minecraft may. That matters only where a layer of vertices lies on a layer of parts.
+The shader may still round `ProjMat * ModelViewMat * Position` differently than its original, as any two shaders of Minecraft may. That decides what is in front where a layer of vertices lies on a
+layer of parts, and it can move a corner by one step of the grid the graphics card rounds corners to, usually 1/256 of a pixel. A pixel whose centre is that close to an edge may then show the other side of the edge:
+1 of 2,073,600 in the stage with 240 animals (`-Dduel.twin=batch`).
 
 ## Lemma 5: the order that may change does not matter
 
