@@ -162,6 +162,7 @@ accessible field net/minecraft/world/level/levelgen/Beardifier pieceIterator Lit
 accessible field net/minecraft/world/level/levelgen/Beardifier junctionIterator Lit/unimi/dsi/fastutil/objects/ObjectListIterator;
 accessible field net/minecraft/world/level/levelgen/Aquifer$FluidStatus fluidLevel I
 accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer aquiferLocationCache [J
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer aquiferCache [Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;
 accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer barrierNoise Lnet/minecraft/world/level/levelgen/DensityFunction;
 accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer positionalRandomFactory Lnet/minecraft/world/level/levelgen/PositionalRandomFactory;
 accessible method net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer getIndex (III)I
@@ -223,3 +224,19 @@ accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise smearScal
 accessible class net/minecraft/world/level/levelgen/DensityFunctions$WeirdScaledSampler
 accessible class net/minecraft/world/level/levelgen/DensityFunctions$WeirdScaledSampler$RarityValueMapper
 accessible field net/minecraft/world/level/levelgen/DensityFunctions$WeirdScaledSampler$RarityValueMapper mapper Lit/unimi/dsi/fastutil/doubles/Double2DoubleFunction;
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Marker
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Marker$Type
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$ShiftA
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$ShiftB
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Shift
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$EndIslandDensityFunction
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$BlendAlpha
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$BlendOffset
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$BlendDensity
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$YClampedGradient
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Spline
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Spline$Coordinate
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Spline$Point
+accessible field net/minecraft/world/level/levelgen/NoiseChunk firstNoiseX I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk firstNoiseZ I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk noiseSizeXZ I
