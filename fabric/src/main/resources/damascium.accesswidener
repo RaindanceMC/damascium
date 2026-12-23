@@ -133,3 +133,37 @@ accessible method net/minecraft/client/renderer/texture/SpriteContents$AnimatedT
 accessible class net/minecraft/client/renderer/texture/SpriteContents$FrameInfo
 accessible field net/minecraft/client/renderer/texture/SpriteContents$FrameInfo index I
 accessible field net/minecraft/client/renderer/texture/SpriteContents$FrameInfo time I
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Ap2
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Clamp
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Constant
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Mapped
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Mapped$Type
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$MulOrAdd
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$MulOrAdd$Type
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Noise
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$RangeChoice
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$TwoArgumentSimpleFunction
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$Cache2D
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$CacheOnce
+accessible field net/minecraft/world/level/levelgen/NoiseChunk blender Lnet/minecraft/world/level/levelgen/blending/Blender;
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellX I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellY I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellZ I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk interpolationCounter J
+accessible field net/minecraft/world/level/levelgen/NoiseChunk interpolators Ljava/util/List;
+accessible method net/minecraft/world/level/levelgen/NoiseChunk cellWidth ()I
+accessible method net/minecraft/world/level/levelgen/NoiseChunk cellHeight ()I
+accessible method net/minecraft/world/level/levelgen/NoiseChunk getInterpolatedState ()Lnet/minecraft/world/level/block/state/BlockState;
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell values [D
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$NoiseInterpolator slice0 [[D
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$NoiseInterpolator slice1 [[D
+accessible field net/minecraft/world/level/levelgen/Beardifier pieceIterator Lit/unimi/dsi/fastutil/objects/ObjectListIterator;
+accessible field net/minecraft/world/level/levelgen/Beardifier junctionIterator Lit/unimi/dsi/fastutil/objects/ObjectListIterator;
+accessible field net/minecraft/world/level/levelgen/Aquifer$FluidStatus fluidLevel I
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer aquiferLocationCache [J
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer barrierNoise Lnet/minecraft/world/level/levelgen/DensityFunction;
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer positionalRandomFactory Lnet/minecraft/world/level/levelgen/PositionalRandomFactory;
+accessible method net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer getIndex (III)I
+accessible method net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer getAquiferStatus (J)Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;
+accessible field net/minecraft/world/level/chunk/LevelChunkSection nonEmptyBlockCount S
