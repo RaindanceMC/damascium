@@ -33,6 +33,8 @@ public final class GpuTimer {
 	private static final List<Long> DELAY_NS = new ArrayList<>();
 	/** What the clock of the processor shows more than that of the graphics card */
 	private static long ahead;
+	/** What Minecraft calls the part of the frame it is at, null without -Dduel.split=true */
+	private static String part;
 	/** From the last thing drawn to the swap, and from there to the first of the next frame: the copies nobody else sees */
 	private static final long[] BETWEEN = new long[3];
 	private static long handedBefore;
@@ -76,6 +78,7 @@ public final class GpuTimer {
 	}
 
 	public static void beginFrame() {
+		part = null;
 		if (!WORKS) {
 			return;
 		}
@@ -160,9 +163,17 @@ public final class GpuTimer {
 		}
 	}
 
+	/** With -Dduel.split=true whatever has no pass of its own counts for the part of the frame that Minecraft names. */
+	public static void part(String name) {
+		if (active && STACK.isEmpty()) {
+			cut();
+		}
+		part = name;
+	}
+
 	private static void cut() {
 		int now = stamp();
-		var label = STACK.isEmpty() ? "(other)" : STACK.peek();
+		var label = STACK.isEmpty() ? part == null ? "(other)" : "(" + part + ")" : STACK.peek();
 		FRAMES[index].spans.add(new Span(label, openQuery, now));
 		GpuCounter.cut(label);
 		openQuery = stamp();

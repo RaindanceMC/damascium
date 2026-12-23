@@ -2,7 +2,7 @@
   "required": true,
   "package": "de.raindancer118.damascium.duel.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ArenaMixin", "BuffersMixin", "CameraMixin", "CardMixin", "ChainMixin", "EngineMixin", "FogRendererMixin", "FontAccess$Game", "FontAccess$Manager", "FontAccess$OneFont", "GameRendererMixin", "GpuMixin", "LandscapeMixin", "LevelRendererMixin", "LinkedAccessor", "MinecraftMixin", "PackPainterMixin", "PipelineMixin", "PlayerAccessor", "SkyMixin", "TextureAtlasMixin", "TrialMixin", "VertexBufferAccessor"],
+  "client": ["ArenaMixin", "BuffersMixin", "CameraMixin", "CardMixin", "ChainMixin", "EngineMixin", "FogRendererMixin", "FontAccess$Game", "FontAccess$Manager", "FontAccess$OneFont", "GameRendererMixin", "GpuMixin", "InactiveProfilerMixin", "LandscapeMixin", "LevelRendererMixin", "LinkedAccessor", "MinecraftMixin", "PackPainterMixin", "PipelineMixin", "PlayerAccessor", "SkyMixin", "TextureAtlasMixin", "TrialMixin", "VertexBufferAccessor"],
   "server": ["HostMixin"],
   "injectors": { "defaultRequire": 1 }
 }
