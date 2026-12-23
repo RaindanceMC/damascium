@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.Nice;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.Semaphore;
@@ -77,6 +78,7 @@ final class Workers {
 	}
 
 	private static void work() {
+		Nice.stepBack();
 		Mesher own = null;
 		while (true) {
 			try {

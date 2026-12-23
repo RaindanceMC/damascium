@@ -4,7 +4,7 @@
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "BlockStateBaseMixin", "ChunkSkyLightSourcesMixin", "LevelChunkSectionMixin", "ShapedBlocksMixin",
+    "BlockStateBaseMixin", "ChunkSkyLightSourcesMixin", "LevelChunkSectionMixin", "ShapedBlocksMixin", "UtilMixin",
     "ai.BrainMixin", "ai.DefendVillageTargetGoalMixin", "ai.GateBehaviorMixin", "ai.GoalSelectorMixin", "chunk.ServerChunkCacheMixin",
     "entity.BlockCollisionsMixin", "entity.BlockGetterMixin", "entity.EntityMixin", "entity.EntitySectionMixin", "entity.EntitySectionStorageMixin", "entity.LevelMixin", "entity.ScoreboardMixin", "entity.SolidEntitiesMixin",
     "flow.FlowingFluidMixin",
