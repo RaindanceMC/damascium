@@ -7,7 +7,7 @@
     "BlockStateBaseMixin", "ChunkSkyLightSourcesMixin", "LevelChunkSectionMixin", "ShapedBlocksMixin", "UtilMixin",
     "ai.BrainMixin", "ai.DefendVillageTargetGoalMixin", "ai.GateBehaviorMixin", "ai.GoalSelectorMixin", "chunk.ServerChunkCacheMixin",
     "entity.BlockCollisionsMixin", "entity.BlockGetterMixin", "entity.EntityMixin", "entity.EntitySectionMixin", "entity.EntitySectionStorageMixin", "entity.LevelMixin", "entity.ScoreboardMixin", "entity.SolidEntitiesMixin",
-    "biome.BiomeManagerMixin", "biome.LevelChunkSectionMixin", "biome.ServerChunkCacheMixin", "flow.FlowingFluidMixin",
+    "biome.BiomeManagerMixin", "biome.LevelChunkSectionMixin", "biome.ServerChunkCacheMixin", "flow.FlowingFluidMixin", "grow.ServerChunkCacheMixin",
     "light.LayerLightSectionStorageMixin", "load.ChunkMapMixin", "load.ChunkSerializerMixin", "poi.PoiManagerMixin", "poi.SectionStorageMixin", "save.ChunkSerializerMixin", "save.LevelChunkSectionMixin", "save.PalettedContainerMixin", "save.RegionFileVersionMixin", "spawn.LocalMobCapCalculatorMixin", "spawn.NaturalSpawnerMixin", "spawn.PersistentEntitySectionManagerMixin", "spawn.SpawnStateMixin", "tags.HolderReferenceMixin", "tags.TagKeyMixin", "ticks.LevelChunkTicksMixin",
     "unload.ChunkMapMixin", "unload.ChunkSavingMixin"
   ],

@@ -175,6 +175,10 @@ that thread makes the containers and leaves the result with the tag of each sect
 has them.* The tag gives each result away once. Whoever asks again gets a new one, made there and then, and so does everybody after somebody has put something into the tag of a container. On the way from one thread to the other, only a check for the status looks at the tag of the chunk. *Nobody notices.* The tag still has the same content for everybody who looks into it. If making the result fails with an exception, nothing is left with the tag, and the
 server thread fails as it always did. If another mod changes how Minecraft reads a chunk, nothing is prepared. ∎
 
+**Lemma (reading ahead, `Ahead`).** In every tick Minecraft goes through all chunks near players in a random order, so nothing about the next one is in the cache. Each step from the chunk to its heights, sections and containers waits for memory. `Ahead` goes through the same
+list in the same order and hands out the same chunks. Before every sixteenth one it reads what the next sixteen consist of, one step for all of them at a time, so that memory answers many questions at once. It reads fields that are there already and writes nothing, not even
+the heights that would be computed if somebody asked for them, and it uses nothing of what it reads. Which chunks it reads depends on the players nearby, a question that Minecraft asks for each of them anyway. So all that changes is what the cache contains. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
