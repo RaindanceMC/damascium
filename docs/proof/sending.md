@@ -36,8 +36,17 @@ the player in blocks. To find *r* it goes through a stream of everybody who ride
 
 If another mod changes `updatePlayer`, it may see further than *v*, and the range is looked up each time.
 
+**Theorem 4 (`Longs`).** *A packet gets the same bytes, and the same numbers come out of it.* Blocks and biomes of a chunk are arrays of `long`. Minecraft writes and reads them number by number, and checks for each one whether the
+buffer still has room, whether somebody has freed it, and where in memory it goes.
+
+1. `writeLong` puts eight bytes at the writer index, the highest one first (or the lowest, if the buffer says so with `order`), and moves the index by eight. So *n* of them put 8*n* bytes one after the other and move it by 8*n*. A
+   `LongBuffer` of the same order over the same 8*n* bytes is defined to do exactly that. Reading is the same the other way round.
+2. That the buffer has room is checked once for all: `ensureWritable` fails with the same exception as the first number that does not fit, and if there is less to read than there should be, Minecraft reads and finds the end itself.
+3. Buffers in several pieces, those that may not be written to, and arrays with less than 16 numbers go Minecraft's way. ∎
+
 **What checks this.** `OutboxTest` runs random tasks from several threads and compares orders. `ConnectionTest` does the same with a real `Connection` and real event loops. `OnceTest` compares every byte with a new `Deflater`, from several threads
-at once. `SightTest` compares the answers for random distances, ranges and view distances, and for those exactly on the edge.
+at once. `SightTest` compares the answers for random distances, ranges and view distances, and for those exactly on the edge. `LongsTest`
+writes and reads arrays of all lengths in eleven kinds of buffers and compares them byte by byte with `writeLong`.
 
 **What it brings.** Measured with 50 connections on one computer, without a game around them:
 
@@ -47,3 +56,5 @@ at once. `SightTest` compares the answers for random distances, ranges and view 
 | the same while the loops happen to be awake | 0.20 ms | 0.28 ms |
 | loop, 60 kB that another player already got | 1.3 ms | 0.09 ms |
 | loop, 60 kB that nobody else gets (median) | 1.591 ms | 1.604 ms |
+| 24 arrays of 256 numbers, written | 83 to 138 µs | 3.5 to 4.4 µs |
+| the same, read | 67 to 88 µs | 2.6 to 3.8 µs |

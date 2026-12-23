@@ -1,0 +1,35 @@
+package de.raindancer118.damascium.mixin.sending;
+
+import de.raindancer118.damascium.sending.Longs;
+import net.minecraft.network.FriendlyByteBuf;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(FriendlyByteBuf.class)
+abstract class FriendlyByteBufMixin {
+	@Inject(method = "writeLongArray", cancellable = true,
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeVarInt(I)Lnet/minecraft/network/FriendlyByteBuf;", shift = At.Shift.AFTER))
+	private void damascium$writeAll(long[] numbers, CallbackInfoReturnable<FriendlyByteBuf> cir) {
+		var self = (FriendlyByteBuf) (Object) this;
+		if (Longs.write(self, numbers)) {
+			cir.setReturnValue(self);
+		}
+	}
+
+	/** Only if the caller has the place for them, as sections have. */
+	@Inject(method = "readLongArray([JI)[J", cancellable = true, at = @At("HEAD"))
+	private void damascium$readAll(long[] numbers, int most, CallbackInfoReturnable<long[]> cir) {
+		if (numbers == null) {
+			return;
+		}
+		var self = (FriendlyByteBuf) (Object) this;
+		int start = self.readerIndex();
+		if (Longs.read(self, numbers, self.readVarInt())) {
+			cir.setReturnValue(numbers);
+		} else {
+			self.readerIndex(start);
+		}
+	}
+}
