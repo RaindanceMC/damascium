@@ -179,6 +179,19 @@ server thread fails as it always did. If another mod changes how Minecraft reads
 list in the same order and hands out the same chunks. Before every sixteenth one it reads what the next sixteen consist of, one step for all of them at a time, so that memory answers many questions at once. It reads fields that are there already and writes nothing, not even
 the heights that would be computed if somebody asked for them, and it uses nothing of what it reads. Which chunks it reads depends on the players nearby, a question that Minecraft asks for each of them anyway. So all that changes is what the cache contains. ∎
 
+**Theorem 19 (which chunks tick, `Roster`).** At the beginning of every tick Minecraft goes through all chunks it knows and asks each one for its *future*, to find those that tick. Around everything that ticks lies a wide ring of chunks that do not, and each question waits for memory
+several times. A world that nobody is in has 841 of them, and 25 tick. `Roster` keeps a list.
+
+*The same chunks.* A chunk is in Minecraft's list if it is in the map and its future for ticking has a chunk. Only `ChunkHolder.updateFutures` gives it another future than the one for "not there", and takes that one away again. At its end the holder enters or leaves the roster. The future
+may still wait for something then, so it is asked in every tick until it has a chunk. After that its answer stays the same, because a future only ends once. Every holder whose future is not the one for "not there" is in the map: levels change in `runAllUpdates`, which ends with
+`updateFutures` for all that changed, a holder only leaves the map once its level says that nobody needs it, and `tickChunks` comes right after the map has been brought up to date. *The same order.* The map keeps the order in which its entries came, copies of it as well. Whenever a holder is
+put into it, it was not there before, so it goes to the end, and gets the next number. The roster is sorted by these numbers. The order matters, because Minecraft shuffles the list with its random numbers afterwards. *The same list.* Everybody gets a new one with the same pairs of chunk and
+holder. A pair has no memory, so it can be used again. If another mod changes one of these methods, Minecraft goes through all of them as before.
+
+*Those with news.* At the end of the tick Minecraft asks every chunk of the list whether blocks or light have changed, and tells the players. Only `blockChanged` and `sectionLightChanged` note down a change, and with `Roster` the holder says so. A holder without a note would have done nothing.
+The list is still the one from the beginning of the tick: who left since then is told about, who came is kept for the next tick. The changes of a chunk go out in one piece, only the order of the chunks is another one, and since the list was shuffled, any order can happen in Minecraft, too. While
+the game is frozen it is not shuffled, and then the order is the same: that of the map. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

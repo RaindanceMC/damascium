@@ -1,0 +1,158 @@
+package de.raindancer118.damascium.world;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
+
+/**
+ * The chunks that tick, in the order in which Minecraft would find them among all others. See docs/proof/world.md, theorem 19.
+ *
+ * @param <M> what is on it
+ * @param <T> what somebody wants to know of it
+ */
+public final class Roster<M, T> {
+	/** Something that remembers its number. */
+	public interface Member {
+		void damascium$number(long number);
+
+		/** Everybody has heard what is new here. */
+		void damascium$isOld();
+	}
+
+	/** Whoever has one. */
+	public interface Keeper<M, T> {
+		Roster<M, T> damascium$roster();
+	}
+
+	private record Entry<M>(long number, M member) {
+	}
+
+	private final Function<M, T> find;
+	private final List<Entry<M>> newcomers = new ArrayList<>();
+	private long[] numbers = new long[64];
+	/** Null for those who left. */
+	private Object[] members = new Object[64];
+	/** Null as long as there is nothing to find. Stays until the next call. */
+	private Object[] found = new Object[64];
+	private int size;
+	private boolean hasGaps;
+	/** Numbers of those with something new. */
+	private long[] news = new long[64];
+	private int newsCount;
+
+	/** @param find gives null until it is ready. From then on its answer stays the same until the member leaves */
+	public Roster(Function<M, T> find) {
+		this.find = find;
+	}
+
+	/** @param number says who is first */
+	public void enter(long number, M member) {
+		newcomers.add(new Entry<>(number, member));
+	}
+
+	public void leave(long number) {
+		int at = Arrays.binarySearch(numbers, 0, size, number);
+		// Whoever left and came back since the last call is only among the newcomers
+		if (at < 0 || members[at] == null) {
+			newcomers.removeIf(entry -> entry.number == number);
+			return;
+		}
+		members[at] = null;
+		hasGaps = true;
+	}
+
+	/** Something is new at a member. */
+	public void tell(long number) {
+		if (newsCount == news.length) {
+			news = Arrays.copyOf(news, 2 * newsCount);
+		}
+		news[newsCount++] = number;
+	}
+
+	/** Goes through those of the last call that have something new, in the same order. Others are kept until they are ready. */
+	@SuppressWarnings("unchecked")
+	public void forNews(Consumer<T> action) {
+		var now = Arrays.copyOf(news, newsCount);
+		newsCount = 0;
+		Arrays.sort(now);
+		for (int i = 0; i < now.length; i++) {
+			long number = now[i];
+			// Whoever left and came back in between may have told twice
+			if (i > 0 && now[i - 1] == number) {
+				continue;
+			}
+			int at = Arrays.binarySearch(numbers, 0, size, number);
+			if (at >= 0 && found[at] != null) {
+				action.accept((T) found[at]);
+			} else if (at >= 0 && members[at] != null || newcomers.stream().anyMatch(entry -> entry.number == number)) {
+				tell(number);
+			}
+		}
+	}
+
+	/** @return a new list that everybody may change */
+	@SuppressWarnings("unchecked")
+	public ArrayList<T> call() {
+		if (hasGaps) {
+			closeGaps();
+		}
+		if (!newcomers.isEmpty()) {
+			seat();
+		}
+		var ready = new ArrayList<T>(size);
+		for (int i = 0; i < size; i++) {
+			if (found[i] == null) {
+				found[i] = find.apply((M) members[i]);
+			}
+			if (found[i] != null) {
+				ready.add((T) found[i]);
+			}
+		}
+		return ready;
+	}
+
+	private void closeGaps() {
+		int kept = 0;
+		for (int i = 0; i < size; i++) {
+			if (members[i] != null) {
+				put(kept++, numbers[i], members[i], found[i]);
+			}
+		}
+		Arrays.fill(members, kept, size, null);
+		Arrays.fill(found, kept, size, null);
+		size = kept;
+		hasGaps = false;
+	}
+
+	/** From the back, so nobody has to move twice. */
+	private void seat() {
+		newcomers.sort(Comparator.comparingLong(Entry::number));
+		int all = size + newcomers.size();
+		if (all > numbers.length) {
+			int room = Math.max(all, 2 * numbers.length);
+			numbers = Arrays.copyOf(numbers, room);
+			members = Arrays.copyOf(members, room);
+			found = Arrays.copyOf(found, room);
+		}
+		int old = size - 1;
+		int to = all - 1;
+		for (int i = newcomers.size() - 1; i >= 0; i--) {
+			var entry = newcomers.get(i);
+			for (; old >= 0 && numbers[old] > entry.number; old--) {
+				put(to--, numbers[old], members[old], found[old]);
+			}
+			put(to--, entry.number, entry.member, null);
+		}
+		size = all;
+		newcomers.clear();
+	}
+
+	private void put(int at, long number, Object member, Object what) {
+		numbers[at] = number;
+		members[at] = member;
+		found[at] = what;
+	}
+}
