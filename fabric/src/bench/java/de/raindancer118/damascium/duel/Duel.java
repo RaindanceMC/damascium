@@ -515,6 +515,9 @@ public final class Duel {
 					game.grabPanoramixScreenshot(folder, 1024, 1024);
 				}
 				game.options.cloudStatus().set(CloudStatus.FANCY);
+				if (Sides.WANTED) {
+					System.out.println("DUEL " + key + " sides " + Sides.compare(game, distance));
+				}
 				command("tick unfreeze");
 				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt")));
 				if (!stage.isEmpty()) {
