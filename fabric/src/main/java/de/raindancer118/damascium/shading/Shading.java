@@ -189,6 +189,9 @@ public final class Shading {
 			if (!pack.folder(dimension()).equals(pipeline.dimension.folder)) {
 				start();
 			}
+		} else if (pipeline != null && pipeline.names.refresh()) {
+			// The numbers are in the meshes
+			game.levelRenderer.allChanged();
 		}
 	}
 

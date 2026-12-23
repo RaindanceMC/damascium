@@ -4,6 +4,7 @@ import de.raindancer118.damascium.shaders.Ids;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -18,33 +19,54 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 
 /** The numbers that a pack gives to blocks, items and entities, looked up once per kind */
-final class Names {
-	private final Map<BlockState, Integer> blocks = new HashMap<>();
+public final class Names {
+	/** How often blocks got other tags. */
+	private static final AtomicInteger TAG_CHANGES = new AtomicInteger();
+
+	/** Workers ask as well while this is replaced, but then everything they build is built again. */
+	private volatile Map<BlockState, Integer> blocks;
 	private final Map<Item, Integer> items = new HashMap<>();
 	private final Map<EntityType<?>, Integer> entities = new HashMap<>();
 	private final Map<Block, String> layers = new HashMap<>();
 	private final Ids ids;
-	/** Block tags come from the server, everything has to be asked again when they change. */
-	private final boolean tagged;
+	private int seenChanges = TAG_CHANGES.get();
 
 	Names(Ids ids) {
 		this.ids = ids;
-		tagged = ids.blocks.stream().anyMatch(Ids.Rule::tag);
-		for (var rule : ids.blocks) {
-			for (var block : blocks(rule)) {
-				for (var state : block.getStateDefinition().getPossibleStates()) {
-					if (fits(state, rule.properties())) {
-						blocks.putIfAbsent(state, rule.id());
-					}
-				}
-			}
-		}
+		blocks = numbers(ids);
 		ids.layers.forEach((name, layer) -> layers.put(find(BuiltInRegistries.BLOCK, name), layer));
 		layers.remove(null);
 	}
 
-	boolean isTagged() {
-		return tagged;
+	/** Tags come from the server, so with another one, or after it read its data packs again, they may be others. */
+	public static void tagsChanged() {
+		TAG_CHANGES.incrementAndGet();
+	}
+
+	/** @return true if blocks have other numbers now */
+	boolean refresh() {
+		int changes = TAG_CHANGES.get();
+		if (seenChanges == changes) {
+			return false;
+		}
+		seenChanges = changes;
+		var before = blocks;
+		blocks = numbers(ids);
+		return !blocks.equals(before);
+	}
+
+	private static Map<BlockState, Integer> numbers(Ids ids) {
+		var numbers = new HashMap<BlockState, Integer>();
+		for (var rule : ids.blocks) {
+			for (var block : blocks(rule)) {
+				for (var state : block.getStateDefinition().getPossibleStates()) {
+					if (fits(state, rule.properties())) {
+						numbers.putIfAbsent(state, rule.id());
+					}
+				}
+			}
+		}
+		return numbers;
 	}
 
 	private static List<Block> blocks(Ids.Rule rule) {
