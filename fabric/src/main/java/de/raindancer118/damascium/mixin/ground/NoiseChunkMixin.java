@@ -1,9 +1,10 @@
 package de.raindancer118.damascium.mixin.ground;
 
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import de.raindancer118.damascium.ground.Blueprint;
 import de.raindancer118.damascium.ground.Rules;
 import de.raindancer118.damascium.ground.Springs;
 import de.raindancer118.damascium.ground.Upwards;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.NoiseSettings;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -30,15 +32,37 @@ abstract class NoiseChunkMixin implements Rules {
 	@Final
 	private Aquifer aquifer;
 	@Unique
-	private DensityFunction damascium$density;
+	private NoiseRouter damascium$router;
+	@Unique
+	private Blueprint.Functions damascium$functions;
 	@Unique
 	private DensityFunction damascium$toggle;
 
-	@ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE",
+	@WrapOperation(method = "<init>", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/world/level/levelgen/NoiseRouter;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/NoiseRouter;"))
+	private NoiseRouter damascium$build(NoiseRouter router, DensityFunction.Visitor visitor, Operation<NoiseRouter> original, @Local(argsOnly = true) RandomState world) {
+		damascium$router = router;
+		damascium$functions = Blueprint.build((NoiseChunk) (Object) this, world);
+		if (damascium$functions == null) {
+			damascium$functions = new Blueprint.Functions(original.call(router, visitor), null);
+		}
+		return damascium$functions.router();
+	}
+
+	@WrapOperation(method = "<init>", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;"))
-	private DensityFunction damascium$keepDensity(DensityFunction density) {
-		damascium$density = density;
-		return density;
+	private DensityFunction damascium$buildDensity(DensityFunction density, DensityFunction.Visitor visitor, Operation<DensityFunction> original) {
+		if (damascium$functions.density() == null) {
+			damascium$functions = new Blueprint.Functions(damascium$functions.router(), original.call(density, visitor));
+		}
+		return damascium$functions.density();
+	}
+
+	@WrapOperation(method = "cachedClimateSampler", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;"))
+	private DensityFunction damascium$buildOnce(DensityFunction function, DensityFunction.Visitor visitor, Operation<DensityFunction> original) {
+		var built = Blueprint.again(function, damascium$router, damascium$functions.router());
+		return built == null ? original.call(function, visitor) : built;
 	}
 
 	@WrapOperation(method = "<init>", at = @At(value = "INVOKE",
@@ -55,6 +79,7 @@ abstract class NoiseChunkMixin implements Rules {
 		if (aquifer instanceof Springs.User user) {
 			user.damascium$use(Springs.of(world, settings, heights, fluids, blender));
 		}
+		Blueprint.keep((NoiseChunk) (Object) this, world, damascium$functions);
 	}
 
 	@ModifyReturnValue(method = "wrapNew", at = @At("RETURN"))
@@ -63,8 +88,8 @@ abstract class NoiseChunkMixin implements Rules {
 	}
 
 	@Override
-	public DensityFunction damascium$density() {
-		return damascium$density;
+	public Blueprint.Functions damascium$functions() {
+		return damascium$functions;
 	}
 
 	@Override

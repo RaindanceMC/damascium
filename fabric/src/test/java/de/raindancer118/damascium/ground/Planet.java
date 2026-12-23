@@ -8,6 +8,7 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -45,6 +46,7 @@ import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.NoiseRouter;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -92,6 +94,15 @@ final class Planet {
 		var stem = preset(WorldPresets.NORMAL, LevelStem.OVERWORLD);
 		var settings = REGISTRIES.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(shape);
 		return new Planet(new LevelStem(stem.type(), new NoiseBasedChunkGenerator(stem.generator().getBiomeSource(), settings)), seed, List.of());
+	}
+
+	/** An overworld like one from a data pack or another mod. */
+	static Planet changed(UnaryOperator<NoiseRouter> change, long seed) {
+		var stem = preset(WorldPresets.NORMAL, LevelStem.OVERWORLD);
+		var from = ((NoiseBasedChunkGenerator) stem.generator()).generatorSettings().value();
+		var settings = new NoiseGeneratorSettings(from.noiseSettings(), from.defaultBlock(), from.defaultFluid(), change.apply(from.noiseRouter()), from.surfaceRule(), from.spawnTarget(), from.seaLevel(),
+			from.disableMobGeneration(), from.aquifersEnabled(), from.oreVeinsEnabled(), from.useLegacyRandomSource());
+		return new Planet(new LevelStem(stem.type(), new NoiseBasedChunkGenerator(stem.generator().getBiomeSource(), Holder.direct(settings))), seed, List.of());
 	}
 
 	/** Every chunk has something standing in and around it that the ground makes room for. */

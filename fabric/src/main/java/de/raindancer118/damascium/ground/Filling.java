@@ -62,7 +62,7 @@ public final class Filling {
 
 	/** @return whether everything is the way it has to be for the proof */
 	public static boolean isPossible(NoiseChunk noise, ChunkAccess chunk, NoiseGeneratorSettings settings) {
-		return MINECRAFTS && noise.blender == Blender.empty() && ((Rules) noise).damascium$density() instanceof NoiseChunk.CacheAllInCell
+		return MINECRAFTS && noise.blender == Blender.empty() && ((Rules) noise).damascium$functions().density() instanceof NoiseChunk.CacheAllInCell
 			&& (noise.aquifer().getClass() == Aquifer.NoiseBasedAquifer.class || !settings.isAquifersEnabled() && noise.aquifer().getClass().getNestHost() == Aquifer.class)
 			&& !SharedConstants.debugVoidTerrain(chunk.getPos());
 	}
@@ -80,8 +80,8 @@ public final class Filling {
 		minX = chunk.getPos().getMinBlockX();
 		minZ = chunk.getPos().getMinBlockZ();
 		var rules = (Rules) noise;
-		densities = ((NoiseChunk.CacheAllInCell) rules.damascium$density()).values;
-		density = Bounds.of(rules.damascium$density());
+		densities = ((NoiseChunk.CacheAllInCell) rules.damascium$functions().density()).values;
+		density = Bounds.of(rules.damascium$functions().density());
 		toggle = rules.damascium$toggle() == null ? null : Bounds.of(rules.damascium$toggle());
 		air = new Air(aquifer, fluids, minX, minZ, bottom * height, cells * height);
 		isAlone = !(aquifer instanceof Aquifer.NoiseBasedAquifer places) || places.barrierNoise instanceof Upwards.Plain || places.barrierNoise instanceof DensityFunctions.Noise || places.barrierNoise instanceof DensityFunctions.Constant;

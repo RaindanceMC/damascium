@@ -36,6 +36,11 @@ public abstract class Upwards implements DensityFunction {
 		};
 	}
 
+	/** @return Minecraft's */
+	final DensityFunction original() {
+		return original;
+	}
+
 	@Override
 	public final DensityFunction mapAll(Visitor visitor) {
 		return visitor.apply(this);
