@@ -80,7 +80,7 @@ def draw(best, title, names, panels, ink):
         bottoms.append(y - GROUP)
     height = max(bottoms) + 8
     body = "".join(part if isinstance(part, str) else f'<path fill="{ink[part[1]]}" d="{part[0]}"/>' for part in out)
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {height}" role="img" aria-label="{title}">{body}</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 0 {WIDTH + 2} {height}" role="img" aria-label="{title}">{body}</svg>\n'
 
 
 def slot(names, fighter):

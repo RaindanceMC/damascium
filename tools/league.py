@@ -40,6 +40,8 @@ for report in Path(sys.argv[1]).glob("**/report.txt"):
         elif found := re.match(r"DUEL (\S+)\s+rebuild ([\d.]+) s \| cpu seconds(.*)", line):
             keep(f"{found[1]} rebuild, s", fighter, float(found[2]))
             keep(f"{found[1]} rebuild, cpu s", fighter, sum(float(n) for n in re.findall(r" ([\d.]+);", found[3])))
+        elif found := re.match(r"DUEL (\S+)\s+behind the player ([\d.]+) s", line):
+            keep(f"{found[1]} rebuild behind the player, s", fighter, float(found[2]))
         elif found := re.match(r"DUEL (\S+)\s+frame ([\d.]+) ms  fps \d+  p99 ([\d.]+) ms  cpu ([\d.]+) ms  gpu ([\d.]+) ms", line):
             for what, value in zip(("frame", "p99", "cpu", "gpu"), found.groups()[1:]):
                 keep(f"{found[1]} {what}, ms", fighter, float(value))
@@ -53,7 +55,7 @@ ROWS = [("Standing in the jungle, 8 chunks", "hills/rd8 frame, ms"), ("Looking a
         ("Looking around at a cliff, 8 chunks", "cliff/rd8/turn frame, ms"), ("Flying over the jungle, 8 chunks", "flight/rd8 frame, ms"),
         ("Looking around in the jungle, 16 chunks", "hills/rd16/turn frame, ms"), ("Below the trees, 16 chunks", "ground/rd16 frame, ms"), ("Flying over the jungle, 16 chunks", "flight/rd16 frame, ms"),
         ("The slowest 1 % of frames while flying", "flight/rd16 p99, ms"), ("From the mouse to the picture while flying", "flight/rd16 input delay, ms"), ("240 animals", "mobs/rd8 frame, ms"), ("Storage room with 320 chests, signs and banners", "storage/rd8 frame, ms"),
-        ("Building all chunks anew, 16 chunks", "hills/rd16 rebuild, s"), ("Game start", "to the title screen, s"), ("Joining a world", "into the world, s"),
+        ("Building the chunks in view anew, 16 chunks", "hills/rd16 rebuild, s"), ("Until those behind you are built too", "hills/rd16 rebuild behind the player, s"), ("Game start", "to the title screen, s"), ("Joining a world", "into the world, s"),
         ("A tick with 300 animals, hoppers and redstone", "farm/rd8 tick, cpu ms"), ("Memory for the world, 16 chunks", "hills/rd16 heap, MB")]
 PACK_ROWS = [("Standing in the jungle", "pack hills/rd8 frame, ms"), ("Looking around in the jungle", "pack hills/rd8/turn frame, ms"), ("Looking at a cliff", "pack cliff/rd8 frame, ms"),
              ("On the ground below the trees", "pack ground/rd8 frame, ms"), ("Flying over it", "pack flight/rd8 frame, ms"), ("The slowest 1 % of frames while flying", "pack flight/rd8 p99, ms"),
