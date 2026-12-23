@@ -222,7 +222,7 @@ final class Planet {
 
 	/** Those further away join the ones around it, as far as the caves ask for them. */
 	void addCaves(ChunkAccess chunk, Map<ChunkPos, ChunkAccess> around) {
-		var region = Region.of(place -> around.computeIfAbsent(place, missing -> empty(missing.x, missing.z)));
+		var region = Region.of(chunk.getPos(), place -> around.computeIfAbsent(place, missing -> empty(missing.x, missing.z)));
 		generator.applyCarvers(region, seed, random, biomes(around), structures, chunk, GenerationStep.Carving.AIR);
 	}
 
@@ -232,17 +232,19 @@ final class Planet {
 
 	/** Without a level behind it, so it only answers what is overridden here. */
 	private static final class Region extends WorldGenRegion {
+		private ChunkPos center;
 		private Function<ChunkPos, ChunkAccess> chunks;
 
 		private Region() {
 			super(null, null, null, null);
 		}
 
-		static Region of(Function<ChunkPos, ChunkAccess> chunks) {
+		static Region of(ChunkPos center, Function<ChunkPos, ChunkAccess> chunks) {
 			try {
 				var unsafe = Unsafe.class.getDeclaredField("theUnsafe");
 				unsafe.setAccessible(true);
 				var region = (Region) ((Unsafe) unsafe.get(null)).allocateInstance(Region.class);
+				region.center = center;
 				region.chunks = chunks;
 				return region;
 			} catch (ReflectiveOperationException impossible) {
@@ -258,6 +260,16 @@ final class Planet {
 		@Override
 		public RegistryAccess registryAccess() {
 			return REGISTRIES;
+		}
+
+		@Override
+		public ChunkPos getCenter() {
+			return center;
+		}
+
+		@Override
+		public boolean isOldChunkAround(ChunkPos place, int range) {
+			return false;
 		}
 	}
 }

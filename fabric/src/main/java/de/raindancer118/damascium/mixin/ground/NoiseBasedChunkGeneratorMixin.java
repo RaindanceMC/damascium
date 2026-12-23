@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import de.raindancer118.damascium.ground.Columns;
 import de.raindancer118.damascium.ground.Filling;
 import java.util.function.Supplier;
@@ -22,6 +23,8 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NoiseBasedChunkGenerator.class)
 abstract class NoiseBasedChunkGeneratorMixin {
@@ -55,6 +58,12 @@ abstract class NoiseBasedChunkGeneratorMixin {
 			original.call(chunk, columns, climate);
 			columns.finish();
 		}
+	}
+
+	/** The caves are the last to ask for it. */
+	@Inject(method = "applyCarvers", at = @At("RETURN"))
+	private void damascium$forgetNoise(CallbackInfo done, @Local(argsOnly = true) ChunkAccess chunk) {
+		chunk.noiseChunk = null;
 	}
 
 	/** Marks the method, for whoever asks if another mod is in it: which fluid belongs to a height must not depend on the place. */
