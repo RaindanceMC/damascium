@@ -84,7 +84,7 @@ public final class Filling {
 		density = Bounds.of(rules.damascium$density());
 		toggle = rules.damascium$toggle() == null ? null : Bounds.of(rules.damascium$toggle());
 		air = new Air(aquifer, fluids, minX, minZ, bottom * height, cells * height);
-		isAlone = !(aquifer instanceof Aquifer.NoiseBasedAquifer places) || places.barrierNoise instanceof DensityFunctions.Noise || places.barrierNoise instanceof DensityFunctions.Constant;
+		isAlone = !(aquifer instanceof Aquifer.NoiseBasedAquifer places) || places.barrierNoise instanceof Upwards.Plain || places.barrierNoise instanceof DensityFunctions.Noise || places.barrierNoise instanceof DensityFunctions.Constant;
 		floor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
 		surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
 		boolean isPlain = WRITES && !stone.isAir() && stone.getFluidState().isEmpty() && !stone.isRandomlyTicking()

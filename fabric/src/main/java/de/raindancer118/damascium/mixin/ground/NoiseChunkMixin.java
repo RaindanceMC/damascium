@@ -1,9 +1,11 @@
 package de.raindancer118.damascium.mixin.ground;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.raindancer118.damascium.ground.Rules;
+import de.raindancer118.damascium.ground.Upwards;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
@@ -31,6 +33,11 @@ abstract class NoiseChunkMixin implements Rules {
 			Operation<NoiseChunk.BlockStateFiller> original) {
 		damascium$toggle = toggle;
 		return original.call(toggle, ridged, gap, random);
+	}
+
+	@ModifyReturnValue(method = "wrapNew", at = @At("RETURN"))
+	private DensityFunction damascium$upwards(DensityFunction function) {
+		return Upwards.of(function);
 	}
 
 	@Override
