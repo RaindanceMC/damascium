@@ -429,8 +429,9 @@ final class Gpu {
 		magnitude = Lens.magnitude(view, projection);
 		this.projection = projection;
 		depthOf = Lens.depthOf(projection);
-		// What packs move changes from frame to frame
-		boolean same = sameView && !changed && pack == null;
+		// The pyramid and what the last tested frame found belong to Minecraft's main target. What packs move changes from frame to frame.
+		boolean isMain = Target.isMain();
+		boolean same = sameView && !changed && pack == null && isMain;
 		repeated = same && tested;
 		if (repeated) {
 			drawKnown(last, false, 0, AT_ONCE, view, projection, camera);
@@ -439,9 +440,7 @@ final class Gpu {
 			return;
 		}
 		if (pack == null) {
-			// The pyramid is made of the depth in Minecraft's main target
-			boolean isMain = Target.isMain();
-			direct = !same && (!isMain || trial.second());
+			direct = !isMain || !same && trial.second();
 			if (!same && isMain) {
 				startTrial();
 			}
