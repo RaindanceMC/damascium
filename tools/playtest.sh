@@ -3,7 +3,7 @@
 # gets without leaving anything out. Needs a display with OpenGL 4.5, on a server for example:
 # LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
 # WITH=<folder with jars> adds other mods.
-# Starts a second time with the shader pack in tools/playtest/pack, which paints the terrain pink.
+# Then again with the shader pack in tools/playtest/pack, which paints the terrain pink, once with Minecraft drawing the terrain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 all=$PWD/fabric/build/playtest out=$PWD/fabric/build/playtest
@@ -19,15 +19,35 @@ start() {
 	grep -a 'DUEL' "$out/run.log" | sed 's/.*DUEL/DUEL/' | tee "$out/report.txt"
 	if grep -aE '^\[[0-9:]+\] \[[^]]*/(ERROR|FATAL)\]|Mixin apply .*failed|InvalidInjection' "$out/run.log" | grep -v narrator; then fail "errors in the log"; fi
 }
+proof() {
+	grep -aqE '[1-9][0-9]* frames.* missing 0, extra 0' "$out/report.txt" || fail "pixels are missing, or Damascium did not draw at all"
+	if grep -aE ' frames .*(missing|extra) [1-9]' "$out/report.txt"; then fail "pixels are missing"; fi
+}
 start -Dduel.proof=true
-grep -aqE '[1-9][0-9]* frames.* missing 0, extra 0' "$out/report.txt" || fail "pixels are missing, or Damascium did not draw at all"
+proof
+# Few sections need no test for what is hidden, so ask for it
+start -Dduel.proof=true -Dduel.direct=false
+proof
+grep -aq ' 0 without a test' "$out/report.txt" || fail "nothing was tested for being hidden"
 
-out=$all/pack
-mkdir -p "$out" "$all/game/shaderpacks" "$all/game/config"
+painted() {
+	pink=$(java tools/playtest/Pink.java "$out/$1-rd4.png")
+	echo "$pink % of the picture are from the shader pack"
+	[ "$pink" -ge "$2" ] || fail "the shader pack did not draw all of the terrain"
+}
+mkdir -p "$all/game/shaderpacks" "$all/game/config"
 cp -r tools/playtest/pack "$all/game/shaderpacks/"
 printf 'enableShaders=true\nshaderPack=pack\n' > "$all/game/config/iris.properties"
+
+out=$all/pack; mkdir -p "$out"
+start -Dduel.proof=true
+proof
+grep -aq ' 0 without a test' "$out/report.txt" || fail "the shader pack did not draw the terrain"
+painted down 100
+
+out=$all/minecraft; mkdir -p "$out"
+echo renderer=false > "$all/game/config/damascium.properties"
 start
-pink=$(java tools/playtest/Pink.java "$out/start-rd4.png")
-echo "$pink % of the picture are from the shader pack"
-[ "$pink" -ge 20 ] || fail "the shader pack did not draw the terrain"
+painted start 20
+painted down 100
 echo "startup test passed"
