@@ -32,6 +32,31 @@ class ArenaTest {
 		assertEquals(20, arena.used());
 	}
 
+	/** Old cards find out from the number of a vertex to which block it belongs. */
+	@Test
+	void wholeBlocksStartWhereBlocksStart() {
+		var random = new Random(2);
+		int most = 1 << 22;
+		var arena = Arena.of(1_100_001, most);
+		var taken = new ArrayList<int[]>();
+		for (int i = 0; i < 20_000; i++) {
+			if (random.nextInt(5) < 3) {
+				int length = Quads.whole(1 + random.nextInt(5_000));
+				int start = arena.take(length);
+				if (start < 0) {
+					arena.grow(Arena.grown(arena.capacity(), length, random.nextBoolean(), most));
+					continue;
+				}
+				assertEquals(0, start % Quads.BLOCK);
+				taken.add(new int[]{start, length});
+			} else if (!taken.isEmpty()) {
+				var range = taken.remove(random.nextInt(taken.size()));
+				arena.give(range[0], range[1]);
+			}
+		}
+		assertEquals(0, arena.capacity() % Quads.BLOCK);
+	}
+
 	@Test
 	void rangesNeverOverlap() {
 		var random = new Random(1);

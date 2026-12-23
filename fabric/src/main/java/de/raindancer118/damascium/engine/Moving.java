@@ -50,7 +50,7 @@ public final class Moving {
 
 	private static boolean isSupported() {
 		if (supported == null) {
-			supported = GL.getCapabilities().OpenGL45 && Gpu.supported();
+			supported = GL.getCapabilities().OpenGL45 && !Abilities.OLD;
 		}
 		return supported;
 	}

@@ -525,10 +525,23 @@ Two faces that share an edge leave no pixel between them as long as both corners
 one and once as 0 from that of the other. Minecraft first subtracts the camera from the origin, rounds, and then adds the corner. The results may differ in the last bit, and now and then a pixel falls into that crack and shows a cave or the sky.
 
 - *The same place.* `terrain.vsh` and `pack.glsl` add the corner to `origin - CameraBlock` first. Corners are multiples of 2^-11, and up to 2^12 blocks from the camera the sum has at most 24 bits, so it is exact and does not depend on the section.
-  `CameraOffset` is subtracted once at the end, from the same number. `precise` forbids the compiler to regroup this. From there on every section goes through the same operations with the same numbers.
+  `CameraOffset` is subtracted once at the end, from the same number. `terrain.vsh` counts in steps of 2^-11 as integers until then, and no compiler moves anything across the conversion to floats. In `pack.glsl` `precise` forbids to regroup.
+  From there on every section goes through the same operations with the same numbers.
 - *Nothing else changes.* It is one rounding less than before, so the bound of Lemma 1 holds. ∎
 
 Calculated in single precision for 1.2 million edges between two sections, 1920 by 1080 pixels and 1/256 pixel as the grid of A2: with the old order 0.16 % of them had a corner in two places, and 62 pixels lay between the two. Now both are 0.
+
+## Lemma 29: graphics cards without storage buffers
+
+Every Mac and many older cards stop before OpenGL 4.3: no compute shaders, no storage buffers, no indirect draws. `OldCard` draws the terrain there with what OpenGL 3.3 has, and only in the way of Lemma 14.
+
+- *The same draws.* `InView` writes the same runs in the same order, as pairs of a length and a first vertex instead of whole commands. `glMultiDrawElementsBaseVertex` draws them one after the other like the indirect call does.
+- *The same corners.* They come from the same buffer. `gl_VertexID` counts from the first vertex of the run, so `gl_VertexID / 4` is the number of the quad in the buffer, for every way to draw.
+- *The same section.* Without a number per draw, the origin has to follow from the quad. `Arena` only hands out whole blocks of 32 quads and grows by whole blocks, so no block belongs to two sections. `store` writes the origin of
+  the section for each block it takes, in all layers, and block `quad / 32` is the one the quad is in.
+- *The same picture.* Everything after that is the same text in the shader. `unpackUnorm4x8` is written out as the division by 255 that defines it. ∎
+
+`InViewTest` compares both kinds of lists, `ArenaTest` looks at the blocks, and the startup test draws with a driver that hides everything after OpenGL 3.3 and compares the picture.
 
 ## The count
 

@@ -1,11 +1,6 @@
 package de.raindancer118.damascium.engine;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import de.raindancer118.damascium.batch.Ring;
-import de.raindancer118.damascium.mixin.ShaderInstanceAccessor;
-import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
@@ -15,12 +10,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.ARBIndirectParameters;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL40C;
@@ -29,7 +22,6 @@ import org.lwjgl.opengl.GL43C;
 import org.lwjgl.opengl.GL44C;
 import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.system.MemoryUtil;
 
 /**
  * Everything that lives on the graphics card: the geometry of all sections, and the shaders that choose and draw it.
@@ -40,36 +32,19 @@ import org.lwjgl.system.MemoryUtil;
  * the same draws give the same picture and all of the testing is skipped. Where so little is hidden that the testing costs more
  * than it saves, frames go without it.
  */
-final class Gpu {
+final class Gpu extends Card {
 	private static final int SECTION_BYTES = 80;
 	private static final int COMMAND_BYTES = Listing.COMMAND_BYTES;
 	private static final int BOX_BYTES = 8;
-	/** Two gigabytes of them. */
-	private static final int MOST_QUADS = Integer.getInteger("damascium.mostQuads", 1 << 25);
-	/** Where a block of quads is, as four numbers. */
-	private static final int BLOCK_BYTES = 16;
-	/** Beyond the texture units Minecraft keeps track of. */
-	private static final int HULL_BEGIN_UNIT = 12;
-	private static final int HULL_END_UNIT = 13;
+	/** Beyond the texture units Minecraft keeps track of, and those in {@link Card}. */
 	private static final int PYRAMID_UNIT = 14;
 	private static final int DEPTH_UNIT = 15;
 	private static final int LEVELS = 6;
 	/** Two runs of the solid layer, then one per layer. See cull.csh */
 	private static final int SHADOW_LISTS = 5;
-	private static final String[] ALPHA_TEST = {"OPAQUE", "ALPHA_TEST 0.5", "ALPHA_TEST 0.1"};
-	/** Distant Horizons blends what is there before the last opaque layer into its own picture, so with it that layer waits for its turn. */
-	private static final int AT_ONCE = Platform.isLoaded("distanthorizons") ? Layer.CUTOUT : Layer.OPAQUE;
 	private static Boolean supportsPacks;
 
-	/** Quads per slot in the last world. The next one starts with as much memory, growing step by step holds up the chunks. */
-	private static float density;
-
-	private final Arena arena;
-	/** How many quads there can be, less if the shaders could not reach them all. */
-	private final int most = (int) Math.min(MOST_QUADS, Math.min(Corners.most(), Buffer.limit() / BOX_BYTES)) / Quads.BLOCK * Quads.BLOCK;
-	private final Corners corners;
 	private final Buffer boxes;
-	private final Buffer blocks;
 	private final Buffer sections;
 	/** One {@link Mark} per quad, only for shader packs. */
 	private final Buffer marks;
@@ -82,9 +57,6 @@ final class Gpu {
 	private Found next;
 	private final Buffer emptyFrame = new Buffer(1 << 12);
 	private final Buffer blendedCommands = new Buffer(1 << 16);
-	private Buffer indices;
-	private int indexedQuads;
-	private final int vertexArray = GL45C.glCreateVertexArrays();
 	private final int listArray = GL45C.glCreateVertexArrays();
 	private final Program cullOpaque;
 	private final Program cullBlended;
@@ -94,8 +66,6 @@ final class Gpu {
 	private final Program[] opaque = new Program[Layer.OPAQUE];
 	/** For the list of the last frame if some of its quads are gone since. */
 	private final Program[] changedOpaque = new Program[Layer.OPAQUE];
-	/** Whole runs of quads, one program per layer. */
-	private final Program[] plain = new Program[Layer.COUNT];
 	/** null as long as there is no shader pack. Those bring their own programs in place of the last ones. */
 	private final PackPainter pack;
 	private PackPainter.Step step = PackPainter.Step.BOTH;
@@ -103,36 +73,19 @@ final class Gpu {
 	/** The card can read how many draws there are, so those with nothing to draw do not even get into the list. */
 	private final boolean counted;
 	private final Buffer shadowLengths = new Buffer(4 * SHADOW_LISTS);
-	/** For frames without any test. null with shader packs, like all that follows. */
-	private final InView inView;
-	private final Glance glance;
-	private final InView.Sight opaqueInView;
-	private final InView.Sight blendedInView;
+	/** For frames without any test. null with shader packs. */
 	private final Ring draws;
 	private final long[] drawsOf = new long[Layer.COUNT];
-	private final int[] drawCounts = new int[Layer.COUNT];
 	private final Trial trial = new Trial();
 	private final Stopwatch stopwatch;
 	private int pyramid;
 	private int pyramidWidth;
 	private int pyramidHeight;
-	int opaqueCount;
-	private int translucentCount;
 	private final Listing listing = new Listing();
-	/** Something came or went since the last frame, so its list may be incomplete. */
-	private boolean changed = true;
 	/** Whether the last list holds all that is visible in the last view, and how this frame uses it: draws just that or does without. */
 	private boolean tested;
 	private boolean repeated;
 	private boolean direct;
-	private int[] listed = {};
-	private Reach.Result reach;
-	/** The first ones of the list are enough while the eye stays in its section. */
-	private int nearCount;
-	private int[] nearBlended = {};
-	private boolean near;
-	private Vector3f eye = new Vector3f();
-	private int[] listedBlended = {};
 	/** The last search that reached each slot. */
 	private final int[] reachOf;
 	private int reaches;
@@ -140,13 +93,6 @@ final class Gpu {
 	private boolean removed;
 	/** Something waits for {@link #drawLeftovers}, and whether quads of it were gone. */
 	private boolean leftovers;
-	private final Matrix4f lastMatrix = new Matrix4f();
-	private Vec3 lastCamera = Vec3.ZERO;
-	private int lastWidth;
-	private int lastHeight;
-	private final Vector4f[] planes = new Vector4f[6];
-	private final Matrix4f matrix = new Matrix4f();
-	private boolean sameView;
 	private float[] magnitude;
 	private Matrix4f projection;
 	private float[] depthOf;
@@ -165,11 +111,9 @@ final class Gpu {
 	}
 
 	Gpu(Grid grid, TerrainPasses passes) {
+		super(grid, Buffer.limit() / BOX_BYTES, GL45C.glCreateVertexArrays(), passes == null);
 		int slots = grid.slots();
-		arena = Arena.of(density * slots, most);
-		corners = new Corners(arena.capacity(), most);
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) most * BOX_BYTES);
-		blocks = new Buffer((long) arena.capacity() / Quads.BLOCK * BLOCK_BYTES);
 		last = new Found();
 		next = new Found();
 		pack = passes == null ? null : new PackPainter(passes);
@@ -182,24 +126,13 @@ final class Gpu {
 		cullShadow = pack == null ? null : Program.compute("cull", "SHADOW", counted ? "COUNTED" : "UNCOUNTED");
 		pick = Program.compute("pick", loose);
 		for (int layer = 0; layer < Layer.OPAQUE && pack == null; layer++) {
-			String pairs = layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
-			opaque[layer] = terrain("LISTED", pairs, ALPHA_TEST[layer]);
-			changedOpaque[layer] = terrain("LISTED", "CHANGED", pairs, ALPHA_TEST[layer]);
-			plain[layer] = terrain(pairs, ALPHA_TEST[layer]);
+			opaque[layer] = terrain("LISTED", pairs(layer), ALPHA_TEST[layer]);
+			changedOpaque[layer] = terrain("LISTED", "CHANGED", pairs(layer), ALPHA_TEST[layer]);
 		}
-		plain[Layer.TRANSLUCENT] = pack == null ? terrain("WATER") : null;
-		plain[Layer.TRIPWIRE] = plain[Layer.CUTOUT];
-		inView = pack == null ? new InView(slots) : null;
-		glance = pack == null ? new Glance(grid) : null;
-		opaqueInView = pack == null ? inView.new Sight() : null;
-		blendedInView = pack == null ? inView.new Sight() : null;
 		draws = pack == null ? new Ring(1 << 18) : null;
 		stopwatch = pack == null ? new Stopwatch(trial::took) : null;
 		sections = new Buffer((long) slots * SECTION_BYTES);
 		reachOf = new int[slots];
-		for (int i = 0; i < planes.length; i++) {
-			planes[i] = new Vector4f();
-		}
 		GL45C.glEnableVertexArrayAttrib(vertexArray, 0);
 		GL45C.glVertexArrayAttribIFormat(vertexArray, 0, 4, GL11C.GL_UNSIGNED_INT, 0);
 		GL45C.glVertexArrayAttribBinding(vertexArray, 0, 0);
@@ -208,12 +141,14 @@ final class Gpu {
 		GL45C.glVertexArrayAttribBinding(vertexArray, 1, 1);
 		GL45C.glVertexArrayBindingDivisor(vertexArray, 1, 1);
 		GL45C.glVertexArrayVertexBuffer(vertexArray, 1, sections.id(), 0, SECTION_BYTES);
-		GL45C.glVertexArrayVertexBuffer(vertexArray, 0, corners.buffer.id(), 0, 4 * Quads.CORNER_INTS);
 		index(Listing.CHUNK);
 	}
 
-	private static Program terrain(String... defines) {
-		return Program.draw("terrain", Stream.of(Corners.DEFINES, defines).flatMap(Stream::of).toArray(String[]::new));
+	@Override
+	void connect() {
+		GL45C.glVertexArrayVertexBuffer(vertexArray, 0, corners.buffer.id(), 0, 4 * Quads.CORNER_INTS);
+		GL45C.glVertexArrayElementBuffer(vertexArray, indices.id());
+		GL45C.glVertexArrayElementBuffer(listArray, indices.id());
 	}
 
 	private static String[] with(String first, String... others) {
@@ -226,101 +161,46 @@ final class Gpu {
 	static boolean supportsPacks() {
 		// Asked every frame, and the driver would finish everything that is still queued before each answer
 		if (supportsPacks == null) {
-			supportsPacks = GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) >= 6
+			supportsPacks = !Abilities.OLD && GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) >= 6
 				&& GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) > TerrainPasses.FIRST_STORAGE + 5;
 		}
 		return supportsPacks;
 	}
 
-	static boolean supported() {
-		var can = GL.getCapabilities();
-		return (can.OpenGL45 || can.GL_ARB_direct_state_access && can.GL_ARB_buffer_storage && can.GL_ARB_compute_shader && can.GL_ARB_shader_storage_buffer_object
-			&& can.GL_ARB_multi_draw_indirect && can.GL_ARB_base_instance && can.GL_ARB_clear_buffer_object && can.GL_ARB_shader_image_load_store
-			&& can.GL_ARB_vertex_attrib_binding && can.GL_ARB_texture_storage)
-			&& GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) >= 4 && GL11C.glGetInteger(GL43C.GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS) >= 7;
+	@Override
+	void grow(long capacity) {
+		super.grow(capacity);
+		boxes.ensure(capacity * BOX_BYTES, true);
+		if (marks != null) {
+			marks.ensure(4 * capacity, true);
+		}
+		for (var found : new Found[]{last, next}) {
+			long before = found.visible.size();
+			if (found.visible.ensure(capacity / Quads.BLOCK * 4, true)) {
+				found.visible.clear(before, found.visible.size() - before);
+			}
+		}
 	}
 
-	/** All quads share one index pattern, which has to be as long as the longest run. */
-	private void index(int most) {
-		indexedQuads = most;
-		var data = MemoryUtil.memAllocInt(most * 6);
-		for (int i = 0; i < most; i++) {
-			int first = i * 4;
-			data.put(first).put(first + 1).put(first + 2).put(first + 2).put(first + 3).put(first);
-		}
-		data.flip();
-		if (indices != null) {
-			indices.delete();
-		}
-		indices = new Buffer(24L * most);
-		indices.write(0, MemoryUtil.memByteBuffer(data));
-		MemoryUtil.memFree(data);
-		GL45C.glVertexArrayElementBuffer(vertexArray, indices.id());
-		GL45C.glVertexArrayElementBuffer(listArray, indices.id());
-	}
-
-	/** @return false if there is no room left for it */
+	@Override
 	boolean store(Section section, Mesh mesh) {
-		int count = Quads.whole(mesh.total);
-		int start = arena.take(count);
-		if (start < 0) {
-			arena.grow(Arena.grown(arena.capacity(), count, corners.buffer.growsInPlace(), most));
-			long capacity = arena.capacity();
-			corners.buffer.ensure(capacity * Quads.BYTES, true);
-			boxes.ensure(capacity * BOX_BYTES, true);
-			blocks.ensure(capacity / Quads.BLOCK * BLOCK_BYTES, true);
-			if (marks != null) {
-				marks.ensure(4 * capacity, true);
-			}
-			for (var found : new Found[]{last, next}) {
-				long before = found.visible.size();
-				if (found.visible.ensure(capacity / Quads.BLOCK * 4, true)) {
-					found.visible.clear(before, found.visible.size() - before);
-				}
-			}
-			GL45C.glVertexArrayVertexBuffer(vertexArray, 0, corners.buffer.id(), 0, 4 * Quads.CORNER_INTS);
-			start = arena.take(count);
-			if (start < 0) {
-				return false;
-			}
+		if (!super.store(section, mesh)) {
+			return false;
 		}
-		if (mesh.total > indexedQuads) {
-			index(Math.max(mesh.total, 2 * indexedQuads));
-		}
-		section.base = start;
-		corners.buffer.write((long) start * Quads.BYTES, mesh.quads);
 		int opaqueQuads = mesh.opaque();
 		if (opaqueQuads > 0) {
-			boxes.write((long) start * BOX_BYTES, mesh.boxes);
+			boxes.write((long) section.base * BOX_BYTES, mesh.boxes);
 		}
 		if (marks != null) {
-			marks.write(4L * start, mesh.marks);
+			marks.write(4L * section.base, mesh.marks);
 		}
 		// Packs read the translucent ones the same way
-		int placed = pack == null ? opaqueQuads : mesh.total;
-		if (placed > 0) {
-			try (var stack = MemoryStack.stackPush()) {
-				int used = Quads.whole(placed) / Quads.BLOCK;
-				var place = used <= 256 ? stack.malloc(used * BLOCK_BYTES) : MemoryUtil.memAlloc(used * BLOCK_BYTES);
-				for (int i = 0; i < used; i++) {
-					place.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(0);
-				}
-				blocks.write((long) start / Quads.BLOCK * BLOCK_BYTES, place.flip());
-				if (used > 256) {
-					MemoryUtil.memFree(place);
-				}
-			}
-		}
+		place(section, pack == null ? opaqueQuads : mesh.total);
 		for (int group = 0; group < Mesh.TRANSLUCENT; group++) {
 			section.layers[group / Quads.SIDES] += mesh.counts[group];
 		}
-		account(section, 1);
+		listing.account(section.layers, 1);
 		return true;
-	}
-
-	private void account(Section section, int sign) {
-		changed |= isInView(section);
-		listing.account(section.layers, sign);
 	}
 
 	/** Takes the quads out of the list of the last frame. */
@@ -331,35 +211,25 @@ final class Gpu {
 		}
 	}
 
+	@Override
 	void free(Section section) {
 		forget(section);
-		if (inView != null) {
-			inView.forget(section.slot);
-		}
-		arena.give(section.base, Quads.whole(section.total));
-		account(section, -1);
+		super.free(section);
+		listing.account(section.layers, -1);
 		Arrays.fill(section.layers, 0);
 	}
 
+	@Override
 	void replace(int start, int[] data, int[] newMarks) {
-		replace(corners.buffer, (long) start * Quads.BYTES, data);
+		super.replace(start, data, newMarks);
 		if (marks != null) {
 			replace(marks, 4L * start, newMarks);
 		}
 	}
 
-	private static void replace(Buffer buffer, long offset, int[] data) {
-		var copy = MemoryUtil.memAlloc(4 * data.length);
-		copy.asIntBuffer().put(data);
-		buffer.write(offset, copy);
-		MemoryUtil.memFree(copy);
-	}
-
+	@Override
 	void describe(Section section, Mesh mesh) {
-		changed |= isInView(section);
-		if (inView != null) {
-			inView.describe(section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base, mesh.counts);
-		}
+		super.describe(section, mesh);
 		try (var stack = MemoryStack.stackPush()) {
 			var data = stack.calloc(SECTION_BYTES);
 			data.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(mesh.low).putInt(mesh.high).putInt(section.base);
@@ -372,59 +242,29 @@ final class Gpu {
 		}
 	}
 
-	/** Holes in textures moved, so other quads may be visible through them. */
-	void texturesChanged() {
-		changed = true;
-	}
-
+	@Override
 	void choose(Reach.Result reach, byte[] content, Section[] all) {
-		this.reach = reach;
-		int[] opaque = reach.opaque(content);
-		int[] translucent = reach.translucent(content);
-		changed = true;
+		int[] before = listed;
+		super.choose(reach, content, all);
 		// What left the reach must not be drawn once more
 		reaches++;
-		for (int slot : opaque) {
+		for (int slot : listed) {
 			reachOf[slot] = reaches;
 		}
-		for (int slot : listed) {
+		for (int slot : before) {
 			if (reachOf[slot] != reaches && all[slot].total > 0) {
 				forget(all[slot]);
 			}
 		}
-		listed = opaque;
-		listedBlended = translucent;
-		nearCount = reach.countNear(opaque);
-		nearBlended = reach.near(translucent);
-		opaqueCount = opaque.length;
-		translucentCount = translucent.length;
 		opaqueOrder.ensure(4L * opaqueCount, false);
-		opaqueOrder.write(opaque);
+		opaqueOrder.write(listed);
 		translucentOrder.ensure(4L * translucentCount, false);
-		translucentOrder.write(translucent);
+		translucentOrder.write(listedBlended);
 		blendedCommands.ensure(2L * translucentCount * COMMAND_BYTES, false);
 	}
 
-	/** Before the terrain of a frame is drawn. */
-	void look(Matrix4f view, Matrix4f projection, Vec3 camera) {
-		projection.mul(view, matrix);
-		for (int i = 0; i < 6; i++) {
-			matrix.frustumPlane(i, planes[i]);
-		}
-		eye = Lens.eye(matrix);
-		near = reach != null && reach.isIn(camera.x + eye.x, camera.y + eye.y, camera.z + eye.z);
-		sameView = isLastView(matrix, camera);
-	}
-
-	/** @return whether the section touches the last view, however far its faces reach out of it */
-	boolean isInView(Section section) {
-		float x = (float) ((section.x << 4) - lastCamera.x) - 8;
-		float y = (float) ((section.y << 4) - lastCamera.y) - 8;
-		float z = (float) ((section.z << 4) - lastCamera.z) - 8;
-		return InView.isInView(planes, planes.length, x, y, z, x + 32, y + 32, z + 32);
-	}
-
 	/** Draws all opaque terrain and works out which translucent sections are visible. */
+	@Override
 	void drawOpaque(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (opaqueCount + translucentCount == 0) {
 			return;
@@ -498,7 +338,8 @@ final class Gpu {
 		last = found;
 	}
 
-	/** The last opaque layer, if it had to wait. By now it is known what of it can be seen. Packs get all layers at once. */
+	/** By now it is known what of it can be seen. Packs get all layers at once. */
+	@Override
 	void drawLeftovers(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (!leftovers || AT_ONCE == Layer.OPAQUE || pack != null) {
 			return;
@@ -526,17 +367,8 @@ final class Gpu {
 		}
 	}
 
-	/** Lemma 14: all quads in view, hidden or not. */
 	private void listInView(Vec3 camera) {
-		int[] blended = near ? nearBlended : listedBlended;
-		var glance = near && this.glance.look(reach, planes, camera, eye) ? this.glance : null;
-		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye, glance);
-		blendedInView.look(blended, blended.length, planes, camera, eye, glance);
-		int most = 0;
-		for (int layer = 0; layer < Layer.COUNT; layer++) {
-			most += sight(layer).most(layer);
-		}
-		int at = draws.take(Math.max(1, most) * COMMAND_BYTES, 4);
+		int at = draws.take(lookAround(camera) * COMMAND_BYTES, 4);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			drawsOf[layer] = at;
 			drawCounts[layer] = sight(layer).write(layer, draws.address(at));
@@ -544,37 +376,10 @@ final class Gpu {
 		}
 	}
 
-	private InView.Sight sight(int layer) {
-		return layer < Layer.OPAQUE ? opaqueInView : blendedInView;
-	}
-
-	private void drawInView(int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
-		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
-		for (int layer = from; layer < to; layer++) {
-			if (drawCounts[layer] == 0) {
-				continue;
-			}
-			types[layer].setupRenderState();
-			prepare(plain[layer], view, projection, camera);
-			bindVertexArray(vertexArray);
-			drawRuns(layer);
-			types[layer].clearRenderState();
-		}
-	}
-
-	private void drawRuns(int layer) {
+	@Override
+	void drawRuns(int layer) {
 		GL15C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, draws.id());
 		drawLayer(layer, drawsOf[layer], drawCounts[layer]);
-	}
-
-	private boolean isLastView(Matrix4f matrix, Vec3 camera) {
-		var target = Minecraft.getInstance().getMainRenderTarget();
-		boolean same = matrix.equals(lastMatrix) && camera.equals(lastCamera) && target.width == lastWidth && target.height == lastHeight;
-		lastMatrix.set(matrix);
-		lastCamera = camera;
-		lastWidth = target.width;
-		lastHeight = target.height;
-		return same;
 	}
 
 	/** First step: which sections could be seen? */
@@ -637,15 +442,6 @@ final class Gpu {
 		program.set("ScreenSize", (float) screenWidth(), screenHeight());
 		program.set("Pyramid", PYRAMID_UNIT);
 		program.set("Levels", LEVELS);
-	}
-
-	/** Splits the camera position, so distant coordinates keep their precision. */
-	private static void place(Program program, Vec3 camera) {
-		int x = (int) Math.floor(camera.x);
-		int y = (int) Math.floor(camera.y);
-		int z = (int) Math.floor(camera.z);
-		program.set("CameraBlock", x, y, z);
-		program.set("CameraOffset", (float) (camera.x - x), (float) (camera.y - y), (float) (camera.z - z));
 	}
 
 	/** Everything an earlier frame found. */
@@ -765,6 +561,7 @@ final class Gpu {
 		GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, draws, COMMAND_BYTES);
 	}
 
+	@Override
 	void drawBlended(RenderType type, int layer, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (translucentCount == 0) {
 			return;
@@ -783,18 +580,7 @@ final class Gpu {
 			return;
 		}
 		type.setupRenderState();
-		var hulls = layer == Layer.TRANSLUCENT ? Hulls.now() : null;
-		if (hulls == null) {
-			prepare(plain[layer], view, projection, camera);
-		} else {
-			var program = terrain("WATER", "HULLS");
-			prepare(program, view, projection, camera);
-			program.set("HullBegin", HULL_BEGIN_UNIT);
-			program.set("HullEnd", HULL_END_UNIT);
-			GL45C.glBindTextureUnit(HULL_BEGIN_UNIT, hulls.begin());
-			GL45C.glBindTextureUnit(HULL_END_UNIT, hulls.end());
-		}
-		bindVertexArray(vertexArray);
+		prepareBlended(layer, view, projection, camera);
 		if (direct) {
 			drawRuns(layer);
 		} else {
@@ -808,40 +594,6 @@ final class Gpu {
 		blendedCommands.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
 		long offset = (long) (layer - Layer.TRANSLUCENT) * translucentCount * COMMAND_BYTES;
 		GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, translucentCount, COMMAND_BYTES);
-	}
-
-	private void prepare(Program program, Matrix4f view, Matrix4f projection, Vec3 camera) {
-		program.use();
-		program.set("ModelViewMat", view);
-		program.set("ProjMat", projection);
-		var depth = Lens.depthOf(projection);
-		program.set("DepthOf", depth[0], depth[1]);
-		place(program, camera);
-		program.set("Eye", eye.x, eye.y, eye.z);
-		program.set("FogShape", RenderSystem.getShaderFogShape().getIndex());
-		program.set("FogStart", RenderSystem.getShaderFogStart());
-		program.set("FogEnd", RenderSystem.getShaderFogEnd());
-		program.set("FogColor", RenderSystem.getShaderFogColor());
-		program.set("ColorModulator", RenderSystem.getShaderColor());
-		corners.bind(program, 0, "Corners");
-		program.set("Sampler0", 0);
-		program.set("Sampler2", 2);
-		for (int unit : new int[]{2, 0}) {
-			RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit);
-			RenderSystem.bindTexture(RenderSystem.getShaderTexture(unit));
-		}
-	}
-
-	static void bindVertexArray(int id) {
-		GlStateManager._glBindVertexArray(id);
-	}
-
-	/** Leaves the state the way Minecraft expects it after a draw of its own. */
-	static void release() {
-		GlStateManager._glUseProgram(0);
-		ShaderInstanceAccessor.damascium$setLastProgram(-1);
-		GlStateManager._glBindVertexArray(0);
-		BufferUploader.invalidate();
 	}
 
 	private int screenWidth() {
@@ -891,23 +643,15 @@ final class Gpu {
 		GL42C.glMemoryBarrier(GL42C.GL_TEXTURE_FETCH_BARRIER_BIT);
 	}
 
-	int quads() {
-		return arena.used();
+	@Override
+	Stream<Buffer> buffers() {
+		return Stream.concat(super.buffers(), Stream.of(boxes, sections, marks, shadowCommands, shadowLengths, opaqueOrder, translucentOrder, work, emptyFrame, blendedCommands, last.visible,
+			last.list, last.frame, next.visible, next.list, next.frame).filter(Objects::nonNull));
 	}
 
-	long bytes() {
-		return buffers().mapToLong(Buffer::size).sum();
-	}
-
-	private Stream<Buffer> buffers() {
-		return Stream.of(corners.buffer, boxes, blocks, sections, marks, shadowCommands, shadowLengths, opaqueOrder, translucentOrder, work, emptyFrame, blendedCommands, indices, last.visible, last.list, last.frame,
-			next.visible, next.list, next.frame).filter(Objects::nonNull);
-	}
-
+	@Override
 	void delete() {
-		density = (float) arena.used() / reachOf.length;
-		buffers().forEach(Buffer::delete);
-		corners.delete();
+		super.delete();
 		if (stopwatch != null) {
 			stopwatch.delete();
 			draws.delete();
@@ -915,7 +659,6 @@ final class Gpu {
 		if (pack != null) {
 			pack.delete();
 		}
-		GL30C.glDeleteVertexArrays(vertexArray);
 		GL30C.glDeleteVertexArrays(listArray);
 		GL11C.glDeleteTextures(pyramid);
 	}

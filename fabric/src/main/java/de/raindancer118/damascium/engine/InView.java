@@ -107,6 +107,11 @@ final class InView {
 
 		/** Writes the draws of one layer for the sections found last. @return how many there are */
 		int write(int layer, long to) {
+			return write(layer, to, 0);
+		}
+
+		/** @param firsts where the first vertices go, counted from the lengths in bytes. 0 for whole commands */
+		int write(int layer, long to, long firsts) {
 			long at = to;
 			for (int i = 0; i < found; i++) {
 				int slot = seen[i];
@@ -118,7 +123,7 @@ final class InView {
 					first += totals[slot * Layer.COUNT + before];
 				}
 				if (layer >= Layer.OPAQUE) {
-					at = put(at, first, totals[slot * Layer.COUNT + layer], slot);
+					at = put(at, first, totals[slot * Layer.COUNT + layer], slot, firsts);
 					continue;
 				}
 				int group = slot * Mesh.GROUPS + layer * Quads.SIDES;
@@ -131,16 +136,16 @@ final class InView {
 					if ((sides[i] >> side & 1) != 0) {
 						run += quads;
 					} else if (run > 0) {
-						at = put(at, first - run, run, slot);
+						at = put(at, first - run, run, slot, firsts);
 						run = 0;
 					}
 					first += quads;
 				}
 				if (run > 0) {
-					at = put(at, first - run, run, slot);
+					at = put(at, first - run, run, slot, firsts);
 				}
 			}
-			return (int) ((at - to) / COMMAND_BYTES);
+			return (int) ((at - to) / (firsts == 0 ? COMMAND_BYTES : 4));
 		}
 	}
 
@@ -155,8 +160,12 @@ final class InView {
 		return true;
 	}
 
-	private static long put(long at, int first, int quads, int slot) {
+	private static long put(long at, int first, int quads, int slot, long firsts) {
 		MemoryUtil.memPutInt(at, 6 * quads);
+		if (firsts != 0) {
+			MemoryUtil.memPutInt(at + firsts, 4 * first);
+			return at + 4;
+		}
 		MemoryUtil.memPutInt(at + 4, 1);
 		MemoryUtil.memPutInt(at + 8, 0);
 		MemoryUtil.memPutInt(at + 12, 4 * first);

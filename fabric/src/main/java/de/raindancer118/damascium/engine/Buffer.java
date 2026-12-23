@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import org.lwjgl.opengl.ARBSparseBuffer;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL31C;
 import org.lwjgl.opengl.GL32C;
@@ -17,7 +18,7 @@ import org.lwjgl.system.MemoryUtil;
  * need and get memory for them page by page: growing neither copies anything nor needs the memory twice.
  */
 final class Buffer {
-	private static final long PAGE = pageSize();
+	private static final long PAGE = Abilities.OLD ? 0 : pageSize();
 
 	private int id;
 	private long size;
@@ -71,6 +72,12 @@ final class Buffer {
 	}
 
 	private static int create(long size, int flags) {
+		if (Abilities.OLD) {
+			int id = GL15C.glGenBuffers();
+			GL15C.glBindBuffer(GL31C.GL_COPY_WRITE_BUFFER, id);
+			GL15C.glBufferData(GL31C.GL_COPY_WRITE_BUFFER, size, GL15C.GL_DYNAMIC_DRAW);
+			return id;
+		}
 		int id = GL45C.glCreateBuffers();
 		GL45C.glNamedBufferStorage(id, size, GL44C.GL_DYNAMIC_STORAGE_BIT | flags);
 		return id;
@@ -90,23 +97,28 @@ final class Buffer {
 		long bigger = Math.max(needed, size + size / 2) + 15 & -16;
 		int next = create(bigger, 0);
 		if (keep) {
-			GL45C.glCopyNamedBufferSubData(id, next, 0, 0, size);
+			copy(id, next, size);
 		}
-		GL45C.glDeleteBuffers(id);
+		GL15C.glDeleteBuffers(id);
 		id = next;
 		size = bigger;
 		return true;
 	}
 
 	void write(long offset, ByteBuffer data) {
-		GL45C.glNamedBufferSubData(id, offset, data);
+		if (Abilities.OLD) {
+			GL15C.glBindBuffer(GL31C.GL_COPY_WRITE_BUFFER, id);
+			GL15C.glBufferSubData(GL31C.GL_COPY_WRITE_BUFFER, offset, data);
+		} else {
+			GL45C.glNamedBufferSubData(id, offset, data);
+		}
 	}
 
 	void write(int[] data) {
 		if (data.length > 0) {
 			var native4 = MemoryUtil.memAllocInt(data.length);
 			native4.put(data).flip();
-			GL45C.glNamedBufferSubData(id, 0, native4);
+			write(0, MemoryUtil.memByteBuffer(native4));
 			MemoryUtil.memFree(native4);
 		}
 	}
@@ -121,7 +133,17 @@ final class Buffer {
 	}
 
 	void copyTo(Buffer to, long length) {
-		GL45C.glCopyNamedBufferSubData(id, to.id, 0, 0, length);
+		copy(id, to.id, length);
+	}
+
+	private static void copy(int from, int to, long length) {
+		if (Abilities.OLD) {
+			GL15C.glBindBuffer(GL31C.GL_COPY_READ_BUFFER, from);
+			GL15C.glBindBuffer(GL31C.GL_COPY_WRITE_BUFFER, to);
+			GL31C.glCopyBufferSubData(GL31C.GL_COPY_READ_BUFFER, GL31C.GL_COPY_WRITE_BUFFER, 0, 0, length);
+		} else {
+			GL45C.glCopyNamedBufferSubData(from, to, 0, 0, length);
+		}
 	}
 
 	void bindStorage(int binding) {
@@ -141,6 +163,6 @@ final class Buffer {
 	}
 
 	void delete() {
-		GL45C.glDeleteBuffers(id);
+		GL15C.glDeleteBuffers(id);
 	}
 }

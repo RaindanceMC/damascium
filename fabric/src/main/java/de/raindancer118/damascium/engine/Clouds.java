@@ -11,7 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL45C;
+import org.lwjgl.opengl.GL30C;
 
 /**
  * Minecraft's clouds with the same look. Minecraft draws them twice, as grids that reach across the whole sky and are mostly
@@ -26,9 +26,10 @@ final class Clouds {
 	private static final float MARGIN = 1;
 
 	private final CloudCells cells = read();
-	private final Program program = Program.draw("clouds");
+	private final Program program = Program.draw("clouds", Abilities.OLD ? new String[]{"OLD"} : new String[0]);
 	private final Buffer faces = new Buffer(1 << 16);
-	private final int vertexArray = GL45C.glCreateVertexArrays();
+	private final Texels texels = Abilities.OLD ? new Texels(GL30C.GL_RG32UI, 0) : null;
+	private final int vertexArray = GL30C.glGenVertexArrays();
 	private int count;
 	private int lastX = Integer.MIN_VALUE;
 	private int lastZ;
@@ -78,10 +79,14 @@ final class Clouds {
 		program.set("FogStart", RenderSystem.getShaderFogStart());
 		program.set("FogEnd", RenderSystem.getShaderFogEnd());
 		program.set("FogColor", RenderSystem.getShaderFogColor());
-		faces.bindStorage(0);
-		Gpu.bindVertexArray(vertexArray);
+		if (texels == null) {
+			faces.bindStorage(0);
+		} else {
+			texels.bind(program, "Faces", faces);
+		}
+		Card.bindVertexArray(vertexArray);
 		GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 6 * count);
-		Gpu.release();
+		Card.release();
 		RenderType.clouds().clearRenderState();
 		return true;
 	}
@@ -92,6 +97,9 @@ final class Clouds {
 
 	void delete() {
 		faces.delete();
-		GL45C.glDeleteVertexArrays(vertexArray);
+		if (texels != null) {
+			texels.delete();
+		}
+		GL30C.glDeleteVertexArrays(vertexArray);
 	}
 }

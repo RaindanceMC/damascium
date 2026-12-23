@@ -1,4 +1,4 @@
-#if !defined(ALPHA_TEST) && !defined(HULLS)
+#if !defined(ALPHA_TEST) && !defined(HULLS) && !defined(OLD)
 layout(early_fragment_tests) in;
 #endif
 
@@ -12,9 +12,16 @@ uniform sampler2D HullBegin;
 uniform sampler2D HullEnd;
 #endif
 
+#ifdef OLD
+// Until GLSL 4.20 both sides have to say it
+invariant in float vertexDistance;
+invariant in vec4 vertexColor;
+invariant in vec2 texCoord0;
+#else
 in float vertexDistance;
 in vec4 vertexColor;
 in vec2 texCoord0;
+#endif
 
 out vec4 fragColor;
 

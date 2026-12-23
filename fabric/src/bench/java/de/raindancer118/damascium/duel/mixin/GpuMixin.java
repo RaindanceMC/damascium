@@ -26,10 +26,6 @@ abstract class GpuMixin {
 	@Unique
 	private static final boolean MESHES = Boolean.getBoolean("duel.meshes");
 	@Shadow
-	private boolean sameView;
-	@Shadow
-	private boolean changed;
-	@Shadow
 	private boolean tested;
 
 	@Inject(method = "store", at = @At("HEAD"))
@@ -46,8 +42,8 @@ abstract class GpuMixin {
 	@Inject(method = "drawOpaque", at = @At("HEAD"))
 	private void duel$beforeOpaque(CallbackInfo ci) {
 		if (Reveal.frozen) {
-			sameView = true;
-			changed = false;
+			Proof.set(this, "sameView", true);
+			Proof.set(this, "changed", false);
 			tested = true;
 		}
 		if (PROOF) {
@@ -90,11 +86,6 @@ abstract class GpuMixin {
 	@Inject(method = "drawKnown", at = @At("HEAD"))
 	private void duel$draw(CallbackInfo ci) {
 		GpuTimer.beginPass("draw");
-	}
-
-	@Inject(method = "drawInView", at = @At("HEAD"))
-	private void duel$drawInView(CallbackInfo ci) {
-		GpuTimer.beginPass("draw in view");
 	}
 
 	@Inject(method = "drawNew", at = @At("HEAD"))

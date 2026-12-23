@@ -147,6 +147,33 @@ class InViewTest {
 		return places[slot][axis] + low + random.nextDouble() * (high - low);
 	}
 
+	/** Lemma 29 of docs/PROOF.md */
+	@Test
+	void oldCardsGetTheSameDraws() {
+		fill();
+		var planes = new Vector4f[6];
+		var matrix = new Matrix4f().perspective(1.2F, 1.78F, 0.05F, 600).rotateY(1);
+		for (int i = 0; i < 6; i++) {
+			planes[i] = matrix.frustumPlane(i, new Vector4f());
+		}
+		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, new Vec3(5, 3, -9), new Vector3f(), null);
+		for (int layer = 0; layer < Layer.COUNT; layer++) {
+			int most = sight.most(layer);
+			long commands = MemoryUtil.nmemAlloc((long) most * InView.COMMAND_BYTES);
+			long pairs = MemoryUtil.nmemAlloc(8L * most);
+			int draws = sight.write(layer, commands);
+			assertTrue(draws > 10);
+			assertEquals(draws, sight.write(layer, pairs, 4L * most));
+			for (int i = 0; i < draws; i++) {
+				long command = commands + (long) i * InView.COMMAND_BYTES;
+				assertEquals(MemoryUtil.memGetInt(command), MemoryUtil.memGetInt(pairs + 4L * i));
+				assertEquals(MemoryUtil.memGetInt(command + 12), MemoryUtil.memGetInt(pairs + 4L * most + 4L * i));
+			}
+			MemoryUtil.nmemFree(commands);
+			MemoryUtil.nmemFree(pairs);
+		}
+	}
+
 	@Test
 	void whatIsGoneIsNotDrawn() {
 		fill();

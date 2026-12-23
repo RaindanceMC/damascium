@@ -33,9 +33,21 @@ class SeamsTest {
 		}
 	}
 
+	/** The terrain shader counts in steps first, packs add floats. Both put a corner into the same place. */
+	@Test
+	void stepsAreAsGoodAsFloats() {
+		var random = new Random(29);
+		for (int i = 0; i < 2_000_000; i++) {
+			int origin = 16 * (random.nextInt(480) - 240), camera = random.nextInt(320) - 160, stored = random.nextInt(1 << 16);
+			float offset = random.nextFloat();
+			float steps = (float) ((origin - camera) * STEPS + stored - 8 * STEPS) / STEPS - offset;
+			assertEquals(Float.floatToRawIntBits(place(origin, camera, stored / 2048F - 8, offset)), Float.floatToRawIntBits(steps));
+		}
+	}
+
 	@Test
 	void theShadersAddInThatOrder() throws IOException {
-		assertTrue(shader("terrain.vsh").contains("precise vec3 pos = vec3(origin - CameraBlock) + inSection - CameraOffset;"));
+		assertTrue(shader("terrain.vsh").contains("vec3 pos = vec3((origin - CameraBlock) * 2048 + place(corner) - 16384) / 2048.0 - CameraOffset;"));
 		assertTrue(shader("pack.glsl").contains("- damascium_CameraBlock) + here - damascium_CameraOffset;"));
 	}
 

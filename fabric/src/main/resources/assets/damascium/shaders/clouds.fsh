@@ -1,4 +1,6 @@
+#ifndef OLD
 layout(early_fragment_tests) in;
+#endif
 
 uniform vec4 ColorModulator;
 uniform float FogStart;

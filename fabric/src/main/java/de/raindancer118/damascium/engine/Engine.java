@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.shading.Shading;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.List;
 import net.minecraft.client.CloudStatus;
@@ -13,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.slf4j.LoggerFactory;
 
-/** Renders the terrain of one world instead of Minecraft: {@link Landscape} has the sections built, {@link Gpu} keeps them and decides what to draw. */
+/** Renders the terrain of one world instead of Minecraft: {@link Landscape} has the sections built, {@link Card} keeps them and decides what to draw. */
 public final class Engine extends Landscape {
 	private static Boolean supported;
 	private static Engine current;
@@ -21,7 +22,7 @@ public final class Engine extends Landscape {
 	private static int holes;
 
 	private final LevelRenderer renderer;
-	private final Gpu gpu;
+	private final Card card;
 	/** Of the shader pack in use, or null. */
 	private final TerrainPasses passes;
 	private final int passesVersion;
@@ -36,20 +37,20 @@ public final class Engine extends Landscape {
 		this.passes = passes;
 		passesVersion = passes == null ? 0 : passes.version();
 		Traits.forget(passes);
-		gpu = new Gpu(grid, passes);
+		card = Abilities.OLD ? new OldCard(grid) : new Gpu(grid, passes);
 	}
 
 	/** @return null if the graphics card lacks something or the player wants it that way, then Minecraft keeps rendering itself */
 	public static Engine create(ClientLevel level, LevelRenderer renderer, int distance) {
 		if (supported == null) {
-			supported = Gpu.supported();
+			supported = !Abilities.OLD || OldCard.supported();
 		}
 		if (!supported || !Settings.get().renderer) {
 			return null;
 		}
 		// A shader pack replaces those of a resource pack, too
 		var passes = passes();
-		return passes == null && Replaced.terrain() ? null : new Engine(level, renderer, distance, passes);
+		return passes == null && (Replaced.terrain() || Shading.isOn()) ? null : new Engine(level, renderer, distance, passes);
 	}
 
 	/** @return whether there is no engine because of a resource pack, but a shader pack was turned on since */
@@ -59,7 +60,7 @@ public final class Engine extends Landscape {
 
 	/** Tells shader packs how the terrain is drawn. Happens by itself with the first world, but they may want to know before. */
 	public static void introduce() {
-		if (Settings.get().renderer && Gpu.supported() && Gpu.supportsPacks()) {
+		if (Settings.get().renderer && Gpu.supportsPacks()) {
 			PackPainter.introduce();
 		}
 	}
@@ -95,19 +96,19 @@ public final class Engine extends Landscape {
 	@Override
 	public void close() {
 		super.close();
-		gpu.delete();
+		card.delete();
 		clouds.delete();
 	}
 
 	@Override
 	void store(Section section, Mesh mesh) {
-		if (mesh.total > 0 && !gpu.store(section, mesh)) {
+		if (mesh.total > 0 && !card.store(section, mesh)) {
 			giveUp();
 			mesh = new Mesh();
 			section.take(mesh);
 		}
 		// Also for empty ones: the draw list may still contain the slot for a frame
-		gpu.describe(section, mesh);
+		card.describe(section, mesh);
 		if (mesh.globalBlockEntities.length > 0) {
 			renderer.updateGlobalBlockEntities(List.of(), List.of(mesh.globalBlockEntities));
 		}
@@ -121,7 +122,7 @@ public final class Engine extends Landscape {
 		full = true;
 		supported = false;
 		LoggerFactory.getLogger("Damascium").error("This graphics card cannot take more than {} faces, Minecraft draws the terrain until the next start. A lower render distance helps",
-			String.format("%,d", gpu.quads()));
+			String.format("%,d", card.quads()));
 		if (passes != null) {
 			TerrainPasses.withdraw();
 		}
@@ -137,12 +138,12 @@ public final class Engine extends Landscape {
 
 	@Override
 	void free(Section section) {
-		gpu.free(section);
+		card.free(section);
 	}
 
 	@Override
 	void replace(Section section, int[] quads, int[] marks) {
-		gpu.replace(section.base + section.opaque, quads, marks);
+		card.replace(section.base + section.opaque, quads, marks);
 	}
 
 	@Override
@@ -152,12 +153,12 @@ public final class Engine extends Landscape {
 
 	@Override
 	void choose(Reach.Result reach, byte[] content) {
-		gpu.choose(reach, content, sections);
+		card.choose(reach, content, sections);
 	}
 
 	@Override
 	boolean isInView(Section section) {
-		return gpu.isInView(section);
+		return card.isInView(section);
 	}
 
 	@Override
@@ -177,21 +178,21 @@ public final class Engine extends Landscape {
 		var position = new Vec3(x, y, z);
 		int layer = Layer.of(type);
 		if (passes != null && passes.isShadow()) {
-			gpu.drawShadow(layer, view, projection, position, picture);
+			((Gpu) card).drawShadow(layer, view, projection, position, picture);
 			return;
 		}
 		if (layer == Layer.SOLID) {
 			if (seenHoles != holes) {
 				seenHoles = holes;
-				gpu.texturesChanged();
+				card.texturesChanged();
 			}
-			gpu.look(view, projection, position);
+			card.look(view, projection, position);
 			listNew();
-			gpu.drawOpaque(view, projection, position);
+			card.drawOpaque(view, projection, position);
 		} else if (layer == Layer.CUTOUT) {
-			gpu.drawLeftovers(view, projection, position);
+			card.drawLeftovers(view, projection, position);
 		} else if (layer >= Layer.OPAQUE) {
-			gpu.drawBlended(type, layer, view, projection, position);
+			card.drawBlended(type, layer, view, projection, position);
 		}
 	}
 
@@ -201,10 +202,10 @@ public final class Engine extends Landscape {
 	}
 
 	public int drawnSections() {
-		return gpu.opaqueCount;
+		return card.opaqueCount;
 	}
 
 	public String statistics() {
-		return String.format("Damascium C: %d/%d %s, %,d quads, %d MB", drawnSections(), slots(), progress(), gpu.quads(), gpu.bytes() >> 20);
+		return String.format("Damascium C: %d/%d %s, %,d quads, %d MB", drawnSections(), slots(), progress(), card.quads(), card.bytes() >> 20);
 	}
 }

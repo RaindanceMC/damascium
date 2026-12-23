@@ -16,10 +16,16 @@ layout(std430, binding = 2) readonly buffer List { uint list[]; };
 layout(std430, binding = 3) readonly buffer Visible { uint visible[]; }; // loses the bits of removed quads
 #endif
 #else
-// One instance per section
 layout(location = 0) in uvec4 stored;
+#ifdef OLD
+// Where every 32 quads are. See docs/PROOF.md, lemma 29
+uniform isamplerBuffer Origins;
+#else
+// One instance per section
 layout(location = 1) in ivec3 origin;
 #endif
+#endif
+#include "colour.glsl"
 
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
@@ -38,11 +44,12 @@ invariant out float vertexDistance;
 invariant out vec4 vertexColor;
 invariant out vec2 texCoord0;
 
-#if defined(FLOWERS) || defined(WATER)
+// In steps of 1/2048 blocks, from 8 blocks before the section
 ivec3 place(uvec4 corner) {
 	return ivec3(corner.x & 0xFFFFu, corner.x >> 16, corner.y & 0xFFFFu);
 }
 
+#if defined(FLOWERS) || defined(WATER)
 // A quad that stands for both sides of a plane shows the one the eye is on. See docs/PROOF.md, lemma 16
 uvec4 facing(uvec4 corner, uint quad, uint i, ivec3 origin) {
 	uvec4 a = CORNER(quad * 4u);
@@ -87,21 +94,23 @@ void main() {
 #else
 	uint quad = uint(gl_VertexID) >> 2;
 	uvec4 corner = stored;
+#ifdef OLD
+	ivec3 origin = texelFetch(Origins, int(quad >> 5)).xyz;
+#endif
 #endif
 #if defined(FLOWERS) || defined(WATER)
 	if (corner.z >> 24 == 0u && corner.z != 0u) {
 		corner = facing(corner, quad, uint(gl_VertexID & 3), origin);
 	}
 #endif
-	vec3 inSection = vec3(corner.x & 0xFFFFu, corner.x >> 16, corner.y & 0xFFFFu) / 2048.0 - 8.0;
-	// The first sum is exact, so sections that share a corner put it into the same place. See docs/PROOF.md, lemma 28
-	precise vec3 pos = vec3(origin - CameraBlock) + inSection - CameraOffset;
+	// Exact but for the last step, so sections that share a corner put it into the same place. See docs/PROOF.md, lemma 28
+	vec3 pos = vec3((origin - CameraBlock) * 2048 + place(corner) - 16384) / 2048.0 - CameraOffset;
 	gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 	if (DepthOf.y < 0.0) {
 		gl_Position.z = DepthOf.x * gl_Position.w + DepthOf.y;
 	}
 	vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
 	vec2 light = vec2((corner.y >> 16) & 0xFFu, corner.y >> 24) / 256.0;
-	vertexColor = unpackUnorm4x8(corner.z) * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0);
+	vertexColor = colour(corner.z) * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0);
 	texCoord0 = vec2(corner.w & 0xFFFFu, corner.w >> 16) / 65536.0;
 }

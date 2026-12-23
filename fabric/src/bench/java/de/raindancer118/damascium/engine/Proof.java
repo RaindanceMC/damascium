@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.shading.TerrainPasses;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -246,7 +247,7 @@ public final class Proof {
 		badFrames += missing > before ? 1 : 0;
 		width = pack.passes.width();
 		height = pack.passes.height();
-		Gpu.release();
+		Card.release();
 	}
 
 	private static int[] sections(Gpu gpu, String listed) throws ReflectiveOperationException {
@@ -288,7 +289,7 @@ public final class Proof {
 		if (counted[2] > 0 && (frames % 40 == 3) && NOTES.length() < 3000) {
 			explain(gpu, counted[4] & 0xFFFF, counted[4] >>> 16, view, projection, camera);
 		}
-		Gpu.release();
+		Card.release();
 		boolean again = (boolean) get(gpu, "repeated");
 		boolean direct = (boolean) get(gpu, "direct");
 		repeated += again ? 1 : 0;
@@ -308,7 +309,7 @@ public final class Proof {
 
 	private static void draw(Gpu gpu, Picture picture, int[] sections, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		var programs = (Program[]) get(gpu, "opaque");
-		Method prepare = Gpu.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
+		Method prepare = Card.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
@@ -321,7 +322,7 @@ public final class Proof {
 			((Corners) get(gpu, "corners")).buffer.bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
-			Gpu.bindVertexArray((int) get(gpu, "listArray"));
+			Card.bindVertexArray((int) get(gpu, "listArray"));
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture.id);
 			for (int first = 0; first < quads.length; first += CHUNK) {
 				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, quads.length - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
@@ -353,7 +354,7 @@ public final class Proof {
 
 	/** All quads exactly as deep as the given picture is there. */
 	private static void name(Gpu gpu, int x, int y, int picture, boolean filled, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
-		Method prepare = Gpu.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
+		Method prepare = Card.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
 		int query = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
@@ -366,7 +367,7 @@ public final class Proof {
 			((Corners) get(gpu, "corners")).buffer.bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
-			Gpu.bindVertexArray((int) get(gpu, "listArray"));
+			Card.bindVertexArray((int) get(gpu, "listArray"));
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture);
 			GL11C.glDepthFunc(GL11C.GL_EQUAL);
 			GL11C.glColorMask(false, false, false, false);
@@ -469,11 +470,23 @@ public final class Proof {
 	}
 
 	private static Object get(Object from, String name) throws ReflectiveOperationException {
-		for (Class<?> type = from.getClass(); type != null; type = type.getSuperclass()) {
+		return field(from, name).get(from);
+	}
+
+	public static void set(Object to, String name, boolean value) {
+		try {
+			field(to, name).setBoolean(to, value);
+		} catch (ReflectiveOperationException gone) {
+			throw new IllegalStateException(gone);
+		}
+	}
+
+	private static Field field(Object of, String name) throws NoSuchFieldException {
+		for (Class<?> type = of.getClass(); type != null; type = type.getSuperclass()) {
 			for (var field : type.getDeclaredFields()) {
 				if (field.getName().equals(name)) {
 					field.setAccessible(true);
-					return field.get(from);
+					return field;
 				}
 			}
 		}

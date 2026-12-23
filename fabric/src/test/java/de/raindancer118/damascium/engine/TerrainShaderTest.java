@@ -8,23 +8,48 @@ import de.raindancer118.damascium.shaders.Glslang;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class TerrainShaderTest {
 	private static String text(String file, String... defines) {
-		return "#version 430 core\n" + Texts.whole(file, defines);
+		return "#version " + (List.of(defines).contains("OLD") ? 330 : 430) + " core\n" + Texts.whole(file, defines);
 	}
 
 	@ParameterizedTest
 	@ValueSource(strings = {"SINGLE,OPAQUE", "FLOWERS,ALPHA_TEST 0.5", "FLOWERS,ALPHA_TEST 0.1", "LISTED,SINGLE,OPAQUE", "LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "WATER",
-		"WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
+		"WATER,HULLS", "OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER", "OLD,TEXELS,WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
 	void everyVariantCompiles(String defines, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = defines.split(",");
 		assertNull(Glslang.check(folder, Map.of("vert", text("terrain.vsh", names), "frag", text("terrain.fsh", names))));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"NEW", "OLD"})
+	void cloudsCompile(String define, @TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		assertNull(Glslang.check(folder, Map.of("vert", text("clouds.vsh", define), "frag", text("clouds.fsh", define))));
+	}
+
+	/** glslang lets it pass, drivers do not. */
+	@Test
+	void oldCardsHearOfInvariantValuesOnBothSides(@TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		var out = invariant("out", Glslang.preprocess(folder, "vert", text("terrain.vsh", "OLD", "TEXELS", "WATER")));
+		assertEquals(3, out.size());
+		assertEquals(out, invariant("in", Glslang.preprocess(folder, "frag", text("terrain.fsh", "OLD", "TEXELS", "WATER"))));
+	}
+
+	private static Set<String> invariant(String side, String text) {
+		return Pattern.compile("invariant\\s+" + side + "\\s+(\\w+\\s+\\w+)").matcher(text).results().map(found -> found.group(1)).collect(Collectors.toSet());
 	}
 
 	/** The card may only test and write the depth before the shader runs where nothing is thrown away. */
