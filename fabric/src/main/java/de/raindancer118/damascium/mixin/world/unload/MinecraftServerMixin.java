@@ -1,0 +1,28 @@
+package de.raindancer118.damascium.mixin.world.unload;
+
+import de.raindancer118.damascium.world.Pause;
+import net.minecraft.Util;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(MinecraftServer.class)
+abstract class MinecraftServerMixin {
+	@Shadow
+	private long nextTickTimeNanos;
+
+	@Shadow
+	public abstract Iterable<ServerLevel> getAllLevels();
+
+	/** The server itself would give a tick that is late another 50 ms here. */
+	@Inject(method = "waitUntilNextTick", at = @At("HEAD"))
+	private void damascium$saveChanged(CallbackInfo ci) {
+		for (var level : getAllLevels()) {
+			((Pause.Saving) level.getChunkSource().chunkMap).damascium$saveChanged(() -> Util.getNanos() < nextTickTimeNanos);
+		}
+	}
+}
