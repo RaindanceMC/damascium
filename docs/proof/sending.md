@@ -26,11 +26,11 @@ each packet, so the output is a function of the input alone. `Once` remembers in
 - It is off as long as there is only one connection, and holds at most 1/128 of the memory the game may have, never more than 32 MB. The oldest go first. Each new large packet also takes out whatever is older than 30 s.
 - If another mod changes `CompressionEncoder`, or puts another compressor into the pipeline, as Krypton does, Minecraft or that mod compresses.
 
-**Theorem 3 (`Sight`).** *Who sees which entity stays the same, only the range of an entity that is too far away anyway is not looked up.* Each time a player moves, `ChunkMap.move` asks every entity of the world whether this player
+**Theorem 3 (`Range`).** *Who sees which entity stays the same, only the range of an entity that is too far away anyway is not looked up.* Each time a player moves, `ChunkMap.move` asks every entity of the world whether this player
 may see it, with 50 players and 1,000 entities up to 50,000 times per tick. `TrackedEntity.updatePlayer` compares the horizontal distance *d* with *min(r, v)*, where *r* is the range of the entity and *v* ≥ 32 the view distance of
 the player in blocks. To find *r* it goes through a stream of everybody who rides on the entity.
 
-1. If *d²* > *v²*, then *d* > *v* ≥ *min(r, v)* for every *r* ≥ 0, so the answer is "no" without knowing *r*. `Sight` gives 0 in place of *r*: then the comparison is *d²* ≤ 0, and that is false as well, because *d²* > *v²* > 0. If the
+1. If *d²* > *v²*, then *d* > *v* ≥ *min(r, v)* for every *r* ≥ 0, so the answer is "no" without knowing *r*. `Range` gives 0 in place of *r*: then the comparison is *d²* ≤ 0, and that is false as well, because *d²* > *v²* > 0. If the
    distance is not a number, *d²* > *v²* is false and Minecraft goes its own way. Everything else in the method runs as before, so a player who saw the entity a moment ago still hears that it is gone.
 2. The stream of riders is empty exactly if nobody sits directly on the entity, because riders of riders need a rider. Then nobody needs to go through it. ∎
 
@@ -45,7 +45,7 @@ buffer still has room, whether somebody has freed it, and where in memory it goe
 3. Buffers in several pieces, those that may not be written to, and arrays with less than 16 numbers go Minecraft's way. ∎
 
 **What checks this.** `OutboxTest` runs random tasks from several threads and compares orders. `ConnectionTest` does the same with a real `Connection` and real event loops. `OnceTest` compares every byte with a new `Deflater`, from several threads
-at once. `SightTest` compares the answers for random distances, ranges and view distances, and for those exactly on the edge. `LongsTest`
+at once. `RangeTest` compares the answers for random distances, ranges and view distances, and for those exactly on the edge. `LongsTest`
 writes and reads arrays of all lengths in eleven kinds of buffers and compares them byte by byte with `writeLong`.
 
 **What it brings.** Measured with 50 connections on one computer, without a game around them:

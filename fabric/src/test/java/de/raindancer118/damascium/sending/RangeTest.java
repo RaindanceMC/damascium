@@ -7,7 +7,7 @@ import java.util.Random;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-class SightTest {
+class RangeTest {
 	/** The comparison in {@code ChunkMap.TrackedEntity.updatePlayer}. */
 	private static boolean isSeen(Vec3 way, int range, int chunks) {
 		double reach = Math.min(range, chunks * 16);
@@ -30,7 +30,7 @@ class SightTest {
 			};
 			double angle = random.nextInt(3) * Math.PI / 4;
 			var way = random.nextBoolean() ? new Vec3(far, random.nextGaussian() * 100, 0) : new Vec3(far * Math.cos(angle), 0, -far * Math.sin(angle));
-			boolean isTooFar = Sight.isTooFar(way, chunks);
+			boolean isTooFar = Range.isTooFar(way, chunks);
 			assertEquals(isSeen(way, range, chunks), isSeen(way, isTooFar ? 0 : range, chunks), way + " " + range + " " + chunks);
 			skipped += isTooFar ? 1 : 0;
 		}
@@ -39,7 +39,7 @@ class SightTest {
 
 	@Test
 	void leavesNonsenseToMinecraft() {
-		assertEquals(false, Sight.isTooFar(new Vec3(Double.NaN, 0, 0), 10));
-		assertEquals(true, Sight.isTooFar(new Vec3(Double.POSITIVE_INFINITY, 0, 0), 10));
+		assertEquals(false, Range.isTooFar(new Vec3(Double.NaN, 0, 0), 10));
+		assertEquals(true, Range.isTooFar(new Vec3(Double.POSITIVE_INFINITY, 0, 0), 10));
 	}
 }

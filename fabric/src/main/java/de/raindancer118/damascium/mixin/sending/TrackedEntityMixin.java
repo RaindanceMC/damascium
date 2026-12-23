@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import de.raindancer118.damascium.Foreign;
-import de.raindancer118.damascium.sending.Sight;
+import de.raindancer118.damascium.sending.Range;
 import java.util.List;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +20,7 @@ abstract class TrackedEntityMixin {
 
 	@WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap$TrackedEntity;getEffectiveRange()I"))
 	private int damascium$ifItMatters(ChunkMap.TrackedEntity self, Operation<Integer> range, @Local Vec3 way, @Local int chunks) {
-		return damascium$MINECRAFTS && Sight.isTooFar(way, chunks) ? 0 : range.call(self);
+		return damascium$MINECRAFTS && Range.isTooFar(way, chunks) ? 0 : range.call(self);
 	}
 
 	@WrapOperation(method = "getEffectiveRange", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getIndirectPassengers()Ljava/lang/Iterable;"))
