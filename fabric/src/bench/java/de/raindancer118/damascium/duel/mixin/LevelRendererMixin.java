@@ -15,7 +15,9 @@ import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
@@ -36,6 +38,11 @@ abstract class LevelRendererMixin {
 	@ModifyVariable(method = "renderEntity", at = @At("HEAD"), argsOnly = true)
 	private float duel$stillPlayers(float partialTick) {
 		return System.getProperty("duel.twin") == null ? partialTick : 1;
+	}
+
+	@Inject(method = "renderLevel", at = @At("RETURN"))
+	private void duel$afterWorld(CallbackInfo ci) {
+		Reveal.afterWorld();
 	}
 
 	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",

@@ -3,6 +3,7 @@ package de.raindancer118.damascium.duel;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.io.IOException;
+import java.nio.FloatBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
@@ -45,6 +46,7 @@ public final class Reveal {
 	private static Vec3 eye;
 	private static float eyeYaw;
 	private static float eyePitch;
+	private static FloatBuffer depth;
 
 	/** @param way 0 in the player's eyes, 1 at the end */
 	private record Shot(String name, double way, boolean frozen, boolean bare, double seconds) {
@@ -81,6 +83,8 @@ public final class Reveal {
 			frozen = false;
 			bare = false;
 			place = null;
+			MemoryUtil.memFree(depth);
+			depth = null;
 			write();
 			return false;
 		}
@@ -104,15 +108,25 @@ public final class Reveal {
 		pitch = (float) -Math.toDegrees(Mth.atan2(line.y, line.horizontalDistance()));
 	}
 
+	/** Minecraft clears the depth before it draws the hand. */
+	public static void afterWorld() {
+		if (!bare) {
+			return;
+		}
+		var target = Minecraft.getInstance().getMainRenderTarget();
+		if (depth == null) {
+			depth = MemoryUtil.memAllocFloat(target.width * target.height);
+		}
+		RenderSystem.bindTexture(target.getDepthTextureId());
+		GL11C.glPixelStorei(GL11C.GL_PACK_ALIGNMENT, 4);
+		GL11C.glGetTexImage(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);
+	}
+
 	private static void shoot(String name) {
 		var target = Minecraft.getInstance().getMainRenderTarget();
 		int width = target.width;
 		int height = target.height;
-		var depth = MemoryUtil.memAllocFloat(width * height);
 		try (var image = new NativeImage(width, height, false)) {
-			RenderSystem.bindTexture(target.getDepthTextureId());
-			GL11C.glPixelStorei(GL11C.GL_PACK_ALIGNMENT, 4);
-			GL11C.glGetTexImage(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);
 			RenderSystem.bindTexture(target.getColorTextureId());
 			image.downloadTexture(0, false);
 			for (int y = 0; y < height; y++) {
@@ -126,8 +140,6 @@ public final class Reveal {
 			image.writeToFile(folder.resolve(name + ".png"));
 		} catch (IOException failure) {
 			throw new IllegalStateException(failure);
-		} finally {
-			MemoryUtil.memFree(depth);
 		}
 		PLACES.add(String.format(Locale.ROOT, "%s %.4f %.4f %.4f %.4f %.4f", name, place.x, place.y, place.z, yaw, pitch));
 	}
