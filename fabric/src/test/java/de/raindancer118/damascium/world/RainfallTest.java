@@ -28,7 +28,7 @@ class RainfallTest {
 				var chunk = chunks.get(ChunkPos.asLong(x >> 2, z >> 2));
 				return kinds.get(chunk == null ? 0 : Math.floorMod(chunk * 31 + x * 7 + z * 3 + (y >> 1), kinds.size()));
 			}, random.nextLong());
-			var haze = new Haze();
+			var haze = new Haze(true);
 			double eyeX = random.nextInt(40) - 20, eyeY = 60, eyeZ = random.nextInt(40) - 20;
 			int searches = 0, asked = 0;
 			for (int frame = 0; frame < 300; frame++) {

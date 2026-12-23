@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.world.Ambience;
 import de.raindancer118.damascium.world.Haze;
+import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -27,6 +28,12 @@ abstract class ClientLevelMixin implements Ambience.Holding, Haze.Holding {
 	@Unique
 	private Haze damascium$haze;
 
+	/** Other mods bring chunk caches of their own, which do not tell what happens in them. */
+	@Unique
+	private boolean damascium$hears() {
+		return ((ClientLevel) (Object) this).getChunkSource().getClass() == ClientChunkCache.class;
+	}
+
 	@Shadow
 	public abstract Holder<Biome> getUncachedNoiseBiome(int x, int y, int z);
 
@@ -41,7 +48,7 @@ abstract class ClientLevelMixin implements Ambience.Holding, Haze.Holding {
 	@Override
 	public Haze damascium$haze() {
 		if (damascium$haze == null) {
-			damascium$haze = new Haze();
+			damascium$haze = new Haze(damascium$hears());
 		}
 		return damascium$haze;
 	}
@@ -54,7 +61,7 @@ abstract class ClientLevelMixin implements Ambience.Holding, Haze.Holding {
 	/** In full blocks nothing floats, so Minecraft does not ask for the biome there. */
 	@WrapOperation(method = "doAnimateTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;isCollisionShapeFullBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z"))
 	private boolean damascium$nothingFloats(BlockState state, BlockGetter level, BlockPos pos, Operation<Boolean> original) {
-		return !damascium$ambience().mayFloat() || original.call(state, level, pos);
+		return damascium$hears() && !damascium$ambience().mayFloat() || original.call(state, level, pos);
 	}
 
 	@WrapOperation(method = "doAnimateTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"))

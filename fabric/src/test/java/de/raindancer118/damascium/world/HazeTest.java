@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
@@ -34,7 +35,8 @@ class HazeTest {
 			}, 0);
 			CubicSampler.Vec3Fetcher sky = (x, y, z) -> Vec3.fromRGB24(source.getNoiseBiomeAtQuart(x, y, z).value().getSkyColor());
 			CubicSampler.Vec3Fetcher fog = (x, y, z) -> Vec3.fromRGB24(source.getNoiseBiomeAtQuart(x, y, z).value().getFogColor()).scale(0.3);
-			var haze = new Haze();
+			var haze = new Haze(true);
+			var deaf = new Haze(false);
 			var at = new Vec3(random.nextDouble() * 20 - 10, random.nextDouble() * 20, random.nextDouble() * 20 - 10);
 			int asked = 0;
 			for (int frame = 0; frame < 400; frame++) {
@@ -48,6 +50,7 @@ class HazeTest {
 					haze.change(x, z);
 				}
 				at = at.add(random.nextGaussian() * 0.1, random.nextGaussian() * 0.05, random.nextGaussian() * 0.1);
+				assertEquals(CubicSampler.gaussianSampleVec3(at, sky), deaf.mix(at, sky, source));
 				looks[0] = 0;
 				var sampled = haze.mix(at, sky, source);
 				var fogged = haze.mix(at, fog, source);
@@ -57,5 +60,10 @@ class HazeTest {
 			}
 			assertTrue(asked < 400 * 216, "asked " + asked + " times");
 		}
+	}
+
+	@Test
+	void remembersNoRainIfNobodySpeaks() {
+		assertNull(new Haze(false).rainfall());
 	}
 }

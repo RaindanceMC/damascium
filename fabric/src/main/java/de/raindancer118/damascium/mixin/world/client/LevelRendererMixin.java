@@ -16,6 +16,9 @@ abstract class LevelRendererMixin {
 	@WrapOperation(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
 	private Holder<Biome> damascium$searchOnce(Level level, BlockPos pos, Operation<Holder<Biome>> original) {
 		var rainfall = ((Haze.Holding) level).damascium$haze().rainfall();
+		if (rainfall == null) {
+			return original.call(level, pos);
+		}
 		var biome = rainfall.get(pos);
 		if (biome == null) {
 			biome = original.call(level, pos);

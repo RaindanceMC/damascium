@@ -32,10 +32,16 @@ public final class Haze {
 	private int fromZ;
 	private boolean known;
 	private Rainfall rainfall;
+	private final boolean remembers;
 
-	/** Nobody needs it until it rains. */
+	/** @param remembers false if nobody says when chunks come and go */
+	public Haze(boolean remembers) {
+		this.remembers = remembers;
+	}
+
+	/** Nobody needs it until it rains. @return null if it could be out of date */
 	public Rainfall rainfall() {
-		if (rainfall == null) {
+		if (rainfall == null && remembers) {
 			rainfall = new Rainfall();
 		}
 		return rainfall;
@@ -61,7 +67,7 @@ public final class Haze {
 	/** Same result as {@link CubicSampler#gaussianSampleVec3}, if the color is one of the biome at the place. */
 	public Vec3 mix(Vec3 at, CubicSampler.Vec3Fetcher color, BiomeManager source) {
 		int x = Mth.floor(at.x) - 2, y = Mth.floor(at.y) - 2, z = Mth.floor(at.z) - 2;
-		if (!known || x != fromX || y != fromY || z != fromZ) {
+		if (!known || !remembers || x != fromX || y != fromY || z != fromZ) {
 			fromX = x;
 			fromY = y;
 			fromZ = z;
