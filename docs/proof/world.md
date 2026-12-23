@@ -192,6 +192,13 @@ holder. A pair has no memory, so it can be used again. If another mod changes on
 The list is still the one from the beginning of the tick: who left since then is told about, who came is kept for the next tick. The changes of a chunk go out in one piece, only the order of the chunks is another one, and since the list was shuffled, any order can happen in Minecraft, too. While
 the game is frozen it is not shuffled, and then the order is the same: that of the map. ∎
 
+**Theorem 20 (waiting for the next tick, `Idle`).** Between two ticks the server looks ten times per millisecond whether there is something to do, 500 times per tick of a server that has nothing to do. With `Idle` it sleeps until the next tick begins or somebody wakes it.
+
+*Nobody waits for longer.* While the server waits, it runs tasks, brings the levels of chunks up to date and starts the work on light. Whoever has a task for it puts it into the queue of the server or of a world, and both wake the thread afterwards. If that happens after the server has
+looked and before it sleeps, it does not fall asleep: Java remembers the call. Levels change because of tasks or in the tick, so on the same thread. For light, the first entry in an empty list wakes whoever looked last, and so does an update that leaves something behind, after it has said that there may be
+another one. In between an update is on its way, which takes everything with it. *When the tick begins.* The end of the sleep is the moment that Minecraft compares with, so it is no later than before. *Others.* Work of another mod that nobody announces is found after 5 ms at the latest, in a tenth
+of a tick. Everything that waits for something else than the next tick still looks as often as before. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
