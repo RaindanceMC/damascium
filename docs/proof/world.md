@@ -135,6 +135,14 @@ form, and the answer is thrown away together with the amount. This holds for Min
 **Lemma (walls between fluids).** `canPassThroughWall` keeps its last 200 answers in a map. `Shapes.mergedFaceOccludes`, which it asks otherwise, says yes at once if one of the two shapes is the full block. If both are empty, it cuts both away and asks whether a full block
 has anything that nothing covers, so it says no. Both are quicker to see than the map can be asked. Blocks whose shape depends on the place never use the map, and their shapes are asked the same way.
 
+**Theorem 14 (saving chunks, `Later`).** To save a chunk, Minecraft packs the blocks and biomes of all its sections on the server thread, into the tag that another thread compresses and writes into the file. Nine tenths of the time go there. `Later` only copies
+the containers on the server thread. The tag gets their content when somebody looks into it for the first time, which is the thread that writes the file.
+
+*The same content.* What packing gives depends on the container alone, on the lists of blocks and biomes, which do not change while a world is loaded, and on nothing else. The copy has the same numbers and the same palette in the same order, and nobody else
+has it, so it still is what the chunk was when it was saved. *Nobody can tell.* Everything a `CompoundTag` does goes through its map, and each question to that map waits until the content is there. So another mod that looks into the tag on the server thread gets
+the content there and then, as before, and whoever puts something into it puts it into the same map. Several threads that look at once get one content, made once, under a lock, and the work under it waits for nobody. *Errors.* If packing fails, the thread that
+writes the file gets the error, and Minecraft reports it as a chunk that could not be saved, as it does otherwise. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

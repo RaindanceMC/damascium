@@ -36,8 +36,8 @@ public final class Choice implements IMixinConfigPlugin {
 		// What Lithium is called where others have ported it to
 		Map.entry("canary", LITHIUM),
 		Map.entry("radium", LITHIUM),
-		// Makes new land with functions of its own, and loads chunks and the places for villagers in threads of its own
-		Map.entry("c2me", List.of("ground.", "memory.PalettedContainer", "start.ClimateList", "world.chunk.", "world.poi.", "world.unload.")),
+		// Makes new land with functions of its own, and loads and saves chunks and the places for villagers in threads of its own
+		Map.entry("c2me", List.of("ground.", "memory.PalettedContainer", "start.ClimateList", "world.chunk.", "world.poi.", "world.save.ChunkSerializer", "world.unload.")),
 		// Decides on its own when a connection sends, and finds out who is close to an entity
 		Map.entry("vmp", List.of("sending.ConnectionMixin", "sending.ServerGamePacketListenerImplMixin", "sending.TrackedEntityMixin")),
 		Map.entry("noisium", List.of("ground.")),
