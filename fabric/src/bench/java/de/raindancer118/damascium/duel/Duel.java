@@ -290,7 +290,7 @@ public final class Duel {
 			game.options.framerateLimit().set(260);
 			game.options.enableVsync().set(false);
 			for (var line : List.of("gamemode spectator @a", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false",
-				"gamerule randomTickSpeed 0", "gamerule sendCommandFeedback false", "gamerule doFireTick false", "weather clear", "time set 6000", "kill @e[type=!player]")) {
+				"gamerule randomTickSpeed 0", "gamerule sendCommandFeedback false", "gamerule doFireTick false", "weather clear", "time set " + Integer.getInteger("duel.time", 6000), "kill @e[type=!player]")) {
 				command(line);
 			}
 			if (Boolean.getBoolean("duel.meshes")) {
