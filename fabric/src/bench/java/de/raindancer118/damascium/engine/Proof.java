@@ -205,7 +205,7 @@ public final class Proof {
 			list.write(quads);
 			types[layer].setupRenderState();
 			prepare.invoke(gpu, programs[layer], view, projection, camera);
-			((Buffer) get(gpu, "quads")).bindStorage(0);
+			((Corners) get(gpu, "corners")).buffer.bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
 			Gpu.bindVertexArray((int) get(gpu, "listArray"));
@@ -245,7 +245,7 @@ public final class Proof {
 			types[layer].setupRenderState();
 			var program = filled ? Program.draw("terrain", "LISTED", layer == Layer.SOLID ? "SINGLE" : "FLOWERS", "OPAQUE") : ((Program[]) get(gpu, "opaque"))[layer];
 			prepare.invoke(gpu, program, view, projection, camera);
-			((Buffer) get(gpu, "quads")).bindStorage(0);
+			((Corners) get(gpu, "corners")).buffer.bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
 			Gpu.bindVertexArray((int) get(gpu, "listArray"));

@@ -44,8 +44,8 @@ final class Gpu {
 	private static final int SECTION_BYTES = 80;
 	private static final int COMMAND_BYTES = Listing.COMMAND_BYTES;
 	private static final int BOX_BYTES = 8;
-	/** Two gigabytes of them. More only means that growing gets expensive. */
-	private static final long MOST_QUADS = 1 << 25;
+	/** Two gigabytes of them. */
+	private static final int MOST_QUADS = Integer.getInteger("damascium.mostQuads", 1 << 25);
 	/** Where a block of quads is, as four numbers. */
 	private static final int BLOCK_BYTES = 16;
 	/** Beyond the texture units Minecraft keeps track of. */
@@ -66,7 +66,9 @@ final class Gpu {
 	private static float density;
 
 	private final Arena arena;
-	private final Buffer quads;
+	/** How many quads there can be, less if the shaders could not reach them all. */
+	private final int most = (int) Math.min(MOST_QUADS, Math.min(Corners.most(), Buffer.limit() / BOX_BYTES)) / Quads.BLOCK * Quads.BLOCK;
+	private final Corners corners;
 	private final Buffer boxes;
 	private final Buffer blocks;
 	private final Buffer sections;
@@ -163,14 +165,14 @@ final class Gpu {
 	}
 
 	Gpu(int slots, TerrainPasses passes) {
-		arena = new Arena(whole((int) Math.clamp((long) (density * slots), LEAST_QUADS, MOST_QUADS)));
-		quads = Buffer.large((long) arena.capacity() * Quads.BYTES, MOST_QUADS * Quads.BYTES);
-		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, MOST_QUADS * BOX_BYTES);
+		arena = new Arena(Math.min(whole((int) Math.max(density * slots, LEAST_QUADS)), most));
+		corners = new Corners(arena.capacity(), most);
+		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) most * BOX_BYTES);
 		blocks = new Buffer((long) arena.capacity() / Quads.BLOCK * BLOCK_BYTES);
 		last = new Found();
 		next = new Found();
 		pack = passes == null ? null : new PackPainter(passes);
-		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4 * MOST_QUADS);
+		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4L * most);
 		String[] loose = pack == null ? new String[0] : new String[]{"LOOSE"};
 		cullOpaque = Program.compute("cull", with("OPAQUE", loose));
 		cullBlended = Program.compute("cull", with("BLENDED", loose));
@@ -180,11 +182,11 @@ final class Gpu {
 		pick = Program.compute("pick", loose);
 		for (int layer = 0; layer < Layer.OPAQUE && pack == null; layer++) {
 			String pairs = layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
-			opaque[layer] = Program.draw("terrain", "LISTED", pairs, ALPHA_TEST[layer]);
-			changedOpaque[layer] = Program.draw("terrain", "LISTED", "CHANGED", pairs, ALPHA_TEST[layer]);
-			plain[layer] = Program.draw("terrain", pairs, ALPHA_TEST[layer]);
+			opaque[layer] = terrain("LISTED", pairs, ALPHA_TEST[layer]);
+			changedOpaque[layer] = terrain("LISTED", "CHANGED", pairs, ALPHA_TEST[layer]);
+			plain[layer] = terrain(pairs, ALPHA_TEST[layer]);
 		}
-		plain[Layer.TRANSLUCENT] = pack == null ? Program.draw("terrain", "WATER") : null;
+		plain[Layer.TRANSLUCENT] = pack == null ? terrain("WATER") : null;
 		plain[Layer.TRIPWIRE] = plain[Layer.CUTOUT];
 		inView = pack == null ? new InView(slots) : null;
 		opaqueInView = pack == null ? inView.new Sight() : null;
@@ -204,8 +206,12 @@ final class Gpu {
 		GL45C.glVertexArrayAttribBinding(vertexArray, 1, 1);
 		GL45C.glVertexArrayBindingDivisor(vertexArray, 1, 1);
 		GL45C.glVertexArrayVertexBuffer(vertexArray, 1, sections.id(), 0, SECTION_BYTES);
-		GL45C.glVertexArrayVertexBuffer(vertexArray, 0, quads.id(), 0, 4 * Quads.CORNER_INTS);
+		GL45C.glVertexArrayVertexBuffer(vertexArray, 0, corners.buffer.id(), 0, 4 * Quads.CORNER_INTS);
 		index(Listing.CHUNK);
+	}
+
+	private static Program terrain(String... defines) {
+		return Program.draw("terrain", Stream.of(Corners.DEFINES, defines).flatMap(Stream::of).toArray(String[]::new));
 	}
 
 	private static String[] with(String first, String... others) {
@@ -255,14 +261,20 @@ final class Gpu {
 		return (quads + Quads.BLOCK - 1) / Quads.BLOCK * Quads.BLOCK;
 	}
 
-	void store(Section section, Mesh mesh) {
+	/** @return the next capacity */
+	static int grown(int capacity, int count, boolean inPlace, int most) {
+		// Without copying, small steps are cheap and waste less
+		return Math.min(whole(capacity + Math.max(capacity / (inPlace ? 16 : 2), count)), most);
+	}
+
+	/** @return false if there is no room left for it */
+	boolean store(Section section, Mesh mesh) {
 		int count = whole(mesh.total);
 		int start = arena.take(count);
 		if (start < 0) {
-			// Without copying, small steps are cheap and waste less
-			arena.grow(whole(arena.capacity() + Math.max(arena.capacity() / (quads.growsInPlace() ? 16 : 2), count)));
+			arena.grow(grown(arena.capacity(), count, corners.buffer.growsInPlace(), most));
 			long capacity = arena.capacity();
-			quads.ensure(capacity * Quads.BYTES, true);
+			corners.buffer.ensure(capacity * Quads.BYTES, true);
 			boxes.ensure(capacity * BOX_BYTES, true);
 			blocks.ensure(capacity / Quads.BLOCK * BLOCK_BYTES, true);
 			if (marks != null) {
@@ -274,14 +286,17 @@ final class Gpu {
 					found.visible.clear(before, found.visible.size() - before);
 				}
 			}
-			GL45C.glVertexArrayVertexBuffer(vertexArray, 0, quads.id(), 0, 4 * Quads.CORNER_INTS);
+			GL45C.glVertexArrayVertexBuffer(vertexArray, 0, corners.buffer.id(), 0, 4 * Quads.CORNER_INTS);
 			start = arena.take(count);
+			if (start < 0) {
+				return false;
+			}
 		}
 		if (mesh.total > indexedQuads) {
 			index(Math.max(mesh.total, 2 * indexedQuads));
 		}
 		section.base = start;
-		quads.write((long) start * Quads.BYTES, mesh.quads);
+		corners.buffer.write((long) start * Quads.BYTES, mesh.quads);
 		int opaqueQuads = mesh.opaque();
 		if (opaqueQuads > 0) {
 			boxes.write((long) start * BOX_BYTES, mesh.boxes);
@@ -308,6 +323,7 @@ final class Gpu {
 			section.layers[group / Quads.SIDES] += mesh.counts[group];
 		}
 		account(section, 1);
+		return true;
 	}
 
 	private void account(Section section, int sign) {
@@ -334,7 +350,7 @@ final class Gpu {
 	}
 
 	void replace(int start, int[] data, int[] newMarks) {
-		replace(quads, (long) start * Quads.BYTES, data);
+		replace(corners.buffer, (long) start * Quads.BYTES, data);
 		if (marks != null) {
 			replace(marks, 4L * start, newMarks);
 		}
@@ -546,7 +562,6 @@ final class Gpu {
 			}
 			types[layer].setupRenderState();
 			prepare(plain[layer], view, projection, camera);
-			quads.bindStorage(0);
 			bindVertexArray(vertexArray);
 			drawRuns(layer);
 			types[layer].clearRenderState();
@@ -659,7 +674,6 @@ final class Gpu {
 		for (int layer = from; layer < to; layer++) {
 			types[layer].setupRenderState();
 			prepare(programs[layer], view, projection, camera);
-			quads.bindStorage(0);
 			blocks.bindStorage(1);
 			found.list.bindStorage(2);
 			found.visible.bindStorage(3);
@@ -675,7 +689,7 @@ final class Gpu {
 			var program = pack.begin(layer, step, view, projection, camera);
 			if (program != null && draws > 0) {
 				program.set("damascium_Changed", removed ? 1 : 0);
-				bindPacked();
+				bindPacked(program);
 				found.list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
 				found.visible.bindStorage(TerrainPasses.FIRST_STORAGE + 4);
 				found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
@@ -685,8 +699,8 @@ final class Gpu {
 		}
 	}
 
-	private void bindPacked() {
-		quads.bindStorage(TerrainPasses.FIRST_STORAGE);
+	private void bindPacked(Program program) {
+		corners.bind(program, TerrainPasses.FIRST_STORAGE, "damascium_Corners");
 		blocks.bindStorage(TerrainPasses.FIRST_STORAGE + 1);
 		marks.bindStorage(TerrainPasses.FIRST_STORAGE + 2);
 		bindVertexArray(listArray);
@@ -703,7 +717,7 @@ final class Gpu {
 		int count = layer == Layer.TRANSLUCENT ? translucentCount : opaqueCount;
 		var program = count == 0 ? null : pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
 		if (program != null) {
-			bindPacked();
+			bindPacked(program);
 			shadowCommands.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
 			for (int list = layer == Layer.SOLID ? 0 : layer + 1; list <= layer + 1; list++) {
 				long offset = (long) list * opaqueCount * COMMAND_BYTES;
@@ -758,8 +772,9 @@ final class Gpu {
 			return;
 		}
 		if (pack != null) {
-			if (pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera) != null) {
-				bindPacked();
+			var program = pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
+			if (program != null) {
+				bindPacked(program);
 				drawBlended(layer);
 			}
 			pack.end(layer);
@@ -774,14 +789,13 @@ final class Gpu {
 		if (hulls == null) {
 			prepare(plain[layer], view, projection, camera);
 		} else {
-			var program = Program.draw("terrain", "WATER", "HULLS");
+			var program = terrain("WATER", "HULLS");
 			prepare(program, view, projection, camera);
 			program.set("HullBegin", HULL_BEGIN_UNIT);
 			program.set("HullEnd", HULL_END_UNIT);
 			GL45C.glBindTextureUnit(HULL_BEGIN_UNIT, hulls.begin());
 			GL45C.glBindTextureUnit(HULL_END_UNIT, hulls.end());
 		}
-		quads.bindStorage(0);
 		bindVertexArray(vertexArray);
 		if (direct) {
 			drawRuns(layer);
@@ -811,6 +825,7 @@ final class Gpu {
 		program.set("FogEnd", RenderSystem.getShaderFogEnd());
 		program.set("FogColor", RenderSystem.getShaderFogColor());
 		program.set("ColorModulator", RenderSystem.getShaderColor());
+		corners.bind(program, 0, "Corners");
 		program.set("Sampler0", 0);
 		program.set("Sampler2", 2);
 		for (int unit : new int[]{2, 0}) {
@@ -887,13 +902,14 @@ final class Gpu {
 	}
 
 	private Stream<Buffer> buffers() {
-		return Stream.of(quads, boxes, blocks, sections, marks, shadowCommands, shadowLengths, opaqueOrder, translucentOrder, work, emptyFrame, blendedCommands, indices, last.visible, last.list, last.frame,
+		return Stream.of(corners.buffer, boxes, blocks, sections, marks, shadowCommands, shadowLengths, opaqueOrder, translucentOrder, work, emptyFrame, blendedCommands, indices, last.visible, last.list, last.frame,
 			next.visible, next.list, next.frame).filter(Objects::nonNull);
 	}
 
 	void delete() {
 		density = (float) arena.used() / reachOf.length;
 		buffers().forEach(Buffer::delete);
+		corners.delete();
 		if (stopwatch != null) {
 			stopwatch.delete();
 			draws.delete();

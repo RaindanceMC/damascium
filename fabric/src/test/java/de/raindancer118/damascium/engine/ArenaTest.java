@@ -57,4 +57,21 @@ class ArenaTest {
 		taken.forEach(range -> arena.give(range[0], range[1]));
 		assertEquals(0, arena.take(10_000));
 	}
+
+	/** Shaders cannot read behind the end, so there it has to stop. */
+	@Test
+	void growsUpToTheLimit() {
+		int most = 1 << 20;
+		assertEquals(1024 + 64, Gpu.grown(1024, 10, true, most));
+		assertEquals(1024 + 512, Gpu.grown(1024, 10, false, most));
+		assertEquals(1024 + 5024, Gpu.grown(1024, 5000, true, most));
+		assertEquals(most, Gpu.grown(most - 64, 10, false, most));
+		assertEquals(most, Gpu.grown(most, 10, true, most));
+		var arena = new Arena(most);
+		assertEquals(0, arena.take(most));
+		arena.grow(Gpu.grown(most, 32, true, most));
+		assertEquals(-1, arena.take(32));
+		arena.give(0, most);
+		assertEquals(0, arena.take(most));
+	}
 }

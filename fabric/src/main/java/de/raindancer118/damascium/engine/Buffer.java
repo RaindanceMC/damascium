@@ -29,13 +29,19 @@ final class Buffer {
 		this.size = size;
 	}
 
-	/** @param most how large it could get */
+	/** How much of a buffer shaders can see. */
+	static long limit() {
+		long limit = GL32C.glGetInteger64(GL43C.GL_MAX_SHADER_STORAGE_BLOCK_SIZE);
+		return PAGE == 0 ? limit : limit / PAGE * PAGE;
+	}
+
+	/** @param most how large it can get */
 	static Buffer large(long size, long most) {
 		if (PAGE == 0) {
 			return new Buffer(size);
 		}
 		var buffer = new Buffer();
-		buffer.reserved = pages(Math.min(most, GL32C.glGetInteger64(GL43C.GL_MAX_SHADER_STORAGE_BLOCK_SIZE) - PAGE));
+		buffer.reserved = pages(most);
 		buffer.id = create(buffer.reserved, ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB);
 		buffer.commit(size);
 		return buffer;

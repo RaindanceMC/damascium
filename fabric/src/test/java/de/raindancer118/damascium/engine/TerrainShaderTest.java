@@ -20,7 +20,7 @@ class TerrainShaderTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"SINGLE,OPAQUE", "FLOWERS,ALPHA_TEST 0.5", "FLOWERS,ALPHA_TEST 0.1", "LISTED,SINGLE,OPAQUE", "LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "WATER",
-		"WATER,HULLS"})
+		"WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
 	void everyVariantCompiles(String defines, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = defines.split(",");

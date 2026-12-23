@@ -41,6 +41,12 @@ public interface TerrainPasses {
 		Shading.provide(inputs);
 	}
 
+	/** From the next picture on the terrain is drawn by Minecraft again. */
+	static void withdraw() {
+		Shading.provide(null);
+		Shading.reload();
+	}
+
 	/**
 	 * Binds program, framebuffer, blending, textures and all uniforms of the pack.
 	 *

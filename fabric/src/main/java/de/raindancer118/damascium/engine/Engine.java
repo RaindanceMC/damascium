@@ -11,6 +11,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.slf4j.LoggerFactory;
 
 /** Renders the terrain of one world instead of Minecraft: {@link Landscape} has the sections built, {@link Gpu} keeps them and decides what to draw. */
 public final class Engine extends Landscape {
@@ -26,6 +27,7 @@ public final class Engine extends Landscape {
 	private final int passesVersion;
 	private final Clouds clouds = new Clouds();
 	private int seenHoles;
+	private boolean full;
 
 	private Engine(ClientLevel level, LevelRenderer renderer, int distance, TerrainPasses passes) {
 		// With a pack, everything throws shadows into the picture
@@ -73,7 +75,7 @@ public final class Engine extends Landscape {
 	/** @return whether another shader pack, or none, needs other meshes. Then there has to be a new engine. */
 	public boolean isOutdated() {
 		var now = passes();
-		return now != passes || now != null && now.version() != passesVersion;
+		return full || now != passes || now != null && now.version() != passesVersion;
 	}
 
 	/** @return the one of the world the player is in, or null if Minecraft draws it */
@@ -99,13 +101,29 @@ public final class Engine extends Landscape {
 
 	@Override
 	void store(Section section, Mesh mesh) {
-		if (mesh.total > 0) {
-			gpu.store(section, mesh);
+		if (mesh.total > 0 && !gpu.store(section, mesh)) {
+			giveUp();
+			mesh = new Mesh();
+			section.take(mesh);
 		}
 		// Also for empty ones: the draw list may still contain the slot for a frame
 		gpu.describe(section, mesh);
 		if (mesh.globalBlockEntities.length > 0) {
 			renderer.updateGlobalBlockEntities(List.of(), List.of(mesh.globalBlockEntities));
+		}
+	}
+
+	/** There is more terrain than the shaders can reach. From the next frame on Minecraft draws it. */
+	private void giveUp() {
+		if (full) {
+			return;
+		}
+		full = true;
+		supported = false;
+		LoggerFactory.getLogger("Damascium").error("This graphics card cannot take more than {} faces, Minecraft draws the terrain until the next start. A lower render distance helps",
+			String.format("%,d", gpu.quads()));
+		if (passes != null) {
+			TerrainPasses.withdraw();
 		}
 	}
 

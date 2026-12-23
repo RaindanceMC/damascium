@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Splits up the first terrain pass, in which Damascium does nearly everything. */
 @Pseudo
@@ -31,7 +32,7 @@ abstract class GpuMixin {
 	private boolean tested;
 
 	@Inject(method = "store", at = @At("HEAD"))
-	private void duel$store(@Coerce Object section, @Coerce Object mesh, CallbackInfo ci) {
+	private void duel$store(@Coerce Object section, @Coerce Object mesh, CallbackInfoReturnable<Boolean> cir) {
 		Causes.STORE.happened();
 		if (PROOF) {
 			Proof.stored(section);

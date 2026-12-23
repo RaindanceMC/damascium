@@ -1,6 +1,12 @@
 // Where a shader pack gets the corners of the terrain from. What it wants to know beyond them follows from the four corners
 // of the quad, so only the mark has to be stored for it.
+#ifdef DAMASCIUM_TEXELS
+uniform usamplerBuffer damascium_Corners;
+#define DAMASCIUM_CORNER(i) texelFetch(damascium_Corners, int(i))
+#else
 layout(std430, binding = 9) readonly buffer DamasciumCorners { uvec4 damascium_corners[]; };
+#define DAMASCIUM_CORNER(i) damascium_corners[i]
+#endif
 layout(std430, binding = 10) readonly buffer DamasciumBlocks { ivec4 damascium_blocks[]; };
 layout(std430, binding = 11) readonly buffer DamasciumMarks { uint damascium_marks[]; };
 #ifdef DAMASCIUM_LISTED
@@ -49,11 +55,11 @@ void damascium_inputs() {
 #else
 	uint quad = uint(gl_VertexID) >> 2;
 #endif
-	uvec4 cornerA = damascium_corners[quad * 4u];
-	uvec4 cornerB = damascium_corners[quad * 4u + 1u];
-	uvec4 cornerC = damascium_corners[quad * 4u + 2u];
-	uvec4 cornerD = damascium_corners[quad * 4u + 3u];
-	uvec4 corner = damascium_corners[quad * 4u + uint(gl_VertexID & 3)];
+	uvec4 cornerA = DAMASCIUM_CORNER(quad * 4u);
+	uvec4 cornerB = DAMASCIUM_CORNER(quad * 4u + 1u);
+	uvec4 cornerC = DAMASCIUM_CORNER(quad * 4u + 2u);
+	uvec4 cornerD = DAMASCIUM_CORNER(quad * 4u + 3u);
+	uvec4 corner = DAMASCIUM_CORNER(quad * 4u + uint(gl_VertexID & 3));
 	vec3 a = damascium_place(cornerA);
 	vec3 b = damascium_place(cornerB);
 	vec3 c = damascium_place(cornerC);

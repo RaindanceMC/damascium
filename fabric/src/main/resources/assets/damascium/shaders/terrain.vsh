@@ -1,6 +1,12 @@
 // Corners as written by Quads.corner
 #if defined(LISTED) || defined(FLOWERS) || defined(WATER)
+#ifdef TEXELS
+uniform usamplerBuffer Corners;
+#define CORNER(i) texelFetch(Corners, int(i))
+#else
 layout(std430, binding = 0) readonly buffer Corners { uvec4 corners[]; };
+#define CORNER(i) corners[i]
+#endif
 #endif
 #ifdef LISTED
 // Every four vertices are the next quad of the list
@@ -39,10 +45,10 @@ ivec3 place(uvec4 corner) {
 
 // A quad that stands for both sides of a plane shows the one the eye is on. See docs/PROOF.md, lemma 16
 uvec4 facing(uvec4 corner, uint quad, uint i, ivec3 origin) {
-	uvec4 a = corners[quad * 4u];
-	uvec4 b = corners[quad * 4u + 1u];
-	uvec4 c = corners[quad * 4u + 2u];
-	if ((a.z | b.z | c.z | corners[quad * 4u + 3u].z) >> 24 != 0u) {
+	uvec4 a = CORNER(quad * 4u);
+	uvec4 b = CORNER(quad * 4u + 1u);
+	uvec4 c = CORNER(quad * 4u + 2u);
+	if ((a.z | b.z | c.z | CORNER(quad * 4u + 3u).z) >> 24 != 0u) {
 		return corner;
 	}
 	ivec3 at = place(a);
@@ -52,11 +58,11 @@ uvec4 facing(uvec4 corner, uint quad, uint i, ivec3 origin) {
 	vec3 eye = vec3((CameraBlock - origin) * 2048 + 16384 - at) + (CameraOffset + Eye) * 2048.0;
 	if (dot(vec3(normal), eye) < 0.0) {
 #ifdef FLOWERS
-		uvec4 other = corners[quad * 4u + 3u - i];
+		uvec4 other = CORNER(quad * 4u + 3u - i);
 		corner.x = other.x;
 		corner.y = (corner.y & 0xFFFF0000u) | (other.y & 0xFFFFu);
 #else
-		corner = corners[quad * 4u + ((4u - i) & 3u)];
+		corner = CORNER(quad * 4u + ((4u - i) & 3u));
 #endif
 	}
 	corner.z |= 0xFF000000u;
@@ -76,7 +82,7 @@ void main() {
 		return;
 	}
 #endif
-	uvec4 corner = corners[quad * 4u + uint(gl_VertexID & 3)];
+	uvec4 corner = CORNER(quad * 4u + uint(gl_VertexID & 3));
 	ivec3 origin = blocks[quad >> 5].xyz;
 #else
 	uint quad = uint(gl_VertexID) >> 2;
