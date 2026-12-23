@@ -161,6 +161,13 @@ Minecraft computes the distances. The same if another mod changes `getBiome`.
 *New land.* Minecraft writes the biomes of a new section into a container whose palette already has the biome of an empty world, so it needs two entries and 64 bits even if there is only one biome. `Settled.simplest` looks at all 64 cells once they are filled. If they are the
 same, the section gets a container for a single value with that biome. Every question to it has the same answer, and saving it gives the same result, because Minecraft makes a new palette out of the values that are there. Chunks from a file have had such containers all along. ∎
 
+**Theorem 17 (saving while the game runs, `Pause`).** In every tick with time left, Minecraft goes through all chunks there are and saves up to 20 that have changed, each one at most every ten seconds. Nearly always there is nothing to save, but to find that out it has to look at
+thousands of chunks. With `Pause`, a tick in which it got through all of them is followed by four without this search.
+
+*Nothing happens that could not happen in Minecraft.* The search only runs while the tick has time left. Each run with `Pause` is one where four ticks had none, which happens on every server that is busy, and nothing else in those ticks depends on it. *Nothing is lost.* A chunk that has changed keeps
+its mark until it is saved, so the next search finds it, at most four ticks later, a fifth of a second. While there is more to save than one tick may save, there is no pause at all. Chunks that go, and everything when the world is saved as a whole or closed, take other ways: those save each chunk
+before this search is asked. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
