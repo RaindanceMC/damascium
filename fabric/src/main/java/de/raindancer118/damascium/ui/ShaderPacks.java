@@ -13,6 +13,9 @@ public interface ShaderPacks {
 	/** @return one of them, or an empty text for none */
 	String selected();
 
+	/** @return the one that was selected before none was, or an empty text */
+	String last();
+
 	/** Called on the render thread. */
 	void select(String name);
 

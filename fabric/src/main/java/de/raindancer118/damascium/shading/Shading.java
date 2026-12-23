@@ -38,6 +38,7 @@ import org.slf4j.LoggerFactory;
 public final class Shading {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final String KEY = "shaderPack";
+	private static final String LAST = "lastShaderPack";
 	/** The version that packs take us for */
 	private static final String IRIS = "1.8.8";
 
@@ -87,9 +88,16 @@ public final class Shading {
 
 	/** @param name one of {@link #packs}, an empty text for none. Counts from the next picture on. */
 	public static void select(String name) {
+		var last = !name.isEmpty() ? name : selected().isEmpty() ? last() : selected();
 		selected = name;
-		write(config(), Map.of(KEY, name));
+		write(config(), Map.of(KEY, name, LAST, last));
 		reload();
+	}
+
+	/** The pack that was drawn with before there was none, an empty text if it is gone */
+	public static String last() {
+		var last = read(config()).getOrDefault(LAST, "");
+		return packs().contains(last) ? last : "";
 	}
 
 	/** Opens a pack to show its menu, options and profiles. The caller closes it. */
@@ -200,7 +208,7 @@ public final class Shading {
 		var can = GL.getCapabilities();
 		return can.GL_ARB_shader_storage_buffer_object && LongStream.of(can.glCreateTextures, can.glNamedBufferStorage, can.glClearNamedBufferData, can.glClearTexImage,
 			can.glCopyImageSubData, can.glBindImageTexture, can.glDispatchCompute, can.glProgramUniform1i, can.glBindSampler, can.glTextureStorage2D,
-			can.glProgramParameteri, can.glBlendFuncSeparateiARB).noneMatch(function -> function == 0);
+			can.glProgramParameteri, can.glTextureBarrier, can.glBlendFuncSeparateiARB).noneMatch(function -> function == 0);
 	}
 
 	private static String dimension() {

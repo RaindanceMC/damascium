@@ -8,7 +8,7 @@
     "batch.BlockableEventLoopMixin", "batch.BlockEntityMixin", "batch.BlockEntityRenderDispatcherMixin", "batch.BufferBuilderMixin", "batch.BufferSourceMixin", "batch.CubeMixin", "batch.FontSetMixin", "batch.GameRendererMixin", "batch.GlStateManagerMixin", "batch.LevelRendererMixin", "batch.MeshDataAccessor", "batch.ModelPartMixin",
     "batch.NativeImageMixin", "batch.TextureUtilMixin",
     "memory.MultiPartBakedModelMixin", "memory.MultiPartMixin",
-    "ui.AbstractWidgetAccessor", "ui.GameRendererMixin", "ui.LevelLoadingScreenMixin", "ui.LoadingOverlayMixin", "ui.MinecraftMixin", "ui.OptionInstanceAccessor", "ui.ProgressScreenMixin", "ui.ReceivingLevelScreenMixin",
+    "ui.AbstractWidgetAccessor", "ui.ClientLanguageMixin", "ui.GameRendererMixin", "ui.LevelLoadingScreenMixin", "ui.LoadingOverlayMixin", "ui.MinecraftMixin", "ui.OptionInstanceAccessor", "ui.OptionsMixin", "ui.ProgressScreenMixin", "ui.ReceivingLevelScreenMixin",
     "ui.ScreenMixin", "ui.TitleScreenMixin"
   ],
   "injectors": { "defaultRequire": 1 }

@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.mixin.ui;
 
+import de.raindancer118.damascium.ui.Keys;
 import de.raindancer118.damascium.ui.LastPlace;
 import de.raindancer118.damascium.ui.Meter;
 import de.raindancer118.damascium.ui.SettingsScreen;
@@ -50,6 +51,11 @@ abstract class MinecraftMixin {
 		if (level != null && !transfer) {
 			LastPlace.leaving();
 		}
+	}
+
+	@Inject(method = "handleKeybinds", at = @At("HEAD"))
+	private void damascium$keys(CallbackInfo ci) {
+		Keys.handle((Minecraft) (Object) this);
 	}
 
 	@Inject(method = "runTick", at = @At("HEAD"))
