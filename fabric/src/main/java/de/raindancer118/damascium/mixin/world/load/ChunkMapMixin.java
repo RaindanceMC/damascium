@@ -7,9 +7,12 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -20,6 +23,8 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class ChunkMapMixin {
 	@Unique
 	private static final boolean damascium$MINECRAFTS = !Foreign.isChanged(ChunkSerializer.class, "damascium$takePrepared");
+	@Unique
+	private static final boolean damascium$MINECRAFTS_STARTS = !Foreign.isChanged(ChunkSerializer.class, "damascium$takeStart") && !Foreign.isIn(StructureStart.class);
 	@Shadow
 	@Final
 	ServerLevel level;
@@ -31,8 +36,15 @@ abstract class ChunkMapMixin {
 			return read;
 		}
 		var biomes = ChunkSerializer.makeBiomeCodec(level.registryAccess().registryOrThrow(Registries.BIOME));
+		var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+		var context = StructurePieceSerializationContext.fromLevel(level);
 		return read.thenApply(chunk -> {
-			chunk.ifPresent(tag -> Sooner.prepare(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes));
+			chunk.ifPresent(tag -> {
+				Sooner.prepare(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes);
+				if (damascium$MINECRAFTS_STARTS) {
+					Sooner.prepareStructures(tag, name -> structures.containsKey(ResourceLocation.tryParse(name)), start -> StructureStart.loadStaticStart(context, start, level.getSeed()));
+				}
+			});
 			return chunk;
 		});
 	}

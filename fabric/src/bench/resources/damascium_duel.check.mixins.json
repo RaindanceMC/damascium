@@ -3,7 +3,7 @@
   "package": "de.raindancer118.damascium.duel.check.mixin",
   "plugin": "de.raindancer118.damascium.duel.check.Asked",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["CloseCheck", "CollidersCheck", "DrawsCheck", "FlowsCheck", "FluidsCheck", "HazeCheck", "HolderReferenceCheck", "KindsCheck", "NearestCheck", "PoiManagerCheck", "RestlessCheck", "RosterCheck", "ServerChunkCacheCheck", "SettledCheck", "StructureManagerCheck"],
+  "mixins": ["ChunkSerializerCheck", "CloseCheck", "CollidersCheck", "DrawsCheck", "FlowsCheck", "FluidsCheck", "HazeCheck", "HolderReferenceCheck", "KindsCheck", "NearestCheck", "PoiManagerCheck", "RestlessCheck", "RosterCheck", "ServerChunkCacheCheck", "SettledCheck", "StructureManagerCheck"],
   "client": ["AtlasCheck", "RainfallCheck", "SpriteTickerCheck"],
   "injectors": { "defaultRequire": 1 }
 }

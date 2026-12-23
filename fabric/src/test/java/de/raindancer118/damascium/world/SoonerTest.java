@@ -7,7 +7,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -77,7 +81,7 @@ class SoonerTest {
 				var expected = describe(ChunkSerializer.BLOCK_STATE_CODEC.parse(NbtOps.INSTANCE, before.getList("sections", 10).getCompound(i).getCompound("block_states")));
 				var prepared = Sooner.take(tag);
 				assertNotNull(prepared);
-				assertEquals(expected, describe(prepared));
+				assertEquals(expected, describe((DataResult<?>) prepared.orElseThrow()));
 				assertNull(Sooner.take(tag), "everybody gets one of their own");
 				assertEquals(expected, describe(ChunkSerializer.BLOCK_STATE_CODEC.parse(NbtOps.INSTANCE, tag)));
 				errors += expected.contains("nobody:knows_this") ? 1 : 0;
@@ -107,5 +111,46 @@ class SoonerTest {
 		}
 		assertNull(Sooner.take(section.getCompound("block_states")));
 		assertNull(Sooner.take(StringTag.valueOf("no compound")));
+	}
+
+	@Test
+	void loadsEachStructureOnce() {
+		var starts = new CompoundTag();
+		for (var name : List.of("village", "gone", "broken", "nothing")) {
+			var start = new CompoundTag();
+			start.putString("id", name);
+			starts.put(name, start);
+		}
+		starts.putString("text", "is no start");
+		var structures = new CompoundTag();
+		structures.put("starts", starts);
+		var chunk = new CompoundTag();
+		chunk.put("structures", structures);
+		var before = chunk.copy();
+		var loaded = new ArrayList<String>();
+		Sooner.prepareStructures(chunk, name -> !name.equals("gone"), start -> {
+			loaded.add(start.getString("id"));
+			return switch (start.getString("id")) {
+				case "broken" -> throw new IllegalStateException();
+				case "nothing" -> null;
+				default -> new int[] {118};
+			};
+		});
+		assertEquals(before, chunk);
+		assertEquals(Set.of("village", "broken", "nothing"), Set.copyOf(loaded));
+		assertEquals(3, loaded.size());
+		var now = chunk.getCompound("structures").getCompound("starts");
+		assertEquals(118, ((int[]) Sooner.take(now.getCompound("village")).orElseThrow())[0]);
+		assertNull(Sooner.take(now.getCompound("village")));
+		assertNull(Sooner.take(now.getCompound("gone")));
+		assertNull(Sooner.take(now.getCompound("broken")));
+		assertEquals(Optional.empty(), Sooner.take(now.getCompound("nothing")));
+	}
+
+	@Test
+	void aChunkWithoutStructuresStaysAsItIs() {
+		var chunk = new CompoundTag();
+		Sooner.prepareStructures(chunk, name -> true, start -> start);
+		assertEquals(new CompoundTag(), chunk);
 	}
 }

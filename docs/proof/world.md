@@ -229,6 +229,12 @@ bit per section.
 asks all of them again, even in the middle of a walk through them, because a random tick may have changed a section further up. A chunk keeps the same sections for as long as it lives, and learns of them when it is made, before anybody ticks it. *Others.* If another mod changes the class of the section, all are asked as before. One
 that reaches into the numbers from somewhere else is found out after 64 ticks at the latest. ∎
 
+**Theorem 27 (loading structures, `Sooner`).** A chunk in which a structure starts has all its pieces in its tag. To make them, the server thread reads the template of each house or ship out of the game's files, when somebody needs it for the first time, and brings it up to date. Whoever joins next to a village waits for that. `Sooner` does it where theorem 18 makes the containers.
+
+*The same starts.* What comes out depends on the tag, the seed, the registries and the templates. The first three do not change while a world is loaded. The templates change if somebody reloads the data packs in between. Then the pieces are the old ones, as in every chunk that was loaded just before. *Any thread may do it.* When Minecraft makes new land, its threads in the background make the same pieces and
+ask for the same templates, and the map for those is made for several threads. *Once.* Each start is given away once, like the containers, because the server counts in it how many chunks refer to it. If nothing comes out, Minecraft has reported why, and the server thread gets the same nothing without a second report. Names that no structure has are left for the server thread. If making a start fails with an exception, too.
+*Nobody waits longer.* The server thread only gets a chunk once all its templates are there. It could only meet another thread that is reading the same template if it needed it for something else, and then the rest of the work is all it waits for. If another mod changes how structures are loaded, nothing is prepared. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

@@ -2,18 +2,22 @@ package de.raindancer118.damascium.world;
 
 import com.google.common.collect.ForwardingMap;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 
-/** The content of a tag together with what somebody will make out of it. See docs/proof/world.md, theorem 18. */
+/** The content of a tag together with what somebody will make out of it. See docs/proof/world.md, theorems 18 and 27. */
 public final class Sooner extends ForwardingMap<String, Tag> {
 	private final Map<String, Tag> tags;
-	private DataResult<?> result;
+	/** Null once it is gone, or if it no longer fits. */
+	private Optional<?> result;
 
-	private Sooner(Map<String, Tag> tags, DataResult<?> result) {
+	private Sooner(Map<String, Tag> tags, Optional<?> result) {
 		this.tags = tags;
 		this.result = result;
 	}
@@ -23,27 +27,41 @@ public final class Sooner extends ForwardingMap<String, Tag> {
 		var sections = chunk.getList("sections", Tag.TAG_COMPOUND);
 		for (int i = 0; i < sections.size(); i++) {
 			var section = sections.getCompound(i);
-			prepare(section, "block_states", blocks);
-			prepare(section, "biomes", biomes);
+			prepare(section, "block_states", packed -> blocks.parse(NbtOps.INSTANCE, packed));
+			prepare(section, "biomes", packed -> biomes.parse(NbtOps.INSTANCE, packed));
 		}
 	}
 
-	private static void prepare(CompoundTag section, String name, Codec<?> codec) {
-		if (section.contains(name, Tag.TAG_COMPOUND)) {
-			var packed = section.getCompound(name);
-			DataResult<?> result;
+	/**
+	 * @param chunk nobody else may have it yet
+	 * @param isKnown whether there is a structure with this name
+	 * @param load what Minecraft does with the start of each structure
+	 */
+	public static void prepareStructures(CompoundTag chunk, Predicate<String> isKnown, Function<CompoundTag, ?> load) {
+		var starts = chunk.getCompound("structures").getCompound("starts");
+		for (var name : List.copyOf(starts.getAllKeys())) {
+			if (isKnown.test(name)) {
+				prepare(starts, name, load);
+			}
+		}
+	}
+
+	private static void prepare(CompoundTag parent, String name, Function<CompoundTag, ?> make) {
+		if (parent.contains(name, Tag.TAG_COMPOUND)) {
+			var packed = parent.getCompound(name);
+			Optional<?> result;
 			try {
-				result = codec.parse(NbtOps.INSTANCE, packed);
+				result = Optional.ofNullable(make.apply(packed));
 			} catch (RuntimeException broken) {
 				// The server thread finds the same and reports it
 				return;
 			}
-			section.put(name, new CompoundTag(new Sooner(packed.tags, result)));
+			parent.put(name, new CompoundTag(new Sooner(packed.tags, result)));
 		}
 	}
 
-	/** @return null if nobody has prepared anything, or if it is gone */
-	public static DataResult<?> take(Object tag) {
+	/** @return null if nobody has prepared anything, or if it is gone. Empty if Minecraft gets nothing out of it */
+	public static Optional<?> take(Object tag) {
 		if (tag instanceof CompoundTag compound && compound.tags instanceof Sooner sooner) {
 			var result = sooner.result;
 			sooner.result = null;
