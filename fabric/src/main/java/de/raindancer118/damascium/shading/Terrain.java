@@ -156,7 +156,9 @@ final class Terrain implements TerrainPasses {
 	@Override
 	public float shadowReach() {
 		var directives = pipeline.directives;
-		return directives.shadowDistanceRenderMul < 0 ? -1 : directives.shadowDistance * directives.shadowDistanceRenderMul;
+		float ofPack = directives.shadowDistanceRenderMul < 0 ? Float.MAX_VALUE : directives.shadowDistance * directives.shadowDistanceRenderMul;
+		float nearest = Math.min(ofPack, Shadow.reach());
+		return nearest == Float.MAX_VALUE ? -1 : nearest;
 	}
 
 	@Override

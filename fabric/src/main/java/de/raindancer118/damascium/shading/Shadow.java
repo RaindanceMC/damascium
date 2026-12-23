@@ -3,6 +3,8 @@ package de.raindancer118.damascium.shading;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import de.raindancer118.damascium.Preset;
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.Batching;
 import de.raindancer118.damascium.shaders.RenderStage;
 import net.minecraft.client.Camera;
@@ -44,8 +46,16 @@ final class Shadow {
 		lights = properties.flag("shadowLightBlockEntities", false);
 	}
 
+	/** @return how many blocks away the player still wants shadows, the largest number without a limit */
+	static float reach() {
+		int chunks = Settings.get().shadowDistance;
+		return chunks == Preset.EVERYWHERE ? Float.MAX_VALUE : chunks * 16;
+	}
+
 	void draw(Camera camera, float partialTick) {
 		var at = camera.getPosition();
+		boolean isLimited = reach() < Float.MAX_VALUE;
+		boolean isOff = reach() == 0;
 		pipeline.beginShadow();
 		pipeline.terrain.isShadow = true;
 		var projection = RenderSystem.getProjectionMatrix();
@@ -56,16 +66,22 @@ final class Shadow {
 		RenderSystem.setProjectionMatrix(pipeline.world.shadowProjection, VertexSorting.ORTHOGRAPHIC_Z);
 		pipeline.distant.beginShadow();
 		try {
-			if (terrain) {
-				pipeline.distant.drawShadow(false);
+			if (terrain && !isOff) {
+				if (!isLimited) {
+					pipeline.distant.drawShadow(false);
+				}
 				draw(RenderType.solid(), at);
 				draw(RenderType.cutout(), at);
 				draw(RenderType.cutoutMipped(), at);
 			}
-			things(at, partialTick);
+			if (!isOff) {
+				things(at, partialTick);
+			}
 			pipeline.beforeTranslucentShadow();
-			if (translucent) {
-				pipeline.distant.drawShadow(true);
+			if (translucent && !isOff) {
+				if (!isLimited) {
+					pipeline.distant.drawShadow(true);
+				}
 				draw(RenderType.translucent(), at);
 			}
 		} finally {
@@ -102,9 +118,10 @@ final class Shadow {
 			picture.prepare(at.x, at.y, at.z);
 			twice.begin(buffers);
 		}
+		double farthest = (double) reach() * reach();
 		if (entities) {
 			for (var entity : game.level.entitiesForRendering()) {
-				if (!entity.isSpectator() && game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
+				if (!entity.isSpectator() && entity.distanceToSqr(at) < farthest && game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
 					draw(entity, at, buffers, batching, picture);
 				}
 			}
@@ -154,7 +171,7 @@ final class Shadow {
 	private void drawBlockEntities(Frustum map, Vec3 at, float partialTick, MultiBufferSource buffers, Batching batching) {
 		var game = Minecraft.getInstance();
 		var dispatcher = game.getBlockEntityRenderDispatcher();
-		int reach = Math.min(game.options.getEffectiveRenderDistance(), Mth.ceil(pipeline.directives.shadowDistance / 16));
+		int reach = Math.min(Math.min(game.options.getEffectiveRenderDistance(), Settings.get().shadowDistance), Mth.ceil(pipeline.directives.shadowDistance / 16));
 		int middleX = SectionPos.blockToSectionCoord(at.x);
 		int middleZ = SectionPos.blockToSectionCoord(at.z);
 		var pose = new PoseStack();
