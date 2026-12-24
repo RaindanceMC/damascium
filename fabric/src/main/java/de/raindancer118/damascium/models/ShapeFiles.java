@@ -155,8 +155,7 @@ final class ShapeFiles {
 
 	/** Our own words stand for themselves, everything else needs its type to be understood. */
 	private static String reason(Throwable failure) {
-		boolean isClear = failure instanceof Broken || failure.getMessage() == null && !(failure instanceof StackOverflowError);
-		return isClear ? failure.getMessage() : failure.toString();
+		return failure instanceof Broken ? failure.getMessage() : failure.toString();
 	}
 
 	/** @return null if there is no such file */
