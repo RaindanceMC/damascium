@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 
@@ -45,7 +46,7 @@ final class Pipeline {
 	final PackProperties properties;
 	final Names names;
 	final World world;
-	final Units units = new Units();
+	final Units units;
 	final Textures textures;
 	final Programs programs;
 	final Buffers colors;
@@ -56,6 +57,7 @@ final class Pipeline {
 	final Twice twice;
 	final DistantTerrain distant;
 	final Horizon horizon = new Horizon();
+	final Behind behind;
 	final boolean usesShadow;
 	/** "before", "mixed" or "after" the deferred programs */
 	final String particles;
@@ -73,10 +75,16 @@ final class Pipeline {
 	private final Programs.Handle finalHandle;
 	private final Buffers.Surface result;
 	private final CenterDepth centerDepth;
+	/** Null until {@link #create} */
+	private Steady steady;
+	private boolean isCreated;
 	private final int[] shadowDepths = new int[SHADOW_TEXTURES];
 	private final int[] comparing = new int[SHADOW_TEXTURES];
 	/** Only to clear the first depth of the shadow, see {@link Buffers} */
 	private int shadowClearing;
+	/** Whether the second depth of the shadow may be the first one itself while they are the same, see docs/proof/shading.md, 6 */
+	private boolean canShare;
+	private boolean isShared;
 	/** Without translucent things and without the hand */
 	private final int[] depths = new int[2];
 	private final boolean[] sidesAtEnd;
@@ -86,9 +94,9 @@ final class Pipeline {
 	private boolean asksForShadow;
 	private boolean asksForCenterDepth;
 	/** Which copies of the depth anybody looks at */
-	private final boolean needsDepthOfSolid;
-	private final boolean needsDepthWithoutHand;
-	private final boolean needsShadowOfSolid;
+	private boolean needsDepthOfSolid;
+	private boolean needsDepthWithoutHand;
+	private boolean needsShadowOfSolid;
 	private int width;
 	private int height;
 	private int depth;
@@ -96,8 +104,23 @@ final class Pipeline {
 	/** Some packs turn their colors into those of the monitor themselves. */
 	private final boolean knowsColorSpaces;
 
-	Pipeline(ShaderPack pack, Dimension dimension, Linker linker) throws IOException {
+	/** Translates everything. Needs neither the graphics card nor the thread that belongs to it, {@link #create} does the rest. */
+	static Pipeline translate(ShaderPack pack, Dimension dimension) throws IOException {
+		var units = new Units();
+		var textures = new Textures(pack, units, dimension.directives.noiseResolution);
+		try {
+			return new Pipeline(pack, dimension, units, textures);
+		} catch (IOException | RuntimeException broken) {
+			// Java does not clean up behind them
+			textures.forgetPixels();
+			throw broken;
+		}
+	}
+
+	private Pipeline(ShaderPack pack, Dimension dimension, Units units, Textures textures) throws IOException {
 		this.dimension = dimension;
+		this.units = units;
+		this.textures = textures;
 		directives = dimension.directives;
 		properties = pack.properties();
 		knowsColorSpaces = properties.flag("supportsColorCorrection", false);
@@ -107,13 +130,12 @@ final class Pipeline {
 		world = new World(directives, names, properties.flag("oldHandLight", true));
 		separateSamplers = pack.features().contains(Feature.SEPARATE_HARDWARE_SAMPLERS);
 		new Customs(properties.customs, world).addTo(world.values);
-		textures = new Textures(pack, units, directives.noiseResolution);
 		colors = new Buffers("colortex", directives.colors, properties.sizes);
 		shadowColors = new Buffers("shadowcolor", directives.shadowColors, Map.of());
 		reading = new boolean[colors.count()];
 		readingShadow = new boolean[shadowColors.count()];
 		addImages();
-		programs = new Programs(linker, world.values, images);
+		programs = new Programs(world.values, images);
 
 		var flipped = new boolean[colors.count()];
 		chain(Pass.SETUP, colors, flipped);
@@ -144,6 +166,7 @@ final class Pipeline {
 		twice = new Twice();
 		shadow = new Shadow(this);
 		distant = new DistantTerrain(this);
+		behind = new Behind(this);
 
 		programs.translate().forEach(handle -> look(handle.shader));
 		terrain.prepare(false);
@@ -162,18 +185,29 @@ final class Pipeline {
 			chains.put(Pass.SHADOWCOMP, new Chain(this, shadowColors));
 		}
 		centerDepth = asksForCenterDepth ? new CenterDepth(programs, world, directives.centerDepthHalfLife) : null;
-		programs.link(true);
-		world.settle();
+		programs.translate();
 		draws.close();
+	}
+
+	/** Makes it ready to draw with. To be called once. @param ids the finished {@link Programs#jobs} */
+	void create(Linker linker, int[] ids) {
+		isCreated = true;
+		textures.upload();
+		if (centerDepth != null) {
+			centerDepth.create();
+		}
+		programs.take(ids);
+		world.settle();
 		needsDepthOfSolid = programs.read(Units.DEPTHS + 1);
 		needsDepthWithoutHand = programs.read(Units.DEPTHS + 2);
 		needsShadowOfSolid = programs.read(Units.SHADOW_DEPTHS + 1) || programs.read(Units.SHADOW_COMPARED + 1);
-		// Nobody draws with a pipeline that only finds out which programs there are
-		if (linker.collector == null) {
-			colors.skip(leftovers(), sidesAtEnd);
-			if (usesShadow) {
-				createShadow();
-			}
+		steady = new Steady(linker, programs, Stream.concat(Stream.concat(chains.values().stream(), Stream.of(last)).flatMap(Chain::handles), Stream.ofNullable(finalHandle)).toList(), world.values);
+		colors.skip(leftovers(), sidesAtEnd);
+		behind.settle();
+		if (usesShadow) {
+			canShare = directives.shadowDepths[0].isReadLike(directives.shadowDepths[1])
+				&& draws.variants(true).map(variant -> variant.handle().linked.units).noneMatch(read -> read.get(Units.SHADOW_DEPTHS + 1) || read.get(Units.SHADOW_COMPARED + 1));
+			createShadow();
 		}
 		if (Distance.isDrawn()) {
 			DistantHorizons.start(distant);
@@ -194,7 +228,7 @@ final class Pipeline {
 		chains.get(Pass.COMPOSITE).tell(leftovers, true, sidesAtEnd);
 		last.tell(leftovers, true, sidesAtEnd);
 		if (finalProgram != null) {
-			leftovers.read(finalHandle.linked.colors | finalHandle.linked.colorImages, sidesAtEnd);
+			leftovers.read(finalHandle, sidesAtEnd);
 		} else {
 			leftovers.read(0, sidesAtEnd[0]);
 		}
@@ -434,14 +468,14 @@ final class Pipeline {
 		translucent = false;
 		resize(Minecraft.getInstance().getMainRenderTarget());
 		world.begin(partialTick, view, projection);
+		steady.next(world.picture, System.nanoTime());
 		textures.begin();
 		units.bind(Units.DEPTHS, depth);
 		units.bind(Units.DEPTHS + 1, depths[0]);
 		units.bind(Units.DEPTHS + 2, depths[1]);
 		distant.begin();
 		for (int i = 0; i < SHADOW_TEXTURES && usesShadow; i++) {
-			units.bind(Units.SHADOW_DEPTHS + i, shadowDepths[i]);
-			units.bind(Units.SHADOW_COMPARED + i, shadowDepths[i]);
+			bindShadow(i, isShared ? 0 : i);
 		}
 		if (centerDepth != null) {
 			centerDepth.begin(units);
@@ -453,6 +487,14 @@ final class Pipeline {
 		}
 		run(Pass.BEGIN);
 		read(colors, sidesBefore);
+	}
+
+	boolean isEmpty(Pass pass) {
+		return chains.get(pass).isEmpty();
+	}
+
+	Stream<Linked> linked(Pass pass) {
+		return chains.get(pass).linked();
 	}
 
 	private void run(Pass pass) {
@@ -504,9 +546,9 @@ final class Pipeline {
 			for (int buffer : finalProgram.mipmaps) {
 				colors.smooth(buffer, sidesAtEnd[buffer]);
 			}
-			bindColors(finalHandle.linked);
+			bindColors(finalHandle.current);
 			Blending.replace(finalProgram);
-			finalHandle.linked.use(world.picture);
+			finalHandle.current.use(world.picture);
 			Screen.draw();
 			Screen.stop();
 		}
@@ -520,9 +562,15 @@ final class Pipeline {
 
 	void beginShadow() {
 		read(shadowColors, new boolean[shadowColors.count()]);
+		terrain.blendsShadow = true;
 		RenderSystem.depthMask(true);
 		glClearNamedFramebufferfv(shadowClearing, GL_DEPTH, 0, new float[] {1});
 		shadowColors.clear(false, null);
+	}
+
+	private void bindShadow(int number, int depth) {
+		units.bind(Units.SHADOW_DEPTHS + number, shadowDepths[depth]);
+		units.bind(Units.SHADOW_COMPARED + number, shadowDepths[depth]);
 	}
 
 	void beforeTranslucentShadow() {
@@ -530,12 +578,17 @@ final class Pipeline {
 			return;
 		}
 		int size = directives.shadowResolution;
+		isShared = canShare && !terrain.blendsShadow && !distant.hasShadow();
+		bindShadow(1, isShared ? 0 : 1);
+		if (isShared) {
+			return;
+		}
 		glCopyImageSubData(shadowDepths[0], GL_TEXTURE_2D, 0, 0, 0, 0, shadowDepths[1], GL_TEXTURE_2D, 0, 0, 0, 0, size, size, 1);
 	}
 
 	void endShadow() {
 		for (int i = 0; i < SHADOW_TEXTURES; i++) {
-			if (directives.shadowDepths[i].mipmap) {
+			if (directives.shadowDepths[i].mipmap && !(isShared && i > 0)) {
 				glGenerateTextureMipmap(shadowDepths[i]);
 			}
 		}
@@ -550,10 +603,16 @@ final class Pipeline {
 	}
 
 	void delete() {
+		if (!isCreated) {
+			textures.forgetPixels();
+			twice.delete();
+			return;
+		}
 		if (Distance.isLoaded()) {
 			DistantHorizons.stop();
 		}
 		distant.delete();
+		steady.delete();
 		programs.delete();
 		colors.delete();
 		shadowColors.delete();
@@ -575,7 +634,12 @@ final class Pipeline {
 
 	/** Whether the shader of the shadow does more than filling a map of what the light sees */
 	static boolean doesMore(Shader shader) {
-		return shader.sources.containsKey(Stage.GEOMETRY) || !shader.images.isEmpty()
+		return !shader.images.isEmpty() || hasOwnStage(shader);
+	}
+
+	/** Whether the pack makes triangles by itself or has buffers of its own */
+	static boolean hasOwnStage(Shader shader) {
+		return shader.sources.containsKey(Stage.GEOMETRY)
 			|| shader.blocks.stream().anyMatch(block -> block.type().equals("buffer") && !block.name().startsWith("iris_") && !block.name().startsWith("Damascium"));
 	}
 }

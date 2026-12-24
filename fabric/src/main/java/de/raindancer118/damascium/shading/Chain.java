@@ -2,10 +2,12 @@ package de.raindancer118.damascium.shading;
 
 import static org.lwjgl.opengl.GL45C.*;
 
+import de.raindancer118.damascium.engine.Ahead;
 import de.raindancer118.damascium.shaders.Compute;
 import de.raindancer118.damascium.shaders.Program;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Programs and compute shaders that work on the whole screen, one after another.
@@ -16,7 +18,8 @@ final class Chain {
 	private record Work(Compute compute, Programs.Handle handle) {
 	}
 
-	private record Step(List<Work> works, Program program, Programs.Handle handle, Buffers.Surface surface, boolean[] sides) {
+	/** @param smaller for each of the buffers that the program wants smaller sizes of, null as long as nobody knows who looks at them */
+	private record Step(List<Work> works, Program program, Programs.Handle handle, Buffers.Surface surface, boolean[] sides, Smaller.Made[] smaller) {
 	}
 
 	private final Pipeline pipeline;
@@ -33,6 +36,11 @@ final class Chain {
 		return steps.isEmpty();
 	}
 
+	/** Everything that runs in here */
+	Stream<Linked> linked() {
+		return steps.stream().flatMap(step -> Stream.concat(step.works.stream().map(Work::handle), Stream.ofNullable(step.handle))).map(handle -> handle.linked);
+	}
+
 	/** Compute shaders run before the next {@link #then}. */
 	void add(Compute compute, Programs.Handle handle) {
 		works.add(new Work(compute, handle));
@@ -43,8 +51,12 @@ final class Chain {
 	 * @param sides which textures it reads
 	 */
 	void then(Program program, Programs.Handle handle, Buffers.Surface surface, boolean[] sides) {
-		steps.add(new Step(works, program, handle, surface, sides.clone()));
+		steps.add(new Step(works, program, handle, surface, sides.clone(), new Smaller.Made[program == null ? 0 : program.mipmaps.length]));
 		works = new ArrayList<>();
+	}
+
+	Stream<Programs.Handle> handles() {
+		return steps.stream().flatMap(step -> Stream.concat(step.works.stream().map(Work::handle), Stream.ofNullable(step.handle)));
 	}
 
 	/** @param reading which textures of the color buffers the programs read if the chain works on others */
@@ -52,11 +64,14 @@ final class Chain {
 		for (var step : steps) {
 			var sides = ownsColors ? step.sides : reading;
 			for (var work : step.works) {
-				leftovers.read(work.handle.linked.colors | work.handle.linked.colorImages, sides);
+				leftovers.read(work.handle, sides);
 			}
 			if (step.program != null) {
-				var linked = step.handle.linked;
-				leftovers.read(linked.colors | linked.colorImages, sides);
+				for (int i = 0; i < step.smaller.length && ownsColors; i++) {
+					int buffer = step.program.mipmaps[i];
+					step.smaller[i] = leftovers.smaller.make(buffer, sides[buffer]);
+				}
+				leftovers.read(step.handle, sides);
 				if (ownsColors) {
 					leftovers.draw(step.program.drawBuffers, step.surface.second, step.surface.isWhole() && Leftovers.covers(step.program, step.handle.shader));
 				}
@@ -72,6 +87,7 @@ final class Chain {
 		Screen.start();
 		pipeline.textures.bindStorages();
 		for (var step : steps) {
+			Ahead.mark();
 			pipeline.read(target, step.sides);
 			for (var work : step.works) {
 				run(work, width, height);
@@ -82,10 +98,13 @@ final class Chain {
 			if (step.program == null) {
 				continue;
 			}
-			for (int buffer : step.program.mipmaps) {
-				target.smooth(buffer, step.sides[buffer]);
+			for (int i = 0; i < step.smaller.length; i++) {
+				if (step.smaller[i] == null || step.smaller[i].isNeeded()) {
+					int buffer = step.program.mipmaps[i];
+					target.smooth(buffer, step.sides[buffer]);
+				}
 			}
-			var linked = step.handle.linked;
+			var linked = step.handle.current;
 			pipeline.bindColors(linked);
 			var view = step.program.viewport;
 			var surface = step.surface;
@@ -103,7 +122,7 @@ final class Chain {
 	}
 
 	private void run(Work work, int width, int height) {
-		var linked = work.handle.linked;
+		var linked = work.handle.current;
 		pipeline.bindColors(linked);
 		linked.use(pipeline.world.picture);
 		var compute = work.compute;

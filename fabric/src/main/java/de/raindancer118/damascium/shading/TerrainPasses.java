@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.shading;
 
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -26,6 +27,12 @@ public interface TerrainPasses {
 	 */
 	interface Inputs {
 		String text(int layer, boolean shadow);
+	}
+
+	/** Draws the depth of the opaque terrain before the sky. */
+	interface Early {
+		/** @return whether it did, depth and color at once may be faster */
+		boolean draw(Matrix4f view, Matrix4f projection, Vec3 camera);
 	}
 
 	/** The bindings below belong to the packs. */
@@ -71,6 +78,15 @@ public interface TerrainPasses {
 		throw new UnsupportedOperationException();
 	}
 
+	/** Whether {@link Early} saves something, because the pack leaves out the sky where the terrain is */
+	default boolean wantsEarly() {
+		return false;
+	}
+
+	/** @param terrain null if there is none any more */
+	default void setEarly(Early terrain) {
+	}
+
 	/** The depth texture that is drawn into, from the first begin of the picture to its last end */
 	int depthTexture();
 
@@ -82,11 +98,18 @@ public interface TerrainPasses {
 	/** Whether the map of the light is being drawn right now */
 	boolean isShadow();
 
-	/** How far from the camera something can throw a shadow, in blocks. Negative means without a limit. */
+	/** How far from the camera something can throw a shadow, in blocks. Negative means without a limit, 0 that there are none. */
 	float shadowReach();
+
+	/** How many blocks something may be closer to the light than the camera and still be on its map for certain, if the pack does not squeeze that */
+	float shadowDepth();
 
 	/** Whether the pack wants everything around the camera in the map of the light, even what throws no shadow into the picture */
 	boolean everyShadow();
+
+	/** To be called with the first layer of the map of the light, if nothing translucent of the terrain is going to be on it. */
+	default void noBlendedShadow() {
+	}
 
 	/** Where the light stands, from the camera, with the length 1 */
 	Vector3f lightDirection();

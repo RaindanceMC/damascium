@@ -2,11 +2,14 @@ package de.raindancer118.damascium.shading;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.shaders.AlphaTest;
+import de.raindancer118.damascium.shaders.Blend;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -31,6 +34,10 @@ final class Terrain implements TerrainPasses {
 	private Variant current;
 	private boolean restores;
 	boolean isShadow;
+	/** Whether anything translucent of the terrain may be on the map of the light this time */
+	boolean blendsShadow;
+	/** Null while nobody can draw the depth before the sky */
+	Early early;
 
 	Terrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
@@ -71,6 +78,32 @@ final class Terrain implements TerrainPasses {
 		depth = all;
 	}
 
+	/** The programs of the picture that cover what is behind them */
+	Stream<Variant> opaque() {
+		return Arrays.stream(picture, 0, WATER);
+	}
+
+	/** Which color buffers have nothing left of what was there before wherever one of these programs draws, one bit for each */
+	int covered() {
+		return opaque().mapToInt(Terrain::covered).reduce(-1, (one, other) -> one & other);
+	}
+
+	private static int covered(Variant variant) {
+		var program = variant.program();
+		if (program.blend != null && !program.blend.equals(Blend.OFF) || variant.handle().shader.outputs.size() != program.drawBuffers.length) {
+			return 0;
+		}
+		return Behind.bits(Arrays.stream(program.drawBuffers).filter(buffer -> program.bufferBlends.getOrDefault(buffer, Blend.OFF).equals(Blend.OFF)).toArray());
+	}
+
+	/** Whether the depth can be drawn first, and before the sky it is the same as behind it */
+	boolean hasSteadyDepth() {
+		return depth != null && Stream.of(depth).allMatch(variant -> {
+			var linked = variant.handle().linked;
+			return !linked.asksForFog && !linked.usesImages && !Pipeline.hasOwnStage(variant.handle().shader) && linked.units.stream().allMatch(Units::isSteady);
+		});
+	}
+
 	private Variant variant(ProgramId id, AlphaTest test, String text, boolean shadow) {
 		var program = pipeline.dimension.program(id);
 		var inputs = Sources.terrain(text);
@@ -93,6 +126,16 @@ final class Terrain implements TerrainPasses {
 	@Override
 	public int beginDepth(int layer, Matrix4f view, Matrix4f projection) {
 		return begin(depth[layer], layer, view, projection);
+	}
+
+	@Override
+	public boolean wantsEarly() {
+		return pipeline.behind.isPossible();
+	}
+
+	@Override
+	public void setEarly(Early terrain) {
+		early = terrain;
 	}
 
 	private int begin(Variant variant, int layer, Matrix4f view, Matrix4f projection) {
@@ -155,6 +198,9 @@ final class Terrain implements TerrainPasses {
 
 	@Override
 	public float shadowReach() {
+		if (!pipeline.usesShadow) {
+			return 0;
+		}
 		var directives = pipeline.directives;
 		float ofPack = directives.shadowDistanceRenderMul < 0 ? Float.MAX_VALUE : directives.shadowDistance * directives.shadowDistanceRenderMul;
 		float nearest = Math.min(ofPack, Shadow.reach());
@@ -162,13 +208,25 @@ final class Terrain implements TerrainPasses {
 	}
 
 	@Override
+	public float shadowDepth() {
+		// The map moves in steps, by up to one and a half of them along each axis
+		return -pipeline.directives.shadowNear - 1.5F * Mth.sqrt(3) * pipeline.directives.shadowIntervalSize;
+	}
+
+	@Override
 	public boolean everyShadow() {
 		if (everything == null) {
 			String culling = pipeline.properties.shadowCulling();
-			everything = "false".equals(culling) || "reversed".equals(culling)
+			// With an angle of view the light does not come from the same direction everywhere
+			everything = "false".equals(culling) || "reversed".equals(culling) || pipeline.directives.shadowFov > 0
 				|| Stream.of(light).anyMatch(variant -> variant != null && Pipeline.doesMore(variant.handle().shader));
 		}
 		return everything;
+	}
+
+	@Override
+	public void noBlendedShadow() {
+		blendsShadow = false;
 	}
 
 	@Override

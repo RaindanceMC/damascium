@@ -15,12 +15,14 @@ final class Leftovers {
 	private static final String WHOLE_SCREEN = "(((mat4(2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, -1, -1, 0, 1)) * (mat4(1))) * (vec4(iris_corner, 0, 1)))";
 	private static final Pattern POSITION = Pattern.compile("void main\\(\\)\\s*\\{([^{}]*?)gl_Position = ([^;]*);");
 	private static final Pattern BRANCH = Pattern.compile("\\b(if|else|for|while|do|switch|return)\\b");
+	final Smaller smaller;
 	private final boolean[][] seen;
 	private final boolean[][] covered;
 
 	Leftovers(int buffers) {
 		seen = new boolean[2][buffers];
 		covered = new boolean[2][buffers];
+		smaller = new Smaller(buffers);
 	}
 
 	void read(int buffer, boolean second) {
@@ -34,6 +36,12 @@ final class Leftovers {
 			int buffer = Integer.numberOfTrailingZeros(left);
 			read(buffer, second[buffer]);
 		}
+	}
+
+	/** @param second by buffer, which of the two textures it reads */
+	void read(Programs.Handle handle, boolean[] second) {
+		read(handle.linked.allColors(), second);
+		smaller.read(handle.shader, second);
 	}
 
 	/** @param covers whether nothing of what was there is left */

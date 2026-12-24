@@ -51,6 +51,11 @@ public final class Directives {
 		public boolean nearest;
 		/** Read with a comparison in sampler2DShadow */
 		public boolean compare;
+
+		/** @return whether programs read both in the same way */
+		public boolean isReadLike(Buffer other) {
+			return mipmap == other.mipmap && nearest == other.nearest && compare == other.compare;
+		}
 	}
 
 	public final Buffer[] colors = buffers(COLORS);
