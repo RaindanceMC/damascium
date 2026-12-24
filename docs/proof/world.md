@@ -259,6 +259,10 @@ looks there instead of at each of the 47 distances.
 **Theorem 30 (what a player sees, `Edges`).** When a player crosses the border of a chunk, Minecraft asks for every chunk in both circles together whether it is in the old and in the new one: (2*v* + 4)² questions, 67600 at 128 chunks. `Edges` asks row by row. *An interval.* With *i* and *j* as the distances in both directions, less one but never negative, a chunk is in the circle if min(*i*, *j*)² + max(0, max(*i*, *j*) − 1)² < *v*². Both
 terms only grow with *j*, so a row of the circle has no holes and is as long to one side as to the other, and since they grow with *i*, too, the rows only get shorter towards the edge. So one walk along the edge finds the length of all rows, with Minecraft's own question, and a row of both circles together consists of a stretch that is in both, which `Edges` leaps over, and of the rest. *The same calls.* Rows and the chunks in them are in Minecraft's order. ∎
 
+**Theorem 31 (tickets that end).** In every tick Minecraft looks through the tickets of all chunks for those whose time is up, and takes chunks without any ticket out of the list. Only types with a time limit can end: after a teleport, through a portal and a few more, never those of players. Every ticket gets into the list through `addTicket`, which notes the chunk if there is a limit. A set without tickets
+only ever appears in `getTickets`, which makes it, or when somebody takes out the last one, and then it leaves the list at once. `getTickets` notes the chunk whenever it hands out an empty set. So all chunks at which Minecraft would do something are among the noted ones, and its own code goes through these instead of all. A chunk is forgotten once it has neither a limit nor an empty set. If another mod changes
+when a ticket ends, Minecraft looks through all of them. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
