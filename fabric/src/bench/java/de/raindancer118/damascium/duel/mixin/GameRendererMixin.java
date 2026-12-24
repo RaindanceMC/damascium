@@ -15,12 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Unique
-	private static final boolean WALKING = Boolean.getBoolean("duel.walk");
+	private static final boolean duel$WALKING = Boolean.getBoolean("duel.walk");
 
 	/** Moves the picture as if the camera walked: -Dduel.walk=true. */
 	@Inject(method = "bobHurt", at = @At("RETURN"))
 	private void duel$walk(PoseStack pose, float partial, CallbackInfo ci) {
-		if (WALKING) {
+		if (duel$WALKING) {
 			double step = System.nanoTime() / 2e8;
 			float side = (float) Math.sin(step);
 			float up = (float) Math.abs(Math.cos(step));

@@ -8,6 +8,8 @@ import de.raindancer118.damascium.duel.Reveal;
 import de.raindancer118.damascium.duel.Twin;
 import de.raindancer118.damascium.engine.PlainPasses;
 import de.raindancer118.damascium.engine.RainProof;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -29,24 +31,31 @@ abstract class LevelRendererMixin {
 	/** With -Dduel.flat=true no terrain gets any pixels, what remains is the price of its corners. */
 	@Unique
 	private static final boolean duel$FLAT = Boolean.getBoolean("duel.flat");
+	/** For comparing pictures the clouds stand still, like all textures. */
+	@Unique
+	private static final boolean duel$COUNT = Boolean.getBoolean("duel.count");
+	/** Players move between ticks even in a frozen world, and two ways to draw them could not be compared. */
+	@Unique
+	private static final boolean duel$TWIN = System.getProperty("duel.twin") != null;
+	/** To make them for every frame would be a good part of what is measured. */
+	@Unique
+	private static final Map<RenderType, String> duel$LAYER_NAMES = new IdentityHashMap<>();
 
 	@Shadow
 	private int ticks;
 
-	/** For comparing pictures the clouds stand still, like all textures. */
 	@ModifyVariable(method = "renderClouds", at = @At("HEAD"), argsOnly = true)
 	private float duel$stillClouds(float partialTick) {
-		if (Boolean.getBoolean("duel.count")) {
+		if (duel$COUNT) {
 			ticks = 5000;
 			return 0;
 		}
 		return partialTick;
 	}
 
-	/** Players move between ticks even in a frozen world, and two ways to draw them could not be compared. */
 	@ModifyVariable(method = "renderEntity", at = @At("HEAD"), argsOnly = true)
 	private float duel$stillPlayers(float partialTick) {
-		return System.getProperty("duel.twin") == null ? partialTick : 1;
+		return duel$TWIN ? 1 : partialTick;
 	}
 
 	@Inject(method = "renderLevel", at = @At("RETURN"))
@@ -84,6 +93,11 @@ abstract class LevelRendererMixin {
 		GpuTimer.endPass();
 	}
 
+	@Unique
+	private static String duel$layerName(RenderType type) {
+		return "terrain " + type.toString().replaceAll("RenderType\\[(\\w+):.*", "$1");
+	}
+
 	@WrapOperation(
 			method = "renderLevel",
 			at = @At(
@@ -91,7 +105,7 @@ abstract class LevelRendererMixin {
 					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSectionLayer(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
 	private void duel$layer(LevelRenderer self, RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection,
 			Operation<Void> draw) {
-		GpuTimer.beginPass("terrain " + type.toString().replaceAll("RenderType\\[(\\w+):.*", "$1"));
+		GpuTimer.beginPass(duel$LAYER_NAMES.computeIfAbsent(type, LevelRendererMixin::duel$layerName));
 		if (duel$FLAT) {
 			GL11C.glEnable(GL30C.GL_RASTERIZER_DISCARD);
 		}

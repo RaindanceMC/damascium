@@ -23,17 +23,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "de.raindancer118.damascium.engine.ComputeRenderer")
 abstract class ComputeRendererMixin {
 	@Unique
-	private static final boolean PROOF = System.getProperty("duel.proof") != null;
+	private static final boolean duel$PROOF = System.getProperty("duel.proof") != null;
 	@Unique
-	private static final boolean MESHES = Boolean.getBoolean("duel.meshes");
+	private static final boolean duel$MESHES = Boolean.getBoolean("duel.meshes");
+	@Unique
+	private static final boolean duel$COUNT = Boolean.getBoolean("duel.count");
 
 	@Inject(method = "store", at = @At("HEAD"))
 	private void duel$store(@Coerce Object section, @Coerce Object mesh, CallbackInfoReturnable<Boolean> cir) {
 		Causes.STORE.happened();
-		if (PROOF) {
+		if (duel$PROOF) {
 			Proof.stored(section, mesh);
 		}
-		if (MESHES) {
+		if (duel$MESHES) {
 			MeshPrints.add(section, mesh);
 		}
 	}
@@ -43,7 +45,7 @@ abstract class ComputeRendererMixin {
 		if (Reveal.frozen) {
 			Proof.freeze(this);
 		}
-		if (PROOF) {
+		if (duel$PROOF) {
 			Proof.begin(this);
 		}
 	}
@@ -53,14 +55,14 @@ abstract class ComputeRendererMixin {
 		if (CullingNumbers.ARE_WANTED) {
 			CullingNumbers.frame(this);
 		}
-		if (PROOF) {
+		if (duel$PROOF) {
 			Proof.end(this, viewpoint);
 		}
 	}
 
 	@Inject(method = "drawTranslucent", at = @At("RETURN"))
 	private void duel$afterTranslucent(RenderType type, int layer, @Coerce Object viewpoint, CallbackInfo ci) {
-		if (PROOF && type == RenderType.translucent()) {
+		if (duel$PROOF && type == RenderType.translucent()) {
 			Proof.endTranslucent(this, viewpoint);
 		}
 	}
@@ -93,14 +95,14 @@ abstract class ComputeRendererMixin {
 	/** Too fine for the clock, the queries themselves would cost more than the passes. */
 	@Inject(method = "drawIndirect", at = @At("HEAD"))
 	private static void duel$step(long offset, int draws, CallbackInfo ci) {
-		if (Boolean.getBoolean("duel.count")) {
+		if (duel$COUNT) {
 			GpuTimer.beginPass(draws + " draws");
 		}
 	}
 
 	@Inject(method = "drawIndirect", at = @At("RETURN"))
 	private static void duel$stepDone(CallbackInfo ci) {
-		if (Boolean.getBoolean("duel.count")) {
+		if (duel$COUNT) {
 			GpuTimer.endPass();
 		}
 	}
