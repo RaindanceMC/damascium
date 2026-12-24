@@ -7,6 +7,17 @@
 # LODS=<DistantHorizons.sqlite> gives everyone the same finished far terrain and keeps Distant Horizons from building more of it meanwhile.
 # -Dduel.prepare=true generates the world instead of measuring. WORLD=<name> starts with another one from run/duel, without one there it is new.
 # -Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21 plays another version, and NeoForge -Pminecraft_version=1.21 -Pneoforge_version=21.0.167.
+# Ends a game that is done but hangs, and writes down where
+ending() {
+	until tail -c 9000 "$1/run.log" | grep -aq 'DUEL done'; do sleep 5; done
+	sleep 40
+	local game; game=$(pgrep -f "^[^ ]*java .*([-]Dduel.out=$1 |@$2/)" | while read -r id; do grep -aq appname=gradlew "/proc/$id/cmdline" || echo "$id"; done)
+	[ -n "$game" ] || return 0
+	timeout 20 eu-stack -p "$game" > "$1/hang.txt" 2>&1 || true
+	echo "The game $game did not end by itself, see $1/hang.txt"
+	kill -9 "$game"
+}
+
 main() {
 	set -euo pipefail
 	cd "$(dirname "$0")/.."
@@ -59,9 +70,11 @@ main() {
 	*) echo "no driver called $DRIVER"; return 1 ;;
 	esac
 	export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none
+	: > "$out/run.log"; ending "$out" "$PWD/$copy/$loader/build" 9>&- & local ending=$!
 	timeout -k 10 "${LIMIT:-1800}" gamescope --backend headless -W "${WIDTH:-1920}" -H "${HEIGHT:-1080}" -r 1000 -- \
 		"$copy/gradlew" -p "$copy/$loader" duel --no-daemon --console=plain "-Dduel.mod=$mod" "-Dduel.dir=$game" "-Dduel.out=$out" \
 		"-Dduel.spots=$PWD/tools/duel/scenes.spots" "-Dduel.steam=$PWD/tools/duel/steam.commands" "$@" 9>&- > "$out/run.log" 2>&1 || echo "exit $?"
+	kill $ending 2>/dev/null || true
 	{
 		grep -a '^DUEL\|\]: DUEL' "$out/run.log" | sed 's/.*DUEL/DUEL/'
 		# Whatever goes wrong while measuring makes the numbers worthless. The narrator has no voice in here

@@ -258,6 +258,11 @@ public final class PlainPasses implements TerrainPasses {
 	}
 
 	@Override
+	public float shadowDepth() {
+		return Float.MAX_VALUE;
+	}
+
+	@Override
 	public Vector3f lightDirection() {
 		return towardsLight;
 	}

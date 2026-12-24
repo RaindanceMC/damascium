@@ -104,7 +104,7 @@ public final class Host {
 		}
 		once(now -> {
 			Checks.print();
-			System.out.println("DUEL done");
+			End.tell();
 			now.halt(false);
 		});
 	}

@@ -6,8 +6,10 @@ import de.raindancer118.damascium.engine.Ahead;
 import de.raindancer118.damascium.engine.Moving;
 import de.raindancer118.damascium.engine.Outlines;
 import de.raindancer118.damascium.engine.PlainPasses;
+import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.engine.Vignette;
 import de.raindancer118.damascium.engine.Window;
+import de.raindancer118.damascium.shading.Steady;
 import de.raindancer118.damascium.shading.Twice;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -43,10 +45,12 @@ public final class Twin {
 			case "ahead" -> Ahead.on = on;
 			// With a real pack that has shadows
 			case "twice" -> Twice.on = on;
+			case "steady" -> Steady.on = on;
 			case "direct" -> PlainPasses.everythingInView = on;
 			case "window" -> Window.on = on;
 			case "pairs" -> PlainPasses.pairs(on);
 			case "vignette" -> Vignette.on = on;
+			case "rain" -> Rain.on = on;
 			case "moving" -> Moving.on = on;
 			case "outlines" -> Outlines.on = on;
 			default -> throw new IllegalArgumentException(WANTED);
@@ -55,7 +59,7 @@ public final class Twin {
 
 	/** These need new meshes after each turn. */
 	public static boolean isPack() {
-		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice", "moving", "outlines").contains(WANTED);
+		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice", "steady", "rain", "moving", "outlines").contains(WANTED);
 	}
 
 	static String name(boolean on) {

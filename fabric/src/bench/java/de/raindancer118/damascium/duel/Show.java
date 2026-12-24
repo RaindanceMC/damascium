@@ -1,20 +1,26 @@
 package de.raindancer118.damascium.duel;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.duel.mixin.MouseAccessor;
 import de.raindancer118.damascium.shaders.Feature;
 import de.raindancer118.damascium.shaders.ShaderPack;
 import de.raindancer118.damascium.shaders.StandardMacros;
 import de.raindancer118.damascium.shading.Shading;
 import de.raindancer118.damascium.ui.ShaderPacks;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
@@ -30,6 +36,8 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Walks through all screens and takes a picture of each: tools/duel.sh ui damascium -Dduel.show=true
  * {@code -Dduel.looks=en_us:3,de_de:2,de_de:4} shows the settings in these languages and GUI scales, an empty one leaves them out.
+ * {@code -Dduel.preview=true} looks through the window next to the settings instead, see {@link Previews}.
+ * {@code -Dduel.prices=true} measures what each value of the settings costs, see {@link Prices}.
  * {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out {@link Switches} instead of the screens,
  * with a pack {@link PackSwitches}.
  */
@@ -57,6 +65,7 @@ final class Show {
 	static void afterFrame() {
 		var game = Minecraft.getInstance();
 		long now = System.nanoTime();
+		Prices.frame(now);
 		var screen = game.getOverlay() != null ? "overlay" : game.screen == null ? "none" : NAMES.getOrDefault(game.screen.getClass(), game.screen.getClass().getSimpleName());
 		if (!screen.equals(lastScreen)) {
 			System.out.printf("SHOW %.2f s %s%n", (now - START) / 1e9, screen);
@@ -91,37 +100,61 @@ final class Show {
 		});
 	}
 
+	static void await(BooleanSupplier there) {
+		STEPS.add(() -> again(there));
+	}
+
+	private static void again(BooleanSupplier there) {
+		if (!there.getAsBoolean()) {
+			STEPS.addFirst(() -> again(there));
+		}
+	}
+
 	private static void awaitWorld(Minecraft game) {
 		if (game.level == null || game.player == null || game.screen != null) {
 			STEPS.addFirst(() -> awaitWorld(game));
 		}
 	}
 
-	private static void click(double x, double y) {
+	static void click(double x, double y) {
 		var game = Minecraft.getInstance();
 		double scale = game.getWindow().getGuiScale();
 		game.screen.mouseClicked(x / scale, y / scale, 0);
 		game.screen.mouseReleased(x / scale, y / scale, 0);
 	}
 
-	private static double unit() {
+	static double unit() {
 		var window = Minecraft.getInstance().getWindow();
 		return Math.min(Math.max(1, window.getGuiScale() / 3), Math.min(window.getWidth() / 960.0, window.getHeight() / 540.0));
 	}
 
 	/** Pages stand below each other on the left, 40 units apart. */
-	private static void clickPage(int index) {
+	static void clickPage(int index) {
 		click(100 * unit(), (128 + 18 + 40 * index) * unit());
 	}
 
 	/** Rows are 44 units high. */
 	private static void clickRow(int index) {
-		click(400 * unit(), (76 + 22 + 44 * index) * unit());
+		click(400 * unit(), rowY(index));
+	}
+
+	private static double rowY(int index) {
+		return (76 + 22 + 44 * index) * unit();
+	}
+
+	/** Rests the mouse on a row, as if the player wanted to know more about it. */
+	private static void hoverRow(int index) {
+		var game = Minecraft.getInstance();
+		var mouse = (MouseAccessor) game.mouseHandler;
+		mouse.duel$x(400 * unit());
+		mouse.duel$y(rowY(index));
+		game.setLastInputType(InputType.MOUSE);
 	}
 
 	/** Has something to choose from without drawing with it. */
 	private static final class SomePacks implements ShaderPacks {
 		private final Map<String, String> saved = new HashMap<>();
+		private final Set<String> prepared = new HashSet<>();
 		private String selected = "";
 
 		@Override
@@ -155,6 +188,24 @@ final class Show {
 		}
 
 		@Override
+		public void apply() {
+		}
+
+		@Override
+		public boolean isPrepared(String name) {
+			return prepared.contains(name);
+		}
+
+		@Override
+		public void prepare(String name, boolean on) {
+			if (on) {
+				prepared.add(name);
+			} else {
+				prepared.remove(name);
+			}
+		}
+
+		@Override
 		public void reload() {
 		}
 
@@ -170,6 +221,9 @@ final class Show {
 		}
 		step(1.5, () -> { });
 		step(0.2, () -> shoot("title-new"));
+		if (Boolean.getBoolean("duel.preview")) {
+			Previews.plan(game, false);
+		}
 		step(0.5, () -> game.setScreen(new VideoSettingsScreen(game.screen, game, game.options)));
 		step(0.2, () -> shoot("settings-title"));
 		step(0.5, () -> game.createWorldOpenFlows().openWorld("duel", () -> System.out.println("SHOW open cancelled")));
@@ -183,7 +237,11 @@ final class Show {
 				step(0.2, () -> shoot("world-" + dimension));
 			}
 		}
-		if (Boolean.getBoolean("duel.switches")) {
+		if (Boolean.getBoolean("duel.preview")) {
+			Previews.plan(game, true);
+		} else if (System.getProperty("duel.prices") != null) {
+			Prices.plan(game);
+		} else if (Boolean.getBoolean("duel.switches")) {
 			if (Shading.selected().isEmpty()) {
 				Switches.plan(game);
 			} else {
@@ -192,9 +250,17 @@ final class Show {
 		} else if (!LOOKS.isEmpty()) {
 			planSettings(game);
 		} else if (!Shading.selected().isEmpty()) {
+			step(0, () -> {
+				try {
+					Files.copy(Shading.folder().resolve("pack.zip"), Shading.folder().resolve("Another pack.zip"));
+				} catch (IOException broken) {
+					throw new UncheckedIOException(broken);
+				}
+			});
 			step(1, () -> game.setScreen(new VideoSettingsScreen(new PauseScreen(true), game, game.options)));
 			step(1.5, () -> clickPage(SHADERS));
 			step(0.2, () -> shoot("settings-packs"));
+			planPrepared(game);
 			planPack(game, Shading.packs().size());
 			planSmall(game);
 		}
@@ -205,7 +271,7 @@ final class Show {
 		});
 		step(0.2, () -> shoot("title-last-place"));
 		step(0, () -> {
-			System.out.println("DUEL done");
+			End.tell();
 			game.stop();
 		});
 	}
@@ -228,6 +294,10 @@ final class Show {
 				// The first look at a page waits for the measured frame time
 				step(index == 0 ? 3 : 0.7, () -> clickPage(index));
 				step(0.2, () -> shoot("settings-" + look.replace(':', '-') + "-" + index));
+				for (int row : new int[]{0, 3, 8}) {
+					step(0.7, () -> hoverRow(row));
+					step(0, () -> shoot("tip-" + look.replace(':', '-') + "-" + index + "-" + row));
+				}
 				step(0.2, () -> game.screen.mouseScrolled(0, 0, 0, -12));
 				step(0.2, () -> shoot("settings-" + look.replace(':', '-') + "-" + index + "-below"));
 			}
@@ -253,6 +323,19 @@ final class Show {
 		step(0.2, () -> shoot("settings-search"));
 	}
 
+	/** Marks another pack as one to prepare, and shows what stands in front of the world while the chosen one is loaded again. */
+	private static void planPrepared(Minecraft game) {
+		step(1.5, () -> click(400 * unit(), (76 + 22 + 44 * (Shading.packs().size() + 5) + 28 * 2) * unit()));
+		step(0.2, () -> shoot("settings-prepared"));
+		step(1, () -> clickRow(0));
+		step(0.2, () -> shoot("settings-prepared-on"));
+		step(1, () -> game.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+		step(0.2, () -> shoot("settings-prepared-back"));
+		step(0.3, () -> Shading.reload());
+		step(0.2, () -> shoot("swap-loading"));
+		step(1, () -> shoot("swap-loaded"));
+	}
+
 	/** On the page with the packs */
 	static void openPack(int packs) {
 		// Below the packs, no pack and a gap
@@ -263,6 +346,10 @@ final class Show {
 	private static void planPack(Minecraft game, int packs) {
 		openPack(packs);
 		step(0.2, () -> shoot("settings-pack-main"));
+		for (int row : new int[]{0, 5}) {
+			step(0.7, () -> hoverRow(row));
+			step(0, () -> shoot("tip-pack-" + row));
+		}
 		step(1, () -> game.screen.mouseScrolled(0, 0, 0, -20));
 		step(0.2, () -> shoot("settings-pack-main-end"));
 		step(1, () -> game.screen.mouseScrolled(0, 0, 0, 20));

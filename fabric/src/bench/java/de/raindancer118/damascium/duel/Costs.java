@@ -8,6 +8,8 @@ import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 import javax.management.JMException;
 import javax.management.ObjectName;
@@ -43,6 +45,26 @@ final class Costs {
 		var memory = ManagementFactory.getMemoryMXBean();
 		return String.format("heap %.0f MB, other java %.0f MB, process %.0f MB, graphics card %s MB", memory.getHeapMemoryUsage().getUsed() / 1048576.0,
 			memory.getNonHeapMemoryUsage().getUsed() / 1048576.0, resident(), graphics());
+	}
+
+	/** Processor time in seconds by the name of the thread, with those of the JVM itself that Java does not tell about. Only on Linux. */
+	static Map<String, Double> threads() {
+		var spent = new TreeMap<String, Double>();
+		try (var tasks = Files.newDirectoryStream(Path.of("/proc/self/task"))) {
+			for (var task : tasks) {
+				try {
+					var stat = Files.readString(task.resolve("stat"));
+					int end = stat.lastIndexOf(')');
+					var rest = stat.substring(end + 2).split(" ");
+					spent.merge(stat.substring(stat.indexOf('(') + 1, end).replaceAll("[0-9]+", "#"), (Long.parseLong(rest[11]) + Long.parseLong(rest[12])) / 100D, Double::sum);
+				} catch (IOException gone) {
+					// It just ended
+				}
+			}
+		} catch (IOException unknown) {
+			return Map.of();
+		}
+		return spent;
 	}
 
 	private static double resident() {

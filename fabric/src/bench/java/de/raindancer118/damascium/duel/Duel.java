@@ -3,6 +3,8 @@ package de.raindancer118.damascium.duel;
 import com.mojang.blaze3d.platform.GlUtil;
 import de.raindancer118.damascium.duel.check.Checks;
 import de.raindancer118.damascium.engine.Proof;
+import de.raindancer118.damascium.shading.Rehearsal;
+import de.raindancer118.damascium.shading.Shading;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
 import jdk.jfr.Recording;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -25,6 +28,7 @@ import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.ErrorScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.WarningScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -72,6 +76,7 @@ public final class Duel {
 	private static final List<String> MESHES = new ArrayList<>();
 	/** What {@link Causes} says about each of them. */
 	private static final List<Integer> WHY = new ArrayList<>();
+	private static final List<long[]> PARTS = new ArrayList<>();
 	private static final List<Double> CPU = new ArrayList<>();
 	private static final List<Double> TICKS = new ArrayList<>();
 	/** The frames with a tick in them, twenty per second. */
@@ -84,10 +89,14 @@ public final class Duel {
 	private static int idleFrames;
 	private static long waitUntil;
 	private static boolean waitForWorld;
+	private static boolean waitForBreath;
 	private static int calmFrames;
-	/** The last frame before them. They are only there to be sure, so a rebuild ended here. */
-	private static long lastBusy;
-	/** Frames since a rebuild began, and whether to go on until the workers have nothing left to do behind the player either. */
+	/** Until nothing in view is missing, and until the workers have nothing left to do behind the player either. */
+	private static final Stopwatch IN_VIEW = new Stopwatch();
+	private static final Stopwatch EVERYTHING = new Stopwatch();
+	/** What has to be true as well */
+	private static BooleanSupplier awaited = () -> true;
+	/** Frames since a rebuild began, and whether to go on until everything is done. */
 	private static final List<Double> REBUILDING = new ArrayList<>();
 	private static boolean rebuilding;
 	private static boolean behindToo;
@@ -96,6 +105,7 @@ public final class Duel {
 	private static Map<Runner, Long> cpuTimes = Map.of();
 	private static long lastFrame;
 	private static boolean measuring;
+	private static Map<String, Double> threads = Map.of();
 	private static long measureStart;
 	private static Recording profile;
 	private static Spot flying;
@@ -104,6 +114,13 @@ public final class Duel {
 	private static float turningFrom;
 	private static double flyY;
 	private static long flyStart;
+	private static final boolean FIRST = Boolean.getBoolean("duel.first");
+	private static final double FIRST_SECONDS = 15;
+	/** Whether to leave after that and join once more, now that Java has compiled everything */
+	private static boolean again = Boolean.getBoolean("duel.again");
+	private static String joined = "first";
+	/** The server takes a few frames to stop */
+	private static boolean leaving;
 
 	private Duel() {
 	}
@@ -128,16 +145,25 @@ public final class Duel {
 	}
 
 	public static void afterFrame() {
+		Loud.listen();
 		if (SHOW) {
 			Show.afterFrame();
 			return;
 		}
 		var game = Minecraft.getInstance();
 		if (game.getOverlay() != null) {
+			// A loading screen in the middle of the game is time that somebody waits
+			long now = System.nanoTime();
+			IN_VIEW.frame(now, true);
+			EVERYTHING.frame(now, true);
+			if (rebuilding) {
+				REBUILDING.add((now - lastFrame) / 1e6);
+			}
+			lastFrame = now;
 			return;
 		}
 		if (!opened) {
-			if (game.screen != null && ++idleFrames > 60) {
+			if (!leaving && game.screen != null && ++idleFrames > 60 && (!Rehearsal.IS_WANTED || Rehearsal.isDone())) {
 				opened = true;
 				System.out.println("DUEL start " + Costs.sinceLaunch());
 				System.out.println("DUEL drawn by " + GlUtil.getRenderer() + ", " + GlUtil.getOpenGLVersion());
@@ -155,19 +181,26 @@ public final class Duel {
 		if (!planned) {
 			planned = true;
 			System.out.printf("DUEL join %.2f s, since launch %s%n", (System.nanoTime() - openedAt) / 1e9, Costs.sinceLaunch());
-			plan();
+			if (FIRST) {
+				firstSeconds(game);
+			} else {
+				plan();
+			}
 		}
 		if (game.screen != null) {
 			game.setScreen(null);
 		}
 		long now = System.nanoTime();
 		int why = Causes.take();
+		long[] parts = Parts.take();
 		if (rebuilding) {
 			REBUILDING.add((now - lastFrame) / 1e6);
 		}
+		Timeline.frame(now, lastFrame);
 		if (measuring) {
 			FRAMES.add((now - lastFrame) / 1e6);
 			WHY.add(why);
+			PARTS.add(parts);
 			if (ticked) {
 				TICK_FRAMES.add((now - lastFrame) / 1e6);
 				ticked = false;
@@ -191,12 +224,17 @@ public final class Duel {
 			return;
 		}
 		revealing = false;
+		if (waitForBreath && !Breath.isCaught()) {
+			return;
+		}
+		waitForBreath = false;
 		if (waitForWorld) {
-			boolean built = Twin.isPack() ? game.levelRenderer.getSectionStatistics().contains(", idle") : game.levelRenderer.hasRenderedAllSections();
-			if (!built || behindToo && game.levelRenderer.getSectionStatistics().contains(", busy")) {
-				built = false;
-				lastBusy = now;
-			}
+			// Most only ever say whether everything in view is built
+			boolean busy = game.levelRenderer.getSectionStatistics().contains(", busy");
+			boolean built = awaited.getAsBoolean() && (Twin.isPack() ? !busy : game.levelRenderer.hasRenderedAllSections());
+			IN_VIEW.frame(now, !built);
+			EVERYTHING.frame(now, !built || busy);
+			built &= !behindToo || !busy;
 			calmFrames = built ? calmFrames + 1 : 0;
 			if (Boolean.getBoolean("duel.profile") && now - lastReport > 250_000_000) {
 				lastReport = now;
@@ -251,7 +289,7 @@ public final class Duel {
 		server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
 	}
 
-	private static void seconds(double seconds) {
+	static void seconds(double seconds) {
 		waitUntil = System.nanoTime() + (long) (seconds * 1e9);
 	}
 
@@ -303,12 +341,49 @@ public final class Duel {
 				play(game, spot, Integer.parseInt(distance));
 			}
 		}
+		if (Swap.TIMES > 0) {
+			Swap.plan(STEPS);
+		}
+		if (Rehearsal.IS_WANTED) {
+			rehearse();
+		}
 		if (Reload.TIMES > 0) {
 			Reload.plan(STEPS, OUT);
 		}
 		STEPS.add(() -> {
 			Checks.print();
-			System.out.println("DUEL done");
+			End.tell();
+			game.stop();
+		});
+	}
+
+	/** What everybody sees right after joining, when nothing has run before. */
+	private static void firstSeconds(Minecraft game) {
+		checkFighter();
+		game.options.pauseOnLostFocus = false;
+		game.options.framerateLimit().set(260);
+		game.options.enableVsync().set(false);
+		Timeline.start();
+		turningFrom = game.player.getYRot();
+		flyStart = System.nanoTime();
+		turning = true;
+		seconds(FIRST_SECONDS);
+		STEPS.add(() -> {
+			Timeline.stop(joined);
+			if (again) {
+				again = false;
+				joined = "again";
+				opened = false;
+				planned = false;
+				idleFrames = 0;
+				turning = false;
+				game.level.disconnect();
+				leaving = true;
+				game.disconnect(new TitleScreen());
+				leaving = false;
+				return;
+			}
+			End.tell();
 			game.stop();
 		});
 	}
@@ -320,11 +395,16 @@ public final class Duel {
 			flying = null;
 			if (game.options.renderDistance().get() != distance) {
 				game.options.renderDistance().set(distance);
+				// Otherwise the server keeps to what the file with the options says
+				game.options.broadcastOptions();
 			}
 			command(at + " run tp @a ~ 250 ~");
 			seconds(5);
 			awaitChunks(spot, 60);
 		});
+		if (distance > 32) {
+			STEPS.add(() -> awaitAllChunks(0, 120));
+		}
 		var stage = Stage.commands(spot.name, (int) spot.x, (int) spot.z - 14);
 		STEPS.add(() -> {
 			stage.forEach(Duel::command);
@@ -374,7 +454,7 @@ public final class Duel {
 			STEPS.add(() -> {
 				choice.apply();
 				cpuTimes = cpuTimes();
-				worldStart = System.nanoTime();
+				startClock();
 				if (choice.meshes()) {
 					game.levelRenderer.allChanged();
 				}
@@ -404,9 +484,12 @@ public final class Duel {
 					startProfile();
 				}
 				cpuTimes = cpuTimes();
-				worldStart = System.nanoTime();
+				startClock();
 				REBUILDING.clear();
 				rebuilding = true;
+				if (Timeline.WANTED) {
+					Timeline.start();
+				}
 				game.levelRenderer.allChanged();
 				waitForWorld = true;
 				calmFrames = -20;
@@ -434,12 +517,31 @@ public final class Duel {
 			// Nobody stands there and waits until everything is done, but whoever measures the frames after it must not start earlier than others
 			STEPS.add(() -> {
 				rebuilding = false;
-				System.out.printf("DUEL %-22s behind the player %.2f s |%s%n", key, (lastBusy - worldStart) / 1e9, rebuildFrames("until then"));
+				System.out.printf("DUEL %-22s behind the player %.2f s |%s%n", key, EVERYTHING.seconds(), rebuildFrames("until then"));
 				if (last) {
 					stopProfile(key + "-rebuild");
 				}
 			});
+			// Most only ever say that everything in view is built. Whoever turns around finds out about the rest
+			STEPS.add(() -> {
+				game.player.setYRot(spot.yaw + 180);
+				game.player.yRotO = spot.yaw + 180;
+				startClock();
+				waitForWorld = true;
+				calmFrames = 0;
+			});
+			STEPS.add(() -> {
+				System.out.printf("DUEL %-22s turned around %.2f s%n", key, EVERYTHING.seconds());
+				game.player.setYRot(spot.yaw);
+				game.player.yRotO = spot.yaw;
+				waitForWorld = true;
+				calmFrames = 0;
+			});
 		}
+		STEPS.add(() -> {
+			Breath.start();
+			waitForBreath = true;
+		});
 		for (int round = 0; Twin.WANTED != null && round < 2 * ROUNDS; round++) {
 			boolean on = round % 2 == 0;
 			STEPS.add(() -> twin(on));
@@ -519,7 +621,10 @@ public final class Duel {
 					System.out.println("DUEL " + key + " sides " + Sides.compare(game, distance));
 				}
 				command("tick unfreeze");
-				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt")));
+				if (Boolean.getBoolean("duel.listings")) {
+					Listings.save(OUT.resolve(spot.name + "-listings"));
+				}
+				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt")) + ", " + Minecraft.getInstance().levelRenderer.getSectionStatistics());
 				if (!stage.isEmpty()) {
 					clearStage();
 				}
@@ -528,10 +633,9 @@ public final class Duel {
 	}
 
 	private static String rebuildCosts() {
-		double seconds = (Math.max(lastBusy, worldStart) - worldStart) / 1e9;
 		var spent = new TreeMap<String, Double>();
 		cpuTimes().forEach((thread, ns) -> spent.merge(thread.name, (ns - cpuTimes.getOrDefault(thread, 0L)) / 1e9, Double::sum));
-		var text = new StringBuilder(String.format("%.2f s | cpu seconds", seconds));
+		var text = new StringBuilder(String.format("%.2f s | cpu seconds", IN_VIEW.seconds()));
 		spent.entrySet().stream().filter(entry -> entry.getValue() > 0.02).forEach(entry -> text.append(String.format(" %s %.2f;", entry.getKey(), entry.getValue())));
 		return text.toString();
 	}
@@ -545,7 +649,7 @@ public final class Duel {
 	private static void twin(boolean on) {
 		Twin.set(on);
 		seconds(0.5);
-		worldStart = System.nanoTime();
+		startClock();
 		waitForWorld = Twin.isPack();
 		calmFrames = -20;
 	}
@@ -630,10 +734,58 @@ public final class Duel {
 		});
 	}
 
-	private static void awaitWorld() {
+	/** Far away the server needs minutes for new land, and what has not come yet makes everything look faster than it is. */
+	private static void awaitAllChunks(int before, int tries) {
+		int now = Minecraft.getInstance().level.getChunkSource().getLoadedChunksCount();
+		if (now == before || tries == 0) {
+			System.out.printf("DUEL chunks %,d%n", now);
+			return;
+		}
+		seconds(10);
+		STEPS.addFirst(() -> awaitAllChunks(now, tries - 1));
+	}
+
+	private static void startClock() {
+		worldStart = System.nanoTime();
+		IN_VIEW.start(worldStart);
+		EVERYTHING.start(worldStart);
+	}
+
+	/** Takes the time from now until this is true and nothing in view is missing. */
+	private static void rehearse() {
+		for (int time = 0; time < 6; time++) {
+			int pack = 1 - time % 2;
+			STEPS.add(() -> await(Rehearsal.select(pack)));
+			STEPS.add(() -> System.out.printf("DUEL swap to %d %s%n", pack + 1, awaited()));
+			STEPS.add(() -> seconds(2));
+		}
+		for (var dimension : List.of("the_nether", "overworld", "the_end", "overworld")) {
+			STEPS.add(() -> {
+				command("execute in minecraft:" + dimension + " run tp @a 20 100 20 45 20");
+				await(() -> Minecraft.getInstance().level.dimension().location().getPath().equals(dimension) && Shading.isOn() && !Shading.isLoading());
+			});
+			STEPS.add(() -> System.out.printf("DUEL travel to %s %s%n", dimension, awaited()));
+			STEPS.add(() -> seconds(2));
+		}
+	}
+
+	static void await(BooleanSupplier other) {
+		awaited = other;
+		REBUILDING.clear();
+		rebuilding = true;
+		awaitWorld();
+	}
+
+	static String awaited() {
+		awaited = () -> true;
+		rebuilding = false;
+		return String.format("%.2f s |%s", IN_VIEW.seconds(), rebuildFrames("during"));
+	}
+
+	static void awaitWorld() {
 		waitForWorld = true;
 		calmFrames = 0;
-		worldStart = System.nanoTime();
+		startClock();
 	}
 
 	private static void takeOff(Minecraft game, Spot spot) {
@@ -650,16 +802,21 @@ public final class Duel {
 		var game = Minecraft.getInstance();
 		if (spot.speed > 0) {
 			takeOff(game, spot);
+		} else if (turning) {
+			// After waiting for the card it would measure another part of the circle
+			turn(spot);
 		}
 		seconds(0.5);
 		STEPS.addFirst(() -> {
 			GpuTimer.reset();
 			FRAMES.clear();
 			WHY.clear();
+			PARTS.clear();
 			CPU.clear();
 			TICKS.clear();
 			TICK_FRAMES.clear();
 			animating = 0;
+			threads = Costs.threads();
 			measureStart = System.nanoTime();
 			measuring = true;
 			if (PROOF) {
@@ -675,6 +832,10 @@ public final class Duel {
 		measuring = false;
 		long start = measureStart, end = System.nanoTime();
 		stopProfile(key);
+		Timeline.stop(key);
+		if (Stock.WANTED) {
+			Stock.print();
+		}
 		if (spot.speed > 0) {
 			// Back to the start, so the next round flies over the same chunks
 			flying = null;
@@ -688,9 +849,19 @@ public final class Duel {
 			GpuGuard.state()));
 		text.append(String.format(" input delay %.3f ms;", at(GpuTimer.delays().stream().map(n -> n / 1e6).sorted().toList(), .5)));
 		text.append(" ").append(Causes.of(FRAMES, WHY));
+		if (Parts.WANTED) {
+			text.append(Parts.of(FRAMES, PARTS));
+		}
 		text.append(String.format(" with a tick %.2f; tick %.2f; its textures %.2f;", at(TICK_FRAMES.stream().sorted().toList(), .5), at(TICKS.stream().sorted().toList(), .5), animating / 1e6 / Math.max(1, TICKS.size())));
 		GpuTimer.perFrame().forEach((label, ms) -> text.append(String.format(" %s %.3f;", label, ms)));
 		text.append(" ").append(GpuTimer.between()).append(";");
+		// Whatever else ran at the same time took power and memory from the frames
+		Costs.threads().forEach((name, seconds) -> {
+			double more = seconds - threads.getOrDefault(name, 0D);
+			if (more > 0.05 * (end - start) / 1e9) {
+				text.append(String.format(" thread:%s %.2f s;", name, more));
+			}
+		});
 		GpuTimer.cpuTotals().forEach((label, ns) -> text.append(String.format(" cpu:%s %.3f;", label, ns / 1e6 / FRAMES.size())));
 		if (PROOF) {
 			text.append("\nDUEL ").append(key).append(' ').append(Proof.result());

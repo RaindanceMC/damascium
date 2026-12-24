@@ -7,6 +7,7 @@ import de.raindancer118.damascium.duel.GpuTimer;
 import de.raindancer118.damascium.duel.Reveal;
 import de.raindancer118.damascium.duel.Twin;
 import de.raindancer118.damascium.engine.PlainPasses;
+import de.raindancer118.damascium.engine.RainProof;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -88,5 +89,10 @@ abstract class LevelRendererMixin {
 		}
 		GpuTimer.cpu("setup", System.nanoTime() - start);
 		GpuTimer.endPass();
+	}
+
+	@Inject(method = "renderSnowAndRain", at = @At("RETURN"))
+	private void duel$afterRain(CallbackInfo ci) {
+		RainProof.finish();
 	}
 }

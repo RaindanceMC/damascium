@@ -25,12 +25,23 @@ abstract class PipelineMixin {
 		GpuTimer.beginPass("shadow");
 	}
 
+	@Inject(method = "beforeTranslucentShadow", at = @At("HEAD"))
+	private void duel$copyShadow(CallbackInfo ci) {
+		GpuTimer.beginPass("copy shadow");
+	}
+
+	@Inject(method = "beginShadow", at = @At("RETURN"))
+	private void duel$afterClear(CallbackInfo ci) {
+		GpuTimer.endPass();
+		GpuTimer.beginPass("shadow things");
+	}
+
 	@Inject(method = "end", at = @At("HEAD"))
 	private void duel$finish(CallbackInfo ci) {
 		GpuTimer.beginPass("final");
 	}
 
-	@Inject(method = {"begin", "copyDepth", "endShadow", "end"}, at = @At("RETURN"))
+	@Inject(method = {"begin", "copyDepth", "beforeTranslucentShadow", "endShadow", "end"}, at = @At("RETURN"))
 	private void duel$done(CallbackInfo ci) {
 		GpuTimer.endPass();
 	}

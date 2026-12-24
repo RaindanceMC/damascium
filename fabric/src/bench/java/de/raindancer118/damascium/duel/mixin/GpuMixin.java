@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import de.raindancer118.damascium.duel.Causes;
 import de.raindancer118.damascium.duel.GpuTimer;
 import de.raindancer118.damascium.duel.Reveal;
@@ -7,6 +8,7 @@ import de.raindancer118.damascium.engine.Proof;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -108,12 +110,30 @@ abstract class GpuMixin {
 		}
 	}
 
+	@Inject(method = "drawShadow", at = @At("HEAD"))
+	private void duel$shadow(int layer, Matrix4f view, Matrix4f projection, Vec3 camera, Matrix4f picture, CallbackInfo ci) {
+		GpuTimer.beginPass("shadow layer " + layer);
+	}
+
+	@Inject(method = "drawShadow", at = @At("RETURN"))
+	private void duel$shadowed(int layer, Matrix4f view, Matrix4f projection, Vec3 camera, Matrix4f picture, CallbackInfo ci) {
+		if (Proof.SHADOW) {
+			Proof.shadow(this, layer, view, projection, camera);
+		}
+	}
+
+	/** Lemma 7 is another question. */
+	@ModifyExpressionValue(method = "cullShadow", at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/ShadowVolume;planes(Lorg/joml/Matrix4f;Lorg/joml/Vector3f;)[Lorg/joml/Vector4f;"))
+	private Vector4f[] duel$wholeMap(Vector4f[] planes) {
+		return Proof.SHADOW ? new Vector4f[0] : planes;
+	}
+
 	@Inject(method = "buildPyramid", at = @At("HEAD"))
 	private void duel$pyramid(CallbackInfo ci) {
 		GpuTimer.beginPass("pyramid");
 	}
 
-	@Inject(method = {"cullOpaque", "cullBlended", "pick", "drawKnown", "drawNew", "drawInView", "buildPyramid"}, at = @At("RETURN"))
+	@Inject(method = {"cullOpaque", "cullBlended", "pick", "drawKnown", "drawNew", "drawInView", "drawShadow", "buildPyramid"}, at = @At("RETURN"))
 	private void duel$done(CallbackInfo ci) {
 		GpuTimer.endPass();
 	}

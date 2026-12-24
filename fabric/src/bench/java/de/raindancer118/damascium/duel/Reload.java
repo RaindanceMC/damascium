@@ -27,6 +27,8 @@ final class Reload {
 	private static final String PACK = "programmer_art";
 	private static final List<Direction> SIDES = Arrays.asList(null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST);
 	private static double seconds;
+	/** Until the world is complete again and no loading screen hides it */
+	private static String whole = "";
 
 	private Reload() {
 	}
@@ -36,9 +38,14 @@ final class Reload {
 			int number = time;
 			var pack = time % 2 == 1 ? PACK : "vanilla";
 			if (time > 0) {
-				steps.add(() -> start(pack));
+				steps.add(() -> {
+					Duel.await(() -> true);
+					start(pack);
+				});
+				steps.add(() -> whole = Duel.awaited());
 			}
 			steps.add(() -> report(number + "-" + pack, out));
+			steps.add(() -> Duel.seconds(1));
 		}
 	}
 
@@ -66,7 +73,7 @@ final class Reload {
 		} catch (IOException failure) {
 			throw new IllegalStateException(failure);
 		}
-		System.out.printf("DUEL reload %s %.2f s, %s, looks %08x%n", name, seconds, memory, looks.hashCode());
+		System.out.printf("DUEL reload %s %.2f s, in the world again after %s %s, looks %08x%n", name, seconds, whole, memory, looks.hashCode());
 	}
 
 	private static List<String> looks() {

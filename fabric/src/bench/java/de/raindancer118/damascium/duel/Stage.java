@@ -28,6 +28,8 @@ final class Stage {
 			case "farm" -> farm(x, z);
 			case "gallery" -> gallery(x, z);
 			case "storm" -> storm(x, z);
+			// Deep enough that the map of a pack's light ends before the grass above
+			case "cave" -> List.of("fill " + (x - 9) + " -52 " + (z - 9) + " " + (x + 9) + " -44 " + (z + 25) + " air");
 			case "nether" -> List.of("execute in the_nether run fill " + (x - 12) + " 60 " + (z - 8) + " " + (x + 12) + " 74 " + (z + 16) + " air");
 			default -> List.of();
 		};

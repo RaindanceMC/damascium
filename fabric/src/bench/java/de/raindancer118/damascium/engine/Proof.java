@@ -1,14 +1,19 @@
 package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.shading.SkyProof;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -16,6 +21,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL30C;
@@ -30,6 +36,8 @@ import org.lwjgl.opengl.GL45C;
  * pixels in which any quad would be nearer than what is there.
  */
 public final class Proof {
+	/** Also builds what nobody can see, and counts the pixels of the shadow map in which any of it would be nearer to the light. */
+	public static final boolean SHADOW = "shadow".equals(System.getProperty("duel.proof"));
 	private static final int CHUNK = 1 << 16;
 	/** Never longer than what the pattern of indices is good for */
 	private static final int SHORT = 256;
@@ -60,6 +68,13 @@ public final class Proof {
 	private static long flaws;
 	private static int flawedFrames;
 	private static int noted;
+	private static boolean isEarly;
+	private static int shadowFrames;
+	private static long shadowSections;
+	private static long shadowQuads;
+	private static long shadowMissing;
+	private static long shadowLeft;
+	private static final Set<Integer> SHADING = new HashSet<>();
 
 	private Proof() {
 	}
@@ -154,6 +169,8 @@ public final class Proof {
 
 	public static void begin(Object gpu) {
 		if (pack(gpu) != null) {
+			isEarly = isEarly(gpu);
+			SkyProof.beforeColors(isEarly);
 			return;
 		}
 		var target = Minecraft.getInstance().getMainRenderTarget();
@@ -169,6 +186,7 @@ public final class Proof {
 				check((Gpu) gpu, view, projection, camera);
 			} else {
 				frames++;
+				SkyProof.afterColors(isEarly);
 				checkPacked((Gpu) gpu, 0, Layer.OPAQUE, view, projection, camera);
 			}
 		} catch (ReflectiveOperationException failure) {
@@ -185,6 +203,15 @@ public final class Proof {
 			checkPacked((Gpu) gpu, Layer.TRANSLUCENT, Layer.TRANSLUCENT + 1, view, projection, camera);
 		} catch (ReflectiveOperationException failure) {
 			throw new IllegalStateException(failure);
+		}
+	}
+
+	/** @return whether only the colors of the terrain are left to draw */
+	private static boolean isEarly(Object gpu) {
+		try {
+			return (boolean) get(gpu, "isChosen") && get(gpu, "step") == PackPainter.Step.DEPTH;
+		} catch (ReflectiveOperationException renamed) {
+			throw new IllegalStateException(renamed);
 		}
 	}
 
@@ -257,9 +284,137 @@ public final class Proof {
 		Card.release();
 	}
 
+	/**
+	 * Lemma 38: whatever is left out is behind something else for the light, so drawing it would not change a single pixel. That also goes for
+	 * the sides of those that are on the map, if the light does not fall on them.
+	 */
+	public static void shadow(Object of, int layer, Matrix4f view, Matrix4f projection, Vec3 camera) {
+		var gpu = (Gpu) of;
+		var pack = pack(gpu);
+		if (layer == Layer.TRIPWIRE || pack.passes.everyShadow()) {
+			return;
+		}
+		try {
+			boolean water = layer == Layer.TRANSLUCENT;
+			var homes = (int[]) get(get(gpu, water ? "blendedCasters" : "casters"), "entries");
+			var thrown = Arrays.stream(homes).map(Casters::home).boxed().collect(Collectors.toSet());
+			float reach = pack.passes.shadowReach() < 0 ? 1E9F : pack.passes.shadowReach();
+			// Those of an engine before this one do not count
+			var living = (Homes) get(gpu, "homes");
+			SECTIONS.values().removeIf(section -> section.home >= living.most() || section.home < 0 || living.at(section.home) != section);
+			// Sections still come in while the search stays the same
+			if (layer == Layer.SOLID) {
+				shading((Reach.Result) get(engine(), "reach"), pack.passes.lightDirection());
+			}
+			int[] all = SECTIONS.values().stream().filter(section -> section.total > 0 && SHADING.contains(section.slot) && isClose(section, reach, camera)).mapToInt(section -> section.slot).toArray();
+			shadowFrames += layer == Layer.SOLID ? 1 : 0;
+			shadowSections += layer == Layer.SOLID ? all.length : 0;
+			shadowLeft += layer == Layer.SOLID ? Arrays.stream(all).filter(slot -> !thrown.contains(SECTIONS.get(slot).home)).count() : 0;
+			int[] quads = quads(all, layer);
+			shadowQuads += quads.length;
+			int holes = nearer(gpu, layer, quads, view, projection, camera);
+			shadowMissing += holes;
+			if (holes > 0 && noted++ < 12) {
+				NOTES.append(String.format("%n   shadow of frame %d: %d nearer in layer %d, from", shadowFrames, holes, layer));
+				Arrays.stream(all).filter(slot -> nearer(gpu, layer, quads(new int[]{slot}, layer), view, projection, camera) > 0).limit(4).mapToObj(SECTIONS::get)
+					.forEach(section -> NOTES.append(String.format(" %d/%d/%d %s", section.x, section.y, section.z, thrown.contains(section.home) ? "drawn" : "left out")));
+				NOTES.append(String.format(", camera %s, light %s", camera, pack.passes.lightDirection()));
+			}
+		} catch (ReflectiveOperationException failure) {
+			throw new IllegalStateException(failure);
+		}
+	}
+
+	/** Slots of sections from which every line of light goes through or close by something in sight */
+	private static void shading(Reach.Result reach, Vector3f light) {
+		SHADING.clear();
+		var seen = SECTIONS.values().stream().filter(section -> reach.isVisible(section.slot)).toList();
+		for (var section : SECTIONS.values()) {
+			if (section.total > 0 && seen.stream().anyMatch(other -> isAbove(section, other, light))) {
+				SHADING.add(section.slot);
+			}
+		}
+		if (SHADING.isEmpty() && noted++ < 12) {
+			NOTES.append(String.format("%n   nothing to check in frame %d: %d sections, %d of them in sight, light %s", shadowFrames, SECTIONS.size(), seen.size(), light));
+		}
+	}
+
+	private static boolean isAbove(Section section, Section seen, Vector3f light) {
+		float least = 0;
+		float most = Float.MAX_VALUE;
+		for (int axis = 0; axis < 3; axis++) {
+			int away = 16 * (axis == 0 ? section.x - seen.x : axis == 1 ? section.y - seen.y : section.z - seen.z);
+			float speed = light.get(axis);
+			if (speed == 0) {
+				if (Math.abs(away) > 8) {
+					return false;
+				}
+				continue;
+			}
+			least = Math.max(least, Math.min((away - 8) / speed, (away + 8) / speed));
+			most = Math.min(most, Math.max((away - 8) / speed, (away + 8) / speed));
+		}
+		return least <= most;
+	}
+
+	private static boolean isClose(Section section, float reach, Vec3 camera) {
+		double x = section.x * 16 - camera.x;
+		double y = section.y * 16 - camera.y;
+		double z = section.z * 16 - camera.z;
+		return Math.max(x, Math.max(y, z)) - 1.125 < reach && Math.min(x, Math.min(y, z)) + 17.125 > -reach;
+	}
+
+	/** @return in how many pixels one of these quads is in front of what is there */
+	private static int nearer(Gpu gpu, int layer, int[] quads, Matrix4f view, Matrix4f projection, Vec3 camera) {
+		if (quads.length == 0) {
+			return 0;
+		}
+		if (list == null) {
+			list = new Buffer(1 << 20);
+		}
+		int query = GL15C.glGenQueries();
+		int holes = 0;
+		var pack = pack(gpu);
+		var program = pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
+		if (program != null) {
+			try {
+				Method bind = Gpu.class.getDeclaredMethod("bindPacked", Program.class);
+				bind.setAccessible(true);
+				bind.invoke(gpu, program);
+			} catch (ReflectiveOperationException renamed) {
+				throw new IllegalStateException(renamed);
+			}
+			list.ensure(4L * quads.length, false);
+			list.write(quads);
+			list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
+			RenderSystem.colorMask(false, false, false, false);
+			RenderSystem.depthMask(false);
+			RenderSystem.depthFunc(GL11C.GL_LESS);
+			GL15C.glBeginQuery(GL15C.GL_SAMPLES_PASSED, query);
+			for (int first = 0; first < quads.length; ) {
+				int count = 1;
+				while (first + count < quads.length && quads[first + count] == quads[first] + count && count < SHORT) {
+					count++;
+				}
+				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * count, GL11C.GL_UNSIGNED_INT, 0, 4 * quads[first]);
+				first += count;
+			}
+			GL15C.glEndQuery(GL15C.GL_SAMPLES_PASSED);
+			holes = GL15C.glGetQueryObjecti(query, GL15C.GL_QUERY_RESULT);
+			RenderSystem.depthFunc(GL11C.GL_LEQUAL);
+			RenderSystem.depthMask(true);
+			RenderSystem.colorMask(true, true, true, true);
+		}
+		pack.end(layer);
+		Card.release();
+		GL15C.glDeleteQueries(query);
+		return holes;
+	}
+
 	private static int[] sections(Gpu gpu, String listed) throws ReflectiveOperationException {
 		if (!System.getProperty("duel.proof").equals("all")) {
-			return (int[]) get(gpu, listed);
+			var homes = (Homes) get(gpu, "homes");
+			return Arrays.stream((int[]) get(gpu, listed)).mapToObj(homes::at).filter(Objects::nonNull).mapToInt(section -> section.slot).toArray();
 		}
 		int distance = Minecraft.getInstance().options.getEffectiveRenderDistance();
 		var reach = (Reach.Result) get(engine(), "reach");
@@ -533,7 +688,9 @@ public final class Proof {
 	/** One line for the report, then starts over. */
 	public static String result() {
 		var text = String.format("proof: %d frames (%d repeated, %d without a test), %,d quads and %,d pixels each | missing %d, extra %d, in %d frames | ties per frame %.0f, from the order alone %.0f | the same picture twice: %d differ, in %d frames",
-			frames, repeated, untested, frames == 0 ? 0 : quadsTested / frames, width * height, missing, extra, badFrames, (double) ties / Math.max(1, frames), (double) orderTies / Math.max(1, orderFrames), flaws, flawedFrames) + NOTES;
+			frames, repeated, untested, frames == 0 ? 0 : quadsTested / frames, width * height, missing, extra, badFrames, (double) ties / Math.max(1, frames), (double) orderTies / Math.max(1, orderFrames), flaws, flawedFrames)
+			+ (shadowFrames == 0 ? "" : String.format(" | shadow: %d frames, %d sections with %,d quads shade what is in sight, %d of them are left out, nearer in %d pixels", shadowFrames, shadowSections / shadowFrames, shadowQuads / shadowFrames, shadowLeft / shadowFrames, shadowMissing))
+			+ SkyProof.result() + NOTES;
 		NOTES.setLength(0);
 		noted = 0;
 		frames = 0;
@@ -548,6 +705,11 @@ public final class Proof {
 		quadsTested = 0;
 		flaws = 0;
 		flawedFrames = 0;
+		shadowFrames = 0;
+		shadowSections = 0;
+		shadowQuads = 0;
+		shadowMissing = 0;
+		shadowLeft = 0;
 		return text;
 	}
 }
