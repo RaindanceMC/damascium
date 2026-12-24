@@ -3,12 +3,20 @@ package de.raindancer118.damascium.engine;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** What the shaders need to know about the camera to judge their own rounding errors. See docs/PROOF.md. */
+/** What the shaders need to know about a view to judge their own rounding errors. See docs/PROOF.md, lemma 2. */
 final class CameraPrecision {
 	private static final float[] NOT_STRAIGHT = {0, 0};
 	private static final float FAR = 1E6F;
 
-	private CameraPrecision() {}
+	/** See {@link #magnitude(Matrix4f, Matrix4f)}. */
+	final float[] magnitude;
+	/** See {@link #depthOf(Matrix4f)}. */
+	final float[] depthOf;
+
+	CameraPrecision(Viewpoint viewpoint) {
+		magnitude = magnitude(viewpoint.view(), viewpoint.projection());
+		depthOf = depthOf(viewpoint.projection());
+	}
 
 	/**
 	 * In a perspective, depth only depends on the distance: z = a w + b.

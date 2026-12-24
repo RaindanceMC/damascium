@@ -2,7 +2,6 @@ package de.raindancer118.damascium.engine;
 
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL20C;
@@ -21,16 +20,19 @@ final class LegacyRenderer extends TerrainRenderer {
 	/** Per draw: how long it is, its first vertex, and where its indices start, which is always 0. */
 	private static final int DRAW_BYTES = 4 + 4 + 8;
 
-	private final BufferTexture origins = new BufferTexture(GL30C.GL_RGBA32I, 1);
-	private final int[] drawsOf = new int[Layer.COUNT];
+	private final BufferTexture originTexture = new BufferTexture(GL30C.GL_RGBA32I, 1);
+	/** All lengths, all first vertices, and all starts of the indices, which stay 0. Each part has {@link #room} for so many draws. */
+	private long draws;
 	private int room = 1 << 12;
-	private long draws = MemoryUtil.nmemCallocChecked(room, DRAW_BYTES);
-	/** Whether the draws are still those of the last frame, and those of the last opaque layer were not drawn yet. */
-	private boolean waits;
+	/** The first draw of each layer. */
+	private final int[] firstDraws = new int[Layer.COUNT];
+	/** The deferred layers of this frame are not drawn yet. */
+	private boolean hasDeferred;
 
 	LegacyRenderer(Grid grid) {
 		super(grid, BufferTexture.most() * Quads.BLOCK, GL30C.glGenVertexArrays(), true);
-		index(QuadLists.CHUNK);
+		draws = MemoryUtil.nmemCallocChecked(room, DRAW_BYTES);
+		writeIndices(QuadLists.CHUNK);
 	}
 
 	/** @return false if Minecraft has to draw the terrain itself */
@@ -39,7 +41,7 @@ final class LegacyRenderer extends TerrainRenderer {
 			return false;
 		}
 		try {
-			tryPrograms();
+			TerrainPrograms.tryAll();
 			return true;
 		} catch (IllegalStateException unknown) {
 			LoggerFactory.getLogger("Damascium").warn("Minecraft draws the terrain, this graphics card does not take the shaders for it",
@@ -49,7 +51,7 @@ final class LegacyRenderer extends TerrainRenderer {
 	}
 
 	@Override
-	void connect() {
+	void attachBuffers() {
 		bindVertexArray(vertexArray);
 		corners.buffer.bind(GL15C.GL_ARRAY_BUFFER);
 		GL20C.glEnableVertexAttribArray(0);
@@ -64,23 +66,23 @@ final class LegacyRenderer extends TerrainRenderer {
 		if (!super.store(section, mesh)) {
 			return false;
 		}
-		place(section, mesh.total);
+		writeOrigins(section, mesh.total);
 		return true;
 	}
 
 	@Override
-	void drawOpaque(Matrix4f view, Matrix4f projection, Vec3 camera) {
-		if (!sameView || changed) {
-			changed = false;
-			list(camera);
+	void drawOpaque(Viewpoint viewpoint) {
+		if (!isSameView || isChanged) {
+			isChanged = false;
+			listInView(viewpoint.camera());
 		}
-		drawInView(0, AT_ONCE, view, projection, camera);
-		waits = true;
+		drawInView(0, FIRST_DEFERRED, viewpoint);
+		hasDeferred = FIRST_DEFERRED < Layer.OPAQUE;
 		release();
 	}
 
-	private void list(Vec3 camera) {
-		int most = lookAround(camera);
+	private void listInView(Vec3 camera) {
+		int most = findInView(camera);
 		if (most > room) {
 			MemoryUtil.nmemFree(draws);
 			room = most + most / 2;
@@ -88,28 +90,28 @@ final class LegacyRenderer extends TerrainRenderer {
 		}
 		int at = 0;
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
-			drawsOf[layer] = at;
-			write(layer, draws + 4L * at, 4L * room);
+			firstDraws[layer] = at;
+			writeDraws(layer, draws + 4L * at, 4L * room);
 			at += drawCounts[layer];
 		}
 	}
 
 	@Override
-	void drawLeftovers(Matrix4f view, Matrix4f projection, Vec3 camera) {
-		if (waits && AT_ONCE < Layer.OPAQUE) {
-			drawInView(AT_ONCE, Layer.OPAQUE, view, projection, camera);
+	void drawDeferred(Viewpoint viewpoint) {
+		if (hasDeferred) {
+			hasDeferred = false;
+			drawInView(FIRST_DEFERRED, Layer.OPAQUE, viewpoint);
 			release();
 		}
-		waits = false;
 	}
 
 	@Override
-	void drawBlended(RenderType type, int layer, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	void drawTranslucent(RenderType type, int layer, Viewpoint viewpoint) {
 		if (drawCounts[layer] == 0) {
 			return;
 		}
 		type.setupRenderState();
-		prepareBlended(layer, view, projection, camera);
+		prepareTranslucent(layer, viewpoint);
 		drawRuns(layer, 0, drawCounts[layer]);
 		release();
 		type.clearRenderState();
@@ -117,21 +119,21 @@ final class LegacyRenderer extends TerrainRenderer {
 
 	@Override
 	void drawRuns(int layer, int from, int to) {
-		long lengths = draws + 4L * (drawsOf[layer] + from);
+		long lengths = draws + 4L * (firstDraws[layer] + from);
 		GL32C.nglMultiDrawElementsBaseVertex(GL11C.GL_TRIANGLES, lengths, GL11C.GL_UNSIGNED_INT, draws + 8L * room, to - from,
 				lengths + 4L * room);
 	}
 
 	@Override
-	void prepare(Program program, Matrix4f view, Matrix4f projection, Vec3 camera) {
-		super.prepare(program, view, projection, camera);
-		origins.bind(program, "Origins", blocks);
+	void prepare(Program program, Viewpoint viewpoint) {
+		super.prepare(program, viewpoint);
+		originTexture.bind(program, "Origins", origins);
 	}
 
 	@Override
 	void delete() {
 		super.delete();
-		origins.delete();
+		originTexture.delete();
 		MemoryUtil.nmemFree(draws);
 	}
 }

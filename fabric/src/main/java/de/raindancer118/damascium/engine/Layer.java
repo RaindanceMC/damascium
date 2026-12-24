@@ -27,4 +27,15 @@ final class Layer {
 		}
 		return type == RenderType.tripwire() ? TRIPWIRE : TRANSLUCENT;
 	}
+
+	/** @return what sets up everything for a layer but the shader */
+	static RenderType type(int layer) {
+		return Types.BY_LAYER[layer];
+	}
+
+	/** Loaded when something is drawn. Until then nobody needs Minecraft's rendering. */
+	private static final class Types {
+		private static final RenderType[] BY_LAYER = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout(),
+			RenderType.translucent(), RenderType.tripwire()};
+	}
 }

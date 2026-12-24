@@ -30,15 +30,15 @@ final class ShadowMapRenderer {
 	private final PackPainter pack;
 	private final TerrainPasses passes;
 	private final Program cull;
-	private final ShadowCasters opaque = new ShadowCasters();
-	private final ShadowCasters blended = new ShadowCasters();
+	final ShadowCasters opaque = new ShadowCasters();
+	final ShadowCasters translucent = new ShadowCasters();
 	private final Buffer order = new Buffer(1 << 12);
 	private final Buffer commands = new Buffer(1 << 12);
 	private final Buffer lengths = new Buffer(QuadLists.COUNTER_BYTES * LISTS);
 	/** The card can read how many draws there are, so those with nothing to draw do not even get into the list. */
 	private final boolean isCounted;
 	private int opaqueCount;
-	private int blendedCount;
+	private int translucentCount;
 
 	ShadowMapRenderer(ComputeRenderer terrain, PackPainter pack) {
 		this.terrain = terrain;
@@ -50,11 +50,11 @@ final class ShadowMapRenderer {
 	}
 
 	/** @return what throws shadows, null if everything has to be on the map or nothing */
-	Rays.Light light() {
+	ShadowLight light() {
 		if (passes.everyShadow() || passes.shadowReach() == 0) {
 			return null;
 		}
-		return new Rays.Light(passes.lightDirection(), reach(), pack.shadowDepth());
+		return new ShadowLight(passes.lightDirection(), reach(), pack.shadowDepth());
 	}
 
 	private float reach() {
@@ -64,18 +64,19 @@ final class ShadowMapRenderer {
 
 	/**
 	 * One layer as the light sees it. The first one works out for all of them which sections matter.
+	 * @param lightView where it looks from
 	 * @param picture view and projection of what the player sees
 	 */
-	void draw(int layer, Matrix4f view, Matrix4f projection, Vec3 camera, Matrix4f picture) {
+	void draw(int layer, Viewpoint lightView, Matrix4f picture) {
 		if (layer == Layer.TRIPWIRE) {
 			return;
 		}
 		if (layer == Layer.SOLID) {
-			choose(camera, picture);
+			choose(lightView, picture);
 		}
-		int count = layer == Layer.TRANSLUCENT ? blendedCount : opaqueCount;
+		int count = layer == Layer.TRANSLUCENT ? translucentCount : opaqueCount;
 		if (count > 0) {
-			var program = pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
+			var program = pack.begin(layer, PackPainter.Step.BOTH, lightView);
 			if (program != null) {
 				terrain.bindForPack(program);
 				drawLists(layer, count);
@@ -103,38 +104,39 @@ final class ShadowMapRenderer {
 		}
 	}
 
-	private void choose(Vec3 camera, Matrix4f picture) {
+	private void choose(Viewpoint lightView, Matrix4f picture) {
+		var camera = lightView.camera();
 		var volume = passes.everyShadow() ? new Vector4f[0] : ShadowVolume.planes(picture, passes.lightDirection());
 		var search = terrain.reach;
 		// Whatever the search counts on stays on the map until the next one, even if the camera is already next door
 		float reach = reach() + (search.isIn(camera.x, camera.y, camera.z) ? 0 : 16);
 		var lit = search.light() != null && search.light().holdsFor(light()) ? search.lit() : null;
-		int far = Rays.Light.sections(reach);
-		blended.update(terrain.listedBlended, terrain.homes::at, camera, far, lit);
-		blendedCount = isAnyIn(volume, blended.entries, camera) ? terrain.translucentCount : 0;
-		if (blendedCount == 0) {
+		int far = ShadowLight.sections(reach);
+		translucent.update(terrain.translucent, terrain.ids::get, camera, far, lit);
+		translucentCount = isAnyIn(volume, translucent.entries, camera) ? terrain.translucent.length : 0;
+		if (translucentCount == 0) {
 			passes.noBlendedShadow();
 		}
-		if (opaque.update(terrain.listed, terrain.homes::at, camera, far, lit)) {
+		if (opaque.update(terrain.opaque, terrain.ids::get, camera, far, lit)) {
 			opaqueCount = opaque.entries.length;
 			order.ensure(4L * opaqueCount, false);
 			order.write(opaque.entries);
 		}
-		cull(volume, reach, camera);
+		cull(volume, reach, lightView);
 	}
 
 	private boolean isAnyIn(Vector4f[] volume, int[] entries, Vec3 camera) {
-		float more = LEANING_BLOCKS + pack.loose;
+		float more = LEANING_BLOCKS + pack.feedback.movement;
 		float size = 16 + 2 * more;
 		for (int entry : entries) {
-			var section = terrain.homes.at(ShadowCasters.home(entry));
+			var section = terrain.ids.get(ShadowCasters.id(entry));
 			if (section == null) {
 				continue;
 			}
 			float x = (float) (section.x * 16 - camera.x) - more;
 			float y = (float) (section.y * 16 - camera.y) - more;
 			float z = (float) (section.z * 16 - camera.z) - more;
-			if (InView.isInView(volume, volume.length, x, y, z, x + size, y + size, z + size)) {
+			if (ViewFrustum.touches(volume, volume.length, x, y, z, x + size, y + size, z + size)) {
 				return true;
 			}
 		}
@@ -142,20 +144,20 @@ final class ShadowMapRenderer {
 	}
 
 	/** Has the graphics card write the draws for what is in the volume and faces the light. */
-	private void cull(Vector4f[] volume, float reach, Vec3 camera) {
-		commands.ensure(((LISTS - 1L) * opaqueCount + terrain.translucentCount) * COMMAND_BYTES, false);
+	private void cull(Vector4f[] volume, float reach, Viewpoint lightView) {
+		commands.ensure(((LISTS - 1L) * opaqueCount + terrain.translucent.length) * COMMAND_BYTES, false);
 		lengths.clear();
 		terrain.sections.bindStorage(0);
 		lengths.bindStorage(2);
 		cull.use();
-		TerrainRenderer.place(cull, camera);
+		lightView.setCamera(cull, "CameraBlock", "CameraOffset");
 		cull.set("PlaneCount", volume.length);
 		cull.set("Planes", volume);
 		cull.set("Reach", reach);
-		cull.set("Spare", pack.loose);
+		cull.set("Spare", pack.feedback.movement);
 		cull.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection()));
 		dispatch(order, opaqueCount, 0);
-		dispatch(terrain.translucentOrder, blendedCount, 1);
+		dispatch(terrain.translucentIds, translucentCount, 1);
 		GL42C.glMemoryBarrier(GL42C.GL_COMMAND_BARRIER_BIT);
 	}
 

@@ -5,14 +5,11 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import de.raindancer118.damascium.mixin.ShaderInstanceAccessor;
 import de.raindancer118.damascium.platform.Platform;
-import java.util.Arrays;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL30C;
@@ -20,150 +17,132 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * What every way to draw the terrain shares: the geometry of all sections in one buffer on the graphics card, and the draws for everything
- * in view, worked out by the processor.
+ * Keeps the geometry of all sections in one large buffer on the graphics card and draws it.
+ *
+ * <p>What is here is what both ways to draw have in common: storing meshes, setting up the shaders, and the draws for everything in view,
+ * which the processor writes. {@link LegacyRenderer} has nothing but those. {@link ComputeRenderer} lets the graphics card find out what is
+ * hidden, and only falls back on them where little is.
  */
 abstract class TerrainRenderer {
-	private static final int MOST_QUADS = Integer.getInteger("damascium.mostQuads", 1 << 28);
-	/** Where a block of quads is, as four numbers. */
-	static final int BLOCK_BYTES = 16;
-	static final String[] ALPHA_TEST = {"OPAQUE", "ALPHA_TEST 0.5", "ALPHA_TEST 0.1"};
-	/** More than what rounding can do to a distance. */
-	private static final float HAZE = 0.05F;
+	/** Four numbers per block of quads: the origin of its section, and one that fills up. */
+	static final int ORIGIN_BYTES = 16;
 	/**
-	 * Distant Horizons blends what is there before the last opaque layer into its own picture, so with it that layer waits for its turn.
+	 * Layers from this one on are drawn after Minecraft's turn for the last opaque one. Distant Horizons blends what is there before into
+	 * its own picture, and that must not include plants. Without it no layer has to wait.
 	 */
-	static final int AT_ONCE = Platform.isLoaded("distanthorizons") ? Layer.CUTOUT : Layer.OPAQUE;
+	static final int FIRST_DEFERRED = Platform.isLoaded("distanthorizons") ? Layer.CUTOUT : Layer.OPAQUE;
+	private static final int MOST_QUADS = Integer.getInteger("damascium.mostQuads", 1 << 28);
+	/** Up to so many origins fit on the stack. */
+	private static final int STACK_ORIGINS = 256;
+	/** More than what rounding can do to a distance, in blocks. */
+	private static final float FOG_MARGIN = 0.05F;
 	/** Beyond the texture units Minecraft keeps track of. */
 	private static final int HULL_BEGIN_UNIT = 12;
 	private static final int HULL_END_UNIT = 13;
-
-	/** Per slot, about seven times what the glance takes once Java has translated it. */
-	private static final long GLANCE_NANOS = 25;
+	/** What {@link ViewReach} may take per slot, about seven times what it does once Java has translated it. */
+	private static final long REACH_NANOS_PER_SLOT = 25;
 
 	/** Quads per slot in the last world. The next one starts with as much memory, growing step by step holds up the chunks. */
-	private static float density;
-	private static int mostOfLast;
+	private static float lastDensity;
+	private static int lastCapacityLimit;
 
 	private final int slots;
+
+	// The geometry
+
 	/** How many quads there can be, less if the shaders could not reach them all. */
-	final int most;
-	/** See {@link CornerViews#pages} */
+	final int capacityLimit;
+	/** See {@link CornerViews#pages(int)}. */
 	final int pages;
+	/** Who has which part of {@link #corners}. */
 	final Arena arena;
 	final CornerViews corners;
-	final Buffer blocks;
+	/** Where in the world each block of quads belongs. */
+	final Buffer origins;
 	Buffer indices;
 	private int indexedQuads;
 	final int vertexArray;
-	/** Whole runs of quads, one program per layer. null with shader packs, like all sights. */
-	private final Program[] plain;
-	/** The same for sections in front of the fog. See docs/PROOF.md, lemma 39 */
-	private final Program[] clear;
-	/** Whether the opaque layers have something with less than full alpha, which Minecraft does not. */
-	private boolean sheer;
-	/** How far away sections may be to count as clear in the draws at hand. */
-	private float clearTo;
-	final InView inView;
-	private final ViewReach glance;
-	private final Backoff glancePause;
-	private final InView.Sight opaqueInView;
-	private final InView.Sight blendedInView;
-	final int[] drawCounts = new int[Layer.COUNT];
-	/** How many of them are clear, those come first. */
-	private final int[] clearCounts = new int[Layer.COUNT];
+	final SectionIds ids = new SectionIds();
+	/** Some quad outside of the translucent layer has less than full alpha. Minecraft has none like that, other mods may. */
+	private boolean isAnySheer;
 
-	final SectionIds homes = new SectionIds();
+	// What may be drawn: the sections in reach of the eye, by their ids
+
 	Reach.Result reach;
-	int opaqueCount;
-	int translucentCount;
-	/** By home, like the other lists. */
-	int[] listed = {};
-	int[] listedBlended = {};
-	/** The first ones of the list are enough while the eye stays in its section. */
+	int[] opaque = {};
+	int[] translucent = {};
+	/** The first ones of {@link #opaque} are enough while the eye stays in its section, and these of the others. */
 	int nearCount;
-	private int[] nearBlended = {};
-	boolean near;
-	Vector3f eye = new Vector3f();
-
+	private int[] nearTranslucent = {};
+	/** The eye is still in the section that the search began in. */
+	boolean isNear;
 	/** Something came or went since the last frame. */
-	boolean changed = true;
-	boolean sameView;
-	final Vector4f[] planes = new Vector4f[6];
-	final Matrix4f matrix = new Matrix4f();
+	boolean isChanged = true;
+
+	// The frame at hand
+
+	final ViewFrustum frustum = new ViewFrustum();
+	/** The view is the one of the last frame. */
+	boolean isSameView;
 	private final Matrix4f product = new Matrix4f();
-	private final Matrix4f lastMatrix = new Matrix4f();
-	private Vec3 lastCamera = Vec3.ZERO;
-	private int lastWidth;
-	private int lastHeight;
+
+	// Draws for everything in view, null with a shader pack
+
+	final Program[] programs;
+	/** The same for sections in front of the fog. See docs/PROOF.md, lemma 39 */
+	private final Program[] fogFreePrograms;
+	private final DrawTable drawTable;
+	private final SectionsInView opaqueInView;
+	private final SectionsInView translucentInView;
+	private final ViewReach viewReach;
+	private final Backoff viewReachPause;
+	/** Draws per layer. */
+	final int[] drawCounts = new int[Layer.COUNT];
+	/** How many of them are in front of the fog, those come first. */
+	private final int[] fogFreeCounts = new int[Layer.COUNT];
+	/** How far away sections could be to count as in front of the fog. */
+	private float countedFogFreeDistance;
 
 	/**
-	 * @param most how many quads the shaders can reach.
-	 * @param looks whether it ever draws without asking the graphics card what is visible
+	 * @param reachable how many quads the shaders can reach
+	 * @param drawsInView whether there are draws for everything in view. Shader packs bring programs of their own, which know one page
 	 */
-	TerrainRenderer(Grid grid, long most, int vertexArray, boolean looks) {
+	TerrainRenderer(Grid grid, long reachable, int vertexArray, boolean drawsInView) {
 		slots = grid.slots();
-		// Shader packs bring programs of their own, which know one page
-		pages = looks ? CornerViews.pages(grid.distance) : 1;
-		long reachable = Math.min(MOST_QUADS, Math.min(most, CornerViews.most(pages)));
-		this.most = (int) (Buffer.reservable(reachable * Quads.BYTES) / Quads.BYTES) / Quads.BLOCK * Quads.BLOCK;
-		if (this.most != mostOfLast) {
-			// What the last engine left is of another size, and there may not be room for both
-			Buffer.deleteLeft();
-			mostOfLast = this.most;
-		}
 		this.vertexArray = vertexArray;
-		arena = Arena.of(density * slots, Buffer.canGrow(), this.most);
-		corners = new CornerViews(arena.capacity(), this.most, pages);
-		blocks = new Buffer((long) arena.capacity() / Quads.BLOCK * BLOCK_BYTES);
-		plain = looks ? programs(pages) : null;
-		clear = looks ? opaque(pages, "CLEAR") : null;
-		inView = looks ? new InView() : null;
-		glance = looks ? new ViewReach(grid) : null;
-		glancePause = new Backoff(GLANCE_NANOS * slots);
-		opaqueInView = looks ? inView.new Sight() : null;
-		blendedInView = looks ? inView.new Sight() : null;
-		for (int i = 0; i < planes.length; i++) {
-			planes[i] = new Vector4f();
+		pages = drawsInView ? CornerViews.pages(grid.distance) : 1;
+		capacityLimit = capacityLimit(Math.min(reachable, CornerViews.most(pages)));
+		makeRoom(capacityLimit);
+		arena = Arena.of(lastDensity * slots, Buffer.canGrow(), capacityLimit);
+		corners = new CornerViews(arena.capacity(), capacityLimit, pages);
+		origins = new Buffer((long) arena.capacity() / Quads.BLOCK * ORIGIN_BYTES);
+		programs = drawsInView ? TerrainPrograms.ofAllLayers(pages) : null;
+		fogFreePrograms = drawsInView ? TerrainPrograms.ofOpaqueLayers(pages, "CLEAR") : null;
+		drawTable = drawsInView ? new DrawTable() : null;
+		opaqueInView = drawsInView ? new SectionsInView(drawTable) : null;
+		translucentInView = drawsInView ? new SectionsInView(drawTable) : null;
+		viewReach = drawsInView ? new ViewReach(grid) : null;
+		viewReachPause = new Backoff(REACH_NANOS_PER_SLOT * slots);
+	}
+
+	private static int capacityLimit(long reachable) {
+		long bytes = Buffer.reservable(Math.min(MOST_QUADS, reachable) * Quads.BYTES);
+		return (int) (bytes / Quads.BYTES) / Quads.BLOCK * Quads.BLOCK;
+	}
+
+	/** What the last engine left is only of use for the same size, and there may not be room for both. */
+	private static void makeRoom(int capacityLimit) {
+		if (capacityLimit != lastCapacityLimit) {
+			Buffer.deleteRecycled();
+			lastCapacityLimit = capacityLimit;
 		}
-	}
-
-	private static Program[] programs(int pages) {
-		var programs = Arrays.copyOf(opaque(pages), Layer.COUNT);
-		programs[Layer.TRANSLUCENT] = terrain(pages, "WATER");
-		programs[Layer.TRIPWIRE] = programs[Layer.CUTOUT];
-		return programs;
-	}
-
-	static Program[] opaque(int pages, String... defines) {
-		var programs = new Program[Layer.OPAQUE];
-		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			programs[layer] = terrain(pages,
-					Stream.concat(Stream.of(defines), Stream.of(pairs(layer), ALPHA_TEST[layer])).toArray(String[]::new));
-		}
-		return programs;
-	}
-
-	/** Compiles everything a card needs at least. */
-	static void tryPrograms() {
-		programs(1);
-		opaque(1, "CLEAR");
-	}
-
-	/** Which quads of a layer may stand for both sides of a plane. */
-	private static String pairs(int layer) {
-		return layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
-	}
-
-	static Program terrain(int pages, String... defines) {
-		return Program.draw("terrain", Stream.of(CornerViews.defines(pages), defines).flatMap(Stream::of).toArray(String[]::new));
 	}
 
 	/** All quads share one index pattern, which has to be as long as the longest run. */
-	final void index(int most) {
-		indexedQuads = most;
-		var data = MemoryUtil.memAllocInt(most * 6);
-		for (int i = 0; i < most; i++) {
+	final void writeIndices(int quads) {
+		indexedQuads = quads;
+		var data = MemoryUtil.memAllocInt(quads * 6);
+		for (int i = 0; i < quads; i++) {
 			int first = i * 4;
 			data.put(first).put(first + 1).put(first + 2).put(first + 2).put(first + 3).put(first);
 		}
@@ -171,22 +150,56 @@ abstract class TerrainRenderer {
 		if (indices != null) {
 			indices.delete();
 		}
-		indices = new Buffer(24L * most);
+		indices = new Buffer(24L * quads);
 		indices.write(0, MemoryUtil.memByteBuffer(data));
 		MemoryUtil.memFree(data);
-		connect();
+		attachBuffers();
 	}
 
 	/** Tells the vertex arrays where the corners and the indices are now. */
-	abstract void connect();
+	abstract void attachBuffers();
+
+	/**
+	 * Copies a mesh into the buffer. {@link #show} makes it visible.
+	 * @return false if there is no room left for it
+	 */
+	boolean store(Section section, Mesh mesh) {
+		int count = Quads.whole(mesh.total);
+		int start = arena.take(count);
+		if (start < 0) {
+			start = growAndTake(count);
+			if (start < 0) {
+				return false;
+			}
+		}
+		if (mesh.total > indexedQuads) {
+			writeIndices(Math.max(mesh.total, 2 * indexedQuads));
+		}
+		isAnySheer |= mesh.sheer;
+		section.base = start;
+		corners.buffer.write((long) start * Quads.BYTES, mesh.quads);
+		isChanged |= isInView(section);
+		return true;
+	}
+
+	/** @return -1 if there is no room left */
+	private int growAndTake(int count) {
+		if (!VideoMemory.hasRoom(bytes())) {
+			return -1;
+		}
+		arena.grow(Arena.grown(arena.capacity(), count, corners.buffer.growsInPlace(), capacityLimit));
+		grow(arena.capacity());
+		attachBuffers();
+		return arena.take(count);
+	}
 
 	/** The arena got larger, what belongs to its quads has to follow. */
 	void grow(long capacity) {
 		corners.buffer.ensure(capacity * Quads.BYTES, true);
-		blocks.ensure(capacity / Quads.BLOCK * BLOCK_BYTES, true);
+		origins.ensure(capacity / Quads.BLOCK * ORIGIN_BYTES, true);
 	}
 
-	/** Gives back the memory that turned out not to be needed. */
+	/** Everything is built. Gives back the memory that turned out not to be needed. */
 	final void becameIdle() {
 		if (corners.buffer.growsInPlace()) {
 			arena.shrink(arena.enough());
@@ -198,235 +211,205 @@ abstract class TerrainRenderer {
 		corners.buffer.shrink(capacity * Quads.BYTES);
 	}
 
-	/** @return false if there is no room left for it */
-	boolean store(Section section, Mesh mesh) {
-		int count = Quads.whole(mesh.total);
-		int start = arena.take(count);
-		if (start < 0) {
-			if (!VideoMemory.hasRoom(bytes())) {
-				return false;
-			}
-			arena.grow(Arena.grown(arena.capacity(), count, corners.buffer.growsInPlace(), most));
-			grow(arena.capacity());
-			connect();
-			start = arena.take(count);
-			if (start < 0) {
-				return false;
-			}
-		}
-		if (mesh.total > indexedQuads) {
-			index(Math.max(mesh.total, 2 * indexedQuads));
-		}
-		sheer |= mesh.sheer;
-		section.base = start;
-		corners.buffer.write((long) start * Quads.BYTES, mesh.quads);
-		changed |= isInView(section);
-		return true;
-	}
-
-	/** Writes for the first quads of a section where it is. */
-	final void place(Section section, int quads) {
+	/** Writes where the first quads of a section belong. */
+	final void writeOrigins(Section section, int quads) {
 		if (quads == 0) {
 			return;
 		}
-		int used = Quads.whole(quads) / Quads.BLOCK;
+		int blocks = Quads.whole(quads) / Quads.BLOCK;
 		try (var stack = MemoryStack.stackPush()) {
-			var place = used <= 256 ? stack.malloc(used * BLOCK_BYTES) : MemoryUtil.memAlloc(used * BLOCK_BYTES);
-			for (int i = 0; i < used; i++) {
-				place.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(0);
+			boolean isSmall = blocks <= STACK_ORIGINS;
+			var data = isSmall ? stack.malloc(blocks * ORIGIN_BYTES) : MemoryUtil.memAlloc(blocks * ORIGIN_BYTES);
+			for (int i = 0; i < blocks; i++) {
+				data.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(0);
 			}
-			blocks.write((long) section.base / Quads.BLOCK * BLOCK_BYTES, place.flip());
-			if (used > 256) {
-				MemoryUtil.memFree(place);
+			origins.write((long) section.base / Quads.BLOCK * ORIGIN_BYTES, data.flip());
+			if (!isSmall) {
+				MemoryUtil.memFree(data);
 			}
 		}
 	}
 
 	/** What was stored for the section gets drawn from the next list on, or from now on if the last one names it already. */
 	final void show(Section section, Mesh mesh) {
-		changed |= isInView(section);
+		isChanged |= isInView(section);
 		if (mesh.total == 0) {
 			removed(section);
 			return;
 		}
-		if (section.home < 0) {
-			homes.moveIn(section);
+		if (section.id < 0) {
+			ids.assign(section);
 		}
 		describe(section, mesh);
 	}
 
+	/** Notes where the quads of a section are, and which of them. */
 	void describe(Section section, Mesh mesh) {
-		if (inView != null) {
-			inView.describe(section.home, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base,
-					mesh.counts);
+		if (drawTable != null) {
+			drawTable.describe(section.id, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high,
+					section.base, mesh.counts);
 		}
 	}
 
 	/** The section has nothing to draw any more. The list may name it for some more frames. */
 	final void removed(Section section) {
-		if (section.home >= 0) {
-			vacate(section.home);
-			homes.moveOut(section);
+		if (section.id >= 0) {
+			forget(section.id);
+			ids.release(section);
 		}
 	}
 
-	void vacate(int home) {}
+	/** Undoes {@link #describe}. */
+	void forget(int id) {}
 
+	/** Gives back the memory of a section. */
 	void free(Section section) {
-		if (inView != null) {
-			inView.forget(section.home);
+		if (drawTable != null) {
+			drawTable.forget(section.id);
 		}
 		arena.give(section.base, Quads.whole(section.total));
-		changed |= isInView(section);
+		isChanged |= isInView(section);
 	}
 
-	void replace(int start, int[] data, int[] newMarks) {
-		replace(corners.buffer, (long) start * Quads.BYTES, data);
+	/** Puts the quads of a translucent layer into another order. */
+	void replace(int start, int[] quads, int[] marks) {
+		write(corners.buffer, (long) start * Quads.BYTES, quads);
 	}
 
-	static void replace(Buffer buffer, long offset, int[] data) {
+	static void write(Buffer buffer, long offset, int[] data) {
 		var copy = MemoryUtil.memAlloc(4 * data.length);
 		copy.asIntBuffer().put(data);
 		buffer.write(offset, copy);
 		MemoryUtil.memFree(copy);
 	}
 
-	/** Holes in textures moved, so other quads may be visible through them. */
-	void texturesChanged() {
-		changed = true;
+	/**
+	 * A new search is done.
+	 * @param content per slot what is in it, see {@link Grid#content}
+	 */
+	void list(Reach.Result reach, byte[] content, Section[] sections) {
+		this.reach = reach;
+		int[] opaqueSlots = reach.opaque(content);
+		int[] translucentSlots = reach.translucent(content);
+		opaque = SectionIds.of(opaqueSlots, sections);
+		translucent = SectionIds.of(translucentSlots, sections);
+		nearCount = reach.countNear(opaqueSlots);
+		nearTranslucent = SectionIds.of(reach.near(translucentSlots), sections);
+		ids.reuseReleased();
+		isChanged = true;
 	}
 
-	void list(Reach.Result reach, byte[] content, Section[] all) {
-		this.reach = reach;
-		int[] opaque = reach.opaque(content);
-		int[] blended = reach.translucent(content);
-		listed = SectionIds.of(opaque, all);
-		listedBlended = SectionIds.of(blended, all);
-		homes.listed();
-		changed = true;
-		nearCount = reach.countNear(opaque);
-		nearBlended = SectionIds.of(reach.near(blended), all);
-		opaqueCount = listed.length;
-		translucentCount = listedBlended.length;
+	/** Holes in textures moved, so other quads may be visible through them. */
+	void texturesChanged() {
+		isChanged = true;
 	}
 
 	/** @return what the terrain throws shadows from right now, null without shadows and if everything counts for them */
-	Rays.Light light() {
+	ShadowLight light() {
 		return null;
 	}
 
 	/** Before the terrain of a frame is drawn. */
-	void look(Matrix4f view, Matrix4f projection, Vec3 camera) {
-		projection.mul(view, matrix);
-		for (int i = 0; i < 6; i++) {
-			matrix.frustumPlane(i, planes[i]);
-		}
-		eye = CameraPrecision.eye(matrix);
-		near = reach != null && reach.isIn(camera.x + eye.x, camera.y + eye.y, camera.z + eye.z);
-		sameView = isLastView(matrix, camera);
+	void startFrame(Viewpoint viewpoint) {
+		isSameView = frustum.update(viewpoint, Minecraft.getInstance().getMainRenderTarget());
+		var camera = viewpoint.camera();
+		var eye = frustum.eye;
+		isNear = reach != null && reach.isIn(camera.x + eye.x, camera.y + eye.y, camera.z + eye.z);
 	}
 
-	private boolean isLastView(Matrix4f matrix, Vec3 camera) {
-		var target = Minecraft.getInstance().getMainRenderTarget();
-		boolean same = matrix.equals(lastMatrix) && camera.equals(lastCamera) && target.width == lastWidth && target.height == lastHeight;
-		lastMatrix.set(matrix);
-		lastCamera = camera;
-		lastWidth = target.width;
-		lastHeight = target.height;
-		return same;
+	final boolean isInView(Section section) {
+		return frustum.touches(section);
 	}
 
-	/** @return whether the section touches the last view, however far its faces reach out of it */
-	boolean isInView(Section section) {
-		float x = (float) ((section.x << 4) - lastCamera.x) - 8;
-		float y = (float) ((section.y << 4) - lastCamera.y) - 8;
-		float z = (float) ((section.z << 4) - lastCamera.z) - 8;
-		return InView.isInView(planes, planes.length, x, y, z, x + 32, y + 32, z + 32);
-	}
+	/** Draws the opaque layers before {@link #FIRST_DEFERRED}. */
+	abstract void drawOpaque(Viewpoint viewpoint);
 
-	abstract void drawOpaque(Matrix4f view, Matrix4f projection, Vec3 camera);
+	/** Draws the other opaque layers. */
+	abstract void drawDeferred(Viewpoint viewpoint);
 
-	/** The last opaque layer, if it had to wait. */
-	abstract void drawLeftovers(Matrix4f view, Matrix4f projection, Vec3 camera);
-
-	abstract void drawBlended(RenderType type, int layer, Matrix4f view, Matrix4f projection, Vec3 camera);
+	abstract void drawTranslucent(RenderType type, int layer, Viewpoint viewpoint);
 
 	/**
-	 * Draws what {@link #lookAround} found for one layer.
+	 * Draws what {@link #findInView} found for one layer.
 	 * @param from and to which of the draws
 	 */
 	abstract void drawRuns(int layer, int from, int to);
 
-	/** @return how far away everything is in front of the fog, 0 if nothing may be drawn without looking at that */
-	final float clearTo() {
-		return sheer || RenderSystem.getShaderColor()[3] != 1 ? 0 : Math.max(0, RenderSystem.getShaderFogStart() - HAZE);
+	/** @return how far away everything is in front of the fog, 0 if there is something that has to look at the fog in any case */
+	final float fogFreeDistance() {
+		boolean isSolid = !isAnySheer && RenderSystem.getShaderColor()[3] == 1;
+		return isSolid ? Math.max(0, RenderSystem.getShaderFogStart() - FOG_MARGIN) : 0;
 	}
 
 	/**
-	 * Lemma 14: all quads in view, hidden or not.
-	 * @return how many draws that may take, see {@link #sight}
+	 * Finds all sections in view, hidden or not. See docs/PROOF.md, lemma 14
+	 * @return how many draws that may take at most, see {@link #writeDraws}
 	 */
-	final int lookAround(Vec3 camera) {
-		int[] blended = near ? nearBlended : listedBlended;
-		var glance = near && !FramePacing.isCardWaiting() && glancePause.isOver() && glance(camera) ? this.glance : null;
-		clearTo = clearTo();
-		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye, glance, clearTo);
-		blendedInView.look(blended, blended.length, planes, camera, eye, glance, 0);
+	final int findInView(Vec3 camera) {
+		int[] near = isNear ? nearTranslucent : translucent;
+		var narrowed = isNear && !FramePacing.isCardWaiting() && viewReachPause.isOver() && narrow(camera) ? viewReach : null;
+		countedFogFreeDistance = fogFreeDistance();
+		opaqueInView.find(opaque, isNear ? nearCount : opaque.length, frustum.planes, camera, frustum.eye, narrowed,
+				countedFogFreeDistance);
+		translucentInView.find(near, near.length, frustum.planes, camera, frustum.eye, narrowed, 0);
 		int most = 0;
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
-			most += sight(layer).most(layer);
+			most += inView(layer).mostDraws(layer);
 		}
 		return Math.max(1, most);
 	}
 
-	private boolean glance(Vec3 camera) {
+	/** @return whether {@link #viewReach} knows what can be seen in this view */
+	private boolean narrow(Vec3 camera) {
 		long start = System.nanoTime();
-		boolean found = glance.look(reach, planes, camera, eye);
-		glancePause.took(System.nanoTime() - start);
-		return found;
+		boolean isKnown = viewReach.look(reach, frustum.planes, camera, frustum.eye);
+		viewReachPause.took(System.nanoTime() - start);
+		return isKnown;
 	}
 
-	final InView.Sight sight(int layer) {
-		return layer < Layer.OPAQUE ? opaqueInView : blendedInView;
+	private SectionsInView inView(int layer) {
+		return layer < Layer.OPAQUE ? opaqueInView : translucentInView;
 	}
 
-	/** @param to and firsts as in {@link InView.Sight#write} */
-	final void write(int layer, long to, long firsts) {
-		drawCounts[layer] = sight(layer).write(layer, to, firsts);
-		clearCounts[layer] = sight(layer).clearDraws;
+	/**
+	 * Writes the draws of a layer for what was found last.
+	 * @param to and firstVertices as in {@link SectionsInView#write(int, long, long)}
+	 */
+	final void writeDraws(int layer, long to, long firstVertices) {
+		drawCounts[layer] = inView(layer).write(layer, to, firstVertices);
+		fogFreeCounts[layer] = inView(layer).fogFreeDraws;
 	}
 
-	final void drawInView(int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
-		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
+	final void drawInView(int from, int to, Viewpoint viewpoint) {
 		for (int layer = from; layer < to; layer++) {
 			if (drawCounts[layer] == 0) {
 				continue;
 			}
-			types[layer].setupRenderState();
+			Layer.type(layer).setupRenderState();
 			// The fog may have come closer since they were counted
-			int near = clearTo <= clearTo() ? clearCounts[layer] : 0;
-			drawInView(clear[layer], layer, 0, near, view, projection, camera);
-			drawInView(plain[layer], layer, near, drawCounts[layer], view, projection, camera);
-			types[layer].clearRenderState();
+			int fogFree = countedFogFreeDistance <= fogFreeDistance() ? fogFreeCounts[layer] : 0;
+			drawInView(fogFreePrograms[layer], layer, 0, fogFree, viewpoint);
+			drawInView(programs[layer], layer, fogFree, drawCounts[layer], viewpoint);
+			Layer.type(layer).clearRenderState();
 		}
 	}
 
-	private void drawInView(Program program, int layer, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	private void drawInView(Program program, int layer, int from, int to, Viewpoint viewpoint) {
 		if (from < to) {
-			prepare(program, view, projection, camera);
+			prepare(program, viewpoint);
 			bindVertexArray(vertexArray);
 			drawRuns(layer, from, to);
 		}
 	}
 
-	/** Everything a layer that blends needs but the draws. */
-	final void prepareBlended(int layer, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	/** Everything a translucent layer needs but the draws. */
+	final void prepareTranslucent(int layer, Viewpoint viewpoint) {
 		var hulls = layer == Layer.TRANSLUCENT ? ShipHulls.now() : null;
 		if (hulls == null) {
-			prepare(plain[layer], view, projection, camera);
+			prepare(programs[layer], viewpoint);
 		} else {
-			var program = terrain(pages, "WATER", "HULLS");
-			prepare(program, view, projection, camera);
+			var program = TerrainPrograms.create(pages, "WATER", "HULLS");
+			prepare(program, viewpoint);
 			program.set("HullBegin", HULL_BEGIN_UNIT);
 			program.set("HullEnd", HULL_END_UNIT);
 			BufferTexture.show(HULL_BEGIN_UNIT, GL11C.GL_TEXTURE_2D, hulls.begin());
@@ -435,22 +418,14 @@ abstract class TerrainRenderer {
 		bindVertexArray(vertexArray);
 	}
 
-	/** Splits the camera position, so distant coordinates keep their precision. */
-	static void place(Program program, Vec3 camera) {
-		int x = (int) Math.floor(camera.x);
-		int y = (int) Math.floor(camera.y);
-		int z = (int) Math.floor(camera.z);
-		program.set("CameraBlock", x, y, z);
-		program.set("CameraOffset", (float) (camera.x - x), (float) (camera.y - y), (float) (camera.z - z));
-	}
-
-	void prepare(Program program, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	/** Uses a program and tells it all that Minecraft's own shaders know. */
+	void prepare(Program program, Viewpoint viewpoint) {
 		program.use();
-		program.set("ViewProjection", projection.mul(view, product));
-		var depth = CameraPrecision.depthOf(projection);
+		program.set("ViewProjection", viewpoint.viewProjection(product));
+		var depth = CameraPrecision.depthOf(viewpoint.projection());
 		program.set("DepthOf", depth[0], depth[1]);
-		place(program, camera);
-		program.set("Eye", eye.x, eye.y, eye.z);
+		viewpoint.setCamera(program, "CameraBlock", "CameraOffset");
+		program.set("Eye", frustum.eye.x, frustum.eye.y, frustum.eye.z);
 		program.set("FogShape", RenderSystem.getShaderFogShape().getIndex());
 		program.set("FogStart", RenderSystem.getShaderFogStart());
 		program.set("FogEnd", RenderSystem.getShaderFogEnd());
@@ -459,10 +434,13 @@ abstract class TerrainRenderer {
 		corners.bind(program, 0, "Corners");
 		program.set("Sampler0", 0);
 		program.set("Sampler2", 2);
-		for (int unit : new int[] {2, 0}) {
-			RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit);
-			RenderSystem.bindTexture(RenderSystem.getShaderTexture(unit));
-		}
+		bindMinecraftsTexture(2);
+		bindMinecraftsTexture(0);
+	}
+
+	private static void bindMinecraftsTexture(int unit) {
+		RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit);
+		RenderSystem.bindTexture(RenderSystem.getShaderTexture(unit));
 	}
 
 	static void bindVertexArray(int id) {
@@ -477,22 +455,27 @@ abstract class TerrainRenderer {
 		BufferUploader.invalidate();
 	}
 
-	int quads() {
+	final int quads() {
 		return arena.used();
 	}
 
-	long bytes() {
+	final long bytes() {
 		return buffers().mapToLong(Buffer::size).sum();
 	}
 
+	/** @return all buffers that belong to the terrain */
 	Stream<Buffer> buffers() {
-		return Stream.of(corners.buffer, blocks, indices);
+		return Stream.of(corners.buffer, origins, indices);
 	}
 
 	void delete() {
-		density = (float) arena.used() / slots;
-		buffers().forEach(Buffer::leave);
+		rememberDensity((float) arena.used() / slots);
+		buffers().forEach(Buffer::recycle);
 		corners.delete();
 		GL30C.glDeleteVertexArrays(vertexArray);
+	}
+
+	private static void rememberDensity(float quadsPerSlot) {
+		lastDensity = quadsPerSlot;
 	}
 }

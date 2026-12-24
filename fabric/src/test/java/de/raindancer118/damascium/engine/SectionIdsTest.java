@@ -15,11 +15,11 @@ import org.junit.jupiter.api.Test;
 
 /** Lemma 32 of docs/PROOF.md */
 class SectionIdsTest {
-	private final SectionIds homes = new SectionIds();
+	private final SectionIds ids = new SectionIds();
 
 	private Section movedIn(int slot) {
 		var section = new Section(slot, slot, 0, 0);
-		homes.moveIn(section);
+		ids.assign(section);
 		return section;
 	}
 
@@ -28,30 +28,30 @@ class SectionIdsTest {
 		var sections = new ArrayList<Section>();
 		for (int i = 0; i < 1000; i++) {
 			sections.add(movedIn(i));
-			assertEquals(i, sections.get(i).home);
+			assertEquals(i, sections.get(i).id);
 		}
-		homes.moveOut(sections.get(3));
-		homes.moveOut(sections.get(7));
-		homes.listed();
-		assertEquals(Set.of(3, 7), Set.of(movedIn(2000).home, movedIn(2001).home));
-		assertEquals(1000, movedIn(2002).home);
-		assertEquals(1001, homes.most());
+		ids.release(sections.get(3));
+		ids.release(sections.get(7));
+		ids.reuseReleased();
+		assertEquals(Set.of(3, 7), Set.of(movedIn(2000).id, movedIn(2001).id));
+		assertEquals(1000, movedIn(2002).id);
+		assertEquals(1001, ids.limit());
 	}
 
 	/** The old list still names it, and would draw the new section in its place. */
 	@Test
 	void nobodyMovesInBeforeTheNextList() {
 		var gone = movedIn(0);
-		int home = gone.home;
-		homes.moveOut(gone);
-		assertEquals(-1, gone.home);
-		assertNull(homes.at(home));
-		assertEquals(home + 1, movedIn(1).home);
-		homes.listed();
-		assertNull(homes.at(home));
+		int id = gone.id;
+		ids.release(gone);
+		assertEquals(-1, gone.id);
+		assertNull(ids.get(id));
+		assertEquals(id + 1, movedIn(1).id);
+		ids.reuseReleased();
+		assertNull(ids.get(id));
 		var next = movedIn(2);
-		assertEquals(home, next.home);
-		assertSame(next, homes.at(home));
+		assertEquals(id, next.id);
+		assertSame(next, ids.get(id));
 	}
 
 	@Test
@@ -65,16 +65,16 @@ class SectionIdsTest {
 			if (all[slot] == null) {
 				all[slot] = movedIn(slot);
 			} else if (random.nextInt(3) == 0) {
-				homes.moveOut(all[slot]);
+				ids.release(all[slot]);
 				all[slot] = null;
 			}
-			for (int home : random.nextInt(50) == 0 ? listed : new int[0]) {
-				assertTrue(homes.at(home) == null || homes.at(home) == meant.get(home));
+			for (int id : random.nextInt(50) == 0 ? listed : new int[0]) {
+				assertTrue(ids.get(id) == null || ids.get(id) == meant.get(id));
 			}
 			if (random.nextInt(100) == 0) {
 				int[] slots = random.ints(0, all.length).distinct().limit(all.length).filter(at -> all[at] != null).toArray();
 				listed = SectionIds.of(slots, all);
-				homes.listed();
+				ids.reuseReleased();
 				meant.clear();
 				for (int j = 0; j < slots.length; j++) {
 					meant.put(listed[j], all[slots[j]]);
@@ -82,7 +82,7 @@ class SectionIdsTest {
 				assertEquals(slots.length, meant.size());
 			}
 		}
-		assertTrue(homes.most() < 500, "up to " + homes.most());
+		assertTrue(ids.limit() < 500, "up to " + ids.limit());
 	}
 
 	@Test
@@ -97,7 +97,7 @@ class SectionIdsTest {
 				}
 			}
 		}
-		assertEquals(20, homes.radius(24), 1);
+		assertEquals(20, ids.radius(24), 1);
 	}
 
 	@Test

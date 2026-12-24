@@ -123,7 +123,12 @@ final class Program {
 	}
 
 	private Uniform uniform(String name) {
-		return uniforms.computeIfAbsent(name, key -> new Uniform(GL20C.glGetUniformLocation(id, key)));
+		var known = uniforms.get(name);
+		if (known == null) {
+			known = new Uniform(GL20C.glGetUniformLocation(id, name));
+			uniforms.put(name, known);
+		}
+		return known;
 	}
 
 	private static int bits(float value) {

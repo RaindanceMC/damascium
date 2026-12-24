@@ -21,19 +21,27 @@ import org.lwjgl.system.MemoryUtil;
  */
 final class Buffer {
 	private static final long PAGE = GpuFeatures.OLD ? 0 : pageSize();
+	/** Two gigabytes, which every driver reserves. */
+	private static final long ALWAYS_RESERVABLE = 1L << 31;
 	/** Large ones of the engine before this one. Getting hundreds of megabytes takes a while, and what is in them does not matter. */
-	private static final List<Buffer> LEFT = new ArrayList<>();
-	/** How much every driver reserves, or more once this one did */
-	private static long proven = 1L << 31;
+	private static final List<Buffer> RECYCLED = new ArrayList<>();
+	/** Known to work with this driver. */
+	private static long reservable = ALWAYS_RESERVABLE;
 
 	private int id;
 	private long size;
-	/** Addresses to grow into, or 0 */
+	/** Addresses to grow into, or 0. */
 	private long reserved;
 
 	Buffer(long size) {
 		id = create(size, 0);
 		this.size = size;
+	}
+
+	private Buffer(long reserved, long size) {
+		id = create(reserved, ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB);
+		this.reserved = reserved;
+		commit(size);
 	}
 
 	/** How much of a buffer shaders can see. */
@@ -42,17 +50,17 @@ final class Buffer {
 		return PAGE == 0 ? limit : limit / PAGE * PAGE;
 	}
 
-	/** Whether {@link #large} ones grow without copying anything */
+	/** @return whether {@link #large} ones grow without copying anything */
 	static boolean canGrow() {
 		return PAGE > 0;
 	}
 
 	/** @return how much of that a single buffer can grow to with this driver */
 	static long reservable(long wanted) {
-		if (wanted > proven) {
-			proven = VideoMemory.reservable(pages(wanted), PAGE == 0 ? size -> size < 1L << 32 : Buffer::canReserve);
+		if (wanted > reservable) {
+			reservable = VideoMemory.reservable(pages(wanted), PAGE == 0 ? size -> size < 1L << 32 : Buffer::canReserve);
 		}
-		return Math.min(wanted, proven);
+		return Math.min(wanted, reservable);
 	}
 
 	private static boolean canReserve(long size) {
@@ -66,38 +74,35 @@ final class Buffer {
 		return can;
 	}
 
-	/** @param most how large it can get */
-	static Buffer large(long size, long most) {
+	/** @param limit how large it can get */
+	static Buffer large(long size, long limit) {
 		if (PAGE == 0) {
 			return new Buffer(size);
 		}
-		for (var left : LEFT) {
-			if (left.reserved == pages(most)) {
-				LEFT.remove(left);
+		long reserved = pages(limit);
+		for (var recycled : RECYCLED) {
+			if (recycled.reserved == reserved) {
+				RECYCLED.remove(recycled);
 				// A little more will be needed soon enough
-				if (left.size < size || left.size > size + size / 4) {
-					left.commit(size);
+				if (recycled.size < size || recycled.size > size + size / 4) {
+					recycled.commit(size);
 				}
-				return left;
+				return recycled;
 			}
 		}
-		var buffer = new Buffer();
-		buffer.reserved = pages(most);
-		buffer.id = create(buffer.reserved, ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB);
-		buffer.commit(size);
-		return buffer;
+		return new Buffer(reserved, size);
 	}
-
-	private Buffer() {}
 
 	private static long pageSize() {
 		return GL.getCapabilities().GL_ARB_sparse_buffer ? GL11C.glGetInteger(ARBSparseBuffer.GL_SPARSE_BUFFER_PAGE_SIZE_ARB) : 0;
 	}
 
+	/** @return a size of whole pages */
 	private static long pages(long size) {
 		return PAGE == 0 ? size : (size + PAGE - 1) / PAGE * PAGE;
 	}
 
+	/** Gets or gives back memory for the addresses, so that it is enough for that many bytes. */
 	private void commit(long needed) {
 		long to = pages(needed);
 		// Drivers may leave out the variant without binding
@@ -124,7 +129,11 @@ final class Buffer {
 		return id;
 	}
 
-	/** @return whether the buffer is a new one now */
+	/**
+	 * Makes room.
+	 * @param keep whether somebody still needs the content
+	 * @return whether the buffer is a new one now, which has to be bound again
+	 */
 	boolean ensure(long needed, boolean keep) {
 		if (needed <= size) {
 			return false;
@@ -174,10 +183,10 @@ final class Buffer {
 
 	void write(int[] data) {
 		if (data.length > 0) {
-			var native4 = MemoryUtil.memAllocInt(data.length);
-			native4.put(data).flip();
-			write(0, MemoryUtil.memByteBuffer(native4));
-			MemoryUtil.memFree(native4);
+			var copy = MemoryUtil.memAllocInt(data.length);
+			copy.put(data).flip();
+			write(0, MemoryUtil.memByteBuffer(copy));
+			MemoryUtil.memFree(copy);
 		}
 	}
 
@@ -232,17 +241,17 @@ final class Buffer {
 	}
 
 	/** Instead of {@link #delete}, for somebody who probably needs the same again right away. Nobody else may write to it any more. */
-	void leave() {
+	void recycle() {
 		if (reserved > 0) {
-			LEFT.add(this);
+			RECYCLED.add(this);
 		} else {
 			delete();
 		}
 	}
 
 	/** Nobody came for these. */
-	static void deleteLeft() {
-		LEFT.forEach(Buffer::delete);
-		LEFT.clear();
+	static void deleteRecycled() {
+		RECYCLED.forEach(Buffer::delete);
+		RECYCLED.clear();
 	}
 }

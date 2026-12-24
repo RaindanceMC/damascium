@@ -15,6 +15,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -22,13 +23,14 @@ import org.slf4j.LoggerFactory;
  * decides what to draw.
  */
 public final class Engine extends Landscape {
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static Boolean supported;
 	private static Engine current;
 	/** Less than the player wants if the terrain of a world does not fit the graphics card. The server in this game asks as well. */
 	private static volatile int farthest = Distance.MOST;
 	private static int farthestInPreview = Distance.MOST;
 	/** Counts up whenever holes in textures move. */
-	private static int holes;
+	private static int textureVersion;
 
 	private final LevelRenderer renderer;
 	private final TerrainRenderer terrain;
@@ -36,16 +38,15 @@ public final class Engine extends Landscape {
 	private final TerrainPasses passes;
 	private final int passesVersion;
 	private final Clouds clouds = new Clouds();
-	private int seenHoles;
-	private boolean full;
-	/** Whether {@link #updateEarly} did the work for this picture */
+	private int seenTextureVersion;
+	/** The graphics card has no room for more terrain, see {@link #giveUp}. */
+	private boolean isFull;
+	/** {@link #updateEarly} did the work for this picture already. */
 	private boolean isUpdated;
-	/** The view that the terrain got ready for before the sky, the place is null without one */
-	private final Matrix4f earlyView = new Matrix4f();
-	private final Matrix4f earlyProjection = new Matrix4f();
-	private Vec3 earlyPlace;
-	/** Another mod moves the picture behind the sky. */
-	private boolean moves;
+	/** Where the terrain got ready for this picture from before the sky was drawn, or null. */
+	private Viewpoint early;
+	/** Another mod moves the picture after the sky was drawn, so nothing can be done early. */
+	private boolean isMovedLate;
 
 	private Engine(ClientLevel level, LevelRenderer renderer, int distance, TerrainPasses passes) {
 		// Some packs want to have everything on the map of their light
@@ -120,7 +121,7 @@ public final class Engine extends Landscape {
 	/** @return whether another shader pack, or none, needs other meshes. Then there has to be a new engine. */
 	public boolean isOutdated() {
 		var now = passes();
-		return full || now != passes || now != null && now.version() != passesVersion;
+		return isFull || now != passes || now != null && now.version() != passesVersion;
 	}
 
 	/** @return the one of the world the player is in, or null if Minecraft draws it */
@@ -134,7 +135,7 @@ public final class Engine extends Landscape {
 
 	/** Other blocks may be visible through a texture now. */
 	public static void texturesChanged() {
-		holes++;
+		textureVersion++;
 	}
 
 	/** The next world may have less in it. */
@@ -144,7 +145,7 @@ public final class Engine extends Landscape {
 
 	/** Frees what closed engines left for the next one. */
 	public static void tidy() {
-		Buffer.deleteLeft();
+		Buffer.deleteRecycled();
 	}
 
 	@Override
@@ -176,20 +177,20 @@ public final class Engine extends Landscape {
 	 * Minecraft draws it.
 	 */
 	private void giveUp() {
-		if (full) {
+		if (isFull) {
 			return;
 		}
-		full = true;
+		isFull = true;
 		if (grid.distance > VideoMemory.ENOUGH) {
-			int fewer = VideoMemory.fewer(grid.distance, terrain.homes.radius(grid.height));
+			int fewer = VideoMemory.fewer(grid.distance, terrain.ids.radius(grid.height));
 			farthest(fewer);
-			LoggerFactory.getLogger("Damascium").warn(
+			LOG.warn(
 					"This graphics card cannot take more than {} faces, so this world is shown up to {} chunks away",
 					String.format("%,d", terrain.quads()), fewer);
 			return;
 		}
 		supported = false;
-		LoggerFactory.getLogger("Damascium").error(
+		LOG.error(
 				"This graphics card cannot take more than {} faces, Minecraft draws the terrain until the next start. A lower render distance helps",
 				String.format("%,d", terrain.quads()));
 		if (passes != null) {
@@ -231,7 +232,7 @@ public final class Engine extends Landscape {
 	}
 
 	@Override
-	Rays.Light light() {
+	ShadowLight light() {
 		return terrain.light();
 	}
 
@@ -262,7 +263,7 @@ public final class Engine extends Landscape {
 
 	/** @return whether to call {@link #updateEarly} before the sky, for a shader pack that leaves it out behind the terrain */
 	public boolean wantsEarly() {
-		return passes != null && passes.wantsEarly() && !moves;
+		return passes != null && passes.wantsEarly() && !isMovedLate;
 	}
 
 	/** What {@link #update} does, which then has nothing left to do for this picture. */
@@ -279,35 +280,33 @@ public final class Engine extends Landscape {
 		isUpdated = false;
 	}
 
-	private boolean drawEarly(Matrix4f view, Matrix4f projection, Vec3 position) {
+	private boolean drawEarly(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (!isUpdated || reach == null) {
 			return false;
 		}
-		look(view, projection, position);
-		earlyView.set(view);
-		earlyProjection.set(projection);
-		earlyPlace = position;
-		return ((ComputeRenderer) terrain).drawEarly(view, projection, position);
+		early = new Viewpoint(view, projection, camera).copy();
+		startFrame(early);
+		return ((ComputeRenderer) terrain).drawEarly(early);
 	}
 
-	private void look(Matrix4f view, Matrix4f projection, Vec3 position) {
-		if (seenHoles != holes) {
-			seenHoles = holes;
+	private void startFrame(Viewpoint viewpoint) {
+		if (seenTextureVersion != textureVersion) {
+			seenTextureVersion = textureVersion;
 			terrain.texturesChanged();
 		}
-		terrain.look(view, projection, position);
+		terrain.startFrame(viewpoint);
 		listNew();
 	}
 
 	/** @return whether everything is ready for this view since before the sky */
-	private boolean isReady(Matrix4f view, Matrix4f projection, Vec3 position) {
-		if (earlyPlace == null) {
+	private boolean isReady(Viewpoint viewpoint) {
+		if (early == null) {
 			return false;
 		}
-		boolean isSame = earlyPlace.equals(position) && earlyView.equals(view) && earlyProjection.equals(projection);
-		earlyPlace = null;
+		boolean isSame = early.equals(viewpoint);
+		early = null;
 		if (!isSame) {
-			moves = true;
+			isMovedLate = true;
 			((ComputeRenderer) terrain).forgetEarly();
 		}
 		return isSame;
@@ -317,21 +316,21 @@ public final class Engine extends Landscape {
 		if (reach == null) {
 			return;
 		}
-		var position = new Vec3(x, y, z);
+		var viewpoint = new Viewpoint(view, projection, new Vec3(x, y, z));
 		int layer = Layer.of(type);
 		if (passes != null && passes.isShadow()) {
-			((ComputeRenderer) terrain).drawShadow(layer, view, projection, position, picture);
+			((ComputeRenderer) terrain).drawShadow(layer, viewpoint, picture);
 			return;
 		}
 		if (layer == Layer.SOLID) {
-			if (!isReady(view, projection, position)) {
-				look(view, projection, position);
+			if (!isReady(viewpoint)) {
+				startFrame(viewpoint);
 			}
-			terrain.drawOpaque(view, projection, position);
+			terrain.drawOpaque(viewpoint);
 		} else if (layer == Layer.CUTOUT) {
-			terrain.drawLeftovers(view, projection, position);
+			terrain.drawDeferred(viewpoint);
 		} else if (layer >= Layer.OPAQUE) {
-			terrain.drawBlended(type, layer, view, projection, position);
+			terrain.drawTranslucent(type, layer, viewpoint);
 		}
 	}
 
@@ -341,7 +340,7 @@ public final class Engine extends Landscape {
 	}
 
 	public int drawnSections() {
-		return terrain.opaqueCount;
+		return terrain.opaque.length;
 	}
 
 	public String statistics() {

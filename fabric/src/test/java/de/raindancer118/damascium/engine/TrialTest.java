@@ -52,7 +52,7 @@ class TrialTest {
 	void noticesThatOnlyTheOtherWayGotFaster() {
 		var trial = new Trial();
 		play(trial, 200, 0, frame -> 2000, frame -> 3000);
-		assertMostly(true, play(trial, 2 * Trial.TRUST, 100, frame -> 2000, frame -> 1000));
+		assertMostly(true, play(trial, 2 * Trial.LONGEST_INTERVAL, 100, frame -> 2000, frame -> 1000));
 	}
 
 	/** Each frame of a world that is still being built takes longer than the last. */

@@ -11,14 +11,14 @@ import org.joml.Vector4f;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryUtil;
 
-class InViewTest {
+class SectionsInViewTest {
 	/** Normals of the sides in the order of Quads, the one in the middle has none */
 	private static final int[][] NORMALS = {{0, -1, 0}, {-1, 0, 0}, {0, 0, -1}, null, {0, 1, 0}, {0, 0, 1}, {1, 0, 0}};
 	private static final int SLOTS = 400;
 
 	private final Random random = new Random(1);
-	private final InView inView = new InView();
-	private final InView.Sight sight = inView.new Sight();
+	private final DrawTable table = new DrawTable();
+	private final SectionsInView inView = new SectionsInView(table);
 	private final int[][] counts = new int[SLOTS][Mesh.GROUPS];
 	private final int[] bases = new int[SLOTS];
 	private final int[][] places = new int[SLOTS][3];
@@ -44,7 +44,7 @@ class InViewTest {
 			for (int count : counts[slot]) {
 				base += count;
 			}
-			inView.describe(slot, 7 * slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]),
+			table.describe(slot, 7 * slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]),
 					bases[slot], counts[slot]);
 		}
 	}
@@ -64,7 +64,7 @@ class InViewTest {
 		int[] order = random.ints(0, SLOTS).distinct().limit(SLOTS).toArray();
 		var planes = new Vector4f[6];
 		int leftOut = 0;
-		int clear = 0;
+		int fogFree = 0;
 		for (int look = 0; look < 40; look++) {
 			var camera = new Vec3(random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30);
 			var matrix = new Matrix4f().perspective(1.2F, 1.78F, 0.05F, 600).rotateX(random.nextFloat() * 3 - 1.5F)
@@ -73,12 +73,12 @@ class InViewTest {
 				planes[i] = matrix.frustumPlane(i, new Vector4f());
 			}
 			var eye = new Vector3f(random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F);
-			float clearTo = look % 4 == 0 ? 0 : look % 4 == 1 ? Float.MAX_VALUE : random.nextFloat() * 200;
-			sight.look(order, SLOTS, planes, camera, eye, null, clearTo);
+			float fogFreeDistance = look % 4 == 0 ? 0 : look % 4 == 1 ? Float.MAX_VALUE : random.nextFloat() * 200;
+			inView.find(order, SLOTS, planes, camera, eye, null, fogFreeDistance);
 			for (int layer = 0; layer < Layer.COUNT; layer++) {
-				int most = sight.most(layer);
-				long memory = MemoryUtil.nmemAlloc(Math.max(1, (long) most * InView.COMMAND_BYTES));
-				int draws = sight.write(layer, memory);
+				int most = inView.mostDraws(layer);
+				long memory = MemoryUtil.nmemAlloc(Math.max(1, (long) most * SectionsInView.COMMAND_BYTES));
+				int draws = inView.write(layer, memory);
 				assertTrue(draws <= most, draws + " of " + most);
 				var drawn = new boolean[SLOTS][];
 				int before = -1;
@@ -88,10 +88,10 @@ class InViewTest {
 				}
 				int endBefore = 0;
 				for (int draw = 0; draw < draws; draw++) {
-					if (draw == sight.clearDraws) {
+					if (draw == inView.fogFreeDraws) {
 						before = -1;
 					}
-					long at = memory + (long) draw * InView.COMMAND_BYTES;
+					long at = memory + (long) draw * SectionsInView.COMMAND_BYTES;
 					int quads = MemoryUtil.memGetInt(at) / 6;
 					int first = MemoryUtil.memGetInt(at + 12) / 4;
 					int slot = MemoryUtil.memGetInt(at + 16);
@@ -100,8 +100,8 @@ class InViewTest {
 					assertTrue(ranks[slot] >= before, "the order of the sections changed");
 					assertTrue(ranks[slot] > before || first >= endBefore, "the order of the runs changed");
 					before = ranks[slot];
-					assertEquals(draw < sight.clearDraws, farthest(slot, camera) < clearTo);
-					clear += draw < sight.clearDraws ? 1 : 0;
+					assertEquals(draw < inView.fogFreeDraws, farthest(slot, camera) < fogFreeDistance);
+					fogFree += draw < inView.fogFreeDraws ? 1 : 0;
 					endBefore = first + quads;
 					int total = 0;
 					for (int count : counts[slot]) {
@@ -118,7 +118,7 @@ class InViewTest {
 			}
 		}
 		assertTrue(leftOut > 100_000, "it leaves out next to nothing: " + leftOut);
-		assertTrue(clear > 1000, "next to nothing is clear: " + clear);
+		assertTrue(fogFree > 1000, "next to nothing is in front of the fog: " + fogFree);
 	}
 
 	/** Lemma 39 of docs/PROOF.md */
@@ -179,16 +179,16 @@ class InViewTest {
 		for (int i = 0; i < 6; i++) {
 			planes[i] = matrix.frustumPlane(i, new Vector4f());
 		}
-		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, new Vec3(5, 3, -9), new Vector3f(), null, 0);
+		inView.find(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, new Vec3(5, 3, -9), new Vector3f(), null, 0);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
-			int most = sight.most(layer);
-			long commands = MemoryUtil.nmemAlloc((long) most * InView.COMMAND_BYTES);
+			int most = inView.mostDraws(layer);
+			long commands = MemoryUtil.nmemAlloc((long) most * SectionsInView.COMMAND_BYTES);
 			long pairs = MemoryUtil.nmemAlloc(8L * most);
-			int draws = sight.write(layer, commands);
+			int draws = inView.write(layer, commands);
 			assertTrue(draws > 10);
-			assertEquals(draws, sight.write(layer, pairs, 4L * most));
+			assertEquals(draws, inView.write(layer, pairs, 4L * most));
 			for (int i = 0; i < draws; i++) {
-				long command = commands + (long) i * InView.COMMAND_BYTES;
+				long command = commands + (long) i * SectionsInView.COMMAND_BYTES;
 				assertEquals(MemoryUtil.memGetInt(command), MemoryUtil.memGetInt(pairs + 4L * i));
 				assertEquals(MemoryUtil.memGetInt(command + 12), MemoryUtil.memGetInt(pairs + 4L * most + 4L * i));
 			}
@@ -206,11 +206,11 @@ class InViewTest {
 			planes[i] = matrix.frustumPlane(i, new Vector4f());
 		}
 		for (int slot = 0; slot < SLOTS; slot++) {
-			inView.forget(slot);
+			table.forget(slot);
 		}
-		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, Vec3.ZERO, new Vector3f(), null, 0);
+		inView.find(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, Vec3.ZERO, new Vector3f(), null, 0);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
-			assertEquals(0, sight.write(layer, MemoryUtil.NULL));
+			assertEquals(0, inView.write(layer, MemoryUtil.NULL));
 		}
 	}
 }

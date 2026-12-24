@@ -154,7 +154,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 	void removed(Section section) {}
 
 	/** @return what throws shadows right now, null without shadows and if everything counts for them */
-	abstract Rays.Light light();
+	abstract ShadowLight light();
 
 	/** @return whether the shadow map is being drawn right now */
 	abstract boolean isShadow();
@@ -570,7 +570,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 
 	private static byte contentOf(Mesh mesh) {
 		return (byte) ((mesh.opaque() > 0 ? Grid.HAS_OPAQUE : 0) | (mesh.total > mesh.opaque() ? Grid.HAS_TRANSLUCENT : 0)
-				| (mesh.total > 0 && InView.leansOut(mesh.low, mesh.high) ? Grid.LEANS_OUT : 0));
+				| (mesh.total > 0 && DrawTable.leansOut(mesh.low, mesh.high) ? Grid.LEANS_OUT : 0));
 	}
 
 	private void updateSight(int slot, long sight) {
