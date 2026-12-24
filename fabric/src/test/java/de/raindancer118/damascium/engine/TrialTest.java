@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.IntToLongFunction;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 class TrialTest {
@@ -80,6 +81,37 @@ class TrialTest {
 			}
 		}
 		assertTrue(trial.second());
+	}
+
+	private static void look(Trial trial, double degrees) {
+		trial.look(new Matrix4f().rotateX(0.2F).rotateY((float) Math.toRadians(degrees)));
+	}
+
+	/** The times are almost the same as before, so nothing else gives it away. */
+	@Test
+	void changesItsMindSoonAfterSomebodyLookedAround() {
+		var trial = new Trial();
+		look(trial, 0);
+		play(trial, 5000, 0, frame -> 2000, frame -> 2200);
+		look(trial, 3);
+		assertMostly(false, play(trial, 200, 100, frame -> 2100, frame -> 2000));
+		look(trial, 20);
+		assertMostly(true, play(trial, 200, 100, frame -> 2100, frame -> 2000));
+	}
+
+	@Test
+	void lookingAroundAllTheTimeCostsLittle() {
+		for (int slower : new int[]{2100, 2500, 3000, 6000}) {
+			var trial = new Trial();
+			int frames = 100_000;
+			int slow = 0;
+			for (int frame = 0; frame < frames; frame += 10) {
+				look(trial, frame / 20.0);
+				slow += play(trial, 10, 10, i -> 2000, i -> slower);
+			}
+			double lost = slow * (slower - 2000.0) / (2000.0 * frames);
+			assertTrue(lost < 0.02, 100 * lost + " % of the time lost with " + slower);
+		}
 	}
 
 	/** So few that they do not even show in the slowest hundredth of the frames. */

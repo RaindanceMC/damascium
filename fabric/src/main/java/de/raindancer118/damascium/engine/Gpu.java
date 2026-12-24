@@ -316,6 +316,7 @@ final class Gpu extends Card {
 			release();
 			return;
 		}
+		trial.look(view);
 		direct = !isMain || !same && trial.second();
 		if (!same && isMain) {
 			startTrial();
@@ -339,7 +340,7 @@ final class Gpu extends Card {
 	private void drawWithPack(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		boolean isThere = isChosen && step == PackPainter.Step.DEPTH;
 		if (!isChosen) {
-			step = pack.startOpaque() ? PackPainter.Step.DEPTH : PackPainter.Step.BOTH;
+			step = pack.startOpaque(view) ? PackPainter.Step.DEPTH : PackPainter.Step.BOTH;
 		}
 		isChosen = false;
 		if (!isThere) {
@@ -361,7 +362,7 @@ final class Gpu extends Card {
 			return false;
 		}
 		isChosen = true;
-		if (!pack.startOpaque()) {
+		if (!pack.startOpaque(view)) {
 			step = PackPainter.Step.BOTH;
 			return false;
 		}

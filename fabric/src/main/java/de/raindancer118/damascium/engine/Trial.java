@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.engine;
 
 import java.util.Arrays;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Picks between two ways to the same picture. Which one is faster depends on the graphics card, the shader pack and the place.
@@ -17,6 +19,9 @@ final class Trial {
 	static final int TRUST = 600;
 	/** What the slower way costs while asking may be this part of the time in between. */
 	private static final int SHARE = 32;
+	/** Somebody who looks elsewhere sees other terrain. The question comes up earlier then, but costs a quarter of that. */
+	private static final float ELSEWHERE = (float) Math.cos(Math.toRadians(10));
+	private static final int CALM = 4;
 	/** After so many frames an answer is lost. */
 	private static final int LATE = 8;
 
@@ -32,6 +37,14 @@ final class Trial {
 	private int frames;
 	private long patience;
 	private int trust = DOUBT / 2;
+	private final Vector3f ahead = new Vector3f(0, 0, 1);
+	/** Where it was when the better way won. */
+	private final Vector3f answered = new Vector3f();
+
+	/** Before {@link #second}, where this frame looks. */
+	void look(Matrix4f view) {
+		view.getRow(2, ahead);
+	}
 
 	/** @return whether this frame should go the second way */
 	boolean second() {
@@ -64,7 +77,7 @@ final class Trial {
 		} else if (counts[best ? 1 : 0] == SAMPLES) {
 			long now = median(best ? 1 : 0);
 			Arrays.fill(counts, 0);
-			if (frames >= patience && (frames >= trust || Math.abs(now - usual) > usual / 4)) {
+			if (frames >= patience && (frames >= trust || Math.abs(now - usual) > usual / 4) || frames >= CALM * patience && ahead.dot(answered) < ELSEWHERE) {
 				asking = true;
 				turns = 2 * SAMPLES;
 			}
@@ -76,6 +89,7 @@ final class Trial {
 		trust = best == second < first ? Math.min(2 * trust, TRUST) : DOUBT;
 		best = second < first;
 		usual = Math.min(first, second);
+		answered.set(ahead);
 		patience = Math.min(TRUST, SHARE * SAMPLES * Math.abs(first - second) / Math.max(1, usual));
 		frames = 0;
 		Arrays.fill(counts, 0);
