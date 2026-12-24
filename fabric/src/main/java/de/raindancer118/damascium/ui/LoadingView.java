@@ -11,9 +11,9 @@ public final class LoadingView {
 	private static final float BAR_WIDTH = 240;
 	private static final float BAR_HEIGHT = 3;
 	/** The pattern has the same colours as the bar and would run through it and through the letters. */
-	private static final float PLAIN_WIDTH = 200;
-	private static final float PLAIN_HEIGHT = 170;
-	private static final float PLAIN_FADE = 170;
+	private static final float PLAIN_WIDTH = 220;
+	private static final float PLAIN_HEIGHT = 240;
+	private static final float PLAIN_FADE = 160;
 	private static final int WHITE = 0xFFFFFFFF;
 
 	private final SteelForge forge;

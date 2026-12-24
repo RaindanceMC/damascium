@@ -188,6 +188,6 @@ With 24 sections, 243 marks are left of 648. `ChunkArrivalTest` compares both se
 - `ProgramPreparation` calls the same methods as the constructors of the renderers. If the player chooses another shader pack or view distance, it begins again with what these need. A program that it does not know, or did not get to yet, is compiled when the world needs it, as before.
 - Compiling and linking changes neither the program in use nor any other state that a draw depends on. ∎
 
-A world with a shader pack is opened before the pack is on the screen, because the pack looks at the dimension first. An engine without the pack would compile 22 programs and be thrown away before the first picture, so there is none until then (`Engine.isTooEarly`). Nobody draws the world meanwhile, and whatever changes in it is read when the engine begins.
+A world with a shader pack is opened before the pack is on the screen, because the pack looks at the dimension first. An engine without the pack would compile 22 programs and be thrown away before the first picture, so there is none until then (`Engine.isTooEarly`). Nobody draws the world meanwhile, and whatever changes in it is read when the engine begins. Until then Minecraft's own search is told about the chunks that arrive and has a single column to look through.
 
 The startup test fails if the game compiles a program after the world was opened (`LatePrograms`), with and without a shader pack.
