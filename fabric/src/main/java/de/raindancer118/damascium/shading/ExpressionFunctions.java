@@ -75,19 +75,25 @@ final class ExpressionFunctions {
 		};
 	}
 
-	/** A single number counts for all parts of a vector. */
+	/** A single number counts for all parts of a vector or matrix. */
 	static Node each(Node left, Node right, DoubleBinaryOperator operator) {
-		var results = new float[5][];
+		// Which size it has is only known once somebody asks, and then it stays like that
+		var last = new float[][] {new float[1]};
 		return () -> {
 			float[] a = left.get();
 			float[] b = right.get();
 			int size = Math.max(a.length, b.length);
-			float[] result = results[size] == null ? results[size] = new float[size] : results[size];
+			float[] result = last[0].length == size ? last[0] : (last[0] = new float[size]);
 			for (int i = 0; i < size; i++) {
-				result[i] = (float) operator.applyAsDouble(a[a.length == 1 ? 0 : i], b[b.length == 1 ? 0 : i]);
+				result[i] = (float) operator.applyAsDouble(part(a, i), part(b, i));
 			}
 			return result;
 		};
+	}
+
+	/** Nobody checks a pack for vectors of different sizes, so what one of them lacks is 0. */
+	private static float part(float[] values, int index) {
+		return values.length == 1 ? values[0] : index < values.length ? values[index] : 0;
 	}
 
 	/**

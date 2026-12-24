@@ -49,6 +49,13 @@ class ExpressionTest {
 	}
 
 	@Test
+	void anySizeGoesWithAnyOther() {
+		assertEquals(15, read("abs(matrix)").get()[15]);
+		assertArrayEquals(new float[] {2, 4, 3}, read("vec2(1, 2) + place").get());
+		assertArrayEquals(new float[] {2, 3, 4}, read("1 + place").get());
+	}
+
+	@Test
 	void asksOnlyOnce() {
 		number("abs(steps)");
 		assertEquals(1, asked);
