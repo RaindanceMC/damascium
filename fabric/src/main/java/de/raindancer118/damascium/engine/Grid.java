@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import java.util.Arrays;
+import net.minecraft.world.phys.AABB;
 
 /**
  * The sections around the camera, in slots that wrap around: moving only replaces the columns that left the view.
@@ -108,6 +109,11 @@ final class Grid {
 
 	int z(int slot) {
 		return columnZ(columns[slot / height]);
+	}
+
+	/** @return a new box around the blocks of the section */
+	AABB box(int slot) {
+		return Section.box(x(slot), y(slot), z(slot));
 	}
 
 	interface Replaced {

@@ -230,7 +230,7 @@ abstract class LevelRendererMixin {
 	private boolean damascium$prepareUpdate(Camera camera, boolean spectator) {
 		Entity.setViewScale(Mth.clamp(minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5)
 				* minecraft.options.entityDistanceScaling().get());
-		damascium$engine.hurry(minecraft.options.prioritizeChunkUpdates().get());
+		damascium$engine.prioritize(minecraft.options.prioritizeChunkUpdates().get());
 		var pos = camera.getBlockPosition();
 		return minecraft.smartCull && !(spectator && level.getBlockState(pos).isSolidRender(level, pos));
 	}

@@ -580,7 +580,7 @@ A tested frame draws the list of the frame before, works out its own and draws w
 ## Lemma 32: numbers for those that have something to draw
 
 `Grid` has a place, a *slot*, for every section around the player, and most of them are air or stone that nobody sees. So everything that is only needed for drawing goes by a second number, the *home*. `SectionIds` gives it to a section when
-its first quads arrive and takes it back when the last ones leave. The lists of `TerrainRenderer.choose` name homes, and a frame reads through them where a section is and which quads it has. No list may ever show a section other than the one it means.
+its first quads arrive and takes it back when the last ones leave. The lists of `TerrainRenderer.list` name homes, and a frame reads through them where a section is and which quads it has. No list may ever show a section other than the one it means.
 
 - *One home, one section.* `moveIn` takes a number nobody has, a new one or one from `free`. A number gets into `free` once per `moveOut`, and there `Section.home` forgets it, so it cannot get there twice.
 - *A list keeps its meaning.* It names homes of sections that lived there when it was made. Until the next list, a home that is given back waits in `left`, so whoever moves in gets another one. What the list then finds there is either the section it means,

@@ -1,8 +1,10 @@
 package de.raindancer118.damascium.engine;
 
-import de.raindancer118.damascium.ThreadPriority;
+import com.google.common.util.concurrent.Uninterruptibles;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.ThreadPriority;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,6 +15,10 @@ import org.slf4j.LoggerFactory;
 final class Workers {
 	interface Job {
 		void run(Mesher mesher);
+	}
+
+	interface Part {
+		void run(Mesher mesher, int index);
 	}
 
 	/** Leaves room for the render thread, the integrated server and the driver. */
@@ -45,6 +51,29 @@ final class Workers {
 	static void submitSpare(Job job) {
 		SPARE.add(job);
 		addSpareThread();
+	}
+
+	/**
+	 * Does all parts before it returns. Workers that have time help, but nothing depends on them.
+	 * @param own for the parts that this thread does itself
+	 */
+	static void runNow(int parts, Mesher own, Part part) {
+		var next = new AtomicInteger();
+		var left = new CountDownLatch(parts);
+		Job job = mesher -> {
+			for (int i; (i = next.getAndIncrement()) < parts;) {
+				try {
+					part.run(mesher, i);
+				} finally {
+					left.countDown();
+				}
+			}
+		};
+		for (int i = 1; i < Math.min(parts, THREADS + 1); i++) {
+			submitFirst(job);
+		}
+		job.run(own);
+		Uninterruptibles.awaitUninterruptibly(left);
 	}
 
 	/** @param threads how many may do what nobody waits for, at least one. More of them cost frames while flying. */

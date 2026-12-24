@@ -10,6 +10,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicIntegerArray;
 import java.util.concurrent.locks.LockSupport;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -34,6 +35,17 @@ class WorkersTest {
 				throw new AssertionError(impossible);
 			}
 		};
+	}
+
+	@Test
+	void allPartsAreDoneBeforeItReturns() {
+		for (int parts : new int[] {1, 2, 7, 500}) {
+			var done = new AtomicIntegerArray(parts);
+			Workers.runNow(parts, Workers.mesher.get(), (mesher, i) -> done.incrementAndGet(i));
+			for (int i = 0; i < parts; i++) {
+				assertEquals(1, done.get(i));
+			}
+		}
 	}
 
 	@Test

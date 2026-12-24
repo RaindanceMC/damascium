@@ -278,9 +278,9 @@ final class ComputeRenderer extends TerrainRenderer {
 	}
 
 	@Override
-	void choose(Reach.Result reach, byte[] content, Section[] all) {
+	void list(Reach.Result reach, byte[] content, Section[] all) {
 		int[] before = listed;
-		super.choose(reach, content, all);
+		super.list(reach, content, all);
 		// What left the reach must not be drawn once more
 		lists++;
 		if (listOf.length < homes.most()) {

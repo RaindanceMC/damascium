@@ -1,5 +1,7 @@
 package de.raindancer118.damascium.engine;
 
+import java.util.Arrays;
+
 /** Orders translucent quads far to near. */
 final class TranslucentOrder {
 	private TranslucentOrder() {}
@@ -79,7 +81,7 @@ final class TranslucentOrder {
 			// Bits of positive floats sort like the floats, inverted they sort far to near
 			order[i] = (long) ~Float.floatToIntBits(x * x + y * y + z * z) << 32 | i;
 		}
-		java.util.Arrays.sort(order);
+		Arrays.sort(order);
 		for (int i = 0; i < count; i++) {
 			System.arraycopy(from, (int) order[i] * Quads.INTS, to, i * Quads.INTS, Quads.INTS);
 		}

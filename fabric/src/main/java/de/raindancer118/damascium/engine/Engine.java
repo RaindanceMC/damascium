@@ -31,7 +31,7 @@ public final class Engine extends Landscape {
 	private static int holes;
 
 	private final LevelRenderer renderer;
-	private final TerrainRenderer card;
+	private final TerrainRenderer terrain;
 	/** Of the shader pack in use, or null. */
 	private final TerrainPasses passes;
 	private final int passesVersion;
@@ -55,7 +55,7 @@ public final class Engine extends Landscape {
 		this.passes = passes;
 		passesVersion = passes == null ? 0 : passes.version();
 		BlockTraits.forget(passes);
-		card = GpuFeatures.OLD ? new LegacyRenderer(grid) : new ComputeRenderer(grid, passes);
+		terrain = GpuFeatures.OLD ? new LegacyRenderer(grid) : new ComputeRenderer(grid, passes);
 		if (passes != null) {
 			passes.setEarly(this::drawEarly);
 		}
@@ -153,19 +153,19 @@ public final class Engine extends Landscape {
 		if (passes != null) {
 			passes.setEarly(null);
 		}
-		card.delete();
+		terrain.delete();
 		clouds.delete();
 	}
 
 	@Override
 	void store(Section section, Mesh mesh) {
-		if (mesh.total > 0 && !card.store(section, mesh)) {
+		if (mesh.total > 0 && !terrain.store(section, mesh)) {
 			giveUp();
 			mesh = new Mesh();
 			section.take(mesh);
 			grid.content[section.slot] = 0;
 		}
-		card.show(section, mesh);
+		terrain.show(section, mesh);
 		if (mesh.globalBlockEntities.length > 0) {
 			renderer.updateGlobalBlockEntities(List.of(), List.of(mesh.globalBlockEntities));
 		}
@@ -181,17 +181,17 @@ public final class Engine extends Landscape {
 		}
 		full = true;
 		if (grid.distance > VideoMemory.ENOUGH) {
-			int fewer = VideoMemory.fewer(grid.distance, card.homes.radius(grid.height));
+			int fewer = VideoMemory.fewer(grid.distance, terrain.homes.radius(grid.height));
 			farthest(fewer);
 			LoggerFactory.getLogger("Damascium").warn(
 					"This graphics card cannot take more than {} faces, so this world is shown up to {} chunks away",
-					String.format("%,d", card.quads()), fewer);
+					String.format("%,d", terrain.quads()), fewer);
 			return;
 		}
 		supported = false;
 		LoggerFactory.getLogger("Damascium").error(
 				"This graphics card cannot take more than {} faces, Minecraft draws the terrain until the next start. A lower render distance helps",
-				String.format("%,d", card.quads()));
+				String.format("%,d", terrain.quads()));
 		if (passes != null) {
 			TerrainPasses.withdraw();
 		}
@@ -207,32 +207,32 @@ public final class Engine extends Landscape {
 
 	@Override
 	void free(Section section) {
-		card.free(section);
+		terrain.free(section);
 	}
 
 	@Override
-	void leave(Section section) {
-		card.leave(section);
+	void removed(Section section) {
+		terrain.removed(section);
 	}
 
 	@Override
-	void rest() {
-		card.rest();
+	void becameIdle() {
+		terrain.becameIdle();
 	}
 
 	@Override
-	void replace(Section section, int[] quads, int[] marks) {
-		card.replace(section.base + section.opaque, quads, marks);
+	public void replace(Section section, int[] quads, int[] marks) {
+		terrain.replace(section.base + section.opaque, quads, marks);
 	}
 
 	@Override
-	int[] marks(Section section) {
+	public int[] marks(Section section) {
 		return section.sortableMarks;
 	}
 
 	@Override
 	Rays.Light light() {
-		return card.light();
+		return terrain.light();
 	}
 
 	@Override
@@ -241,13 +241,13 @@ public final class Engine extends Landscape {
 	}
 
 	@Override
-	void choose(Reach.Result reach, byte[] content) {
-		card.choose(reach, content, sections);
+	void list(Reach.Result reach, byte[] content) {
+		terrain.list(reach, content, sections);
 	}
 
 	@Override
 	boolean isInView(Section section) {
-		return card.isInView(section);
+		return terrain.isInView(section);
 	}
 
 	@Override
@@ -287,15 +287,15 @@ public final class Engine extends Landscape {
 		earlyView.set(view);
 		earlyProjection.set(projection);
 		earlyPlace = position;
-		return ((ComputeRenderer) card).drawEarly(view, projection, position);
+		return ((ComputeRenderer) terrain).drawEarly(view, projection, position);
 	}
 
 	private void look(Matrix4f view, Matrix4f projection, Vec3 position) {
 		if (seenHoles != holes) {
 			seenHoles = holes;
-			card.texturesChanged();
+			terrain.texturesChanged();
 		}
-		card.look(view, projection, position);
+		terrain.look(view, projection, position);
 		listNew();
 	}
 
@@ -308,7 +308,7 @@ public final class Engine extends Landscape {
 		earlyPlace = null;
 		if (!isSame) {
 			moves = true;
-			((ComputeRenderer) card).forgetEarly();
+			((ComputeRenderer) terrain).forgetEarly();
 		}
 		return isSame;
 	}
@@ -320,18 +320,18 @@ public final class Engine extends Landscape {
 		var position = new Vec3(x, y, z);
 		int layer = Layer.of(type);
 		if (passes != null && passes.isShadow()) {
-			((ComputeRenderer) card).drawShadow(layer, view, projection, position, picture);
+			((ComputeRenderer) terrain).drawShadow(layer, view, projection, position, picture);
 			return;
 		}
 		if (layer == Layer.SOLID) {
 			if (!isReady(view, projection, position)) {
 				look(view, projection, position);
 			}
-			card.drawOpaque(view, projection, position);
+			terrain.drawOpaque(view, projection, position);
 		} else if (layer == Layer.CUTOUT) {
-			card.drawLeftovers(view, projection, position);
+			terrain.drawLeftovers(view, projection, position);
 		} else if (layer >= Layer.OPAQUE) {
-			card.drawBlended(type, layer, view, projection, position);
+			terrain.drawBlended(type, layer, view, projection, position);
 		}
 	}
 
@@ -341,11 +341,11 @@ public final class Engine extends Landscape {
 	}
 
 	public int drawnSections() {
-		return card.opaqueCount;
+		return terrain.opaqueCount;
 	}
 
 	public String statistics() {
-		return String.format("Damascium C: %d/%d %s, %,d quads, %d MB", drawnSections(), slots(), progress(), card.quads(),
-				card.bytes() >> 20);
+		return String.format("Damascium C: %d/%d %s, %,d quads, %d MB", drawnSections(), slots(), progress(), terrain.quads(),
+				terrain.bytes() >> 20);
 	}
 }

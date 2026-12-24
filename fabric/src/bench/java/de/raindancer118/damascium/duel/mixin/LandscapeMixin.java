@@ -21,25 +21,25 @@ abstract class LandscapeMixin {
 
 	/** The proof wants to know what is in the sections nobody can see. */
 	@ModifyExpressionValue(
-			method = "schedule",
+			method = "buildInView",
 			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/Reach$Result;all()[I"))
 	private int[] duel$buildEverything(int[] all) {
 		return Proof.SHADOW ? IntStream.range(0, dirty.length).toArray() : all;
 	}
 
-	@Inject(method = {"update", "list"}, at = @At("HEAD"), cancellable = true)
+	@Inject(method = {"update", "listSections"}, at = @At("HEAD"), cancellable = true)
 	private void duel$freeze(CallbackInfo ci) {
 		if (Reveal.frozen) {
 			ci.cancel();
 		}
 	}
 
-	@Inject(method = "list", at = @At("HEAD"))
+	@Inject(method = "listSections", at = @At("HEAD"))
 	private void duel$lists(CallbackInfo ci) {
 		Causes.LIST.happened();
 	}
 
-	@Inject(method = "use", at = @At("HEAD"))
+	@Inject(method = "takeResult", at = @At("HEAD"))
 	private void duel$searched(CallbackInfo ci) {
 		Causes.SEARCH.happened();
 	}
@@ -54,12 +54,12 @@ abstract class LandscapeMixin {
 		Parts.UPLOAD.end();
 	}
 
-	@Inject(method = {"search", "list"}, at = @At("HEAD"))
+	@Inject(method = {"search", "listSections"}, at = @At("HEAD"))
 	private void duel$reaches(CallbackInfo ci) {
 		Parts.REACH.begin();
 	}
 
-	@Inject(method = {"search", "list"}, at = @At("RETURN"))
+	@Inject(method = {"search", "listSections"}, at = @At("RETURN"))
 	private void duel$reached(CallbackInfo ci) {
 		Parts.REACH.end();
 	}

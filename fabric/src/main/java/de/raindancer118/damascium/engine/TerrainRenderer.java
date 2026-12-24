@@ -187,7 +187,7 @@ abstract class TerrainRenderer {
 	}
 
 	/** Gives back the memory that turned out not to be needed. */
-	final void rest() {
+	final void becameIdle() {
 		if (corners.buffer.growsInPlace()) {
 			arena.shrink(arena.enough());
 			shrink(arena.capacity());
@@ -246,7 +246,7 @@ abstract class TerrainRenderer {
 	final void show(Section section, Mesh mesh) {
 		changed |= isInView(section);
 		if (mesh.total == 0) {
-			leave(section);
+			removed(section);
 			return;
 		}
 		if (section.home < 0) {
@@ -263,7 +263,7 @@ abstract class TerrainRenderer {
 	}
 
 	/** The section has nothing to draw any more. The list may name it for some more frames. */
-	final void leave(Section section) {
+	final void removed(Section section) {
 		if (section.home >= 0) {
 			vacate(section.home);
 			homes.moveOut(section);
@@ -296,7 +296,7 @@ abstract class TerrainRenderer {
 		changed = true;
 	}
 
-	void choose(Reach.Result reach, byte[] content, Section[] all) {
+	void list(Reach.Result reach, byte[] content, Section[] all) {
 		this.reach = reach;
 		int[] opaque = reach.opaque(content);
 		int[] blended = reach.translucent(content);
