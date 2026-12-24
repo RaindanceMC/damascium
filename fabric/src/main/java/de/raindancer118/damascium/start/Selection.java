@@ -28,8 +28,12 @@ public record Selection(Set<FontOption> options, List<GlyphProvider> active, Int
 		Selection damascium$select(List<GlyphProvider.Conditional> all, Set<FontOption> options);
 	}
 
+	public static boolean areTables(List<GlyphProvider.Conditional> providers) {
+		return providers.stream().allMatch(each -> TABLES.contains(each.provider().getClass()));
+	}
+
 	public static void prepare(Selector selector, List<GlyphProvider.Conditional> all, Set<FontOption> options) {
-		if (all.stream().allMatch(each -> TABLES.contains(each.provider().getClass()))) {
+		if (areTables(all)) {
 			READY.put(List.copyOf(all), selector.damascium$select(all, options));
 		}
 	}

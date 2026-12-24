@@ -1,8 +1,12 @@
 package de.raindancer118.damascium.mixin.start;
 
 import com.google.common.collect.Lists;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.font.GlyphProvider;
 import de.raindancer118.damascium.start.Selection;
+import it.unimi.dsi.fastutil.ints.IntCollection;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
@@ -21,6 +25,12 @@ abstract class FontManagerMixin {
 	@Shadow
 	private static Set<FontOption> getFontOptions(Options options) {
 		throw new AssertionError();
+	}
+
+	/** Minecraft asks for each letter once so that slow providers have it ready. Tables have nothing to get ready. */
+	@WrapOperation(method = "finalizeProviderLoading", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/ints/IntSet;addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z"))
+	private boolean damascium$onlySlowOnes(IntSet letters, IntCollection more, Operation<Boolean> original, List<GlyphProvider.Conditional> providers) {
+		return !Selection.areTables(providers) && original.call(letters, more);
 	}
 
 	/** Runs on the threads that load, once all letters of this font are there. */

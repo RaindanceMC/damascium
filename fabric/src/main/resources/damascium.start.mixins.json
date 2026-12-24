@@ -9,7 +9,7 @@
   ],
   "client": [
     "memory.ModelBakeryMixin", "memory.SimpleBakedModelMixin",
-    "start.FontManagerMixin", "start.FontSetMixin", "start.MainMixin", "start.MinecraftMixin", "start.ModelBakeryMixin", "start.SelectWorldScreenMixin", "start.UnihexProviderMixin", "start.WorldLoaderMixin"
+    "start.BlockStateModelLoaderMixin", "start.FaceBakeryMixin", "start.FontManagerMixin", "start.FontSetMixin", "start.MainMixin", "start.MinecraftMixin", "start.ModelBakeryMixin", "start.SelectWorldScreenMixin", "start.UnihexDefinitionMixin", "start.UnihexProviderMixin", "start.WorldLoaderMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

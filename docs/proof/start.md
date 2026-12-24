@@ -128,3 +128,52 @@ the replaced nor as the replacement, and an equal shape that is not one of them 
 all full blocks. Nobody writes into it, and `BlockCaches.intern` does not either, it makes its own.
 
 Checked by `ShapePoolTest` and `BlockCachesTest` for every state of the game.
+
+## Theorem 10: models on all cores
+
+*`Oven` bakes the same models as `ModelBakery.bakeModels`, and states that shared one still do.*
+
+What comes out of a model is a function of the model, of those it is made of, of the rotation and of the textures. Nothing of that is written to while baking: all models and their parents were loaded and joined before, `ItemModelGenerator` has no memory, and each task
+builds its lists itself. So it makes no difference which thread bakes what, and when.
+
+`FaceBakery` is the exception. `bakeQuad` shrinks the texture coordinates of the face it was given, uses them, and puts them back. Two models with the same parent have the same face, so a second thread could see the shrunk ones, or put back what it had read of them, and from then on the face would be wrong.
+`FaceBakeryMixin` gives each call a copy. The numbers in it are the same, `bakeQuad` calculates with the copy only, and nobody writes to the face itself any more. Putting the coordinates back is then without effect, since the copy is forgotten.
+
+Three things do have a memory. The cache of parts is a concurrent map now, and if two threads bake the same part, both go on with the one that was put in first, so there still is only one of each. `QuadPool` does the same for faces. The list of missing textures is only written
+to by one thread at a time, and every texture that is missing passes through it, because only the others are remembered.
+
+Minecraft bakes a model once for each state that has it, `Oven` once for all of them, and hands the same one to each. A baked model never changes.
+
+*Everybody else stays in charge.* If a mod has a mixin in one of the classes that take part, or takes part through the Fabric API, there is no `Oven`. Models of other classes, those with a geometry of a mod (NeoForge), those that need a model nobody has loaded and those that fail are left out,
+and Minecraft bakes them afterwards as always and says what is wrong with them.
+
+Checked by `OvenTest`: all 28,000 models, face by face.
+
+## Theorem 11: states on all cores
+
+*`StateModels` finds the same model and the same group for each state as `BlockStateModelLoader.loadAllBlockStates`.*
+
+What `loadBlockStateDefinitions` finds out about a block depends on its file, its states and the colors, none of which anybody changes meanwhile. It keeps three things: the definition it is working on, the groups, and the number of the next one. Each part of the blocks has a loader of its own,
+so these are not shared. The models are handed on in the order of the blocks, as before. Groups never go across blocks, so only their numbers have to be moved: a part that starts with 1 behind `n` groups gets `n` more, and that is the number the only loader would have been at. The group 0 of everything that cannot be
+seen stays 0. ∎
+
+## Theorem 12: letters that are there already
+
+*`Letters` hands out the table that reading the file again would make.*
+
+A table is a function of the bytes of the file and of the list of widths, and both are the key, the bytes as their SHA-256. Nothing changes a table once it is read: its letters are only looked up, and closing it does nothing (`GlyphProvider.close`, which `UnihexProvider` leaves as it is). ∎
+
+*Asking a table for its letters in advance does nothing.* `FontManager.finalizeProviderLoading` asks for each letter until one provider has it, and forgets the answer. That is there for providers that only begin to work when they are asked. Those in `Selection.TABLES` only look something up,
+so without the questions they are as before. If a font has any other provider, all questions are asked. ∎
+
+## Theorem 13: a new chunk
+
+*After `enableChunkLight` the same sections are marked as before.*
+
+For each of the `n` sections of a new chunk, from bottom to top, Minecraft marks the section and all 26 around it. In the nine columns this reaches the heights `-1 ... n`, and in each of them section `i` marks the heights `i - 1`, `i` and `i + 1`.
+
+- `NewChunk` lets only every third section do it, beginning with the first, and the last one. Sections `0, 3, 6, ...` mark `-1 ... 1`, `2 ... 4`, `5 ... 7` and so on without a gap, up to at least `n - 2`. The last one marks `n - 2 ... n`. Together that is `-1 ... n`, and none of them marks anything else.
+- Marking a section twice is the same as marking it once, in Minecraft's own renderer as in ours: a mark is set, and nothing takes it away before the loop is over, as it runs on the one thread that reads marks.
+- What else the loop does, telling the light engine which sections are empty, happens for every section as before, and does not look at marks. ∎
+
+With 24 sections, 243 marks are left of 648. `NewChunkTest` compares both sets for every height of a world.

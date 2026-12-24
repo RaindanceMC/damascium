@@ -3,17 +3,17 @@ package de.raindancer118.damascium.memory;
 import de.raindancer118.damascium.platform.Additions;
 import java.util.Arrays;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 
 /**
  * Every variant of a block bakes its own faces, and many come out the same. Of equal ones only the first is kept, and so are the lists
- * they are in. Faces are never changed after baking. FerriteCore (MIT) had the idea of sharing the corners. For one thread.
+ * they are in. Faces are never changed after baking. FerriteCore (MIT) had the idea of sharing the corners. For any number of threads.
  */
 public final class QuadPool {
 	private record Content(int[] corners, int tint, Direction side, TextureAtlasSprite sprite, boolean shade, boolean flat) {
@@ -30,9 +30,9 @@ public final class QuadPool {
 	}
 
 	// Minecraft alone has about 50,000 different faces, growing up to that takes longer than looking them up
-	private final Map<Content, BakedQuad> quads = HashMap.newHashMap(60_000);
-	private final Map<List<BakedQuad>, List<BakedQuad>> lists = HashMap.newHashMap(20_000);
-	private final Map<Map<Direction, List<BakedQuad>>, Map<Direction, List<BakedQuad>>> sides = HashMap.newHashMap(20_000);
+	private final Map<Content, BakedQuad> quads = new ConcurrentHashMap<>(80_000);
+	private final Map<List<BakedQuad>, List<BakedQuad>> lists = new ConcurrentHashMap<>(27_000);
+	private final Map<Map<Direction, List<BakedQuad>>, Map<Direction, List<BakedQuad>>> sides = new ConcurrentHashMap<>(27_000);
 
 	private BakedQuad share(BakedQuad quad) {
 		// What another mod made of it may hold more than what is compared here
