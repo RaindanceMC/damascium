@@ -86,6 +86,15 @@ jobs:
           path: neoforge/build/libs/damascium-neoforge-*.jar
           if-no-files-found: error
 
+      - name: Software OpenGL
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 libegl1
+
+      - name: Startup test in a real client
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: LOADER=neoforge xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
+
       - name: Startup test of a server
         timeout-minutes: 15
         run: LOADER=neoforge SCENES=farm:4,crowd:20,pioneers:4 tools/host.sh start-neoforge damascium -Dduel.seconds=10 -Dduel.settle=10
@@ -94,7 +103,12 @@ jobs:
         if: always()
         with:
           name: playtest-neoforge
-          path: run/out/start-neoforge
+          path: |
+            run/out/start-neoforge
+            neoforge/build/playtest/*.log
+            neoforge/build/playtest/*.txt
+            neoforge/build/playtest/*.png
+            neoforge/build/playtest/game/crash-reports
 
   # The jars from above are for 1.21.1. Built from the same sources, everything has to work with 1.21 as well
   minecraft-1_21:
@@ -129,6 +143,12 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: GAME="$FABRIC" xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
 
+      - name: The same with NeoForge
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: LOADER=neoforge GAME="$NEOFORGE" xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
+
       - name: Startup test of a server
         timeout-minutes: 15
         run: LOADER=neoforge SCENES=farm:4,pioneers:4 tools/host.sh start-neoforge damascium $NEOFORGE -Dduel.seconds=10 -Dduel.settle=10
@@ -143,6 +163,9 @@ jobs:
             fabric/build/playtest/*.txt
             fabric/build/playtest/*.png
             fabric/build/playtest/game/crash-reports
+            neoforge/build/playtest/*.log
+            neoforge/build/playtest/*.txt
+            neoforge/build/playtest/*.png
 
   # The older companion for Distant Horizons and Iris. Its startup test, tools/playtest-companion.sh, needs a real graphics card
   companion:
