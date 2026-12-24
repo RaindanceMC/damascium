@@ -5,6 +5,7 @@
 # LANE=look plays next to whoever is being measured, for runs that only compare pictures.
 # LOADER=neoforge plays the build for NeoForge (damascium or vanilla), MODS="create distanthorizons" adds those from run/playtest/mods.
 # LODS=<DistantHorizons.sqlite> gives everyone the same finished far terrain and keeps Distant Horizons from building more of it meanwhile.
+# RESOURCES=<zip> turns that resource pack on.
 # -Dduel.prepare=true generates the world instead of measuring. WORLD=<name> starts with another one from run/duel, without one there it is new.
 # -Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21 plays another version, and NeoForge -Pminecraft_version=1.21 -Pneoforge_version=21.0.167.
 # Ends a game that is done but hangs, and writes down where
@@ -42,6 +43,11 @@ main() {
 	# SETTINGS="titleScreen=true worldScreens=true"
 	mkdir -p "$game/config"; tr ' ' '\n' <<< "${SETTINGS:-}" > "$game/config/damascium.properties"
 	[ ! -d "run/duel/${WORLD:=master}/saves" ] || cp -r --reflink=auto "run/duel/$WORLD/saves" "$game/"
+	rm -rf "$game/resourcepacks"
+	if [ -n "${RESOURCES:-}" ]; then
+		mkdir "$game/resourcepacks"; cp "$RESOURCES" "$game/resourcepacks/pack.zip"
+		echo 'resourcePacks:["vanilla","file/pack.zip"]' >> "$game/options.txt"
+	fi
 	rm -rf "$game/shaderpacks"
 	if [ -n "${PACK:-}" ]; then
 		mkdir "$game/shaderpacks"; cp "$PACK" "$game/shaderpacks/pack.zip"
