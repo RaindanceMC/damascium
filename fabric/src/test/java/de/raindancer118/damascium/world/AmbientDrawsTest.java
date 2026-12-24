@@ -102,6 +102,36 @@ class AmbientDrawsTest {
 		}
 	}
 
+	/** In every section, and in the air above and below the world as well. */
+	@Test
+	void particlesInTheAirStayWithMinecraft() {
+		for (int floating = -2; floating < Chunks.HEIGHT.getSectionsCount() + 2; floating++) {
+			int only = floating;
+			var draws = new AmbientDraws(Chunks.HEIGHT, new AmbientDraws.Chunks() {
+				@Override
+				public ChunkAccess at(int x, int z) {
+					return Chunks.full(Blocks.AIR.defaultBlockState(), x, z);
+				}
+
+				@Override
+				public boolean mayHaveParticles(ChunkAccess chunk, int section) {
+					return section == only;
+				}
+			});
+			var random = new LegacyRandomSource(floating);
+			var copy = new LegacyRandomSource(0);
+			var from = new BlockPos(0, (floating - Chunks.HEIGHT.getSectionIndex(0) << 4) + 8, 0);
+			for (int i = 0; i < 100; i++) {
+				long before = random.seed.get();
+				copy.seed.set(before);
+				boolean isFloating = Chunks.HEIGHT.getSectionIndex(draw(copy, from, 16).getY()) == floating;
+				assertEquals(!isFloating, draws.skip(random, from.getX(), from.getY(), from.getZ(), 16));
+				assertEquals(isFloating ? before : copy.seed.get(), random.seed.get());
+				random.seed.set(copy.seed.get());
+			}
+		}
+	}
+
 	@Test
 	void anotherGeneratorStaysWithMinecraft() {
 		var draws = new AmbientDraws(Chunks.HEIGHT, (x, z) -> Chunks.full(Blocks.STONE.defaultBlockState(), x, z));

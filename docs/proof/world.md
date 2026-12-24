@@ -287,6 +287,10 @@ without a fluid nobody asks one. After these two Minecraft looks for the marker 
 A place that is left out moves the generator to the state after the six numbers, so whoever draws next gets what they would have got. *The blocks.* `BlockKinds` keeps the answer in the bits of each state and each palette. A palette may still name blocks that are gone, then Minecraft looks once more than necessary. Outside of the
 world and in chunks that are not there is only air. If another mod changes `doAnimateTick` or `Block.animateTick`, nothing is left out. ∎
 
+*From 1.21.11 on* theorem 6 is not needed, because `BiomeParticles` asks the section at the drawn place for its biomes (`mayHaveParticles`). There Minecraft puts the particles together from layers: the dimension, the biome, the time of day. If the biome is the only one that has a say, a place gets
+none unless its biome names some. That biome stands in the palette of the section at this height, or of the lowest or highest one outside of the world, and never is one of a neighbor, because Minecraft looks up the cell itself. A palette in which no biome names any answers for all places of the section, and
+one that still names biomes that are gone only costs a question. With a layer from somebody else, or in a chunk that is not there, Minecraft goes on. In a debug world up to 26.3 blocks do not come out of the sections, but those hold the same ones. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

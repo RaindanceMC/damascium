@@ -18,14 +18,19 @@ public final class AmbientDraws {
 	/** Finds the chunk at a position that counts in chunks. */
 	public interface Chunks {
 		ChunkAccess at(int x, int z);
+
+		/** Only for versions in which nobody knows it for the whole world. The section may lie below or above it. */
+		default boolean mayHaveParticles(ChunkAccess chunk, int section) {
+			return false;
+		}
 	}
 
 	private final Chunks chunks;
-	private final int bottomSection;
+	private final int sectionOfZero;
 
 	public AmbientDraws(LevelHeightAccessor height, Chunks chunks) {
 		this.chunks = chunks;
-		bottomSection = height.getMinSection();
+		sectionOfZero = height.getSectionIndex(0);
 	}
 
 	/**
@@ -52,9 +57,11 @@ public final class AmbientDraws {
 	}
 
 	private boolean mayStir(int x, int y, int z) {
-		int index = (y >> 4) - bottomSection;
-		var sections = chunks.at(x >> 4, z >> 4).getSections();
+		int index = (y >> 4) + sectionOfZero;
+		var chunk = chunks.at(x >> 4, z >> 4);
+		var sections = chunk.getSections();
 		// Outside of the world there is only air
-		return index >= 0 && index < sections.length && BlockKinds.mayStir(sections[index], x & 15, y & 15, z & 15);
+		return index >= 0 && index < sections.length && BlockKinds.mayStir(sections[index], x & 15, y & 15, z & 15)
+				|| chunks.mayHaveParticles(chunk, index);
 	}
 }
