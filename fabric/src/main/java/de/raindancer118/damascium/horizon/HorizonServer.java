@@ -82,10 +82,11 @@ public final class HorizonServer {
 	private void answer(ServerPlayer player, Connection connection, TileMessage.Question question) {
 		var waiting = WAITING.computeIfAbsent(player, somebody -> new AtomicInteger());
 		keeper.playerMoved(player.chunkPosition());
+		double farthest = 2.0 * Settings.FARTHEST_HORIZON * ChunkScan.SIDE;
 		for (int i = 0; i < question.tiles().length && waiting.get() < MOST_WAITING; i++) {
 			long tile = question.tiles()[i];
 			int version = question.versions()[i];
-			if (TileKey.level(tile) <= TileKey.HIGHEST_LEVEL) {
+			if (TileKey.level(tile) <= TileKey.HIGHEST_LEVEL && TileKey.distance(tile, player.getX(), player.getZ()) < farthest) {
 				waiting.incrementAndGet();
 				keeper.now(data -> {
 					waiting.decrementAndGet();

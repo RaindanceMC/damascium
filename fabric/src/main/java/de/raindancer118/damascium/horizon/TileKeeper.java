@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.ThreadPriority;
+import de.raindancer118.damascium.horizon.TileData.Scanned;
+import it.unimi.dsi.fastutil.longs.LongConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -9,7 +11,6 @@ import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
-import java.util.function.LongConsumer;
 import java.util.stream.IntStream;
 import net.minecraft.Util;
 import net.minecraft.world.level.ChunkPos;
@@ -18,9 +19,6 @@ import org.slf4j.LoggerFactory;
 
 /** Looks through chunks and keeps all tiles of a world up to date, on a thread of its own. */
 final class TileKeeper {
-	/** What a chunk looks like from far away. */
-	private record Scanned(ChunkPos pos, Columns columns) {}
-
 	/** So many threads look through chunks from the disk. The others are left to the game. */
 	static final int THREADS = Math.max(1, Runtime.getRuntime().availableProcessors() / 4);
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
@@ -77,16 +75,12 @@ final class TileKeeper {
 	}
 
 	void scan(ChunkBlocks chunk) {
-		tasks.addLast(() -> put(scanned(new Supply.Found(chunk.pos(), chunk))));
+		tasks.addLast(() -> data.put(List.of(scanned(new Supply.Found(chunk.pos(), chunk)))));
 	}
 
 	/** Does something with the tiles before anything else that is left to do. */
 	void now(Consumer<TileData> task) {
 		tasks.addFirst(() -> task.accept(data));
-	}
-
-	private void put(Scanned chunk) {
-		data.put(chunk.pos.x, chunk.pos.z, chunk.columns);
 	}
 
 	/** The world may change a chunk while somebody looks through it, and the textures may be on their way to be replaced. */
@@ -111,7 +105,7 @@ final class TileKeeper {
 			parts.add(CompletableFuture.supplyAsync(() -> IntStream.iterate(first, chunk -> chunk < chunks.size(), chunk -> chunk + THREADS)
 					.mapToObj(chunk -> scanStored(chunks.get(chunk))).flatMap(Optional::stream).toList(), Util.backgroundExecutor()));
 		}
-		parts.forEach(part -> part.join().forEach(this::put));
+		data.put(parts.stream().flatMap(part -> part.join().stream()).toList());
 	}
 
 	/** @return empty if the chunk is not finished or damaged */
@@ -163,8 +157,11 @@ final class TileKeeper {
 				if (task != null) {
 					task.run();
 				} else if (isClosing) {
-					data.save();
+					save();
 					store.close();
+					if (stored != null) {
+						stored.close();
+					}
 					return;
 				}
 				long now = System.nanoTime();
@@ -173,7 +170,7 @@ final class TileKeeper {
 					lastSettled = now;
 				}
 				if (now - lastSaved > SAVE_NANOS) {
-					data.save();
+					save();
 					lastSaved = now;
 				}
 			} catch (InterruptedException stop) {
@@ -181,6 +178,13 @@ final class TileKeeper {
 			} catch (RuntimeException failure) {
 				LOG.error("A part of the far terrain is missing", failure);
 			}
+		}
+	}
+
+	private void save() {
+		data.save();
+		if (stored != null) {
+			stored.stored();
 		}
 	}
 

@@ -2,8 +2,11 @@ package de.raindancer118.damascium.horizon;
 
 import com.mojang.datafixers.DataFixer;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -25,6 +28,8 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 	/** Others are not read. */
 	private static final int FORMAT = 1;
 
+	/** Files that are there, or will be as soon as somebody has time to write them. */
+	private final Set<Path> files = new HashSet<>();
 	private final SimpleRegionStorage[] levels = new SimpleRegionStorage[TileKey.HIGHEST_LEVEL + 1];
 	private final Path folder;
 	private final String name;
@@ -40,10 +45,19 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 		this.biomes = biomes;
 	}
 
+	private Path folder(int level) {
+		return folder.resolve(Integer.toString(level));
+	}
+
+	private Path file(long tile) {
+		var place = place(tile);
+		return folder(TileKey.level(tile)).resolve("r." + place.getRegionX() + "." + place.getRegionZ() + ".mca");
+	}
+
 	private SimpleRegionStorage level(int level) {
 		if (levels[level] == null) {
-			levels[level] = new SimpleRegionStorage(new RegionStorageInfo(name, dimension, "horizon" + level),
-					folder.resolve(Integer.toString(level)), fixer, false, DataFixTypes.CHUNK);
+			levels[level] = new SimpleRegionStorage(new RegionStorageInfo(name, dimension, "horizon" + level), folder(level), fixer, false,
+					DataFixTypes.CHUNK);
 		}
 		return levels[level];
 	}
@@ -54,6 +68,14 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 
 	@Override
 	public Columns read(long tile) {
+		var file = file(tile);
+		if (!files.contains(file)) {
+			if (!Files.exists(file)) {
+				// Minecraft would make an empty one
+				return null;
+			}
+			files.add(file);
+		}
 		try {
 			var found = level(TileKey.level(tile)).read(place(tile)).join();
 			return found.filter(tag -> tag.getInt("format") == FORMAT).map(this::columns).orElse(null);
@@ -80,6 +102,7 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 		tag.put("looks", list(named.looks()));
 		tag.put("covers", list(named.covers()));
 		tag.put("biomes", list(named.biomes()));
+		files.add(file(tile));
 		level(TileKey.level(tile)).write(place(tile), tag).exceptionally(failure -> {
 			LOG.error("Far terrain at {} cannot be stored", place(tile), failure);
 			return null;

@@ -6,7 +6,7 @@ import java.util.function.Predicate;
 import net.minecraft.world.level.ChunkPos;
 
 /** Chunks that somebody has stored already. Only for one thread. */
-interface Supply {
+interface Supply extends AutoCloseable {
 	/** What has been read of a chunk. */
 	record Found(ChunkPos pos, ChunkScan.Blocks blocks) {}
 
@@ -24,4 +24,10 @@ interface Supply {
 	 * @return the next ones that nobody knows yet
 	 */
 	List<Chunk> next(ChunkPos player, Predicate<ChunkPos> isKnown);
+
+	/** Everything it has found up to now is safe, nobody needs to find it again. All chunks have been read. */
+	default void stored() {}
+
+	@Override
+	default void close() {}
 }

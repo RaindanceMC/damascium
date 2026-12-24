@@ -95,9 +95,7 @@ public final class FarTerrain {
 	/** The first one is nobody's, see {@link #remove}. */
 	private int ids = 1;
 
-	/** One bit for each chunk that is drawn from its blocks, and how many of them there are along each axis. */
-	private long[] near = {};
-	private int nearSide;
+	private NearSections near = NearSections.NONE;
 
 	/** What is drawn next, in this order. */
 	final List<Mesh> listed = new ArrayList<>();
@@ -242,31 +240,23 @@ public final class FarTerrain {
 		visible.grow(arena.capacity());
 	}
 
-	/**
-	 * From the next list on, faces of these chunks are left out, because their blocks are drawn. See docs/proof/horizon.md, 3.
-	 *
-	 * @param side how many chunks there are along each axis, a power of two of at least 16. The bit of a chunk is at z * side + x, both
-	 *        modulo the side
-	 */
-	public void leaveOut(long[] chunks, int side) {
-		near = chunks;
-		nearSide = side;
+	/** From the next list on, faces of these sections are left out, because their blocks are drawn. See docs/proof/horizon.md, 3. */
+	public void leaveOut(NearSections near) {
+		this.near = near;
 	}
 
 	/** Starts a new list of what to draw. */
 	public void beginList() {
 		listed.clear();
 		storeFinished();
-		int bytes = ids * PLACE_BYTES + near.length * Long.BYTES;
+		int bytes = ids * PLACE_BYTES + near.bytes();
 		if (newPlaces.capacity() < bytes) {
 			newPlaces = buffer(2 * bytes);
 		}
 		newPlaces.limit(bytes);
 		MemoryUtil.memSet(newPlaces.slice(0, bytes), 0);
-		newPlaces.putInt(0, ids).putInt(4, nearSide);
-		for (int i = 0; i < near.length; i++) {
-			newPlaces.putLong(ids * PLACE_BYTES + i * Long.BYTES, near[i]);
-		}
+		newPlaces.putInt(0, ids).putInt(4, near.side).putInt(8, near.height);
+		near.write(newPlaces, ids * PLACE_BYTES);
 	}
 
 	/** @param x of the corner that all places in the mesh are counted from, in the world */

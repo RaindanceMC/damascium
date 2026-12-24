@@ -94,7 +94,7 @@ class TileMesherTest {
 		for (int round = 0; round < 40; round++) {
 			int level = random.nextInt(4);
 			var tile = Cells.columns(random, SIDE, HEIGHT);
-			var mesher = new TileMesher(true);
+			var mesher = new TileMesher(true, 0);
 			mesher.mesh(LOOKS, tile, level, new Columns[4], false);
 			var solid = spots(mesher.solid, 1 << level);
 			var clear = spots(mesher.clear, 1 << level);
@@ -167,11 +167,13 @@ class TileMesherTest {
 			for (int i = 0; i < 4; i++) {
 				neighbours[i] = Cells.columns(random, SIDE, HEIGHT);
 			}
-			var mesher = new TileMesher(true);
+			var mesher = new TileMesher(true, 0);
 			mesher.mesh(LOOKS, tile, 0, neighbours, false);
 			var solid = spots(mesher.solid, 1);
+			var clear = spots(mesher.clear, 1);
 			for (int side = 2; side < 6; side++) {
 				checkEdge(tile, neighbours[side - 2], side, solid);
+				checkLightAtEdge(tile, neighbours[side - 2], side, solid, clear);
 			}
 		}
 	}
@@ -198,12 +200,55 @@ class TileMesherTest {
 		}
 	}
 
+	/** Wherever the next tile has the same level, both look like one. */
+	private static void checkLightAtEdge(Columns tile, Columns next, int side, Map<Spot, Look> solid, Map<Spot, Look> clear) {
+		for (int i = 0; i < SIDE * HEIGHT; i++) {
+			int place = i % SIDE;
+			int y = i / SIDE;
+			int x = side == 4 ? 0 : side == 5 ? SIDE - 1 : place;
+			int z = side == 2 ? 0 : side == 3 ? SIDE - 1 : place;
+			int nextX = side < 4 ? place : SIDE - 1 - x;
+			int nextZ = side < 4 ? SIDE - 1 - z : place;
+			long own = Cells.run(tile, x, y, z);
+			long theirs = Cells.run(next, nextX, y, nextZ);
+			boolean isClear = own != 0 && Run.isClear(own);
+			var spot = new Spot(side, x, y, z);
+			assertEquals(isClear && theirs == 0, clear.containsKey(spot));
+			if (own != 0 && (theirs == 0 || Run.isClear(theirs) && !isClear)) {
+				int light = theirs == 0 ? light(next, nextX, y, nextZ) : lightInWater(next, nextX, y, nextZ);
+				assertEquals(light, (isClear ? clear : solid).get(spot).light, spot.toString());
+			}
+		}
+	}
+
+	/** Water stands as high as it did in blocks. */
 	@Test
-	void facesEndWithTheirChunkIfTheyHaveTo() {
+	void surfacesOfWaterLieBelowTheirCells() {
+		for (int level = 0; level < 6; level++) {
+			var to = new Columns.Writer(1);
+			to.add(Run.of(2, 5, Cells.WATER, 3, 0xF0, 0, true));
+			to.add(Run.of(0, 2, 1, 5, 0, 0, false));
+			to.endColumn(0);
+			var mesher = new TileMesher(true, 0);
+			mesher.mesh(LOOKS, to.finish(), level, new Columns[4], false);
+			int[] heights = new int[2];
+			for (int kind = 0; kind < 2; kind++) {
+				var faces = kind == 0 ? mesher.solid : mesher.clear;
+				for (int face = 0; face < faces.count(); face++) {
+					heights[kind] = faces.data().get(face * 64 + 13) == FarFaces.UP ? faces.data().getShort(face * 64 + 2) : heights[kind];
+				}
+			}
+			assertEquals(2 << level, heights[0]);
+			assertEquals((5 << level) - 3 * (level < 4 ? 1 : level == 4 ? 2 : 4), heights[1]);
+		}
+	}
+
+	@Test
+	void facesEndWithTheirSectionIfTheyHaveTo() {
 		var random = new Random(6);
 		for (int level = 0; level < 6; level++) {
 			var tile = Cells.columns(random, SIDE, HEIGHT);
-			var mesher = new TileMesher(true);
+			var mesher = new TileMesher(true, 0);
 			mesher.mesh(LOOKS, tile, level, new Columns[4], false);
 			var expected = spots(mesher.solid, 1 << level);
 			mesher.mesh(LOOKS, tile, level, new Columns[4], true);
@@ -211,8 +256,8 @@ class TileMesherTest {
 			var data = mesher.solid.data();
 			for (int face = 0; level <= 4 && face < mesher.solid.count(); face++) {
 				int side = data.get(face * 64 + 13);
-				for (int axis = 0; axis < 3; axis += 2) {
-					boolean isAcross = side < 2 || side < 4 == (axis == 0);
+				for (int axis = 0; axis < 3; axis++) {
+					boolean isAcross = side / 2 != (axis == 1 ? 0 : axis == 2 ? 1 : 2);
 					int low = 1 << 16;
 					int high = 0;
 					for (int corner = 0; corner < 4; corner++) {

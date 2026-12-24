@@ -43,11 +43,11 @@ final class TileBuilder {
 	private volatile Substances substances;
 
 	/** @param keeper has the tiles */
-	TileBuilder(TileKeeper keeper, Substances substances, boolean hasSky) {
+	TileBuilder(TileKeeper keeper, Substances substances, boolean hasSky, int sea) {
 		this.keeper = keeper;
 		this.substances = substances;
 		while (meshers.remainingCapacity() > 0) {
-			meshers.add(new TileMesher(hasSky));
+			meshers.add(new TileMesher(hasSky, sea));
 		}
 	}
 
@@ -57,11 +57,11 @@ final class TileBuilder {
 	}
 
 	/** Somebody gets the faces with {@link #next}. */
-	void build(long tile, boolean staysInChunks, int blendRadius) {
+	void build(long tile, boolean staysInSections, int blendRadius) {
 		keeper.now(data -> {
 			boolean isOnItsWay = false;
 			try {
-				isOnItsWay = start(data, tile, staysInChunks, blendRadius);
+				isOnItsWay = start(data, tile, staysInSections, blendRadius);
 			} finally {
 				if (!isOnItsWay) {
 					finished.add(new Built(tile, null));
@@ -71,7 +71,7 @@ final class TileBuilder {
 	}
 
 	/** @return whether there is something to find */
-	private boolean start(TileData data, long tile, boolean staysInChunks, int blendRadius) {
+	private boolean start(TileData data, long tile, boolean staysInSections, int blendRadius) {
 		var columns = data.get(tile);
 		var mesher = columns == null ? null : take();
 		if (mesher == null) {
@@ -87,7 +87,7 @@ final class TileBuilder {
 			try {
 				var looks = substances.new Looks();
 				looks.open(tile, columns, neighbours, blendRadius);
-				mesher.mesh(looks, columns, level, neighbours, staysInChunks);
+				mesher.mesh(looks, columns, level, neighbours, staysInSections);
 				built = new Built(tile, mesher);
 			} finally {
 				if (built == null) {

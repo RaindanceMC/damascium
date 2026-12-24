@@ -29,6 +29,9 @@ final class Grid {
 	final int width;
 	final int height;
 	final int bottom;
+	/** The column in the middle. */
+	int centerX;
+	int centerZ;
 	final byte[] state;
 	final byte[] content;
 	/** Bit from*6+to: light entering at side "from" can leave at side "to" (ordinals of Direction). */
@@ -126,6 +129,8 @@ final class Grid {
 
 	/** Assigns every slot to the position it has around this centre and reports the columns that changed. */
 	void center(int centerX, int centerZ, Replaced replaced) {
+		this.centerX = centerX;
+		this.centerZ = centerZ;
 		int reach = width / 2;
 		for (int z = centerZ - reach; z <= centerZ + reach; z++) {
 			for (int x = centerX - reach; x <= centerX + reach; x++) {

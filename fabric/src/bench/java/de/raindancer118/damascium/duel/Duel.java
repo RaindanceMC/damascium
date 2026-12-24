@@ -103,7 +103,7 @@ public final class Duel {
 			lastFrame = now;
 		} else if (!isOpened) {
 			openOnceIdle(game);
-		} else if (game.level == null || game.player == null || game.getSingleplayerServer() == null) {
+		} else if (game.level == null || game.player == null || game.getSingleplayerServer() == null && !Joined.IS_WANTED) {
 			if (game.screen != null) {
 				clickThrough(game.screen);
 			}
@@ -119,6 +119,9 @@ public final class Duel {
 			checkFighter();
 			if (MEASURES_JOINING) {
 				measureJoining(game);
+			} else if (Joined.IS_WANTED) {
+				Joined.plan();
+				planEnd(game);
 			} else {
 				plan(game);
 			}
@@ -151,6 +154,10 @@ public final class Duel {
 			LatePrograms.opensWorld();
 		}
 		openedAt = System.nanoTime();
+		if (Joined.IS_WANTED) {
+			Joined.open(game);
+			return;
+		}
 		if (game.getLevelSource().levelExists(WORLD)) {
 			game.createWorldOpenFlows().openWorld(WORLD, () -> System.out.println("DUEL open cancelled"));
 			return;
@@ -219,6 +226,10 @@ public final class Duel {
 		if (Reload.TIMES > 0) {
 			Reload.plan();
 		}
+		planEnd(game);
+	}
+
+	private static void planEnd(Minecraft game) {
 		Steps.add(() -> {
 			Checks.print();
 			end();

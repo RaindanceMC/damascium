@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -12,7 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
@@ -27,25 +27,29 @@ class WorldImportTest {
 	Path folder;
 	private final Set<ChunkPos> asked = new HashSet<>();
 	private final Set<ChunkPos> damaged = new HashSet<>();
-	private boolean isOpen = true;
+	private int open;
 
-	private final WorldImport.Source source = new WorldImport.Source() {
-		@Override
-		public CompletableFuture<Optional<CompoundTag>> read(ChunkPos pos) {
-			asked.add(pos);
-			if (damaged.contains(pos)) {
-				return CompletableFuture.failedFuture(new IOException("damaged"));
+	private final WorldImport.Source source = (x, z) -> {
+		open++;
+		return new WorldImport.Region() {
+			@Override
+			public Optional<CompoundTag> read(ChunkPos pos) throws IOException {
+				assertEquals(new ChunkPos(x, z), new ChunkPos(pos.getRegionX(), pos.getRegionZ()));
+				asked.add(pos);
+				if (damaged.contains(pos)) {
+					throw new IOException("damaged");
+				}
+				var tag = new CompoundTag();
+				tag.putLong("pos", pos.toLong());
+				// Every other chunk is there
+				return (pos.x + pos.z & 1) == 0 ? Optional.of(tag) : Optional.empty();
 			}
-			var tag = new CompoundTag();
-			tag.putLong("pos", pos.toLong());
-			// Every other chunk is there
-			return CompletableFuture.completedFuture((pos.x + pos.z & 1) == 0 ? Optional.of(tag) : Optional.empty());
-		}
 
-		@Override
-		public boolean isOpen() {
-			return isOpen;
-		}
+			@Override
+			public void close() {
+				open--;
+			}
+		};
 	};
 
 	@BeforeEach
@@ -64,11 +68,19 @@ class WorldImportTest {
 		return new WorldImport(folder.resolve("region"), folder.resolve("horizon/imported.txt"), source, WorldImportTest::read);
 	}
 
-	private static List<ChunkPos> takeAll(WorldImport world, Predicate<ChunkPos> isKnown) {
+	private List<ChunkPos> takeAll(WorldImport world, Predicate<ChunkPos> isKnown) {
 		var found = new ArrayList<ChunkPos>();
 		while (!world.isDone()) {
-			world.next(PLAYER, isKnown).forEach(chunk -> found.add(chunk.read().orElseThrow().pos()));
+			for (var chunk : world.next(PLAYER, isKnown)) {
+				try {
+					chunk.read().ifPresent(any -> found.add(any.pos()));
+				} catch (UncheckedIOException leftOut) {
+					assertEquals("damaged", leftOut.getCause().getMessage());
+				}
+			}
 		}
+		world.stored();
+		assertEquals(0, open);
 		return found;
 	}
 
@@ -80,6 +92,24 @@ class WorldImportTest {
 		assertEquals(3 * 1024, asked.size());
 		assertTrue(found.subList(0, 512).stream().allMatch(pos -> pos.getRegionX() == 1));
 		assertTrue(found.subList(1024, 1536).stream().allMatch(pos -> pos.getRegionX() == -3));
+	}
+
+	/** So nobody has to come back to a tile. */
+	@Test
+	void chunksComeInSquares() {
+		var world = start();
+		var known = new ArrayList<ChunkPos>();
+		while (!world.isDone()) {
+			world.next(PLAYER, pos -> !known.add(pos));
+		}
+		assertEquals(3 * 1024, new HashSet<>(known).size());
+		for (int size = 2; size <= 32; size *= 2) {
+			for (int i = 0; i < known.size(); i++) {
+				var first = known.get(i / (size * size) * size * size);
+				assertEquals(Math.floorDiv(first.x, size), Math.floorDiv(known.get(i).x, size));
+				assertEquals(Math.floorDiv(first.z, size), Math.floorDiv(known.get(i).z, size));
+			}
+		}
 	}
 
 	@Test
@@ -107,12 +137,27 @@ class WorldImportTest {
 		assertTrue(asked.stream().allMatch(pos -> pos.getRegionX() == 0 && pos.getRegionZ() == 0));
 	}
 
+	/** Otherwise a crash could leave holes for ever. */
 	@Test
-	void stopsWithTheWorld() {
+	void nothingIsDoneBeforeItIsStored() {
+		var world = start();
+		while (!world.isDone()) {
+			world.next(PLAYER, pos -> false);
+		}
+		assertFalse(start().isDone());
+		world.stored();
+		assertTrue(start().isDone());
+	}
+
+	@Test
+	void closesTheFileInTheMiddle() {
 		var world = start();
 		world.next(PLAYER, pos -> false);
-		isOpen = false;
-		assertTrue(world.isDone());
+		assertEquals(1, open);
+		world.close();
+		assertEquals(0, open);
+		world.stored();
+		assertFalse(start().isDone());
 	}
 
 	@Test

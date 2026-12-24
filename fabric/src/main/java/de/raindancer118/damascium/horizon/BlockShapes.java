@@ -2,7 +2,6 @@ package de.raindancer118.damascium.horizon;
 
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HalfTransparentBlock;
@@ -14,6 +13,7 @@ import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -59,7 +59,7 @@ final class BlockShapes implements ChunkScan.Meaning {
 		if (fluid.isEmpty() || !isLiquid(own)) {
 			return own;
 		}
-		return fluid.is(FluidTags.LAVA) ? Substance.SOLID : Substance.CLEAR;
+		return fluid.getType().isSame(Fluids.LAVA) ? Substance.SOLID : Substance.CLEAR;
 	}
 
 	/** Whether the liquid around a block is what can be seen. */

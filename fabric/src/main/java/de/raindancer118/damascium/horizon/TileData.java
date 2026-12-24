@@ -3,6 +3,8 @@ package de.raindancer118.damascium.horizon;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongConsumer;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import java.util.List;
+import net.minecraft.world.level.ChunkPos;
 
 /**
  * The columns of all tiles. Chunks go into those of level 0, and every coarser one follows from the four below it. Keeps in memory what was
@@ -16,6 +18,9 @@ final class TileData {
 		void write(long tile, Columns columns);
 	}
 
+	/** What a chunk looks like from far away. */
+	record Scanned(ChunkPos pos, Columns columns) {}
+
 	private static final class Entry {
 		/** Null if nobody has seen any of it. */
 		Columns columns;
@@ -27,6 +32,9 @@ final class TileData {
 			return columns == null ? 64 : 8 * columns.size() + 8 * columns.side * columns.side;
 		}
 	}
+
+	/** Of a tile of level 0, along each axis. */
+	private static final int CHUNKS = TileKey.SIDE / ChunkScan.SIDE;
 
 	private final Storage storage;
 	/** Hears of every tile that has changed. */
@@ -74,12 +82,16 @@ final class TileData {
 		return columns != null && columns.isKnown(z * TileKey.SIDE + x);
 	}
 
-	/** Takes in what a chunk looks like now. Coarser tiles only follow with {@link #settle}, since chunks rarely come alone. */
-	void put(int chunkX, int chunkZ, Columns chunk) {
-		long tile = TileKey.at(0, chunkX * ChunkScan.SIDE, chunkZ * ChunkScan.SIDE);
-		int x = Math.floorMod(chunkX * ChunkScan.SIDE, TileKey.SIDE);
-		int z = Math.floorMod(chunkZ * ChunkScan.SIDE, TileKey.SIDE);
-		change(tile, x, z, chunk);
+	/** Takes in what chunks look like now. Coarser tiles only follow with {@link #settle}, since chunks rarely come alone. */
+	void put(List<Scanned> chunks) {
+		var tiles = new Long2ObjectLinkedOpenHashMap<Columns[]>();
+		for (var chunk : chunks) {
+			var pos = chunk.pos;
+			long tile = TileKey.at(0, pos.getMinBlockX(), pos.getMinBlockZ());
+			int place = Math.floorMod(pos.z, CHUNKS) * CHUNKS + Math.floorMod(pos.x, CHUNKS);
+			tiles.computeIfAbsent(tile, any -> new Columns[CHUNKS * CHUNKS])[place] = chunk.columns;
+		}
+		tiles.forEach(this::change);
 		makeRoom();
 	}
 
@@ -90,10 +102,10 @@ final class TileData {
 		bytes += entry.size();
 	}
 
-	private void change(long tile, int x, int z, Columns part) {
+	private void change(long tile, Columns[] parts) {
 		var entry = entry(tile);
 		var before = entry.columns == null ? Columns.unknown(TileKey.SIDE) : entry.columns;
-		var after = before.with(x, z, part);
+		var after = before.with(parts);
 		if (after.equals(before)) {
 			return;
 		}
@@ -114,13 +126,15 @@ final class TileData {
 
 	/** Afterwards all levels agree. */
 	void settle() {
-		int half = TileKey.SIDE / 2;
 		for (var level : risen) {
-			while (!level.isEmpty()) {
-				long tile = level.removeFirstLong();
-				var columns = entry(tile).columns;
-				change(TileKey.parent(tile), (TileKey.x(tile) & 1) * half, (TileKey.z(tile) & 1) * half, merger.merge(columns));
+			var coarser = new Long2ObjectLinkedOpenHashMap<Columns[]>();
+			for (long tile : level) {
+				int place = (TileKey.z(tile) & 1) * 2 + (TileKey.x(tile) & 1);
+				coarser.computeIfAbsent(TileKey.parent(tile), any -> new Columns[4])[place] = merger.merge(entry(tile).columns,
+						TileKey.level(tile));
 			}
+			level.clear();
+			coarser.forEach(this::change);
 		}
 	}
 
@@ -137,12 +151,13 @@ final class TileData {
 		}
 	}
 
+	/** Much at once, because everything has to be stored before. */
 	private void makeRoom() {
 		if (bytes <= mostBytes) {
 			return;
 		}
 		save();
-		while (bytes > mostBytes && entries.size() > 1) {
+		while (bytes > mostBytes / 4 * 3 && entries.size() > 1) {
 			bytes -= entries.removeFirst().size();
 		}
 	}

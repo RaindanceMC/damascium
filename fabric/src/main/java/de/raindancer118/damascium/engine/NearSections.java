@@ -1,0 +1,69 @@
+package de.raindancer118.damascium.engine;
+
+import java.nio.ByteBuffer;
+
+/** A box of sections, with a bit for each of them that is drawn from its blocks. See farBit in far.glsl. */
+public final class NearSections {
+	public static final NearSections NONE = new NearSections(0, 0, 0, 0, 0);
+	/** Its place and one number that nobody needs. */
+	private static final int HEAD_BYTES = 16;
+
+	private final int x;
+	private final int y;
+	private final int z;
+	/** Along x and z. */
+	final int side;
+	final int height;
+	private final long[] bits;
+
+	/** An empty one that begins at this section. */
+	NearSections(int x, int y, int z, int side, int height) {
+		this.x = x;
+		this.y = y;
+		this.z = z;
+		this.side = side;
+		this.height = height;
+		// The shaders read 128 bits at a time
+		bits = new long[(side * side * height + 127 >> 7) * 2];
+	}
+
+	private int bit(int cellX, int cellY, int cellZ) {
+		return (cellZ * side + cellX) * height + cellY;
+	}
+
+	void add(int x, int y, int z) {
+		int bit = bit(x - this.x, y - this.y, z - this.z);
+		bits[bit >> 6] |= 1L << bit;
+	}
+
+	boolean contains(int x, int y, int z) {
+		int cellX = x - this.x;
+		int cellY = y - this.y;
+		int cellZ = z - this.z;
+		boolean isInside = cellX >= 0 && cellX < side && cellZ >= 0 && cellZ < side && cellY >= 0 && cellY < height;
+		return isInside && (bits[bit(cellX, cellY, cellZ) >> 6] >>> bit(cellX, cellY, cellZ) & 1) != 0;
+	}
+
+	/** @return only those in chunks that are not further away from this one */
+	public NearSections within(int chunkX, int chunkZ, int chunks) {
+		var some = new NearSections(x, y, z, side, height);
+		for (int cell = 0; cell < side * side; cell++) {
+			int awayX = x + cell % side - chunkX;
+			int awayZ = z + cell / side - chunkZ;
+			for (int i = 0; awayX * awayX + awayZ * awayZ <= chunks * chunks && i < height; i++) {
+				int bit = cell * height + i;
+				some.bits[bit >> 6] |= bits[bit >> 6] & 1L << bit;
+			}
+		}
+		return some;
+	}
+
+	int bytes() {
+		return HEAD_BYTES + bits.length * Long.BYTES;
+	}
+
+	void write(ByteBuffer to, int at) {
+		to.putInt(at, x).putInt(at + 4, y).putInt(at + 8, z);
+		to.slice(at + HEAD_BYTES, bits.length * Long.BYTES).order(to.order()).asLongBuffer().put(bits);
+	}
+}

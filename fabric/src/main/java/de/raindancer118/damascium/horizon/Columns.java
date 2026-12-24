@@ -29,17 +29,19 @@ final class Columns {
 		return new Columns(side, new int[side * side + 1], new long[0], biomes);
 	}
 
-	/** @return the same with other columns in a part of it, which begins at the column x and z */
-	Columns with(int x, int z, Columns part) {
+	/** @param parts squares that cover all of it, along x first. Where one is null, everything stays as it is */
+	Columns with(Columns[] parts) {
+		int across = (int) Math.sqrt(parts.length);
+		int partSide = side / across;
 		var to = new Writer(side);
-		for (int column = 0; column < side * side; column++) {
-			int ownX = column % side - x;
-			int ownZ = column / side - z;
-			boolean isInPart = ownX >= 0 && ownX < part.side && ownZ >= 0 && ownZ < part.side;
-			if (isInPart) {
-				to.copyColumn(part, ownZ * part.side + ownX);
-			} else {
-				to.copyColumn(this, column);
+		for (int z = 0; z < side; z++) {
+			for (int x = 0; x < side; x++) {
+				var part = parts[z / partSide * across + x / partSide];
+				if (part == null) {
+					to.copyColumn(this, z * side + x);
+				} else {
+					to.copyColumn(part, z % partSide * partSide + x % partSide);
+				}
 			}
 		}
 		return to.finish();

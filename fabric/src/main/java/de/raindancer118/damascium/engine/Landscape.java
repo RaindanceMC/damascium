@@ -109,7 +109,9 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 	private final ReferenceLinkedOpenHashSet<Section> withBlockEntities = new ReferenceLinkedOpenHashSet<>();
 	/** Whether something was stored since the last {@link #becameIdle}. */
 	private boolean hasStored;
-	private int completeVersion;
+	/** Null until somebody asks for it. */
+	private NearSections ready;
+	private int readyVersion;
 
 	Landscape(ClientLevel level, Grid grid, MeshStyle style, boolean everywhere) {
 		this.level = level;
@@ -222,8 +224,7 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 			}
 			if (isEmpty(chunks[4], x, i, z)) {
 				grid.sight[slot] = Grid.OPEN;
-				grid.state[slot] = Grid.READY;
-				completeVersion++;
+				becameReady(slot);
 			} else {
 				dirty[slot] = true;
 				scout.add(slot);
@@ -325,7 +326,8 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 
 	/** The slots of a column that is out of reach now belong to one on the other side of the camera. */
 	private void moveColumn(int first, int x, int z) {
-		completeVersion++;
+		ready = null;
+		readyVersion++;
 		scout.columnMoved(first);
 		for (int slot = first; slot < first + grid.height; slot++) {
 			var section = sections[slot];
@@ -473,8 +475,7 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		updateSight(slot, mesh.sight);
 		updateContent(section, contentOf(mesh));
 		if (grid.state[slot] != Grid.READY) {
-			grid.state[slot] = Grid.READY;
-			completeVersion++;
+			becameReady(slot);
 		}
 		section.take(mesh);
 		store(section, mesh);
@@ -739,34 +740,30 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		return slot >= 0 && grid.state[slot] == Grid.READY && (sections[slot] == null || isShown(sections[slot]));
 	}
 
-	/** @return another number whenever {@link #markComplete} may have another answer */
-	public int completeVersion() {
-		return completeVersion;
-	}
-
-	/**
-	 * Tells which chunks need nobody else to draw them, because every section of theirs is there.
-	 *
-	 * @param chunks gets a bit for each of them, at z * side + x, both modulo the side
-	 * @param side a power of two, at least as long as the grid is wide
-	 */
-	public void markComplete(long[] chunks, int side) {
-		for (int column = 0; column < grid.width * grid.width; column++) {
-			long place = grid.place(column);
-			if (isComplete(column * grid.height)) {
-				int bit = (Grid.columnZ(place) & side - 1) * side + (Grid.columnX(place) & side - 1);
-				chunks[bit >> 6] |= 1L << bit;
+	/** Nobody else needs to draw these. Gets more whenever some have come, and becomes another object whenever some have gone. */
+	public NearSections ready() {
+		if (ready == null) {
+			ready = new NearSections(grid.centerX - grid.width / 2, grid.bottom, grid.centerZ - grid.width / 2, grid.width, grid.height);
+			for (int slot = 0; slot < grid.slots(); slot++) {
+				if (grid.state[slot] == Grid.READY) {
+					ready.add(grid.x(slot), grid.y(slot), grid.z(slot));
+				}
 			}
 		}
+		return ready;
 	}
 
-	private boolean isComplete(int first) {
-		for (int slot = first; slot < first + grid.height; slot++) {
-			if (grid.state[slot] != Grid.READY || sections[slot] != null && !isShown(sections[slot])) {
-				return false;
-			}
+	/** @return another number whenever {@link #ready} is not the same any more */
+	public int readyVersion() {
+		return readyVersion;
+	}
+
+	private void becameReady(int slot) {
+		grid.state[slot] = Grid.READY;
+		readyVersion++;
+		if (ready != null) {
+			ready.add(grid.x(slot), grid.y(slot), grid.z(slot));
 		}
-		return true;
 	}
 
 	/** Like Minecraft means it: nothing in view is missing. Behind the camera the workers may still be busy. */

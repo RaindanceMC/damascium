@@ -11,7 +11,7 @@ final class ChunkScan {
 		/** @return the number of the block state */
 		int state(int x, int y, int z);
 
-		/** @return as in {@link Run#light} */
+		/** @return light of blocks in the lower four bits, that of the sky in the others */
 		int light(int x, int y, int z);
 
 		int biome(int x, int y, int z);
@@ -35,10 +35,16 @@ final class ChunkScan {
 	private static final int OPEN_SKY = 0xF0;
 	/** Of the blocks around one: those next to its sides darken two of its corners each, the others one. */
 	private static final int SIDE_CORNERS = 2;
+	private static final long BURIED = Run.of(0, 1, Run.BURIED, 0, 0, 0, false);
 
 	private final Meaning meaning;
 	/** Whether light comes from the sky in this world. */
 	private final boolean hasSky;
+	private Blocks blocks;
+	/** Above that is only air. */
+	private int height;
+	/** Which blocks are solid: a bit for each x, first along z, then up. */
+	private char[] solid;
 
 	ChunkScan(Meaning meaning, boolean hasSky) {
 		this.meaning = meaning;
@@ -46,54 +52,81 @@ final class ChunkScan {
 	}
 
 	Columns scan(Blocks blocks) {
-		int height = blocks.height();
+		this.blocks = blocks;
+		height = blocks.height();
 		while (height > 0 && blocks.isSky((height - 1) / SECTION)) {
 			height = (height - 1) / SECTION * SECTION;
 		}
+		findSolid();
 		var columns = new Columns.Writer(SIDE);
 		for (int z = 0; z < SIDE; z++) {
 			for (int x = 0; x < SIDE; x++) {
-				scan(blocks, x, z, height, columns);
+				scan(x, z, columns);
 			}
 		}
 		return columns.finish();
 	}
 
-	private void scan(Blocks blocks, int x, int z, int height, Columns.Writer to) {
+	private void findSolid() {
+		solid = new char[height * SIDE];
+		for (int y = 0; y < height; y++) {
+			for (int z = 0; z < SIDE; z++) {
+				int row = 0;
+				for (int x = 0; x < SIDE; x++) {
+					row |= meaning.substance(blocks.state(x, y, z)) == Substance.SOLID ? 1 << x : 0;
+				}
+				solid[y * SIDE + z] = (char) row;
+			}
+		}
+	}
+
+	private boolean isSolid(int x, int y, int z) {
+		return (solid[y * SIDE + z] >> x & 1) != 0;
+	}
+
+	/** @return a bit for each x where all six blocks around a solid one are solid. Below the world nobody can look at it */
+	private int buried(int y, int z) {
+		if (z == 0 || z == SIDE - 1 || y == height - 1) {
+			return 0;
+		}
+		int row = y * SIDE + z;
+		int below = y == 0 ? -1 : solid[row - SIDE];
+		return solid[row] & solid[row] << 1 & solid[row] >> 1 & solid[row - 1] & solid[row + 1] & solid[row + SIDE] & below;
+	}
+
+	private void scan(int x, int z, Columns.Writer to) {
 		// Whether the last block was in a gap, and whether any of that gap sees the sky
 		boolean isGap = true;
-		boolean isLit = true;
+		boolean isLit = hasSky;
 		// Of the block above, 0 if that is solid
 		int light = hasSky ? OPEN_SKY : 0;
 		int cover = 0;
 		boolean isBelowSolid = false;
 		int surface = 0;
 		for (int y = height - 1; y >= 0; y--) {
+			if ((buried(y, z) >> x & 1) != 0) {
+				to.add(Run.at(BURIED, y));
+				continue;
+			}
 			int state = blocks.state(x, y, z);
 			var substance = meaning.substance(state);
 			if (substance == Substance.NOTHING || substance == Substance.COVER) {
-				if (!isGap) {
-					isGap = true;
-					isLit = !hasSky;
-				}
+				isLit &= isGap;
+				isGap = true;
 				light = blocks.light(x, y, z);
-				isLit |= light >>> 4 > 0;
+				isLit |= light >= Run.FAINT;
 				cover = substance == Substance.COVER ? meaning.cover(state) : 0;
 				isBelowSolid = false;
 				continue;
 			}
-			if (isGap && !isLit) {
-				// The run above goes on, even if that is water
-				to.extendTo(y + 1);
-				light = 0;
-				cover = 0;
-				isBelowSolid = true;
-			}
 			if (!to.hasAny()) {
 				surface = y;
 			}
+			if (isGap && isLit && light < Run.FAINT) {
+				light |= Run.FAINT;
+			}
 			boolean isClear = substance == Substance.CLEAR;
-			int shade = isBelowSolid || isClear ? 0 : shade(blocks, x, y + 1, z, height);
+			int shade = isBelowSolid || isClear ? 0 : shade(x, y + 1, z);
 			to.add(Run.of(y, y + 1, meaning.look(state), shade, light, cover, isClear));
 			isGap = false;
 			isBelowSolid = !isClear;
@@ -104,7 +137,7 @@ final class ChunkScan {
 	}
 
 	/** @return as in {@link Run#shade}, of a block with nothing solid at y above it. Those in the next chunks do not count */
-	private int shade(Blocks blocks, int x, int y, int z, int height) {
+	private int shade(int x, int y, int z) {
 		if (y >= height) {
 			return 0;
 		}
@@ -115,7 +148,7 @@ final class ChunkScan {
 				if (nextX != x || nextZ != z) {
 					int corners = nextX == x || nextZ == z ? SIDE_CORNERS : 1;
 					all += corners;
-					dark += meaning.substance(blocks.state(nextX, y, nextZ)) == Substance.SOLID ? corners : 0;
+					dark += isSolid(nextX, y, nextZ) ? corners : 0;
 				}
 			}
 		}

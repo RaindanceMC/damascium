@@ -19,7 +19,7 @@ class TileMergerTest {
 	void aCellIsSolidIfAnyOfTheEightWas() {
 		for (int round = 0; round < 50; round++) {
 			var from = Cells.columns(random, SIDE, HEIGHT);
-			var merged = merger.merge(from);
+			var merged = merger.merge(from, 0);
 			for (int i = 0; i < SIDE / 2 * SIDE / 2 * HEIGHT; i++) {
 				check(from, merged, i % (SIDE / 2), i / (SIDE / 2 * SIDE / 2), i / (SIDE / 2) % (SIDE / 2));
 			}
@@ -46,7 +46,7 @@ class TileMergerTest {
 	void itStaysAsLightAsItWas() {
 		for (int round = 0; round < 50; round++) {
 			var from = Cells.columns(random, SIDE, HEIGHT);
-			var merged = merger.merge(from);
+			var merged = merger.merge(from, 0);
 			for (int column = 0; column < merged.side * merged.side; column++) {
 				for (int i = merged.first(column); i < merged.end(column); i++) {
 					checkLight(from, merged, column % merged.side, column / merged.side, merged.run(i));
@@ -68,7 +68,56 @@ class TileMergerTest {
 			}
 		}
 		long above = Cells.run(merged, x, Run.top(run), z);
-		assertEquals(above != 0 && !Run.isClear(above) ? 0 : sky << 4 | blocks, Run.light(run));
+		boolean isDark = sky == 0 && (above != 0 || !isLit(from, x, z, 2 * Run.top(run)));
+		assertEquals(above != 0 && !Run.isClear(above) ? 0 : (isDark ? 0 : Math.max(1, sky)) << 4 | blocks, Run.light(run));
+	}
+
+	/** @return whether the gap at this height is lit in any of the four columns */
+	private static boolean isLit(Columns from, int x, int z, int height) {
+		for (int i = 0; i < 4; i++) {
+			int y = height;
+			long floor = 0;
+			while (y > 0 && floor == 0) {
+				floor = Cells.run(from, 2 * x + (i & 1), --y, 2 * z + (i >> 1));
+			}
+			if (floor == 0 || !Run.isDark(floor)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** What can be seen is what gives a cell its look. */
+	@Test
+	void buriedBlocksOnlyCountAmongThemselves() {
+		for (int looks = 0; looks < 256; looks++) {
+			var from = new Columns.Writer(2);
+			for (int column = 0; column < 4; column++) {
+				from.add(Run.of(1, 2, looks >> 2 * column & 1, 0, 0, 0, false));
+				from.add(Run.of(0, 1, looks >> 2 * column + 1 & 1, 0, 0, 0, false));
+				from.endColumn(0);
+			}
+			assertEquals(looks == 0 ? Run.BURIED : 1, Run.look(merger.merge(from.finish(), 0).run(0)));
+		}
+	}
+
+	/** Otherwise there would be a slit below the water wherever two levels meet. */
+	@Test
+	void seasDoNotRise() {
+		for (int height = 1; height < 70; height++) {
+			var sea = new Columns.Writer(64);
+			for (int column = 0; column < 64 * 64; column++) {
+				sea.add(Run.of(0, column % 3 == 0 ? Math.max(1, height - 1) : height, Cells.WATER, 0, 0xF0, 0, true));
+				sea.endColumn(0);
+			}
+			var tile = sea.finish();
+			for (int level = 0; level < 5; level++) {
+				tile = merger.merge(tile, level);
+				long run = tile.run(0);
+				int surface = (Run.top(run) << level + 1) - Run.drop(run) * Run.dropStep(level + 1);
+				assertTrue(surface >= height && surface < height + Run.dropStep(level + 1), height + " at " + level + ": " + surface);
+			}
+		}
 	}
 
 	/** Rounding must not add up. */
@@ -85,7 +134,7 @@ class TileMergerTest {
 		double before = sum / 4096.0;
 		var tile = flat.finish();
 		for (int side = 32; side >= 8; side /= 2) {
-			tile = merger.merge(tile);
+			tile = merger.merge(tile, 0);
 			double after = 0;
 			for (int column = 0; column < side * side; column++) {
 				after += (double) Run.shade(tile.run(tile.first(column))) / (side * side);
@@ -97,12 +146,11 @@ class TileMergerTest {
 	@Test
 	void whatNobodyKnowsStaysUnknownAndHidesNothingThatIsKnown() {
 		var part = Cells.columns(random, 3, HEIGHT);
-		var merged = merger.merge(Columns.unknown(SIDE).with(2, 4, part));
+		var merged = merger.merge(Cells.with(Columns.unknown(SIDE), 2, 4, part), 0);
 		for (int column = 0; column < merged.side * merged.side; column++) {
 			int x = column % merged.side;
 			int z = column / merged.side;
 			assertEquals(x >= 1 && x <= 2 && z >= 2 && z <= 3, merged.isKnown(column));
 		}
-		assertEquals(Columns.unknown(SIDE), Columns.unknown(SIDE).with(0, 0, Columns.unknown(5)));
 	}
 }

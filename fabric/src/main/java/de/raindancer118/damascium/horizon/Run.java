@@ -9,12 +9,19 @@ final class Run {
 	static final int MOST_HEIGHT = 4095;
 	/** Enough for the numbers of all block states, also with many mods. */
 	static final int MOST_LOOKS = 1 << 21;
+	/** Also the most for {@link #drop}. */
 	static final int MOST_SHADE = 7;
 	static final int MOST_COVERS = 127;
+	/** The look of solid blocks with solid ones all around. Otherwise it is the number of air, which has no runs. */
+	static final int BURIED = 0;
+
+	/** The least light from the sky. */
+	static final int FAINT = 1 << 4;
 
 	private static final int TOP = 12;
 	private static final int LOOK = 24;
-	private static final int SHADE = 45;
+	private static final int DETAIL = 45;
+	private static final int DETAIL_BITS = 3;
 	private static final int LIGHT = 48;
 	private static final int COVER = 56;
 	/** The sign, so clear ones are negative. */
@@ -23,11 +30,11 @@ final class Run {
 	private Run() {}
 
 	/**
-	 * @param shade from 0 for a top with nothing around it up to {@link #MOST_SHADE} for one at the bottom of a shaft
+	 * @param detail {@link #shade} of a solid one, {@link #drop} of a clear one
 	 * @param cover what lies on it, 0 for nothing. See {@link Substances#cover}
 	 */
-	static long of(int bottom, int top, int look, int shade, int light, int cover, boolean isClear) {
-		return bottom | (long) top << TOP | (long) look << LOOK | (long) shade << SHADE | (long) light << LIGHT | (long) cover << COVER
+	static long of(int bottom, int top, int look, int detail, int light, int cover, boolean isClear) {
+		return bottom | (long) top << TOP | (long) look << LOOK | (long) detail << DETAIL | (long) light << LIGHT | (long) cover << COVER
 				| (isClear ? CLEAR : 0);
 	}
 
@@ -44,13 +51,39 @@ final class Run {
 		return (int) (run >>> LOOK) & MOST_LOOKS - 1;
 	}
 
+	/** @return from 0 for a top with nothing around it up to {@link #MOST_SHADE} for one at the bottom of a shaft. Clear ones have none */
 	static int shade(long run) {
-		return (int) (run >>> SHADE) & MOST_SHADE;
+		return isClear(run) ? 0 : detail(run);
 	}
 
-	/** @return as Minecraft's shaders get it: light of blocks in the lower four bits, that of the sky in the others */
+	/**
+	 * @return how far the surface of a clear one lies below the top of its last cell, in steps of {@link #dropStep}. Otherwise seas would rise
+	 * with every level
+	 */
+	static int drop(long run) {
+		return isClear(run) ? detail(run) : 0;
+	}
+
+	/** @return in blocks, so that no drop is more than {@link #MOST_SHADE} */
+	static int dropStep(int level) {
+		return 1 << Math.max(0, level - DETAIL_BITS);
+	}
+
+	static int detail(long run) {
+		return (int) (run >>> DETAIL) & MOST_SHADE;
+	}
+
+	/**
+	 * @return as Minecraft's shaders get it: light of blocks in the lower four bits, that of the sky in the others, which is never 0 if any of
+	 * the gap above sees the sky
+	 */
 	static int light(long run) {
 		return (int) (run >>> LIGHT) & 0xFF;
+	}
+
+	/** @return whether no light from the sky gets into the gap above it, if there is one */
+	static boolean isDark(long run) {
+		return light(run) < FAINT;
 	}
 
 	static int cover(long run) {
@@ -59,6 +92,16 @@ final class Run {
 
 	static boolean isClear(long run) {
 		return run < 0;
+	}
+
+	/** @return whether light gets to the top of a run from what is above it, 0 for nothing */
+	static boolean isOpen(long above, long run) {
+		return above == 0 || isClear(above) || bottom(above) > top(run);
+	}
+
+	/** @return the same with only one cell, at this height */
+	static long at(long run, int bottom) {
+		return run & ~(MOST_HEIGHT | (long) MOST_HEIGHT << TOP) | bottom | (long) (bottom + 1) << TOP;
 	}
 
 	static long withBottom(long run, int bottom) {

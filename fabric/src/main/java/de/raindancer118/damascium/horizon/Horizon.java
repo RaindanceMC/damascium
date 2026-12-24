@@ -4,6 +4,7 @@ import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.FarPainter;
 import de.raindancer118.damascium.engine.FarTerrain;
+import de.raindancer118.damascium.engine.NearSections;
 import de.raindancer118.damascium.horizon.TileTree.State;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.shading.TerrainPasses;
@@ -78,12 +79,11 @@ public final class Horizon {
 	private long now;
 	private long lastTidied;
 	private int nearBlocks;
+	/** What is drawn from its blocks. Less with a shader pack, and that is found again for another chunk or another version. */
+	private NearSections near = NearSections.NONE;
 	private int nearVersion = -1;
-	/** In which chunk the camera was, and whether a pack was there. */
-	private long nearFor;
+	private ChunkPos nearFor;
 	private boolean nearForPack;
-	private long[] nearChunks = {};
-	private int nearSide;
 	/** What is drawn, near ones first, and where each one is. */
 	private final List<TileMeshes.Entry> drawn = new ArrayList<>();
 	private final LongArrayList drawnTiles = new LongArrayList();
@@ -108,10 +108,15 @@ public final class Horizon {
 				real == null || !Settings.get().explores ? null : new Explorer(real, world, reach), place, substances, world.hasSky(),
 				changed::add, last);
 		last = keeper;
-		builder = new TileBuilder(keeper, substances, world.hasSky());
+		builder = new TileBuilder(keeper, substances, world.hasSky(), sea(level));
 		var connection = Minecraft.getInstance().getConnection();
 		remote = real == null && RemoteTiles.arePossible(connection) ? new RemoteTiles(connection, level, biomes, keeper) : null;
 		meshes = new TileMeshes(FarTerrain.get());
+	}
+
+	/** @return see {@link Caves}. That of a flat world is its floor */
+	private static int sea(ClientLevel level) {
+		return level.dimensionType().hasSkyLight() ? (int) level.getLevelData().getHorizonHeight(level) - level.getMinBuildHeight() : 0;
 	}
 
 	private static FarPainter painter() {
@@ -314,38 +319,23 @@ public final class Horizon {
 		return isNew;
 	}
 
-	/** Finds the chunks that are drawn from their blocks. */
 	private void findNear(Engine engine, Vec3 camera) {
 		int chunks = Minecraft.getInstance().options.getEffectiveRenderDistance();
 		nearBlocks = chunks * CHUNK;
-		int side = Math.max(16, Integer.highestOneBit(2 * chunks + 2) << 1);
 		var place = new ChunkPos(BlockPos.containing(camera));
+		if (!place.equals(nearFor)) {
+			keeper.playerMoved(place);
+		}
 		boolean hasPack = TerrainPasses.current() != null;
-		if (engine.completeVersion() == nearVersion && side == nearSide && place.toLong() == nearFor && hasPack == nearForPack) {
-			return;
+		if (!hasPack) {
+			near = engine.ready();
+		} else if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || !nearForPack) {
+			// Packs let both kinds of terrain run into each other, so there has to be something behind the last chunks
+			near = engine.ready().within(place.x, place.z, chunks / 2);
 		}
-		nearVersion = engine.completeVersion();
-		nearSide = side;
-		nearFor = place.toLong();
-		keeper.playerMoved(place);
+		nearVersion = engine.readyVersion();
+		nearFor = place;
 		nearForPack = hasPack;
-		nearChunks = new long[side * side / Long.SIZE];
-		engine.markComplete(nearChunks, side);
-		if (hasPack) {
-			fade(place, chunks / 2);
-		}
-	}
-
-	/** Packs let both kinds of terrain run into each other, so there has to be something behind the last chunks. */
-	private void fade(ChunkPos center, int chunks) {
-		for (int bit = 0; bit < nearSide * nearSide; bit++) {
-			// Where the bit stands for a chunk around the camera
-			int x = (bit % nearSide - center.x + nearSide / 2 & nearSide - 1) - nearSide / 2;
-			int z = (bit / nearSide - center.z + nearSide / 2 & nearSide - 1) - nearSide / 2;
-			if (x * x + z * z > chunks * chunks) {
-				nearChunks[bit >> 6] &= ~(1L << bit);
-			}
-		}
 	}
 
 	/** @return beyond how many blocks a cell may be two blocks wide, half of it */
@@ -357,7 +347,7 @@ public final class Horizon {
 		return Math.max(TileTree.cellDistance(pixels, Settings.get().horizonError), nearBlocks / 32.0);
 	}
 
-	private boolean staysInChunks(long tile) {
+	private boolean staysInSections(long tile) {
 		int level = TileKey.level(tile);
 		return level == 0 || selectedCell * (1 << level) < nearBlocks + CHUNK;
 	}
@@ -415,7 +405,7 @@ public final class Horizon {
 			}
 			long tile = tiles.getLong(i);
 			if (meshes.ask(tile)) {
-				builder.build(tile, staysInChunks(tile), blend);
+				builder.build(tile, staysInSections(tile), blend);
 			}
 		}
 		return true;
@@ -438,7 +428,7 @@ public final class Horizon {
 
 	/** Solid ones begin nearby, the others far away because they blend. */
 	private void list(FarTerrain terrain, boolean isSolid) {
-		terrain.leaveOut(nearChunks, nearSide);
+		terrain.leaveOut(near);
 		terrain.beginList();
 		for (int i = 0; i < drawn.size(); i++) {
 			int place = isSolid ? i : drawn.size() - 1 - i;

@@ -24,14 +24,16 @@ public final class Choice implements IMixinConfigPlugin {
 	private static final List<String> LIGHT = List.of("sharing.light.", "world.idle.", "world.light.");
 	/** Any other mod can forbid injections into interfaces for everybody by asking for an old Java version. */
 	private static final String INTERFACE = "world.entity.BlockGetterMixin";
+	/** Without it nobody hears of the world, and nothing is drawn beyond the render distance. */
+	private static final String HORIZON = "horizon.LevelRenderer";
 	/** Which mod does which parts already, or does them so differently that ours would not fit. */
 	private static final Map<String, List<String>> OTHERS = Map.ofEntries(
 			Map.entry("ferritecore", List.of("memory.")),
 			Map.entry("immediatelyfast", List.of("batch.")),
 			Map.entry("entity_model_features", List.of("models.")),
-			Map.entry("iris", List.of("shading.", "render.")),
-			Map.entry("sodium", List.of("render.")),
-			Map.entry("vulkanmod", List.of("render.")),
+			Map.entry("iris", List.of("shading.", "render.", HORIZON)),
+			Map.entry("sodium", List.of("render.", HORIZON)),
+			Map.entry("vulkanmod", List.of("render.", HORIZON)),
 			Map.entry("modernfix",
 					List.of("start.BlockStateCache", "start.ClimateList", "start.StructureState", "start.UnihexProvider",
 							"start.WallBlock")),

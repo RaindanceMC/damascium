@@ -17,6 +17,8 @@ class ChoiceTest {
 		}
 		for (var renderer : List.of("sodium", "iris", "vulkanmod")) {
 			assertTrue(Choice.isDoneByOthers("render.LevelRendererMixin", renderer::equals), renderer);
+			assertTrue(Choice.isDoneByOthers("horizon.LevelRendererMixin", renderer::equals), renderer);
+			assertFalse(Choice.isDoneByOthers("horizon.ServerLevelMixin", renderer::equals), renderer);
 			assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", renderer::equals), renderer);
 		}
 		assertTrue(Choice.isDoneByOthers("world.poi.PoiManagerMixin", "c2me"::equals));

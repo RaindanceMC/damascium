@@ -41,6 +41,10 @@ final class WorldClock {
 		EVERYTHING.start(started);
 	}
 
+	static double sinceStart() {
+		return (System.nanoTime() - started) / 1e9;
+	}
+
 	// What to wait for before the next step
 
 	/** Starts the clock and stops it when nothing in view is missing. */

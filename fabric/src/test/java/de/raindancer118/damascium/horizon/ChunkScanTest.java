@@ -29,12 +29,25 @@ class ChunkScanTest {
 		return false;
 	}
 
+	private static boolean isBuried(Cells cells, int x, int y, int z) {
+		boolean isBuried = x > 0 && x < 15 && z > 0 && z < 15 && y < cells.height - 1;
+		for (int side = 0; isBuried && side < 6; side++) {
+			int nextY = y + (side == 0 ? 1 : side == 1 ? -1 : 0);
+			isBuried = nextY < 0 || cells.substance(cells.state(x + (side == 2 ? 1 : side == 3 ? -1 : 0), nextY,
+					z + (side == 4 ? 1 : side == 5 ? -1 : 0))) == Substance.SOLID;
+		}
+		return isBuried && cells.substance(cells.state(x, y, z)) == Substance.SOLID;
+	}
+
 	@Test
-	void everyBlockIsThereAndOnlyDarkGapsAreFilled() {
+	void everyBlockIsThereAndEveryGap() {
 		var random = new Random(1);
 		for (int round = 0; round < 40; round++) {
 			boolean hasSky = round % 4 > 0;
 			var cells = Cells.random(random, ChunkScan.SIDE, HEIGHT);
+			if (!hasSky) {
+				cells.removeSky();
+			}
 			var columns = new ChunkScan(cells, hasSky).scan(cells);
 			for (int column = 0; column < 256; column++) {
 				check(cells, columns, column % 16, column / 16, hasSky);
@@ -46,16 +59,19 @@ class ChunkScanTest {
 		for (int y = 0; y < cells.height; y++) {
 			long run = Cells.run(columns, x, y, z);
 			if (isGap(cells, x, y, z)) {
-				assertEquals(hasSky && !seesTheSky(cells, x, y, z), run != 0, "gap at " + x + " " + y + " " + z);
+				assertEquals(0, run, "gap at " + x + " " + y + " " + z);
 				continue;
 			}
 			int state = cells.state(x, y, z);
-			assertEquals(state, Run.look(run));
+			assertEquals(isBuried(cells, x, y, z) ? Run.BURIED : state, Run.look(run));
 			assertEquals(state == Cells.WATER, Run.isClear(run));
 			if (y + 1 == Run.top(run) && y + 1 < cells.height) {
-				boolean isOpen = isGap(cells, x, y + 1, z) && (!hasSky || seesTheSky(cells, x, y + 1, z));
+				boolean isOpen = isGap(cells, x, y + 1, z);
 				boolean isUnderWater = cells.state(x, y + 1, z) == Cells.WATER;
-				assertEquals(isOpen || isUnderWater ? cells.light(x, y + 1, z) : 0, Run.light(run));
+				int light = isOpen || isUnderWater ? cells.light(x, y + 1, z) : 0;
+				boolean isLit = isOpen && hasSky && seesTheSky(cells, x, y + 1, z);
+				assertEquals(isLit && light < 16 ? light + 16 : light, Run.light(run));
+				assertTrue(!isOpen || !hasSky || isLit != Run.isDark(run));
 				assertEquals(isOpen && cells.state(x, y + 1, z) == Cells.SNOW ? 1 : 0, Run.cover(run));
 			}
 		}

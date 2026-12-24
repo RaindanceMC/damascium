@@ -40,7 +40,7 @@ final class DistantBoxProgram implements IDhApiGenericObjectShaderProgram {
 			glVertexArrayAttribBinding(vertices, 0, 0);
 			glVertexArrayAttribFormat(vertices, 0, 3, GL_FLOAT, false, 0);
 		}
-		DistantHorizons.use(DistantHorizons.current().boxes);
+		DistantDraws.use(DistantHorizons.current(), DistantHorizons.current().boxes);
 		glBindVertexArray(vertices);
 	}
 

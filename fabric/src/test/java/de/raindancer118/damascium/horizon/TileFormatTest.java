@@ -20,7 +20,7 @@ class TileFormatTest {
 			for (int i = plain.first(column); i < plain.end(column); i++) {
 				long run = plain.run(i);
 				int look = Run.look(run) * 100_000;
-				to.add(Run.of(Run.bottom(run), Run.top(run), look, Run.shade(run), Run.light(run), random.nextInt(4), Run.isClear(run)));
+				to.add(Run.of(Run.bottom(run), Run.top(run), look, Run.detail(run), Run.light(run), random.nextInt(4), Run.isClear(run)));
 			}
 			to.endColumn(random.nextInt(9) == 0 ? Columns.UNKNOWN : 300 * random.nextInt(4));
 		}

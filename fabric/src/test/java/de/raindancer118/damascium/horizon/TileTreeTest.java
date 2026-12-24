@@ -85,7 +85,9 @@ class TileTreeTest {
 				if (state == State.MISSING) {
 					assertTrue(tree.wanted.contains(tile));
 				}
-				if (owners == 0) {
+				// Four finer ones may stand in for a missing one, and one of them may know that there is nothing
+				boolean isNothingThere = level > 0 && states.get(tileAt(level - 1, placeX, placeZ)) == State.NOTHING;
+				if (owners == 0 && !isNothingThere) {
 					assertFalse(state == State.READY || hasSubstitute);
 				}
 				return;

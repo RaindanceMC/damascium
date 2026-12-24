@@ -4,11 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.Test;
 
 class TileDataTest {
@@ -41,6 +44,30 @@ class TileDataTest {
 		return new TileData(disk, changed::add, bytes);
 	}
 
+	private static void put(TileData data, int x, int z, Columns chunk) {
+		data.put(List.of(new TileData.Scanned(new ChunkPos(x, z), chunk)));
+	}
+
+	@Test
+	void manyAtOnceAreTheSameAsOneAfterTheOther() {
+		var together = data(Long.MAX_VALUE);
+		var alone = data(Long.MAX_VALUE);
+		var chunks = new ArrayList<TileData.Scanned>();
+		for (int i = 0; i < 40; i++) {
+			chunks.add(new TileData.Scanned(new ChunkPos(random.nextInt(-9, 9), random.nextInt(-9, 9)), Cells.columns(random, CHUNK, HEIGHT)));
+		}
+		together.put(chunks);
+		chunks.forEach(chunk -> alone.put(List.of(chunk)));
+		together.settle();
+		alone.settle();
+		for (int level = 0; level <= TileKey.HIGHEST_LEVEL; level++) {
+			for (int i = 0; i < 36; i++) {
+				long tile = TileKey.of(level, i % 6 - 3, i / 6 - 3);
+				assertEquals(alone.get(tile), together.get(tile));
+			}
+		}
+	}
+
 	/** @return a part of the columns of a tile */
 	private static Columns part(Columns tile, int x, int z, int side) {
 		var to = new Columns.Writer(side);
@@ -58,7 +85,7 @@ class TileDataTest {
 			int x = random.nextInt(-9, 9);
 			int z = random.nextInt(-9, 9);
 			var chunk = Cells.columns(random, CHUNK, HEIGHT);
-			data.put(x, z, chunk);
+			put(data, x, z, chunk);
 			chunks.put(TileKey.of(0, x, z), chunk);
 			if (random.nextInt(9) == 0) {
 				data.settle();
@@ -68,16 +95,22 @@ class TileDataTest {
 		chunks.forEach((place, chunk) -> {
 			int blockX = TileKey.x(place) * CHUNK;
 			int blockZ = TileKey.z(place) * CHUNK;
-			var expected = chunk;
-			for (int level = 0; level <= 4; level++) {
-				var tile = data.get(TileKey.at(level, blockX, blockZ));
-				int x = Math.floorMod(blockX >> level, TileKey.SIDE);
-				int z = Math.floorMod(blockZ >> level, TileKey.SIDE);
-				assertEquals(expected, part(tile, x, z, CHUNK >> level));
-				expected = level < 4 ? new TileMerger().merge(expected) : null;
+			var tile = data.get(TileKey.at(0, blockX, blockZ));
+			assertEquals(chunk, part(tile, Math.floorMod(blockX, TileKey.SIDE), Math.floorMod(blockZ, TileKey.SIDE), CHUNK));
+			for (int level = 1; level <= TileKey.HIGHEST_LEVEL; level++) {
+				checkMerged(data, TileKey.at(level, blockX, blockZ));
 			}
 		});
 		assertNull(data.get(TileKey.at(0, 5000, 5000)));
+	}
+
+	private static void checkMerged(TileData data, long tile) {
+		var four = Columns.unknown(2 * TileKey.SIDE);
+		for (int i = 0; i < 4; i++) {
+			var finer = data.get(TileKey.child(tile, i));
+			four = finer == null ? four : Cells.with(four, (i & 1) * TileKey.SIDE, (i >> 1) * TileKey.SIDE, finer);
+		}
+		assertEquals(new TileMerger().merge(four, TileKey.level(tile) - 1), data.get(tile));
 	}
 
 	@Test
@@ -89,8 +122,8 @@ class TileDataTest {
 			int z = random.nextInt(-20, 20);
 			var chunk = Cells.columns(random, CHUNK, HEIGHT);
 			disk.lastLevel = TileKey.HIGHEST_LEVEL;
-			tight.put(x, z, chunk);
-			roomy.put(x, z, chunk);
+			put(tight, x, z, chunk);
+			put(roomy, x, z, chunk);
 		}
 		tight.settle();
 		roomy.settle();
@@ -107,13 +140,13 @@ class TileDataTest {
 	void nobodyHearsOfAChunkThatIsStillTheSame() {
 		var data = data(Long.MAX_VALUE);
 		var chunk = Cells.columns(random, CHUNK, HEIGHT);
-		data.put(3, -4, chunk);
+		put(data, 3, -4, chunk);
 		data.save();
 		assertEquals(TileKey.HIGHEST_LEVEL + 1, changed.size());
 		assertEquals(changed, disk.tiles.keySet());
 		changed.clear();
 		disk.tiles.clear();
-		data.put(3, -4, chunk);
+		put(data, 3, -4, chunk);
 		data.save();
 		assertTrue(changed.isEmpty());
 		assertTrue(disk.tiles.isEmpty());
@@ -122,7 +155,7 @@ class TileDataTest {
 	@Test
 	void aTileFromSomebodyElseStaysAlone() {
 		var data = data(Long.MAX_VALUE);
-		data.put(0, 0, Cells.columns(random, CHUNK, HEIGHT));
+		put(data, 0, 0, Cells.columns(random, CHUNK, HEIGHT));
 		data.settle();
 		long tile = TileKey.at(2, 0, 0);
 		var coarser = data.get(TileKey.parent(tile));

@@ -10,12 +10,12 @@ import java.util.function.IntUnaryOperator;
  * stored by name.
  *
  * @param cells how many runs each column has with its biome in front, and then for each run how many cells are missing above it, how many
- *        it has together with its shade, its place in the list of looks, its light and its place in the list of covers
+ *        it has together with its {@link Run#detail}, its place in the list of looks, its light and its place in the list of covers
  */
 record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 	private static final int SEVEN_BITS = 0x7F;
 	private static final int MORE = 0x80;
-	/** Below that are the shade and whether the run is clear. */
+	/** Below that are the detail and whether the run is clear. */
 	private static final int CELLS = 4;
 
 	/** Counts what it has not seen yet. */
@@ -52,7 +52,7 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 			for (int i = columns.first(column); i < columns.end(column); i++) {
 				long run = columns.run(i);
 				write(to, above - Run.top(run));
-				write(to, Run.top(run) - Run.bottom(run) << CELLS | Run.shade(run) << 1 | (Run.isClear(run) ? 1 : 0));
+				write(to, Run.top(run) - Run.bottom(run) << CELLS | Run.detail(run) << 1 | (Run.isClear(run) ? 1 : 0));
 				write(to, looks.place(Run.look(run)));
 				to.add((byte) Run.light(run));
 				write(to, Run.cover(run) == 0 ? 0 : covers.place(lookOfCover.applyAsInt(Run.cover(run))) + 1);
@@ -105,11 +105,11 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 				int top = above - from.number();
 				int cells = from.number();
 				int bottom = top - (cells >> CELLS);
-				int shade = cells >> 1 & Run.MOST_SHADE;
+				int detail = cells >> 1 & Run.MOST_SHADE;
 				int look = looks[from.number()];
 				int light = from.plainByte();
 				int cover = from.number();
-				to.add(Run.of(bottom, top, look, shade, light, cover == 0 ? 0 : coverOf.applyAsInt(covers[cover - 1]), (cells & 1) != 0));
+				to.add(Run.of(bottom, top, look, detail, light, cover == 0 ? 0 : coverOf.applyAsInt(covers[cover - 1]), (cells & 1) != 0));
 				above = bottom;
 			}
 			to.endColumn(biome == 0 ? Columns.UNKNOWN : biomes[biome - 1]);

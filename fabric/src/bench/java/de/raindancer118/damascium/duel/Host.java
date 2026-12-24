@@ -98,6 +98,10 @@ public final class Host {
 				lookFar(Integer.parseInt(parts[1]));
 				continue;
 			}
+			if (parts[0].equals("guest")) {
+				await(Place.of("guest"));
+				continue;
+			}
 			play(parts[0], Integer.parseInt(parts[1]), server.getPlayerList().getViewDistance(), server.getPort());
 		}
 		once(now -> {
@@ -211,6 +215,17 @@ public final class Host {
 			ask(server, "dh pregen status");
 			command(server, "dh pregen stop");
 		});
+	}
+
+	/** Somebody comes from another launch, see {@link Joined}, looks at the land and leaves again. */
+	private static void await(Place place) {
+		System.out.println("DUEL waits for a guest");
+		STEPS.add(server -> server.getPlayerList().getPlayerCount() > 0);
+		once(server -> {
+			command(server, "gamemode spectator @a");
+			command(server, "tp @a " + place.x + " " + place.y + " " + place.z + " 135 8");
+		});
+		STEPS.add(server -> server.getPlayerList().getPlayerCount() == 0);
 	}
 
 	private static void seat(List<ServerPlayer> players, Place place) {

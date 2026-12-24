@@ -22,7 +22,7 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 	/** Hills with caves, overhangs, lakes and snow. */
 	static Cells random(Random random, int side, int height) {
 		var cells = new Cells(side, height);
-		int ground = height / 3 + random.nextInt(height / 3);
+		int ground = height / 3 + random.nextInt(1 + height / 3);
 		double rough = random.nextDouble();
 		for (int x = 0; x < side; x++) {
 			for (int z = 0; z < side; z++) {
@@ -31,7 +31,7 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 					boolean isSolid = y < top ? random.nextInt(6) > 0 : random.nextInt(12) == 0;
 					int state = isSolid ? 1 + random.nextInt(3) : y < ground - 2 && random.nextBoolean() ? WATER : 0;
 					cells.set(x, y, z, state == 0 && y > 0 && random.nextInt(9) == 0 ? SNOW : state);
-					cells.lights[cells.at(x, y, z)] = random.nextInt(3) == 0 ? random.nextInt(16) : random.nextInt(256);
+					cells.lights[cells.at(x, y, z)] = random.nextInt(3) > 0 ? random.nextInt(16) : random.nextInt(256);
 				}
 			}
 		}
@@ -48,6 +48,12 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 
 	void light(int x, int y, int z, int light) {
 		lights[at(x, y, z)] = light;
+	}
+
+	void removeSky() {
+		for (int i = 0; i < lights.length; i++) {
+			lights[i] &= 15;
+		}
 	}
 
 	@Override
@@ -99,11 +105,25 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 			for (int y = height - 1; y >= 0; y--) {
 				int state = cells.state(column % side, y, column / side);
 				if (state != 0 && state != SNOW) {
-					to.add(Run.of(y, y + 1, state, above == 0 || above == WATER ? random.nextInt(8) : 0, above == 0 || above == WATER ? random.nextInt(256) : 0, 0, state == WATER));
+					boolean isOpen = above == 0 || above == WATER;
+					boolean isWater = state == WATER;
+					to.add(Run.of(y, y + 1, state, isOpen && !isWater ? random.nextInt(8) : 0, isOpen ? random.nextInt(256) : 0, 0, isWater));
 				}
 				above = state == SNOW ? 0 : state;
 			}
 			to.endColumn(random.nextInt(3));
+		}
+		return to.finish();
+	}
+
+	/** @return the same with other columns in a part of it, which begins at the column x and z */
+	static Columns with(Columns all, int x, int z, Columns part) {
+		var to = new Columns.Writer(all.side);
+		for (int column = 0; column < all.side * all.side; column++) {
+			int ownX = column % all.side - x;
+			int ownZ = column / all.side - z;
+			boolean isInPart = ownX >= 0 && ownX < part.side && ownZ >= 0 && ownZ < part.side;
+			to.copyColumn(isInPart ? part : all, isInPart ? ownZ * part.side + ownX : column);
 		}
 		return to.finish();
 	}

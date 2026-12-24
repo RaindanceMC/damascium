@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.horizon;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -10,9 +11,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -26,24 +24,27 @@ import org.slf4j.LoggerFactory;
  * for one thread.
  */
 final class WorldImport implements Supply {
-	/** The world on the disk. */
+	/** The files of a world. */
 	interface Source {
-		CompletableFuture<Optional<CompoundTag>> read(ChunkPos pos);
+		Region open(int x, int z) throws IOException;
+	}
 
-		/** Whether anybody still answers. */
-		boolean isOpen();
+	/** One of these files, for several threads. */
+	interface Region extends AutoCloseable {
+		/** @return empty if nobody has been there */
+		Optional<CompoundTag> read(ChunkPos pos) throws IOException;
+
+		@Override
+		void close() throws IOException;
 	}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final Pattern FILE = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
-	/** Chunks along each axis of a file. */
-	private static final int SIDE = 32;
+	private static final int SIDE = RegionReader.SIDE;
 	/** So many are read at a time. */
 	private static final int STEP = 64;
-	/** A world that closes meanwhile may never answer. */
-	private static final int MOST_SECONDS = 10;
 
-	private record Region(int x, int z) {
+	private record Place(int x, int z) {
 		String name() {
 			return x + " " + z;
 		}
@@ -58,11 +59,15 @@ final class WorldImport implements Supply {
 	private final Source source;
 	private final Function<CompoundTag, Optional<Found>> reader;
 	/** Null until somebody asks. */
-	private List<Region> regions;
-	/** The one that is looked through right now. */
+	private List<Place> places;
+	/** Looked through, but nobody has stored yet what was there. */
+	private final List<Place> done = new ArrayList<>();
+	/** The one that is looked through right now, and its file. */
+	private Place place;
 	private Region region;
 	private int next;
-	private boolean isAnyMissing;
+	/** Other threads read. */
+	private volatile boolean isAnyMissing;
 
 	/**
 	 * @param files folder with the files of the world
@@ -76,13 +81,13 @@ final class WorldImport implements Supply {
 		this.reader = reader;
 	}
 
-	private void findRegions() {
-		regions = new ArrayList<>();
+	private void findPlaces() {
+		places = new ArrayList<>();
 		try (var all = Files.list(files)) {
-			var done = Files.exists(list) ? new HashSet<>(Files.readAllLines(list)) : new HashSet<String>();
+			var known = Files.exists(list) ? new HashSet<>(Files.readAllLines(list)) : new HashSet<String>();
 			all.map(file -> FILE.matcher(file.getFileName().toString())).filter(name -> name.matches())
-					.map(name -> new Region(Integer.parseInt(name.group(1)), Integer.parseInt(name.group(2))))
-					.filter(found -> !done.contains(found.name())).forEach(regions::add);
+					.map(name -> new Place(Integer.parseInt(name.group(1)), Integer.parseInt(name.group(2))))
+					.filter(found -> !known.contains(found.name())).forEach(places::add);
 		} catch (NoSuchFileException newWorld) {
 			// Nobody has been there yet
 		} catch (IOException | RuntimeException failure) {
@@ -92,49 +97,99 @@ final class WorldImport implements Supply {
 
 	@Override
 	public boolean isDone() {
-		if (regions == null) {
-			findRegions();
+		if (places == null) {
+			findPlaces();
 		}
-		return region == null && regions.isEmpty() || !source.isOpen();
+		if (next == SIDE * SIDE) {
+			leave();
+		}
+		return region == null && places.isEmpty();
 	}
 
 	@Override
 	public List<Chunk> next(ChunkPos player, Predicate<ChunkPos> isKnown) {
-		if (region == null) {
-			region = regions.stream().min(Comparator.comparingDouble(any -> any.distance(player))).orElseThrow();
-			regions.remove(region);
-			next = 0;
-			isAnyMissing = false;
-		}
-		var reading = new ArrayList<CompletableFuture<Optional<CompoundTag>>>();
-		for (; next < SIDE * SIDE && reading.size() < STEP; next++) {
-			var pos = new ChunkPos(region.x * SIDE + next % SIDE, region.z * SIDE + next / SIDE);
-			if (!isKnown.test(pos)) {
-				reading.add(source.read(pos).orTimeout(MOST_SECONDS, TimeUnit.SECONDS));
-			}
+		if (isDone() || region == null && !enter(player)) {
+			return List.of();
 		}
 		var chunks = new ArrayList<Chunk>();
-		for (var chunk : reading) {
-			try {
-				chunk.join().ifPresent(tag -> chunks.add(() -> reader.apply(tag)));
-			} catch (CompletionException damaged) {
-				isAnyMissing = true;
+		var from = region;
+		for (; next < SIDE * SIDE && chunks.size() < STEP; next++) {
+			var pos = new ChunkPos(place.x * SIDE + everyOther(next), place.z * SIDE + everyOther(next >> 1));
+			if (!isKnown.test(pos)) {
+				chunks.add(() -> read(from, pos));
 			}
-		}
-		if (next == SIDE * SIDE) {
-			finish();
 		}
 		return chunks;
 	}
 
-	private void finish() {
+	/** @return a number of only the even bits. So chunks come in squares of any size, one tile after the other */
+	private static int everyOther(int bits) {
+		int number = 0;
+		for (int bit = 0; 1 << bit < SIDE; bit++) {
+			number |= bits >> bit & 1 << bit;
+		}
+		return number;
+	}
+
+	/** Opens the nearest file. @return whether that was possible */
+	private boolean enter(ChunkPos player) {
+		place = places.stream().min(Comparator.comparingDouble(any -> any.distance(player))).orElseThrow();
+		places.remove(place);
+		next = 0;
+		isAnyMissing = false;
 		try {
-			if (!isAnyMissing) {
-				Files.createDirectories(list.getParent());
-				Files.writeString(list, region.name() + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-			}
+			region = source.open(place.x, place.z);
+			return true;
+		} catch (IOException failure) {
+			LOG.warn("Far away, {} is left out because it cannot be read", place, failure);
+			return false;
+		}
+	}
+
+	/** On any thread. */
+	private Optional<Found> read(Region from, ChunkPos pos) {
+		try {
+			return from.read(pos).flatMap(reader);
+		} catch (IOException damaged) {
+			isAnyMissing = true;
+			throw new UncheckedIOException(damaged);
+		} catch (RuntimeException damaged) {
+			isAnyMissing = true;
+			throw damaged;
+		}
+	}
+
+	private void leave() {
+		if (!isAnyMissing) {
+			done.add(place);
+		}
+		close();
+		next = 0;
+	}
+
+	@Override
+	public void stored() {
+		if (done.isEmpty()) {
+			return;
+		}
+		try {
+			Files.createDirectories(list.getParent());
+			Files.write(list, done.stream().map(Place::name).toList(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 		} catch (IOException failure) {
 			LOG.warn("The world will be looked through again", failure);
+		}
+		done.clear();
+	}
+
+	@Override
+	public void close() {
+		if (region == null) {
+			return;
+		}
+		try {
+			region.close();
+		} catch (IOException failure) {
+			LOG.warn("A file of the world stays open", failure);
 		}
 		region = null;
 	}

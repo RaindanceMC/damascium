@@ -1,11 +1,15 @@
 // What FarQuads writes: the faces of Distant Horizons in entries of five words, and what is known about 32 of them together
 struct FarEntry { uint words[5]; }; // x and y, z and the size along the first axis, the size along the second, light, material and side, two colors
 struct FarBlock { uint words[4]; }; // the box around its faces, the section, and from bit 24 on one bit for each side in it
-// Of a section. The first one is nobody's and says where the bits of near chunks begin, and how many there are along each axis
+// Of a section. The first one is nobody's, see farBit
 struct FarPlace { ivec3 corner; uint isListed; }; // 1 if it is, 3 if its faces have a texture instead of a second color
 
+const uint FAR_UP = 1u;
 const uint FAR_WHOLE = 6u; // no side, but the first of four entries that hold a corner each
 const uint FAR_REST = 7u; // the other three, or a gap
+
+const uint FAR_WATER = 12u; // as packs call it
+const float FAR_ABOVE_WATER = 1.0 / 9.0; // Water does not fill its blocks. Distant Horizons brings its own height
 
 uint farSide(uint third) {
 	return third >> 29;
@@ -15,15 +19,19 @@ uvec3 farPlace(uint first, uint second) {
 	return uvec3(first & 0xFFFFu, first >> 16, second & 0xFFFFu);
 }
 
-// In which chunk the blocks behind a face are, if its lowest corner is there. Those that look south or east stand at the end of theirs
-ivec2 farChunk(ivec3 corner, uint side) {
-	return corner.xz - ivec2(side == 5u, side == 3u) >> 4;
+// In which section of the world the blocks behind a face are, if its lowest corner is there. Those that look up, south or east stand at the
+// end of theirs
+ivec3 farSection(ivec3 corner, uint side) {
+	return corner - ivec3(side == 5u, side == FAR_UP, side == 3u) >> 4;
 }
 
-// Which bit says whether a chunk is near
-uint farBit(ivec2 chunk, int side) {
-	uvec2 cell = uvec2(chunk & side - 1);
-	return cell.y * uint(side) + cell.x;
+// The table of near sections is a box, with a bit for each of them: first upwards, then along x and z. Its size is in the first place,
+// after how many others it begins, and there its lowest corner comes first. Gives -1 for what is not in it
+int farBit(ivec3 section, FarPlace first, FarPlace corner) {
+	uvec3 cell = uvec3(section - corner.corner);
+	uvec2 size = uvec2(first.corner.yz); // along x and z, and upwards
+	bool isInside = all(lessThan(cell, size.xyx));
+	return isInside ? int((cell.z * size.x + cell.x) * size.y + cell.y) : -1;
 }
 
 // Of 128 that are stored like a place

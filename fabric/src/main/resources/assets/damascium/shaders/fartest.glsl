@@ -17,12 +17,13 @@ vec3 farOrigin(uint block) {
 
 // Whether the blocks themselves are drawn. See docs/proof/horizon.md, 3
 bool farIsNear(uint block, uvec3 low, uint side) {
-	ivec3 bits = places[0].corner;
-	if (bits.y == 0) {
+	FarPlace first = places[0];
+	if (first.corner.y == 0) {
 		return false;
 	}
-	uint bit = farBit(farChunk(places[blocks[block].words[3] & 0xFFFFFFu].corner + ivec3(low), side), bits.y);
-	return farIsSet(places[uint(bits.x) + (bit >> 7)], bit);
+	ivec3 corner = places[blocks[block].words[3] & 0xFFFFFFu].corner + ivec3(low);
+	int bit = farBit(farSection(corner, side), first, places[first.corner.x]);
+	return bit >= 0 && farIsSet(places[first.corner.x + 1 + (bit >> 7)], uint(bit));
 }
 
 // Sides has a bit for each side that faces in the box are on

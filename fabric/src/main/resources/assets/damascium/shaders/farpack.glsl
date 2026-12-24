@@ -22,12 +22,12 @@ bool damascium_gone = false;
 
 // Whether the blocks themselves are drawn. See docs/proof/horizon.md, 3
 bool damascium_isNear(ivec3 corner, uint side) {
-	ivec3 bits = damascium_sections[0].corner;
-	if (bits.y == 0) {
+	FarPlace first = damascium_sections[0];
+	if (first.corner.y == 0) {
 		return false;
 	}
-	uint bit = farBit(farChunk(corner, side), bits.y);
-	return farIsSet(damascium_sections[uint(bits.x) + (bit >> 7)], bit);
+	int bit = farBit(farSection(corner, side), first, damascium_sections[first.corner.x]);
+	return bit >= 0 && farIsSet(damascium_sections[first.corner.x + 1 + (bit >> 7)], uint(bit));
 }
 
 void damascium_inputs() {
@@ -70,6 +70,9 @@ void damascium_inputs() {
 	}
 	precise vec3 position = vec3(damascium_sections[slot].corner - damascium_CameraBlock + ivec3(place))
 		+ (vec3(iris_push(iris_Place.w >> 8), 0.0, iris_push(iris_Place.w >> 12)) - damascium_CameraOffset);
+	if (isTextured && side == FAR_UP && iris_Extra.x == FAR_WATER) {
+		position.y -= FAR_ABOVE_WATER;
+	}
 	damascium_from = position;
 }
 

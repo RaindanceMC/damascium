@@ -5,6 +5,7 @@
 # LANE=look plays next to whoever is being measured, for runs that only compare pictures.
 # LOADER=neoforge plays the build for NeoForge (damascium or vanilla), MODS="create distanthorizons" adds those from run/playtest/mods.
 # LODS=<DistantHorizons.sqlite> gives everyone the same finished far terrain and keeps Distant Horizons from building more of it meanwhile.
+# TILES=<folder> does the same for the far terrain of Damascium, it is what a world has in its folder damascium.
 # RESOURCES=<zip> turns that resource pack on.
 # -Dduel.prepare=true generates the world instead of measuring. WORLD=<name> starts with another one from run/duel, without one there it is new.
 # -Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21 plays another version, and NeoForge -Pminecraft_version=1.21 -Pneoforge_version=21.0.167.
@@ -43,6 +44,7 @@ main() {
 	# SETTINGS="titleScreen=true worldScreens=true"
 	mkdir -p "$game/config"; tr ' ' '\n' <<< "${SETTINGS:-}" > "$game/config/damascium.properties"
 	[ ! -d "run/duel/${WORLD:=master}/saves" ] || cp -r --reflink=auto "run/duel/$WORLD/saves" "$game/"
+	[ -z "${TILES:-}" ] || cp -r --reflink=auto "$TILES" "$game/saves/duel/damascium"
 	rm -rf "$game/resourcepacks"
 	if [ -n "${RESOURCES:-}" ]; then
 		mkdir "$game/resourcepacks"; cp "$RESOURCES" "$game/resourcepacks/pack.zip"
