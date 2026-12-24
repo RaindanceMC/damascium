@@ -21,8 +21,8 @@ final class DepthPyramid {
 
 	private final int sourceUnit;
 	private final int unit;
-	private final Program shrink = Program.compute("pyramid");
-	private final Program shrinkFurther = Program.compute("pyramid", "CONTINUED");
+	private final Program shrink = shrink();
+	private final Program shrinkFurther = shrinkFurther();
 	private int texture;
 	private int width;
 	private int height;
@@ -34,6 +34,14 @@ final class DepthPyramid {
 	DepthPyramid(int sourceUnit, int unit) {
 		this.sourceUnit = sourceUnit;
 		this.unit = unit;
+	}
+
+	static Program shrink() {
+		return Program.compute("pyramid");
+	}
+
+	static Program shrinkFurther() {
+		return Program.compute("pyramid", "CONTINUED");
 	}
 
 	/** @param depthTexture of a picture with this size in pixels */

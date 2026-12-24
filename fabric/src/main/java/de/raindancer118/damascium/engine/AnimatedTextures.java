@@ -189,6 +189,10 @@ public final class AnimatedTextures {
 		PATCHES.clear();
 	}
 
+	static Program program() {
+		return Program.compute("moving");
+	}
+
 	private static void sendTogether() {
 		if (ring == null) {
 			ring = new RingBuffer(1024 * ALIGN);
@@ -201,7 +205,7 @@ public final class AnimatedTextures {
 		MemoryUtil.memIntBuffer(ring.address(at), 4 * count).put(PATCHES.tiles(), 0, 4 * count);
 		MemoryUtil.memCopy(PATCHES.pixels(), ring.address(at + pixelsAt), pixelBytes);
 
-		Program.compute("moving").use();
+		program().use();
 		for (int level = 0; level < (hasMipmaps ? LEVELS : 1); level++) {
 			GL42C.glBindImageTexture(level, atlas, level, false, 0, GL15C.GL_WRITE_ONLY, GL11C.GL_RGBA8);
 		}

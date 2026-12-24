@@ -26,7 +26,7 @@ final class Clouds {
 	private static final float MARGIN = 1;
 
 	private final CloudCells cells = read();
-	private final Program program = Program.draw("clouds", GpuFeatures.OLD ? new String[] {"OLD"} : new String[0]);
+	private final Program program = program();
 	private final Buffer faces = new Buffer(1 << 16);
 	private final BufferTexture texels = GpuFeatures.OLD ? new BufferTexture(GL30C.GL_RG32UI, 0) : null;
 	private final int vertexArray = GL30C.glGenVertexArrays();
@@ -35,6 +35,10 @@ final class Clouds {
 	private int lastZ;
 	private boolean lastBelow;
 	private boolean lastThick;
+
+	static Program program() {
+		return Program.draw("clouds", GpuFeatures.OLD ? new String[] {"OLD"} : new String[0]);
+	}
 
 	/** @return null if a resource pack brings a texture of another size, its details would get lost */
 	private static CloudCells read() {

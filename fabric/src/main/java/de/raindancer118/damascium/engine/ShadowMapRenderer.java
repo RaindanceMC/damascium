@@ -44,9 +44,17 @@ final class ShadowMapRenderer {
 		this.terrain = terrain;
 		this.pack = pack;
 		passes = pack.passes;
+		isCounted = isCounted();
+		cull = cullProgram();
+	}
+
+	private static boolean isCounted() {
 		// Minecraft asks for OpenGL 3.2 and gets exactly that number, whatever the driver can do
-		isCounted = GL.getCapabilities().GL_ARB_indirect_parameters;
-		cull = Program.compute("cull", "SHADOW", isCounted ? "COUNTED" : "UNCOUNTED");
+		return GL.getCapabilities().GL_ARB_indirect_parameters;
+	}
+
+	static Program cullProgram() {
+		return Program.compute("cull", "SHADOW", isCounted() ? "COUNTED" : "UNCOUNTED");
 	}
 
 	/** @return what throws shadows, null if everything has to be on the map or nothing */

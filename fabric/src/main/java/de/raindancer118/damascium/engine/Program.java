@@ -14,7 +14,7 @@ import org.lwjgl.system.MemoryStack;
 /** A linked shader program. Uniforms are looked up by name once. */
 final class Program {
 	/** They stay for good, so another world or view distance does not wait for the driver to compile them again. */
-	private static final Map<String, Program> OWN = new HashMap<>();
+	static final Map<String, Program> OWN = new HashMap<>();
 
 	private final int id;
 	private final boolean own;

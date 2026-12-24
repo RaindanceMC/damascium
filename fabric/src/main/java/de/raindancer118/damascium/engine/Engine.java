@@ -7,6 +7,7 @@ import de.raindancer118.damascium.shading.Shading;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.List;
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
@@ -26,6 +27,8 @@ public final class Engine extends Landscape {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** Null until the first world asks. Turns false for good if the terrain does not fit the graphics card at all. */
 	private static Boolean supported;
+	/** Null until the first menu. */
+	private static ProgramPreparation preparation;
 	/** The one for the world the player is in, null while Minecraft draws the terrain. */
 	private static Engine current;
 	/** Less than the player wants if the terrain of a world does not fit the graphics card. The server in this game asks as well. */
@@ -66,15 +69,34 @@ public final class Engine extends Landscape {
 
 	/** @return null if the graphics card lacks something or the player wants it that way, then Minecraft keeps rendering itself */
 	public static Engine create(ClientLevel level, LevelRenderer renderer, int distance) {
-		if (supported == null) {
-			supported = !GpuFeatures.OLD || LegacyRenderer.supported();
-		}
-		if (!supported || !Settings.get().renderer) {
+		if (!isSupported() || !Settings.get().renderer) {
 			return null;
 		}
 		// A shader pack replaces those of a resource pack, too
 		var passes = passes();
 		return passes == null && (ReplacedShaders.terrain() || Shading.isOn()) ? null : new Engine(level, renderer, distance, passes);
+	}
+
+	static boolean isSupported() {
+		if (supported == null) {
+			supported = !GpuFeatures.OLD || LegacyRenderer.supported();
+		}
+		return supported;
+	}
+
+	/**
+	 * Does a small part of what the next world would have to wait for. Once before each picture of the menus.
+	 * @param hasPack whether a shader pack is chosen
+	 */
+	public static void prepare(boolean hasPack) {
+		if (!Settings.get().renderer || ReplacedShaders.terrain() && !hasPack) {
+			return;
+		}
+		int pages = CornerViews.pages(Minecraft.getInstance().options.getEffectiveRenderDistance());
+		if (preparation == null || !preparation.isFor(hasPack, pages)) {
+			preparation = new ProgramPreparation(hasPack, pages);
+		}
+		preparation.advance();
 	}
 
 	/** @return false if Minecraft draws the terrain itself, and nothing says that this is about to change */

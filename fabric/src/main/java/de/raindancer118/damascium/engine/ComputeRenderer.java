@@ -2,7 +2,9 @@ package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.batch.RingBuffer;
 import de.raindancer118.damascium.shading.TerrainPasses;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
@@ -36,6 +38,9 @@ final class ComputeRenderer extends TerrainRenderer {
 	private static final int DEPTH_UNIT = 15;
 	/** Storage buffers a pack's vertex shader reads, and one that it writes. */
 	private static final int PACK_BUFFERS = 6;
+	/** The defines for {@link #listPrograms(boolean, boolean)}, in its order. */
+	private static final List<String[]> LIST_USES = List.of(new String[] {"LISTED"}, new String[] {"LISTED", "CHANGED"},
+			new String[] {"LISTED", "CLEAR"}, new String[] {"LISTED", "CHANGED", "CLEAR"});
 	private static Boolean supportsPacks;
 
 	/** What one frame found visible. */
@@ -79,7 +84,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	private final Program cullOpaque;
 	private final Program cullTranslucent;
 	private final Program pick;
-	private final Program tally = Program.compute("tally");
+	private final Program tally = tallyProgram();
 	/** One per opaque layer, see {@link #listPrograms(boolean, boolean)}. Null with a shader pack, which brings its own. */
 	final Program[][] listPrograms;
 
@@ -132,20 +137,45 @@ final class ComputeRenderer extends TerrainRenderer {
 		pack = passes == null ? null : new PackPainter(passes);
 		shadows = pack == null ? null : new ShadowMapRenderer(this, pack);
 		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4L * capacityLimit);
-		cullOpaque = pack == null ? Program.compute("cull", "OPAQUE") : Program.compute("cull", "LOOSE", "OPAQUE");
-		cullTranslucent = pack == null ? Program.compute("cull", "BLENDED") : Program.compute("cull", "LOOSE", "BLENDED");
-		pick = pack == null ? Program.compute("pick") : Program.compute("pick", "LOOSE");
-		listPrograms = pack == null ? listPrograms(pages) : null;
+		cullOpaque = cullProgram(pack != null, "OPAQUE");
+		cullTranslucent = cullProgram(pack != null, "BLENDED");
+		pick = pickProgram(pack != null);
+		listPrograms = pack == null
+				? LIST_USES.stream().map(defines -> TerrainPrograms.ofOpaqueLayers(pages, defines)).toArray(Program[][]::new)
+				: null;
 		draws = pack == null ? new RingBuffer(1 << 18) : null;
 		stopwatch = pack == null ? new GpuStopwatch(trial::took) : null;
 		describeCorners();
 		writeIndices(QuadLists.CHUNK);
 	}
 
-	private static Program[][] listPrograms(int pages) {
-		return new Program[][] {TerrainPrograms.ofOpaqueLayers(pages, "LISTED"), TerrainPrograms.ofOpaqueLayers(pages, "LISTED", "CHANGED"),
-			TerrainPrograms.ofOpaqueLayers(pages, "LISTED", "CLEAR"),
-			TerrainPrograms.ofOpaqueLayers(pages, "LISTED", "CHANGED", "CLEAR")};
+	/** Packs move the corners. */
+	private static Program cullProgram(boolean hasPack, String quads) {
+		return hasPack ? Program.compute("cull", "LOOSE", quads) : Program.compute("cull", quads);
+	}
+
+	private static Program pickProgram(boolean hasPack) {
+		return hasPack ? Program.compute("pick", "LOOSE") : Program.compute("pick");
+	}
+
+	private static Program tallyProgram() {
+		return Program.compute("tally");
+	}
+
+	/** @return in small steps what compiles everything that a renderer is going to ask for, see {@link ProgramPreparation} */
+	static List<Runnable> preparation(boolean hasPack, int pages) {
+		var steps = new ArrayList<Runnable>(List.of(() -> cullProgram(hasPack, "OPAQUE"), () -> cullProgram(hasPack, "BLENDED"),
+				() -> pickProgram(hasPack), ComputeRenderer::tallyProgram, DepthPyramid::shrink, DepthPyramid::shrinkFurther));
+		if (hasPack) {
+			steps.add(ShadowMapRenderer::cullProgram);
+			return steps;
+		}
+		for (var defines : LIST_USES) {
+			steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, defines));
+		}
+		steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, "CLEAR"));
+		steps.add(() -> TerrainPrograms.ofAllLayers(pages));
+		return steps;
 	}
 
 	/**

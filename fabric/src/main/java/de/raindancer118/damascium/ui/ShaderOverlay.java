@@ -51,6 +51,9 @@ public final class ShaderOverlay extends Overlay {
 		long now = System.nanoTime();
 		boolean isJoining = game.getSingleplayerServer() != null || game.screen instanceof ConnectScreen;
 		if (!isJoining) {
+			if (game.getOverlay() == null) {
+				Engine.prepare(!Shading.selected().isEmpty());
+			}
 			long budget = game.getOverlay() instanceof ShaderOverlay ? FULL_BUDGET_NANOS : SHARED_BUDGET_NANOS;
 			Preparation.advance(now + budget, game.getOverlay() == null ? MAX_PENDING_IN_MENU : Integer.MAX_VALUE);
 		}

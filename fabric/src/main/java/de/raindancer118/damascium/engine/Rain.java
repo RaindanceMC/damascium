@@ -35,7 +35,7 @@ public final class Rain {
 	public static boolean on = true;
 	private static Rain rain;
 
-	private final Program program = Program.draw("rain");
+	private final Program program = program();
 	private final int vertexArray = GL30C.glGenVertexArrays();
 	private final int entries = GL15C.glGenBuffers();
 	/** By texture, empty for one that Minecraft has to draw. */
@@ -55,6 +55,10 @@ public final class Rain {
 			GL30C.glEnableVertexAttribArray(i);
 			oncePerEntry(i);
 		}
+	}
+
+	static Program program() {
+		return Program.draw("rain");
 	}
 
 	private static void oncePerEntry(int attribute) {

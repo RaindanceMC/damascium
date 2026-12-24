@@ -177,3 +177,15 @@ For each of the `n` sections of a new chunk, from bottom to top, Minecraft marks
 - What else the loop does, telling the light engine which sections are empty, happens for every section as before, and does not look at marks. ∎
 
 With 24 sections, 243 marks are left of 648. `ChunkArrivalTest` compares both sets for every height of a world.
+
+## Theorem 14: programs ahead of time
+
+*The first world is drawn by the same programs as before, and waits for none of them.*
+
+`Program` keeps every program under its name and defines, and compiles it when somebody asks for the first time. `ProgramPreparation` asks earlier, once per picture of a menu.
+
+- What comes out depends on the text of the shader, the defines and the driver. None of them changes while the game runs, so it does not matter who asks first.
+- `ProgramPreparation` calls the same methods as the constructors of the renderers. If the player chooses another shader pack or view distance, it begins again with what these need. A program that it does not know, or did not get to yet, is compiled when the world needs it, as before.
+- Compiling and linking changes neither the program in use nor any other state that a draw depends on. ∎
+
+The startup test fails if the game compiles a program after the world was opened (`LatePrograms`).

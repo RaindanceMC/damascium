@@ -2,6 +2,7 @@ package de.raindancer118.damascium.duel;
 
 import com.mojang.blaze3d.platform.GlUtil;
 import de.raindancer118.damascium.duel.check.Checks;
+import de.raindancer118.damascium.engine.LatePrograms;
 import de.raindancer118.damascium.engine.Proof;
 import de.raindancer118.damascium.shading.Rehearsal;
 import de.raindancer118.damascium.shading.Shading;
@@ -141,6 +142,9 @@ public final class Duel {
 		isOpened = true;
 		System.out.println("DUEL start " + Costs.sinceLaunch());
 		System.out.println("DUEL drawn by " + GlUtil.getRenderer() + ", " + GlUtil.getOpenGLVersion());
+		if (isOurs()) {
+			LatePrograms.opensWorld();
+		}
 		openedAt = System.nanoTime();
 		if (game.getLevelSource().levelExists(WORLD)) {
 			game.createWorldOpenFlows().openWorld(WORLD, () -> System.out.println("DUEL open cancelled"));
@@ -162,6 +166,17 @@ public final class Duel {
 				buttons.get(isBackup ? Math.min(1, buttons.size() - 1) : 0).onPress();
 			}
 		}
+	}
+
+	private static boolean isOurs() {
+		return Loader.isLoaded("damascium");
+	}
+
+	private static void end() {
+		if (isOurs()) {
+			LatePrograms.tell();
+		}
+		End.tell();
 	}
 
 	/** A duel against the wrong opponent would go unnoticed otherwise. */
@@ -198,7 +213,7 @@ public final class Duel {
 		}
 		Steps.add(() -> {
 			Checks.print();
-			End.tell();
+			end();
 			game.stop();
 		});
 	}
@@ -235,7 +250,7 @@ public final class Duel {
 				joinName = "again";
 				leave(game);
 			} else {
-				End.tell();
+				end();
 				game.stop();
 			}
 		});
