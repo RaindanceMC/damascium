@@ -6,8 +6,7 @@ import net.minecraft.core.SectionPos;
 
 /**
  * Remembers which sections of a chunk have points of interest for villagers. Nearly all have none, and Minecraft asks each of them. Theorem
- * 5
- * of docs/proof/world.md. After the storage columns of Lithium (LGPL-3.0, CaffeineMC).
+ * 5 of docs/proof/world.md. After the storage columns of Lithium (LGPL-3.0, CaffeineMC).
  */
 public final class PoiColumns {
 	/** Implemented by {@code SectionStorage}. */

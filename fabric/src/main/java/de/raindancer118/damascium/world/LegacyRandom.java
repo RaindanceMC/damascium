@@ -5,8 +5,7 @@ import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
 /**
  * The numbers of {@link LegacyRandomSource}, computed without touching the generator, whose state is atomic and slow to write. Whoever
- * draws
- * this way starts with the state of the generator and hands it the new one at the end with {@link #advance}.
+ * draws this way starts with the state of the generator and hands it the new one at the end with {@link #advance}.
  */
 final class LegacyRandom {
 	private static final long MULTIPLIER = 25214903917L;

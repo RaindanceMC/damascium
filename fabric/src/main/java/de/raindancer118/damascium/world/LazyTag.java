@@ -10,8 +10,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 
 /**
  * The content of a compound tag that is only made when somebody looks into it. The server thread copies the blocks of a chunk that has to
- * be
- * saved, and the thread that writes the file does the expensive packing. Theorem 14 of docs/proof/world.md.
+ * be saved, and the thread that writes the file does the expensive packing. Theorem 14 of docs/proof/world.md.
  */
 public final class LazyTag extends ForwardingMap<String, Tag> {
 	/** Null once it has run. Guarded by this object. */

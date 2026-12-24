@@ -11,8 +11,7 @@ import net.minecraft.world.level.ChunkPos;
 
 /**
  * Keeps track of which chunks are close enough to a player to be loaded. These fill a square around every chunk with players in it, and
- * when
- * somebody moves, only the edges of the squares are new. Minecraft passes the distances on from chunk to chunk instead, which changes
+ * when somebody moves, only the edges of the squares are new. Minecraft passes the distances on from chunk to chunk instead, which changes
  * thousands of them for every step. Theorem 29 of docs/proof/world.md.
  */
 public final class PlayerReach {

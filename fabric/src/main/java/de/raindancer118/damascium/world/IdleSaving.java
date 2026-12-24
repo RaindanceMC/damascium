@@ -7,8 +7,7 @@ import java.util.function.Supplier;
 /**
  * Saves chunks that have changed once the tick is over, a few at a time. Minecraft looks at all chunks in every tick with time left, which
  * uses up all of that time if there are many. One search is spread over several ticks here, and after it has seen every chunk it rests for
- * a
- * few ticks. Theorems 17 and 28 of docs/proof/world.md.
+ * a few ticks. Theorems 17 and 28 of docs/proof/world.md.
  */
 public final class IdleSaving {
 	static final int REST_TICKS = 4;

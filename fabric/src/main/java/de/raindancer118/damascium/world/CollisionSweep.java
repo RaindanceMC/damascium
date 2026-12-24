@@ -21,8 +21,7 @@ public final class CollisionSweep {
 	private static final int ALL_KINDS = -1;
 	/**
 	 * A small box in the corner of a section touches this many. If there are at most that many, all of them are loaded at the beginning,
-	 * and
-	 * often no block has to be visited. Around larger boxes each section is loaded when the cursor gets there.
+	 * and often no block has to be visited. Around larger boxes each section is loaded when the cursor gets there.
 	 */
 	private static final int MAX_EAGER_SECTIONS = 8;
 

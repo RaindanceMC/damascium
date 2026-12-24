@@ -14,8 +14,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Iterates over the chunks of a tick like Minecraft does, but brings the data of the next ones into the processor's cache before it is
- * their
- * turn. The order is random, so nothing about the next chunk is cached otherwise. Lemma "reading ahead" of docs/proof/world.md.
+ * their turn. The order is random, so nothing about the next chunk is cached otherwise. Lemma "reading ahead" of docs/proof/world.md.
  *
  * <p>Each step reads the memory of all chunks in a group before the next step begins. None of these reads depends on another one, so the
  * processor waits for all of them at the same time.

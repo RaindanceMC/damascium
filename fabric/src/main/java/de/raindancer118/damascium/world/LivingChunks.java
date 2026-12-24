@@ -10,10 +10,8 @@ import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
 /**
  * Finds the few chunks that are close enough to a player for mobs to appear and plants to grow, in the order in which Minecraft would come
- * to
- * them. Minecraft shuffles all ticking chunks and then asks each one, which takes long if the players see far. This class looks for the
- * close
- * ones first and only shuffles their indices, with the same random numbers. Theorem 33 of docs/proof/world.md.
+ * to them. Minecraft shuffles all ticking chunks and then asks each one, which takes long if the players see far. This class looks for the
+ * close ones first and only shuffles their indices, with the same random numbers. Theorem 33 of docs/proof/world.md.
  */
 public final class LivingChunks {
 	/** Minecraft's distance of 128 blocks. */

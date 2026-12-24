@@ -14,8 +14,7 @@ import net.minecraft.world.level.ChunkPos;
 
 /**
  * Hands out the tickets that keep the chunks around players loaded. Takes the place of Minecraft's {@code PlayerTicketTracker}: it finds
- * the
- * chunks with {@link PlayerReach} and passes them through a {@link DistanceQueue}, the nearest ones first. Theorem 29 of
+ * the chunks with {@link PlayerReach} and passes them through a {@link DistanceQueue}, the nearest ones first. Theorem 29 of
  * docs/proof/world.md.
  */
 public final class PlayerTickets implements PlayerReach.Listener {

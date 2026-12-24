@@ -17,8 +17,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Finds the blocks that a moving entity runs into, in the order of Minecraft's {@code BlockCollisions}. Most of them are full cubes, and
- * for
- * those neither the collision context of the entity nor the shape of its box has to be made. Theorem 3 of docs/proof/world.md.
+ * for those neither the collision context of the entity nor the shape of its box has to be made. Theorem 3 of docs/proof/world.md.
  */
 public final class BlockColliders {
 	private static final double EPSILON = 1.0E-7;

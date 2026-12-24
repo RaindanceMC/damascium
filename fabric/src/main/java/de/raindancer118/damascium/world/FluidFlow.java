@@ -17,8 +17,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 
 /**
  * Answers whether a fluid can pass from one block to the next one. The mixin asks this before Minecraft computes how much of the fluid
- * would
- * arrive there, which looks at up to six more blocks. Theorem 13 and the lemma "walls between fluids" of docs/proof/world.md.
+ * would arrive there, which looks at up to six more blocks. Theorem 13 and the lemma "walls between fluids" of docs/proof/world.md.
  */
 public final class FluidFlow {
 	private static final Set<Class<?>> VANILLA_FLUIDS = Set.of(WaterFluid.Source.class, WaterFluid.Flowing.class, LavaFluid.Source.class,

@@ -6,9 +6,8 @@ import java.io.OutputStream;
 
 /**
  * A {@link java.io.BufferedOutputStream} without locks, for a single thread. Java's own one, which Minecraft uses to write region files,
- * takes
- * a lock for each of the millions of small values in a saved chunk. The locks took 40 % of the time of saving. Lemma "region files" of
- * docs/proof/world.md.
+ * takes a lock for each of the millions of small values in a saved chunk. The locks took 40 % of the time of saving. Lemma "region files"
+ * of docs/proof/world.md.
  */
 public final class BufferedOutput extends FilterOutputStream {
 	private static final int BUFFER_BYTES = 8192;

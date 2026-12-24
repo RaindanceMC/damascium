@@ -28,8 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Summarizes in one bit mask per block state what light, collisions and random ticks have to know about it. Asking for shapes and comparing
  * them takes far longer. The bits of all states in a palette together say what a whole section cannot contain. The paragraph "Kinds" and
- * the
- * lemma "sections" of docs/proof/world.md say why the bits are reliable.
+ * the lemma "sections" of docs/proof/world.md say why the bits are reliable.
  */
 public final class BlockKinds {
 	/** The lowest six bits, one for each side: no shape of this block stops light there, see {@link #isOpen}. */
@@ -74,8 +73,7 @@ public final class BlockKinds {
 
 	/**
 	 * Whether neither the position nor the entity matters for how a block collides. Shape methods are found by their signature, because
-	 * their
-	 * names differ between development and game.
+	 * their names differ between development and game.
 	 */
 	private static final ClassValue<Boolean> IS_PLACE_INDEPENDENT = new ClassValue<>() {
 		@Override

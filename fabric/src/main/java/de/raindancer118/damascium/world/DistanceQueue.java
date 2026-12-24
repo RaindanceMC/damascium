@@ -13,8 +13,7 @@ import net.minecraft.world.level.ChunkPos;
 /**
  * Minecraft's queue of chunk tasks by distance, with room for larger distances. It remembers the level at which each chunk waits, where
  * Minecraft searches all levels whenever a chunk moves or leaves. Used only by the thread of the queue, apart from {@link #hasWork}.
- * Theorem
- * 29 of docs/proof/world.md.
+ * Theorem 29 of docs/proof/world.md.
  */
 public final class DistanceQueue<T> extends ChunkTaskPriorityQueue<T> {
 	private static final int LEVELS = PlayerReach.MAX_DISTANCE + 1;
