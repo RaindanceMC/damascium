@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -37,6 +38,11 @@ public final class Rig {
 	private final float[][] written;
 	private final List<Group> groups;
 	private final List<Painted> painted;
+	/** For each variant, the textures in {@link #painted} */
+	private final List<List<ResourceLocation>> paintedTextures;
+	private final ModelPart[] allParts;
+	/** For each of {@link #allParts}, whether its boxes were left out before {@link #drawPainted} */
+	private final boolean[] wasSkipped;
 	private final ModelPart[] alwaysThere;
 	/** Minecraft gives some models their first pose back in every frame, and knows nothing of sizes there. */
 	private final Map<ModelPart, Float> scales;
@@ -51,6 +57,9 @@ public final class Rig {
 		parts = builder.parts;
 		groups = builder.groups;
 		painted = builder.painted;
+		paintedTextures = IntStream.range(0, parts.length).mapToObj(this::paintedTextures).toList();
+		allParts = root.getAllParts().toArray(ModelPart[]::new);
+		wasSkipped = new boolean[allParts.length];
 		alwaysThere = builder.alwaysThere.toArray(ModelPart[]::new);
 		scales = builder.scales;
 		written = Arrays.stream(parts).map(Rig::nothingWritten).toArray(float[][]::new);
@@ -68,6 +77,10 @@ public final class Rig {
 			}
 		}
 		return written;
+	}
+
+	private List<ResourceLocation> paintedTextures(int variant) {
+		return painted.stream().filter(one -> one.variant == variant).map(Painted::texture).distinct().toList();
 	}
 
 	private void show(int variant) {
@@ -133,18 +146,22 @@ public final class Rig {
 
 	/** Draws what has a texture of its own. Each time the whole model is drawn, but only the boxes with that texture are left in it. */
 	void drawPainted(Model model, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int color) {
-		if (painted.isEmpty()) {
+		var textures = paintedTextures.get(variant);
+		if (textures.isEmpty()) {
 			return;
 		}
-		var all = root.getAllParts().toList();
-		var skipped = all.stream().map(part -> part.skipDraw).toList();
-		all.forEach(part -> part.skipDraw = true);
-		for (var texture : painted.stream().filter(one -> one.variant == variant).map(Painted::texture).distinct().toList()) {
-			painted.forEach(one -> one.part.skipDraw = one.variant != variant || !one.texture.equals(texture));
+		for (int i = 0; i < allParts.length; i++) {
+			wasSkipped[i] = allParts[i].skipDraw;
+			allParts[i].skipDraw = true;
+		}
+		for (var texture : textures) {
+			for (var one : painted) {
+				one.part.skipDraw = one.variant != variant || !one.texture.equals(texture);
+			}
 			model.renderToBuffer(pose, buffers.getBuffer(model.renderType(texture)), light, overlay, color);
 		}
-		for (int i = 0; i < all.size(); i++) {
-			all.get(i).skipDraw = skipped.get(i);
+		for (int i = 0; i < allParts.length; i++) {
+			allParts[i].skipDraw = wasSkipped[i];
 		}
 	}
 }
