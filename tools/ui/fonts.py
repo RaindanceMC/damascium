@@ -6,6 +6,7 @@
 
 Icons and the D of the logo are glyphs too, so text and icons share one way of drawing.
 """
+
 import json
 import re
 import sys
@@ -19,7 +20,10 @@ from fontTools.svgLib.path import parse_path
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-ICONS = "play users settings-2 languages accessibility log-out search undo-2 check chevron-right mountain image monitor hammer globe x puzzle cloud gauge sun".split()
+ICONS = (
+    "play users settings-2 languages accessibility log-out search undo-2 check chevron-right "
+    "mountain image monitor hammer globe x puzzle cloud gauge sun"
+).split()
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "fabric/src/main/resources/assets/damascium/ui"
 
@@ -40,7 +44,19 @@ def subset(font, codepoints):
 def main(source):
     source = Path(source)
     OUT.mkdir(parents=True, exist_ok=True)
-    latin = [*range(0x20, 0x7F), *range(0xA0, 0x250), *range(0x1EA0, 0x1EFA), *range(0x2010, 0x2027), 0x2030, 0x2039, 0x203A, 0x20AC, 0x2192, 0x2212, 0x00D7]
+    latin = [
+        *range(0x20, 0x7F),
+        *range(0xA0, 0x250),
+        *range(0x1EA0, 0x1EFA),
+        *range(0x2010, 0x2027),
+        0x2030,
+        0x2039,
+        0x203A,
+        0x20AC,
+        0x2192,
+        0x2212,
+        0x00D7,
+    ]
     for name, weight in {"text": 500, "strong": 600}.items():
         font = instantiateVariableFont(TTFont(source / "PlusJakartaSans.ttf"), {"wght": weight})
         subset(font, latin)

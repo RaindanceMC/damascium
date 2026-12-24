@@ -1,4 +1,5 @@
 """Words as outlines: GitHub shows pictures without any font of ours."""
+
 from pathlib import Path
 
 from fontTools.pens.svgPathPen import SVGPathPen

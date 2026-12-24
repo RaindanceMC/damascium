@@ -1,18 +1,28 @@
 #!/usr/bin/env python3
-"""Compares benchmark screenshots with the first variant: tools/diff.py run/out/<name> [base]"""
-import sys, pathlib
+"""Compares the screenshots of the companion's benchmark with its first variant: tools/diff.py run/out/<name> [base]"""
+
+import sys
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
-out = pathlib.Path(sys.argv[1])
-base = sys.argv[2] if len(sys.argv) > 2 else 'base'
-load = lambda p: np.asarray(Image.open(p).convert('RGB')).astype(int)
-for reference in sorted(out.glob(f'*_{base}.png')):
-    spot = reference.name[:-len(f'_{base}.png')]
-    a = load(reference)
-    for other in sorted(out.glob(f'{spot}_*.png')):
-        if other == reference or other.name.startswith('diff'):
-            continue
-        d = np.abs(load(other) - a).max(axis=2)
-        print(f'{other.stem:28} changed {100 * (d > 0).mean():7.3f} %  >2: {100 * (d > 2).mean():7.4f} %  >8: {100 * (d > 8).mean():7.4f} %  max {d.max():3}  mean {d.mean():.4f}')
-        Image.fromarray(np.clip(d * 16, 0, 255).astype('uint8')).save(out / f'diff_{other.stem}.png')
+
+def load(path):
+    return np.asarray(Image.open(path).convert("RGB")).astype(int)
+
+
+def main(folder, base="base"):
+    for reference in sorted(Path(folder).glob(f"*_{base}.png")):
+        spot = reference.name.removesuffix(f"_{base}.png")
+        expected = load(reference)
+        for other in sorted(Path(folder).glob(f"{spot}_*.png")):
+            if other == reference or other.name.startswith("diff"):
+                continue
+            difference = np.abs(load(other) - expected).max(axis=2)
+            shares = "  ".join(f">{limit}: {(difference > limit).mean():8.4%}" for limit in (0, 2, 8))
+            print(f"{other.stem:28} {shares}  max {difference.max():3}  mean {difference.mean():.4f}")
+            Image.fromarray(np.clip(difference * 16, 0, 255).astype(np.uint8)).save(Path(folder) / f"diff_{other.stem}.png")
+
+
+main(*sys.argv[1:])

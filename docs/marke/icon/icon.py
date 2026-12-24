@@ -6,6 +6,7 @@
 
 uv run icon.py  ->  icon.svg, icon.png (512), pruefung.png (small sizes)
 """
+
 import math
 import subprocess
 from pathlib import Path
@@ -36,14 +37,16 @@ def letter():
 
 def seam(rest, depth, width):
     x = np.linspace(LEFT - 40, RIGHT + 40, 800)
-    return LineString(np.column_stack([x, rest + depth * np.exp(-((x - BLOW_X) ** 2) / (2 * width ** 2))])).buffer(GAP / 2, quad_segs=32)
+    return LineString(np.column_stack([x, rest + depth * np.exp(-((x - BLOW_X) ** 2) / (2 * width**2))])).buffer(GAP / 2, quad_segs=32)
 
 
 pieces = [rounded(p, TIP) for p in letter().difference(unary_union([seam(*l) for l in LAYERS])).geoms]
 assert len(pieces) == 3, "the cuts must split the D into three layers"
-d = "".join("M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in p.simplify(.04).exterior.coords[:-1]) + "Z" for p in pieces)
+d = "".join("M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in p.simplify(0.04).exterior.coords[:-1]) + "Z" for p in pieces)
 svg = OUT / "icon.svg"
-svg.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="{EMBER}" d="M0 0h512v512H0z"/><path fill="{WHITE}" d="{d}"/></svg>\n')
+svg.write_text(
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="{EMBER}" d="M0 0h512v512H0z"/><path fill="{WHITE}" d="{d}"/></svg>\n'
+)
 
 
 def png(size, to):

@@ -6,6 +6,7 @@
 
 GitHub has no virus scanner. There the hash alone has to do: only what was scanned at home is pinned.
 """
+
 import hashlib
 import json
 import os
@@ -20,19 +21,54 @@ ROOT = Path(__file__).resolve().parent.parent
 PINS = ROOT / "tools/duel/rivals.txt"
 TARGET = ROOT / "run/lab/rivals"
 # What people put into a pack for frames, memory and loading, and what those mods need themselves
-STACK = ["sodium", "entityculling", "ferrite-core", "lithium", "immediatelyfast", "modernfix", "moreculling", "badoptimizations", "krypton", "c2me-fabric",
-         "scalablelux", "particle-core", "better-block-entities", "ixeris", "cloth-config", "fabric-language-kotlin", "fzzy-config"]
+STACK = [
+    "sodium",
+    "entityculling",
+    "ferrite-core",
+    "lithium",
+    "immediatelyfast",
+    "modernfix",
+    "moreculling",
+    "badoptimizations",
+    "krypton",
+    "c2me-fabric",
+    "scalablelux",
+    "particle-core",
+    "better-block-entities",
+    "ixeris",
+    "cloth-config",
+    "fabric-language-kotlin",
+    "fzzy-config",
+]
 # slug@version where the newest release is not the one to play: Nvidium only gets along with this Sodium
-FIGHTERS = {"sodium": ["sodium"], "sodiumextra": ["sodium", "sodium-extra"], "iris": ["sodium", "iris"], "stack": STACK, "stackiris": STACK + ["iris"],
-            # No rivals: these change how blocks look, and that has to go on working (-Dduel.with=run/lab/rivals/guests)
-            "guests": ["continuity", "lambdynamiclights"],
-            # What far terrain comes from, on servers too (-Dduel.with=run/lab/rivals/horizon)
-            "horizon": ["distanthorizons@3.4.1-1.21.1"],
-            # Who else can show the models and animations of resource packs like Fresh Animations (RESOURCES=<zip>)
-            "animations": ["sodium", "entity-model-features", "entitytexturefeatures"],
-            # On a server without a screen, tools/host.sh
-            "servers": ["lithium", "ferrite-core", "modernfix", "krypton", "c2me-fabric", "scalablelux", "vmp-fabric", "noisium", "servercore", "alternate-current"],
-            "nvidium": ["sodium@mc1.21.1-0.6.13-fabric", "nvidium@0.4.1-beta10-1.21-1.21.1"], "vulkanmod": ["vulkanmod"]}
+FIGHTERS = {
+    "sodium": ["sodium"],
+    "sodiumextra": ["sodium", "sodium-extra"],
+    "iris": ["sodium", "iris"],
+    "stack": STACK,
+    "stackiris": STACK + ["iris"],
+    # No rivals: these change how blocks look, and that has to go on working (-Dduel.with=run/lab/rivals/guests)
+    "guests": ["continuity", "lambdynamiclights"],
+    # What far terrain comes from, on servers too (-Dduel.with=run/lab/rivals/horizon)
+    "horizon": ["distanthorizons@3.4.1-1.21.1"],
+    # Who else can show the models and animations of resource packs like Fresh Animations (RESOURCES=<zip>)
+    "animations": ["sodium", "entity-model-features", "entitytexturefeatures"],
+    # On a server without a screen, tools/host.sh
+    "servers": [
+        "lithium",
+        "ferrite-core",
+        "modernfix",
+        "krypton",
+        "c2me-fabric",
+        "scalablelux",
+        "vmp-fabric",
+        "noisium",
+        "servercore",
+        "alternate-current",
+    ],
+    "nvidium": ["sodium@mc1.21.1-0.6.13-fabric", "nvidium@0.4.1-beta10-1.21-1.21.1"],
+    "vulkanmod": ["vulkanmod"],
+}
 
 
 def get(url):
@@ -51,7 +87,7 @@ def pin(*wanted):
         else:
             build = next((b for b in found if b["version_type"] == "release"), found[0])
         file = next((f for f in build["files"] if f["primary"]), build["files"][0])
-        known[slug] = f'{slug} {build["version_number"]} {file["hashes"]["sha512"]} {file["url"]}'
+        known[slug] = f"{slug} {build['version_number']} {file['hashes']['sha512']} {file['url']}"
         print(slug, build["version_number"], build["version_type"])
     PINS.write_text("\n".join(known[slug] for slug in sorted(known)) + "\n")
 

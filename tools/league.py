@@ -7,13 +7,14 @@
 Other programs only ever make a launch slower, so the smallest value of all launches and rounds counts. The folder of a
 launch ends with its scenes, as in "1-shader": those with a shader pack count on their own.
 """
+
 import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 ORDER = ["vanilla", "sodium", "sodiumextra", "iris", "stack", "stackiris", "damascium"]
-PACKED = {"shader": "pack ", "small": "pack small ", "far": "pack far "}
+PACKED = {"shader": "pack ", "small": "pack small ", "far": "pack far ", "voxel": "pack voxel "}
 best = defaultdict(dict)
 behind = 0
 group = ""
@@ -53,21 +54,54 @@ for report in Path(sys.argv[1]).glob("**/report.txt"):
                 keep(f"{found[1]} input delay, ms", fighter, float(delay[1]))
 
 MARKS = ("<!-- numbers from tools/league.py -->", "<!-- end of numbers -->")
-COLUMNS = {"vanilla": "Minecraft", "sodium": "Sodium", "sodiumextra": "Sodium and Sodium Extra", "stack": "17 mods together", "damascium": "Damascium"}
+COLUMNS = {
+    "vanilla": "Minecraft",
+    "sodium": "Sodium",
+    "sodiumextra": "Sodium and Sodium Extra",
+    "stack": "17 mods together",
+    "damascium": "Damascium",
+}
 PACK_COLUMNS = {"iris": "Iris and Sodium", "stackiris": "17 mods and Iris", "damascium": "Damascium"}
-ROWS = [("Standing in the jungle, 8 chunks", "hills/rd8 frame, ms"), ("Looking around in the jungle, 8 chunks", "hills/rd8/turn frame, ms"),
-        ("Looking around at a cliff, 8 chunks", "cliff/rd8/turn frame, ms"), ("Flying over the jungle, 8 chunks", "flight/rd8 frame, ms"),
-        ("Looking around in the jungle, 16 chunks", "hills/rd16/turn frame, ms"), ("Below the trees, 16 chunks", "ground/rd16 frame, ms"), ("Flying over the jungle, 16 chunks", "flight/rd16 frame, ms"),
-        ("The slowest 1 % of frames while flying", "flight/rd16 p99, ms"), ("From the mouse to the picture while flying", "flight/rd16 input delay, ms"), ("240 animals", "mobs/rd8 frame, ms"), ("Storage room with 320 chests, signs and banners", "storage/rd8 frame, ms"),
-        ("Building the chunks in view anew, 16 chunks", "hills/rd16 rebuild, s"), ("Until those behind you are built too", "hills/rd16 rebuild all around, s"), ("Game start", "to the title screen, s"), ("Joining a world", "into the world, s"),
-        ("A tick with 300 animals, hoppers and redstone", "farm/rd8 tick, cpu ms"), ("Memory for the world, 16 chunks", "hills/rd16 heap, MB")]
-PACK_ROWS = [("Standing in the jungle", "pack hills/rd8 frame, ms"), ("Looking around in the jungle", "pack hills/rd8/turn frame, ms"), ("Looking at a cliff", "pack cliff/rd8 frame, ms"),
-             ("On the ground below the trees", "pack ground/rd8 frame, ms"), ("Flying over it", "pack flight/rd8 frame, ms"), ("The slowest 1 % of frames while flying", "pack flight/rd8 p99, ms"),
-             ("From the mouse to the picture while flying", "pack flight/rd8 input delay, ms"), ("240 animals", "pack mobs/rd8 frame, ms"), ("Standing in the jungle, 854 × 480", "pack small hills/rd8 frame, ms"), ("Standing in the jungle, with Distant Horizons", "pack far hills/rd8 frame, ms"), ("At the coast, with Distant Horizons", "pack far coast/rd8 frame, ms")]
+ROWS = [
+    ("Standing in the jungle, 8 chunks", "hills/rd8 frame, ms"),
+    ("Looking around in the jungle, 8 chunks", "hills/rd8/turn frame, ms"),
+    ("Looking around at a cliff, 8 chunks", "cliff/rd8/turn frame, ms"),
+    ("Flying over the jungle, 8 chunks", "flight/rd8 frame, ms"),
+    ("Looking around in the jungle, 16 chunks", "hills/rd16/turn frame, ms"),
+    ("Below the trees, 16 chunks", "ground/rd16 frame, ms"),
+    ("Flying over the jungle, 16 chunks", "flight/rd16 frame, ms"),
+    ("The slowest 1 % of frames while flying", "flight/rd16 p99, ms"),
+    ("From the mouse to the picture while flying", "flight/rd16 input delay, ms"),
+    ("240 animals", "mobs/rd8 frame, ms"),
+    ("Storage room with 320 chests, signs and banners", "storage/rd8 frame, ms"),
+    ("Building the chunks in view anew, 16 chunks", "hills/rd16 rebuild, s"),
+    ("Until those behind you are built too", "hills/rd16 rebuild all around, s"),
+    ("Game start", "to the title screen, s"),
+    ("Joining a world", "into the world, s"),
+    ("A tick with 300 animals, hoppers and redstone", "farm/rd8 tick, cpu ms"),
+    ("Memory for the world, 16 chunks", "hills/rd16 heap, MB"),
+]
+PACK_ROWS = [
+    ("Standing in the jungle", "pack hills/rd8 frame, ms"),
+    ("Looking around in the jungle", "pack hills/rd8/turn frame, ms"),
+    ("Looking at a cliff", "pack cliff/rd8 frame, ms"),
+    ("On the ground below the trees", "pack ground/rd8 frame, ms"),
+    ("Flying over it", "pack flight/rd8 frame, ms"),
+    ("The slowest 1 % of frames while flying", "pack flight/rd8 p99, ms"),
+    ("From the mouse to the picture while flying", "pack flight/rd8 input delay, ms"),
+    ("240 animals", "pack mobs/rd8 frame, ms"),
+    ("Standing in the jungle, 854 × 480", "pack small hills/rd8 frame, ms"),
+    ("Standing in the jungle, with colored light", "pack voxel hills/rd8 frame, ms"),
+    ("On the ground below the trees, with colored light", "pack voxel ground/rd8 frame, ms"),
+    ("Standing in the jungle, with Distant Horizons", "pack far hills/rd8 frame, ms"),
+    ("At the coast, with Distant Horizons", "pack far coast/rd8 frame, ms"),
+]
 
 
 def number(value, unit):
-    return "–" if value is None else f"{value:.0f} {unit}" if value >= 100 else f"{value:.1f} {unit}" if value >= 10 else f"{value:.2f} {unit}"
+    return (
+        "–" if value is None else f"{value:.0f} {unit}" if value >= 100 else f"{value:.1f} {unit}" if value >= 10 else f"{value:.2f} {unit}"
+    )
 
 
 def table(columns, rows):
@@ -88,14 +122,16 @@ def table(columns, rows):
 def write_into(file):
     text = file.read_text()
     start, end = (text.index(mark) for mark in MARKS)
-    file.write_text(f"{text[:start]}{MARKS[0]}\n{table(COLUMNS, ROWS)}\n\nWith a shader pack (Complementary Reimagined, 8 chunks):\n\n{table(PACK_COLUMNS, PACK_ROWS)}\n{text[end:]}")
+    packs = "With a shader pack (Complementary Reimagined, 8 chunks):"
+    numbers = f"{table(COLUMNS, ROWS)}\n\n{packs}\n\n{table(PACK_COLUMNS, PACK_ROWS)}"
+    file.write_text(f"{text[:start]}{MARKS[0]}\n{numbers}\n{text[end:]}")
 
 
 fighters = [f for f in ORDER if any(f in values for values in best.values())]
 rivals = [f for f in fighters if f != "damascium"]
-print(f'{"":34}' + "".join(f"{f:>11}" for f in fighters) + "   damascium against the best of the others")
+print(f"{'':34}" + "".join(f"{f:>11}" for f in fighters) + "   damascium against the best of the others")
 for what, values in sorted(best.items()):
-    row = f"{what:34}" + "".join(f"{values[f]:11.3f}" if f in values else f'{"-":>11}' for f in fighters)
+    row = f"{what:34}" + "".join(f"{values[f]:11.3f}" if f in values else f"{'-':>11}" for f in fighters)
     others = [values[f] for f in rivals if f in values]
     if others and values.get("damascium"):
         row += f"   {(min(others) / values['damascium'] - 1) * 100:+6.0f} %"

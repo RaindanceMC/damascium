@@ -9,6 +9,7 @@
 
 The player's view loses its sky, the camera leaves the player's eyes, and at the end the rest of the world appears in steel.
 """
+
 import sys
 from pathlib import Path
 
@@ -74,7 +75,17 @@ times[-1] = 3200
 for i in range(1, 9):
     show(Image.blend(last.convert("RGBa"), sky.convert("RGBa"), smooth(i, 8)).convert("RGBA"))
 
-frames[0].save(HERE / "reveal.webp", save_all=True, append_images=frames[1:], duration=times, loop=0, quality=62, alpha_quality=80, method=6, minimize_size=True)
+frames[0].save(
+    HERE / "reveal.webp",
+    save_all=True,
+    append_images=frames[1:],
+    duration=times,
+    loop=0,
+    quality=62,
+    alpha_quality=80,
+    method=6,
+    minimize_size=True,
+)
 last.save(HERE / "reveal-still.webp", quality=82, method=6)
 for name in ("reveal.webp", "reveal-still.webp"):
     print(name, (HERE / name).stat().st_size // 1024, "KB")

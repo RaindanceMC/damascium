@@ -6,6 +6,7 @@
 
 uv run banner.py  ->  banner.svg
 """
+
 import re
 from pathlib import Path
 
@@ -41,10 +42,10 @@ def layers():
         # More than 1.65 of the width and the layers close into rings
         drops.append((*at, width, width * random.uniform(1.5, 2.7)))
     for cx, cy, width, depth in drops:
-        rest -= depth * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * width ** 2))
+        rest -= depth * np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * width**2))
     cx, cy = BLOW
-    deep = np.where(y > cy, np.exp(-(y - cy) / 170), np.exp(-((y - cy) ** 2) / (2 * 60 ** 2)))
-    rest -= 64 * np.exp(-((x - cx) ** 2) / (2 * 66 ** 2)) * deep
+    deep = np.where(y > cy, np.exp(-(y - cy) / 170), np.exp(-((y - cy) ** 2) / (2 * 60**2)))
+    rest -= 64 * np.exp(-((x - cx) ** 2) / (2 * 66**2)) * deep
     return x, y, rest
 
 
@@ -62,7 +63,7 @@ random = np.random.default_rng(7)
 steel = {colour: [] for colour in STEEL}
 hot = []
 for level in np.arange(rest.min(), rest.max(), 7.5):
-    colour = STEEL[random.choice(4, p=[.36, .32, .22, .10])]
+    colour = STEEL[random.choice(4, p=[0.36, 0.32, 0.22, 0.10])]
     for line in contours.lines(level):
         if len(line) < 6:
             continue
@@ -75,21 +76,25 @@ for level in np.arange(rest.min(), rest.max(), 7.5):
 mark = re.search(r'd="([^"]+)"', (HERE.parent / "icon/mark.svg").read_text()).group(1)
 name = outline("Damascium", 112, 328, HEIGHT / 2 + 40, STRONG, -0.024)
 scale = MARK / 328
-svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-label="Damascium">',
-       "<style>",
-       "@keyframes cool{0%{opacity:0}5%{opacity:1}100%{opacity:0}}@keyframes ember{0%{fill:#fff}7%{fill:#ffc2ae}100%{fill:#fff}}",
-       ".h{fill:none;stroke:url(#e);stroke-width:2;opacity:0;animation:cool 5s cubic-bezier(.3,.5,.4,1) .4s both}",
-       ".m{animation:ember 3s cubic-bezier(.2,.6,.3,1) .4s both}",
-       "@media(prefers-reduced-motion:reduce){.h,.m{animation:none}}",
-       "</style>",
-       # The steel is polished flat where the words stand
-       '<radialGradient id="q" cx="635" cy="212" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(635 212) scale(390 104) translate(-635 -212)"><stop offset=".62"/><stop offset="1" stop-color="#fff"/></radialGradient>'
-       f'<radialGradient id="e" cx="{BLOW[0]:.0f}" cy="{BLOW[1]:.0f}" r="{GLOW}" gradientUnits="userSpaceOnUse"><stop stop-color="#ff7a52"/><stop offset=".3" stop-color="{EMBER}"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/>',
-       f'<animate attributeName="r" from="{GLOW}" to="{GLOW // 3}" begin=".4s" dur="5s" fill="freeze"/></radialGradient>',
-       f'<mask id="w"><path fill="url(#q)" d="M0 0h{WIDTH}v{HEIGHT}H0z"/></mask>',
-       f'<clipPath id="p"><rect width="{WIDTH}" height="{HEIGHT}" rx="14"/></clipPath><g clip-path="url(#p)"><path fill="{PLATE}" d="M0 0h{WIDTH}v{HEIGHT}H0z"/><g mask="url(#w)">']
+svg = [
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-label="Damascium">',
+    "<style>",
+    "@keyframes cool{0%{opacity:0}5%{opacity:1}100%{opacity:0}}@keyframes ember{0%{fill:#fff}7%{fill:#ffc2ae}100%{fill:#fff}}",
+    ".h{fill:none;stroke:url(#e);stroke-width:2;opacity:0;animation:cool 5s cubic-bezier(.3,.5,.4,1) .4s both}",
+    ".m{animation:ember 3s cubic-bezier(.2,.6,.3,1) .4s both}",
+    "@media(prefers-reduced-motion:reduce){.h,.m{animation:none}}",
+    "</style>",
+    # The steel is polished flat where the words stand
+    '<radialGradient id="q" cx="635" cy="212" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(635 212) scale(390 104) translate(-635 -212)"><stop offset=".62"/><stop offset="1" stop-color="#fff"/></radialGradient>'
+    f'<radialGradient id="e" cx="{BLOW[0]:.0f}" cy="{BLOW[1]:.0f}" r="{GLOW}" gradientUnits="userSpaceOnUse"><stop stop-color="#ff7a52"/><stop offset=".3" stop-color="{EMBER}"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/>',
+    f'<animate attributeName="r" from="{GLOW}" to="{GLOW // 3}" begin=".4s" dur="5s" fill="freeze"/></radialGradient>',
+    f'<mask id="w"><path fill="url(#q)" d="M0 0h{WIDTH}v{HEIGHT}H0z"/></mask>',
+    f'<clipPath id="p"><rect width="{WIDTH}" height="{HEIGHT}" rx="14"/></clipPath><g clip-path="url(#p)"><path fill="{PLATE}" d="M0 0h{WIDTH}v{HEIGHT}H0z"/><g mask="url(#w)">',
+]
 svg += [f'<path fill="none" stroke="{colour}" stroke-width="1.6" d="{"".join(lines)}"/>' for colour, lines in steel.items()]
 svg += [f'<path class="h" d="{"".join(hot)}"/></g>']
-svg += [f'<path class="m" fill="#fff" transform="translate({MARK_X - 106 * scale:.2f} {MARK_Y - 92 * scale:.2f}) scale({scale:.4f})" d="{mark}"/>',
-        f'<path fill="#fff" d="{name}"/></g></svg>\n']
+svg += [
+    f'<path class="m" fill="#fff" transform="translate({MARK_X - 106 * scale:.2f} {MARK_Y - 92 * scale:.2f}) scale({scale:.4f})" d="{mark}"/>',
+    f'<path fill="#fff" d="{name}"/></g></svg>\n',
+]
 (HERE / "banner.svg").write_text("".join(svg))

@@ -6,6 +6,7 @@
 
 uv run charts.py ../../../run/out/final  ->  terrain-light.svg, terrain-dark.svg, shaders-….svg, more-….svg
 """
+
 import contextlib
 import io
 import runpy
@@ -18,16 +19,52 @@ HERE = Path(__file__).parent
 WIDTH = 880
 LABELS, BARS, ROOM = 236, 248, 70
 BAR, GAP, GROUP, HEAD, TITLE = 15, 2, 22, 46, 40
-INK = {"light": {"text": "#1f2328", "quiet": "#59636e", "line": "#d1d9e0", "ours": "#c8432b", "first": "#5f6b78", "second": "#a9b3be"},
-       "dark": {"text": "#f0f6fc", "quiet": "#9198a1", "line": "#3d444d", "ours": "#e2593d", "first": "#8d98a5", "second": "#525c67"}}
+INK = {
+    "light": {"text": "#1f2328", "quiet": "#59636e", "line": "#d1d9e0", "ours": "#c8432b", "first": "#5f6b78", "second": "#a9b3be"},
+    "dark": {"text": "#f0f6fc", "quiet": "#9198a1", "line": "#3d444d", "ours": "#e2593d", "first": "#8d98a5", "second": "#525c67"},
+}
 
 CHARTS = {
-    "terrain": ("Time per frame in milliseconds, shorter is faster", {"damascium": "Damascium", "sodium": "Sodium", "stack": "17 mods with Sodium"}, [
-        ("16 chunks", [("Jungle", "hills/rd16/turn"), ("Below the trees", "ground/rd16/turn"), ("Cliff", "cliff/rd16/turn"), ("In flight", "flight/rd16")]),
-        ("8 chunks", [("Jungle", "hills/rd8/turn"), ("Below the trees", "ground/rd8/turn"), ("Cliff", "cliff/rd8/turn"), ("In flight", "flight/rd8")])]),
-    "shaders": ("Time per frame in milliseconds with Complementary Reimagined, shorter is faster",
-                {"damascium": "Damascium", "iris": "Iris and Sodium", "stackiris": "17 mods with Iris"}, [
-        ("8 chunks", [("Jungle", "pack hills/rd8/turn"), ("Below the trees", "pack ground/rd8/turn"), ("Cliff", "pack cliff/rd8/turn"), ("In flight", "pack flight/rd8"), ("240 animals", "pack mobs/rd8")])]),
+    "terrain": (
+        "Time per frame in milliseconds, shorter is faster",
+        {"damascium": "Damascium", "sodium": "Sodium", "stack": "17 mods with Sodium"},
+        [
+            (
+                "16 chunks",
+                [
+                    ("Jungle", "hills/rd16/turn"),
+                    ("Below the trees", "ground/rd16/turn"),
+                    ("Cliff", "cliff/rd16/turn"),
+                    ("In flight", "flight/rd16"),
+                ],
+            ),
+            (
+                "8 chunks",
+                [
+                    ("Jungle", "hills/rd8/turn"),
+                    ("Below the trees", "ground/rd8/turn"),
+                    ("Cliff", "cliff/rd8/turn"),
+                    ("In flight", "flight/rd8"),
+                ],
+            ),
+        ],
+    ),
+    "shaders": (
+        "Time per frame in milliseconds with Complementary Reimagined, shorter is faster",
+        {"damascium": "Damascium", "iris": "Iris and Sodium", "stackiris": "17 mods with Iris"},
+        [
+            (
+                "8 chunks",
+                [
+                    ("Jungle", "pack hills/rd8/turn"),
+                    ("Below the trees", "pack ground/rd8/turn"),
+                    ("Cliff", "pack cliff/rd8/turn"),
+                    ("In flight", "pack flight/rd8"),
+                    ("240 animals", "pack mobs/rd8"),
+                ],
+            )
+        ],
+    ),
 }
 
 
@@ -74,7 +111,12 @@ def draw(best, title, names, panels, ink):
                 length = values[fighter] / most * room
                 out.append(bar(round(left + labels, 1), y, length, ink[slot(names, fighter)]))
                 value = f"{values[fighter]:.1f}" if values[fighter] >= 10 else f"{values[fighter]:.2f}"
-                out.append((outline(value, 12.5, left + labels + length + 7, y + BAR - 3.2, STRONG if fighter == "damascium" else "text.ttf"), "text" if fighter == "damascium" else "quiet"))
+                out.append(
+                    (
+                        outline(value, 12.5, left + labels + length + 7, y + BAR - 3.2, STRONG if fighter == "damascium" else "text.ttf"),
+                        "text" if fighter == "damascium" else "quiet",
+                    )
+                )
                 y += BAR + GAP
             y += GROUP - GAP
         bottoms.append(y - GROUP)

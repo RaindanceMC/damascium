@@ -4,12 +4,15 @@
 prices.py <run.log>…              one line per value: its picture against that of the cheapest value, and the bars it gets
 prices.py --doc <run.log>…        the same as the table of docs/LOAD.md, a later file only adds what the ones before it lack
 """
+
 import re
 import sys
 from collections import OrderedDict
 
-LINE = re.compile(r"PRICE (\S+) (\S+): mean ([\d.]+) ms, middle ([\d.]+) ms, worst hundredth ([\d.]+) ms, tick ([\d.]+) ms(?:, built in ([\d.]+) s)?")
-STEPS = (.02, .08, .20, .50)
+LINE = re.compile(
+    r"PRICE (\S+) (\S+): mean ([\d.]+) ms, middle ([\d.]+) ms, worst hundredth ([\d.]+) ms, tick ([\d.]+) ms(?:, built in ([\d.]+) s)?"
+)
+STEPS = (0.02, 0.08, 0.20, 0.50)
 # Their bars follow the number, docs/LOAD.md says why
 OTHER_RULE = {"renderDistance", "simulationDistance", "entityDistance"}
 
@@ -60,4 +63,7 @@ else:
     for path in sys.argv[1:]:
         print(path)
         for name, value, middle, more, tick, built in rows(path):
-            print(f"  {name:20} {value:10} {middle:7.3f} ms {100 * more:+6.1f} %  {'|' * bars(more):5}  tick {tick:5.2f} ms" + (f"  built {built:.3f} s" if built else ""))
+            print(
+                f"  {name:20} {value:10} {middle:7.3f} ms {100 * more:+6.1f} %  {'|' * bars(more):5}  tick {tick:5.2f} ms"
+                + (f"  built {built:.3f} s" if built else "")
+            )
