@@ -3,6 +3,7 @@ accessible class net/minecraft/server/level/ChunkMap$TrackedEntity
 accessible class net/minecraft/server/level/ServerChunkCache$ChunkAndHolder
 accessible method net/minecraft/server/level/ChunkMap playerIsCloseEnoughForSpawning (Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/ChunkPos;)Z
 accessible method net/minecraft/server/level/ChunkMap getChunks ()Ljava/lang/Iterable;
+accessible field net/minecraft/server/level/ChunkMap serverViewDistance I
 accessible class net/minecraft/server/level/DistanceManager$PlayerTicketTracker
 accessible method net/minecraft/server/level/DistanceManager$PlayerTicketTracker <init> (Lnet/minecraft/server/level/DistanceManager;I)V
 accessible class net/minecraft/server/level/DistanceManager$FixedPlayerDistanceChunkTracker
