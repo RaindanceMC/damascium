@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 /**
- * All 25 walls have the same shapes, which follow from six sizes and the values of the state. Minecraft joins them anew for each wall. The
- * idea is ModernFix' (LGPL-3.0).
+ * Computes the shapes of walls only once. All 25 walls have the same ones, which follow from six sizes and the values of the state, but
+ * Minecraft joins them anew for each wall. The idea is ModernFix' (LGPL-3.0). Theorem 7 of docs/proof/start.md.
  */
 @Mixin(WallBlock.class)
 abstract class WallBlockMixin extends Block {

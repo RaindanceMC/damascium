@@ -23,8 +23,10 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * 27,000 block states share a few thousand models, but Minecraft looks for the parts and parents of a model once per state. Both only fill
- * in what is still missing, so the second time for the same model nothing is left to do.
+ * Resolves each model only once and bakes on all cores, see {@link ModelOven}. Theorem 6 of docs/proof/start.md.
+ *
+ * <p>27,000 block states share a few thousand models, but Minecraft looks for the parts and parents of a model once per state. Both only
+ * fill in what is still missing, so the second time for the same model nothing is left to do.
  */
 @Mixin(ModelBakery.class)
 abstract class ModelBakeryMixin {

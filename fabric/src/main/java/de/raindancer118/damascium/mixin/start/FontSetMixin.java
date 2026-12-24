@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** Takes over what {@link FontSelection} has prepared, so the render thread does not go through all letters. */
 @Mixin(FontSet.class)
 abstract class FontSetMixin implements FontSelection.Selector {
 	@Shadow

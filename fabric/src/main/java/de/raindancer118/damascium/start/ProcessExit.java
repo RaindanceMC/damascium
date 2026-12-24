@@ -5,14 +5,14 @@ import org.lwjgl.system.Library;
 import org.lwjgl.system.Platform;
 
 /**
- * Keeps the game from hanging at its end. When a program ends, NVIDIA's driver for Linux waits for its own thread. Once that has reported a
- * mistake of
- * any mod, Java knows the thread, and it wants to sign off there first. But Java has stopped before, so both wait forever.
+ * Keeps the game from hanging at its end. When a program ends, NVIDIA's driver for Linux waits for its own thread. Once that thread has
+ * reported an OpenGL error to Java, Java knows it, and the thread wants to sign off there before it stops. But Java has stopped already, so
+ * both wait forever.
  */
 public final class ProcessExit {
 	private ProcessExit() {}
 
-	/** The last thing before Java stops. */
+	/** Has to be the last thing before Java stops. */
 	public static void prepare() {
 		if (Platform.get() == Platform.LINUX
 				&& Thread.getAllStackTraces().entrySet().stream()
@@ -21,25 +21,29 @@ public final class ProcessExit {
 		}
 	}
 
-	/** Java gives such names to threads it did not start, and in between they run nothing of it. */
-	static boolean isFromDriver(String name, boolean isDaemon, StackTraceElement[] running) {
-		return isDaemon && running.length == 0 && name.startsWith("Thread-");
+	/**
+	 * Java gives such names to threads that it did not start, and they only run Java code while they report something.
+	 *
+	 * @param stack what the thread is running
+	 */
+	static boolean isFromDriver(String name, boolean isDaemon, StackTraceElement[] stack) {
+		return isDaemon && stack.length == 0 && name.startsWith("Thread-");
 	}
 
 	/**
-	 * What is registered last comes first when the program ends, and _exit leaves nothing for the others. All that Java does at the end is
-	 * done by then.
+	 * Registers {@code _exit} for the end of the program. What is registered last runs first, and {@code _exit} leaves nothing for the
+	 * others, among them the driver. All that Java does at the end is done by then.
 	 */
 	static void skipDriver() {
 		try {
-			var c = Library.loadNative(ProcessExit.class, "", "libc.so.6");
-			long register = c.getFunctionAddress("on_exit");
-			long end = c.getFunctionAddress("_exit");
-			if (register != 0 && end != 0) {
-				JNI.invokePPI(end, 0L, register);
+			var libc = Library.loadNative(ProcessExit.class, "", "libc.so.6");
+			long onExit = libc.getFunctionAddress("on_exit");
+			long exit = libc.getFunctionAddress("_exit");
+			if (onExit != 0 && exit != 0) {
+				JNI.invokePPI(exit, 0L, onExit);
 			}
-		} catch (UnsatisfiedLinkError noGlibc) {
-			// NVIDIA's driver needs it, so it is not there either
+		} catch (UnsatisfiedLinkError ignored) {
+			// Without glibc there is no driver of NVIDIA either
 		}
 	}
 }

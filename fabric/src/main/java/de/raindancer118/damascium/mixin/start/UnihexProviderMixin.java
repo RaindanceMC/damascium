@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Keeps the letters of the Unicode font as {@link CompactGlyphs} once they are read. */
 @Mixin(UnihexProvider.class)
 abstract class UnihexProviderMixin {
 	@Shadow
@@ -40,6 +41,6 @@ abstract class UnihexProviderMixin {
 
 	@WrapMethod(method = "getSupportedGlyphs")
 	private IntSet damascium$letters(Operation<IntSet> original) {
-		return damascium$glyphs != null ? damascium$glyphs.letters() : original.call();
+		return damascium$glyphs != null ? damascium$glyphs.codePoints() : original.call();
 	}
 }

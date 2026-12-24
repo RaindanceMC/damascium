@@ -105,19 +105,19 @@ class LazyDataFixerTest {
 	@Test
 	void olderWorldsAreNoticed(@TempDir Path folder) throws Exception {
 		var source = LevelStorageSource.createDefault(folder);
-		assertFalse(OldWorlds.isThereOne(source));
+		assertFalse(OldWorlds.hasOldWorld(source));
 		world(folder.resolve("new"), today);
 		Files.createDirectories(folder.resolve("empty"));
 		Files.createDirectories(folder.resolve("broken"));
 		Files.writeString(folder.resolve("broken/level.dat"), "no world");
-		assertFalse(OldWorlds.isThereOne(source));
+		assertFalse(OldWorlds.hasOldWorld(source));
 		world(folder.resolve("old"), today - 1);
-		assertTrue(OldWorlds.isThereOne(source));
+		assertTrue(OldWorlds.hasOldWorld(source));
 		world(folder.resolve("old"), today + 1);
-		assertFalse(OldWorlds.isThereOne(source));
+		assertFalse(OldWorlds.hasOldWorld(source));
 		// From before there were numbers
 		world(folder.resolve("ancient"), 0);
-		assertTrue(OldWorlds.isThereOne(source));
+		assertTrue(OldWorlds.hasOldWorld(source));
 		assertNotEquals(0, today);
 	}
 

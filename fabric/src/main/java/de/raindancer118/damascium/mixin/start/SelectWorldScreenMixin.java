@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** While the player still picks a world, its classes can already come. */
+/** Loads the classes that a world needs while the player still picks one, see {@link ClassList}. */
 @Mixin(SelectWorldScreen.class)
 abstract class SelectWorldScreenMixin {
 	@Inject(method = "init", at = @At("HEAD"))

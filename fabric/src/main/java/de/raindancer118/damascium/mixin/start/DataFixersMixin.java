@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Nothing is built and nothing prepared until something old turns up. */
+/** Puts a {@link LazyDataFixer} in place of Minecraft's, so that nothing is built or prepared until something old turns up. */
 @Mixin(DataFixers.class)
 abstract class DataFixersMixin {
 	@Unique

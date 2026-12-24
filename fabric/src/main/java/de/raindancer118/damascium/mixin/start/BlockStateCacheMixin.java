@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Asks {@link SturdyFaces} which sides of a block can carry something, in place of 18 comparisons of shapes per state. */
 @Mixin(BlockBehaviour.BlockStateBase.Cache.class)
 abstract class BlockStateCacheMixin {
 	@WrapOperation(

@@ -13,15 +13,15 @@ import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
-/** Whoever has a world of an older version will need the {@link LazyDataFixer} soon. */
+/** Finds out if there is a world of an older version, because then the {@link LazyDataFixer} will soon be needed. */
 public final class OldWorlds {
 	private OldWorlds() {}
 
-	public static boolean isThereOne(LevelStorageSource source) {
+	public static boolean hasOldWorld(LevelStorageSource source) {
+		int today = SharedConstants.getCurrentVersion().getDataVersion().getVersion();
 		try {
 			for (var world : source.findLevelCandidates()) {
-				if (Files.isRegularFile(world.dataFile())
-						&& version(world.dataFile()) < SharedConstants.getCurrentVersion().getDataVersion().getVersion()) {
+				if (Files.isRegularFile(world.dataFile()) && dataVersion(world.dataFile()) < today) {
 					return true;
 				}
 			}
@@ -31,12 +31,13 @@ public final class OldWorlds {
 		}
 	}
 
-	/** Without a number it is older than numbers, and an unreadable one is nothing a fixer could help with. */
-	private static int version(Path file) {
+	/** @return 0 for a file without a number, which is older than the numbers, and the highest one for a file that cannot be read */
+	private static int dataVersion(Path file) {
 		var visitor = new CollectFields(new FieldSelector("Data", IntTag.TYPE, "DataVersion"));
 		try {
 			NbtIo.parseCompressed(file, visitor, NbtAccounter.unlimitedHeap());
 		} catch (IOException | RuntimeException unreadable) {
+			// No fixer could help with this one
 			return Integer.MAX_VALUE;
 		}
 		return visitor.getResult() instanceof CompoundTag tag ? tag.getCompound("Data").getInt("DataVersion") : Integer.MAX_VALUE;

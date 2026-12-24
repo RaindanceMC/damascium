@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** Reads equal font files only once, see {@link GlyphTables}. */
 @Mixin(UnihexProvider.Definition.class)
 abstract class UnihexDefinitionMixin {
 	@Shadow

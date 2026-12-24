@@ -20,6 +20,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Prepares a {@link FontSelection} for each font on the threads that load it, and leaves out a search that finds nothing for tables.
+ */
 @Mixin(FontManager.class)
 abstract class FontManagerMixin {
 	@Shadow
@@ -45,6 +48,6 @@ abstract class FontManagerMixin {
 
 	@Inject(method = "apply", at = @At("RETURN"))
 	private void damascium$forget(CallbackInfo ci) {
-		FontSelection.forget();
+		FontSelection.clear();
 	}
 }

@@ -7,8 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Minecraft shrinks the coordinates of the face itself and puts them back afterwards. Models with the same parent have the same face, so
- * with several threads each needs its own.
+ * Gives every bake its own texture coordinates. Minecraft shrinks those of the face itself and puts them back afterwards. Models with the
+ * same parent have the same face, so with several threads they would see each other's changes.
  */
 @Mixin(FaceBakery.class)
 abstract class FaceBakeryMixin {

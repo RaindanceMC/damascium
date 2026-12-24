@@ -17,9 +17,9 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(Climate.ParameterList.class)
 abstract class ClimateListMixin implements DelayedClimates {
-	/** Shorter lists are done sooner than handed over. */
+	/** Shorter lists are done sooner than handed to another thread. */
 	@Unique
-	private static final int LONG = 1000;
+	private static final int damascium$MIN_ASYNC_LENGTH = 1000;
 	@Unique
 	private volatile CompletableFuture<Climate.RTree<?>> damascium$tree;
 
@@ -29,7 +29,7 @@ abstract class ClimateListMixin implements DelayedClimates {
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/biome/Climate$RTree;create(Ljava/util/List;)Lnet/minecraft/world/level/biome/Climate$RTree;"))
 	private Climate.RTree<?> damascium$buildAside(List<?> values, Operation<Climate.RTree<?>> original) {
-		if (values.size() < LONG) {
+		if (values.size() < damascium$MIN_ASYNC_LENGTH) {
 			return original.call(values);
 		}
 		damascium$tree = CompletableFuture.supplyAsync(() -> original.call(values), Util.backgroundExecutor());

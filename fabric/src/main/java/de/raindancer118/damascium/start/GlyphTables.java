@@ -12,25 +12,26 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tables of 60,000 letters that are read once, and not again with every resource pack that has none of its own. See docs/proof/start.md,
- * theorem 12.
+ * Reads the tables with the 60,000 letters of the Unicode font only once, and not again with every resource pack that has none of its own.
+ * Theorem 12 of docs/proof/start.md.
  */
 public final class GlyphTables {
-	private record Key(ByteBuffer hash, List<?> widths) {}
-
-	/** Whoever draws with a table also holds it. */
-	private static final Map<Key, WeakReference<Object>> TABLES = new ConcurrentHashMap<>();
-
 	public interface Reader<T> {
 		T read(InputStream file) throws IOException;
 	}
 
+	/** @param hash of the file */
+	private record Key(ByteBuffer hash, List<?> widths) {}
+
+	/** Weak, because the fonts that draw with a table hold it themselves. */
+	private static final Map<Key, WeakReference<Object>> TABLES = new ConcurrentHashMap<>();
+
 	private GlyphTables() {}
 
-	/** @param widths what else decides about the table */
+	/** @param widths everything else that decides about the table */
 	@SuppressWarnings("unchecked")
 	public static <T> T read(InputStream file, List<?> widths, Reader<T> reader) throws IOException {
-		byte[] content = file.readAllBytes();
+		var content = file.readAllBytes();
 		var key = new Key(ByteBuffer.wrap(hash(content)), List.copyOf(widths));
 		var known = TABLES.get(key);
 		var table = known == null ? null : (T) known.get();

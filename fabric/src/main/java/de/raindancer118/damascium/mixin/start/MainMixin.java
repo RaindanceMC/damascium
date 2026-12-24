@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Starts the helpers of {@link ClassList} before Minecraft does anything else. */
 @Mixin(Main.class)
 abstract class MainMixin {
 	@Inject(method = "main", at = @At("HEAD"))

@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Loads the models of all block states on all cores, see {@link StateModels}. */
 @Mixin(BlockStateModelLoader.class)
 abstract class BlockStateModelLoaderMixin implements StateModels.Loader {
 	@Shadow

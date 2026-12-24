@@ -40,7 +40,7 @@ Checked by `SturdyFacesTest` for every state of the game, all sides and types. F
 and the tags of biomes. Tags only change with `/reload`, and only if a data pack was changed in the meantime. In the first ten seconds of a world it can then happen that a stronghold is searched for with the new tags already, as it
 is with the next start of that world anyway.
 So neither order nor thread nor time change a position. The only reader is `getRingPositionsFor`, which waits for the futures. Before it waits, `hurry` gives everything that is
-left to Minecraft's own workers. A task is taken from the queue exactly once, by the slow thread or by `hurry`, and none is added to the queue after `hurried` is set, because both happen under the lock.
+left to Minecraft's own workers. A task is taken from the queue exactly once, by the slow thread or by `hurry`, and none is added to the queue after `isHurried` is set, because both happen under the lock.
 
 *Climate tree.* `RTree.create` is a function of the list, which is immutable. `findValueIndex` is the only reader and waits for it.
 
@@ -163,7 +163,7 @@ seen stays 0. ∎
 
 A table is a function of the bytes of the file and of the list of widths, and both are the key, the bytes as their SHA-256. Nothing changes a table once it is read: its letters are only looked up, and closing it does nothing (`GlyphProvider.close`, which `UnihexProvider` leaves as it is). ∎
 
-*Asking a table for its letters in advance does nothing.* `FontManager.finalizeProviderLoading` asks for each letter until one provider has it, and forgets the answer. That is there for providers that only begin to work when they are asked. Those in `FontSelection.TABLES` only look something up,
+*Asking a table for its letters in advance does nothing.* `FontManager.finalizeProviderLoading` asks for each letter until one provider has it, and forgets the answer. That is there for providers that only begin to work when they are asked. Those in `FontSelection.TABLE_TYPES` only look something up,
 so without the questions they are as before. If a font has any other provider, all questions are asked. ∎
 
 ## Theorem 13: a new chunk
