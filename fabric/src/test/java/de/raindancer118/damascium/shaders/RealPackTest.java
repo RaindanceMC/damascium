@@ -26,12 +26,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** A big pack from the wild. Its licence does not allow a copy in here, so all of this is skipped unless it lies in run/lab/shaderpacks. */
-class RealPackTest {
+public class RealPackTest {
 	private static final Path PACK = Path.of("../run/lab/shaderpacks/ComplementaryReimagined_r5.9.3_Swell.zip");
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
 
 	@BeforeAll
-	static void needsThePack() {
+	public static void needsThePack() {
 		Assumptions.assumeTrue(Files.exists(PACK));
 	}
 
@@ -55,7 +55,7 @@ class RealPackTest {
 		return packs;
 	}
 
-	static ShaderPack open(Map<String, String> saved, boolean distantHorizons) throws IOException {
+	public static ShaderPack open(Map<String, String> saved, boolean distantHorizons) throws IOException {
 		return open(PACK, saved, distantHorizons);
 	}
 
@@ -63,7 +63,7 @@ class RealPackTest {
 		return ShaderPack.open(path, saved, macros(distantHorizons), EnumSet.allOf(Feature.class));
 	}
 
-	static Map<String, String> saved() throws IOException {
+	public static Map<String, String> saved() throws IOException {
 		return ShaderPack.settings(Path.of(PACK + ".txt"));
 	}
 

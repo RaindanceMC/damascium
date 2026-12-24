@@ -88,6 +88,7 @@ final class DistantHorizons {
 	/** From now on Distant Horizons draws with these programs, until {@link #stop}. */
 	static void start(DistantTerrain terrain) {
 		current = terrain;
+		DistantRenderer.forgetPrograms();
 		if (!hasEvents) {
 			hasEvents = true;
 			answerEvents();

@@ -42,7 +42,8 @@ class TerrainShaderTest {
 	@ParameterizedTest
 	@ValueSource(
 			strings = {"pyramid", "pyramid,CONTINUED", "cull,OPAQUE", "cull,BLENDED", "cull,OPAQUE,LOOSE", "cull,BLENDED,LOOSE",
-				"cull,SHADOW,COUNTED", "cull,SHADOW,UNCOUNTED", "pick", "pick,LOOSE", "tally", "moving"})
+				"cull,SHADOW,COUNTED", "cull,SHADOW,UNCOUNTED", "pick", "pick,LOOSE", "tally", "far,LOOSE",
+				"pick,LOOSE,FAR", "moving"})
 	void everyStepOfAFrameCompiles(String program, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = program.split(",");

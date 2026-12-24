@@ -290,6 +290,7 @@ public final class Proof {
 				+ String.format(" | ties per frame %.0f, from the order alone %.0f", (double) all.ties / Math.max(1, all.frames),
 						(double) all.orderTies / Math.max(1, all.orderFrames))
 				+ String.format(" | the same picture twice: %d differ, in %d frames", all.flaws, all.flawedFrames)
-				+ (all.allowed.isEmpty() ? "" : " | " + all.equal + all.allowed) + ShadowProof.result() + SkyProof.result() + NOTES.take();
+				+ (all.allowed.isEmpty() ? "" : " | " + all.equal + all.allowed) + ShadowProof.result() + SkyProof.result()
+				+ FarProof.result() + NOTES.take();
 	}
 }

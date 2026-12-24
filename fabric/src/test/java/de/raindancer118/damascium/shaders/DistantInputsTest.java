@@ -65,7 +65,7 @@ class DistantInputsTest {
 	@Test
 	void terrainReadsWhatDistantHorizonsHasInItsVertices() throws Exception {
 		for (var id : List.of(ProgramId.DH_TERRAIN, ProgramId.DH_WATER, ProgramId.DH_SHADOW)) {
-			var shader = translate(id, DistantInputs.terrain());
+			var shader = translate(id, DistantInputs.terrain(null));
 			assertNull(Glslang.check(folder, shader));
 			hasAll(DistantInputs.TERRAIN, shader);
 		}
@@ -74,7 +74,7 @@ class DistantInputsTest {
 	/** The driver only leaves out the rest of the program if nothing of it is needed any more. */
 	@Test
 	void whatNearTerrainCoversHasNoColor() throws Exception {
-		var shader = translate(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain());
+		var shader = translate(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(null));
 		assertNull(Glslang.check(folder, shader));
 		hasAll(DistantInputs.TERRAIN, shader);
 		String fragment = shader.sources.get(Stage.FRAGMENT);
@@ -82,7 +82,7 @@ class DistantInputsTest {
 				fragment);
 		assertFalse(shader.sources.get(Stage.VERTEX).contains("Near"));
 		assertTrue(shader.samplers.stream().anyMatch(sampler -> sampler.name().equals("iris_NearDepth")));
-		assertFalse(translate(ProgramId.DH_WATER, DistantInputs.terrain()).sources.get(Stage.FRAGMENT).contains("Near"));
+		assertFalse(translate(ProgramId.DH_WATER, DistantInputs.terrain(null)).sources.get(Stage.FRAGMENT).contains("Near"));
 	}
 
 	@Test
@@ -100,7 +100,7 @@ class DistantInputsTest {
 				for (var id : List.of(ProgramId.DH_TERRAIN, ProgramId.DH_WATER)) {
 					var program = pack.dimension(dimension).program(id);
 					assertEquals(id.file, program.name);
-					var inputs = id == ProgramId.DH_TERRAIN ? DistantInputs.opaqueTerrain() : DistantInputs.terrain();
+					var inputs = id == ProgramId.DH_TERRAIN ? DistantInputs.opaqueTerrain(null) : DistantInputs.terrain(null);
 					assertNull(Glslang.check(folder, program.translate(inputs, AlphaTest.OFF)));
 				}
 				assertNull(Glslang.check(folder,

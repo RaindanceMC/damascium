@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.platform.Platform;
 import java.util.ArrayDeque;
 import java.util.Queue;
 
@@ -26,6 +27,9 @@ final class ProgramPreparation {
 		} else {
 			steps.add(AnimatedTextures::program);
 			steps.addAll(ComputeRenderer.preparation(hasPack, pages));
+			if (hasPack && Platform.isLoaded("distanthorizons") && FarTerrain.isPossible()) {
+				steps.addAll(FarTerrain.preparation());
+			}
 		}
 		if (GpuFeatures.INSTANCES && !hasPack) {
 			steps.add(Rain::program);

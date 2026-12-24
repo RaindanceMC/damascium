@@ -6,11 +6,14 @@ import com.seibel.distanthorizons.api.enums.config.EDhApiRenderingApi;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainVertexFormat;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.*;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.*;
+import de.raindancer118.damascium.engine.FarTerrain;
 
 /** Distant Horizons as it is, but with the vertices and the depth that packs know, and without what they do themselves. */
 final class DistantDefinition extends AbstractDhApiRenderDefinition {
 	/** How Distant Horizons draws by itself. */
 	final AbstractDhApiRenderDefinition own;
+	/** Null where the graphics card leaves the terrain to Distant Horizons. */
+	private final DistantRenderer terrain = FarTerrain.isPossible() ? new DistantRenderer() : null;
 
 	DistantDefinition(AbstractDhApiRenderDefinition own) {
 		this.own = own;
@@ -78,7 +81,7 @@ final class DistantDefinition extends AbstractDhApiRenderDefinition {
 
 	@Override
 	public IDhApiTerrainRenderer getTerrainRenderer() {
-		return own.getTerrainRenderer();
+		return terrain == null ? own.getTerrainRenderer() : terrain;
 	}
 
 	@Override
@@ -103,7 +106,7 @@ final class DistantDefinition extends AbstractDhApiRenderDefinition {
 
 	@Override
 	public IDhApiVertexBufferWrapper createVboWrapper(String name) {
-		return own.createVboWrapper(name);
+		return terrain == null ? own.createVboWrapper(name) : new DistantMesh();
 	}
 
 	@Override

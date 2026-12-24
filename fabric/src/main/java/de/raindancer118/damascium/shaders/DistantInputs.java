@@ -18,16 +18,17 @@ public final class DistantInputs {
 
 	private static final String MATRICES = "uniform mat4 iris_ModelViewMat; uniform mat4 iris_ProjMat; uniform mat3 iris_NormalMat;\n";
 	/** The bits above the light push a corner a bit to the side, so that neighbours do not flicker: 0 stays, 1 forward, 3 back. */
-	private static final String PLACE = MATRICES
-			+ """
-					in uvec4 iris_Place; in vec4 iris_Color; in uvec4 iris_Extra;
-					uniform vec3 iris_ModelOffset;
-					const vec3 iris_sides[6] = vec3[6](vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(1, 0, 0));
-					float iris_push(uint bits) { return (bits & 1u) == 0u ? 0.0 : (bits & 2u) == 0u ? 0.01 : -0.01; }
-					vec4 iris_vertex() {
-						return vec4(vec3(iris_Place.xyz) + vec3(iris_push(iris_Place.w >> 8), 0, iris_push(iris_Place.w >> 12)) + iris_ModelOffset, 1);
-					}
-					""";
+	private static final String PUSH = MATRICES + """
+			const vec3 iris_sides[6] = vec3[6](vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(1, 0, 0));
+			float iris_push(uint bits) { return (bits & 1u) == 0u ? 0.0 : (bits & 2u) == 0u ? 0.01 : -0.01; }
+			""";
+	private static final String PLACE = """
+			in uvec4 iris_Place; in vec4 iris_Color; in uvec4 iris_Extra;
+			uniform vec3 iris_ModelOffset;
+			vec4 iris_vertex() {
+				return vec4(vec3(iris_Place.xyz) + vec3(iris_push(iris_Place.w >> 8), 0, iris_push(iris_Place.w >> 12)) + iris_ModelOffset, 1);
+			}
+			""";
 	/** Whether Minecraft's terrain covers all of the four pixels that the graphics card works on together. */
 	private static final String BEHIND_NEAR = """
 			uniform sampler2D iris_NearDepth; uniform bool iris_IsNearDrawn;
@@ -52,18 +53,27 @@ public final class DistantInputs {
 	/**
 	 * For dh_terrain, which comes before the colors of Minecraft's terrain. If bool iris_IsNearDrawn says that the depth of that is there
 	 * already, in iris_NearDepth, nothing is worked out for what it covers. See docs/proof/shading.md, 18.
+	 *
+	 * @param corners see {@link #terrain}
 	 */
-	public static Inputs opaqueTerrain() {
-		return terrain(PLACE + BEHIND_NEAR).hiddenIf("iris_isBehindNear()");
+	public static Inputs opaqueTerrain(String corners) {
+		return terrain(BEHIND_NEAR, corners).hiddenIf("iris_isBehindNear()");
 	}
 
-	/** For dh_water and dh_shadow. vec3 iris_ModelOffset is where the section stands, seen from the camera. */
-	public static Inputs terrain() {
-		return terrain(PLACE);
+	/**
+	 * For dh_water and dh_shadow.
+	 *
+	 * @param corners null for vertices of Distant Horizons, vec3 iris_ModelOffset is where their section stands then, seen from the camera.
+	 * Or a text with the functions of FarTerrain.inputs, which find the same without any attribute.
+	 */
+	public static Inputs terrain(String corners) {
+		return terrain("", corners);
 	}
 
-	private static Inputs terrain(String declarations) {
-		return common(new Inputs(330, declarations))
+	private static Inputs terrain(String declarations, String corners) {
+		var inputs = corners == null ? new Inputs(330, PUSH + PLACE + declarations)
+				: new Inputs(430, PUSH + corners + declarations).main("damascium_inputs(); iris_main(); damascium_outputs();");
+		return common(inputs)
 				.vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
 				.vertex("gl_MultiTexCoord1", "vec2", "(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) + 0.5) / 16.0")
 				.vertex("dhMaterialId", "int", "int(iris_Extra.x)");

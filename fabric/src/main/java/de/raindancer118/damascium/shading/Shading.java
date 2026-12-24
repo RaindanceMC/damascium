@@ -3,6 +3,7 @@ package de.raindancer118.damascium.shading;
 import static org.lwjgl.opengl.GL30C.*;
 
 import de.raindancer118.damascium.batch.Batches;
+import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shaders.Feature;
 import de.raindancer118.damascium.shaders.ShaderPack;
@@ -129,6 +130,8 @@ public final class Shading {
 		macros.define("MC_MIPMAP_LEVEL", String.valueOf(Minecraft.getInstance().options.mipmapLevels().get()));
 		if (Distance.isDrawn()) {
 			macros.define("DISTANT_HORIZONS", "");
+			// Other threads need the answer, but only this one can ask the graphics card
+			FarTerrain.isPossible();
 		}
 		// Neither the terrain nor the rest hands out patches
 		var usable = EnumSet.complementOf(EnumSet.of(Feature.TESSELLATION_SHADERS));

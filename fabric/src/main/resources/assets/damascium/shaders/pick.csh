@@ -6,18 +6,26 @@ layout(local_size_x = 64) in;
 #include "frame.glsl"
 #include "depth.glsl"
 
+#ifdef FAR
+#include "far.glsl"
+#include "fartest.glsl"
+layout(std430, binding = 0) readonly buffer Entries { FarEntry quads[]; };
+#else
 layout(std430, binding = 0) readonly buffer Blocks { ivec4 blocks[]; };
+layout(std430, binding = 5) readonly buffer Boxes { uvec2 boxes[]; };
+#endif
 layout(std430, binding = 1) readonly buffer Work { uvec2 work[]; };
 layout(std430, binding = 2) buffer Visible { uint visible[]; }; // one bit per quad, all zero before this
 layout(std430, binding = 3) writeonly buffer List { uint list[]; };
-layout(std430, binding = 5) readonly buffer Boxes { uvec2 boxes[]; };
 layout(std430, binding = 6) readonly buffer Drawn { uint drawn[]; }; // the same bits of the last frame
 
 #ifndef VULKAN
 uniform int Region;
 uniform ivec4 ListStarts; // of the layers, and the end of the last
+#ifndef FAR
 uniform ivec3 CameraBlock;
 uniform vec3 CameraOffset;
+#endif
 #endif
 
 shared uint picked[2];
@@ -25,6 +33,28 @@ shared uint known[2];
 shared uint knownStart[2];
 shared uint freshStart[2];
 
+#ifdef FAR
+bool canBeSeen(uint quad, uint block) {
+	uint third = quads[quad].words[2];
+	uint side = farSide(third);
+	if (side == FAR_REST) {
+		return false;
+	}
+	uint second = quads[quad].words[1];
+	uvec3 low = farPlace(quads[quad].words[0], second);
+	uvec3 high = low;
+	if (side == FAR_WHOLE) {
+		for (uint i = 1u; i < 4u; i++) {
+			uvec3 corner = farPlace(quads[quad + i].words[0], quads[quad + i].words[1]);
+			low = min(low, corner);
+			high = max(high, corner);
+		}
+	} else {
+		high += farSize(side, second >> 16, third & 0xFFFFu);
+	}
+	return canBeSeen(farOrigin(block), low, high, 1u << side);
+}
+#else
 bool canBeSeen(uint quad, uint block) {
 	uvec3 low = uvec3(boxes[quad].x, boxes[quad].x >> 10, boxes[quad].x >> 20) & 1023u;
 	uvec3 high = uvec3(boxes[quad].y, boxes[quad].y >> 10, boxes[quad].y >> 20) & 1023u;
@@ -41,6 +71,7 @@ bool canBeSeen(uint quad, uint block) {
 #endif
 	return look(from, size) == VISIBLE;
 }
+#endif
 
 void main() {
 	uint part = gl_LocalInvocationID.x >> 5;

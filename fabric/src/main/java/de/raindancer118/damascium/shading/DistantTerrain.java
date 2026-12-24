@@ -4,6 +4,7 @@ import static org.lwjgl.opengl.GL45C.*;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
+import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Inputs;
@@ -55,6 +56,9 @@ final class DistantTerrain {
 	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk",
 			"iris_BoxLight");
 
+	/** {@link FarTerrain} finds the corners without any. */
+	private static final List<String> ATTRIBUTES = FarTerrain.isPossible() ? List.of() : DistantInputs.TERRAIN;
+
 	final Pipeline pipeline;
 	/** All of these are null if the pack does not know Distant Horizons, nothing of it is visible then. */
 	final Part terrain;
@@ -73,15 +77,20 @@ final class DistantTerrain {
 	DistantTerrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
 		boolean draws = Distance.isDrawn() && pipeline.dimension.program(ProgramId.DH_TERRAIN) != null;
-		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(), DistantInputs.TERRAIN, OPAQUE, false) : null;
-		water = draws ? part(ProgramId.DH_WATER, DistantInputs.terrain(), DistantInputs.TERRAIN, OFFSET, false) : null;
+		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true)), ATTRIBUTES, OPAQUE, false) : null;
+		water = draws ? part(ProgramId.DH_WATER, DistantInputs.terrain(corners(false)), ATTRIBUTES, OFFSET, false) : null;
 		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP, false) : null;
+	}
+
+	/** @return null if Distant Horizons draws by itself */
+	private static String corners(boolean areListed) {
+		return FarTerrain.isPossible() ? Sources.lines(FarTerrain.inputs(areListed)) : null;
 	}
 
 	void prepareShadow() {
 		if (terrain != null && pipeline.dimension.program(ProgramId.DH_SHADOW) != null
 				&& pipeline.properties.flag("dhShadow.enabled", true)) {
-			shadow = part(ProgramId.DH_SHADOW, DistantInputs.terrain(), DistantInputs.TERRAIN, OFFSET, true);
+			shadow = part(ProgramId.DH_SHADOW, DistantInputs.terrain(corners(false)), ATTRIBUTES, OFFSET, true);
 		}
 	}
 
@@ -158,6 +167,11 @@ final class DistantTerrain {
 	/** Whether this pass is drawn at all. */
 	boolean isDrawn() {
 		return Frame.isDrawing() && (isShadow() ? shadow : terrain) != null;
+	}
+
+	/** The texture with the depth that the terrain is drawn into. */
+	int depth() {
+		return depths[0];
 	}
 
 	/** The program that draws right now, null for none. */
