@@ -2,7 +2,7 @@
   "required": true,
   "package": "de.raindancer118.damascium.duel.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ArenaMixin", "ArrivalMixin", "BuffersMixin", "BuildJobsMixin", "CameraMixin", "CardMixin", "ChainMixin", "CornerFeedbackMixin", "DistantMixin", "EngineMixin", "FogRendererMixin", "FontAccess$Game", "FontAccess$Manager", "FontAccess$OneFont", "GameRendererMixin", "GpuMixin", "InactiveProfilerMixin", "LandscapeMixin", "LevelRendererMixin", "LinkedAccessor", "MinecraftMixin", "MouseAccessor", "PackPainterMixin", "PipelineMixin", "PlayerAccessor", "RainMixin", "ShadowMapRendererMixin", "SimpleReloadInstanceMixin", "SkyMixin", "TextureAtlasMixin", "TrialMixin", "VertexBufferAccessor"],
-  "server": ["HostMixin"],
+  "client": ["ArenaMixin", "BuffersMixin", "BuildJobsMixin", "CameraMixin", "ClientPacketListenerMixin", "ComputeRendererMixin", "CornerFeedbackMixin", "DistantMixin", "EngineMixin", "FogRendererMixin", "FontAccess$Game", "FontAccess$Manager", "FontAccess$OneFont", "GameRendererMixin", "InactiveProfilerMixin", "LandscapeMixin", "LevelRendererMixin", "LinkedProgramAccessor", "MinecraftMixin", "MouseAccessor", "PackPainterMixin", "PipelineMixin", "PlayerAccessor", "RainMixin", "ScreenPassesMixin", "ShadowMapRendererMixin", "SimpleReloadInstanceMixin", "SkyMixin", "TerrainRendererMixin", "TextureAtlasMixin", "TrialMixin", "VertexBufferAccessor"],
+  "server": ["MinecraftServerMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 /** Whether somebody is close enough to a chunk for mobs */
 @Mixin(value = ChunkMap.class, priority = 2000)
-abstract class CloseCheck {
+abstract class PlayerRangeCheck {
 	@WrapMethod(method = "anyPlayerCloseEnoughForSpawning")
 	private boolean duel$anybody(ChunkPos chunk, Operation<Boolean> isAnybody) {
 		boolean found = isAnybody.call(chunk);

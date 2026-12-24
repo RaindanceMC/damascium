@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.models;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import de.raindancer118.damascium.models.Shapes;
+import de.raindancer118.damascium.models.PackModels;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,11 +16,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class EntityModelSetMixin {
 	@Inject(method = "onResourceManagerReload", at = @At("TAIL"))
 	private void damascium$load(ResourceManager resources, CallbackInfo ci) {
-		Shapes.load(resources);
+		PackModels.load(resources);
 	}
 
 	@ModifyReturnValue(method = "bakeLayer", at = @At("RETURN"))
 	private ModelPart damascium$bake(ModelPart root, ModelLayerLocation layer) {
-		return Shapes.active ? Shapes.bake(layer, root) : root;
+		return PackModels.active ? PackModels.bake(layer, root) : root;
 	}
 }

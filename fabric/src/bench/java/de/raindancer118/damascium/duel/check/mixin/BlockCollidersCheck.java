@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** What an entity bumps into and what it stands on */
 @Mixin(value = BlockColliders.class, remap = false)
-abstract class CollidersCheck {
+abstract class BlockCollidersCheck {
 	@Inject(method = "collect", at = @At("RETURN"))
 	private static void duel$around(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others,
 			CallbackInfoReturnable<List<VoxelShape>> cir) {

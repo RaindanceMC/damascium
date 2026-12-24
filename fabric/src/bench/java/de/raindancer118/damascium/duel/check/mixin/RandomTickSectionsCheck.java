@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Which sections of a chunk have blocks with random ticks */
 @Mixin(value = RandomTickSections.class, remap = false)
-abstract class RestlessCheck {
+abstract class RandomTickSectionsCheck {
 	@Shadow
 	@Final
 	private LevelChunkSection[] sections;

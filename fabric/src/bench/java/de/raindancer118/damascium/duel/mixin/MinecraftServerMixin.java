@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Tells {@link Host} how long each tick of the server takes. */
 @Mixin(MinecraftServer.class)
-abstract class HostMixin {
+abstract class MinecraftServerMixin {
 	@Inject(method = "tickServer", at = @At("HEAD"))
 	private void duel$begin(BooleanSupplier hasTime, CallbackInfo info) {
 		Host.beginTick();

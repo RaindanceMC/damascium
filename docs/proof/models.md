@@ -3,8 +3,8 @@
 Packs can bring their own models and animations for mobs, in the format of OptiFine's `cem_model.txt` and `cem_animation.txt`. Written from that documentation and from the packs
 themselves. With `entity_model_features` installed, all of it stays out of the way (`Choice`).
 
-**Without such a pack nothing is different.** `ShapeFiles.read` finds no file, so `Shapes.active` is false (`ShapesTest.withoutAPackNothingIsTouched`). Then `EntityModelSetMixin` hands on
-the very part that Minecraft baked, every other hook ends at a test of that field or of `Shapes.noted` and `Shapes.changesAround`, which nobody sets, and `Shapes.headsMove` is false, so
+**Without such a pack nothing is different.** `ShapeFiles.read` finds no file, so `PackModels.active` is false (`PackModelsTest.withoutAPackNothingIsTouched`). Then `EntityModelSetMixin` hands on
+the very part that Minecraft baked, every other hook ends at a test of that field or of `PackModels.noted` and `PackModels.changesAround`, which nobody sets, and `PackModels.headsMove` is false, so
 `StaticBlockEntities` records heads as before. The switch `entityModels` leads to the same place.
 
 **Models of a pack are drawn like Minecraft's.** `RigBuilder` makes them of `ModelPart` and `ModelPart.Cube`, no classes of its own. Each side has four corners and a normal along an axis, which

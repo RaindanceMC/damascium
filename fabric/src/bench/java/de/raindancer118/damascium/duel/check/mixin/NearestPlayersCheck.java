@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Who is the nearest player */
 @Mixin(value = NearestPlayers.class, remap = false)
-abstract class NearestCheck {
+abstract class NearestPlayersCheck {
 	@Inject(method = "find", at = @At("RETURN"))
 	private void duel$askEverybody(Iterable<? extends Entity> all, Predicate<? super Entity> counts, double x, double y, double z,
 			CallbackInfoReturnable<Entity> cir) {

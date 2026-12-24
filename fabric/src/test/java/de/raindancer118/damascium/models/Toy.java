@@ -28,9 +28,9 @@ final class Toy {
 	Toy(String jem) {
 		var variant = new Variant("toy", Shape.read(jem, file -> null), MODEL, complaints::add);
 		family = new Family(List.of(variant), Map.of(), MODEL, null, "optifine/cem/");
-		Shapes.take(Map.of(MODEL, family), Runnable::run);
+		PackModels.take(Map.of(MODEL, family), Runnable::run);
 		variant.register(memory, new Slots());
-		shared = Shapes.shared();
+		shared = PackModels.shared();
 		rig = new Rig(minecrafts(), family);
 	}
 
@@ -60,8 +60,8 @@ final class Toy {
 
 	private Slots slots() {
 		var slots = new Slots();
-		for (int i = 0; i < Shapes.firstMemory().length; i++) {
-			slots.add(Integer.toString(i), Shapes.firstMemory()[i]);
+		for (int i = 0; i < PackModels.firstMemory().length; i++) {
+			slots.add(Integer.toString(i), PackModels.firstMemory()[i]);
 		}
 		return slots;
 	}

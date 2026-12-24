@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Which chunks live in a tick, and in which order. */
 @Mixin(value = ServerChunkCache.class, priority = 2000)
-abstract class TurnsCheck {
+abstract class LivingChunksCheck {
 	@Shadow
 	@Final
 	public ChunkMap chunkMap;

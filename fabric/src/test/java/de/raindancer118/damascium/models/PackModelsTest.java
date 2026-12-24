@@ -19,7 +19,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /** From the files of a pack to Minecraft's models */
-class ShapesTest {
+class PackModelsTest {
 	private static final String BOX = "{\"textureSize\": [64, 64], \"models\": [{\"part\": \"body\", \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}]}]}";
 
 	private final List<String> complaints = new ArrayList<>();
@@ -32,12 +32,12 @@ class ShapesTest {
 
 	@AfterEach
 	void forget() {
-		Shapes.take(Map.of(), Runnable::run);
+		PackModels.take(Map.of(), Runnable::run);
 	}
 
 	private Map<ModelNames.Model, Family> read(PackInMemory pack) {
 		var found = ShapeFiles.read(pack, Runnable::run, complaints::add);
-		Shapes.take(found, Runnable::run);
+		PackModels.take(found, Runnable::run);
 		return found;
 	}
 
@@ -53,19 +53,19 @@ class ShapesTest {
 	@Test
 	void withoutAPackNothingIsTouched() {
 		read(new PackInMemory().with("textures/a.png", ""));
-		assertFalse(Shapes.active);
-		assertFalse(Shapes.headsMove);
+		assertFalse(PackModels.active);
+		assertFalse(PackModels.headsMove);
 		var pig = pig();
-		assertSame(pig, Shapes.bake(ModelLayers.PIG, pig));
+		assertSame(pig, PackModels.bake(ModelLayers.PIG, pig));
 	}
 
 	@Test
 	void onlyModelsOfThePackAreChanged() {
 		read(new PackInMemory().with("optifine/cem/pig.jem", BOX));
-		assertTrue(Shapes.active);
+		assertTrue(PackModels.active);
 		var pig = pig();
-		assertNotSame(pig, Shapes.bake(ModelLayers.PIG, pig));
-		assertSame(pig, Shapes.bake(ModelLayers.COW, pig));
+		assertNotSame(pig, PackModels.bake(ModelLayers.PIG, pig));
+		assertSame(pig, PackModels.bake(ModelLayers.COW, pig));
 	}
 
 	@Test
@@ -123,9 +123,9 @@ class ShapesTest {
 	void onlyRestlessHeadsAreDrawnAnew() {
 		var head = "{\"textureSize\": [64, 64], \"models\": [{\"part\": \"head\", \"attach\": true, \"animations\": [{\"head.rx\": \"%s\"}]}]}";
 		read(new PackInMemory().with("optifine/cem/head_piglin.jem", head.formatted("head.ry + 1")));
-		assertFalse(Shapes.headsMove);
+		assertFalse(PackModels.headsMove);
 		read(new PackInMemory().with("optifine/cem/head_piglin.jem", head.formatted("sin(time)")));
-		assertTrue(Shapes.headsMove);
+		assertTrue(PackModels.headsMove);
 	}
 
 	/** A variant's boxes are only there for whoever has that variant. */

@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Splits up the first terrain pass, in which Damascium does nearly everything. */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.engine.ComputeRenderer")
-abstract class GpuMixin {
+abstract class ComputeRendererMixin {
 	@Unique
 	private static final boolean PROOF = System.getProperty("duel.proof") != null;
 	@Unique

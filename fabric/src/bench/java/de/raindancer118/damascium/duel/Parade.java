@@ -2,7 +2,7 @@ package de.raindancer118.damascium.duel;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.damascium.Settings;
-import de.raindancer118.damascium.models.Shapes;
+import de.raindancer118.damascium.models.PackModels;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.CloudStatus;
@@ -55,7 +55,7 @@ final class Parade {
 	private static void use(boolean models) {
 		if (Settings.get().entityModels != models) {
 			Settings.get().entityModels = models;
-			Shapes.reload(Minecraft.getInstance());
+			PackModels.reload(Minecraft.getInstance());
 		}
 	}
 

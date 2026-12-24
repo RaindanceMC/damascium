@@ -3,7 +3,7 @@ package de.raindancer118.damascium.batch;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.ForeignMixins;
-import de.raindancer118.damascium.models.Shapes;
+import de.raindancer118.damascium.models.PackModels;
 import java.io.Serializable;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -148,7 +148,7 @@ final class BlockEntityLooks {
 
 	private static boolean observeSkull(BlockEntity block, BlockState state, int light) {
 		// Kinds that Minecraft does not have come with models of other mods
-		if (Shapes.headsMove || !(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1)
+		if (PackModels.headsMove || !(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1)
 				|| !(state.getBlock() instanceof AbstractSkullBlock kind) || !(kind.getType() instanceof SkullBlock.Types)) {
 			return false;
 		}

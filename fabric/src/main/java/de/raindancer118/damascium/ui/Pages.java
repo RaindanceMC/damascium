@@ -8,7 +8,7 @@ import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.ReplacedShaders;
-import de.raindancer118.damascium.models.Shapes;
+import de.raindancer118.damascium.models.PackModels;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Preparation;
 import java.util.ArrayList;
@@ -226,7 +226,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 						}),
 				own("entityModels", () -> settings.entityModels, value -> {
 					settings.entityModels = value;
-					Shapes.reload(Minecraft.getInstance());
+					PackModels.reload(Minecraft.getInstance());
 				}))));
 	}
 

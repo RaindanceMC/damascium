@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
  * <p>Everything around the models meets here: Minecraft asks for its parts and gets those of a pack, and tells which entity it is about to
  * draw. After it has moved a model, the pack goes on.
  */
-public final class Shapes {
+public final class PackModels {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Damascium");
 	/** No offsets at all */
 	private static final double[] USUAL = new double[EntityOffsets.values().length];
@@ -62,7 +62,7 @@ public final class Shapes {
 	/** The model that Minecraft is moving right now, null if no pack changed it */
 	private static Rig noted;
 
-	private Shapes() {}
+	private PackModels() {}
 
 	/** Minecraft bakes its models right after this. */
 	public static void load(ResourceManager resources) {

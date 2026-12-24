@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Only what is left of it on the render thread. */
 @Mixin(ClientPacketListener.class)
-abstract class ArrivalMixin {
+abstract class ClientPacketListenerMixin {
 	@Inject(method = "updateLevelChunk", at = @At("HEAD"))
 	private void duel$arrives(CallbackInfo ci) {
 		Parts.ARRIVAL.begin();

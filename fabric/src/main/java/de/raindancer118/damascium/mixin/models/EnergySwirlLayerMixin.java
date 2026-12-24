@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.models;
 
 import com.llamalad7.mixinextras.injector.ModifyReceiver;
-import de.raindancer118.damascium.models.Shapes;
+import de.raindancer118.damascium.models.PackModels;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.layers.EnergySwirlLayer;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +20,7 @@ abstract class EnergySwirlLayerMixin {
 					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
 	private EntityModel<?> damascium$note(EntityModel<?> model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw,
 			float headPitch) {
-		Shapes.note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
+		PackModels.note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
 		return model;
 	}
 
@@ -31,6 +31,6 @@ abstract class EnergySwirlLayerMixin {
 					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V",
 					shift = At.Shift.AFTER))
 	private void damascium$move(CallbackInfo ci) {
-		Shapes.moveNoted();
+		PackModels.moveNoted();
 	}
 }

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Blocks without random ticks are never one that wants some. */
 @Mixin(value = BlockKinds.class, remap = false)
-abstract class KindsCheck {
+abstract class BlockKindsCheck {
 	@Inject(method = "ignoresRandomTicks", at = @At("RETURN"))
 	private static void duel$lookAtTheBlock(LevelChunkSection section, int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
 		var state = section.getBlockState(x, y, z);

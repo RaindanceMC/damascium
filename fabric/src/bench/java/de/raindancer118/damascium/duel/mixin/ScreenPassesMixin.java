@@ -13,10 +13,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** How long each program of a shader pack takes that works on the whole screen */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.shading.ScreenPasses", remap = false)
-abstract class ChainMixin {
+abstract class ScreenPassesMixin {
 	@WrapOperation(method = "draw", at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/shading/LinkedProgram;use(I)V"))
 	private void duel$begin(@Coerce Object program, int picture, Operation<Void> use) {
-		GpuTimer.beginPass(((LinkedAccessor) program).duel$name());
+		GpuTimer.beginPass(((LinkedProgramAccessor) program).duel$name());
 		use.call(program, picture);
 	}
 

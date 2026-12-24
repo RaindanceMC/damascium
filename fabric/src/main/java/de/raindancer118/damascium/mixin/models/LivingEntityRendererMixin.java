@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.models;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.ModifyReceiver;
 import com.mojang.blaze3d.vertex.PoseStack;
-import de.raindancer118.damascium.models.Shapes;
+import de.raindancer118.damascium.models.PackModels;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -32,7 +32,7 @@ abstract class LivingEntityRendererMixin {
 					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
 	private EntityModel<?> damascium$note(EntityModel<?> model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw,
 			float headPitch) {
-		Shapes.note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
+		PackModels.note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
 		return model;
 	}
 
@@ -43,7 +43,7 @@ abstract class LivingEntityRendererMixin {
 					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V",
 					shift = At.Shift.AFTER))
 	private void damascium$move(CallbackInfo ci) {
-		Shapes.moveNoted();
+		PackModels.moveNoted();
 	}
 
 	@ModifyExpressionValue(
@@ -52,7 +52,7 @@ abstract class LivingEntityRendererMixin {
 					value = "INVOKE",
 					target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getTextureLocation(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/resources/ResourceLocation;"))
 	private ResourceLocation damascium$texture(ResourceLocation usual) {
-		return Shapes.texture(model, usual);
+		return PackModels.texture(model, usual);
 	}
 
 	@Inject(
@@ -63,6 +63,6 @@ abstract class LivingEntityRendererMixin {
 					shift = At.Shift.AFTER))
 	private void damascium$paint(LivingEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
 			CallbackInfo ci) {
-		Shapes.paint(model, entity, pose, buffers, light);
+		PackModels.paint(model, entity, pose, buffers, light);
 	}
 }

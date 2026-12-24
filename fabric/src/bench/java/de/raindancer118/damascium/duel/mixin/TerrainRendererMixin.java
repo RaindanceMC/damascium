@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** How long drawing everything in view takes, without any test of what is hidden */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.engine.TerrainRenderer")
-abstract class CardMixin {
+abstract class TerrainRendererMixin {
 	private static final String DRAW_IN_VIEW = "drawInView(IILde/raindancer118/damascium/engine/Viewpoint;)V";
 
 	@Inject(method = DRAW_IN_VIEW, at = @At("HEAD"))

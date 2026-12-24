@@ -125,7 +125,7 @@ public final class Rig {
 			scales.forEach((part, scale) -> part.xScale = part.yScale = part.zScale = scale);
 		}
 		var chosen = family.variants.get(variant);
-		chosen.motion().run(parts[variant], written[variant], memory == null ? family.blankMemory() : memory.values, Shapes.shared(),
+		chosen.motion().run(parts[variant], written[variant], memory == null ? family.blankMemory() : memory.values, PackModels.shared(),
 				around,
 				chosen.scratch);
 	}

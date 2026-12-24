@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 
 /** Places without room for mobs, which are passed over without losing a random number */
 @Mixin(value = SpawnDraws.class, remap = false)
-abstract class DrawsCheck {
+abstract class SpawnDrawsCheck {
 	@WrapMethod(method = "skip")
 	private boolean duel$skipped(ChunkAccess chunk, LegacyRandomSource random, Operation<Boolean> skip) {
 		long before = random.seed.get();

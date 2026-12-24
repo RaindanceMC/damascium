@@ -31,7 +31,7 @@ class FreshTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		families = ShapeFiles.read(PackInMemory.of(PACK, "20-3"), Runnable::run, COMPLAINTS::add);
-		Shapes.take(families, Runnable::run);
+		PackModels.take(families, Runnable::run);
 	}
 
 	@Test
@@ -51,7 +51,7 @@ class FreshTest {
 					.findFirst().orElseThrow();
 			for (var variant : family.variants) {
 				var rig = new Rig(layer.getValue().bakeRoot(), new Family(List.of(variant), Map.of(), model, null, ""));
-				var memory = Shapes.firstMemory().clone();
+				var memory = PackModels.firstMemory().clone();
 				var walk = new Walk(variant);
 				for (int frame = 0; frame < 20; frame++) {
 					EntityMoment.frame = frame;
@@ -59,7 +59,8 @@ class FreshTest {
 							random.nextFloat() * 90 - 45, random.nextFloat() * 90 - 45, frame > 10 ? random.nextFloat() : 0);
 					rig.root.getAllParts().forEach(ModelPart::resetPose);
 					var expected = walk.results(rig);
-					variant.motion().run(rig.parts(0), rig.written(0), memory, Shapes.shared(), new double[EntityOffsets.values().length],
+					variant.motion().run(rig.parts(0), rig.written(0), memory, PackModels.shared(),
+							new double[EntityOffsets.values().length],
 							variant.scratch);
 					expected.forEach((place, value) -> {
 						if (place.kind() == Place.Kind.PART) {

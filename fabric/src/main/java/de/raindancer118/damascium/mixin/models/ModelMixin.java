@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.models;
 
 import de.raindancer118.damascium.models.Rig;
-import de.raindancer118.damascium.models.Shapes;
+import de.raindancer118.damascium.models.PackModels;
 import net.minecraft.client.model.Model;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -17,7 +17,7 @@ abstract class ModelMixin implements Rig.Holder {
 	@Override
 	public Rig damascium$rig() {
 		if (!damascium$isAsked) {
-			damascium$belong(Shapes.find((Model) (Object) this));
+			damascium$belong(PackModels.find((Model) (Object) this));
 		}
 		return damascium$rig;
 	}

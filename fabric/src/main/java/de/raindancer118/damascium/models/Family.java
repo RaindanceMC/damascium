@@ -73,7 +73,7 @@ final class Family {
 
 	/** @return for blocks, which remember nothing: every time as it is in the beginning */
 	double[] blankMemory() {
-		var first = Shapes.firstMemory();
+		var first = PackModels.firstMemory();
 		if (blankMemory == null || blankMemory.length < first.length) {
 			blankMemory = new double[first.length];
 		}

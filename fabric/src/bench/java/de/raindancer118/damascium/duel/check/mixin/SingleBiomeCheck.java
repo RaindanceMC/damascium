@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** The biome of a block that has only one kind around it */
 @Mixin(value = SingleBiome.class, remap = false)
-abstract class SettledCheck {
+abstract class SingleBiomeCheck {
 	@Inject(method = "find", at = @At("RETURN"))
 	private static void duel$found(SingleBiome.Loaded chunks, int x, int y, int z, CallbackInfoReturnable<Holder<Biome>> cir) {
 		Compare.biome((ServerChunkCache) chunks, new BlockPos(x, y, z), cir.getReturnValue());
