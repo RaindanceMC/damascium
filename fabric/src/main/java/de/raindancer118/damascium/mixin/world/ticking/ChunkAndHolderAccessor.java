@@ -6,7 +6,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** An access widener is not enough for the constructor of a record, at least not where NeoForge does not compile Minecraft again. */
+/**
+ * Makes a {@code ChunkAndHolder}. An access widener is not enough for the constructor of a record, at least not where NeoForge does not
+ * compile Minecraft again.
+ */
 @Mixin(ServerChunkCache.ChunkAndHolder.class)
 public interface ChunkAndHolderAccessor {
 	@Invoker("<init>")

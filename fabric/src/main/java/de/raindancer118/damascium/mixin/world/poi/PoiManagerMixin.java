@@ -15,6 +15,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.SectionStorage;
 import org.spongepowered.asm.mixin.Mixin;
 
+/** Only asks the sections of a chunk that have points of interest, see {@link PoiColumns}. */
 @Mixin(PoiManager.class)
 abstract class PoiManagerMixin {
 	@SuppressWarnings("unchecked")

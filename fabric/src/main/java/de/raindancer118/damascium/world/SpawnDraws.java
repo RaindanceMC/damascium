@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.BitStorage;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.ThreadingDetector;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,115 +16,122 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
 /**
- * The next places in a chunk where Minecraft would look whether mobs may appear. Their blocks lie all over the memory, and nearly all
- * of them are stone. See docs/proof/world.md, theorem 12.
+ * Draws the next positions in a chunk at which Minecraft would try to spawn mobs, and skips those where nothing happens. Their blocks lie
+ * all over the memory, and nearly all of them are stone. Drawing several positions at once lets the processor load their blocks at the same
+ * time. Theorem 12 of docs/proof/world.md.
  */
 public final class SpawnDraws {
-	/** Minecraft has seven kinds of mobs that appear on their own. */
-	private static final int MOST = 8;
-	private static final long FACTOR = 25214903917L;
-	private static final long MASK = (1L << 48) - 1;
+	/** Minecraft draws one position for each category of mobs, and it has seven that spawn on their own. */
+	private static final int MAX_DRAWS = 8;
 
-	/** The state of the generator before each place, and after the last one. */
-	private final long[] states = new long[MOST + 1];
-	private final int[] xs = new int[MOST];
-	private final int[] ys = new int[MOST];
-	private final int[] zs = new int[MOST];
-	private final boolean[] quiet = new boolean[MOST];
-	@SuppressWarnings("unchecked")
-	private final PalettedContainer<BlockState>[] containers = new PalettedContainer[MOST];
-	private final BitStorage[] storages = new BitStorage[MOST];
-	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-	/** How many are known and how many of them have been used. */
-	private int count, next;
-	/** How often Minecraft has asked for this chunk, and for the last one. */
-	private int asked, usual = MOST;
-	private long state;
-	/** Keeps the compiler from leaving out what only warms up the cache. */
-	int warmth;
-
+	/** Implemented by {@code NaturalSpawner.SpawnState}. */
 	public interface Holder {
-		SpawnDraws damascium$draws();
+		SpawnDraws damascium$spawnDraws();
 	}
 
-	private interface Spawning extends Serializable {
-		void spawn(MobCategory kind, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnPredicate mayAppear,
-				NaturalSpawner.AfterSpawnCallback appeared);
+	private interface SpawnCategoryForChunk extends Serializable {
+		void accept(MobCategory category, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnPredicate filter,
+				NaturalSpawner.AfterSpawnCallback callback);
 	}
 
-	/** Whether nobody else has a say in how Minecraft draws a place and what it asks there. */
-	private static final class Theirs {
-		static final boolean MINECRAFTS = !ForeignMixins.isChanged(NaturalSpawner.class,
-				ForeignMixins.name((Spawning) NaturalSpawner::spawnCategoryForChunk));
+	/** Whether no other mod changes how Minecraft draws a position and what it asks there. */
+	private static final class Vanilla {
+		static final boolean IS_UNCHANGED = !ForeignMixins.isChanged(NaturalSpawner.class,
+				ForeignMixins.name((SpawnCategoryForChunk) NaturalSpawner::spawnCategoryForChunk));
 	}
 
-	/** Like {@link #skip(ChunkAccess, LegacyRandomSource)}, for any generator */
-	public static boolean isQuiet(SpawnDraws draws, LevelChunk chunk, RandomSource random) {
-		return Theirs.MINECRAFTS && random.getClass() == LegacyRandomSource.class && draws.skip(chunk, (LegacyRandomSource) random);
+	/** The state of the generator before each draw, and after the last one. */
+	private final long[] states = new long[MAX_DRAWS + 1];
+	/** The positions: x and z within the chunk, y in the world. */
+	private final int[] xs = new int[MAX_DRAWS];
+	private final int[] ys = new int[MAX_DRAWS];
+	private final int[] zs = new int[MAX_DRAWS];
+	/** Whether nothing happens there. */
+	private final boolean[] isQuiet = new boolean[MAX_DRAWS];
+	/** How many draws are known, and which of them is next. */
+	private int count;
+	private int next;
+	/** How many positions Minecraft has drawn in this chunk, and how many in the last one. */
+	private int draws;
+	private int expectedDraws = MAX_DRAWS;
+
+	/** Scratch memory of {@link #drawAhead}. */
+	private long state;
+	@SuppressWarnings("unchecked")
+	private final PalettedContainer<BlockState>[] containers = new PalettedContainer[MAX_DRAWS];
+	private final BitStorage[] storages = new BitStorage[MAX_DRAWS];
+	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+	/** Receives everything that was only read for the cache, so that the JIT cannot remove the reads. */
+	int sink;
+
+	/** Like {@link #skip(ChunkAccess, LegacyRandomSource)}, for any generator. */
+	public static boolean skipIfQuiet(SpawnDraws draws, LevelChunk chunk, RandomSource random) {
+		return Vanilla.IS_UNCHANGED && random.getClass() == LegacyRandomSource.class && draws.skip(chunk, (LegacyRandomSource) random);
 	}
 
-	/** Before the first place of a chunk. */
-	public void begin() {
-		if (asked > 0) {
-			usual = asked;
+	/** Has to be called before the first position of every chunk. */
+	public void beginChunk() {
+		if (draws > 0) {
+			expectedDraws = draws;
 		}
-		asked = 0;
-		forget();
+		draws = 0;
+		clear();
 	}
 
-	private void forget() {
+	private void clear() {
 		count = 0;
 		next = 0;
 	}
 
 	/**
-	 * @return true if nothing happens at the next place. The generator has passed it then. Otherwise it is where it was, and Minecraft has
-	 * to go on.
+	 * Skips the next position if nothing happens there.
+	 *
+	 * @return true if the generator has been moved past the position, false if it is where it was and Minecraft has to go on
 	 */
 	public boolean skip(ChunkAccess chunk, LegacyRandomSource random) {
 		long now = random.seed.get();
 		if (next == count || states[next] != now) {
-			look(chunk, now, Math.clamp(usual - asked, 1, MOST));
+			drawAhead(chunk, now, Math.clamp(expectedDraws - draws, 1, MAX_DRAWS));
 		}
-		asked++;
-		if (!quiet[next]) {
-			forget();
+		draws++;
+		if (!isQuiet[next]) {
+			clear();
 			return false;
 		}
-		if (!random.seed.compareAndSet(now, states[++next])) {
-			throw ThreadingDetector.makeThreadingException("LegacyRandomSource", null);
-		}
+		LegacyRandom.advance(random, now, states[++next]);
 		return true;
 	}
 
-	private void look(ChunkAccess chunk, long from, int count) {
+	private void drawAhead(ChunkAccess chunk, long from, int count) {
 		int bottom = -chunk.getSectionIndex(0) << 4;
 		state = from;
 		for (int i = 0; i < count; i++) {
 			states[i] = state;
-			int x = xs[i] = draw(16);
-			int z = zs[i] = draw(16);
-			ys[i] = bottom + draw(chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 2 - bottom);
+			int x = nextInt(16);
+			int z = nextInt(16);
+			xs[i] = x;
+			zs[i] = z;
+			ys[i] = bottom + nextInt(chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 2 - bottom);
 		}
 		states[count] = state;
-		warm(chunk, count);
+		prefetch(chunk, count);
 		int west = chunk.getPos().getMinBlockX();
 		int north = chunk.getPos().getMinBlockZ();
 		for (int i = 0; i < count; i++) {
 			pos.set(west + xs[i], ys[i], north + zs[i]);
-			quiet[i] = ys[i] <= bottom || chunk.getBlockState(pos).isRedstoneConductor(chunk, pos);
+			isQuiet[i] = ys[i] <= bottom || chunk.getBlockState(pos).isRedstoneConductor(chunk, pos);
 		}
 		this.count = count;
 		next = 0;
 	}
 
-	/** Every loop asks the memory for things that do not depend on each other, so it can fetch them at the same time. */
-	private void warm(ChunkAccess chunk, int count) {
+	/** Reads the memory of all positions step by step. No read of a step depends on another one, so the processor waits for all at once. */
+	private void prefetch(ChunkAccess chunk, int count) {
 		var sections = chunk.getSections();
-		int above = chunk.getSectionIndex(0);
+		int zeroIndex = chunk.getSectionIndex(0);
 		int sum = 0;
 		for (int i = 0; i < count; i++) {
-			int section = (ys[i] >> 4) + above;
+			int section = (ys[i] >> 4) + zeroIndex;
 			// One above the highest block may be outside of the world
 			containers[i] = sections[Math.min(section, sections.length - 1)].getStates();
 		}
@@ -138,25 +144,25 @@ public final class SpawnDraws {
 		for (int i = 0; i < count; i++) {
 			sum += storages[i].get((ys[i] & 15) << 8 | zs[i] << 4 | xs[i]);
 		}
-		warmth = sum;
+		sink = sum;
 	}
 
-	/** {@link LegacyRandomSource#nextInt(int)} without the generator. */
-	private int draw(int bound) {
+	/** {@link LegacyRandomSource#nextInt(int)} on {@link #state}. */
+	private int nextInt(int bound) {
 		if ((bound & bound - 1) == 0) {
-			return (int) ((long) bound * draw() >> 31);
+			return (int) ((long) bound * nextBits() >> 31);
 		}
 		while (true) {
-			int any = draw();
-			int result = any % bound;
-			if (any - result + (bound - 1) >= 0) {
+			int bits = nextBits();
+			int result = bits % bound;
+			if (bits - result + (bound - 1) >= 0) {
 				return result;
 			}
 		}
 	}
 
-	private int draw() {
-		state = state * FACTOR + 11 & MASK;
-		return (int) (state >> 17);
+	private int nextBits() {
+		state = LegacyRandom.nextState(state);
+		return LegacyRandom.bits(state);
 	}
 }

@@ -5,55 +5,60 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.SingleValuePalette;
 
 /**
- * What the server does with the 4096 blocks of each section whenever a chunk is read or saved, and that is a quarter of its time if
- * somebody flies fast. See docs/proof/world.md, theorem 10. Lithium (LGPL-3.0, CaffeineMC) makes both faster, too.
+ * What the server does with the 4096 blocks of each section whenever a chunk is read or saved. If somebody flies fast, that takes a quarter
+ * of its time. Theorem 10 of docs/proof/world.md. Lithium (LGPL-3.0, CaffeineMC) makes both faster, too.
  */
 public final class SectionPacking {
-	/** Larger numbers are those of the whole game. */
-	private static final int LARGEST = 256;
+	/** Larger numbers belong to the global palette. */
+	private static final int MAX_PALETTE_SIZE = 256;
 
 	private SectionPacking() {}
 
-	/** Gives every number a new one, and asks only once for each. */
-	public static void renumber(int[] numbers, IntUnaryOperator renumbering) {
-		var known = new int[LARGEST];
-		int last = -1, now = -1;
+	/**
+	 * Replaces every number by its new one, and asks only once for each.
+	 *
+	 * @param newNumber always has the same answer for the same number
+	 */
+	public static void renumber(int[] numbers, IntUnaryOperator newNumber) {
+		// One more than the new number, zero if it is not known yet
+		var known = new int[MAX_PALETTE_SIZE];
+		int lastOld = -1, lastNew = -1;
 		for (int i = 0; i < numbers.length; i++) {
 			int number = numbers[i];
-			if (number != last) {
-				last = number;
-				if (number < 0 || number >= LARGEST) {
-					now = renumbering.applyAsInt(number);
+			if (number != lastOld) {
+				lastOld = number;
+				if (number < 0 || number >= MAX_PALETTE_SIZE) {
+					lastNew = newNumber.applyAsInt(number);
 				} else if (known[number] == 0) {
-					now = renumbering.applyAsInt(number);
-					known[number] = now + 1;
+					lastNew = newNumber.applyAsInt(number);
+					known[number] = lastNew + 1;
 				} else {
-					now = known[number] - 1;
+					lastNew = known[number] - 1;
 				}
 			}
-			numbers[i] = now;
+			numbers[i] = lastNew;
 		}
 	}
 
-	/** @return the only kind of thing in there, or null if there may be more than one */
-	public static <T> T only(PalettedContainer<T> container) {
+	/** @return the value of all places in the container, or null if there may be more than one */
+	public static <T> T singleValue(PalettedContainer<T> container) {
 		return container.data.palette() instanceof SingleValuePalette<T> palette ? palette.value : null;
 	}
 
-	/** Like {@link PalettedContainer#count}, but not in the same order. */
-	public static <T> void count(PalettedContainer<T> container, PalettedContainer.CountConsumer<T> counts) {
+	/** Like {@link PalettedContainer#count}, but in the order of the palette. */
+	public static <T> void count(PalettedContainer<T> container, PalettedContainer.CountConsumer<T> consumer) {
 		var palette = container.data.palette();
 		var storage = container.data.storage();
 		int size = palette.getSize();
 		if (size == 1 || storage.getBits() > 8) {
-			container.count(counts);
+			container.count(consumer);
 			return;
 		}
-		var found = new int[1 << storage.getBits()];
-		storage.getAll(number -> found[number]++);
-		for (int i = 0; i < found.length; i++) {
-			if (found[i] != 0) {
-				counts.accept(palette.valueFor(i), found[i]);
+		var counts = new int[1 << storage.getBits()];
+		storage.getAll(index -> counts[index]++);
+		for (int i = 0; i < counts.length; i++) {
+			if (counts[i] != 0) {
+				consumer.accept(palette.valueFor(i), counts[i]);
 			}
 		}
 	}

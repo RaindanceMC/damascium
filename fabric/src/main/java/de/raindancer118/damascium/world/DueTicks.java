@@ -6,15 +6,19 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.world.ticks.ScheduledTick;
 
-/** Which places of a chunk have a tick coming, gathered as soon as somebody asks. See docs/proof/world.md, theorem 15. */
+/**
+ * The set of all scheduled ticks of a chunk, filled when somebody asks it for the first time. Minecraft makes a copy of every stored tick
+ * for it while a chunk is loaded, although most chunks are too far away for anything in them to tick. Theorem 15 of docs/proof/world.md.
+ */
 public final class DueTicks extends ForwardingSet<ScheduledTick<?>> {
-	/** Has all ticks of a chunk. */
+	/** Implemented by {@code LevelChunkTicks}. */
 	public interface Source {
-		void damascium$gather(Consumer<ScheduledTick<?>> to);
+		void damascium$forEachTick(Consumer<ScheduledTick<?>> action);
 	}
 
 	private final Source source;
-	private Set<ScheduledTick<?>> all;
+	/** Null until the first question. */
+	private Set<ScheduledTick<?>> ticks;
 
 	public DueTicks(Source source) {
 		this.source = source;
@@ -22,10 +26,10 @@ public final class DueTicks extends ForwardingSet<ScheduledTick<?>> {
 
 	@Override
 	protected Set<ScheduledTick<?>> delegate() {
-		if (all == null) {
-			all = new ObjectOpenCustomHashSet<>(ScheduledTick.UNIQUE_TICK_HASH);
-			source.damascium$gather(all::add);
+		if (ticks == null) {
+			ticks = new ObjectOpenCustomHashSet<>(ScheduledTick.UNIQUE_TICK_HASH);
+			source.damascium$forEachTick(ticks::add);
 		}
-		return all;
+		return ticks;
 	}
 }

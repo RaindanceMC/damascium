@@ -114,7 +114,7 @@ class VillagerRoutineTest {
 					}
 				}
 			});
-			assertEquals(expected, run(steps, before, active -> routine.start(active, null, null, 0)));
+			assertEquals(expected, run(steps, before, active -> routine.startStopped(active, null, null, 0)));
 		}
 	}
 
@@ -189,7 +189,7 @@ class VillagerRoutineTest {
 					// The last thing a gate does is asking the entity for its memories, and there is no entity
 					assertEquals(Behavior.Status.STOPPED, gate.getStatus());
 				}
-				assertEquals(gate.getStatus() == Behavior.Status.RUNNING, VillagerRoutine.goOn(tasks, null, null, time));
+				assertEquals(gate.getStatus() == Behavior.Status.RUNNING, VillagerRoutine.tickRunning(tasks, null, null, time));
 				assertEquals(expected, found);
 			}
 		}

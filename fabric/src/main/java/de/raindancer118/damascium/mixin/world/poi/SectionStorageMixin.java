@@ -19,6 +19,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * Marks the sections with points of interest in {@link PoiColumns} when a chunk is read and when a section gets its first content.
+ */
 @Mixin(SectionStorage.class)
 abstract class SectionStorageMixin<R> implements PoiColumns.Holder {
 	@Shadow
@@ -43,18 +46,18 @@ abstract class SectionStorageMixin<R> implements PoiColumns.Holder {
 			at = @At("RETURN"))
 	private void damascium$markColumn(ChunkPos pos, RegistryOps<Tag> ops, CompoundTag tag, CallbackInfo ci) {
 		var columns = damascium$columns();
-		columns.read(pos.x, pos.z);
+		columns.markRead(pos.x, pos.z);
 		for (int y = levelHeightAccessor.getMinSection(); y < levelHeightAccessor.getMaxSection(); y++) {
 			long section = SectionPos.asLong(pos.x, y, pos.z);
 			var content = storage.get(section);
 			if (content != null && content.isPresent()) {
-				columns.mark(section);
+				columns.markSection(section);
 			}
 		}
 	}
 
 	@Inject(method = "getOrCreate", at = @At("RETURN"))
 	private void damascium$markSection(long section, CallbackInfoReturnable<R> cir) {
-		damascium$columns().mark(section);
+		damascium$columns().markSection(section);
 	}
 }

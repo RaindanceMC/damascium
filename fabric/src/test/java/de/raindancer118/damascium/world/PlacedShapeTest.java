@@ -51,7 +51,7 @@ class PlacedShapeTest {
 	@Test
 	void touchesAndStopsLikeMinecraft() {
 		var random = new Random(3);
-		var answers = new HashMap<PlacedShape.Touch, Integer>();
+		var answers = new HashMap<PlacedShape.Contact, Integer>();
 		int stopped = 0;
 		var shapes = shapes();
 		for (var own : shapes) {
@@ -61,10 +61,10 @@ class PlacedShapeTest {
 				var expected = own.move(pos.getX(), pos.getY(), pos.getZ());
 				var box = box(random, own, pos);
 				var boxShape = Shapes.create(box);
-				var touch = PlacedShape.touch(own, pos, boxShape);
+				var touch = PlacedShape.contact(own, pos, boxShape);
 				answers.merge(touch, 1, Integer::sum);
-				if (touch != PlacedShape.Touch.CLOSE) {
-					assertEquals(Shapes.joinIsNotEmpty(expected, boxShape, BooleanOp.AND), touch == PlacedShape.Touch.YES,
+				if (touch != PlacedShape.Contact.UNCERTAIN) {
+					assertEquals(Shapes.joinIsNotEmpty(expected, boxShape, BooleanOp.AND), touch == PlacedShape.Contact.YES,
 							() -> own + " at " + pos + " and " + box);
 				}
 				var placed = PlacedShape.at(own, pos);
@@ -80,7 +80,7 @@ class PlacedShapeTest {
 			}
 		}
 		assertTrue(shapes.size() > 100, shapes.size() + " shapes");
-		assertTrue(answers.get(PlacedShape.Touch.YES) > 20_000 && answers.get(PlacedShape.Touch.NO) > 20_000, answers.toString());
+		assertTrue(answers.get(PlacedShape.Contact.YES) > 20_000 && answers.get(PlacedShape.Contact.NO) > 20_000, answers.toString());
 		assertTrue(stopped > 50_000, stopped + " stops");
 	}
 }

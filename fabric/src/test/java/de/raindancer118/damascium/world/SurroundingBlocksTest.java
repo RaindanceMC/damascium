@@ -23,7 +23,7 @@ class SurroundingBlocksTest {
 			for (int ticks = -25; ticks <= 25; ticks++) {
 				for (int i = 0; i < 4; i++) {
 					boolean wasOnFire = (i & 1) != 0, wet = (i & 2) != 0;
-					boolean asks = SurroundingBlocks.asksForFire(wasOnFire, ticks, best);
+					boolean asks = SurroundingBlocks.needsFireCheck(wasOnFire, ticks, best);
 					if (!asks) {
 						assertEquals(end(true, wasOnFire, ticks, best, wet), end(false, wasOnFire, ticks, best, wet));
 					}
@@ -31,7 +31,7 @@ class SurroundingBlocksTest {
 					all++;
 				}
 			}
-			assertEquals(false, SurroundingBlocks.asksForFire(false, -best, best));
+			assertEquals(false, SurroundingBlocks.needsFireCheck(false, -best, best));
 		}
 		assertTrue(asked < all, "always asks");
 	}

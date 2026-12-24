@@ -9,23 +9,24 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Keeps the players of {@link PlayerProximity} the same as those of Minecraft's map. */
 @Mixin(PlayerMap.class)
 abstract class PlayerMapMixin implements PlayerProximity.Players {
 	@Unique
-	private final PlayerProximity damascium$close = new PlayerProximity();
+	private final PlayerProximity damascium$proximity = new PlayerProximity();
 
 	@Override
-	public PlayerProximity damascium$close() {
-		return damascium$close;
+	public PlayerProximity damascium$proximity() {
+		return damascium$proximity;
 	}
 
 	@Inject(method = "addPlayer", at = @At("RETURN"))
-	private void damascium$come(ServerPlayer player, boolean isIgnored, CallbackInfo ci) {
-		damascium$close.come(player);
+	private void damascium$addPlayer(ServerPlayer player, boolean isIgnored, CallbackInfo ci) {
+		damascium$proximity.add(player);
 	}
 
 	@Inject(method = "removePlayer", at = @At("RETURN"))
-	private void damascium$go(ServerPlayer player, CallbackInfo ci) {
-		damascium$close.go(player);
+	private void damascium$removePlayer(ServerPlayer player, CallbackInfo ci) {
+		damascium$proximity.remove(player);
 	}
 }

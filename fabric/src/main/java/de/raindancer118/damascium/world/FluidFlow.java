@@ -15,55 +15,63 @@ import net.minecraft.world.level.material.LavaFluid;
 import net.minecraft.world.level.material.WaterFluid;
 import net.minecraft.world.phys.shapes.Shapes;
 
-/** Asks whether a fluid can go somewhere before Minecraft works out how much of it would. See docs/proof/world.md, theorem 13. */
+/**
+ * Answers whether a fluid can pass from one block to the next one. The mixin asks this before Minecraft computes how much of the fluid
+ * would
+ * arrive there, which looks at up to six more blocks. Theorem 13 and the lemma "walls between fluids" of docs/proof/world.md.
+ */
 public final class FluidFlow {
-	private static final Set<Class<?>> KNOWN = Set.of(WaterFluid.Source.class, WaterFluid.Flowing.class, LavaFluid.Source.class,
+	private static final Set<Class<?>> VANILLA_FLUIDS = Set.of(WaterFluid.Source.class, WaterFluid.Flowing.class, LavaFluid.Source.class,
 			LavaFluid.Flowing.class);
 
-	public enum Way {
+	/** What lies between two neighboring blocks. Unknown if Minecraft has to compare the shapes. */
+	public enum Passage {
 		OPEN, WALL, UNKNOWN
 	}
 
-	private interface Passing extends Serializable {
-		boolean ask(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState here, Direction direction, BlockPos to,
-				BlockState there, FluidState wet);
+	/** These have the signatures of the methods in {@code FlowingFluid}, so that {@link ForeignMixins#name} finds out their names. */
+	private interface CanPassThrough extends Serializable {
+		boolean test(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState fromState, Direction direction,
+				BlockPos to, BlockState toState, FluidState toFluid);
 	}
 
-	private interface Spreading extends Serializable {
-		boolean ask(FlowingFluid self, BlockGetter level, BlockPos from, BlockState here, Direction direction, BlockPos to,
-				BlockState there, FluidState wet, Fluid fluid);
+	private interface CanSpreadTo extends Serializable {
+		boolean test(FlowingFluid self, BlockGetter level, BlockPos from, BlockState fromState, Direction direction, BlockPos to,
+				BlockState toState, FluidState toFluid, Fluid fluid);
 	}
 
-	private interface Falling extends Serializable {
-		boolean ask(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState here, BlockPos to, BlockState there);
+	private interface IsWaterHole extends Serializable {
+		boolean test(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState fromState, BlockPos to,
+				BlockState toState);
 	}
 
-	/** Whether nobody else has a say in where a fluid can go. */
-	private static final class Theirs {
-		static final boolean WALLS = !ForeignMixins.isChanged(FlowingFluid.class, "damascium$simpleWalls");
-		static final boolean WAYS = Stream
-				.of("damascium$toTheSide", "damascium$down", ForeignMixins.name((Passing) FlowingFluid::canPassThrough),
-						ForeignMixins.name((Spreading) FlowingFluid::canSpreadTo), ForeignMixins.name((Falling) FlowingFluid::isWaterHole))
+	/** Whether no other mod changes where a fluid can go. In a class of its own, so that it is only looked up after the mixins. */
+	private static final class Vanilla {
+		static final boolean ARE_WALLS_UNCHANGED = !ForeignMixins.isChanged(FlowingFluid.class, "damascium$simpleWalls");
+		static final boolean IS_SPREADING_UNCHANGED = Stream
+				.of("damascium$toTheSide", "damascium$down", ForeignMixins.name((CanPassThrough) FlowingFluid::canPassThrough),
+						ForeignMixins.name((CanSpreadTo) FlowingFluid::canSpreadTo),
+						ForeignMixins.name((IsWaterHole) FlowingFluid::isWaterHole))
 				.noneMatch(method -> ForeignMixins.isChanged(FlowingFluid.class, method));
 	}
 
 	private FluidFlow() {}
 
-	public static boolean areKnown(FlowingFluid fluid) {
-		return Theirs.WAYS && KNOWN.contains(fluid.getClass());
+	/** @return true if the theorem holds for this fluid, so its amount does not matter where it cannot go */
+	public static boolean isKnown(FlowingFluid fluid) {
+		return Vanilla.IS_SPREADING_UNCHANGED && VANILLA_FLUIDS.contains(fluid.getClass());
 	}
 
-	/** What is between two blocks next to each other, if it can be seen at once. */
-	public static Way between(BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there) {
-		return Theirs.WALLS ? shapes(level, from, here, to, there) : Way.UNKNOWN;
+	public static Passage between(BlockGetter level, BlockPos from, BlockState fromState, BlockPos to, BlockState toState) {
+		return Vanilla.ARE_WALLS_UNCHANGED ? compareShapes(level, from, fromState, to, toState) : Passage.UNKNOWN;
 	}
 
-	static Way shapes(BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there) {
-		var one = here.getCollisionShape(level, from);
-		var other = there.getCollisionShape(level, to);
-		if (one == Shapes.block() || other == Shapes.block()) {
-			return Way.WALL;
+	static Passage compareShapes(BlockGetter level, BlockPos from, BlockState fromState, BlockPos to, BlockState toState) {
+		var fromShape = fromState.getCollisionShape(level, from);
+		var toShape = toState.getCollisionShape(level, to);
+		if (fromShape == Shapes.block() || toShape == Shapes.block()) {
+			return Passage.WALL;
 		}
-		return one.isEmpty() && other.isEmpty() ? Way.OPEN : Way.UNKNOWN;
+		return fromShape.isEmpty() && toShape.isEmpty() ? Passage.OPEN : Passage.UNKNOWN;
 	}
 }

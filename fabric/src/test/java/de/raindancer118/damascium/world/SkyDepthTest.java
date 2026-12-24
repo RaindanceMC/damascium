@@ -16,7 +16,7 @@ class SkyDepthTest {
 			var chunk = Chunks.random(random, 0, 0, round % 4 == 0 ? 0 : .9 + random.nextDouble() * .1);
 			var expected = new ChunkSkyLightSources(Chunks.HEIGHT);
 			expected.fillFrom(chunk);
-			var depths = SkyDepth.of(chunk, floor);
+			var depths = SkyDepth.compute(chunk, floor);
 			for (int column = 0; column < 256; column++) {
 				int depth = depths[column] == floor ? ChunkSkyLightSources.NEGATIVE_INFINITY : depths[column];
 				assertEquals(expected.getLowestSourceY(column & 15, column >> 4), depth, "column " + column + " in round " + round);

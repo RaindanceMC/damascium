@@ -11,10 +11,13 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 
-/** The content of a tag together with what somebody will make out of it. See docs/proof/world.md, theorems 18 and 27. */
+/**
+ * The content of a compound tag together with the object that Minecraft is going to make out of it. The thread that reads a chunk from its
+ * file makes these objects, so that the server thread only has to pick them up. Theorems 18 and 27 of docs/proof/world.md.
+ */
 public final class PreparedTag extends ForwardingMap<String, Tag> {
 	private final Map<String, Tag> tags;
-	/** Null once it is gone, or if it no longer fits. */
+	/** Null once somebody has taken it or changed the tag. Empty if Minecraft gets nothing out of the tag. */
 	private Optional<?> result;
 
 	private PreparedTag(Map<String, Tag> tags, Optional<?> result) {
@@ -22,18 +25,24 @@ public final class PreparedTag extends ForwardingMap<String, Tag> {
 		this.result = result;
 	}
 
-	/** @param chunk nobody else may have it yet */
-	public static void prepare(CompoundTag chunk, Codec<?> blocks, Codec<?> biomes) {
+	/**
+	 * Makes the containers with the blocks and biomes of all sections.
+	 *
+	 * @param chunk no other thread may have it yet
+	 */
+	public static void prepareSections(CompoundTag chunk, Codec<?> blocks, Codec<?> biomes) {
 		var sections = chunk.getList("sections", Tag.TAG_COMPOUND);
 		for (int i = 0; i < sections.size(); i++) {
 			var section = sections.getCompound(i);
-			prepare(section, "block_states", packed -> blocks.parse(NbtOps.INSTANCE, packed));
-			prepare(section, "biomes", packed -> biomes.parse(NbtOps.INSTANCE, packed));
+			prepare(section, "block_states", tag -> blocks.parse(NbtOps.INSTANCE, tag));
+			prepare(section, "biomes", tag -> biomes.parse(NbtOps.INSTANCE, tag));
 		}
 	}
 
 	/**
-	 * @param chunk nobody else may have it yet
+	 * Loads the structures that start in the chunk, which may read their templates from disk.
+	 *
+	 * @param chunk no other thread may have it yet
 	 * @param isKnown whether there is a structure with this name
 	 * @param load what Minecraft does with the start of each structure
 	 */
@@ -48,29 +57,33 @@ public final class PreparedTag extends ForwardingMap<String, Tag> {
 
 	private static void prepare(CompoundTag parent, String name, Function<CompoundTag, ?> make) {
 		if (parent.contains(name, Tag.TAG_COMPOUND)) {
-			var packed = parent.getCompound(name);
+			var tag = parent.getCompound(name);
 			Optional<?> result;
 			try {
-				result = Optional.ofNullable(make.apply(packed));
+				result = Optional.ofNullable(make.apply(tag));
 			} catch (RuntimeException broken) {
-				// The server thread finds the same and reports it
+				// The server thread fails in the same way and reports it
 				return;
 			}
-			parent.put(name, new CompoundTag(new PreparedTag(packed.tags, result)));
+			parent.put(name, new CompoundTag(new PreparedTag(tag.tags, result)));
 		}
 	}
 
-	/** @return null if nobody has prepared anything, or if it is gone. Empty if Minecraft gets nothing out of it */
+	/**
+	 * Gives the prepared object away, once.
+	 *
+	 * @return null if there is none, empty if Minecraft gets nothing out of the tag
+	 */
 	public static Optional<?> take(Object tag) {
-		if (tag instanceof CompoundTag compound && compound.tags instanceof PreparedTag sooner) {
-			var result = sooner.result;
-			sooner.result = null;
+		if (tag instanceof CompoundTag compound && compound.tags instanceof PreparedTag prepared) {
+			var result = prepared.result;
+			prepared.result = null;
 			return result;
 		}
 		return null;
 	}
 
-	/** Whoever wants to change something gets here, but most only want to read. */
+	/** All methods end up here. Those that Minecraft changes a tag with drop the result, too. */
 	@Override
 	protected Map<String, Tag> delegate() {
 		return tags;

@@ -19,32 +19,33 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Finds the structures at a position without a new ticket for the chunk, and asks for the whole structure before its pieces. */
 @Mixin(StructureManager.class)
 abstract class StructureManagerMixin {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(StructureManager.class, "damascium$firstTheWhole");
+	private static final boolean damascium$IS_UNCHANGED = !ForeignMixins.isChanged(StructureManager.class, "damascium$firstTheWhole");
 
-	/** What a finished chunk knows of structures is the same before every step. docs/proof/world.md, theorem 22. */
+	/** Finished chunks give the same answer for every step before the last one. Theorem 22 of docs/proof/world.md. */
 	@WrapOperation(
 			method = {"getAllStructuresAt", "fillStartsForStructure"},
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/LevelAccessor;getChunk(IILnet/minecraft/world/level/chunk/status/ChunkStatus;)Lnet/minecraft/world/level/chunk/ChunkAccess;"))
-	private ChunkAccess damascium$atHand(LevelAccessor level, int x, int z, ChunkStatus status, Operation<ChunkAccess> find) {
+	private ChunkAccess damascium$useTickingChunk(LevelAccessor level, int x, int z, ChunkStatus status, Operation<ChunkAccess> getChunk) {
 		if (level instanceof ServerLevel world && world.getServer().isSameThread()
 				&& world.getChunkSource() instanceof RecentChunks.Keeper keeper) {
-			var chunk = keeper.damascium$atHand(ChunkPos.asLong(x, z));
+			var chunk = keeper.damascium$getTicking(ChunkPos.asLong(x, z));
 			if (chunk != null) {
 				return chunk;
 			}
 		}
-		return find.call(level, x, z, status);
+		return getChunk.call(level, x, z, status);
 	}
 
-	/** Trial chambers and ancient cities have hundreds of pieces. docs/proof/world.md, theorem 25. */
+	/** Trial chambers and ancient cities have hundreds of pieces. Theorem 25 of docs/proof/world.md. */
 	@Inject(method = "structureHasPieceAt", at = @At("HEAD"), cancellable = true)
 	private void damascium$firstTheWhole(BlockPos pos, StructureStart start, CallbackInfoReturnable<Boolean> cir) {
-		if (damascium$MINECRAFTS && start.getStructure() instanceof JigsawStructure && !start.getBoundingBox().isInside(pos)) {
+		if (damascium$IS_UNCHANGED && start.getStructure() instanceof JigsawStructure && !start.getBoundingBox().isInside(pos)) {
 			cir.setReturnValue(false);
 		}
 	}

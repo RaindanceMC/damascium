@@ -9,9 +9,9 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Counts the blocks of a section with {@link SectionPacking}. The counts are only added up, so their order does not matter. */
 @Mixin(LevelChunkSection.class)
 abstract class LevelChunkSectionMixin {
-	/** The counts are only added up, so their order does not matter. */
 	@WrapOperation(
 			method = "recalcBlockCounts",
 			at = @At(

@@ -11,22 +11,24 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Answers whether a block or item has a tag from one bit, see {@link TagBits}. */
 @Mixin(Holder.Reference.class)
 abstract class HolderReferenceMixin<T> {
+	/** Null if one of the tags has no number. */
 	@Unique
-	private long[] damascium$marks;
+	private long[] damascium$tagBits;
 
 	@Inject(method = "bindTags", at = @At("RETURN"))
-	private void damascium$mark(Collection<TagKey<T>> tags, CallbackInfo ci) {
-		damascium$marks = TagBits.of(tags);
+	private void damascium$computeTagBits(Collection<TagKey<T>> tags, CallbackInfo ci) {
+		damascium$tagBits = TagBits.of(tags);
 	}
 
 	@Inject(method = "is(Lnet/minecraft/tags/TagKey;)Z", at = @At("HEAD"), cancellable = true)
-	private void damascium$isMarked(TagKey<T> tag, CallbackInfoReturnable<Boolean> cir) {
-		var marks = damascium$marks;
+	private void damascium$testTagBit(TagKey<T> tag, CallbackInfoReturnable<Boolean> cir) {
+		var bits = damascium$tagBits;
 		int number = TagBits.number(tag);
-		if (marks != null && number != 0) {
-			cir.setReturnValue(TagBits.contain(marks, number));
+		if (bits != null && number != 0) {
+			cir.setReturnValue(TagBits.contains(bits, number));
 		}
 	}
 }

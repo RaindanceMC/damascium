@@ -16,8 +16,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Light is only worked out once the server has seen that there is something to do. It used to find out by itself, now somebody has to tell
- * it.
+ * Wakes the server when there is light to compute. That work only begins once the server thread has seen it, and with {@link TickWait} it
+ * no longer looks all the time.
  */
 @Mixin(ThreadedLevelLightEngine.class)
 abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine {
@@ -25,15 +25,15 @@ abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine {
 	@Final
 	private ObjectList<Pair<?, Runnable>> lightTasks;
 	@Unique
-	private final TickWait damascium$idle = new TickWait();
+	private final TickWait damascium$tickWait = new TickWait();
 
 	private ThreadedLevelLightEngineMixin(LightChunkGetter chunks, boolean hasBlockLight, boolean hasSkyLight) {
 		super(chunks, hasBlockLight, hasSkyLight);
 	}
 
 	@Inject(method = "tryScheduleUpdate", at = @At("HEAD"))
-	private void damascium$listen(CallbackInfo ci) {
-		damascium$idle.listen();
+	private void damascium$registerWaiter(CallbackInfo ci) {
+		damascium$tickWait.registerWaiter();
 	}
 
 	@ModifyArg(
@@ -41,24 +41,24 @@ abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine {
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/server/level/ChunkTaskPriorityQueueSorter;message(Ljava/lang/Runnable;JLjava/util/function/IntSupplier;)Lnet/minecraft/server/level/ChunkTaskPriorityQueueSorter$Message;"))
-	private Runnable damascium$tellAboutTheFirst(Runnable add) {
+	private Runnable damascium$wakeOnFirstTask(Runnable add) {
 		return () -> {
 			add.run();
 			if (lightTasks.size() == 1) {
-				damascium$idle.wake();
+				damascium$tickWait.wake();
 			}
 		};
 	}
 
-	/** While an update was on its way, nobody could ask for another one. */
+	/** While an update is on its way, no other one is scheduled. So whatever it leaves behind has to be announced at its end. */
 	@ModifyArg(
 			method = "tryScheduleUpdate",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ProcessorMailbox;tell(Ljava/lang/Object;)V"))
-	private Object damascium$tellAboutTheRest(Object update) {
+	private Object damascium$wakeOnRemainingWork(Object update) {
 		return (Runnable) () -> {
 			((Runnable) update).run();
 			if (!lightTasks.isEmpty() || hasLightWork()) {
-				damascium$idle.wake();
+				damascium$tickWait.wake();
 			}
 		};
 	}

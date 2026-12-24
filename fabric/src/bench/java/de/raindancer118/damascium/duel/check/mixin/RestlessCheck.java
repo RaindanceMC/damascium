@@ -17,7 +17,7 @@ abstract class RestlessCheck {
 	@Final
 	private LevelChunkSection[] sections;
 
-	@Inject(method = "has", at = @At("RETURN"))
+	@Inject(method = "ticksRandomly", at = @At("RETURN"))
 	private void duel$askTheSection(int section, CallbackInfoReturnable<Boolean> cir) {
 		Checks.same("sections with random ticks", cir.getReturnValue() == sections[section].isRandomlyTicking(),
 				() -> "section " + section);

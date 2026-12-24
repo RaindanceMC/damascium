@@ -5,106 +5,127 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.ZeroBitStorage;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.lighting.ChunkSkyLightSources;
 import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.phys.shapes.Shapes;
 
 /**
- * How far down the light of the sky falls in each column of a chunk, the same as {@link ChunkSkyLightSources#fillFrom}.
- * See docs/proof/world.md, theorem 1.
+ * Finds out how far down the light of the sky falls in each column of a chunk. Minecraft compares the shapes of two blocks at every height,
+ * here the bits of {@link BlockKinds} decide nearly all of them. Same result as {@link ChunkSkyLightSources#fillFrom}. Theorem 1 of
+ * docs/proof/world.md.
  */
 public final class SkyDepth {
+	private static final int COLUMNS = 16 * 16;
+	private static final int BLOCKS_PER_SECTION = 16 * 16 * 16;
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
-	private final BlockPos.MutableBlockPos upper = new BlockPos.MutableBlockPos();
-	private final BlockPos.MutableBlockPos lower = new BlockPos.MutableBlockPos();
-	private final int[] ids = new int[4096];
-	private final int[] depths = new int[256];
+	private final ChunkAccess chunk;
+	private final int[] depths = new int[COLUMNS];
+	/** The lowest block of the section above, by column. */
+	private final BlockState[] above = new BlockState[COLUMNS];
+	/** Palette indices of the current section. */
+	private final int[] blocks = new int[BLOCKS_PER_SECTION];
+	private final BlockPos.MutableBlockPos upperPos = new BlockPos.MutableBlockPos();
+	private final BlockPos.MutableBlockPos lowerPos = new BlockPos.MutableBlockPos();
 
-	private SkyDepth() {}
-
-	/**
-	 * @param floor what a column gets if nothing stops the light.
-	 * @return by x + 16 z
-	 */
-	public static int[] of(ChunkAccess chunk, int floor) {
-		return new SkyDepth().find(chunk, floor);
+	private SkyDepth(ChunkAccess chunk) {
+		this.chunk = chunk;
 	}
 
-	private int[] find(ChunkAccess chunk, int floor) {
+	/**
+	 * @param floor the result for columns in which nothing stops the light
+	 * @return the lowest height with light by x + 16 z
+	 */
+	public static int[] compute(ChunkAccess chunk, int floor) {
+		return new SkyDepth(chunk).findDepths(floor);
+	}
+
+	private int[] findDepths(int floor) {
 		Arrays.fill(depths, floor);
-		var above = new BlockState[256];
 		Arrays.fill(above, AIR);
-		// The columns still open, in the first places
-		var open = new int[256];
-		Arrays.setAll(open, column -> column);
-		int count = 256;
-		for (int index = chunk.getHighestFilledSectionIndex(); index >= 0 && count > 0; index--) {
+		var openColumns = new int[COLUMNS];
+		Arrays.setAll(openColumns, column -> column);
+		int openCount = COLUMNS;
+		for (int index = chunk.getHighestFilledSectionIndex(); index >= 0 && openCount > 0; index--) {
 			var section = chunk.getSection(index);
 			if (section.hasOnlyAir()) {
 				// Minecraft does not look at the edge above such a section either
 				Arrays.fill(above, AIR);
-				continue;
+			} else {
+				int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
+				openCount = descend(section.getStates().data, bottom, openColumns, openCount);
 			}
-			int bottom = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));
-			var data = section.getStates().data;
-			var palette = data.palette();
-			boolean same = data.storage() instanceof ZeroBitStorage;
-			if (!same) {
-				data.storage().unpack(ids);
-			}
-			int left = 0;
-			for (int i = 0; i < count; i++) {
-				int column = open[i];
-				var upperState = above[column];
-				int upperKinds = BlockKinds.of(upperState);
-				int lastId = -1;
-				int y = 15;
-				for (; y >= 0; y--) {
-					int id = same ? 0 : ids[y << 8 | column];
-					if (id == lastId && (upperKinds & (BlockKinds.DIMS | BlockKinds.PLACED)) == 0
-							&& BlockKinds.opens(upperKinds, Direction.UP) && BlockKinds.opens(upperKinds, Direction.DOWN)) {
-						continue;
-					}
-					lastId = id;
-					var state = palette.valueFor(id);
-					int kinds = BlockKinds.of(state);
-					if (stops(chunk, upperState, upperKinds, state, kinds, column, bottom + y)) {
-						break;
-					}
-					upperState = state;
-					upperKinds = kinds;
-				}
-				if (y >= 0) {
-					depths[column] = bottom + y + 1;
-				} else {
-					above[column] = upperState;
-					open[left++] = column;
-				}
-			}
-			count = left;
 		}
 		return depths;
 	}
 
-	/** Whether light from above does not get into the block at this height. */
-	private boolean stops(BlockGetter level, BlockState upperState, int upperKinds, BlockState state, int kinds, int column, int y) {
-		if (((upperKinds | kinds) & BlockKinds.PLACED) == 0) {
-			if ((kinds & BlockKinds.DIMS) != 0) {
+	/**
+	 * Follows the light through one section.
+	 *
+	 * @param openColumns the columns that the light has come down so far, in the first places. The others are taken out
+	 * @return how many of them are still open below the section
+	 */
+	private int descend(PalettedContainer.Data<BlockState> data, int bottom, int[] openColumns, int openCount) {
+		var palette = data.palette();
+		boolean isUniform = data.storage() instanceof ZeroBitStorage;
+		if (!isUniform) {
+			data.storage().unpack(blocks);
+		}
+		int stillOpen = 0;
+		for (int i = 0; i < openCount; i++) {
+			int column = openColumns[i];
+			var upper = above[column];
+			int upperKinds = BlockKinds.of(upper);
+			int lastBlock = -1;
+			int y = 15;
+			for (; y >= 0; y--) {
+				int block = isUniform ? 0 : blocks[y << 8 | column];
+				if (block == lastBlock && letsLightThroughItself(upperKinds)) {
+					continue;
+				}
+				lastBlock = block;
+				var state = palette.valueFor(block);
+				int kinds = BlockKinds.of(state);
+				if (blocksLight(upper, upperKinds, state, kinds, column, bottom + y)) {
+					break;
+				}
+				upper = state;
+				upperKinds = kinds;
+			}
+			if (y >= 0) {
+				depths[column] = bottom + y + 1;
+			} else {
+				above[column] = upper;
+				openColumns[stillOpen++] = column;
+			}
+		}
+		return stillOpen;
+	}
+
+	/** @return true if light gets through any number of such blocks on top of each other */
+	private static boolean letsLightThroughItself(int kinds) {
+		return (kinds & (BlockKinds.DIMS_LIGHT | BlockKinds.DEPENDS_ON_PLACE)) == 0 && BlockKinds.isOpen(kinds, Direction.UP)
+				&& BlockKinds.isOpen(kinds, Direction.DOWN);
+	}
+
+	/** @return true if light from the upper block does not get into the one below it at this height */
+	private boolean blocksLight(BlockState upper, int upperKinds, BlockState lower, int lowerKinds, int column, int y) {
+		if (((upperKinds | lowerKinds) & BlockKinds.DEPENDS_ON_PLACE) == 0) {
+			if ((lowerKinds & BlockKinds.DIMS_LIGHT) != 0) {
 				return true;
 			}
-			if (BlockKinds.opens(upperKinds, Direction.DOWN) && BlockKinds.opens(kinds, Direction.UP)) {
+			if (BlockKinds.isOpen(upperKinds, Direction.DOWN) && BlockKinds.isOpen(lowerKinds, Direction.UP)) {
 				return false;
 			}
 		}
-		lower.set(column & 15, y, column >> 4);
-		upper.set(column & 15, y + 1, column >> 4);
-		return state.getLightBlock(level, lower) != 0
-				|| Shapes.faceShapeOccludes(LightEngine.getOcclusionShape(level, upper, upperState, Direction.DOWN),
-						LightEngine.getOcclusionShape(level, lower, state, Direction.UP));
+		lowerPos.set(column & 15, y, column >> 4);
+		upperPos.set(column & 15, y + 1, column >> 4);
+		return lower.getLightBlock(chunk, lowerPos) != 0
+				|| Shapes.faceShapeOccludes(LightEngine.getOcclusionShape(chunk, upperPos, upper, Direction.DOWN),
+						LightEngine.getOcclusionShape(chunk, lowerPos, lower, Direction.UP));
 	}
 }

@@ -5,14 +5,14 @@ import net.minecraft.world.level.NaturalSpawner;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-/** Minecraft makes one for each world and tick. */
+/** Gives {@link SpawnDraws} a place to live. Minecraft makes one of these states for each world and tick. */
 @Mixin(NaturalSpawner.SpawnState.class)
 abstract class SpawnStateMixin implements SpawnDraws.Holder {
 	@Unique
-	private final SpawnDraws damascium$draws = new SpawnDraws();
+	private final SpawnDraws damascium$spawnDraws = new SpawnDraws();
 
 	@Override
-	public SpawnDraws damascium$draws() {
-		return damascium$draws;
+	public SpawnDraws damascium$spawnDraws() {
+		return damascium$spawnDraws;
 	}
 }

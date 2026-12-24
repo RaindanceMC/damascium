@@ -5,57 +5,59 @@ import java.util.Collection;
 import net.minecraft.tags.TagKey;
 
 /**
- * Tags as numbers, so that "is this block in that tag" is one bit instead of a search through a set that computes the hash of a
- * name every time. See docs/proof/world.md, theorem 7.
+ * Gives tags a number, so that "is this block in that tag" becomes a look at one bit. Minecraft searches a set for the tag instead, which
+ * computes the hash of its name every time. Theorem 7 of docs/proof/world.md.
  */
 public final class TagBits {
+	/** Implemented by {@code TagKey}. */
 	public interface Numbered {
-		/** Zero if it has none. */
+		/** @return zero if the tag has no number */
 		int damascium$number();
 
-		void damascium$number(int number);
+		void damascium$setNumber(int number);
 	}
 
-	/** Mods may invent tags without end. Whatever comes later has no number. */
-	private static final int MOST = 1 << 13;
-	private static int last;
+	/** Mods may create tags without end. Later ones have no number and are looked up by name. */
+	private static final int MAX_NUMBER = 1 << 13;
+	private static int lastNumber;
 
 	private TagBits() {}
 
-	/** Only for the one object that Minecraft keeps per tag. */
-	public static synchronized void count(Numbered tag) {
-		if (tag.damascium$number() == 0 && last < MOST) {
-			tag.damascium$number(++last);
+	/** @param tag the one object that Minecraft keeps for this tag */
+	public static synchronized void assignNumber(Numbered tag) {
+		if (tag.damascium$number() == 0 && lastNumber < MAX_NUMBER) {
+			tag.damascium$setNumber(++lastNumber);
 		}
 	}
 
+	/** @return one bit for each of the tags by its number, or null if one of them has none */
 	public static long[] of(Collection<? extends TagKey<?>> tags) {
 		return of(tags.stream().mapToInt(TagBits::number).toArray());
 	}
 
-	/** @return null if one of them has no number */
 	static long[] of(int[] numbers) {
-		int most = 0;
+		int highest = 0;
 		for (int number : numbers) {
 			if (number == 0) {
 				return null;
 			}
-			most = Math.max(most, number);
+			highest = Math.max(highest, number);
 		}
-		var marks = new long[(most >> 6) + 1];
+		var bits = new long[(highest >> 6) + 1];
 		for (int number : numbers) {
-			marks[number >> 6] |= 1L << number;
+			bits[number >> 6] |= 1L << number;
 		}
-		// Threads that build chunks ask while tags are loaded. Without this, some processors may show them the array before what is in it
+		// Other threads ask while tags are loaded. Without this, some processors may show them the array before its content
 		VarHandle.releaseFence();
-		return marks;
+		return bits;
 	}
 
+	/** @return zero if the tag has no number */
 	public static int number(TagKey<?> tag) {
 		return (Object) tag instanceof Numbered numbered ? numbered.damascium$number() : 0;
 	}
 
-	public static boolean contain(long[] marks, int number) {
-		return number >> 6 < marks.length && (marks[number >> 6] >>> number & 1) != 0;
+	public static boolean contains(long[] bits, int number) {
+		return number >> 6 < bits.length && (bits[number >> 6] >>> number & 1) != 0;
 	}
 }

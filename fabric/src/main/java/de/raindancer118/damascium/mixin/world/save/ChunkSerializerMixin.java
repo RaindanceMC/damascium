@@ -12,7 +12,9 @@ import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The server thread copies the blocks of a chunk, and the thread that writes the file packs them. */
+/**
+ * Packs the blocks and biomes of a saved chunk on the thread that writes the file, see {@link LazyTag}. The server thread only copies them.
+ */
 @Mixin(ChunkSerializer.class)
 abstract class ChunkSerializerMixin {
 	@WrapOperation(

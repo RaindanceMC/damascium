@@ -75,7 +75,7 @@ class PlayerReachTest {
 			this.main = main;
 			background.isMade = true;
 			main.isMade = true;
-			theirs = isMinecrafts ? new PlayerTicketTracker(PlayerReach.MINECRAFTS) : null;
+			theirs = isMinecrafts ? new PlayerTicketTracker(PlayerReach.VANILLA_MAX_DISTANCE) : null;
 			ours = isMinecrafts ? null : new PlayerTickets(this);
 			if (isMinecrafts) {
 				ticketThrottler.queues.replaceAll(
@@ -88,7 +88,7 @@ class PlayerReachTest {
 			if (theirs != null) {
 				theirs.update(place, 0, true);
 			} else {
-				ours.touch(place);
+				ours.markChanged(place);
 			}
 		}
 
@@ -102,7 +102,7 @@ class PlayerReachTest {
 				}
 			}
 			if (ours != null) {
-				ours.touch(place);
+				ours.markChanged(place);
 			}
 		}
 
@@ -151,8 +151,8 @@ class PlayerReachTest {
 			for (var queue : ticketThrottler.queues.values()) {
 				if (queue instanceof DistanceQueue<?> rings) {
 					chunks.forEach(chunk -> {
-						if (rings.level(chunk) >= 0) {
-							levels.put(chunk, rings.level(chunk));
+						if (rings.levelOf(chunk) >= 0) {
+							levels.put(chunk, rings.levelOf(chunk));
 						}
 					});
 				} else {
@@ -364,7 +364,7 @@ class PlayerReachTest {
 			for (boolean isLoaded : new boolean[] {true, false}) {
 				for (int distance : new int[] {10, 32, 64, 128}) {
 					for (boolean isMinecrafts : new boolean[] {true, false}) {
-						if (isMinecrafts && distance > PlayerReach.MINECRAFTS) {
+						if (isMinecrafts && distance > PlayerReach.VANILLA_MAX_DISTANCE) {
 							continue;
 						}
 						var side = new Side(isMinecrafts);

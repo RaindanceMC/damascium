@@ -19,25 +19,27 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Makes the containers and structures of a chunk on the thread that has read its file, see {@link PreparedTag}. */
 @Mixin(ChunkMap.class)
 abstract class ChunkMapMixin {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takePrepared");
+	private static final boolean damascium$ARE_SECTIONS_UNCHANGED = !ForeignMixins.isChanged(ChunkSerializer.class,
+			"damascium$takePrepared");
 	@Unique
-	private static final boolean damascium$MINECRAFTS_STARTS = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takeStart")
+	private static final boolean damascium$ARE_STARTS_UNCHANGED = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takeStart")
 			&& !ForeignMixins.isIn(StructureStart.class);
 	@Shadow
 	@Final
 	ServerLevel level;
 
-	/** Runs on the thread that has read the tag, right after that. */
+	/** The work runs right after reading, on the thread that has the tag in its cache. */
 	@ModifyExpressionValue(
 			method = "scheduleChunkLoad",
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/server/level/ChunkMap;readChunk(Lnet/minecraft/world/level/ChunkPos;)Ljava/util/concurrent/CompletableFuture;"))
 	private CompletableFuture<Optional<CompoundTag>> damascium$prepare(CompletableFuture<Optional<CompoundTag>> read) {
-		if (!damascium$MINECRAFTS) {
+		if (!damascium$ARE_SECTIONS_UNCHANGED) {
 			return read;
 		}
 		var biomes = ChunkSerializer.makeBiomeCodec(level.registryAccess().registryOrThrow(Registries.BIOME));
@@ -45,8 +47,8 @@ abstract class ChunkMapMixin {
 		var context = StructurePieceSerializationContext.fromLevel(level);
 		return read.thenApply(chunk -> {
 			chunk.ifPresent(tag -> {
-				PreparedTag.prepare(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes);
-				if (damascium$MINECRAFTS_STARTS) {
+				PreparedTag.prepareSections(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes);
+				if (damascium$ARE_STARTS_UNCHANGED) {
 					PreparedTag.prepareStructures(tag, name -> structures.containsKey(ResourceLocation.tryParse(name)),
 							start -> StructureStart.loadStaticStart(context, start, level.getSeed()));
 				}

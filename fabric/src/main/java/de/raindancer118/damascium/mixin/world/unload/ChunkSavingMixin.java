@@ -17,17 +17,18 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Moves the search for changed chunks from the middle of the tick to its end, see {@link IdleSaving}. */
 @Mixin(ChunkMap.class)
 abstract class ChunkSavingMixin implements IdleSaving.Saving {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(ChunkMap.class, "damascium$searchLater");
+	private static final boolean damascium$IS_SAVING_UNCHANGED = !ForeignMixins.isChanged(ChunkMap.class, "damascium$searchLater");
 	@Shadow
 	@Final
 	ServerLevel level;
 	@Shadow
 	private volatile Long2ObjectLinkedOpenHashMap<ChunkHolder> visibleChunkMap;
 	@Unique
-	private final IdleSaving damascium$pause = new IdleSaving();
+	private final IdleSaving damascium$idleSaving = new IdleSaving();
 
 	@Shadow
 	private boolean saveChunkIfNeeded(ChunkHolder chunk) {
@@ -41,19 +42,19 @@ abstract class ChunkSavingMixin implements IdleSaving.Saving {
 					target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;values()Lit/unimi/dsi/fastutil/objects/ObjectCollection;"))
 	private ObjectCollection<ChunkHolder> damascium$searchLater(ObjectCollection<ChunkHolder> chunks,
 			@Local(argsOnly = true) BooleanSupplier hasTime) {
-		if (!damascium$MINECRAFTS) {
+		if (!damascium$IS_SAVING_UNCHANGED) {
 			return chunks;
 		}
-		damascium$pause.tick(hasTime.getAsBoolean());
+		damascium$idleSaving.tick(hasTime.getAsBoolean());
 		return ObjectSets.emptySet();
 	}
 
-	/** Whoever has switched saving off in this tick copies the files of the world now. */
+	/** If somebody has switched saving off, they may be copying the files of the world right now. */
 	@Override
 	public void damascium$saveChanged(BooleanSupplier hasTime) {
 		if (!level.noSave()) {
-			damascium$pause.search(() -> visibleChunkMap.keySet().toLongArray(), name -> {
-				var chunk = visibleChunkMap.get(name);
+			damascium$idleSaving.saveChanged(() -> visibleChunkMap.keySet().toLongArray(), key -> {
+				var chunk = visibleChunkMap.get(key);
 				return chunk != null && saveChunkIfNeeded(chunk);
 			}, hasTime);
 		}

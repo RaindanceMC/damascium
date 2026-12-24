@@ -21,33 +21,33 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * In every tick Minecraft looks through the tickets of all chunks for those that end on their own. Those of players never do. See
- * docs/proof/world.md, theorem 31.
+ * Looks for expired tickets only among those that can expire. Minecraft looks through the tickets of all chunks in every tick, and those of
+ * players never expire. Theorem 31 of docs/proof/world.md.
  */
 @Mixin(DistanceManager.class)
 abstract class StaleTicketsMixin {
 	@Unique
-	private static final boolean damascium$MINECRAFTS_TICKETS = !ForeignMixins.isIn(Ticket.class);
+	private static final boolean damascium$ARE_TICKETS_UNCHANGED = !ForeignMixins.isIn(Ticket.class);
 	@Shadow
 	@Final
 	Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> tickets;
-	/** Where a ticket may end, or where there may be none at all. */
+	/** By chunk, the tickets of all chunks with one that may expire, and those of chunks that may have none at all. */
 	@Unique
-	private final Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> damascium$fleeting = new Long2ObjectOpenHashMap<>();
+	private final Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> damascium$temporary = new Long2ObjectOpenHashMap<>();
 
-	/** Whoever wants to add one or to look for one gets here, and may leave an empty set behind. */
+	/** Whoever adds a ticket or looks for one gets here, and may leave an empty set behind. */
 	@ModifyReturnValue(method = "getTickets", at = @At("RETURN"))
-	private SortedArraySet<Ticket<?>> damascium$noteEmpty(SortedArraySet<Ticket<?>> here, long chunk) {
-		if (here.isEmpty()) {
-			damascium$fleeting.put(chunk, here);
+	private SortedArraySet<Ticket<?>> damascium$noteEmpty(SortedArraySet<Ticket<?>> ofChunk, long chunk) {
+		if (ofChunk.isEmpty()) {
+			damascium$temporary.put(chunk, ofChunk);
 		}
-		return here;
+		return ofChunk;
 	}
 
 	@Inject(method = "addTicket(JLnet/minecraft/server/level/Ticket;)V", at = @At("TAIL"))
-	private void damascium$noteFleeting(long chunk, Ticket<?> ticket, CallbackInfo ci) {
+	private void damascium$noteTemporary(long chunk, Ticket<?> ticket, CallbackInfo ci) {
 		if (ticket.getType().timeout() != 0) {
-			damascium$fleeting.put(chunk, tickets.get(chunk));
+			damascium$temporary.put(chunk, tickets.get(chunk));
 		}
 	}
 
@@ -56,33 +56,33 @@ abstract class StaleTicketsMixin {
 			at = @At(
 					value = "FIELD",
 					target = "Lnet/minecraft/server/level/DistanceManager;tickets:Lit/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap;"))
-	private Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> damascium$onlyFleeting(
+	private Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> damascium$onlyTemporary(
 			Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> all) {
-		if (!damascium$MINECRAFTS_TICKETS) {
+		if (!damascium$ARE_TICKETS_UNCHANGED) {
 			return all;
 		}
-		for (var places = damascium$fleeting.long2ObjectEntrySet().fastIterator(); places.hasNext();) {
-			var place = places.next();
-			var here = place.getValue();
-			if (here.isEmpty()) {
-				all.remove(place.getLongKey(), here);
-				places.remove();
-			} else if (here.stream().allMatch(ticket -> ticket.getType().timeout() == 0)) {
-				places.remove();
+		for (var entries = damascium$temporary.long2ObjectEntrySet().fastIterator(); entries.hasNext();) {
+			var entry = entries.next();
+			var ofChunk = entry.getValue();
+			if (ofChunk.isEmpty()) {
+				all.remove(entry.getLongKey(), ofChunk);
+				entries.remove();
+			} else if (ofChunk.stream().allMatch(ticket -> ticket.getType().timeout() == 0)) {
+				entries.remove();
 			}
 		}
-		return damascium$fleeting;
+		return damascium$temporary;
 	}
 
-	/** Minecraft only takes it out of the map that it goes through. */
+	/** Minecraft only removes the chunk from the map that it goes through, which is the one of the temporary tickets here. */
 	@WrapOperation(
 			method = "purgeStaleTickets",
 			at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectIterator;remove()V"))
-	private void damascium$removeFromAll(ObjectIterator<?> places, Operation<Void> remove,
-			@Local Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> place) {
-		if (damascium$MINECRAFTS_TICKETS) {
-			tickets.remove(place.getLongKey());
+	private void damascium$removeFromAll(ObjectIterator<?> entries, Operation<Void> remove,
+			@Local Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> entry) {
+		if (damascium$ARE_TICKETS_UNCHANGED) {
+			tickets.remove(entry.getLongKey());
 		}
-		remove.call(places);
+		remove.call(entries);
 	}
 }

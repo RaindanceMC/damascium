@@ -13,12 +13,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Unpacks chunks from the server on the network thread, see {@link UnpackedChunk}. */
 @Mixin(ClientPacketListener.class)
 abstract class ClientPacketListenerMixin {
 	@Shadow
 	private ClientLevel level;
 
-	/** Comes by twice: first on the thread of the network, which then only passes it on, and later on the render thread. */
+	/** Minecraft calls this method twice: first on the network thread, which only passes the packet on, and later on the render thread. */
 	@Inject(method = "handleLevelChunkWithLight", at = @At("HEAD"))
 	private void damascium$unpack(ClientboundLevelChunkWithLightPacket packet, CallbackInfo ci) {
 		var current = level;

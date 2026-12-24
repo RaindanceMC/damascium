@@ -1,97 +1,99 @@
 package de.raindancer118.damascium.world;
 
 import de.raindancer118.damascium.ForeignMixins;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.ThreadingDetector;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
 /**
- * The chunks that live, in the order in which Minecraft comes to them after it has shuffled all that tick. See docs/proof/world.md, theorem
- * 33.
+ * Finds the few chunks that are close enough to a player for mobs to appear and plants to grow, in the order in which Minecraft would come
+ * to
+ * them. Minecraft shuffles all ticking chunks and then asks each one, which takes long if the players see far. This class looks for the
+ * close
+ * ones first and only shuffles their indices, with the same random numbers. Theorem 33 of docs/proof/world.md.
  */
 public final class LivingChunks {
 	/** Minecraft's distance of 128 blocks. */
-	private static final int FAR = 128 >> 4;
-	private static final long FACTOR = 25214903917L;
-	private static final long MASK = (1L << 48) - 1;
+	private static final int MAX_DISTANCE_CHUNKS = 128 >> 4;
 
-	/** Whoever knows that chunks may tick without a player. Only NeoForge has something like that. */
+	/** Implemented by {@code DistanceManager}. */
 	public interface Forcing {
-		boolean damascium$forces();
+		/** @return true if chunks may tick without a player. Only NeoForge has something like that */
+		boolean damascium$hasForcedChunks();
 	}
 
-	private interface Shuffling extends Serializable {
-		void shuffle(List<Object> list, RandomSource random);
-	}
-
-	/** Whether nobody else has a say in how Minecraft shuffles, or does something with chunks that do not live. */
-	private static final class Theirs {
-		static final boolean MINECRAFTS = TickingRules.ARE_NEWS_KNOWN
+	/** Whether no other mod changes how Minecraft shuffles, or does something with chunks that do not live. */
+	private static final class Vanilla {
+		static final boolean IS_UNCHANGED = TickingRules.ARE_CHANGES_RELIABLE
 				&& !ForeignMixins.isIn(Util.class, method -> method.getParameterCount() > 0 && method.getParameterTypes()[0] == List.class);
 	}
 
-	/** Negative for those that may be close enough. */
-	private int[] near = {};
-	private int[] slots = {};
-	private int found;
+	/** Scratch memory of both steps: first marks, negative for each chunk that may be close enough, then the shuffled indices. */
+	private int[] scratch = {};
+	/** Indices of the chunks that may be close enough, -1 for those that turned out to be too far away. */
+	private int[] candidates = {};
+	private int candidateCount;
 
-	/** @return null if Minecraft has to do it itself. Nothing has happened then */
-	public <T> List<T> draw(List<T> all, TickingChunks<?, T> ticking, PlayerProximity close, RandomSource random) {
-		if (!Theirs.MINECRAFTS || !close.isMinecrafts()) {
+	/**
+	 * @param all the current list of {@code ticking}
+	 * @return the chunks that live, shuffled, or null if Minecraft has to do it itself. Nothing has happened then
+	 */
+	public <T> List<T> shuffleLiving(List<T> all, TickingChunks<?, T> ticking, PlayerProximity proximity, RandomSource random) {
+		if (!Vanilla.IS_UNCHANGED || !proximity.isDistanceUnchanged()) {
 			return null;
 		}
-		look(all.size(), ticking.xs(), ticking.zs(), close.cells());
-		for (int i = 0; i < found; i++) {
-			int at = slots[i];
-			if (!close.isAnybody(ticking.xs()[at], ticking.zs()[at])) {
-				slots[i] = -1;
+		findCandidates(all.size(), ticking.xs(), ticking.zs(), proximity.playerChunks());
+		for (int i = 0; i < candidateCount; i++) {
+			int index = candidates[i];
+			if (!proximity.isPlayerNear(ticking.xs()[index], ticking.zs()[index])) {
+				candidates[i] = -1;
 			}
 		}
 		return shuffle(all, random);
 	}
 
 	/**
-	 * Finds all that are at most eight chunks away from any of these cells. The first loop has no branches, so the processor does eight at
-	 * once.
+	 * Finds all chunks that are at most eight chunks away from one of the players.
+	 *
+	 * @param playerChunks x and z of the chunks with players, one after the other
 	 */
-	void look(int size, int[] xs, int[] zs, int[] cells) {
-		if (near.length < size) {
-			near = new int[Math.max(size, 2 * near.length)];
-			slots = new int[near.length];
+	void findCandidates(int size, int[] xs, int[] zs, int[] playerChunks) {
+		if (scratch.length < size) {
+			scratch = new int[Math.max(size, 2 * scratch.length)];
+			candidates = new int[scratch.length];
 		}
-		Arrays.fill(near, 0, size, 0);
-		for (int k = 0; k < cells.length; k += 2) {
-			mark(near, size, xs, zs, cells[k], cells[k + 1]);
+		Arrays.fill(scratch, 0, size, 0);
+		for (int i = 0; i < playerChunks.length; i += 2) {
+			markNear(scratch, size, xs, zs, playerChunks[i], playerChunks[i + 1]);
 		}
-		found = 0;
+		candidateCount = 0;
 		for (int i = 0; i < size; i++) {
-			if (near[i] < 0) {
-				slots[found++] = i;
+			if (scratch[i] < 0) {
+				candidates[candidateCount++] = i;
 			}
 		}
 	}
 
-	private static void mark(int[] near, int size, int[] xs, int[] zs, int x, int z) {
+	/** Has no branches, so that the JIT can compare eight chunks with one instruction. The sign bit is set if no difference is negative. */
+	private static void markNear(int[] marks, int size, int[] xs, int[] zs, int x, int z) {
 		for (int i = 0; i < size; i++) {
 			int toX = xs[i] - x;
 			int toZ = zs[i] - z;
-			near[i] |= ~(FAR + toX | FAR - toX | FAR + toZ | FAR - toZ);
+			marks[i] |= ~(MAX_DISTANCE_CHUNKS + toX | MAX_DISTANCE_CHUNKS - toX | MAX_DISTANCE_CHUNKS + toZ | MAX_DISTANCE_CHUNKS - toZ);
 		}
 	}
 
-	/** Shuffles like Minecraft does, but only the numbers of those that were found matter. All others are zero. */
+	/** Shuffles like {@link Util#shuffle}, but in a list of numbers in which every chunk that is not a candidate is a zero. */
 	<T> List<T> shuffle(List<T> all, RandomSource random) {
 		int size = all.size();
-		var order = near;
+		var order = scratch;
 		Arrays.fill(order, 0, size, 0);
-		for (int i = 0; i < found; i++) {
-			if (slots[i] >= 0) {
-				order[slots[i]] = slots[i] + 1;
+		for (int i = 0; i < candidateCount; i++) {
+			if (candidates[i] >= 0) {
+				order[candidates[i]] = candidates[i] + 1;
 			}
 		}
 		if (random.getClass() == LegacyRandomSource.class) {
@@ -101,42 +103,40 @@ public final class LivingChunks {
 				swap(order, i - 1, random.nextInt(i));
 			}
 		}
-		var turns = new ArrayList<T>(found);
+		var living = new ArrayList<T>(candidateCount);
 		for (int i = 0; i < size; i++) {
 			if (order[i] != 0) {
-				turns.add(all.get(order[i] - 1));
+				living.add(all.get(order[i] - 1));
 			}
 		}
-		return turns;
+		return living;
 	}
 
-	/** {@link LegacyRandomSource#nextInt(int)} without writing down the state after every number. */
+	/** Has {@link LegacyRandomSource#nextInt(int)} built in, so that the state stays in a register. */
 	private static void shuffle(int[] order, int size, LegacyRandomSource random) {
 		long before = random.seed.get();
 		long state = before;
-		for (int i = size; i > 1; i--) {
-			int result;
-			if ((i & i - 1) == 0) {
-				state = state * FACTOR + 11 & MASK;
-				result = (int) ((long) i * (int) (state >> 17) >> 31);
+		for (int bound = size; bound > 1; bound--) {
+			int index;
+			if ((bound & bound - 1) == 0) {
+				state = LegacyRandom.nextState(state);
+				index = (int) ((long) bound * LegacyRandom.bits(state) >> 31);
 			} else {
-				int any;
+				int bits;
 				do {
-					state = state * FACTOR + 11 & MASK;
-					any = (int) (state >> 17);
-					result = any % i;
-				} while (any - result + (i - 1) < 0);
+					state = LegacyRandom.nextState(state);
+					bits = LegacyRandom.bits(state);
+					index = bits % bound;
+				} while (bits - index + (bound - 1) < 0);
 			}
-			swap(order, i - 1, result);
+			swap(order, bound - 1, index);
 		}
-		if (!random.seed.compareAndSet(before, state)) {
-			throw ThreadingDetector.makeThreadingException("LegacyRandomSource", null);
-		}
+		LegacyRandom.advance(random, before, state);
 	}
 
-	private static void swap(int[] order, int one, int other) {
-		int kept = order[one];
-		order[one] = order[other];
-		order[other] = kept;
+	private static void swap(int[] order, int first, int second) {
+		int kept = order[first];
+		order[first] = order[second];
+		order[second] = kept;
 	}
 }

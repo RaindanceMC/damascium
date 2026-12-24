@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Picks up what the reading thread has made out of the tags of a chunk, see {@link PreparedTag}. */
 @Mixin(ChunkSerializer.class)
 abstract class ChunkSerializerMixin {
 	@WrapOperation(

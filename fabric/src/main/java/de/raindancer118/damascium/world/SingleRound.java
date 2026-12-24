@@ -2,15 +2,20 @@ package de.raindancer118.damascium.world;
 
 import java.util.Queue;
 
-/** Whoever is in a queue when it starts gets one turn, and those who line up again wait for the next time. */
+/**
+ * Takes everything out of a queue that is in there at the beginning, but nothing that is added meanwhile. Chunks that cannot be unloaded
+ * yet line up again at the end, and without this Minecraft would ask them again until the tick has no time left. Theorem 11 of
+ * docs/proof/world.md.
+ */
 public final class SingleRound {
-	private int left = -1;
+	/** Negative before the first call. */
+	private int remaining = -1;
 
-	/** @return the next one, or null if everybody had a turn */
-	public <T> T next(Queue<T> queue) {
-		if (left < 0) {
-			left = queue.size();
+	/** @return the next element, or null if everything that was there at the first call has been taken */
+	public <T> T poll(Queue<T> queue) {
+		if (remaining < 0) {
+			remaining = queue.size();
 		}
-		return left-- > 0 ? queue.poll() : null;
+		return remaining-- > 0 ? queue.poll() : null;
 	}
 }

@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Looks up the sections with entities around a box directly, see {@link NearbyEntities}. */
 @Mixin(EntitySectionStorage.class)
 abstract class EntitySectionStorageMixin<T extends EntityAccess> {
 	@Shadow

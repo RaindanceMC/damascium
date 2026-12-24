@@ -9,16 +9,19 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
+/**
+ * Lets rays pass through air without computing hits with its shape and its fluid. Most of what mobs look through is air. Lemma "rays" of
+ * docs/proof/world.md.
+ */
 @Mixin(BlockGetter.class)
 interface BlockGetterMixin {
-	/** Most of what mobs look through is air. A ray hits nothing in a block without shape and fluid. */
 	@ModifyArg(
 			method = "clip",
 			index = 3,
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/BlockGetter;traverseBlocks(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Ljava/lang/Object;Ljava/util/function/BiFunction;Ljava/util/function/Function;)Ljava/lang/Object;"))
-	private BiFunction<ClipContext, BlockPos, BlockHitResult> damascium$passAir(BiFunction<ClipContext, BlockPos, BlockHitResult> visitor) {
+	private BiFunction<ClipContext, BlockPos, BlockHitResult> damascium$skipAir(BiFunction<ClipContext, BlockPos, BlockHitResult> visitor) {
 		var blocks = (BlockGetter) this;
 		return (ray, pos) -> {
 			var state = blocks.getBlockState(pos);

@@ -44,7 +44,7 @@ class TickingChunksTest {
 					} else if (chunk.ticks && random.nextInt(3) == 0) {
 						if (!chunk.isNew) {
 							chunk.isNew = true;
-							roster.tell(chunk.number);
+							roster.markChanged(chunk.number);
 						}
 					} else if (chunk.ticks) {
 						if (chunk.content == null && random.nextBoolean()) {
@@ -53,14 +53,14 @@ class TickingChunksTest {
 							chunk.ticks = false;
 							chunk.content = null;
 							chunk.isNew = false;
-							roster.leave(chunk.number);
+							roster.remove(chunk.number);
 						}
 					} else if (random.nextInt(4) == 0) {
 						// Whoever comes back has to line up at the end
 						all.remove(name);
 					} else {
 						chunk.ticks = true;
-						roster.enter(chunk.number, name, -name, chunk);
+						roster.add(chunk.number, name, -name, chunk);
 					}
 				}
 				var expected = new ArrayList<String>();
@@ -69,7 +69,7 @@ class TickingChunksTest {
 						expected.add(chunk.content);
 					}
 				}
-				var called = roster.call();
+				var called = roster.list();
 				assertEquals(expected, called, "seed " + seed + ", tick " + tick);
 				most = Math.max(most, called.size());
 				for (int i = 0; i < called.size(); i++) {
@@ -80,7 +80,7 @@ class TickingChunksTest {
 				// Minecraft shuffles it
 				if (random.nextBoolean()) {
 					called.clear();
-					roster.spoil();
+					roster.invalidate();
 				}
 				var news = new ArrayList<String>();
 				var nothingNew = new HashSet<String>();
@@ -91,7 +91,7 @@ class TickingChunksTest {
 					}
 				}
 				var heard = new ArrayList<String>();
-				roster.forNews(heard::add);
+				roster.forEachChanged(heard::add);
 				assertEquals(heard.size(), new HashSet<>(heard).size(), "somebody twice");
 				// Whoever told, left and came back is asked for nothing, and has nothing to say
 				heard.removeAll(nothingNew);
@@ -106,17 +106,17 @@ class TickingChunksTest {
 	void hearsThoseWhoLeaveMeanwhile() {
 		var roster = new TickingChunks<String, String>(name -> name);
 		for (int i = 0; i < 3; i++) {
-			roster.enter(i, i, 0, "" + i);
+			roster.add(i, i, 0, "" + i);
 		}
-		roster.call();
-		roster.tell(2);
-		roster.tell(0);
-		roster.leave(0);
+		roster.list();
+		roster.markChanged(2);
+		roster.markChanged(0);
+		roster.remove(0);
 		var heard = new ArrayList<String>();
-		roster.forNews(heard::add);
+		roster.forEachChanged(heard::add);
 		assertEquals(List.of("0", "2"), heard);
-		assertEquals(List.of("1", "2"), roster.call());
-		roster.forNews(name -> {
+		assertEquals(List.of("1", "2"), roster.list());
+		roster.forEachChanged(name -> {
 			throw new AssertionError(name);
 		});
 	}
@@ -125,9 +125,9 @@ class TickingChunksTest {
 	void asksOnlyUntilItIsThere() {
 		int[] asked = {0};
 		var roster = new TickingChunks<String, String>(name -> ++asked[0] < 3 ? null : name);
-		roster.enter(7, 0, 0, "a");
+		roster.add(7, 0, 0, "a");
 		for (int i = 0; i < 10; i++) {
-			assertEquals(i < 2 ? 0 : 1, roster.call().size());
+			assertEquals(i < 2 ? 0 : 1, roster.list().size());
 		}
 		assertEquals(3, asked[0]);
 	}

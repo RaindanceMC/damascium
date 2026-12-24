@@ -9,13 +9,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * A stored chunk brings its heights along. Minecraft still goes down to the first block of each column to find out that nobody wants to
- * know. See docs/proof/world.md, theorem 32.
+ * Does not search for the heights of a stored chunk if it has brought all of them along. Minecraft still goes down to the first block of
+ * each column. Theorem 32 of docs/proof/world.md.
  */
 @Mixin(Heightmap.class)
 abstract class HeightmapMixin {
 	@Inject(method = "primeHeightmaps", at = @At("HEAD"), cancellable = true)
-	private static void damascium$nothingMissing(ChunkAccess chunk, Set<Heightmap.Types> missing, CallbackInfo ci) {
+	private static void damascium$skipIfNoneMissing(ChunkAccess chunk, Set<Heightmap.Types> missing, CallbackInfo ci) {
 		if (missing.isEmpty()) {
 			ci.cancel();
 		}

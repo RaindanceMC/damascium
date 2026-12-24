@@ -10,45 +10,51 @@ import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.minecraft.core.SectionPos;
 
 /**
- * A byte per section, 4 x 4 x 4 of them side by side. The light engine reads and writes the 26 neighbors of every section that
- * comes or goes, which lie in one to eight of these cubes instead of 26 places all over a large table. Zero means "not there".
+ * A byte for each section of a world, stored in cubes of 4 x 4 x 4 sections. The light engine reads and writes the 26 neighbors of every
+ * section that comes or goes. These lie in one to eight cubes here, instead of 26 places all over a large hash table. Zero means "not
+ * there". Lemma "light" of docs/proof/world.md.
  */
 public final class SectionBytes extends AbstractLong2ByteMap {
-	private static final class Cube {
-		private final long name;
-		private final byte[] values = new byte[64];
-		private int used;
+	private static final int SECTIONS_PER_CUBE = 4 * 4 * 4;
 
-		Cube(long name) {
-			this.name = name;
+	private static final class Cube {
+		private final long key;
+		private final byte[] values = new byte[SECTIONS_PER_CUBE];
+		/** How many of the values are not zero. */
+		private int count;
+
+		Cube(long key) {
+			this.key = key;
 		}
 	}
 
 	private final Long2ObjectOpenHashMap<Cube> cubes = new Long2ObjectOpenHashMap<>();
-	private Cube last;
+	/** The one that was asked for last, null if it does not exist. */
+	private Cube lastCube;
 	private int size;
 
-	private static long name(long section) {
+	private static long cubeKey(long section) {
 		return SectionPos.asLong(SectionPos.x(section) >> 2, SectionPos.y(section) >> 2, SectionPos.z(section) >> 2);
 	}
 
-	private static int place(long section) {
+	private static int slot(long section) {
 		return SectionPos.x(section) & 3 | (SectionPos.y(section) & 3) << 2 | (SectionPos.z(section) & 3) << 4;
 	}
 
-	private Cube cube(long section) {
-		long name = name(section);
-		var cube = last;
-		if (cube == null || cube.name != name) {
-			last = cube = cubes.get(name);
+	private Cube cubeOf(long section) {
+		long key = cubeKey(section);
+		var cube = lastCube;
+		if (cube == null || cube.key != key) {
+			cube = cubes.get(key);
+			lastCube = cube;
 		}
 		return cube;
 	}
 
 	@Override
 	public byte get(long section) {
-		var cube = cube(section);
-		return cube == null ? 0 : cube.values[place(section)];
+		var cube = cubeOf(section);
+		return cube == null ? 0 : cube.values[slot(section)];
 	}
 
 	@Override
@@ -61,16 +67,17 @@ public final class SectionBytes extends AbstractLong2ByteMap {
 		if (value == 0) {
 			return remove(section);
 		}
-		var cube = cube(section);
+		var cube = cubeOf(section);
 		if (cube == null) {
-			last = cube = new Cube(name(section));
-			cubes.put(cube.name, cube);
+			cube = new Cube(cubeKey(section));
+			cubes.put(cube.key, cube);
+			lastCube = cube;
 		}
-		int place = place(section);
-		byte before = cube.values[place];
-		cube.values[place] = value;
+		int slot = slot(section);
+		byte before = cube.values[slot];
+		cube.values[slot] = value;
 		if (before == 0) {
-			cube.used++;
+			cube.count++;
 			size++;
 		}
 		return before;
@@ -78,17 +85,17 @@ public final class SectionBytes extends AbstractLong2ByteMap {
 
 	@Override
 	public byte remove(long section) {
-		var cube = cube(section);
-		int place = place(section);
-		if (cube == null || cube.values[place] == 0) {
+		var cube = cubeOf(section);
+		int slot = slot(section);
+		if (cube == null || cube.values[slot] == 0) {
 			return 0;
 		}
-		byte before = cube.values[place];
-		cube.values[place] = 0;
+		byte before = cube.values[slot];
+		cube.values[slot] = 0;
 		size--;
-		if (--cube.used == 0) {
-			cubes.remove(cube.name);
-			last = null;
+		if (--cube.count == 0) {
+			cubes.remove(cube.key);
+			lastCube = null;
 		}
 		return before;
 	}
@@ -101,24 +108,23 @@ public final class SectionBytes extends AbstractLong2ByteMap {
 	@Override
 	public void clear() {
 		cubes.clear();
-		last = null;
+		lastCube = null;
 		size = 0;
 	}
 
-	/** Nobody in Minecraft wants this. A copy is enough for whoever does. */
+	/** @return a copy of the entries. Nothing in Minecraft asks for them, so it does not have to be fast */
 	@Override
 	public ObjectSet<Long2ByteMap.Entry> long2ByteEntrySet() {
 		var entries = new ObjectArrayList<Long2ByteMap.Entry>(size);
-		cubes.long2ObjectEntrySet().fastForEach(entry -> {
-			long name = entry.getLongKey();
-			for (int i = 0; i < 64; i++) {
-				if (entry.getValue().values[i] != 0) {
-					long section = SectionPos.asLong(SectionPos.x(name) << 2 | i & 3, SectionPos.y(name) << 2 | i >> 2 & 3,
-							SectionPos.z(name) << 2 | i >> 4);
-					entries.add(new BasicEntry(section, entry.getValue().values[i]));
+		for (var cube : cubes.values()) {
+			for (int slot = 0; slot < SECTIONS_PER_CUBE; slot++) {
+				if (cube.values[slot] != 0) {
+					long section = SectionPos.asLong(SectionPos.x(cube.key) << 2 | slot & 3, SectionPos.y(cube.key) << 2 | slot >> 2 & 3,
+							SectionPos.z(cube.key) << 2 | slot >> 4);
+					entries.add(new BasicEntry(section, cube.values[slot]));
 				}
 			}
-		});
+		}
 		return new AbstractObjectSet<>() {
 			@Override
 			public ObjectIterator<Long2ByteMap.Entry> iterator() {

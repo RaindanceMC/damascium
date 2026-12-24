@@ -4,7 +4,7 @@ Code in `world/`, mixins in `mixin/world/`. The tests in `src/test/.../world` co
 
 **Kinds.** Bits per block state, taken from Minecraft's own cache of that state and made anew whenever Minecraft makes that cache anew. A bit about shapes is
 only set if no class between the block and `Block` changes them (found by signature). Fences, fence gates and walls do, but only look at their state. States whose shape depends on
-the place carry `PLACED`, and then Minecraft's own functions are asked. If a mixin of another mod has a say in the shapes of `BlockBehaviour` or its states, as
+the place carry `DEPENDS_ON_PLACE`, and then Minecraft's own functions are asked. If a mixin of another mod has a say in the shapes of `BlockBehaviour` or its states, as
 mods do that let players walk through walls, every block counts as one that may collide, even air.
 
 **Lemma (sections).** A section only contains states of its palette. So the union of the bits of the palette has every bit that any block in there has. Palettes
@@ -91,7 +91,7 @@ empty and it has no fluid, both answers are "nothing", which is what we say with
 **Lemma (sections of one block).** A palette of one value gives that value for every place, so the place need not be computed.
 
 **Lemma (goals, gates and teams).** A goal cannot have a flag of an empty set. `GateBehavior.tickOrStop` runs the running behaviors in their order and then stops if
-none is running afterwards; `VillagerRoutine.goOn` does the same in one loop each. Without any member of a team, the team of everybody is null.
+none is running afterwards; `VillagerRoutine.tickRunning` does the same in one loop each. Without any member of a team, the team of everybody is null.
 
 **Lemma (fire, `SurroundingBlocks`).** `Entity.move` ends with the question whether fire or lava is near. If there is none, an entity that does not burn gets back all it can
 take, and one that burned before this move and is wet now hisses. If it did not burn and has all of that already, both answers leave everything as it is, and
@@ -158,7 +158,7 @@ sections with a corner in them, at most eight in four chunks. If the palette of 
 completely there, and it asks for them in the way that never loads anything and never waits. For such a chunk, Minecraft's question for the step `BIOMES` leads to the same sections. If one is missing, if there are several biomes or if another thread asks,
 Minecraft computes the distances. The same if another mod changes `getBiome`.
 
-*New land.* Minecraft writes the biomes of a new section into a container whose palette already has the biome of an empty world, so it needs two entries and 64 bits even if there is only one biome. `SingleBiome.simplest` looks at all 64 cells once they are filled. If they are the
+*New land.* Minecraft writes the biomes of a new section into a container whose palette already has the biome of an empty world, so it needs two entries and 64 bits even if there is only one biome. `SingleBiome.simplify` looks at all 64 cells once they are filled. If they are the
 same, the section gets a container for a single value with that biome. Every question to it has the same answer, and saving it gives the same result, because Minecraft makes a new palette out of the values that are there. Chunks from a file have had such containers all along. ∎
 
 **Theorem 17 (saving while the game runs, `IdleSaving`).** In every tick with time left, Minecraft goes through all chunks there are and saves up to 20 that have changed, each one at most every ten seconds. Nearly always there is nothing to save, but to find that out it has to look at

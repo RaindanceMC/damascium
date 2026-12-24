@@ -15,6 +15,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * Packs containers with a single value without going through their 4096 places, and all others with fewer lookups, see
+ * {@link SectionPacking}.
+ */
 @Mixin(PalettedContainer.class)
 abstract class PalettedContainerMixin<T> {
 	@Shadow
@@ -29,9 +33,9 @@ abstract class PalettedContainerMixin<T> {
 		acquire();
 		try {
 			@SuppressWarnings("unchecked")
-			var only = SectionPacking.only((PalettedContainer<T>) (Object) this);
-			if (only != null && strategy.calculateBitsForSerialization(ids, 1) == 0) {
-				cir.setReturnValue(new PalettedContainerRO.PackedData<>(new ArrayList<>(List.of(only)), Optional.empty()));
+			var value = SectionPacking.singleValue((PalettedContainer<T>) (Object) this);
+			if (value != null && strategy.calculateBitsForSerialization(ids, 1) == 0) {
+				cir.setReturnValue(new PalettedContainerRO.PackedData<>(new ArrayList<>(List.of(value)), Optional.empty()));
 			}
 		} finally {
 			release();

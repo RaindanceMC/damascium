@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Asks {@link PlayerProximity} before Minecraft looks for the players near a chunk. */
 @Mixin(ChunkMap.class)
 abstract class ChunkMapMixin implements PlayerProximity.Players {
 	@Shadow
@@ -18,13 +19,13 @@ abstract class ChunkMapMixin implements PlayerProximity.Players {
 	private PlayerMap playerMap;
 
 	@Override
-	public PlayerProximity damascium$close() {
-		return ((PlayerProximity.Players) (Object) playerMap).damascium$close();
+	public PlayerProximity damascium$proximity() {
+		return ((PlayerProximity.Players) (Object) playerMap).damascium$proximity();
 	}
 
 	@Inject(method = "anyPlayerCloseEnoughForSpawning", at = @At("HEAD"), cancellable = true)
 	private void damascium$firstTheDistance(ChunkPos chunk, CallbackInfoReturnable<Boolean> cir) {
-		if (!damascium$close().isAnybody(chunk)) {
+		if (!damascium$proximity().isPlayerNear(chunk)) {
 			cir.setReturnValue(false);
 		}
 	}

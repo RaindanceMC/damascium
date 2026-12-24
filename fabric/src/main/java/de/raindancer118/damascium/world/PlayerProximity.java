@@ -14,102 +14,108 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EntityGetter;
 import net.minecraft.world.level.Level;
 
-/** Whether a player is close enough to a chunk for it to live. See docs/proof/world.md, theorem 21. */
+/**
+ * Finds out from the positions of the players whether a chunk is close enough to one of them to live. Minecraft looks into two maps first,
+ * although nearly all chunks are too far away from everybody. Theorem 21 of docs/proof/world.md.
+ */
 public final class PlayerProximity {
-	/** Minecraft's distance, squared. */
-	private static final double FAR = 128 * 128;
-	private static final ServerPlayer[] NOBODY = {};
+	/** Minecraft's distance of 128 blocks. */
+	private static final double MAX_DISTANCE_SQR = 128 * 128;
+	private static final ServerPlayer[] NO_PLAYERS = {};
 
-	/** The map of all players in a world. */
+	/** Implemented by {@code PlayerMap}, which has all players of a world, and by {@code ChunkMap}. */
 	public interface Players {
-		PlayerProximity damascium$close();
+		PlayerProximity damascium$proximity();
 	}
 
-	private interface Asking extends Serializable {
-		boolean ask(ChunkMap chunks, ServerPlayer player, ChunkPos chunk);
+	private interface IsCloseEnough extends Serializable {
+		boolean test(ChunkMap chunks, ServerPlayer player, ChunkPos chunk);
 	}
 
-	private static final class Theirs {
-		static final boolean MINECRAFTS = Stream
-				.of("damascium$firstTheDistance", ForeignMixins.name((Asking) ChunkMap::playerIsCloseEnoughForSpawning))
+	/** Whether no other mod changes how far a chunk may be away. */
+	private static final class VanillaDistance {
+		static final boolean IS_UNCHANGED = Stream
+				.of("damascium$firstTheDistance", ForeignMixins.name((IsCloseEnough) ChunkMap::playerIsCloseEnoughForSpawning))
 				.noneMatch(method -> ForeignMixins.isChanged(ChunkMap.class, method));
 	}
 
-	private static final class Finding {
-		static final boolean MINECRAFTS = !ForeignMixins.isIn(EntityGetter.class)
+	/** Whether no other mod changes which player is the nearest one or how far away it is. */
+	private static final class VanillaSearch {
+		static final boolean IS_UNCHANGED = !ForeignMixins.isIn(EntityGetter.class)
 				&& Stream.of(ServerLevel.class, Level.class)
 						.noneMatch(type -> ForeignMixins.isIn(type, method -> method.getReturnType() == Player.class))
 				&& !ForeignMixins.isIn(Entity.class, method -> method.getReturnType() == double.class
 						|| Arrays.toString(method.getGenericParameterTypes()).contains("Double"));
 	}
 
+	/** For the positions where mobs may appear. */
 	public final NearestPlayers<Player> nearest = new NearestPlayers<>();
-	private ServerPlayer[] all = NOBODY;
+	private ServerPlayer[] players = NO_PLAYERS;
 
-	/** Like in any other map, whoever is there already stays. */
-	public void come(ServerPlayer player) {
-		if (Arrays.stream(all).noneMatch(player::equals)) {
-			all = Arrays.copyOf(all, all.length + 1);
-			all[all.length - 1] = player;
+	public void add(ServerPlayer player) {
+		if (Arrays.stream(players).noneMatch(player::equals)) {
+			players = Arrays.copyOf(players, players.length + 1);
+			players[players.length - 1] = player;
 		}
 	}
 
-	public void go(ServerPlayer player) {
-		nearest.forget();
-		all = Arrays.stream(all).filter(other -> !player.equals(other)).toArray(ServerPlayer[]::new);
+	public void remove(ServerPlayer player) {
+		nearest.invalidate();
+		players = Arrays.stream(players).filter(other -> !player.equals(other)).toArray(ServerPlayer[]::new);
 	}
 
 	/** @return false only if Minecraft would not find anybody either */
-	public boolean isAnybody(ChunkPos chunk) {
-		return !Theirs.MINECRAFTS || isAnybody(chunk.x, chunk.z);
+	public boolean isPlayerNear(ChunkPos chunk) {
+		return !VanillaDistance.IS_UNCHANGED || isPlayerNear(chunk.x, chunk.z);
 	}
 
-	boolean isAnybody(int chunkX, int chunkZ) {
-		for (var player : all) {
-			var place = player.position();
-			if (isClose(chunkX, chunkZ, place.x, place.z) && !player.isSpectator()) {
+	boolean isPlayerNear(int chunkX, int chunkZ) {
+		for (var player : players) {
+			var position = player.position();
+			if (isClose(chunkX, chunkZ, position.x, position.z) && !player.isSpectator()) {
 				return true;
 			}
 		}
 		return false;
 	}
 
-	boolean isMinecrafts() {
-		return Theirs.MINECRAFTS;
+	boolean isDistanceUnchanged() {
+		return VanillaDistance.IS_UNCHANGED;
 	}
 
-	/** @return x and z of all chunks with somebody in it who is not a spectator, each one once */
-	int[] cells() {
-		var cells = new int[2 * all.length];
+	/** @return x and z of every chunk with a player in it who is not a spectator, each chunk once */
+	int[] playerChunks() {
+		var chunks = new int[2 * players.length];
 		int count = 0;
-		for (var player : all) {
-			var place = player.position();
-			int x = cell(place.x);
-			int z = cell(place.z);
+		for (var player : players) {
+			var position = player.position();
+			int x = chunkCoord(position.x);
+			int z = chunkCoord(position.z);
 			boolean isNew = !player.isSpectator();
 			for (int i = 0; i < count && isNew; i += 2) {
-				isNew = cells[i] != x || cells[i + 1] != z;
+				isNew = chunks[i] != x || chunks[i + 1] != z;
 			}
 			if (isNew) {
-				cells[count++] = x;
-				cells[count++] = z;
+				chunks[count++] = x;
+				chunks[count++] = z;
 			}
 		}
-		return Arrays.copyOf(cells, count);
+		return Arrays.copyOf(chunks, count);
 	}
 
-	static int cell(double place) {
-		return Mth.floor(place) >> 4;
+	static int chunkCoord(double block) {
+		return Mth.floor(block) >> 4;
 	}
 
-	/** Whether nobody else has a say in which player is the nearest one. */
-	public static boolean isMinecraftsNearest() {
-		return Finding.MINECRAFTS;
+	/** @return true if {@link #nearest} finds the same players as Minecraft */
+	public static boolean isSearchUnchanged() {
+		return VanillaSearch.IS_UNCHANGED;
 	}
 
+	/** Has the operations of {@code ChunkMap.euclideanDistanceSquared} in the same order. */
 	static boolean isClose(int chunkX, int chunkZ, double x, double z) {
 		double toX = (chunkX << 4) + 8 - x;
 		double toZ = (chunkZ << 4) + 8 - z;
-		return toX * toX + toZ * toZ < FAR;
+		return toX * toX + toZ * toZ < MAX_DISTANCE_SQR;
 	}
 }

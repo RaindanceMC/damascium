@@ -12,58 +12,66 @@ import net.minecraft.util.thread.ProcessorHandle;
 import net.minecraft.util.thread.StrictQueue;
 import net.minecraft.world.level.ChunkPos;
 
-/** The tickets for the chunks around players, which Minecraft hands out one after the other. See docs/proof/world.md, theorem 29. */
-public final class PlayerTickets implements PlayerReach.Turn {
+/**
+ * Hands out the tickets that keep the chunks around players loaded. Takes the place of Minecraft's {@code PlayerTicketTracker}: it finds
+ * the
+ * chunks with {@link PlayerReach} and passes them through a {@link DistanceQueue}, the nearest ones first. Theorem 29 of
+ * docs/proof/world.md.
+ */
+public final class PlayerTickets implements PlayerReach.Listener {
 	private final DistanceManager manager;
 	private final PlayerReach reach = new PlayerReach();
-	private DistanceQueue<?> rings;
+	private DistanceQueue<?> queue;
 	private int viewDistance;
-	/** For the thread of the queue. */
+	/** What the thread of the queue computes distances from. */
 	private volatile PlayerReach.Squares squares = new PlayerReach.Squares();
-	/** False while the queue will be sorted anyway. */
+	/** False while a task that sorts the queue is on its way. */
 	private final AtomicBoolean isSorted = new AtomicBoolean(true);
 
-	/** @param manager whose queue nobody has used yet */
+	/** @param manager whose queue has not been used yet */
 	public PlayerTickets(DistanceManager manager) {
 		this.manager = manager;
-		manager.ticketThrottler.queues.replaceAll((processor, queue) -> {
-			var more = new DistanceQueue<Function<ProcessorHandle<Unit>, ?>>(processor.name() + "_queue", queue.maxTasks);
-			rings = more;
-			return more;
+		manager.ticketThrottler.queues.replaceAll((processor, old) -> {
+			var larger = new DistanceQueue<Function<ProcessorHandle<Unit>, ?>>(processor.name() + "_queue", old.maxTasks);
+			queue = larger;
+			return larger;
 		});
 	}
 
-	/** Somebody has come here or gone from here, or sees another distance. */
-	public void touch(long place) {
-		reach.touch(place);
+	/** @param place a chunk with other players in it than before, or with players that see another distance now */
+	public void markChanged(long place) {
+		reach.markChanged(place);
 	}
 
 	public void setViewDistance(int viewDistance) {
 		this.viewDistance = viewDistance;
-		reach.touchAll();
+		reach.markAllChanged();
 	}
 
 	public void update() {
-		reach.update(this::reach, this);
+		reach.update(this::reachAt, this);
 	}
 
-	/** Up to where Minecraft goes, everybody gets what the server allows, whatever they ask for. Further out, only who sees it gets it. */
-	private int reach(long place) {
+	/**
+	 * Up to {@link PlayerReach#VANILLA_MAX_DISTANCE} all players get what the server allows, whatever they ask for, as in Minecraft. Beyond
+	 * that, only those who want to see that far get it.
+	 */
+	private int reachAt(long place) {
 		var players = manager.playersPerChunk.get(place);
-		int most = PlayerReach.NOBODY;
+		int farthest = PlayerReach.NOBODY;
 		if (players != null) {
+			int least = Math.min(PlayerReach.VANILLA_MAX_DISTANCE, viewDistance);
 			for (var player : players) {
-				most = Math.max(most,
-						Mth.clamp(player.requestedViewDistance(), Math.min(PlayerReach.MINECRAFTS, viewDistance), viewDistance));
+				farthest = Math.max(farthest, Mth.clamp(player.requestedViewDistance(), least, viewDistance));
 			}
 		}
-		return most;
+		return farthest;
 	}
 
-	/** The queue asks how far away the chunk is when it gets there, which may be later. */
+	/** Queues the chunk for its ticket. The queue asks for the distance when it gets there, which may be later than this. */
 	@Override
-	public void enter(long chunk) {
-		manager.ticketThrottlerInput.tell(ChunkTaskPriorityQueueSorter.message(() -> manager.mainThreadExecutor.execute(() -> {
+	public void chunkEntered(long chunk) {
+		Runnable giveTicket = () -> {
 			if (reach.contains(chunk)) {
 				manager.addTicket(chunk, ticket(chunk));
 				manager.ticketsToRelease.add(chunk);
@@ -71,22 +79,24 @@ public final class PlayerTickets implements PlayerReach.Turn {
 				manager.ticketThrottlerReleaser.tell(ChunkTaskPriorityQueueSorter.release(() -> {
 				}, chunk, false));
 			}
-		}), chunk, () -> Math.max(0, squares.level(chunk))));
+		};
+		manager.ticketThrottlerInput.tell(ChunkTaskPriorityQueueSorter.message(() -> manager.mainThreadExecutor.execute(giveTicket), chunk,
+				() -> Math.max(0, squares.distance(chunk))));
 	}
 
 	@Override
-	public void leave(long chunk) {
+	public void chunkLeft(long chunk) {
 		manager.ticketThrottlerReleaser.tell(ChunkTaskPriorityQueueSorter
 				.release(() -> manager.mainThreadExecutor.execute(() -> manager.removeTicket(chunk, ticket(chunk))), chunk, true));
 	}
 
 	@Override
-	public void moved(PlayerReach.Squares squares) {
+	public void squaresChanged(PlayerReach.Squares squares) {
 		this.squares = squares;
 		if (isSorted.getAndSet(false)) {
 			manager.ticketThrottler.mailbox.tell(new StrictQueue.IntRunnable(2, () -> {
 				isSorted.set(true);
-				rings.sort(this.squares);
+				queue.updateLevels(this.squares);
 			}));
 		}
 	}

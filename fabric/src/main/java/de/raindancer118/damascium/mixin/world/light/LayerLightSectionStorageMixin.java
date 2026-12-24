@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Stores the states of sections in {@link SectionBytes}, which keeps neighbors next to each other in memory. */
 @Mixin(LayerLightSectionStorage.class)
 abstract class LayerLightSectionStorageMixin {
 	@Shadow
@@ -19,7 +20,7 @@ abstract class LayerLightSectionStorageMixin {
 	protected Long2ByteMap sectionStates;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
-	private void damascium$sortByPlace(CallbackInfo ci) {
+	private void damascium$useSectionBytes(CallbackInfo ci) {
 		sectionStates = new SectionBytes();
 	}
 }

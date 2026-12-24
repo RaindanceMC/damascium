@@ -5,36 +5,38 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 
 /**
- * Whether any biome that ever arrived in this level lets particles float through the air, like the forests of the nether do.
- * Minecraft looks up the biome of 1334 places in every tick to find out. See docs/proof/world.md, theorem 6.
+ * Remembers whether any biome that ever arrived in this level has ambient particles, like the forests of the nether do. Minecraft looks up
+ * the biome of 1334 places in every tick to find out, and in most levels the answer is always no. Theorem 6 of docs/proof/world.md.
  */
 public final class BiomeAmbience {
+	/** Implemented by {@code ClientLevel}. */
 	public interface Holding {
 		BiomeAmbience damascium$ambience();
 	}
 
-	private boolean floats;
+	private boolean hasParticles;
 
-	/** @param elsewhere the biome of places without a chunk */
-	public BiomeAmbience(Holder<Biome> elsewhere) {
-		floats = floats(elsewhere);
+	/** @param fallback the biome of places without a chunk */
+	public BiomeAmbience(Holder<Biome> fallback) {
+		hasParticles = hasParticles(fallback);
 	}
 
-	public void arrive(LevelChunkSection[] sections) {
-		for (int i = 0; i < sections.length && !floats; i++) {
+	public void addBiomes(LevelChunkSection[] sections) {
+		for (int i = 0; i < sections.length && !hasParticles; i++) {
 			var biomes = sections[i].getBiomes();
-			// Large palettes are the one of the whole game and say nothing
-			if (biomes.maybeHas(BiomeAmbience::floats)) {
-				biomes.getAll(biome -> floats |= floats(biome));
+			// The global palette answers yes to everything, so the entries themselves decide
+			if (biomes.maybeHas(BiomeAmbience::hasParticles)) {
+				biomes.getAll(biome -> hasParticles |= hasParticles(biome));
 			}
 		}
 	}
 
-	public boolean mayFloat() {
-		return floats;
+	/** @return false if no place in the level can have ambient particles */
+	public boolean mayHaveParticles() {
+		return hasParticles;
 	}
 
-	private static boolean floats(Holder<Biome> biome) {
+	private static boolean hasParticles(Holder<Biome> biome) {
 		return biome.value().getAmbientParticle().isPresent();
 	}
 }

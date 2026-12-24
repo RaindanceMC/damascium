@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 class BlockKindsTest {
-	private static final int SHAPE = BlockKinds.HARD | BlockKinds.CUBE | BlockKinds.LARGE | BlockKinds.TALL;
+	private static final int SHAPE = BlockKinds.COLLIDES | BlockKinds.FULL_CUBE | BlockKinds.LARGE | BlockKinds.TALL;
 
 	/** What Mixin leaves behind in a class when a mod lets players walk through walls. */
 	private static class Asks {
@@ -64,17 +64,17 @@ class BlockKindsTest {
 
 	@Test
 	void seesWhoElseDecidesAboutShapes() throws IOException {
-		assertFalse(BlockKinds.isChanged(Asks.class));
-		assertTrue(BlockKinds.isChanged(Merged.of(Asks.class)));
-		assertTrue(BlockKinds.isChanged(Merged.of(AsksNobody.class)));
-		assertTrue(BlockKinds.isChanged(Merged.of(Replaces.class)));
-		assertTrue(BlockKinds.isChanged(Merged.of(SaysNothing.class)));
-		assertTrue(BlockKinds.isChanged(Merged.of(Wraps.class)));
-		assertFalse(BlockKinds.isChanged(Merged.of(Harmless.class)));
-		assertFalse(BlockKinds.isChanged(BlockBehaviour.BlockStateBase.class));
+		assertFalse(BlockKinds.areShapesChanged(Asks.class));
+		assertTrue(BlockKinds.areShapesChanged(Merged.of(Asks.class)));
+		assertTrue(BlockKinds.areShapesChanged(Merged.of(AsksNobody.class)));
+		assertTrue(BlockKinds.areShapesChanged(Merged.of(Replaces.class)));
+		assertTrue(BlockKinds.areShapesChanged(Merged.of(SaysNothing.class)));
+		assertTrue(BlockKinds.areShapesChanged(Merged.of(Wraps.class)));
+		assertFalse(BlockKinds.areShapesChanged(Merged.of(Harmless.class)));
+		assertFalse(BlockKinds.areShapesChanged(BlockBehaviour.BlockStateBase.class));
 		for (var type : new Class<?>[] {Block.class, BlockBehaviour.class, BlockState.class, CrossCollisionBlock.class, FenceBlock.class,
 			FenceGateBlock.class, WallBlock.class}) {
-			assertFalse(BlockKinds.isChanged(type), type.getName());
+			assertFalse(BlockKinds.areShapesChanged(type), type.getName());
 		}
 	}
 
@@ -82,10 +82,10 @@ class BlockKindsTest {
 	@Test
 	void asksForEveryShapeThen() {
 		for (var state : Chunks.ALL) {
-			int asked = BlockKinds.find(state, true);
-			assertEquals(state.hasLargeCollisionShape() ? BlockKinds.HARD | BlockKinds.LARGE : BlockKinds.HARD, asked & SHAPE,
+			int asked = BlockKinds.compute(state, true);
+			assertEquals(state.hasLargeCollisionShape() ? BlockKinds.COLLIDES | BlockKinds.LARGE : BlockKinds.COLLIDES, asked & SHAPE,
 					state.toString());
-			assertEquals(BlockKinds.find(state, false) & ~SHAPE, asked & ~SHAPE, state.toString());
+			assertEquals(BlockKinds.compute(state, false) & ~SHAPE, asked & ~SHAPE, state.toString());
 		}
 	}
 
@@ -102,7 +102,7 @@ class BlockKindsTest {
 					}
 					var state = section.getBlockState(x, y, z);
 					boolean happens = state.isRandomlyTicking() || state.getFluidState().isRandomlyTicking();
-					if (BlockKinds.isCalm(section, x, y, z)) {
+					if (BlockKinds.ignoresRandomTicks(section, x, y, z)) {
 						assertFalse(happens, state::toString);
 						calm++;
 					} else {

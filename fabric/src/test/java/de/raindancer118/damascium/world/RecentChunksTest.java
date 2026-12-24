@@ -37,7 +37,7 @@ class RecentChunksTest {
 				tick++;
 				asked.clear();
 			} else if (what == 1) {
-				recent.forget();
+				recent.clear();
 				asked.clear();
 			} else if (what < 300) {
 				var chunk = (LevelChunk) unsafe.allocateInstance(LevelChunk.class);

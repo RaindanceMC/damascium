@@ -12,44 +12,51 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.AABB;
 
 /**
- * Moves the cursor of {@link BlockCollisions} over the blocks around a box in Minecraft's order, but only stops where a
- * collision is possible. See docs/proof/world.md, theorem 3. Taking a whole section at a time is an idea of Lithium
- * (LGPL-3.0, CaffeineMC).
+ * Moves the cursor of {@link BlockCollisions} over the blocks around a box in Minecraft's order, but only stops where a collision is
+ * possible. {@link BlockKinds} rules out most blocks by their bits and whole sections by the union of these. Theorem 3 of
+ * docs/proof/world.md. Taking a whole section at a time is an idea of Lithium (LGPL-3.0, CaffeineMC).
  */
 public final class CollisionSweep {
-	private static final int NOTHING = 0;
-	private static final int ANYTHING = -1;
-	/** So many sections are around a small box that lies in a corner. Boxes with more of them look when they get there. */
-	private static final int FEW = 8;
+	private static final int NO_KINDS = 0;
+	private static final int ALL_KINDS = -1;
+	/**
+	 * A small box in the corner of a section touches this many. If there are at most that many, all of them are loaded at the beginning,
+	 * and
+	 * often no block has to be visited. Around larger boxes each section is loaded when the cursor gets there.
+	 */
+	private static final int MAX_EAGER_SECTIONS = 8;
 
 	/**
-	 * What lies in one of the sections.
+	 * What the sweep needs of a section, read once.
 	 *
-	 * @param section null if there is none, or if only Minecraft knows what is there
+	 * @param section null if there is none, or if only the chunk knows its blocks
+	 * @param kinds everything that may be in there, see {@link BlockKinds}
 	 */
-	private record Part(BlockGetter chunk, LevelChunkSection section, BitStorage blocks, int[] each, int kinds) {
-		private static final Part EMPTY = new Part(null, null, null, null, NOTHING);
+	private record SectionView(BlockGetter chunk, LevelChunkSection section, BitStorage blocks, int[] kindsByIndex, int kinds) {
+		private static final SectionView EMPTY = new SectionView(null, null, null, null, NO_KINDS);
 	}
 
 	private final CollisionGetter blocks;
 	private final Cursor3D cursor;
 	private final AABB box;
-	/** The first section. */
+	/** Coordinates of the first section. */
 	private final int fromX;
 	private final int fromY;
 	private final int fromZ;
-	private final int partsY;
-	private final int partsZ;
-	private final Part[] parts;
-	/** The kinds of all parts together. */
-	private final int all;
-	/** Next place to look at, counted from the corner of the cursor. */
+	/** How many sections there are in these directions. */
+	private final int sizeY;
+	private final int sizeZ;
+	/** By x, then z, then y. Null for those that are not loaded yet. */
+	private final SectionView[] views;
+	/** The kinds of all sections together. */
+	private final int allKinds;
+	/** The next place to visit, relative to the corner of the cursor. */
 	private int x;
 	private int y;
 	private int z;
-	/** Where the cursor stands. */
-	private Part part;
-	private boolean atCube;
+	/** The section in which the cursor stands. */
+	private SectionView view;
+	private boolean isAtFullCube;
 
 	public CollisionSweep(CollisionGetter blocks, Cursor3D cursor, AABB box) {
 		this.blocks = blocks;
@@ -58,14 +65,14 @@ public final class CollisionSweep {
 		fromX = cursor.originX >> 4;
 		fromY = cursor.originY >> 4;
 		fromZ = cursor.originZ >> 4;
-		int partsX = (cursor.originX + cursor.width - 1 >> 4) - fromX + 1;
-		partsY = (cursor.originY + cursor.height - 1 >> 4) - fromY + 1;
-		partsZ = (cursor.originZ + cursor.depth - 1 >> 4) - fromZ + 1;
-		parts = new Part[partsX * partsY * partsZ];
-		all = parts.length > FEW ? ANYTHING : findAll(partsX);
+		int sizeX = (cursor.originX + cursor.width - 1 >> 4) - fromX + 1;
+		sizeY = (cursor.originY + cursor.height - 1 >> 4) - fromY + 1;
+		sizeZ = (cursor.originZ + cursor.depth - 1 >> 4) - fromZ + 1;
+		views = new SectionView[sizeX * sizeY * sizeZ];
+		allKinds = views.length > MAX_EAGER_SECTIONS ? ALL_KINDS : loadAll(sizeX);
 	}
 
-	/** @return false at the end, true if the cursor stands at a block that may collide */
+	/** @return true if the cursor stands at a block that may collide, false at the end */
 	public boolean advance() {
 		var cursor = this.cursor;
 		int width = cursor.width, height = cursor.height, depth = cursor.depth;
@@ -74,25 +81,26 @@ public final class CollisionSweep {
 			int blockZ = cursor.originZ + z;
 			for (; y < height; y++, x = 0) {
 				int blockY = cursor.originY + y;
-				int edges = (y == 0 || y == height - 1 ? 1 : 0) + (z == 0 || z == depth - 1 ? 1 : 0);
-				int inside = needed(edges, y == 0) & all, ends = needed(edges + 1, false) & all;
-				if ((inside | ends) == 0) {
+				int outsideAxes = (y == 0 || y == height - 1 ? 1 : 0) + (z == 0 || z == depth - 1 ? 1 : 0);
+				int inRow = relevantKinds(outsideAxes, y == 0) & allKinds;
+				int atRowEnds = relevantKinds(outsideAxes + 1, false) & allKinds;
+				if ((inRow | atRowEnds) == 0) {
 					continue;
 				}
 				while (x < width) {
-					boolean end = x == 0 || x == width - 1;
-					int needed = end ? ends : inside;
-					if (needed == 0) {
-						x = end ? x + 1 : width - 1;
+					boolean isRowEnd = x == 0 || x == width - 1;
+					int relevant = isRowEnd ? atRowEnds : inRow;
+					if (relevant == 0) {
+						x = isRowEnd ? x + 1 : width - 1;
 						continue;
 					}
 					int blockX = cursor.originX + x;
-					var part = part(blockX >> 4, blockY >> 4, blockZ >> 4);
-					if ((part.kinds & needed) == 0) {
-						// The rest of the row up to its last block is alike
-						x += end ? 1 : Math.min(16 - (blockX & 15), width - 1 - x);
-					} else if (mayCollide(part, needed, blockX, blockY, blockZ)) {
-						this.part = part;
+					var view = viewAt(blockX >> 4, blockY >> 4, blockZ >> 4);
+					if ((view.kinds & relevant) == 0) {
+						// Nothing in this section matters, so continue in the next one or at the end of the row
+						x += isRowEnd ? 1 : Math.min(16 - (blockX & 15), width - 1 - x);
+					} else if (mayCollide(view, relevant, blockX, blockY, blockZ)) {
+						this.view = view;
 						cursor.x = x;
 						cursor.y = y;
 						cursor.z = z;
@@ -110,72 +118,85 @@ public final class CollisionSweep {
 		return false;
 	}
 
-	/** Outside the box itself only blocks count that are larger than one block. */
-	private static int needed(int edges, boolean bottom) {
-		return switch (edges) {
-			case 0 -> BlockKinds.HARD;
-			case 1 -> bottom ? BlockKinds.LARGE | BlockKinds.TALL : BlockKinds.LARGE;
-			case 2 -> BlockKinds.PISTON;
-			default -> NOTHING;
+	/**
+	 * The cursor also visits one layer of blocks around the box, and there only blocks count that are larger than one block.
+	 *
+	 * @param outsideAxes on how many axes the place lies in that layer
+	 * @param isBottom whether it lies below the box
+	 */
+	private static int relevantKinds(int outsideAxes, boolean isBottom) {
+		return switch (outsideAxes) {
+			case 0 -> BlockKinds.COLLIDES;
+			case 1 -> isBottom ? BlockKinds.LARGE | BlockKinds.TALL : BlockKinds.LARGE;
+			case 2 -> BlockKinds.MOVING_PISTON;
+			default -> NO_KINDS;
 		};
 	}
 
-	private boolean mayCollide(Part part, int needed, int x, int y, int z) {
-		atCube = false;
-		if (part.section == null) {
+	private boolean mayCollide(SectionView view, int relevant, int x, int y, int z) {
+		isAtFullCube = false;
+		if (view.section == null) {
 			return true;
 		}
-		int block = part.blocks.get((y & 15) << 8 | (z & 15) << 4 | x & 15);
-		int kinds = block < part.each.length ? part.each[block] : BlockKinds.of(part.section.getBlockState(x & 15, y & 15, z & 15));
-		atCube = (kinds & BlockKinds.CUBE) != 0;
-		return (kinds & needed) != 0 && (!atCube || box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0));
+		int index = view.blocks.get((y & 15) << 8 | (z & 15) << 4 | x & 15);
+		int kinds = index < view.kindsByIndex.length ? view.kindsByIndex[index]
+				: BlockKinds.of(view.section.getBlockState(x & 15, y & 15, z & 15));
+		isAtFullCube = (kinds & BlockKinds.FULL_CUBE) != 0;
+		return (kinds & relevant) != 0 && (!isAtFullCube || box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0));
 	}
 
-	/** @return true if the cursor stands at a full block that touches the box */
-	boolean isAtCube() {
-		return atCube;
+	/** @return true if the cursor stands at a full cube that touches the box */
+	boolean isAtFullCube() {
+		return isAtFullCube;
 	}
 
 	/** @param pos where the cursor stands */
-	BlockState state(BlockPos pos) {
-		return part.section == null ? part.chunk.getBlockState(pos)
-				: part.section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+	BlockState stateAt(BlockPos pos) {
+		return view.section == null ? view.chunk.getBlockState(pos)
+				: view.section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 	}
 
-	private Part part(int x, int y, int z) {
-		int place = ((x - fromX) * partsZ + z - fromZ) * partsY + y - fromY;
-		var part = parts[place];
-		return part != null ? part : (parts[place] = find(blocks.getChunkForCollisions(x, z), y));
+	private SectionView viewAt(int x, int y, int z) {
+		int index = ((x - fromX) * sizeZ + z - fromZ) * sizeY + y - fromY;
+		var view = views[index];
+		if (view == null) {
+			view = load(blocks.getChunkForCollisions(x, z), y);
+			views[index] = view;
+		}
+		return view;
 	}
 
-	private int findAll(int partsX) {
-		int all = NOTHING;
-		for (int x = 0, place = 0; x < partsX; x++) {
-			for (int z = 0; z < partsZ; z++) {
+	private int loadAll(int sizeX) {
+		int union = NO_KINDS;
+		int index = 0;
+		for (int x = 0; x < sizeX; x++) {
+			for (int z = 0; z < sizeZ; z++) {
 				var chunk = blocks.getChunkForCollisions(fromX + x, fromZ + z);
-				for (int y = 0; y < partsY; y++) {
-					all |= (parts[place++] = find(chunk, fromY + y)).kinds;
+				for (int y = 0; y < sizeY; y++) {
+					var view = load(chunk, fromY + y);
+					views[index++] = view;
+					union |= view.kinds;
 				}
 			}
 		}
-		return all;
+		return union;
 	}
 
-	private static Part find(BlockGetter chunk, int y) {
+	private static SectionView load(BlockGetter chunk, int sectionY) {
 		if (chunk == null) {
-			return Part.EMPTY;
+			return SectionView.EMPTY;
 		}
 		if (!VersionedQuestions.knowsSections(chunk)) {
-			return new Part(chunk, null, null, null, ANYTHING);
+			return new SectionView(chunk, null, null, null, ALL_KINDS);
 		}
 		var known = (ChunkAccess) chunk;
-		int place = known.getSectionIndexFromSectionY(y);
-		if (place < 0 || place >= known.getSectionsCount()) {
-			return Part.EMPTY;
+		int index = known.getSectionIndexFromSectionY(sectionY);
+		if (index < 0 || index >= known.getSectionsCount()) {
+			return SectionView.EMPTY;
 		}
-		var section = known.getSection(place);
+		var section = known.getSection(index);
 		var data = section.getStates().data;
-		var seen = BlockKinds.look(section, data.palette());
-		return new Part(chunk, section, data.storage(), seen.each(), seen.kinds());
+		var kinds = BlockKinds.ofPalette(section, data.palette());
+		return new SectionView(chunk, section, data.storage(), kinds.byIndex(), kinds.union());
 	}
 }

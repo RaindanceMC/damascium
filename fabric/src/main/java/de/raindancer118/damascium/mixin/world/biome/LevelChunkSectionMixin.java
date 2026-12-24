@@ -11,13 +11,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Gives new sections with only one biome a container for a single value, so that {@link SingleBiome} can see it at once. */
 @Mixin(LevelChunkSection.class)
 abstract class LevelChunkSectionMixin {
 	@Shadow
 	private PalettedContainerRO<Holder<Biome>> biomes;
 
 	@Inject(method = "fillBiomesFromNoise", at = @At("RETURN"))
-	private void damascium$onlyWhatIsThere(CallbackInfo ci) {
-		biomes = SingleBiome.simplest(biomes);
+	private void damascium$simplifyBiomes(CallbackInfo ci) {
+		biomes = SingleBiome.simplify(biomes);
 	}
 }

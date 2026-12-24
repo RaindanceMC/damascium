@@ -15,20 +15,21 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Answers the server's questions for the biome of a block with {@link SingleBiome} wherever there is only one around. */
 @Mixin(BiomeManager.class)
 abstract class BiomeManagerMixin {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(BiomeManager.class, "damascium$ifThereIsOnlyOne");
+	private static final boolean damascium$IS_UNCHANGED = !ForeignMixins.isChanged(BiomeManager.class, "damascium$ifThereIsOnlyOne");
 	@Shadow
 	@Final
 	private BiomeManager.NoiseBiomeSource noiseBiomeSource;
 
 	@Inject(method = "getBiome", at = @At("HEAD"), cancellable = true)
 	private void damascium$ifThereIsOnlyOne(BlockPos pos, CallbackInfoReturnable<Holder<Biome>> cir) {
-		if (damascium$MINECRAFTS && noiseBiomeSource instanceof ServerLevel level) {
-			var only = SingleBiome.find((SingleBiome.Loaded) level.getChunkSource(), pos.getX(), pos.getY(), pos.getZ());
-			if (only != null) {
-				cir.setReturnValue(only);
+		if (damascium$IS_UNCHANGED && noiseBiomeSource instanceof ServerLevel level) {
+			var biome = SingleBiome.find((SingleBiome.Loaded) level.getChunkSource(), pos.getX(), pos.getY(), pos.getZ());
+			if (biome != null) {
+				cir.setReturnValue(biome);
 			}
 		}
 	}

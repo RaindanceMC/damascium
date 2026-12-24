@@ -17,6 +17,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * Brings the chunks of a tick into the processor's cache before their turn, see {@link ChunkPrefetch}, and asks for the distance to the
+ * players first, see {@link PlayerProximity}.
+ */
 @Mixin(ServerChunkCache.class)
 abstract class ServerChunkCacheMixin {
 	@Shadow
@@ -26,24 +30,24 @@ abstract class ServerChunkCacheMixin {
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Ljava/util/List;iterator()Ljava/util/Iterator;"))
 	private Iterator<ServerChunkCache.ChunkAndHolder> damascium$readAhead(List<ServerChunkCache.ChunkAndHolder> chunks,
 			Operation<Iterator<ServerChunkCache.ChunkAndHolder>> iterate) {
-		var close = ((PlayerProximity.Players) chunkMap).damascium$close();
+		var proximity = ((PlayerProximity.Players) chunkMap).damascium$proximity();
 		var recent = (Object) this instanceof RecentChunks.Keeper keeper ? keeper : null;
-		int changes = recent == null ? 0 : recent.damascium$changes();
+		int version = recent == null ? 0 : recent.damascium$version();
 		return new ChunkPrefetch<>(chunks, iterate.call(chunks), ServerChunkCache.ChunkAndHolder::chunk,
-				chunk -> close.isAnybody(chunk.getPos()), chunk -> {
-					if (recent != null && recent.damascium$changes() == changes) {
-						recent.damascium$isHere((LevelChunk) chunk);
+				chunk -> proximity.isPlayerNear(chunk.getPos()), chunk -> {
+					// If levels have changed since the tick began, the chunk may not tick any more
+					if (recent != null && recent.damascium$version() == version) {
+						recent.damascium$putRecent((LevelChunk) chunk);
 					}
 				});
 	}
 
-	/** Most chunks are far away from everybody, and that takes no map to find out. */
 	@WrapOperation(
 			method = "tickChunks",
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/server/level/ServerLevel;isNaturalSpawningAllowed(Lnet/minecraft/world/level/ChunkPos;)Z"))
 	private boolean damascium$firstTheDistance(ServerLevel level, ChunkPos chunk, Operation<Boolean> isAllowed) {
-		return ((PlayerProximity.Players) chunkMap).damascium$close().isAnybody(chunk) && isAllowed.call(level, chunk);
+		return ((PlayerProximity.Players) chunkMap).damascium$proximity().isPlayerNear(chunk) && isAllowed.call(level, chunk);
 	}
 }

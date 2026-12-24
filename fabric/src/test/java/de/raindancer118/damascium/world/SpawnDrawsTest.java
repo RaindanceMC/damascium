@@ -38,7 +38,7 @@ class SpawnDrawsTest {
 	}
 
 	private void play(SpawnDraws draws, ChunkAccess chunk, LegacyRandomSource theirs, LegacyRandomSource ours, Random random) {
-		draws.begin();
+		draws.beginChunk();
 		for (int kinds = random.nextInt(12); kinds > 0; kinds--) {
 			long before = ours.seed.get();
 			var pos = draw(chunk, theirs);
@@ -88,7 +88,7 @@ class SpawnDrawsTest {
 		var draws = new SpawnDraws();
 		int loud = 0;
 		for (int i = 0; i < 1000; i++) {
-			draws.begin();
+			draws.beginChunk();
 			if (!draws.skip(stone, random)) {
 				// Right above the ground
 				assertEquals(Chunks.bottom(stone) + stone.getHeight(), draw(stone, random).getY());
@@ -97,7 +97,7 @@ class SpawnDrawsTest {
 		}
 		assertTrue(loud > 0 && loud < 50, loud + " above the ground");
 		var water = Chunks.full(Blocks.WATER.defaultBlockState(), 0, 0);
-		draws.begin();
+		draws.beginChunk();
 		assertFalse(draws.skip(water, new LegacyRandomSource(1)));
 	}
 
@@ -108,7 +108,7 @@ class SpawnDrawsTest {
 		long seed = 0;
 		for (;; seed++) {
 			var random = new LegacyRandomSource(seed);
-			draws.begin();
+			draws.beginChunk();
 			if (draws.skip(chunk, random)) {
 				break;
 			}
@@ -116,7 +116,7 @@ class SpawnDrawsTest {
 		var random = new LegacyRandomSource(seed);
 		var pos = draw(chunk, random);
 		Chunks.put(chunk, pos, Blocks.WATER);
-		draws.begin();
+		draws.beginChunk();
 		assertFalse(draws.skip(chunk, new LegacyRandomSource(seed)));
 	}
 }

@@ -19,7 +19,7 @@ class TagBitsTest {
 			}
 			var marks = TagBits.of(tags.stream().mapToInt(Integer::intValue).toArray());
 			for (int number = 1; number < 2200; number++) {
-				assertEquals(tags.contains(number), TagBits.contain(marks, number));
+				assertEquals(tags.contains(number), TagBits.contains(marks, number));
 			}
 		}
 		assertEquals(null, TagBits.of(new int[] {4, 0, 7}));

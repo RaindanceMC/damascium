@@ -18,12 +18,12 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Water does not work out how much of it would stand where it cannot go. */
+/** Does not compute how much of a fluid would arrive where it cannot go, see {@link FluidFlow}. */
 @Mixin(FlowingFluid.class)
 abstract class FlowingFluidMixin {
 	@Shadow
-	private boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to,
-			BlockState there) {
+	private boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos from, BlockState fromState, BlockPos to,
+			BlockState toState) {
 		throw new AssertionError();
 	}
 
@@ -33,11 +33,11 @@ abstract class FlowingFluidMixin {
 	}
 
 	@Inject(method = "canPassThroughWall", at = @At("HEAD"), cancellable = true)
-	private void damascium$simpleWalls(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to,
-			BlockState there, CallbackInfoReturnable<Boolean> cir) {
-		var way = FluidFlow.between(level, from, here, to, there);
-		if (way != FluidFlow.Way.UNKNOWN) {
-			cir.setReturnValue(way == FluidFlow.Way.OPEN);
+	private void damascium$simpleWalls(Direction direction, BlockGetter level, BlockPos from, BlockState fromState, BlockPos to,
+			BlockState toState, CallbackInfoReturnable<Boolean> cir) {
+		var passage = FluidFlow.between(level, from, fromState, to, toState);
+		if (passage != FluidFlow.Passage.UNKNOWN) {
+			cir.setReturnValue(passage == FluidFlow.Passage.OPEN);
 		}
 	}
 
@@ -47,14 +47,14 @@ abstract class FlowingFluidMixin {
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/material/FlowingFluid;"
 							+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
-	private FluidState damascium$toTheSide(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount,
-			@Local(argsOnly = true) BlockPos from,
-			@Local(argsOnly = true) BlockState here, @Local Direction direction) {
-		if (FluidFlow.areKnown(self)
-				&& (isSourceBlockOfThisType(there.getFluidState()) || !canPassThroughWall(direction, level, from, here, to, there))) {
+	private FluidState damascium$toTheSide(FlowingFluid self, Level level, BlockPos to, BlockState toState,
+			Operation<FluidState> getNewLiquid, @Local(argsOnly = true) BlockPos from, @Local(argsOnly = true) BlockState fromState,
+			@Local Direction direction) {
+		if (FluidFlow.isKnown(self) && (isSourceBlockOfThisType(toState.getFluidState())
+				|| !canPassThroughWall(direction, level, from, fromState, to, toState))) {
 			return Fluids.EMPTY.defaultFluidState();
 		}
-		return amount.call(self, level, to, there);
+		return getNewLiquid.call(self, level, to, toState);
 	}
 
 	@WrapOperation(
@@ -63,12 +63,11 @@ abstract class FlowingFluidMixin {
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/material/FlowingFluid;"
 							+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
-	private FluidState damascium$down(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount,
-			@Local(argsOnly = true) BlockPos from,
-			@Local(ordinal = 0) BlockState here) {
-		if (FluidFlow.areKnown(self) && !canPassThroughWall(Direction.DOWN, level, from, here, to, there)) {
+	private FluidState damascium$down(FlowingFluid self, Level level, BlockPos to, BlockState toState, Operation<FluidState> getNewLiquid,
+			@Local(argsOnly = true) BlockPos from, @Local(ordinal = 0) BlockState fromState) {
+		if (FluidFlow.isKnown(self) && !canPassThroughWall(Direction.DOWN, level, from, fromState, to, toState)) {
 			return Fluids.EMPTY.defaultFluidState();
 		}
-		return amount.call(self, level, to, there);
+		return getNewLiquid.call(self, level, to, toState);
 	}
 }

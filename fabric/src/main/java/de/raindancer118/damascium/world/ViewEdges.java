@@ -4,59 +4,67 @@ import java.util.function.Consumer;
 import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.level.ChunkPos;
 
-/** What changes in the circle of chunks that a player gets when it moves. See docs/proof/world.md, theorem 30. */
+/**
+ * Finds the chunks that come into view and leave it when a player moves. Minecraft asks for every chunk in the old and the new circle
+ * whether it is in both of them. Here each row only takes a look at its two ends. Theorem 30 of docs/proof/world.md.
+ */
 public final class ViewEdges {
 	private ViewEdges() {}
 
+	/** Like {@link ChunkTrackingView#difference}, for two circles that overlap. */
+	public static void difference(ChunkTrackingView.Positioned from, ChunkTrackingView.Positioned to, Consumer<ChunkPos> onEnter,
+			Consumer<ChunkPos> onLeave) {
+		var oldWidths = rowHalfWidths(from.viewDistance());
+		var newWidths = from.viewDistance() == to.viewDistance() ? oldWidths : rowHalfWidths(to.viewDistance());
+		int first = Math.min(from.center().x - oldWidths.length, to.center().x - newWidths.length);
+		int last = Math.max(from.center().x + oldWidths.length, to.center().x + newWidths.length);
+		for (int x = first; x <= last; x++) {
+			int oldWidth = halfWidth(oldWidths, x - from.center().x);
+			int newWidth = halfWidth(newWidths, x - to.center().x);
+			if (oldWidth >= 0 || newWidth >= 0) {
+				// An empty row counts as one of negative width in the middle of the other one
+				int oldCenter = (oldWidth < 0 ? to : from).center().z;
+				int newCenter = (newWidth < 0 ? from : to).center().z;
+				rowDifference(x, oldCenter - oldWidth, oldCenter + oldWidth, newCenter - newWidth, newCenter + newWidth, onEnter, onLeave);
+			}
+		}
+	}
+
+	private static void rowDifference(int x, int oldFirst, int oldLast, int newFirst, int newLast, Consumer<ChunkPos> onEnter,
+			Consumer<ChunkPos> onLeave) {
+		int last = Math.max(oldLast, newLast);
+		for (int z = Math.min(oldFirst, newFirst); z <= last; z++) {
+			boolean wasInView = z >= oldFirst && z <= oldLast;
+			boolean isInView = z >= newFirst && z <= newLast;
+			if (wasInView && isInView) {
+				// Leaps over the stretch that both rows have in common
+				z = Math.min(oldLast, newLast);
+			} else if (isInView) {
+				onEnter.accept(new ChunkPos(x, z));
+			} else if (wasInView) {
+				onLeave.accept(new ChunkPos(x, z));
+			}
+		}
+	}
+
 	/**
-	 * @return the largest distance in one direction at which a chunk is in the circle, for each distance in the other one. The last one is
-	 * -1
+	 * @return for each distance of a row from the center, how far the row goes to both sides of its middle. The last one is -1, which
+	 * stands for an empty row
 	 */
-	static int[] halves(int viewDistance) {
-		var halves = new int[viewDistance + 3];
-		int half = viewDistance + 2;
-		for (int i = 0; i < halves.length; i++) {
-			while (half >= 0 && !ChunkTrackingView.isWithinDistance(0, 0, viewDistance, i, half, true)) {
-				half--;
+	static int[] rowHalfWidths(int viewDistance) {
+		var halfWidths = new int[viewDistance + 3];
+		int halfWidth = viewDistance + 2;
+		for (int i = 0; i < halfWidths.length; i++) {
+			while (halfWidth >= 0 && !ChunkTrackingView.isWithinDistance(0, 0, viewDistance, i, halfWidth, true)) {
+				halfWidth--;
 			}
-			halves[i] = half;
+			halfWidths[i] = halfWidth;
 		}
-		return halves;
+		return halfWidths;
 	}
 
-	/** Like {@link ChunkTrackingView#difference}, for two circles that are close to each other. */
-	public static void difference(ChunkTrackingView.Positioned from, ChunkTrackingView.Positioned to, Consumer<ChunkPos> come,
-			Consumer<ChunkPos> go) {
-		var before = halves(from.viewDistance());
-		var after = from.viewDistance() == to.viewDistance() ? before : halves(to.viewDistance());
-		int last = Math.max(from.center().x + before.length, to.center().x + after.length);
-		for (int x = Math.min(from.center().x - before.length, to.center().x - after.length); x <= last; x++) {
-			int was = half(before, x - from.center().x);
-			int is = half(after, x - to.center().x);
-			if (was < 0 && is < 0) {
-				continue;
-			}
-			// An empty row lies in the middle of the other one
-			int wasFirst = (was < 0 ? to : from).center().z - was;
-			int wasLast = (was < 0 ? to : from).center().z + was;
-			int isFirst = (is < 0 ? from : to).center().z - is;
-			int isLast = (is < 0 ? from : to).center().z + is;
-			for (int z = Math.min(wasFirst, isFirst), end = Math.max(wasLast, isLast); z <= end; z++) {
-				boolean had = z >= wasFirst && z <= wasLast;
-				boolean has = z >= isFirst && z <= isLast;
-				if (had && has) {
-					z = Math.min(wasLast, isLast);
-				} else if (has) {
-					come.accept(new ChunkPos(x, z));
-				} else if (had) {
-					go.accept(new ChunkPos(x, z));
-				}
-			}
-		}
-	}
-
-	private static int half(int[] halves, int distance) {
-		distance = Math.abs(distance);
-		return distance < halves.length ? halves[distance] : -1;
+	private static int halfWidth(int[] halfWidths, int distance) {
+		int row = Math.abs(distance);
+		return row < halfWidths.length ? halfWidths[row] : -1;
 	}
 }

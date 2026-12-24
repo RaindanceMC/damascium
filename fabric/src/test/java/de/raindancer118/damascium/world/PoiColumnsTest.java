@@ -20,13 +20,13 @@ class PoiColumnsTest {
 			var marked = new HashSet<Long>();
 			for (int i = 0; i < 300; i++) {
 				long section = SectionPos.asLong(random.nextInt(9) - 4, bottom + random.nextInt(count), random.nextInt(9) - 4);
-				columns.mark(section);
+				columns.markSection(section);
 				marked.add(section);
 			}
 			for (int x = -5; x <= 5; x++) {
 				for (int z = -5; z <= 5; z++) {
 					assertFalse(columns.visit(x, z, section -> {}), "not read yet");
-					columns.read(x, z);
+					columns.markRead(x, z);
 					var expected = new ArrayList<Long>();
 					for (int y = bottom; y < bottom + count; y++) {
 						if (marked.contains(SectionPos.asLong(x, y, z))) {
@@ -44,8 +44,8 @@ class PoiColumnsTest {
 	@Test
 	void knowsNothingAboutVeryHighWorlds() {
 		var columns = new PoiColumns(0, 64);
-		columns.read(0, 0);
-		columns.mark(0);
+		columns.markRead(0, 0);
+		columns.markSection(0);
 		assertFalse(columns.visit(0, 0, section -> {}));
 	}
 }

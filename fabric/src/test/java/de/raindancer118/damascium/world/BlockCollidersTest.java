@@ -36,7 +36,7 @@ class BlockCollidersTest {
 				var box = body.inflate(random.nextDouble(), random.nextDouble(), random.nextDouble());
 				var expected = new ArrayList<VoxelShape>();
 				new BlockCollisions<>(place, thing, box, false, (pos, shape) -> shape).forEachRemaining(expected::add);
-				var found = BlockColliders.around(place, thing, box, List.of());
+				var found = BlockColliders.collect(place, thing, box, List.of());
 				assertEquals(expected.size(), found.size());
 				for (int s = 0; s < found.size(); s++) {
 					assertEquals(expected.get(s).toAabbs(), found.get(s).toAabbs());
@@ -54,7 +54,7 @@ class BlockCollidersTest {
 					}
 				}
 				var feet = new AABB(body.minX, y - 1e-6, body.minZ, body.maxX, y, body.maxZ);
-				var carrier = BlockColliders.supporting(place, thing, feet);
+				var carrier = BlockColliders.findSupporting(place, thing, feet);
 				assertEquals(place.findSupportingBlock(thing, feet), carrier);
 				if (carrier.isPresent()) {
 					carried++;

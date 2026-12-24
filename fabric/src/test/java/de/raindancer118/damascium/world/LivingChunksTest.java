@@ -44,7 +44,7 @@ class LivingChunksTest {
 				var shuffled = new ArrayList<>(all);
 				Util.shuffle(shuffled, theirs);
 				shuffled.removeIf(chunk -> !isNear(chunk, cells));
-				turns.look(size, xs, zs, cells);
+				turns.findCandidates(size, xs, zs, cells);
 				assertEquals(shuffled, turns.shuffle(all, ours), "seed " + seed);
 				assertEquals(theirs.nextLong(), ours.nextLong(), "seed " + seed);
 			}
@@ -59,7 +59,7 @@ class LivingChunksTest {
 		for (int i = 0; i < 1_000_000; i++) {
 			double x = random.nextInt(4) == 0 ? random.nextInt(-300, 300) : random.nextDouble(-300, 300);
 			int chunk = random.nextInt(-30, 30);
-			int away = Math.abs(chunk - PlayerProximity.cell(x));
+			int away = Math.abs(chunk - PlayerProximity.chunkCoord(x));
 			if (PlayerProximity.isClose(chunk, 0, x, 8)) {
 				assertTrue(away <= 8, x + " and " + chunk);
 			} else {
@@ -90,7 +90,7 @@ class LivingChunksTest {
 			int rounds = 20_000_000 / all.size();
 			for (int i = 0; i < 2 * rounds; i++) {
 				long start = System.nanoTime();
-				turns.look(all.size(), xs, zs, cells);
+				turns.findCandidates(all.size(), xs, zs, cells);
 				turns.shuffle(all, random);
 				long half = System.nanoTime();
 				var list = new ArrayList<>(all);

@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Goes through the behaviors of a villager in the flat list of {@link VillagerRoutine} instead of maps inside of maps. */
 @Mixin(Brain.class)
 abstract class BrainMixin<E extends LivingEntity> {
 	@Shadow
@@ -30,6 +31,12 @@ abstract class BrainMixin<E extends LivingEntity> {
 	@Unique
 	private VillagerRoutine<BehaviorControl<? super E>> damascium$routine;
 
+	/** The only two methods that change which behaviors there are. */
+	@Inject(method = {"addActivityAndRemoveMemoriesWhenStopped", "removeAllBehaviors"}, at = @At("RETURN"))
+	private void damascium$invalidateRoutine(CallbackInfo ci) {
+		damascium$routine = null;
+	}
+
 	@Unique
 	private VillagerRoutine<BehaviorControl<? super E>> damascium$routine() {
 		if (damascium$routine == null) {
@@ -38,19 +45,14 @@ abstract class BrainMixin<E extends LivingEntity> {
 		return damascium$routine;
 	}
 
-	@Inject(method = {"addActivityAndRemoveMemoriesWhenStopped", "removeAllBehaviors"}, at = @At("RETURN"))
-	private void damascium$forget(CallbackInfo ci) {
-		damascium$routine = null;
-	}
-
 	@Inject(method = "startEachNonRunningBehavior", at = @At("HEAD"), cancellable = true)
-	private void damascium$start(ServerLevel level, E entity, CallbackInfo ci) {
-		damascium$routine().start(activeActivities, level, entity, level.getGameTime());
+	private void damascium$startStopped(ServerLevel level, E entity, CallbackInfo ci) {
+		damascium$routine().startStopped(activeActivities, level, entity, level.getGameTime());
 		ci.cancel();
 	}
 
 	@Inject(method = "getRunningBehaviors", at = @At("HEAD"), cancellable = true)
-	private void damascium$running(CallbackInfoReturnable<List<BehaviorControl<? super E>>> cir) {
+	private void damascium$collectRunning(CallbackInfoReturnable<List<BehaviorControl<? super E>>> cir) {
 		var running = new ObjectArrayList<BehaviorControl<? super E>>();
 		damascium$routine().addRunning(running);
 		cir.setReturnValue(running);

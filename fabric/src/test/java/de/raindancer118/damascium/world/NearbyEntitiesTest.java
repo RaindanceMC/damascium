@@ -119,8 +119,8 @@ class NearbyEntitiesTest {
 		for (var type : List.of(Boat.class, Shulker.class, EnderDragon.class, Cow.class)) {
 			assertEquals(solid.contains(type), SolidEntities.isSolid(empty(type)), type.getName());
 		}
-		assertTrue(SolidEntities.chooses(empty(Boat.class)));
-		assertFalse(SolidEntities.chooses(empty(Cow.class)));
+		assertTrue(SolidEntities.hasOwnRule(empty(Boat.class)));
+		assertFalse(SolidEntities.hasOwnRule(empty(Cow.class)));
 	}
 
 	/** Only the class counts, and entities cannot be made without a world. */

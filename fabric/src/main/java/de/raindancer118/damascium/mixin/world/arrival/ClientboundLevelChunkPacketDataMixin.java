@@ -6,20 +6,21 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+/** Lets the {@link UnpackedChunk} travel with the data it was made of. */
 @Mixin(ClientboundLevelChunkPacketData.class)
 abstract class ClientboundLevelChunkPacketDataMixin implements UnpackedChunk.Holder {
 	@Unique
-	private LevelChunk damascium$arrival;
+	private LevelChunk damascium$unpackedChunk;
 
 	@Override
-	public LevelChunk damascium$takeArrival() {
-		var chunk = damascium$arrival;
-		damascium$arrival = null;
+	public LevelChunk damascium$takeUnpacked() {
+		var chunk = damascium$unpackedChunk;
+		damascium$unpackedChunk = null;
 		return chunk;
 	}
 
 	@Override
-	public void damascium$arrived(LevelChunk chunk) {
-		damascium$arrival = chunk;
+	public void damascium$setUnpacked(LevelChunk chunk) {
+		damascium$unpackedChunk = chunk;
 	}
 }

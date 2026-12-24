@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** Finds finished chunks for {@link SingleBiome} without loading them or waiting for them. */
 @Mixin(ServerChunkCache.class)
 abstract class ServerChunkCacheMixin implements SingleBiome.Loaded {
 	@Shadow
@@ -18,24 +19,24 @@ abstract class ServerChunkCacheMixin implements SingleBiome.Loaded {
 	Thread mainThread;
 
 	@Shadow
-	private ChunkHolder getVisibleChunkIfPresent(long name) {
+	private ChunkHolder getVisibleChunkIfPresent(long key) {
 		throw new AssertionError();
 	}
 
-	/** Like getChunkNow, which also remembers the chunk for those who would give it a ticket otherwise. */
+	/** Like {@code getChunkNow}, but does not put the chunk into Minecraft's cache, where others expect chunks with a ticket. */
 	@Override
-	public ChunkAccess damascium$loaded(int x, int z) {
+	public ChunkAccess damascium$getLoaded(int x, int z) {
 		if (Thread.currentThread() != mainThread) {
 			return null;
 		}
-		long name = ChunkPos.asLong(x, z);
+		long key = ChunkPos.asLong(x, z);
 		if ((Object) this instanceof RecentChunks.Keeper keeper) {
-			var chunk = keeper.damascium$atHand(name);
+			var chunk = keeper.damascium$getTicking(key);
 			if (chunk != null) {
 				return chunk;
 			}
 		}
-		var holder = getVisibleChunkIfPresent(name);
+		var holder = getVisibleChunkIfPresent(key);
 		return holder == null ? null : holder.getChunkIfPresent(ChunkStatus.FULL);
 	}
 }

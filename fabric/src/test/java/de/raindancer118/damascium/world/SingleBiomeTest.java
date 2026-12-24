@@ -84,7 +84,7 @@ class SingleBiomeTest {
 				filled.getAndSetUnchecked(cell & 3, cell >> 4, cell >> 2 & 3, biome);
 				expected.add(biome);
 			}
-			var kept = SingleBiome.simplest(filled);
+			var kept = SingleBiome.simplify(filled);
 			boolean single = expected.stream().allMatch(biome -> biome == expected.getFirst());
 			assertEquals(single ? 0 : filled.data.storage().getBits(), ((PalettedContainer<?>) kept).data.storage().getBits());
 			for (int cell = 0; cell < 64; cell++) {

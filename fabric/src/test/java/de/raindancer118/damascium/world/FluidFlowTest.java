@@ -44,9 +44,9 @@ class FluidFlowTest {
 				Blocks.GRAVEL, Blocks.SHORT_GRASS, Blocks.SEAGRASS, Blocks.OAK_LEAVES);
 		for (var one : plain) {
 			for (var other : plain) {
-				var way = FluidFlow.shapes(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, one.defaultBlockState(), BlockPos.ZERO.above(),
+				var way = FluidFlow.compareShapes(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, one.defaultBlockState(), BlockPos.ZERO.above(),
 						other.defaultBlockState());
-				assertNotEquals(FluidFlow.Way.UNKNOWN, way, () -> one + " and " + other);
+				assertNotEquals(FluidFlow.Passage.UNKNOWN, way, () -> one + " and " + other);
 			}
 		}
 	}
@@ -55,13 +55,13 @@ class FluidFlowTest {
 		var from = BlockPos.ZERO;
 		for (var direction : Direction.values()) {
 			var to = from.relative(direction);
-			var way = FluidFlow.shapes(EmptyBlockGetter.INSTANCE, from, here, to, there);
-			if (way == FluidFlow.Way.UNKNOWN) {
+			var way = FluidFlow.compareShapes(EmptyBlockGetter.INSTANCE, from, here, to, there);
+			if (way == FluidFlow.Passage.UNKNOWN) {
 				continue;
 			}
 			boolean wall = Shapes.mergedFaceOccludes(here.getCollisionShape(EmptyBlockGetter.INSTANCE, from),
 					there.getCollisionShape(EmptyBlockGetter.INSTANCE, to), direction);
-			assertEquals(wall ? FluidFlow.Way.WALL : FluidFlow.Way.OPEN, way, () -> here + " to " + there + " " + direction);
+			assertEquals(wall ? FluidFlow.Passage.WALL : FluidFlow.Passage.OPEN, way, () -> here + " to " + there + " " + direction);
 		}
 	}
 }

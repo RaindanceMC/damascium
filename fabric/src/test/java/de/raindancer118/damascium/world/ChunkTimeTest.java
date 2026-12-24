@@ -138,7 +138,7 @@ class ChunkTimeTest {
 		}
 		while (all.hasNext()) {
 			var chunk = all.next();
-			draws.begin();
+			draws.beginChunk();
 			for (int i = 0; i < KINDS; i++) {
 				if (!ours || !draws.skip(chunk, random)) {
 					int x = random.nextInt(16), z = random.nextInt(16);

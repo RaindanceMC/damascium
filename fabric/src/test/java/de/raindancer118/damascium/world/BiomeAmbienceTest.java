@@ -45,8 +45,8 @@ class BiomeAmbienceTest {
 					sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(),
 							PalettedContainer.Strategy.SECTION_STATES), biomes);
 				}
-				ambience.arrive(sections);
-				assertEquals(expected, ambience.mayFloat());
+				ambience.addBiomes(sections);
+				assertEquals(expected, ambience.mayHaveParticles());
 			}
 		}
 	}

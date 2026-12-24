@@ -10,21 +10,22 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Lets the server thread sleep until the next tick instead of looking for work all the time, see {@link TickWait}. */
 @Mixin(MinecraftServer.class)
 abstract class MinecraftServerMixin {
 	@Shadow
 	private long nextTickTimeNanos;
 	@Unique
-	private boolean damascium$waits;
+	private boolean damascium$isWaitingForTick;
 
-	/** Everything else that waits here waits for something nobody announces. */
+	/** Whoever else calls {@code waitForTasks} waits for something that nobody announces, and goes on looking for it. */
 	@WrapMethod(method = "waitUntilNextTick")
-	private void damascium$untilTheNextTick(Operation<Void> original) {
-		damascium$waits = true;
+	private void damascium$noteWaiting(Operation<Void> original) {
+		damascium$isWaitingForTick = true;
 		try {
 			original.call();
 		} finally {
-			damascium$waits = false;
+			damascium$isWaitingForTick = false;
 		}
 	}
 
@@ -32,8 +33,8 @@ abstract class MinecraftServerMixin {
 			method = "waitForTasks",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ReentrantBlockableEventLoop;waitForTasks()V"))
 	private void damascium$sleep(MinecraftServer self, Operation<Void> original) {
-		if (damascium$waits) {
-			TickWait.sleep(nextTickTimeNanos);
+		if (damascium$isWaitingForTick) {
+			TickWait.sleepUntil(nextTickTimeNanos);
 		} else {
 			original.call(self);
 		}

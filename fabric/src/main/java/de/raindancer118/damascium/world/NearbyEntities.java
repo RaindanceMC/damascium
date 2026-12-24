@@ -8,46 +8,52 @@ import net.minecraft.world.level.entity.EntitySection;
 import net.minecraft.world.phys.AABB;
 
 /**
- * The sections with entities around a box. Minecraft searches a tree of all sections in the world for them, but they are few
- * and their names are known. Same sections, same order: see docs/proof/world.md, theorem 4. After Lithium (LGPL-3.0, CaffeineMC),
- * which looks them up directly as well.
+ * Finds the sections with entities around a box. Minecraft searches a sorted tree with all sections of the world, but the few positions in
+ * question are known and can be looked up directly. The sections come in the same order. Theorem 4 of docs/proof/world.md. Lithium
+ * (LGPL-3.0, CaffeineMC) looks them up directly as well.
  */
 public final class NearbyEntities {
 	/** With more sections to look up than this, the tree is no slower. */
-	private static final int MOST = 128;
+	private static final int MAX_SECTIONS = 128;
+	private static final int MAX_SECTIONS_PER_AXIS = 32;
+	/** Entities belong to the section of their feet. Minecraft expects them to reach at most this far out of it. */
+	private static final double SIDE_MARGIN_BLOCKS = 2.0;
+	private static final double HEIGHT_MARGIN_BLOCKS = 4.0;
 
-	/** How many of the entities in a section others may collide with. */
+	/** Implemented by {@code EntitySection}. */
 	public interface Counted {
-		int damascium$solids();
+		/** @return how many {@link SolidEntities solid} entities are in the section */
+		int damascium$solidCount();
 	}
 
 	private NearbyEntities() {}
 
-	private static boolean isSmall(int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
-		return toX - fromX < 32 && toY - fromY < 32 && toZ - fromZ < 32
-				&& Math.max(0, toX - fromX + 1) * Math.max(0, toY - fromY + 1) * Math.max(0, toZ - fromZ + 1) <= MOST;
-	}
-
 	/** @return false if the box is too large, then nothing has happened yet */
 	public static <T extends EntityAccess> boolean visit(Long2ObjectMap<EntitySection<T>> sections, AABB box,
 			AbortableIterationConsumer<EntitySection<T>> visitor) {
-		int fromX = SectionPos.posToSectionCoord(box.minX - 2), fromY = SectionPos.posToSectionCoord(box.minY - 4),
-				fromZ = SectionPos.posToSectionCoord(box.minZ - 2);
-		int toX = SectionPos.posToSectionCoord(box.maxX + 2), toY = SectionPos.posToSectionCoord(box.maxY),
-				toZ = SectionPos.posToSectionCoord(box.maxZ + 2);
+		int fromX = section(box.minX - SIDE_MARGIN_BLOCKS), toX = section(box.maxX + SIDE_MARGIN_BLOCKS);
+		int fromY = section(box.minY - HEIGHT_MARGIN_BLOCKS), toY = section(box.maxY);
+		int fromZ = section(box.minZ - SIDE_MARGIN_BLOCKS), toZ = section(box.maxZ + SIDE_MARGIN_BLOCKS);
 		if (!isSmall(fromX, fromY, fromZ, toX, toY, toZ)) {
 			return false;
 		}
 		for (int x = fromX; x <= toX; x++) {
-			// The tree sorts by the bits of the name: first z, then y, both with the negative ones last
-			for (int turn = 0; turn < 2; turn++) {
-				int lastZ = turn == 0 ? toZ : Math.min(toZ, -1);
-				for (int z = turn == 0 ? Math.max(fromZ, 0) : fromZ; z <= lastZ; z++) {
-					if (!visitColumn(sections, x, z, Math.max(fromY, 0), toY, visitor)
-							|| !visitColumn(sections, x, z, fromY, Math.min(toY, -1), visitor)) {
-						return true;
-					}
-				}
+			// The tree sorts by the bits of the key: first z, then y, both with the negative values last
+			if (!visitRow(sections, x, Math.max(fromZ, 0), toZ, fromY, toY, visitor)
+					|| !visitRow(sections, x, fromZ, Math.min(toZ, -1), fromY, toY, visitor)) {
+				return true;
+			}
+		}
+		return true;
+	}
+
+	/** @return false if the visitor does not want to see any more sections */
+	private static <T extends EntityAccess> boolean visitRow(Long2ObjectMap<EntitySection<T>> sections, int x, int fromZ, int toZ,
+			int fromY, int toY, AbortableIterationConsumer<EntitySection<T>> visitor) {
+		for (int z = fromZ; z <= toZ; z++) {
+			if (!visitColumn(sections, x, z, Math.max(fromY, 0), toY, visitor)
+					|| !visitColumn(sections, x, z, fromY, Math.min(toY, -1), visitor)) {
+				return false;
 			}
 		}
 		return true;
@@ -64,12 +70,11 @@ public final class NearbyEntities {
 		return true;
 	}
 
-	/** @return false if certainly nothing {@link SolidEntities solid} touches the box */
+	/** @return false if certainly no {@link SolidEntities solid} entity touches the box */
 	public static <T extends EntityAccess> boolean mayHaveSolids(Long2ObjectMap<EntitySection<T>> sections, AABB box) {
-		int fromX = SectionPos.posToSectionCoord(box.minX - 2), fromY = SectionPos.posToSectionCoord(box.minY - 4),
-				fromZ = SectionPos.posToSectionCoord(box.minZ - 2);
-		int toX = SectionPos.posToSectionCoord(box.maxX + 2), toY = SectionPos.posToSectionCoord(box.maxY),
-				toZ = SectionPos.posToSectionCoord(box.maxZ + 2);
+		int fromX = section(box.minX - SIDE_MARGIN_BLOCKS), toX = section(box.maxX + SIDE_MARGIN_BLOCKS);
+		int fromY = section(box.minY - HEIGHT_MARGIN_BLOCKS), toY = section(box.maxY);
+		int fromZ = section(box.minZ - SIDE_MARGIN_BLOCKS), toZ = section(box.maxZ + SIDE_MARGIN_BLOCKS);
 		if (!isSmall(fromX, fromY, fromZ, toX, toY, toZ)) {
 			return true;
 		}
@@ -77,12 +82,21 @@ public final class NearbyEntities {
 			for (int z = fromZ; z <= toZ; z++) {
 				for (int y = fromY; y <= toY; y++) {
 					var section = sections.get(SectionPos.asLong(x, y, z));
-					if (section != null && ((Counted) section).damascium$solids() > 0) {
+					if (section != null && ((Counted) section).damascium$solidCount() > 0) {
 						return true;
 					}
 				}
 			}
 		}
 		return false;
+	}
+
+	private static int section(double block) {
+		return SectionPos.posToSectionCoord(block);
+	}
+
+	private static boolean isSmall(int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
+		return toX - fromX < MAX_SECTIONS_PER_AXIS && toY - fromY < MAX_SECTIONS_PER_AXIS && toZ - fromZ < MAX_SECTIONS_PER_AXIS
+				&& Math.max(0, toX - fromX + 1) * Math.max(0, toY - fromY + 1) * Math.max(0, toZ - fromZ + 1) <= MAX_SECTIONS;
 	}
 }

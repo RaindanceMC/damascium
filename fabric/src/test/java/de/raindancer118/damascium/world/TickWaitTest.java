@@ -69,11 +69,11 @@ class TickWaitTest {
 	@Test
 	void sleepsUntilTheTickButNeverForLong() {
 		long start = System.nanoTime();
-		TickWait.sleep(start - 1);
-		TickWait.sleep(start + 2_000_000);
+		TickWait.sleepUntil(start - 1);
+		TickWait.sleepUntil(start + 2_000_000);
 		assertTrue(System.nanoTime() - start < NEVER / 2);
 		start = System.nanoTime();
-		TickWait.sleep(start + NEVER);
+		TickWait.sleepUntil(start + NEVER);
 		assertTrue(System.nanoTime() - start < NEVER / 2);
 	}
 

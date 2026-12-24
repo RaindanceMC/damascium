@@ -16,8 +16,9 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The blocks a moving entity runs into, in the order of Minecraft's BlockCollisions. Most of them are full blocks, and for those
- * neither the entity nor the shape of the box have to be looked at. See docs/proof/world.md, theorem 3.
+ * Finds the blocks that a moving entity runs into, in the order of Minecraft's {@code BlockCollisions}. Most of them are full cubes, and
+ * for
+ * those neither the collision context of the entity nor the shape of its box has to be made. Theorem 3 of docs/proof/world.md.
  */
 public final class BlockColliders {
 	private static final double EPSILON = 1.0E-7;
@@ -27,13 +28,15 @@ public final class BlockColliders {
 	private final AABB box;
 	private final Cursor3D cursor;
 	private final CollisionSweep sweep;
-	/** Whether even full blocks have to be asked. */
-	private final boolean asksAll;
+	/** Whether the entity may pass through full cubes, so that even those have to be asked for their shape. */
+	private final boolean checksFullCubes;
+	/** Where the sweep stopped. */
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+	/** The shape of the block there, not yet moved to its position. Null for a full cube. */
+	private VoxelShape shape;
+	/** Both are only made when a block other than a full cube asks for them. */
 	private CollisionContext context;
 	private VoxelShape boxShape;
-	/** Where the block is does not count yet. Null for a full block. */
-	private VoxelShape own;
 
 	private BlockColliders(CollisionGetter level, Entity entity, AABB box) {
 		this.level = level;
@@ -42,46 +45,54 @@ public final class BlockColliders {
 		cursor = new Cursor3D(Mth.floor(box.minX - EPSILON) - 1, Mth.floor(box.minY - EPSILON) - 1, Mth.floor(box.minZ - EPSILON) - 1,
 				Mth.floor(box.maxX + EPSILON) + 1, Mth.floor(box.maxY + EPSILON) + 1, Mth.floor(box.maxZ + EPSILON) + 1);
 		sweep = new CollisionSweep(level, cursor, box);
-		asksAll = VersionedQuestions.mayPass(entity);
+		checksFullCubes = VersionedQuestions.mayPassThroughCubes(entity);
 	}
 
-	public static List<VoxelShape> around(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others) {
-		var found = new ArrayList<VoxelShape>(others.size() + 8);
-		found.addAll(others);
+	/**
+	 * Does the work of {@code Entity.collectColliders}.
+	 *
+	 * @param others shapes that come first in the result
+	 * @return a new list of everything that may stop the entity inside the box, including the world border
+	 */
+	public static List<VoxelShape> collect(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others) {
+		var colliders = new ArrayList<VoxelShape>(others.size() + 8);
+		colliders.addAll(others);
 		var border = level.getWorldBorder();
 		if (entity != null && border.isInsideCloseToBorder(entity, box)) {
-			found.add(border.getCollisionShape());
+			colliders.add(border.getCollisionShape());
 		}
 		var blocks = new BlockColliders(level, entity, box);
-		while (blocks.next()) {
-			found.add(blocks.own == null ? new PlacedCube(blocks.pos.getX(), blocks.pos.getY(), blocks.pos.getZ())
-					: PlacedShape.at(blocks.own, blocks.pos));
+		while (blocks.advance()) {
+			var pos = blocks.pos;
+			colliders.add(blocks.shape == null ? new PlacedCube(pos.getX(), pos.getY(), pos.getZ()) : PlacedShape.at(blocks.shape, pos));
 		}
-		return found;
+		return colliders;
 	}
 
-	/** @return the block below an entity that carries it: the nearest one, and the last by order of places if several are equally near */
-	public static Optional<BlockPos> supporting(CollisionGetter level, Entity entity, AABB box) {
+	/** @return the block that carries the entity: the nearest one, and among equally near ones the last in the order of positions */
+	public static Optional<BlockPos> findSupporting(CollisionGetter level, Entity entity, AABB box) {
 		BlockPos best = null;
-		double nearest = Double.MAX_VALUE;
+		double bestDistance = Double.MAX_VALUE;
 		var blocks = new BlockColliders(level, entity, box);
-		while (blocks.next()) {
+		while (blocks.advance()) {
 			double distance = blocks.pos.distToCenterSqr(entity.position());
-			if (distance < nearest || distance == nearest && (best == null || best.compareTo(blocks.pos) < 0)) {
+			if (distance < bestDistance || distance == bestDistance && (best == null || best.compareTo(blocks.pos) < 0)) {
 				best = blocks.pos.immutable();
-				nearest = distance;
+				bestDistance = distance;
 			}
 		}
 		return Optional.ofNullable(best);
 	}
 
-	private boolean next() {
+	/** Moves {@link #pos} and {@link #shape} to the next collision. */
+	private boolean advance() {
 		while (sweep.advance()) {
 			pos.set(cursor.nextX(), cursor.nextY(), cursor.nextZ());
-			if (!asksAll && sweep.isAtCube()) {
-				own = null;
+			if (!checksFullCubes && sweep.isAtFullCube()) {
+				shape = null;
 				return true;
-			} else if (collides()) {
+			}
+			if (collides()) {
 				return true;
 			}
 		}
@@ -89,30 +100,30 @@ public final class BlockColliders {
 	}
 
 	private boolean collides() {
-		var state = sweep.state(pos);
-		int edges = cursor.getNextType();
-		if (edges == Cursor3D.TYPE_FACE && !state.hasLargeCollisionShape()
-				|| edges == Cursor3D.TYPE_EDGE && !state.is(Blocks.MOVING_PISTON)) {
+		var state = sweep.stateAt(pos);
+		int cursorType = cursor.getNextType();
+		if (cursorType == Cursor3D.TYPE_FACE && !state.hasLargeCollisionShape()
+				|| cursorType == Cursor3D.TYPE_EDGE && !state.is(Blocks.MOVING_PISTON)) {
 			return false;
 		}
 		if (context == null) {
 			context = entity == null ? CollisionContext.empty() : CollisionContext.of(entity);
 		}
-		own = VersionedQuestions.shape(state, level, pos, context);
-		if (own == Shapes.block()) {
-			own = null;
+		shape = VersionedQuestions.collisionShape(state, level, pos, context);
+		if (shape == Shapes.block()) {
+			shape = null;
 			return box.intersects(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0);
 		}
-		if (own.isEmpty()) {
+		if (shape.isEmpty()) {
 			return false;
 		}
 		if (boxShape == null) {
 			boxShape = Shapes.create(box);
 		}
-		return switch (PlacedShape.touch(own, pos, boxShape)) {
+		return switch (PlacedShape.contact(shape, pos, boxShape)) {
 			case YES -> true;
 			case NO -> false;
-			case CLOSE -> Shapes.joinIsNotEmpty(own.move(pos.getX(), pos.getY(), pos.getZ()), boxShape, BooleanOp.AND);
+			case UNCERTAIN -> Shapes.joinIsNotEmpty(shape.move(pos.getX(), pos.getY(), pos.getZ()), boxShape, BooleanOp.AND);
 		};
 	}
 }

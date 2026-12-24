@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Gives every tag its number for {@link TagBits}. */
 @Mixin(TagKey.class)
 abstract class TagKeyMixin implements TagBits.Numbered {
 	@Unique
@@ -22,16 +23,16 @@ abstract class TagKeyMixin implements TagBits.Numbered {
 	}
 
 	@Override
-	public void damascium$number(int number) {
+	public void damascium$setNumber(int number) {
 		damascium$number = number;
 	}
 
 	@Inject(method = "create", at = @At("RETURN"))
-	private static <T> void damascium$count(ResourceKey<? extends Registry<T>> registry, ResourceLocation name,
+	private static <T> void damascium$assignNumber(ResourceKey<? extends Registry<T>> registry, ResourceLocation name,
 			CallbackInfoReturnable<TagKey<T>> cir) {
 		var tag = (TagBits.Numbered) (Object) cir.getReturnValue();
 		if (tag.damascium$number() == 0) {
-			TagBits.count(tag);
+			TagBits.assignNumber(tag);
 		}
 	}
 }

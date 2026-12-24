@@ -14,7 +14,7 @@ class SingleRoundTest {
 	private static void run(Queue<Runnable> queue) {
 		var round = new SingleRound();
 		Runnable next;
-		while ((next = round.next(queue)) != null) {
+		while ((next = round.poll(queue)) != null) {
 			next.run();
 		}
 	}

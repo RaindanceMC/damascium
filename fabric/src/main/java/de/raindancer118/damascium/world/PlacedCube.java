@@ -9,25 +9,26 @@ import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A full block somewhere in the world. Knows how far something can move towards it without Minecraft's search through all cells of
- * a shape. See docs/proof/world.md, lemma "cubes". Lithium (LGPL-3.0, CaffeineMC) has such a shape, too.
+ * The collision shape of a full block at a position in the world. Computes how far something can move towards it with a few comparisons,
+ * without Minecraft's search through all cells of a shape. Lemma "cubes" of docs/proof/world.md. Lithium (LGPL-3.0, CaffeineMC) has such a
+ * shape, too.
  */
 final class PlacedCube extends VoxelShape {
 	private static final double EPSILON = 1.0E-7;
-	private static final DiscreteVoxelShape CELL = cell();
+	private static final DiscreteVoxelShape FULL_CELL = fullCell();
 
 	private final double x;
 	private final double y;
 	private final double z;
 
 	PlacedCube(double x, double y, double z) {
-		super(CELL);
+		super(FULL_CELL);
 		this.x = x;
 		this.y = y;
 		this.z = z;
 	}
 
-	private static DiscreteVoxelShape cell() {
+	private static DiscreteVoxelShape fullCell() {
 		var cell = new BitSetDiscreteVoxelShape(1, 1, 1);
 		cell.fill(0, 0, 0);
 		return cell;
@@ -40,27 +41,29 @@ final class PlacedCube extends VoxelShape {
 	}
 
 	@Override
-	public double collide(Direction.Axis axis, AABB box, double way) {
-		if (Math.abs(way) < EPSILON) {
+	public double collide(Direction.Axis axis, AABB box, double distance) {
+		if (Math.abs(distance) < EPSILON) {
 			return 0.0;
 		}
 		return switch (axis) {
-			case X -> touches(box.minY, box.maxY, y) && touches(box.minZ, box.maxZ, z) ? stop(box.minX, box.maxX, x, way) : way;
-			case Y -> touches(box.minZ, box.maxZ, z) && touches(box.minX, box.maxX, x) ? stop(box.minY, box.maxY, y, way) : way;
-			case Z -> touches(box.minX, box.maxX, x) && touches(box.minY, box.maxY, y) ? stop(box.minZ, box.maxZ, z, way) : way;
+			case X -> overlaps(box.minY, box.maxY, y) && overlaps(box.minZ, box.maxZ, z) ? clip(box.minX, box.maxX, x, distance) : distance;
+			case Y -> overlaps(box.minZ, box.maxZ, z) && overlaps(box.minX, box.maxX, x) ? clip(box.minY, box.maxY, y, distance) : distance;
+			case Z -> overlaps(box.minX, box.maxX, x) && overlaps(box.minY, box.maxY, y) ? clip(box.minZ, box.maxZ, z, distance) : distance;
 		};
 	}
 
-	private static boolean touches(double min, double max, double from) {
-		return min + EPSILON < from + 1.0 && max - EPSILON >= from;
+	/** @return true if the box from {@code min} to {@code max} and the cube from {@code start} on share a piece of this axis */
+	private static boolean overlaps(double min, double max, double start) {
+		return min + EPSILON < start + 1.0 && max - EPSILON >= start;
 	}
 
-	private static double stop(double min, double max, double from, double way) {
-		if (way > 0.0) {
-			double gap = from - max;
-			return max - EPSILON < from && gap >= -EPSILON ? Math.min(way, gap) : way;
+	/** @return how much of the distance is left before the box touches the cube that begins at {@code start} */
+	private static double clip(double min, double max, double start, double distance) {
+		if (distance > 0.0) {
+			double gap = start - max;
+			return max - EPSILON < start && gap >= -EPSILON ? Math.min(distance, gap) : distance;
 		}
-		double gap = from + 1.0 - min;
-		return min + EPSILON >= from + 1.0 && gap <= EPSILON ? Math.max(way, gap) : way;
+		double gap = start + 1.0 - min;
+		return min + EPSILON >= start + 1.0 && gap <= EPSILON ? Math.max(distance, gap) : distance;
 	}
 }

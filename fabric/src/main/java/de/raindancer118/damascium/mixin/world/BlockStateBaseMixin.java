@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lets every block state remember its {@link BlockKinds} until Minecraft computes the cache of the state again. */
 @Mixin(BlockBehaviour.BlockStateBase.class)
 abstract class BlockStateBaseMixin implements BlockKinds.Holder {
 	@Unique
@@ -19,7 +20,7 @@ abstract class BlockStateBaseMixin implements BlockKinds.Holder {
 	}
 
 	@Override
-	public void damascium$kinds(int kinds) {
+	public void damascium$setKinds(int kinds) {
 		damascium$kinds = kinds;
 	}
 

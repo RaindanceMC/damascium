@@ -69,7 +69,7 @@ class PreparedTagTest {
 		for (int round = 0; round < 80; round++) {
 			var chunk = chunk(random);
 			var before = chunk.copy();
-			PreparedTag.prepare(chunk, ChunkSerializer.BLOCK_STATE_CODEC, Codec.EMPTY.codec());
+			PreparedTag.prepareSections(chunk, ChunkSerializer.BLOCK_STATE_CODEC, Codec.EMPTY.codec());
 			assertEquals(before, chunk);
 			assertEquals(before.toString(), chunk.toString());
 			var sections = chunk.getList("sections", 10);
@@ -103,7 +103,7 @@ class PreparedTagTest {
 		for (int way = 0; way < 2; way++) {
 			var chunk = new CompoundTag();
 			chunk.put("sections", sections.copy());
-			PreparedTag.prepare(chunk, ChunkSerializer.BLOCK_STATE_CODEC, Codec.EMPTY.codec());
+			PreparedTag.prepareSections(chunk, ChunkSerializer.BLOCK_STATE_CODEC, Codec.EMPTY.codec());
 			var tag = chunk.getList("sections", 10).getCompound(0).getCompound("block_states");
 			if (way == 0) {
 				tag.put("mine", StringTag.valueOf("too"));

@@ -5,58 +5,63 @@ import java.util.function.LongConsumer;
 import net.minecraft.core.SectionPos;
 
 /**
- * Which sections of a chunk have places villagers care about. Nearly all have none, and Minecraft asks each of them.
- * See docs/proof/world.md, theorem 5. After the storage columns of Lithium (LGPL-3.0, CaffeineMC).
+ * Remembers which sections of a chunk have points of interest for villagers. Nearly all have none, and Minecraft asks each of them. Theorem
+ * 5
+ * of docs/proof/world.md. After the storage columns of Lithium (LGPL-3.0, CaffeineMC).
  */
 public final class PoiColumns {
+	/** Implemented by {@code SectionStorage}. */
 	public interface Holder {
 		PoiColumns damascium$columns();
 	}
 
-	/** The chunk has been read, so whatever is not marked is not there. */
+	/** Set once a chunk has been read. From then on, a section without a bit has no points of interest. */
 	private static final long READ = 1L << 63;
-	private static final int MOST = 63;
+	private static final int MAX_SECTIONS = 63;
 
-	private final Long2LongOpenHashMap marks = new Long2LongOpenHashMap();
-	private final int bottom;
+	/** By chunk, one bit per section from bottom to top. */
+	private final Long2LongOpenHashMap sectionBits = new Long2LongOpenHashMap();
+	private final int minSection;
 	private final boolean fits;
 
-	/** @param bottom the lowest section, as a number of sections */
-	public PoiColumns(int bottom, int count) {
-		this.bottom = bottom;
-		fits = count <= MOST;
+	/** @param minSection the y coordinate of the lowest section */
+	public PoiColumns(int minSection, int sectionCount) {
+		this.minSection = minSection;
+		fits = sectionCount <= MAX_SECTIONS;
 	}
 
-	private static long chunk(int x, int z) {
+	private static long key(int x, int z) {
 		return (long) z << 32 | x & 0xFFFFFFFFL;
 	}
 
-	/** The chunk is read, and nothing is known to be in it yet. */
-	public void read(int x, int z) {
+	/** Has to be called when the chunk has been read from its file, together with {@link #markSection} for each section with content. */
+	public void markRead(int x, int z) {
 		if (fits) {
-			long chunk = chunk(x, z);
-			marks.put(chunk, marks.get(chunk) | READ);
+			long key = key(x, z);
+			sectionBits.put(key, sectionBits.get(key) | READ);
 		}
 	}
 
-	public void mark(long section) {
+	/** @param section the position of a section that may have content from now on */
+	public void markSection(long section) {
 		if (fits) {
-			long chunk = chunk(SectionPos.x(section), SectionPos.z(section));
-			marks.put(chunk, marks.get(chunk) | 1L << SectionPos.y(section) - bottom);
+			long key = key(SectionPos.x(section), SectionPos.z(section));
+			sectionBits.put(key, sectionBits.get(key) | 1L << SectionPos.y(section) - minSection);
 		}
 	}
 
 	/**
-	 * Names the marked sections from bottom to top.
-	 * @return false if nothing is known about this chunk
+	 * Calls the visitor with the positions of all marked sections from bottom to top.
+	 *
+	 * @return false if this chunk has not been read yet, so nothing is known about it
 	 */
 	public boolean visit(int x, int z, LongConsumer visitor) {
-		long mark = marks.get(chunk(x, z));
-		if ((mark & READ) == 0) {
+		long bits = sectionBits.get(key(x, z));
+		if ((bits & READ) == 0) {
 			return false;
 		}
-		for (mark &= ~READ; mark != 0; mark &= mark - 1) {
-			visitor.accept(SectionPos.asLong(x, bottom + Long.numberOfTrailingZeros(mark), z));
+		for (bits &= ~READ; bits != 0; bits &= bits - 1) {
+			visitor.accept(SectionPos.asLong(x, minSection + Long.numberOfTrailingZeros(bits), z));
 		}
 		return true;
 	}

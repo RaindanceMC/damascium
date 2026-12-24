@@ -40,11 +40,11 @@ class RainBiomesTest {
 					} else {
 						chunks.put(ChunkPos.asLong(x, z), random.nextInt(1000));
 					}
-					haze.change(x, z);
+					haze.invalidateChunk(x, z);
 				}
 				if (random.nextInt(50) == 0) {
 					chunks.clear();
-					haze.change();
+					haze.invalidate();
 				}
 				eyeX += random.nextGaussian() * 0.4;
 				eyeY += random.nextInt(5) == 0 ? random.nextGaussian() : 0;
@@ -54,11 +54,11 @@ class RainBiomesTest {
 					for (int x = (int) eyeX - 10; x <= (int) eyeX + 10; x++) {
 						pos.set(x, eyeY, z);
 						asked++;
-						var found = haze.rainfall().get(pos);
+						var found = haze.rainBiomes().get(pos);
 						if (found == null) {
 							searches++;
 							found = source.getBiome(pos);
-							haze.rainfall().put(pos, found);
+							haze.rainBiomes().put(pos, found);
 						}
 						assertSame(source.getBiome(pos), found);
 					}

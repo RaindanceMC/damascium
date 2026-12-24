@@ -21,7 +21,7 @@ class IdleSavingTest {
 		for (char seesAll : all.toCharArray()) {
 			var seen = new LongArrayList();
 			pause.tick(seesAll != '-');
-			pause.search(() -> CHUNKS, chunk -> !seen.add(chunk), () -> seesAll == 'y' || seesAll == 'n' && seen.size() < 10);
+			pause.saveChanged(() -> CHUNKS, chunk -> !seen.add(chunk), () -> seesAll == 'y' || seesAll == 'n' && seen.size() < 10);
 			ran.append(seen.isEmpty() ? '.' : 'x');
 		}
 		return ran.toString();
@@ -47,7 +47,7 @@ class IdleSavingTest {
 		var saved = new LongArrayList();
 		var pause = new IdleSaving();
 		pause.tick(true);
-		pause.search(() -> CHUNKS, chunk -> chunk % 2 == 1 && saved.add(chunk), () -> true);
+		pause.saveChanged(() -> CHUNKS, chunk -> chunk % 2 == 1 && saved.add(chunk), () -> true);
 		assertArrayEquals(LongStream.range(0, 20).map(i -> 2 * i + 1).toArray(), saved.toLongArray());
 	}
 
@@ -55,11 +55,11 @@ class IdleSavingTest {
 	void searchesOnlyAfterATickThatWouldHave() {
 		var seen = new LongArrayList();
 		var pause = new IdleSaving();
-		pause.search(() -> CHUNKS, seen::add, () -> true);
+		pause.saveChanged(() -> CHUNKS, seen::add, () -> true);
 		assertEquals(0, seen.size());
 		pause.tick(true);
-		pause.search(() -> CHUNKS, seen::add, () -> true);
-		pause.search(() -> CHUNKS, seen::add, () -> true);
+		pause.saveChanged(() -> CHUNKS, seen::add, () -> true);
+		pause.saveChanged(() -> CHUNKS, seen::add, () -> true);
 		assertEquals(20, seen.size());
 	}
 
@@ -74,11 +74,11 @@ class IdleSavingTest {
 		for (; !changed.isEmpty(); ticks++) {
 			int before = seen[0];
 			pause.tick(true);
-			pause.search(() -> all, chunk -> {
+			pause.saveChanged(() -> all, chunk -> {
 				seen[0]++;
 				return changed.remove(chunk) && chunk > 80_000;
 			}, () -> true);
-			assertTrue(seen[0] - before <= IdleSaving.EACH_TICK);
+			assertTrue(seen[0] - before <= IdleSaving.MAX_SEARCHED_PER_TICK);
 		}
 		// 80 ticks for those that need nothing, and 20 at once of the 499 others
 		assertEquals(81 + 25 - 1, ticks);

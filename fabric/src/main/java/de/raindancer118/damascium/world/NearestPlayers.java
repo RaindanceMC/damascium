@@ -6,51 +6,58 @@ import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
 
-/** Who is closest to many places, as long as nobody moves. See docs/proof/world.md, theorem 24. */
+/**
+ * Finds the nearest player for many positions in a row, as long as nobody moves. Minecraft asks every player again for each of up to twelve
+ * positions, here their coordinates are only collected once. Theorem 24 of docs/proof/world.md.
+ */
 public final class NearestPlayers<E extends Entity> {
-	private final List<E> found = new ArrayList<>();
-	private double[] places = new double[3 * 8];
-	private boolean isOld = true;
+	private final List<E> players = new ArrayList<>();
+	/** Three coordinates for each player. */
+	private double[] positions = new double[3 * 8];
+	private boolean isStale = true;
 
-	/** Somebody may move from here on. */
-	public void forget() {
-		isOld = true;
-		found.clear();
+	/** Has to be called as soon as somebody may have moved, come or gone. */
+	public void invalidate() {
+		isStale = true;
+		players.clear();
 	}
 
-	/** @param counts who may be found at all */
-	public E find(Iterable<? extends E> all, Predicate<? super E> counts, double x, double y, double z) {
-		if (isOld) {
-			look(all, counts);
+	/**
+	 * @param filter which of the candidates count
+	 * @return the nearest one, and the first of several equally near ones, or null if there is nobody
+	 */
+	public E find(Iterable<? extends E> candidates, Predicate<? super E> filter, double x, double y, double z) {
+		if (isStale) {
+			collect(candidates, filter);
 		}
-		double least = -1.0;
-		int best = -1;
-		for (int i = 0; i < found.size(); i++) {
-			double toX = places[3 * i] - x;
-			double toY = places[3 * i + 1] - y;
-			double toZ = places[3 * i + 2] - z;
+		double leastDistance = -1.0;
+		int nearest = -1;
+		for (int i = 0; i < players.size(); i++) {
+			double toX = positions[3 * i] - x;
+			double toY = positions[3 * i + 1] - y;
+			double toZ = positions[3 * i + 2] - z;
 			double distance = toX * toX + toY * toY + toZ * toZ;
-			if (least == -1.0 || distance < least) {
-				least = distance;
-				best = i;
+			if (nearest < 0 || distance < leastDistance) {
+				leastDistance = distance;
+				nearest = i;
 			}
 		}
-		return best < 0 ? null : found.get(best);
+		return nearest < 0 ? null : players.get(nearest);
 	}
 
-	private void look(Iterable<? extends E> all, Predicate<? super E> counts) {
-		for (var one : all) {
-			if (counts.test(one)) {
-				int at = 3 * found.size();
-				if (at == places.length) {
-					places = Arrays.copyOf(places, 2 * at);
+	private void collect(Iterable<? extends E> candidates, Predicate<? super E> filter) {
+		for (var player : candidates) {
+			if (filter.test(player)) {
+				int offset = 3 * players.size();
+				if (offset == positions.length) {
+					positions = Arrays.copyOf(positions, 2 * offset);
 				}
-				places[at] = one.getX();
-				places[at + 1] = one.getY();
-				places[at + 2] = one.getZ();
-				found.add(one);
+				positions[offset] = player.getX();
+				positions[offset + 1] = player.getY();
+				positions[offset + 2] = player.getZ();
+				players.add(player);
 			}
 		}
-		isOld = false;
+		isStale = false;
 	}
 }

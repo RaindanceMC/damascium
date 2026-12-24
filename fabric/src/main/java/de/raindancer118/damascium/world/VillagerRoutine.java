@@ -11,31 +11,32 @@ import net.minecraft.world.entity.ai.behavior.BehaviorControl;
 import net.minecraft.world.entity.schedule.Activity;
 
 /**
- * Everything a villager may do, in the order it is considered. The brain keeps that in maps inside of maps and walks through
- * all of them three times per tick, although it never changes once the villager exists.
+ * A flat list of all behaviors in a brain, in the order in which they are considered. The brain keeps them in maps inside of maps and walks
+ * through all of these three times per tick, although they hardly ever change. Lemma "VillagerRoutine" of docs/proof/world.md.
  */
 public final class VillagerRoutine<B extends BehaviorControl<?>> {
-	/** Behaviors for the same activity, which come right after each other. */
+	/** For each group of behaviors the activity it belongs to. */
 	private final Activity[] activities;
 	private final BehaviorControl<?>[][] behaviors;
 
-	public VillagerRoutine(Map<Integer, Map<Activity, Set<B>>> byPriority) {
+	public VillagerRoutine(Map<Integer, Map<Activity, Set<B>>> behaviorsByPriority) {
 		var activities = new ArrayList<Activity>();
 		var behaviors = new ArrayList<BehaviorControl<?>[]>();
-		for (var byActivity : byPriority.values()) {
-			byActivity.forEach((activity, all) -> {
+		for (var behaviorsByActivity : behaviorsByPriority.values()) {
+			behaviorsByActivity.forEach((activity, group) -> {
 				activities.add(activity);
-				behaviors.add(all.toArray(BehaviorControl<?>[]::new));
+				behaviors.add(group.toArray(BehaviorControl<?>[]::new));
 			});
 		}
 		this.activities = activities.toArray(Activity[]::new);
 		this.behaviors = behaviors.toArray(BehaviorControl<?>[][]::new);
 	}
 
-	/** One behavior may switch to another activity, so each group asks anew. */
+	/** Tries to start every stopped behavior of the active activities. */
 	@SuppressWarnings("unchecked")
-	public <E extends LivingEntity> void start(Set<Activity> active, ServerLevel level, E entity, long time) {
+	public <E extends LivingEntity> void startStopped(Set<Activity> active, ServerLevel level, E entity, long time) {
 		for (int i = 0; i < activities.length; i++) {
+			// A behavior may switch to another activity, so each group asks again
 			if (active.contains(activities[i])) {
 				for (var behavior : behaviors[i]) {
 					if (behavior.getStatus() == Behavior.Status.STOPPED) {
@@ -58,10 +59,11 @@ public final class VillagerRoutine<B extends BehaviorControl<?>> {
 	}
 
 	/**
-	 * Goes on with everything that runs, one after the other.
-	 * @return whether something still does
+	 * Ticks every running behavior.
+	 *
+	 * @return whether one of them is still running afterwards
 	 */
-	public static <E extends LivingEntity> boolean goOn(Iterable<BehaviorControl<? super E>> behaviors, ServerLevel level, E entity,
+	public static <E extends LivingEntity> boolean tickRunning(Iterable<BehaviorControl<? super E>> behaviors, ServerLevel level, E entity,
 			long time) {
 		for (var behavior : behaviors) {
 			if (behavior.getStatus() == Behavior.Status.RUNNING) {

@@ -3,32 +3,33 @@ package de.raindancer118.damascium.world;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * Waits for the next tick without looking up ten times per millisecond. Whoever has work for the server wakes it. See docs/proof/world.md,
- * theorem 20.
+ * Lets the server thread sleep until the next tick begins or somebody has work for it. Minecraft looks for work ten times per millisecond
+ * instead. Theorem 20 of docs/proof/world.md.
  */
 public final class TickWait {
-	/** For work of other mods that nobody announces. */
-	public static final long MOST_NANOS = 5_000_000;
+	/** Work of other mods that nobody announces is found after this time at the latest. */
+	public static final long MAX_SLEEP_NANOS = 5_000_000;
 
-	private volatile Thread sleeper;
+	private volatile Thread waiter;
 
-	/** @param until when the next tick begins, like {@link System#nanoTime()} counts */
-	public static void sleep(long until) {
-		long left = until - System.nanoTime();
+	/** @param nanoTime when the next tick begins, on the clock of {@link System#nanoTime()} */
+	public static void sleepUntil(long nanoTime) {
+		long left = nanoTime - System.nanoTime();
 		if (left > 0) {
-			LockSupport.parkNanos("waiting for the next tick", Math.min(left, MOST_NANOS));
+			LockSupport.parkNanos("waiting for the next tick", Math.min(left, MAX_SLEEP_NANOS));
 		}
 	}
 
-	/** This thread just looked whether there is work, and wants to know when there is some. */
-	public void listen() {
-		var self = Thread.currentThread();
-		if (sleeper != self) {
-			sleeper = self;
+	/** Has to be called by a thread that looks for work, before it looks. From then on {@link #wake} wakes it. */
+	public void registerWaiter() {
+		var current = Thread.currentThread();
+		// Reading a volatile field is cheap, writing it is not
+		if (waiter != current) {
+			waiter = current;
 		}
 	}
 
 	public void wake() {
-		LockSupport.unpark(sleeper);
+		LockSupport.unpark(waiter);
 	}
 }

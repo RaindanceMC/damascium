@@ -15,25 +15,28 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * Lets every section remember the {@link BlockKinds} of its palette, and answers for sections with a single block without looking up the
+ * place.
+ */
 @Mixin(LevelChunkSection.class)
 abstract class LevelChunkSectionMixin implements BlockKinds.SectionHolder {
 	@Shadow
 	@Final
 	private PalettedContainer<BlockState> states;
 	@Unique
-	private BlockKinds.Seen damascium$seen;
+	private BlockKinds.PaletteKinds damascium$paletteKinds;
 
 	@Override
-	public BlockKinds.Seen damascium$seen() {
-		return damascium$seen;
+	public BlockKinds.PaletteKinds damascium$paletteKinds() {
+		return damascium$paletteKinds;
 	}
 
 	@Override
-	public void damascium$seen(BlockKinds.Seen seen) {
-		damascium$seen = seen;
+	public void damascium$setPaletteKinds(BlockKinds.PaletteKinds seen) {
+		damascium$paletteKinds = seen;
 	}
 
-	/** Many sections consist of a single block, and then there is no need to look for the place. */
 	@Inject(method = "getBlockState", at = @At("HEAD"), cancellable = true)
 	private void damascium$sameEverywhere(int x, int y, int z, CallbackInfoReturnable<BlockState> cir) {
 		if (states.data.palette() instanceof SingleValuePalette<BlockState> palette && palette.value != null) {
@@ -44,6 +47,6 @@ abstract class LevelChunkSectionMixin implements BlockKinds.SectionHolder {
 	/** Reading fills the same palette with other states. */
 	@Inject(method = "read", at = @At("RETURN"))
 	private void damascium$forget(FriendlyByteBuf buffer, CallbackInfo ci) {
-		damascium$seen = null;
+		damascium$paletteKinds = null;
 	}
 }

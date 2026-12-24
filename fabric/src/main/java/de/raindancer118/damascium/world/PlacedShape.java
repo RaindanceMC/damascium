@@ -10,123 +10,129 @@ import net.minecraft.world.phys.shapes.OffsetDoubleList;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The shape of a block somewhere in the world, with the same cells at the same places as {@link VoxelShape#move} makes. Finds out what
- * it touches and what it stops without new lists for each question. See docs/proof/world.md, lemma "shapes".
+ * The collision shape of a block at a position in the world, with the same cells at the same places as {@link VoxelShape#move} makes. Finds
+ * out what it touches and what it stops without making new coordinate lists for each question. Lemma "shapes" of docs/proof/world.md.
  */
 final class PlacedShape extends VoxelShape {
-	enum Touch {
+	enum Contact {
 		YES, NO,
 		/** A matter of rounding, so only Minecraft can tell. */
-		CLOSE
+		UNCERTAIN
 	}
 
 	private static final double EPSILON = 1.0E-7;
-	/** Minecraft brings together what is closer than its epsilon, and that can happen at both ends of a cell. */
-	private static final double SURE = 3.0E-7;
-	/** So many cells have a bit. */
-	private static final int MANY = 32;
+	/** Minecraft merges coordinates that are closer than its epsilon, and that can happen at both ends of a cell. */
+	private static final double CERTAIN_OVERLAP = 3.0E-7;
+	/** {@link #overlapBits} has two bits for each cell of an axis. */
+	private static final int MAX_CELLS = 32;
 
-	private final VoxelShape own;
+	private final VoxelShape original;
 	private final int x;
 	private final int y;
 	private final int z;
 
-	private PlacedShape(VoxelShape own, BlockPos pos) {
-		super(own.shape);
-		this.own = own;
+	private PlacedShape(VoxelShape original, BlockPos pos) {
+		super(original.shape);
+		this.original = original;
 		x = pos.getX();
 		y = pos.getY();
 		z = pos.getZ();
 	}
 
-	static VoxelShape at(VoxelShape own, BlockPos pos) {
-		return isKnown(own) && !own.isEmpty() ? new PlacedShape(own, pos) : own.move(pos.getX(), pos.getY(), pos.getZ());
+	static VoxelShape at(VoxelShape original, BlockPos pos) {
+		return isVanilla(original) && !original.isEmpty() ? new PlacedShape(original, pos)
+				: original.move(pos.getX(), pos.getY(), pos.getZ());
 	}
 
-	/** Shapes of other mods may see things in their own way. */
-	private static boolean isKnown(VoxelShape own) {
-		return own.getClass() == ArrayVoxelShape.class || own.getClass() == CubeVoxelShape.class;
+	/** Shape classes of other mods may compute collisions in another way. */
+	private static boolean isVanilla(VoxelShape shape) {
+		return shape.getClass() == ArrayVoxelShape.class || shape.getClass() == CubeVoxelShape.class;
 	}
 
 	@Override
 	public DoubleList getCoords(Direction.Axis axis) {
-		return new OffsetDoubleList(own.getCoords(axis), axis.choose(x, y, z));
+		return new OffsetDoubleList(original.getCoords(axis), axis.choose(x, y, z));
 	}
 
-	/** @param box a single cell */
-	static Touch touch(VoxelShape own, BlockPos pos, VoxelShape box) {
-		var cells = own.shape;
+	/**
+	 * @param shape the shape of a block, not yet moved to {@code pos}
+	 * @param box a shape with a single cell
+	 * @return whether they have a piece in common
+	 */
+	static Contact contact(VoxelShape shape, BlockPos pos, VoxelShape box) {
+		var cells = shape.shape;
 		int sizeX = cells.getSize(Direction.Axis.X), sizeY = cells.getSize(Direction.Axis.Y), sizeZ = cells.getSize(Direction.Axis.Z);
-		if (!isKnown(own) || box.isEmpty() || sizeX > MANY || sizeY > MANY || sizeZ > MANY) {
-			return Touch.CLOSE;
+		if (!isVanilla(shape) || box.isEmpty() || sizeX > MAX_CELLS || sizeY > MAX_CELLS || sizeZ > MAX_CELLS) {
+			return Contact.UNCERTAIN;
 		}
-		long inX = reached(own, Direction.Axis.X, sizeX, pos.getX(), box);
-		long inY = reached(own, Direction.Axis.Y, sizeY, pos.getY(), box);
-		long inZ = reached(own, Direction.Axis.Z, sizeZ, pos.getZ(), box);
-		boolean close = false;
+		long bitsX = overlapBits(shape, Direction.Axis.X, sizeX, pos.getX(), box);
+		long bitsY = overlapBits(shape, Direction.Axis.Y, sizeY, pos.getY(), box);
+		long bitsZ = overlapBits(shape, Direction.Axis.Z, sizeZ, pos.getZ(), box);
+		boolean isClose = false;
 		for (int x = 0; x < sizeX; x++) {
-			for (int y = 0; y < sizeY && (inX >> x & 1) != 0; y++) {
-				for (int z = 0; z < sizeZ && (inY >> y & 1) != 0; z++) {
-					if ((inZ >> z & 1) != 0 && cells.isFull(x, y, z)) {
-						if ((inX >> MANY + x & inY >> MANY + y & inZ >> MANY + z & 1) != 0) {
-							return Touch.YES;
+			for (int y = 0; y < sizeY && (bitsX >> x & 1) != 0; y++) {
+				for (int z = 0; z < sizeZ && (bitsY >> y & 1) != 0; z++) {
+					if ((bitsZ >> z & 1) != 0 && cells.isFull(x, y, z)) {
+						if ((bitsX >> MAX_CELLS + x & bitsY >> MAX_CELLS + y & bitsZ >> MAX_CELLS + z & 1) != 0) {
+							return Contact.YES;
 						}
-						close = true;
+						isClose = true;
 					}
 				}
 			}
 		}
-		return close ? Touch.CLOSE : Touch.NO;
+		return isClose ? Contact.UNCERTAIN : Contact.NO;
 	}
 
 	/**
-	 * @return a bit for every cell that shares a piece of the axis with the box, and {@link #MANY} further up one for those where no
+	 * @return a bit for every cell that shares a piece of the axis with the box, and {@link #MAX_CELLS} further up one for those where no
 	 * rounding can take it away
 	 */
-	private static long reached(VoxelShape own, Direction.Axis axis, int size, int offset, VoxelShape box) {
-		var coords = own.getCoords(axis);
+	private static long overlapBits(VoxelShape shape, Direction.Axis axis, int size, int offset, VoxelShape box) {
+		var coords = shape.getCoords(axis);
 		double min = box.min(axis), max = box.max(axis);
-		long reached = 0;
-		double from = coords.getDouble(0) + offset;
+		long bits = 0;
+		double start = coords.getDouble(0) + offset;
 		for (int i = 0; i < size; i++) {
-			double to = coords.getDouble(i + 1) + offset;
-			double shared = Math.min(to, max) - Math.max(from, min);
+			double end = coords.getDouble(i + 1) + offset;
+			double shared = Math.min(end, max) - Math.max(start, min);
 			if (shared > 0.0) {
-				reached |= (shared >= SURE ? 1L << MANY | 1 : 1) << i;
+				bits |= (shared >= CERTAIN_OVERLAP ? 1L << MAX_CELLS | 1 : 1) << i;
 			}
-			from = to;
+			start = end;
 		}
-		return reached;
+		return bits;
 	}
 
 	@Override
-	public double collide(Direction.Axis axis, AABB box, double way) {
-		if (Math.abs(way) < EPSILON) {
+	public double collide(Direction.Axis axis, AABB box, double distance) {
+		if (Math.abs(distance) < EPSILON) {
 			return 0.0;
 		}
 		return switch (axis) {
-			case X -> collide(axis, Direction.Axis.Y, Direction.Axis.Z, box, way);
-			case Y -> collide(axis, Direction.Axis.Z, Direction.Axis.X, box, way);
-			case Z -> collide(axis, Direction.Axis.X, Direction.Axis.Y, box, way);
+			case X -> collide(axis, Direction.Axis.Y, Direction.Axis.Z, box, distance);
+			case Y -> collide(axis, Direction.Axis.Z, Direction.Axis.X, box, distance);
+			case Z -> collide(axis, Direction.Axis.X, Direction.Axis.Y, box, distance);
 		};
 	}
 
-	private double collide(Direction.Axis along, Direction.Axis second, Direction.Axis third, AABB box, double way) {
-		int fromSecond = Math.max(0, cellAt(second, box.min(second) + EPSILON)),
-				toSecond = Math.min(shape.getSize(second), cellAt(second, box.max(second) - EPSILON) + 1);
-		int fromThird = Math.max(0, cellAt(third, box.min(third) + EPSILON)),
-				toThird = Math.min(shape.getSize(third), cellAt(third, box.max(third) - EPSILON) + 1);
+	/** Goes from the box through the layers of cells along the axis until one has a full cell in front of the box. */
+	private double collide(Direction.Axis along, Direction.Axis second, Direction.Axis third, AABB box, double distance) {
+		int fromSecond = Math.max(0, cellAt(second, box.min(second) + EPSILON));
+		int toSecond = Math.min(shape.getSize(second), cellAt(second, box.max(second) - EPSILON) + 1);
+		int fromThird = Math.max(0, cellAt(third, box.min(third) + EPSILON));
+		int toThird = Math.min(shape.getSize(third), cellAt(third, box.max(third) - EPSILON) + 1);
 		if (fromSecond >= toSecond || fromThird >= toThird) {
-			return way;
+			return distance;
 		}
-		var coords = own.getCoords(along);
+		var coords = original.getCoords(along);
 		int offset = along.choose(x, y, z);
-		if (way > 0.0) {
+		if (distance > 0.0) {
 			double front = box.max(along);
 			for (int i = cellAt(along, front - EPSILON) + 1; i < shape.getSize(along); i++) {
 				if (isAnyFull(along, i, fromSecond, toSecond, fromThird, toThird)) {
 					double gap = coords.getDouble(i) + offset - front;
-					return gap >= -EPSILON ? Math.min(way, gap) : way;
+					return gap >= -EPSILON ? Math.min(distance, gap) : distance;
 				}
 			}
 		} else {
@@ -134,18 +140,20 @@ final class PlacedShape extends VoxelShape {
 			for (int i = cellAt(along, front + EPSILON) - 1; i >= 0; i--) {
 				if (isAnyFull(along, i, fromSecond, toSecond, fromThird, toThird)) {
 					double gap = coords.getDouble(i + 1) + offset - front;
-					return gap <= EPSILON ? Math.max(way, gap) : way;
+					return gap <= EPSILON ? Math.max(distance, gap) : distance;
 				}
 			}
 		}
-		return way;
+		return distance;
 	}
 
 	/** @return -1 in front of the first cell, the number of cells behind the last one */
-	private int cellAt(Direction.Axis axis, double place) {
-		var coords = own.getCoords(axis);
-		int offset = axis.choose(x, y, z), size = shape.getSize(axis), i = 0;
-		while (i <= size && place >= coords.getDouble(i) + offset) {
+	private int cellAt(Direction.Axis axis, double coordinate) {
+		var coords = original.getCoords(axis);
+		int offset = axis.choose(x, y, z);
+		int size = shape.getSize(axis);
+		int i = 0;
+		while (i <= size && coordinate >= coords.getDouble(i) + offset) {
 			i++;
 		}
 		return i - 1;
@@ -154,12 +162,12 @@ final class PlacedShape extends VoxelShape {
 	private boolean isAnyFull(Direction.Axis along, int layer, int fromSecond, int toSecond, int fromThird, int toThird) {
 		for (int second = fromSecond; second < toSecond; second++) {
 			for (int third = fromThird; third < toThird; third++) {
-				boolean full = switch (along) {
+				boolean isFull = switch (along) {
 					case X -> shape.isFull(layer, second, third);
 					case Y -> shape.isFull(third, layer, second);
 					case Z -> shape.isFull(second, third, layer);
 				};
-				if (full) {
+				if (isFull) {
 					return true;
 				}
 			}

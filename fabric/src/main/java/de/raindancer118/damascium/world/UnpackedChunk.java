@@ -6,30 +6,36 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
- * A chunk from the server, unpacked by the thread that received it, before the render thread gets to know about the packet.
- * Nothing overtakes anything: see docs/proof/world.md, theorem 2.
+ * Unpacks a chunk from the server on the thread that received it, so that the render thread does not have to. The finished chunk travels
+ * with the packet, therefore nothing can overtake anything. Theorem 2 of docs/proof/world.md.
  */
 public final class UnpackedChunk {
-	/** The data of the packet carries what was made of it. */
+	/** Implemented by {@code ClientboundLevelChunkPacketData}. */
 	public interface Holder {
-		LevelChunk damascium$takeArrival();
+		/** @return the chunk, only once, or null */
+		LevelChunk damascium$takeUnpacked();
 
-		void damascium$arrived(LevelChunk chunk);
+		void damascium$setUnpacked(LevelChunk chunk);
 	}
 
-	/** A chunk whose blocks, biomes and light sources are there already. */
+	/** Implemented by {@code LevelChunk}. */
 	public interface Unpacked {
+		/** @return true if blocks, biomes and light sources are there already, so that the packet does not have to be read again */
 		boolean damascium$isUnpacked();
 
-		void damascium$unpacked(boolean unpacked);
+		void damascium$setUnpacked(boolean isUnpacked);
 	}
 
-	/** What the packet the render thread is working on brought along. */
+	/** The chunk of the packet that the render thread is working on. Only for that thread. */
 	private static LevelChunk current;
 
 	private UnpackedChunk() {}
 
-	/** On the thread of the network. The level may be the one before, if the render thread is behind. {@link #take} finds out. */
+	/**
+	 * Runs on the network thread.
+	 *
+	 * @param level may be the one before, if the render thread is behind. {@link #take} finds out
+	 */
 	public static void unpack(ClientboundLevelChunkPacketData data, Level level, ChunkPos pos) {
 		try {
 			var chunk = new LevelChunk(level, pos);
@@ -38,22 +44,23 @@ public final class UnpackedChunk {
 				section.read(buffer);
 			}
 			chunk.initializeLightSources();
-			((Unpacked) chunk).damascium$unpacked(true);
-			((Holder) data).damascium$arrived(chunk);
+			((Unpacked) chunk).damascium$setUnpacked(true);
+			((Holder) data).damascium$setUnpacked(chunk);
 		} catch (RuntimeException broken) {
-			// The render thread reads it again and complains the way it always does
+			// The render thread reads the packet again and reports the error the way it always does
 		}
 	}
 
+	/** The render thread begins to handle this packet. */
 	public static void begin(Object data) {
-		current = ((Holder) data).damascium$takeArrival();
+		current = ((Holder) data).damascium$takeUnpacked();
 	}
 
 	public static void end() {
 		current = null;
 	}
 
-	/** @return the chunk if it is the right one, or null */
+	/** @return the chunk of the current packet if it belongs to this place, otherwise null */
 	public static LevelChunk take(Level level, ChunkPos pos) {
 		var chunk = current;
 		current = null;

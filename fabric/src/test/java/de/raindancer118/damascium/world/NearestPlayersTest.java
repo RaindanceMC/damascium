@@ -67,7 +67,7 @@ class NearestPlayersTest {
 				for (var entity : all) {
 					put(entity, random);
 				}
-				nearest.forget();
+				nearest.invalidate();
 				for (int i = 0; i < 12; i++) {
 					double x = random.nextInt(200), y = random.nextInt(9), z = random.nextInt(200);
 					assertSame(minecrafts(all, hidden, x, y, z), nearest.find(all, entity -> !hidden.contains(entity), x, y, z));

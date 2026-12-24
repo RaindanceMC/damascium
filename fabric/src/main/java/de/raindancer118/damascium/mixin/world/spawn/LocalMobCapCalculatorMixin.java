@@ -9,20 +9,20 @@ import net.minecraft.world.level.LocalMobCapCalculator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-/** All kinds of mobs ask for the same chunk, one after the other. */
+/** Remembers the players near the last chunk. All categories of mobs ask for the same one, one after the other. */
 @Mixin(LocalMobCapCalculator.class)
 abstract class LocalMobCapCalculatorMixin {
 	@Unique
-	private ChunkPos damascium$last;
+	private ChunkPos damascium$lastChunk;
 	@Unique
-	private List<ServerPlayer> damascium$near;
+	private List<ServerPlayer> damascium$lastPlayers;
 
 	@WrapMethod(method = "getPlayersNear")
 	private List<ServerPlayer> damascium$remember(ChunkPos chunk, Operation<List<ServerPlayer>> find) {
-		if (!chunk.equals(damascium$last)) {
-			damascium$near = find.call(chunk);
-			damascium$last = chunk;
+		if (!chunk.equals(damascium$lastChunk)) {
+			damascium$lastPlayers = find.call(chunk);
+			damascium$lastChunk = chunk;
 		}
-		return damascium$near;
+		return damascium$lastPlayers;
 	}
 }

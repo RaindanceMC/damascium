@@ -11,33 +11,34 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Tells {@link RandomTickSections} when a section may answer differently whether random ticks do something in it. */
 @Mixin(LevelChunkSection.class)
 abstract class LevelChunkSectionMixin implements RandomTickSections.Section {
-	/** Null while nobody ticks it. */
+	/** Null if the section belongs to no chunk that ticks. */
 	@Unique
-	private RandomTickSections damascium$chunk;
+	private RandomTickSections damascium$owner;
 
 	@Override
-	public void damascium$isIn(RandomTickSections chunk) {
-		damascium$chunk = chunk;
+	public void damascium$setOwner(RandomTickSections chunk) {
+		damascium$owner = chunk;
 	}
 
-	/** Only these two change the numbers that Minecraft counts. */
+	/** Only this method and {@code recalcBlockCounts} change the counts that Minecraft answers from. */
 	@ModifyReturnValue(
 			method = "setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;",
 			at = @At("RETURN"))
-	private BlockState damascium$tell(BlockState before, @Local(argsOnly = true) BlockState now) {
-		if (damascium$chunk != null && before != now && (before.isRandomlyTicking() != now.isRandomlyTicking()
+	private BlockState damascium$invalidateOnChange(BlockState before, @Local(argsOnly = true) BlockState now) {
+		if (damascium$owner != null && before != now && (before.isRandomlyTicking() != now.isRandomlyTicking()
 				|| before.getFluidState().isEmpty() != now.getFluidState().isEmpty())) {
-			damascium$chunk.change();
+			damascium$owner.invalidate();
 		}
 		return before;
 	}
 
 	@Inject(method = "recalcBlockCounts", at = @At("RETURN"))
-	private void damascium$tellAboutAll(CallbackInfo ci) {
-		if (damascium$chunk != null) {
-			damascium$chunk.change();
+	private void damascium$invalidateOnRecount(CallbackInfo ci) {
+		if (damascium$owner != null) {
+			damascium$owner.invalidate();
 		}
 	}
 }

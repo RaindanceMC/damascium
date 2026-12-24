@@ -21,16 +21,20 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * Mixes the color of the sky with {@link SkyColors} and does not look for the particles of biomes where {@link BiomeAmbience} knows of
+ * none.
+ */
 @Mixin(ClientLevel.class)
 abstract class ClientLevelMixin implements BiomeAmbience.Holding, SkyColors.Holding {
 	@Unique
 	private BiomeAmbience damascium$ambience;
 	@Unique
-	private SkyColors damascium$haze;
+	private SkyColors damascium$skyColors;
 
-	/** Other mods bring chunk caches of their own, which do not tell what happens in them. */
+	/** @return false if another mod has replaced the chunk cache, so that nobody tells when biomes come and go */
 	@Unique
-	private boolean damascium$hears() {
+	private boolean damascium$isNotified() {
 		return ((ClientLevel) (Object) this).getChunkSource().getClass() == ClientChunkCache.class;
 	}
 
@@ -46,11 +50,11 @@ abstract class ClientLevelMixin implements BiomeAmbience.Holding, SkyColors.Hold
 	}
 
 	@Override
-	public SkyColors damascium$haze() {
-		if (damascium$haze == null) {
-			damascium$haze = new SkyColors(damascium$hears());
+	public SkyColors damascium$skyColors() {
+		if (damascium$skyColors == null) {
+			damascium$skyColors = new SkyColors(damascium$isNotified());
 		}
-		return damascium$haze;
+		return damascium$skyColors;
 	}
 
 	@WrapOperation(
@@ -59,20 +63,21 @@ abstract class ClientLevelMixin implements BiomeAmbience.Holding, SkyColors.Hold
 					value = "INVOKE",
 					target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 damascium$mixOnce(Vec3 at, CubicSampler.Vec3Fetcher color, Operation<Vec3> original) {
-		return RenderSystem.isOnRenderThread() ? damascium$haze().mix(at, color, ((ClientLevel) (Object) this).getBiomeManager())
+		return RenderSystem.isOnRenderThread() ? damascium$skyColors().mix(at, color, ((ClientLevel) (Object) this).getBiomeManager())
 				: original.call(at, color);
 	}
 
-	/** In full blocks nothing floats, so Minecraft does not ask for the biome there. */
+	/** Claims that every block is a full one, because Minecraft does not ask for the biome of these. */
 	@WrapOperation(
 			method = "doAnimateTick",
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/block/state/BlockState;isCollisionShapeFullBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z"))
-	private boolean damascium$nothingFloats(BlockState state, BlockGetter level, BlockPos pos, Operation<Boolean> original) {
-		return damascium$hears() && !damascium$ambience().mayFloat() || original.call(state, level, pos);
+	private boolean damascium$skipAmbientParticles(BlockState state, BlockGetter level, BlockPos pos, Operation<Boolean> original) {
+		return damascium$isNotified() && !damascium$ambience().mayHaveParticles() || original.call(state, level, pos);
 	}
 
+	/** Minecraft has just looked up the block, so its fluid does not have to be searched again. */
 	@WrapOperation(
 			method = "doAnimateTick",
 			at = @At(

@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Ticks the behaviors of a gate in simple loops. Minecraft makes two streams per villager and tick for a list of about five. */
 @Mixin(GateBehavior.class)
 abstract class GateBehaviorMixin<E extends LivingEntity> {
 	@Shadow
@@ -22,10 +23,9 @@ abstract class GateBehaviorMixin<E extends LivingEntity> {
 	@Shadow
 	public abstract void doStop(ServerLevel level, E entity, long time);
 
-	/** Two streams per villager and tick for a list of about five. */
 	@Inject(method = "tickOrStop", at = @At("HEAD"), cancellable = true)
-	private void damascium$goOn(ServerLevel level, E entity, long time, CallbackInfo ci) {
-		if (!VillagerRoutine.goOn(behaviors, level, entity, time)) {
+	private void damascium$tickRunning(ServerLevel level, E entity, long time, CallbackInfo ci) {
+		if (!VillagerRoutine.tickRunning(behaviors, level, entity, time)) {
 			doStop(level, entity, time);
 		}
 		ci.cancel();

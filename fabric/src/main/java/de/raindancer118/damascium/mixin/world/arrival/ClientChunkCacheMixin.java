@@ -10,6 +10,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * Puts the {@link UnpackedChunk} that came with the packet into the world, instead of an empty one that has to be filled first.
+ */
 @Mixin(ClientChunkCache.class)
 abstract class ClientChunkCacheMixin {
 	@WrapOperation(

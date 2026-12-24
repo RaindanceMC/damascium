@@ -12,18 +12,26 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 
-/** Not with NeoForge, where other mods can add solid parts of entities that no section knows about. */
+/**
+ * Does not search for collisions with other entities where none of them is solid, see {@link NearbyEntities}. Left out with NeoForge, where
+ * other mods can add solid parts of entities that no section knows about.
+ */
 @Mixin(Level.class)
 abstract class SolidEntitiesMixin implements LevelAccessor {
+	/** How much {@code EntityGetter.getEntityCollisions} makes the box larger. */
+	@Unique
+	private static final double damascium$EPSILON = 1.0E-7;
+
 	@Shadow
 	protected abstract LevelEntityGetter<Entity> getEntities();
 
-	/** Minecraft inherits this one. Without solid entities nearby its answer is an empty list. */
+	/** Minecraft inherits this method from an interface. */
 	@Override
 	public List<VoxelShape> getEntityCollisions(Entity entity, AABB box) {
-		if ((entity == null || !SolidEntities.chooses(entity)) && getEntities() instanceof LevelEntityGetterAdapter<Entity> known
-				&& !NearbyEntities.mayHaveSolids(known.sectionStorage.sections, box.inflate(1.0E-7))) {
+		if ((entity == null || !SolidEntities.hasOwnRule(entity)) && getEntities() instanceof LevelEntityGetterAdapter<Entity> known
+				&& !NearbyEntities.mayHaveSolids(known.sectionStorage.sections, box.inflate(damascium$EPSILON))) {
 			return List.of();
 		}
 		return LevelAccessor.super.getEntityCollisions(entity, box);

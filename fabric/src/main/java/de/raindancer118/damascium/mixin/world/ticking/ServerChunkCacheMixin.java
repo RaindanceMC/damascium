@@ -4,10 +4,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
+import de.raindancer118.damascium.world.LivingChunks;
 import de.raindancer118.damascium.world.PlayerProximity;
 import de.raindancer118.damascium.world.TickingChunks;
 import de.raindancer118.damascium.world.TickingRules;
-import de.raindancer118.damascium.world.LivingChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Those that tick are known, so nobody has to look for them among all the others. */
+/** Goes through {@link TickingChunks} and {@link LivingChunks} instead of all chunks that are loaded. */
 @Mixin(ServerChunkCache.class)
 abstract class ServerChunkCacheMixin {
 	@Shadow
@@ -32,12 +32,12 @@ abstract class ServerChunkCacheMixin {
 	@Final
 	private DistanceManager distanceManager;
 	@Unique
-	private final LivingChunks damascium$turns = new LivingChunks();
+	private final LivingChunks damascium$livingChunks = new LivingChunks();
 
 	@Unique
 	@SuppressWarnings("unchecked")
-	private TickingChunks<ChunkHolder, ServerChunkCache.ChunkAndHolder> damascium$roster() {
-		return ((TickingChunks.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunkMap).damascium$roster();
+	private TickingChunks<ChunkHolder, ServerChunkCache.ChunkAndHolder> damascium$tickingChunks() {
+		return ((TickingChunks.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunkMap).damascium$tickingChunks();
 	}
 
 	@WrapOperation(
@@ -45,43 +45,45 @@ abstract class ServerChunkCacheMixin {
 			at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Lists;newArrayListWithCapacity(I)Ljava/util/ArrayList;"))
 	private ArrayList<ServerChunkCache.ChunkAndHolder> damascium$call(int size,
 			Operation<ArrayList<ServerChunkCache.ChunkAndHolder>> empty) {
-		return TickingRules.IS_KNOWN ? damascium$roster().call() : empty.call(size);
+		return TickingRules.IS_LIST_RELIABLE ? damascium$tickingChunks().list() : empty.call(size);
 	}
 
 	@WrapOperation(
 			method = "tickChunks",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;getChunks()Ljava/lang/Iterable;"))
 	private Iterable<ChunkHolder> damascium$nobodyIsMissing(ChunkMap chunks, Operation<Iterable<ChunkHolder>> all) {
-		return TickingRules.IS_KNOWN ? List.of() : all.call(chunks);
+		return TickingRules.IS_LIST_RELIABLE ? List.of() : all.call(chunks);
 	}
 
-	/** After this, only those that live are in the list. */
+	/** After this, Minecraft goes through a list with only the chunks that live. */
 	@WrapOperation(
 			method = "tickChunks",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/Util;shuffle(Ljava/util/List;Lnet/minecraft/util/RandomSource;)V"))
-	private void damascium$turns(List<ServerChunkCache.ChunkAndHolder> chunks, RandomSource random, Operation<Void> shuffle,
+	private void damascium$shuffleLiving(List<ServerChunkCache.ChunkAndHolder> chunks, RandomSource random, Operation<Void> shuffle,
 			@Local LocalRef<List<ServerChunkCache.ChunkAndHolder>> list) {
-		var turns = !TickingRules.IS_KNOWN || ((LivingChunks.Forcing) distanceManager).damascium$forces() ? null
-				: damascium$turns.draw(chunks, damascium$roster(), ((PlayerProximity.Players) chunkMap).damascium$close(), random);
-		if (turns != null) {
-			list.set(turns);
-			return;
+		if (TickingRules.IS_LIST_RELIABLE && !((LivingChunks.Forcing) distanceManager).damascium$hasForcedChunks()) {
+			var proximity = ((PlayerProximity.Players) chunkMap).damascium$proximity();
+			var living = damascium$livingChunks.shuffleLiving(chunks, damascium$tickingChunks(), proximity, random);
+			if (living != null) {
+				list.set(living);
+				return;
+			}
 		}
-		damascium$roster().spoil();
+		damascium$tickingChunks().invalidate();
 		shuffle.call(chunks, random);
 	}
 
-	/** Most have nothing to say. */
+	/** Most chunks have no changes that the players have to hear of. */
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V"))
 	private void damascium$onlyNews(List<ServerChunkCache.ChunkAndHolder> chunks, Consumer<ServerChunkCache.ChunkAndHolder> broadcast,
-			Operation<Void> everybody) {
-		if (TickingRules.ARE_NEWS_KNOWN) {
-			damascium$roster().forNews(chunk -> {
-				((TickingChunks.Member) chunk.holder()).damascium$isOld();
+			Operation<Void> forEach) {
+		if (TickingRules.ARE_CHANGES_RELIABLE) {
+			damascium$tickingChunks().forEachChanged(chunk -> {
+				((TickingChunks.Member) chunk.holder()).damascium$clearChanged();
 				broadcast.accept(chunk);
 			});
 		} else {
-			everybody.call(chunks, broadcast);
+			forEach.call(chunks, broadcast);
 		}
 	}
 }

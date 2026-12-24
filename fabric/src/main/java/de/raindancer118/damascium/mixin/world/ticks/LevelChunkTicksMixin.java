@@ -21,6 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Fills the set with the positions of all scheduled ticks only when somebody asks for it, see {@link DueTicks}. */
 @Mixin(LevelChunkTicks.class)
 abstract class LevelChunkTicksMixin<T> implements DueTicks.Source {
 	@Shadow
@@ -33,12 +34,13 @@ abstract class LevelChunkTicksMixin<T> implements DueTicks.Source {
 	@Mutable
 	private Set<ScheduledTick<?>> ticksPerPosition;
 
+	/** The set, its elements and adding them are all left out, until {@link #damascium$fillOnDemand} takes their place. */
 	@WrapOperation(
 			method = "<init>*",
 			at = @At(
 					value = "NEW",
 					target = "(Lit/unimi/dsi/fastutil/Hash$Strategy;)Lit/unimi/dsi/fastutil/objects/ObjectOpenCustomHashSet;"))
-	private ObjectOpenCustomHashSet<ScheduledTick<?>> damascium$noSetYet(Hash.Strategy<ScheduledTick<?>> strategy,
+	private ObjectOpenCustomHashSet<ScheduledTick<?>> damascium$skipSet(Hash.Strategy<ScheduledTick<?>> strategy,
 			Operation<ObjectOpenCustomHashSet<ScheduledTick<?>>> original) {
 		return null;
 	}
@@ -48,25 +50,25 @@ abstract class LevelChunkTicksMixin<T> implements DueTicks.Source {
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/ticks/ScheduledTick;probe(Ljava/lang/Object;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/ticks/ScheduledTick;"))
-	private ScheduledTick<T> damascium$nothingToAdd(T type, BlockPos pos, Operation<ScheduledTick<T>> original) {
+	private ScheduledTick<T> damascium$skipProbe(T type, BlockPos pos, Operation<ScheduledTick<T>> original) {
 		return null;
 	}
 
 	@WrapOperation(method = "<init>(Ljava/util/List;)V", at = @At(value = "INVOKE", target = "Ljava/util/Set;add(Ljava/lang/Object;)Z"))
-	private boolean damascium$addLater(Set<ScheduledTick<?>> places, Object probe, Operation<Boolean> original) {
+	private boolean damascium$skipAdd(Set<ScheduledTick<?>> places, Object probe, Operation<Boolean> original) {
 		return true;
 	}
 
 	@Inject(method = "<init>*", at = @At("RETURN"))
-	private void damascium$gatherLater(CallbackInfo ci) {
+	private void damascium$fillOnDemand(CallbackInfo ci) {
 		ticksPerPosition = new DueTicks(this);
 	}
 
 	@Override
-	public void damascium$gather(Consumer<ScheduledTick<?>> to) {
+	public void damascium$forEachTick(Consumer<ScheduledTick<?>> action) {
 		if (pendingTicks != null) {
-			pendingTicks.forEach(tick -> to.accept(ScheduledTick.probe(tick.type(), tick.pos())));
+			pendingTicks.forEach(tick -> action.accept(ScheduledTick.probe(tick.type(), tick.pos())));
 		}
-		tickQueue.forEach(to);
+		tickQueue.forEach(action);
 	}
 }

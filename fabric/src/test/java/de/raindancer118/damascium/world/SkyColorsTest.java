@@ -51,7 +51,7 @@ class SkyColorsTest {
 					} else {
 						chunks.put(ChunkPos.asLong(x, z), random.nextInt(1000));
 					}
-					haze.change(x, z);
+					haze.invalidateChunk(x, z);
 				}
 				at = at.add(random.nextGaussian() * 0.1, random.nextGaussian() * 0.05, random.nextGaussian() * 0.1);
 				assertEquals(CubicSampler.gaussianSampleVec3(at, sky), deaf.mix(at, sky, source));
@@ -68,6 +68,6 @@ class SkyColorsTest {
 
 	@Test
 	void remembersNoRainIfNobodySpeaks() {
-		assertNull(new SkyColors(false).rainfall());
+		assertNull(new SkyColors(false).rainBiomes());
 	}
 }

@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Adds a chunk to {@link TickingChunks} as long as it ticks, and marks it there when it has changes for the players. */
 @Mixin(ChunkHolder.class)
 abstract class ChunkHolderMixin implements TickingChunks.Member {
 	@Shadow
@@ -39,46 +40,46 @@ abstract class ChunkHolderMixin implements TickingChunks.Member {
 	@Unique
 	private long damascium$number;
 	@Unique
-	private boolean damascium$isCalled;
+	private boolean damascium$isListed;
 	@Unique
-	private boolean damascium$isNew;
+	private boolean damascium$isMarkedChanged;
 
 	@Override
-	public void damascium$number(long number) {
+	public void damascium$setNumber(long number) {
 		damascium$number = number;
 	}
 
 	@Override
-	public void damascium$isOld() {
-		damascium$isNew = false;
+	public void damascium$clearChanged() {
+		damascium$isMarkedChanged = false;
 	}
 
 	@Inject(method = {"blockChanged", "sectionLightChanged"}, at = @At("RETURN"))
 	private void damascium$tell(CallbackInfo ci) {
-		if (damascium$isCalled && !damascium$isNew && TickingRules.ARE_NEWS_KNOWN
+		if (damascium$isListed && !damascium$isMarkedChanged && TickingRules.ARE_CHANGES_RELIABLE
 				&& (hasChangedSections || !skyChangedLightSectionFilter.isEmpty() || !blockChangedLightSectionFilter.isEmpty())) {
-			damascium$isNew = true;
-			((TickingChunks.Keeper<?, ?>) playerProvider).damascium$roster().tell(damascium$number);
+			damascium$isMarkedChanged = true;
+			((TickingChunks.Keeper<?, ?>) playerProvider).damascium$tickingChunks().markChanged(damascium$number);
 		}
 	}
 
-	/** Nobody else gives a chunk another future. */
+	/** No other method decides whether the chunk ticks. */
 	@Inject(method = "updateFutures", at = @At("RETURN"))
 	@SuppressWarnings("unchecked")
-	private void damascium$comeOrGo(ChunkMap chunks, Executor main, CallbackInfo ci) {
+	private void damascium$comeOrGo(ChunkMap chunks, Executor mainThread, CallbackInfo ci) {
 		boolean ticks = tickingChunkFuture != UNLOADED_LEVEL_CHUNK_FUTURE;
-		if (ticks == damascium$isCalled || !TickingRules.IS_KNOWN) {
+		if (ticks == damascium$isListed || !TickingRules.IS_LIST_RELIABLE) {
 			return;
 		}
-		damascium$isCalled = ticks;
-		var roster = ((TickingChunks.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunks).damascium$roster();
+		damascium$isListed = ticks;
+		var tickingChunks = ((TickingChunks.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunks).damascium$tickingChunks();
 		if (ticks) {
 			var self = (ChunkHolder) (Object) this;
-			roster.enter(damascium$number, self.getPos().x, self.getPos().z, self);
+			tickingChunks.add(damascium$number, self.getPos().x, self.getPos().z, self);
 			damascium$tell(ci);
 		} else {
-			roster.leave(damascium$number);
-			damascium$isNew = false;
+			tickingChunks.remove(damascium$number);
+			damascium$isMarkedChanged = false;
 		}
 	}
 }

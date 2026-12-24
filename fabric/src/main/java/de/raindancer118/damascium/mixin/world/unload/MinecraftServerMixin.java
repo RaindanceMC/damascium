@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Runs {@link IdleSaving} as soon as a tick is over. */
 @Mixin(MinecraftServer.class)
 abstract class MinecraftServerMixin {
 	@Shadow
@@ -18,7 +19,7 @@ abstract class MinecraftServerMixin {
 	@Shadow
 	public abstract Iterable<ServerLevel> getAllLevels();
 
-	/** The server itself would give a tick that is late another 50 ms here. */
+	/** Compares with the time itself, because {@code MinecraftServer.haveTime} would give a late tick another 50 ms here. */
 	@Inject(method = "waitUntilNextTick", at = @At("HEAD"))
 	private void damascium$saveChanged(CallbackInfo ci) {
 		for (var level : getAllLevels()) {

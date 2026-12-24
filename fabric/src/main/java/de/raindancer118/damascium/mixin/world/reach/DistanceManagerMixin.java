@@ -16,49 +16,52 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Replaces the tracker that hands out the tickets around players by {@link PlayerTickets}, unless another mod changes it or its queue.
+ */
 @Mixin(DistanceManager.class)
 abstract class DistanceManagerMixin implements PlayerReach.Keeper {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isIn(DistanceManager.PlayerTicketTracker.class)
+	private static final boolean damascium$IS_QUEUE_UNCHANGED = !ForeignMixins.isIn(DistanceManager.PlayerTicketTracker.class)
 			&& !ForeignMixins.isIn(DistanceManager.FixedPlayerDistanceChunkTracker.class)
 			&& !ForeignMixins.isIn(ChunkTaskPriorityQueue.class) && !ForeignMixins.isIn(ChunkTaskPriorityQueueSorter.class);
-	/** Null if another mod has a say in it. */
+	/** Null if Minecraft's tracker does the work. */
 	@Unique
 	private PlayerTickets damascium$tickets;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
-	private void damascium$make(CallbackInfo ci) {
-		if (damascium$MINECRAFTS) {
+	private void damascium$createTickets(CallbackInfo ci) {
+		if (damascium$IS_QUEUE_UNCHANGED) {
 			damascium$tickets = new PlayerTickets((DistanceManager) (Object) this);
 		}
 	}
 
 	@Override
-	public int damascium$most() {
-		return damascium$MINECRAFTS ? PlayerReach.MOST : PlayerReach.MINECRAFTS;
+	public int damascium$maxDistance() {
+		return damascium$IS_QUEUE_UNCHANGED ? PlayerReach.MAX_DISTANCE : PlayerReach.VANILLA_MAX_DISTANCE;
 	}
 
 	@Override
-	public void damascium$look(ServerPlayer player) {
-		damascium$touch(player.getLastSectionPos());
+	public void damascium$viewDistanceChanged(ServerPlayer player) {
+		damascium$markChanged(player.getLastSectionPos());
 	}
 
 	@Inject(method = {"addPlayer", "removePlayer"}, at = @At("TAIL"))
-	private void damascium$comeOrGo(SectionPos place, ServerPlayer player, CallbackInfo ci) {
-		damascium$touch(place);
+	private void damascium$playersChanged(SectionPos place, ServerPlayer player, CallbackInfo ci) {
+		damascium$markChanged(place);
 	}
 
 	@Unique
-	private void damascium$touch(SectionPos place) {
+	private void damascium$markChanged(SectionPos place) {
 		if (damascium$tickets != null) {
-			damascium$tickets.touch(place.chunk().toLong());
+			damascium$tickets.markChanged(place.chunk().toLong());
 		}
 	}
 
 	@WrapOperation(
 			method = {"addPlayer", "removePlayer"},
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;update(JIZ)V"))
-	private void damascium$noSteps(DistanceManager.PlayerTicketTracker tracker, long chunk, int level, boolean isCloser,
+	private void damascium$skipTracker(DistanceManager.PlayerTicketTracker tracker, long chunk, int level, boolean isCloser,
 			Operation<Void> update) {
 		if (damascium$tickets == null) {
 			update.call(tracker, chunk, level, isCloser);
@@ -68,7 +71,7 @@ abstract class DistanceManagerMixin implements PlayerReach.Keeper {
 	@WrapOperation(
 			method = "updatePlayerTickets",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;updateViewDistance(I)V"))
-	private void damascium$see(DistanceManager.PlayerTicketTracker tracker, int viewDistance, Operation<Void> update) {
+	private void damascium$setViewDistance(DistanceManager.PlayerTicketTracker tracker, int viewDistance, Operation<Void> update) {
 		if (damascium$tickets == null) {
 			update.call(tracker, viewDistance);
 		} else {
@@ -79,7 +82,7 @@ abstract class DistanceManagerMixin implements PlayerReach.Keeper {
 	@WrapOperation(
 			method = "runAllUpdates",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;runAllUpdates()V"))
-	private void damascium$onlyEdges(DistanceManager.PlayerTicketTracker tracker, Operation<Void> run) {
+	private void damascium$updateTickets(DistanceManager.PlayerTicketTracker tracker, Operation<Void> run) {
 		if (damascium$tickets == null) {
 			run.call(tracker);
 		} else {

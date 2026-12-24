@@ -5,11 +5,15 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 /**
- * Passes bytes on in large pieces. The stream of Java that Minecraft uses for that takes a lock for each of the millions of small
- * things in a saved chunk, although only one thread ever writes there. The locks took 40 % of the time of saving.
+ * A {@link java.io.BufferedOutputStream} without locks, for a single thread. Java's own one, which Minecraft uses to write region files,
+ * takes
+ * a lock for each of the millions of small values in a saved chunk. The locks took 40 % of the time of saving. Lemma "region files" of
+ * docs/proof/world.md.
  */
 public final class BufferedOutput extends FilterOutputStream {
-	private final byte[] bytes = new byte[8192];
+	private static final int BUFFER_BYTES = 8192;
+
+	private final byte[] buffer = new byte[BUFFER_BYTES];
 	private int size;
 
 	public BufferedOutput(OutputStream out) {
@@ -18,34 +22,34 @@ public final class BufferedOutput extends FilterOutputStream {
 
 	@Override
 	public void write(int value) throws IOException {
-		if (size == bytes.length) {
-			passOn();
+		if (size == buffer.length) {
+			writeBuffer();
 		}
-		bytes[size++] = (byte) value;
+		buffer[size++] = (byte) value;
 	}
 
 	@Override
-	public void write(byte[] from, int offset, int length) throws IOException {
-		if (length > bytes.length - size) {
-			passOn();
-			if (length >= bytes.length) {
-				out.write(from, offset, length);
+	public void write(byte[] source, int offset, int length) throws IOException {
+		if (length > buffer.length - size) {
+			writeBuffer();
+			if (length >= buffer.length) {
+				out.write(source, offset, length);
 				return;
 			}
 		}
-		System.arraycopy(from, offset, bytes, size, length);
+		System.arraycopy(source, offset, buffer, size, length);
 		size += length;
 	}
 
 	@Override
 	public void flush() throws IOException {
-		passOn();
+		writeBuffer();
 		out.flush();
 	}
 
-	private void passOn() throws IOException {
+	private void writeBuffer() throws IOException {
 		if (size > 0) {
-			out.write(bytes, 0, size);
+			out.write(buffer, 0, size);
 			size = 0;
 		}
 	}

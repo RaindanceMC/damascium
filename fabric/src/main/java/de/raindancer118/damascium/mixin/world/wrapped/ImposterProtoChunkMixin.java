@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Gives the wrapper around a finished chunk the sections of the chunk inside. Theorem 34 of docs/proof/world.md. */
 @Mixin(ImposterProtoChunk.class)
 abstract class ImposterProtoChunkMixin extends ProtoChunk {
 	private ImposterProtoChunkMixin(ChunkPos pos, UpgradeData upgrade, LevelHeightAccessor height, Registry<Biome> biomes,
@@ -22,7 +23,7 @@ abstract class ImposterProtoChunkMixin extends ProtoChunk {
 	}
 
 	@Inject(method = "<init>", at = @At("RETURN"))
-	private void damascium$sameSections(LevelChunk wrapped, boolean allowsWrites, CallbackInfo ci) {
+	private void damascium$shareSections(LevelChunk wrapped, boolean allowsWrites, CallbackInfo ci) {
 		System.arraycopy(wrapped.getSections(), 0, sections, 0, sections.length);
 	}
 }
