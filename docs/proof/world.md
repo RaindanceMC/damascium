@@ -242,6 +242,20 @@ soon as the tick is over.
 packed on the server thread between two ticks, where Minecraft saves the chunks that go. The file then has the state at the end of the tick instead of one from its middle. *Whoever copies the world may.* If somebody switches saving off later in the same tick, there is no search after it. Saving the whole world and closing it save each chunk on their own. If another mod changes
 this search, it stays where it was. ∎
 
+**Theorem 29 (tickets around players, `Reach`, `Tickets`, `Rings`).** Every chunk near a player gets a ticket, the closest ones first. Minecraft works out how far each chunk is from the next player by passing distances on from chunk to chunk, always up to 32 chunks, however far the players see. Whoever crosses the border of a chunk changes about half of these 4225 numbers,
+and each change is a message to the thread that sorts the queue. `Reach` goes through the edges only.
+
+*Closed form.* Passed on in all eight directions with one more each time, the number of a chunk is the smallest of max(|dx|, |dz|) over all places with players. A chunk has a ticket if this is at most the view distance *v*, so the tickets fill the union of the squares around these places. If the places or *v* change, a chunk can only come to the union
+if it is in a square that is new or has grown, and only go if it is in one that is gone or has shrunk. `Reach` goes through these squares, leaves out what the old or new square with the most in common covers, and asks all others that are near about the rest. Of several new squares, the first one with a chunk reports it. So every chunk that comes or goes is found once, and
+nothing else. Who walks into the next chunk gets one row of 2*v* + 1 chunks and loses one.
+
+*The same queue.* A chunk that comes gets into the queue at its distance, one that goes leaves it and gives its ticket back, with the same messages as in Minecraft. The distance of a chunk only matters while it waits for its ticket, and only the thread of the queue asks for it. So this thread gets the squares as they are now, works out the distance of every chunk that comes in, and once after each change those of all that still wait. If
+several changes come before it has got round to that, the last one is enough. Minecraft sends the distance along instead, and a later change may overtake the chunk it is about, which then waits at the old distance. Chunks at the same distance come in any order in Minecraft as well, that of a hash set. Minecraft compares each chunk with the distance that the thread of the queue has noted last. If two changes come before that thread has run, some chunks miss their ticket until the player moves again. `Reach` compares with what it has said itself, so every chunk gets one. *`Rings`* is Minecraft's queue with a note of the distance at which each chunk waits. There is never more than one, so whoever takes a chunk out
+looks there instead of at each of the 47 distances.
+
+*Further than 32 chunks.* The queue has 129 distances. Up to 32, every player gets what the server allows, whatever they ask for, as in Minecraft. Further out Minecraft has no answer, and a chunk that nobody sees would only cost time and memory, so there each place reaches as far as whoever stands there and sees furthest. The squares may then differ in size, and everything above holds with "in the square" instead of
+"at most *v* away". If another mod changes the queue or how distances are passed on, Minecraft does it as before, up to 32. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
