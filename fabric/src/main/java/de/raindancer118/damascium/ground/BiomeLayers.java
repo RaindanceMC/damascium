@@ -29,6 +29,7 @@ public final class BiomeLayers<T> {
 	 */
 	private record LayerTree(short[] boxes, int[] next, int[] leaf) {}
 
+	/** Collects the nodes of a {@link LayerTree} in the order in which the search visits them. */
 	private static final class LayerTreeBuilder {
 		private final List<Climate.Parameter[]> boxes = new ArrayList<>();
 		private final List<Integer> next = new ArrayList<>();

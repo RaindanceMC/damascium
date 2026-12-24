@@ -30,6 +30,7 @@ public final class TickingChunks<M, T> {
 		TickingChunks<M, T> damascium$tickingChunks();
 	}
 
+	/** A chunk in the list, with its place and what the map of Minecraft has for it. */
 	private record Entry<M>(long number, int x, int z, M member) {}
 
 	private static final int INITIAL_CAPACITY = 64;

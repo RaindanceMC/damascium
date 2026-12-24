@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 final class ClickAreas {
 	private static final float BUTTON_HEIGHT = 40;
 
+	/** A box in units of the {@link Canvas}, and what happens there. */
 	record Area(float x, float y, float w, float h, Runnable action) {
 		boolean contains(double px, double py) {
 			return px >= x && px < x + w && py >= y && py < y + h;

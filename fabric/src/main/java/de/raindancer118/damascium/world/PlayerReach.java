@@ -129,6 +129,7 @@ public final class PlayerReach {
 		}
 	}
 
+	/** Gets chunks by their coordinates, without an object for each. */
 	private interface ChunkConsumer {
 		void accept(int x, int z);
 	}

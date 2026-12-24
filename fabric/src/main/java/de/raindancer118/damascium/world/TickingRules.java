@@ -12,8 +12,10 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 /** Whether {@link TickingChunks} can take the place of Minecraft's own search, or whether another mod changes what it relies on. */
 public final class TickingRules {
+	/** Only there to get the name of a method, which differs between the loaders. */
 	private interface MethodReference<A, B> extends Function<A, B>, Serializable {}
 
+	/** Like {@link MethodReference}. */
 	private interface BroadcastChanges extends BiConsumer<ChunkHolder, LevelChunk>, Serializable {}
 
 	/** No other mod decides which chunks tick. */

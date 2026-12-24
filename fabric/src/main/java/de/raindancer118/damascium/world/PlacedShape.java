@@ -14,6 +14,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * out what it touches and what it stops without making new coordinate lists for each question. Lemma "shapes" of docs/proof/world.md.
  */
 final class PlacedShape extends VoxelShape {
+	/** What {@link #contact} finds out about two shapes. */
 	enum Contact {
 		YES, NO,
 		/** A matter of rounding, so only Minecraft can tell. */

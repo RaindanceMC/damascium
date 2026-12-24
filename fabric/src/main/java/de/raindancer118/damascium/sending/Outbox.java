@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
  * 1 of docs/proof/sending.md.
  */
 public final class Outbox {
+	/** Many tasks for one handover. If one fails, the others run nevertheless. */
 	private record TaskGroup(Runnable[] tasks) implements Runnable {
 		@Override
 		public void run() {

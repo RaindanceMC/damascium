@@ -29,6 +29,7 @@ public final class SpawnDraws {
 		SpawnDraws damascium$spawnDraws();
 	}
 
+	/** Only there to get the name of a method, which differs between the loaders. */
 	private interface SpawnCategoryForChunk extends Serializable {
 		void accept(MobCategory category, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnPredicate filter,
 				NaturalSpawner.AfterSpawnCallback callback);

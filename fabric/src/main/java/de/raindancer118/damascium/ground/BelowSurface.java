@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.WorldGenerationContext;
  * whole layers can be answered at once. Theorem 7 of docs/proof/ground.md.
  */
 final class BelowSurface {
+	/** What a part of the rules says about a height. */
 	private enum Answer {
 		/** For a condition: true. */
 		YES,

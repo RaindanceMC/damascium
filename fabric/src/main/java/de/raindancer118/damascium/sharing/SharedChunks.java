@@ -20,6 +20,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
  * their own. Theorem 3 of docs/proof/sharing.md.
  */
 public final class SharedChunks {
+	/** The light of a section as it came in a packet. */
 	private record LightSection(LightLayer layer, SectionPos pos, byte[] bytes) {}
 
 	/** What the current packet has brought along. Only for the render thread. */

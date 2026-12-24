@@ -28,6 +28,7 @@ public final class PlayerProximity {
 		PlayerProximity damascium$proximity();
 	}
 
+	/** Only there to get the name of a method, which differs between the loaders. */
 	private interface IsCloseEnough extends Serializable {
 		boolean test(ChunkMap chunks, ServerPlayer player, ChunkPos chunk);
 	}

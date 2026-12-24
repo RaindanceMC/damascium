@@ -29,6 +29,7 @@ public final class ChunkParcel {
 	/** Only there to get the name of a method, which differs between the loaders. */
 	private interface WriteMethod<T> extends BiConsumer<T, FriendlyByteBuf>, Serializable {}
 
+	/** Like {@link WriteMethod}. */
 	private interface SizeMethod<T> extends ToIntFunction<T>, Serializable {}
 
 	static final boolean IS_POSSIBLE = SharedContainer.class.isAssignableFrom(PalettedContainer.class)

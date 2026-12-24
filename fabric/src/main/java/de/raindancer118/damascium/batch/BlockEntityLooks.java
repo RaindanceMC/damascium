@@ -39,6 +39,7 @@ import net.minecraft.world.level.block.state.properties.ChestType;
  * here, or that moves at the moment, is drawn anew in every frame. Lemma 11 of docs/PROOF.md.
  */
 final class BlockEntityLooks {
+	/** Knows what the renderer of one kind of block entity reads. */
 	private interface Observer {
 		/**
 		 * Notes in {@link #LOOK} what the picture follows from until the next tick.

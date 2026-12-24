@@ -41,6 +41,7 @@ public final class SettingsScreen extends Screen {
 	private static final float NOTE_ROOM = 12;
 	private static final int PACK_CHECK_TICKS = 20;
 
+	/** A step that can be undone. */
 	private record Change<T>(Option<T> option, T before) {
 		void undo() {
 			option.change(before);

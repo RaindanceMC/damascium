@@ -34,11 +34,13 @@ public final class FluidFlow {
 				BlockPos to, BlockState toState, FluidState toFluid);
 	}
 
+	/** Like {@link CanPassThrough}. */
 	private interface CanSpreadTo extends Serializable {
 		boolean test(FlowingFluid self, BlockGetter level, BlockPos from, BlockState fromState, Direction direction, BlockPos to,
 				BlockState toState, FluidState toFluid, Fluid fluid);
 	}
 
+	/** Like {@link CanPassThrough}. */
 	private interface IsWaterHole extends Serializable {
 		boolean test(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState fromState, BlockPos to,
 				BlockState toState);

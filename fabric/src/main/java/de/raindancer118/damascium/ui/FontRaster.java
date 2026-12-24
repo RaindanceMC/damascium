@@ -32,6 +32,7 @@ enum FontRaster {
 	/** Minecraft wants a name of its own for every texture. */
 	private static int nextName;
 
+	/** What a {@link Cut} is made for, besides the unit. */
 	private record Key(FontRaster type, float size) {}
 
 	/**

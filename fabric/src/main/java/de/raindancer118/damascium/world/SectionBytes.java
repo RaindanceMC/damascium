@@ -17,6 +17,7 @@ import net.minecraft.core.SectionPos;
 public final class SectionBytes extends AbstractLong2ByteMap {
 	private static final int SECTIONS_PER_CUBE = 4 * 4 * 4;
 
+	/** The values of 4 x 4 x 4 sections. */
 	private static final class Cube {
 		private final long key;
 		private final byte[] values = new byte[SECTIONS_PER_CUBE];

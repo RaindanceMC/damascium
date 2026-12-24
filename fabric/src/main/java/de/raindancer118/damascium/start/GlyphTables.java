@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Theorem 12 of docs/proof/start.md.
  */
 public final class GlyphTables {
+	/** Makes a table out of a file. */
 	public interface Reader<T> {
 		T read(InputStream file) throws IOException;
 	}

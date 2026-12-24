@@ -13,8 +13,10 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
  * (LGPL-3.0, CaffeineMC).
  */
 public final class SolidEntities {
+	/** Only there to get the name of a method, which differs between the loaders. */
 	private interface CanBeCollidedWith extends Predicate<Entity>, Serializable {}
 
+	/** Like {@link CanBeCollidedWith}. */
 	private interface CanCollideWith extends BiPredicate<Entity, Entity>, Serializable {}
 
 	private static final String CAN_BE_COLLIDED_WITH = ForeignMixins.name((CanBeCollidedWith) Entity::canBeCollidedWith);

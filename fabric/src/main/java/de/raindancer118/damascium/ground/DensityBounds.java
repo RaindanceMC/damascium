@@ -56,11 +56,13 @@ abstract class DensityBounds {
 		this.high = high;
 	}
 
+	/** Of a function that nobody knows: it can have any value. */
 	private static final class Unknown extends DensityBounds {
 		@Override
 		void compute(int y, int z) {}
 	}
 
+	/** Of a function that is the same everywhere. */
 	private static final class Constant extends DensityBounds {
 		Constant(double value) {
 			set(value, value);
@@ -98,6 +100,7 @@ abstract class DensityBounds {
 		}
 	}
 
+	/** Of a sum, a product, a minimum or a maximum of two functions. */
 	private static final class TwoArguments extends DensityBounds {
 		private final DensityFunctions.TwoArgumentSimpleFunction.Type type;
 		private final DensityBounds a;
@@ -135,6 +138,7 @@ abstract class DensityBounds {
 		}
 	}
 
+	/** Of a function to which a constant is added, or which is multiplied by one. */
 	private static final class WithConstant extends DensityBounds {
 		private final boolean multiplies;
 		private final DensityBounds a;
@@ -159,6 +163,7 @@ abstract class DensityBounds {
 		}
 	}
 
+	/** Of a formula that is applied to a function, like its square. */
 	private static final class Mapped extends DensityBounds {
 		private final DensityFunctions.Mapped.Type type;
 		private final DensityBounds a;
@@ -199,6 +204,7 @@ abstract class DensityBounds {
 		}
 	}
 
+	/** Of a function that is cut off at two limits. */
 	private static final class Clamp extends DensityBounds {
 		private final DensityBounds a;
 		private final double min;
@@ -217,6 +223,7 @@ abstract class DensityBounds {
 		}
 	}
 
+	/** Of a function that is one of two others, depending on the value of a third. */
 	private static final class RangeChoice extends DensityBounds {
 		private final DensityBounds input;
 		private final double min;

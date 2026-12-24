@@ -41,6 +41,7 @@ import org.slf4j.LoggerFactory;
  * Minecraft bakes it afterwards. Theorem 10 of docs/proof/start.md.
  */
 public final class ModelOven {
+	/** What Minecraft's own cache of baked models asks for. */
 	private record Key(ResourceLocation id, Transformation transformation, boolean isUvLocked) {}
 
 	/** Looked at only when the first models are baked. A mod with its own code in one of the classes does not expect several threads. */

@@ -193,6 +193,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 	}
 
+	/** For a value that is on or off. */
 	private static final class Switch extends Pressable<Boolean, Option.Toggle> {
 		private static final float SWITCH_WIDTH = 44;
 		private static final float SWITCH_HEIGHT = 24;
@@ -228,6 +229,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 	}
 
+	/** For a number. */
 	private static final class Slider extends Row<Integer, Option.Range> {
 		private static final float TRACK_WIDTH = 180;
 		private static final float KNOB_RADIUS = 8;
@@ -314,6 +316,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 	}
 
+	/** For a few values that stand next to each other in a box. */
 	private static final class Choices<T> extends Row<T, Option.Pick<T>> {
 		private static final int MIN_PADDING = 12;
 		private static final int MAX_PADDING = 24;
@@ -405,6 +408,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 	}
 
+	/** For one of several rows of which exactly one is chosen. */
 	private static final class RadioButton extends Pressable<String, Option.Entry> {
 		private static final float DIAMETER = 20;
 
@@ -437,6 +441,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 	}
 
+	/** For a row without a value that only does something. */
 	private static final class PushButton extends Pressable<Boolean, Option.Action> {
 		private PushButton(Option.Action option, BiConsumer<Option<?>, Object> onChange) {
 			super(option, onChange);
