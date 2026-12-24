@@ -1,0 +1,23 @@
+package de.raindancer118.damascium.mixin.models;
+
+import de.raindancer118.damascium.models.Shapes;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Shulker boxes and shulkers have the same model. */
+@Mixin(BlockEntityRendererProvider.Context.class)
+abstract class BlockContextMixin {
+	@Inject(method = "bakeLayer", at = @At("HEAD"))
+	private void damascium$enter(CallbackInfoReturnable<ModelPart> cir) {
+		Shapes.forBlock = true;
+	}
+
+	@Inject(method = "bakeLayer", at = @At("RETURN"))
+	private void damascium$leave(CallbackInfoReturnable<ModelPart> cir) {
+		Shapes.forBlock = false;
+	}
+}

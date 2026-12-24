@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.mixin.models",
+  "plugin": "de.raindancer118.damascium.mixin.Choice",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "BlockContextMixin", "EnergySwirlLayerMixin", "EntityMixin", "EntityModelSetMixin", "EntityRenderDispatcherMixin", "EntityRendererMixin", "GameRendererMixin", "HorseArmorLayerMixin",
+    "LivingEntityRendererMixin", "LlamaDecorLayerMixin", "ModelMixin", "ModelPartMixin", "MushroomCowMushroomLayerMixin", "ParrotModelMixin", "RenderLayerMixin", "SaddleLayerMixin",
+    "SheepFurLayerMixin", "SkullBlockRendererMixin", "SlimeOuterLayerMixin", "WolfArmorLayerMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

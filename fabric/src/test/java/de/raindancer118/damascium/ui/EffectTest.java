@@ -59,6 +59,7 @@ class EffectTest {
 	void whatChangesNeitherHasNone() {
 		assertNull(Effect.of("christmasChests", 1));
 		assertNull(Effect.of("corner", 1));
+		assertNull(Effect.of("entityModels", true));
 		assertNull(Effect.of("noShaders", ""));
 	}
 

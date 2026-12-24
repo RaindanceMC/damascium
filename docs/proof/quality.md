@@ -17,6 +17,7 @@
 | `animations`, `movingWater` and the like | `TickerMixin` | every texture ticks |
 | `leaves` 0, `rainReach` 0, `calmDebug` off | `ItemBlockRenderTypesMixin`, `LevelRendererMixin`, `DebugScreenOverlayMixin` | what the graphics say, and fresh lines in every picture |
 | `christmasChests` 0 | `SheetsMixin` | Minecraft's own answer whether it is Christmas is handed on |
+| `entityModels` on | `EntityModelSetMixin` and those next to it | without a pack that has models, `Shapes.active` is false and every model is the one Minecraft baked, see [models.md](models.md) |
 | `cloudHeight` −72, `instantSneak` off, `adaptiveSync` off, `framesAhead` 0 | `DimensionSpecialEffectsMixin`, `CameraMixin`, `WindowMixin`, `FramesAhead` | the value of the world, the usual movement, the usual interval, `Ahead` decides (`docs/PROOF.md`, lemmas 12 and 36) |
 
 With a shorter `leafDistance`, leaves in far columns count as blocks that hide what is behind them, for the search as well. Nothing behind them may be missing where they

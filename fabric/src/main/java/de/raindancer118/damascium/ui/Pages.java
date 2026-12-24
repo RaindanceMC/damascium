@@ -6,6 +6,7 @@ import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.Still;
+import de.raindancer118.damascium.models.Shapes;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.Replaced;
 import de.raindancer118.damascium.preview.Preview;
@@ -133,6 +134,10 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 			own("christmasChests", 0, 2, 1, n -> Words.of(List.of("value.christmas", "value.always", "value.never").get(n)), () -> own.christmasChests, n -> {
 				own.christmasChests = n;
 				Still.forget();
+			}),
+			own("entityModels", () -> own.entityModels, value -> {
+				own.entityModels = value;
+				Shapes.reload(Minecraft.getInstance());
 			}))));
 	}
 

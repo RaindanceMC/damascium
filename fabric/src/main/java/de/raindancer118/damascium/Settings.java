@@ -105,6 +105,8 @@ public final class Settings {
 	public boolean instantSneak = false;
 	/** Chests wrapped as presents: 0 on the days when Minecraft does it, December 24 to 26, 1 always, 2 never */
 	public int christmasChests = 0;
+	/** Resource packs may bring models and animations for mobs, like those made for OptiFine. */
+	public boolean entityModels = true;
 	/** Height of the clouds, or {@link #CLOUDS_OF_WORLD} for that of the dimension. */
 	public int cloudHeight = CLOUDS_OF_WORLD;
 

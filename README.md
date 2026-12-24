@@ -98,7 +98,7 @@ At first everything looks as in Minecraft. What lowers the quality stands on the
 | Quality | everything Minecraft has for the picture, with leaves and rain apart from the graphics |
 | Details | sky, sun, moon, stars, rain, fog and where it begins, vignette, colors by biome, item frames, paintings, armor stands, beacon beams and their height, enchanting books, moving pistons, names |
 | Motion | which textures move, and every kind of particle by itself, those of other mods too |
-| Extras | Christmas chests, always, never or only around Christmas |
+| Extras | Christmas chests on any day, models and animations that resource packs like Fresh Animations bring for mobs |
 | Speed | leaves without holes in the distance, resolution and shadow distance of shader packs, how far mobs and chests are drawn |
 | Shader packs | see above |
 | Display | window, VSync, also adaptive, frame rate, interface, frame rate and coordinates in a corner, a calmer debug screen, which messages pop up |

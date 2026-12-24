@@ -100,6 +100,7 @@
   "option.playerNames": "Player names",
   "option.itemFrameNames": "Names on item frames",
   "option.christmasChests": "Christmas chests",
+  "option.entityModels": "Models from resource packs",
   "option.animations": "Moving textures",
   "option.movingWater": "Water",
   "option.movingLava": "Lava",

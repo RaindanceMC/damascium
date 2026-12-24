@@ -27,6 +27,7 @@ public final class Choice implements IMixinConfigPlugin {
 	private static final Map<String, List<String>> OTHERS = Map.ofEntries(
 		Map.entry("ferritecore", List.of("memory.")),
 		Map.entry("immediatelyfast", List.of("batch.")),
+		Map.entry("entity_model_features", List.of("models.")),
 		Map.entry("iris", List.of("shading.", "render.")),
 		Map.entry("sodium", List.of("render.")),
 		Map.entry("vulkanmod", List.of("render.")),

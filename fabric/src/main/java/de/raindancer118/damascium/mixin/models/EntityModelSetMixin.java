@@ -1,0 +1,26 @@
+package de.raindancer118.damascium.mixin.models;
+
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import de.raindancer118.damascium.models.Shapes;
+import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.server.packs.resources.ResourceManager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Puts what packs bring into Minecraft's models before anybody gets them. */
+@Mixin(EntityModelSet.class)
+abstract class EntityModelSetMixin {
+	@Inject(method = "onResourceManagerReload", at = @At("TAIL"))
+	private void damascium$load(ResourceManager resources, CallbackInfo ci) {
+		Shapes.load(resources);
+	}
+
+	@ModifyReturnValue(method = "bakeLayer", at = @At("RETURN"))
+	private ModelPart damascium$bake(ModelPart root, ModelLayerLocation layer) {
+		return Shapes.active ? Shapes.bake(layer, root) : root;
+	}
+}
