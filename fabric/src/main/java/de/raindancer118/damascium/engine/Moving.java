@@ -44,6 +44,8 @@ public final class Moving {
 	private static int atlas;
 	private static boolean written;
 	private static boolean smaller;
+	/** Whether the shader still holds an atlas. With NVIDIA every little picture that Minecraft itself sends to it takes a millisecond then. */
+	private static boolean held;
 
 	private Moving() {
 	}
@@ -69,6 +71,12 @@ public final class Moving {
 
 	public static void begin(int texture) {
 		atlas = on && isSupported() && Settings.get().renderer && REACHED.getOrDefault(texture, true) ? texture : 0;
+		if (atlas == 0 && held) {
+			held = false;
+			for (int level = 0; level < LEVELS; level++) {
+				GL42C.glBindImageTexture(level, 0, 0, false, 0, GL15C.GL_WRITE_ONLY, GL11C.GL_RGBA8);
+			}
+		}
 	}
 
 	public static void end() {
@@ -187,6 +195,7 @@ public final class Moving {
 		for (int level = 0; level < (smaller ? LEVELS : 1); level++) {
 			GL42C.glBindImageTexture(level, atlas, level, false, 0, GL15C.GL_WRITE_ONLY, GL11C.GL_RGBA8);
 		}
+		held = true;
 		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 0, ring.id(), at, tileBytes);
 		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 1, ring.id(), at + pixelsAt, pixelBytes);
 		// Everything drawn so far still reads the last pictures
