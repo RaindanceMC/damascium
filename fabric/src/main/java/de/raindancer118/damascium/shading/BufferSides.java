@@ -59,7 +59,7 @@ final class BufferSides {
 	 */
 	void after(int[] drawBuffers, Map<Integer, Boolean> flips) {
 		for (int buffer : drawBuffers) {
-			if (flips.get(buffer) != Boolean.FALSE) {
+			if (flips.getOrDefault(buffer, true)) {
 				flip(buffer);
 				touched[buffer] = true;
 			}
