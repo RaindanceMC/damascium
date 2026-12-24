@@ -1,0 +1,46 @@
+# Far terrain: the same picture from less than a third of the memory
+
+Code in `engine/Far*.java`, shaders in `assets/damascium/shaders/far*`. With a shader pack, Distant Horizons no longer draws its terrain itself. It builds the same faces as before, `FarTerrain` stores and draws them: the opaque ones as described here, water and the shadow map in full.
+
+Distant Horizons hands over 64 bytes per face and draws every face of every section in view: on a hill two million, of which the depth of the picture leaves a tenth. `FarTerrain` treats them like the terrain nearby (`docs/PROOF.md`, theorem 1):
+it draws what the last picture has shown, tests everything else against the depth of that, and draws what turns out to be visible, too.
+
+## 1. Every byte that the pack reads
+
+`FarQuads` writes 20 bytes per face. A face is one of the *plain* ones if one corner, the size along two axes, the light, the material and two colors give back all four of its corners with every bit that `DistantInputs` reads: place, light, the small
+push to the side, color, material and side. For each side `FarQuads.CORNERS` says which corner lies where and how it is pushed.
+
+That is not assumed: `FarQuads.pack` works all four corners out again from what it is about to write and compares them with what came in. A face with any difference is stored *whole* instead, as four entries with 16 bytes of corner each. So whatever
+Distant Horizons builds comes out of the shader as it went in. `FarQuadsTest` packs random faces of both kinds, unpacks them like the shader does, and compares every byte. The last two bytes of a corner are for textures, which no pack can ask for. They only
+survive in whole faces. ∎
+
+## 2. Another order
+
+Faces that are next to each other in memory are tested together, so they should be next to each other in the world as well. `FarQuads.pack` sorts the opaque ones of a section by their side and then along a curve through the section. Nothing is added or lost,
+it is a permutation (`FarQuadsTest`). For opaque faces the order only decides which one of two in exactly the same place is seen, like between sections of the near terrain (`docs/PROOF.md`, theorem 1, *ties*). What blends (water, where alpha is less than 255) keeps its order.
+
+## 3. What is drawn
+
+In one picture let `S` be the sections Distant Horizons lists, and `D` the bits of the entries that the last picture found.
+
+1. Every entry of `D` that lies in a section of `S` is drawn. `farpack.glsl` asks `FarPlace.isListed` for that, so nothing of a section shows up that has made way for a finer one.
+2. `far.csh` goes over all blocks of 32 entries of `S`. A block goes on unless its box is out of view, hidden or turned away.
+3. `pick.csh` does the same with each entry of these blocks. What could be seen gets its bit for the next picture. If it is not in `D`, it is drawn now.
+
+**Theorem.** *Every face of `S` that is visible in any pixel is drawn, and nothing is drawn that is not in `S`.*
+
+Let a face `q` of `S` be visible. If it is in `D`, step 1 draws it. If not, it is enough that steps 2 and 3 let it pass. Its box is that of its four corners, grown by 1/64 of a block, which is more than the push of 0.01 and its rounding. The box of its block
+holds the boxes of all entries in it. Both grow by what the pack may move a corner (`docs/PROOF.md`, lemma 8). The depth they are tested against is that of faces in `S`, all of which belong to the picture. So lemma 1 there says that neither is hidden, and
+lemma 41 that neither is turned away. The rest of a whole face and gaps have no picture, `pick.csh` leaves them out.
+
+*Memory of sections that are gone.* `D` only names places in the buffer. When a section goes, `FarTerrain.remove` gives its blocks to section 0, which nobody lists, so step 1 leaves them out. When another one moves in there, step 1 draws what lies there now, and
+step 3 counts just that as drawn. If the new section is in `S`, that is right, and if not, neither step touches it. ∎
+
+*The depth stays exact.* Packs read the depth of the far terrain where the near one covers it, too, for shadows that reach from there into the picture. So the depth of the near terrain never decides here what is left out.
+
+## 4. The same corners in both steps
+
+All draws use the same program and the same arithmetic: whole blocks are subtracted as integers, then come two sums of floats, declared `precise`. So a face has the same depth in every pixel, no matter in which step it is drawn (`docs/PROOF.md`, lemma 28).
+Distant Horizons subtracted the camera from the corner of a section as `double`, rounded that, and then added the place in the section. Both are at most one rounding away from the exact place, which is less than 1/2000 of a block at 4000 blocks. ∎
+
+`-Dduel.proof=true` with Distant Horizons draws all of `S` once more without any test, and lets the graphics card count the pixels in which something would be nearer than what is there.
