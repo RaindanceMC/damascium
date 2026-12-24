@@ -21,6 +21,7 @@
     "GameRendererMixin",
     "InactiveProfilerMixin",
     "LandscapeMixin",
+    "LegacyRendererMixin",
     "LevelRendererMixin",
     "LinkedProgramAccessor",
     "MinecraftMixin",

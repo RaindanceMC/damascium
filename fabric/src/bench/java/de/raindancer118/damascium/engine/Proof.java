@@ -23,6 +23,8 @@ public final class Proof {
 	/** Every so many frames the sections are drawn in the opposite order, too. */
 	private static final int EVERY_BACKWARDS = 8;
 	private static final int EVERY_TIE = 40;
+	private static final String REPEATED = "repeated";
+	private static final String UNTESTED = "in view";
 
 	/** The complete picture, and once more: in the opposite order, or exactly the same. */
 	private static final Picture FULL = new Picture();
@@ -116,8 +118,7 @@ public final class Proof {
 	}
 
 	public static void begin(Object renderer) {
-		var gpu = (ComputeRenderer) renderer;
-		if (gpu.pack != null) {
+		if (renderer instanceof ComputeRenderer gpu && gpu.pack != null) {
 			// Whether only the colors of the terrain are left to draw
 			isEarly = gpu.isChosen && gpu.step == PackPainter.Step.DEPTH;
 			SkyProof.beforeColors(isEarly);
@@ -132,14 +133,13 @@ public final class Proof {
 
 	/** @param from where the picture is taken from */
 	public static void end(Object renderer, Object from) {
-		var gpu = (ComputeRenderer) renderer;
 		var viewpoint = (Viewpoint) from;
 		tally.frames++;
-		if (gpu.pack == null) {
-			check(gpu, viewpoint);
-		} else {
+		if (renderer instanceof ComputeRenderer gpu && gpu.pack != null) {
 			SkyProof.afterColors(isEarly);
 			checkPacked(gpu, 0, Layer.OPAQUE, viewpoint);
+		} else {
+			check((TerrainRenderer) renderer, viewpoint);
 		}
 		ProofQuads.nextFrame();
 	}
@@ -154,18 +154,19 @@ public final class Proof {
 
 	// Without a pack
 
-	private static void check(ComputeRenderer gpu, Viewpoint viewpoint) {
-		int[] sections = ProofQuads.slots(gpu, gpu.opaque);
+	private static void check(TerrainRenderer terrain, Viewpoint viewpoint) {
+		int[] sections = ProofQuads.slots(terrain, terrain.opaque);
 		var target = Minecraft.getInstance().getMainRenderTarget();
-		tally.quads += draw(gpu, FULL, sections, viewpoint);
+		tally.quads += draw(terrain, FULL, sections, viewpoint);
 		var difference = compare(target.getColorTextureId(), target.getDepthTextureId());
-		drawAgain(gpu, sections, viewpoint);
+		drawAgain(terrain, sections, viewpoint);
 		if (difference.ties > 0 && tally.frames % EVERY_TIE == 3 && NOTES.hasRoom()) {
-			NOTES.add("%s", explain(gpu, viewpoint, sections, difference.tied));
+			NOTES.add("%s", explain(terrain, viewpoint, sections, difference.tied));
 		}
 		TerrainRenderer.release();
-		tally.repeated += gpu.isRepeated ? 1 : 0;
-		tally.untested += gpu.isDirect ? 1 : 0;
+		String way = way(terrain);
+		tally.repeated += way.equals(REPEATED) ? 1 : 0;
+		tally.untested += way.equals(UNTESTED) ? 1 : 0;
 		tally.missing += difference.missing;
 		tally.extra += difference.extra;
 		tally.ties += difference.ties;
@@ -173,18 +174,26 @@ public final class Proof {
 			tally.badFrames++;
 			if (NOTES.hasRoom()) {
 				NOTES.add("%s%n   frame %d: %d missing, %d extra, one at %d %d, depth %.9f instead of %.9f, %s, sections in reach %d",
-						explain(gpu, viewpoint, sections, difference.where), tally.frames, difference.missing, difference.extra,
+						explain(terrain, viewpoint, sections, difference.where), tally.frames, difference.missing, difference.extra,
 						difference.where & 0xFFFF, difference.where >>> 16, difference.depth, difference.fullDepth,
-						gpu.isRepeated ? "repeated" : gpu.isDirect ? "in view" : "tested", sections.length);
+						way, sections.length);
 			}
 		}
 	}
 
+	/** Which quads were left out of the picture. */
+	private static String way(TerrainRenderer terrain) {
+		if (terrain instanceof ComputeRenderer gpu && !gpu.isDirect) {
+			return gpu.isRepeated ? REPEATED : "tested";
+		}
+		return UNTESTED;
+	}
+
 	/** Tells what depends on the order of the sections alone, and whether the driver draws the same thing twice. */
-	private static void drawAgain(ComputeRenderer gpu, int[] sections, Viewpoint viewpoint) {
+	private static void drawAgain(TerrainRenderer terrain, int[] sections, Viewpoint viewpoint) {
 		boolean isBackwards = tally.frames % EVERY_BACKWARDS == 1;
 		int last = sections.length - 1;
-		draw(gpu, AGAIN, isBackwards ? IntStream.rangeClosed(0, last).map(i -> sections[last - i]).toArray() : sections, viewpoint);
+		draw(terrain, AGAIN, isBackwards ? IntStream.rangeClosed(0, last).map(i -> sections[last - i]).toArray() : sections, viewpoint);
 		var difference = compare(AGAIN.color, AGAIN.depth);
 		if (isBackwards) {
 			tally.orderTies += difference.ties;
@@ -195,21 +204,29 @@ public final class Proof {
 		}
 	}
 
-	private static String explain(ComputeRenderer gpu, Viewpoint viewpoint, int[] sections, int place) {
-		return QuadFinder.explain(gpu, viewpoint, sections, place & 0xFFFF, place >>> 16, FULL.id, FULL.color);
+	private static String explain(TerrainRenderer terrain, Viewpoint viewpoint, int[] sections, int place) {
+		return terrain instanceof ComputeRenderer gpu
+				? QuadFinder.explain(gpu, viewpoint, sections, place & 0xFFFF, place >>> 16, FULL.id, FULL.color)
+				: "";
 	}
 
 	/** @return how many quads that were */
-	private static long draw(ComputeRenderer gpu, Picture picture, int[] sections, Viewpoint viewpoint) {
+	private static long draw(TerrainRenderer terrain, Picture picture, int[] sections, Viewpoint viewpoint) {
 		long count = 0;
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			int[] quads = ProofQuads.of(sections, layer);
 			count += quads.length;
 			Layer.type(layer).setupRenderState();
-			prepare(gpu, gpu.listPrograms[0][layer], quads, viewpoint);
-			TerrainRenderer.bindVertexArray(gpu.listArray);
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture.id);
-			ProofQuads.drawListed(quads.length);
+			if (terrain instanceof ComputeRenderer gpu) {
+				prepare(gpu, gpu.listPrograms[0][layer], quads, viewpoint);
+				TerrainRenderer.bindVertexArray(gpu.listArray);
+				ProofQuads.drawListed(quads.length);
+			} else {
+				terrain.prepare(terrain.programs[layer], viewpoint);
+				TerrainRenderer.bindVertexArray(terrain.vertexArray);
+				ProofQuads.drawInPlace(quads);
+			}
 			Layer.type(layer).clearRenderState();
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, Minecraft.getInstance().getMainRenderTarget().frameBufferId);
 		}

@@ -30,8 +30,8 @@ final class ProofQuads {
 	private static final int HEAD_BYTES = 16;
 	/** By slot. */
 	private static final Map<Integer, Section> SECTIONS = new HashMap<>();
-	/** How many quads of the translucent layer, by slot. */
-	private static final Map<Integer, Integer> WATER = new HashMap<>();
+	/** How many quads in each layer up to the translucent one, by slot. */
+	private static final Map<Integer, int[]> LAYERS = new HashMap<>();
 	/** The frame in which it was stored, by slot. */
 	private static final Map<Integer, Integer> STORED = new HashMap<>();
 	private static int frame;
@@ -41,7 +41,12 @@ final class ProofQuads {
 
 	static void stored(Section section, Mesh mesh) {
 		SECTIONS.put(section.slot, section);
-		WATER.put(section.slot, mesh.counts[Mesh.TRANSLUCENT]);
+		int[] layers = new int[Layer.TRANSLUCENT + 1];
+		for (int group = 0; group < Mesh.TRANSLUCENT; group++) {
+			layers[group / Quads.SIDES] += mesh.counts[group];
+		}
+		layers[Layer.TRANSLUCENT] = mesh.counts[Mesh.TRANSLUCENT];
+		LAYERS.put(section.slot, layers);
 		STORED.put(section.slot, frame);
 	}
 
@@ -72,9 +77,9 @@ final class ProofQuads {
 	 * @param listed what the engine found in reach
 	 * @return the slots of these, or of really all in the render distance with {@code -Dduel.proof=all}
 	 */
-	static int[] slots(ComputeRenderer gpu, int[] listed) {
+	static int[] slots(TerrainRenderer terrain, int[] listed) {
 		if (!System.getProperty("duel.proof").equals("all")) {
-			return Arrays.stream(listed).mapToObj(gpu.ids::get).filter(Objects::nonNull).mapToInt(section -> section.slot).toArray();
+			return Arrays.stream(listed).mapToObj(terrain.ids::get).filter(Objects::nonNull).mapToInt(section -> section.slot).toArray();
 		}
 		int distance = Minecraft.getInstance().options.getEffectiveRenderDistance();
 		var reach = Engine.current().reach;
@@ -89,12 +94,12 @@ final class ProofQuads {
 		var quads = IntStream.builder();
 		for (int slot : slots) {
 			var section = SECTIONS.get(slot);
-			if (section == null) {
+			if (section == null || section.id < 0) {
 				continue;
 			}
-			boolean water = layer == Layer.TRANSLUCENT;
-			int first = section.base + (water ? section.opaque : Arrays.stream(section.layers, 0, layer).sum());
-			IntStream.range(first, first + (water ? WATER.get(slot) : section.layers[layer])).forEach(quads);
+			int[] layers = LAYERS.get(slot);
+			int first = section.base + Arrays.stream(layers, 0, layer).sum();
+			IntStream.range(first, first + layers[layer]).forEach(quads);
 		}
 		return quads.build().toArray();
 	}
@@ -117,7 +122,7 @@ final class ProofQuads {
 	}
 
 	/** Draws them from where they are, for programs that read no list. */
-	private static void drawInPlace(int[] quads) {
+	static void drawInPlace(int[] quads) {
 		for (int first = 0; first < quads.length;) {
 			int count = 1;
 			while (first + count < quads.length && quads[first + count] == quads[first] + count && count < SHORT) {
