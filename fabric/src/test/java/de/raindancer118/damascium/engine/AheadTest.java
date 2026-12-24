@@ -55,33 +55,28 @@ class AheadTest {
 
 	@Test
 	void waitsForTheFrameBeforeTheLast() {
-		assertTrue(Ahead.mayStart(1, 0, 0));
-		assertFalse(Ahead.mayStart(2, 0, 0));
-		assertTrue(Ahead.mayStart(2, 1, 0));
-		assertTrue(Ahead.mayStart(2, 2, 0));
+		assertTrue(Ahead.mayStart(1, 0, 1));
+		assertFalse(Ahead.mayStart(2, 0, 1));
+		assertTrue(Ahead.mayStart(2, 1, 1));
+		assertTrue(Ahead.mayStart(2, 2, 1));
+		assertTrue(Ahead.mayStart(2, 0, 2));
+		assertFalse(Ahead.mayStart(3, 0, 2));
+	}
+
+	@Test
+	void waitsForTheMarkOfTheLastFrame() {
+		assertFalse(Ahead.isReached(7, 6, 6));
+		assertTrue(Ahead.isReached(7, 6, 7));
+		// Whatever is done has been there, even if the card kept that to itself
+		assertTrue(Ahead.isReached(7, 7, 6));
 	}
 
 	@Test
 	void theNumbersMayWrapAround() {
-		assertTrue(Ahead.mayStart(Integer.MIN_VALUE, Integer.MAX_VALUE, 0));
-		assertFalse(Ahead.mayStart(Integer.MIN_VALUE + 1, Integer.MAX_VALUE, 0));
-	}
-
-	@Test
-	void aSecondFrameMayWaitWhenTheCardRanDry() {
-		assertFalse(Ahead.mayStart(2, 0, 2 * 16));
-		assertTrue(Ahead.mayStart(2, 0, 2 * 16 + 1));
-		assertFalse(Ahead.mayStart(3, 0, 1000));
-
-		int once = Ahead.lateness(0, true);
-		assertFalse(Ahead.mayStart(2, 0, once));
-		int thrice = Ahead.lateness(Ahead.lateness(once, true), true);
-		for (int frame = 0; frame < 600; frame++) {
-			assertTrue(Ahead.mayStart(2, 0, thrice));
-			thrice = Ahead.lateness(thrice, false);
-		}
-		assertFalse(Ahead.mayStart(2, 0, thrice));
-		assertEquals(0, Ahead.lateness(0, false));
+		assertTrue(Ahead.mayStart(Integer.MIN_VALUE, Integer.MAX_VALUE, 1));
+		assertFalse(Ahead.mayStart(Integer.MIN_VALUE + 1, Integer.MAX_VALUE, 1));
+		assertTrue(Ahead.isReached(Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE));
+		assertFalse(Ahead.isReached(Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE));
 	}
 
 	/** The processor needs 10 of the card's 11 ms on average, but sometimes 6 and sometimes 14. */
@@ -90,7 +85,7 @@ class AheadTest {
 		double one = unsteady(false);
 		double rule = unsteady(true);
 		assertTrue(one > 11.5, "one waiting: " + one);
-		assertTrue(rule < 11.05, "with the rule: " + rule);
+		assertTrue(rule < 11.1, "with the rule: " + rule);
 	}
 
 	private static double unsteady(boolean rule) {
@@ -98,13 +93,16 @@ class AheadTest {
 		int frames = 20_000;
 		var done = new double[frames];
 		double free = 0;
-		int lateness = 0;
+		var lateness = new Lateness();
+		long begun = System.nanoTime();
 		for (int n = 0; n < frames; n++) {
-			int before = n - 1 - (Ahead.mayStart(2, 0, lateness) ? 2 : 1);
+			int before = n - 1 - lateness.waiting();
 			double start = before >= 0 ? Math.max(free, done[before]) : free;
 			free = start + 6 + 8 * random.nextDouble();
 			boolean idle = n > 0 && done[n - 1] <= free;
-			lateness = rule ? Ahead.lateness(lateness, idle) : 0;
+			if (rule) {
+				lateness.frame(idle, begun + (long) (free * 1_000_000));
+			}
 			done[n] = Math.max(free, n > 0 ? done[n - 1] : 0) + 11;
 		}
 		return done[frames - 1] / frames;

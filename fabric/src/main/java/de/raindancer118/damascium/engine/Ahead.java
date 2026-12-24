@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.Settings;
 import java.nio.ByteBuffer;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL30C;
@@ -10,31 +11,50 @@ import org.lwjgl.system.MemoryUtil;
 
 /**
  * Lets only one finished frame wait for the graphics card instead of the three that drivers take in, so what is on the
- * screen follows the mouse sooner. Lemma 12 says why that costs no frames.
+ * screen follows the mouse sooner. If the card has much more to do than the processor, not even that one is begun before
+ * it is needed. Lemmas 12 and 36 say why that costs no frames.
  */
 public final class Ahead {
 	/** Longer than a nap can be late */
 	private static final long SPIN_NANOS = 150_000;
-	private static final int NAP_NANOS = 50_000;
 	/** A card that hangs, or a driver that keeps its writes to itself, must not stop the game. */
 	private static final long PATIENCE_NANOS = 200_000_000;
 
-	/** A frame that comes too late for the card counts as much as this many that come in time. */
-	private static final int LATE = 16;
-	private static final int TOO_LATE = 2 * LATE;
-	/** For how many frames a second one may wait after that. */
-	private static final int RELIEF = 600;
+	/** What the card writes into {@link #buffer} */
+	private static final int DONE = 0;
+	private static final int REACHED = Integer.BYTES;
+	private static final int LONG_NANOS = 4_000_000;
 
 	public static boolean on = true;
 
 	private static Boolean usable;
 	private static int buffer;
-	/** Where the card writes the number of each frame it is done with. */
-	private static long done;
+	/** Where the card writes the number of each frame it is done with, and of the last one in which it got to the wanted mark. */
+	private static long written;
+	/** The last one that was handed over */
 	private static int frame;
-	private static int lateness;
+	private static final Lateness LATENESS = new Lateness();
+	private static final Rest REST = new Rest();
+	private static final Stamps STAMPS = new Stamps();
+	private static final Naps NAPS = new Naps();
+	private static int marks;
+	private static int wanted = Rest.NONE;
+	private static boolean isMarked;
+	private static long begun = System.nanoTime();
 
 	private Ahead() {
+	}
+
+	/** Between two parts of a picture that may take the card long. */
+	public static void mark() {
+		if (usable == null || !usable || marks == Rest.MOST_MARKS) {
+			return;
+		}
+		STAMPS.mark();
+		if (marks++ == wanted) {
+			write(REACHED, frame + 1);
+			isMarked = true;
+		}
 	}
 
 	/** Last command of a frame, before the buffers are swapped. */
@@ -43,54 +63,74 @@ public final class Ahead {
 			prepare();
 		}
 		if (usable) {
-			lateness = lateness(lateness, MemoryUtil.memGetInt(done) == frame);
-			frame++;
-			try (var stack = MemoryStack.stackPush()) {
-				GL45C.glClearNamedBufferSubData(buffer, GL30C.GL_R32UI, 0, Integer.BYTES, GL30C.GL_RED_INTEGER, GL30C.GL_UNSIGNED_INT, stack.ints(frame));
-			}
+			long now = System.nanoTime();
+			REST.prepared(now - begun);
+			LATENESS.frame(isCardWaiting(), now);
+			STAMPS.end(REST);
+			write(DONE, ++frame);
 		}
+	}
+
+	private static void write(int where, int number) {
+		try (var stack = MemoryStack.stackPush()) {
+			GL45C.glClearNamedBufferSubData(buffer, GL30C.GL_R32UI, where, Integer.BYTES, GL30C.GL_RED_INTEGER, GL30C.GL_UNSIGNED_INT, stack.ints(number));
+		}
+	}
+
+	private static int read(int where) {
+		return MemoryUtil.memGetInt(written + where);
+	}
+
+	/** @return true if the card has nothing left to do, so the time it takes for this frame does not matter yet */
+	static boolean isCardWaiting() {
+		return usable != null && usable && read(DONE) == frame;
 	}
 
 	/** After the swap, before the game looks at mouse and keyboard for the next frame. */
 	public static void catchUp() {
-		if (!on || !usable) {
-			return;
+		FramesAhead.next();
+		boolean decides = usable && on && Settings.get().framesAhead == 0;
+		if (decides) {
+			await();
 		}
+		long now = System.nanoTime();
+		STAMPS.begin(decides && now - begun >= LONG_NANOS);
+		begun = now;
+		marks = 0;
+		isMarked = false;
+		wanted = decides && LATENESS.waiting() == 1 ? REST.mark() : Rest.NONE;
+	}
+
+	private static void await() {
 		long start = System.nanoTime();
+		long waited = 0;
 		try {
-			while (!mayStart(frame, MemoryUtil.memGetInt(done), lateness)) {
-				long waited = System.nanoTime() - start;
-				if (waited < SPIN_NANOS) {
+			while (!(isMarked ? isReached(frame, read(DONE), read(REACHED)) : mayStart(frame, read(DONE), LATENESS.waiting()))) {
+				if (waited < SPIN_NANOS && NAPS.isShort()) {
 					Thread.onSpinWait();
 				} else if (waited < PATIENCE_NANOS) {
 					// Finer than parkNanos on Windows
-					Thread.sleep(0, NAP_NANOS);
+					Thread.sleep(0, NAPS.next(waited));
 				} else {
-					usable = MemoryUtil.memGetInt(done) != 0;
+					usable = read(DONE) != 0;
 					return;
 				}
+				waited = System.nanoTime() - start;
 			}
+			NAPS.over(waited);
 		} catch (InterruptedException interrupted) {
 			Thread.currentThread().interrupt();
 		}
 	}
 
-	/** @param handed the last frame handed over, @param finished the last one the card is done with */
-	static boolean mayStart(int handed, int finished, int lateness) {
-		return handed - finished <= (lateness > TOO_LATE ? 2 : 1);
+	/** @param handed the last frame handed over, @param finished the last one the card is done with, @param waiting how many others may wait */
+	static boolean mayStart(int handed, int finished, int waiting) {
+		return handed - finished <= waiting;
 	}
 
-	/**
-	 * Where the processor needs about as long as the card, one waiting frame is not enough: whenever the next one takes a little
-	 * longer, the card has nothing to do.
-	 *
-	 * @param idle whether the card was done with everything before it got this frame
-	 */
-	static int lateness(int before, boolean idle) {
-		if (!idle) {
-			return Math.max(0, before - 1);
-		}
-		return before + LATE > TOO_LATE ? TOO_LATE + RELIEF : before + LATE;
+	/** @param reached the last frame in which the card got to the wanted mark */
+	static boolean isReached(int handed, int finished, int reached) {
+		return handed - finished <= 0 || handed - reached <= 0;
 	}
 
 	private static void prepare() {
@@ -100,10 +140,10 @@ public final class Ahead {
 			int flags = GL30C.GL_MAP_READ_BIT | GL44C.GL_MAP_PERSISTENT_BIT | GL44C.GL_MAP_COHERENT_BIT;
 			buffer = GL45C.glCreateBuffers();
 			// In the memory of the processor, so looking does not cross the bus
-			GL45C.glNamedBufferStorage(buffer, new int[1], flags | GL44C.GL_CLIENT_STORAGE_BIT);
-			ByteBuffer mapped = GL45C.glMapNamedBufferRange(buffer, 0, Integer.BYTES, flags);
+			GL45C.glNamedBufferStorage(buffer, new int[2], flags | GL44C.GL_CLIENT_STORAGE_BIT);
+			ByteBuffer mapped = GL45C.glMapNamedBufferRange(buffer, 0, 2 * Integer.BYTES, flags);
 			usable = mapped != null;
-			done = usable ? MemoryUtil.memAddress(mapped) : 0;
+			written = usable ? MemoryUtil.memAddress(mapped) : 0;
 		}
 	}
 }
