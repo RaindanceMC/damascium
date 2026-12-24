@@ -4,13 +4,13 @@
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-		"ChunkStatusTasksMixin",
-		"NoiseBasedAquiferMixin",
-		"NoiseBasedChunkGeneratorMixin",
-		"NoiseChunkMixin",
-		"ParameterListMixin",
-		"RandomStateMixin",
-		"SurfaceSystemMixin"
-	],
+    "ChunkStatusTasksMixin",
+    "NoiseBasedAquiferMixin",
+    "NoiseBasedChunkGeneratorMixin",
+    "NoiseChunkMixin",
+    "ParameterListMixin",
+    "RandomStateMixin",
+    "SurfaceSystemMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

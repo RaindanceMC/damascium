@@ -4,12 +4,34 @@
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "memory.BlocksMixin", "memory.BlockStateBaseMixin", "memory.PalettedContainerConfigurationMixin", "memory.PalettedContainerMixin", "memory.StateDefinitionMixin", "memory.StateHolderMixin", "memory.StructureTemplateMixin",
-    "start.BlocksMixin", "start.BlockStateCacheMixin", "start.ClimateListMixin", "start.DataFixersMixin", "start.StructureStateMixin", "start.WallBlockMixin"
+    "memory.BlocksMixin",
+    "memory.BlockStateBaseMixin",
+    "memory.PalettedContainerConfigurationMixin",
+    "memory.PalettedContainerMixin",
+    "memory.StateDefinitionMixin",
+    "memory.StateHolderMixin",
+    "memory.StructureTemplateMixin",
+    "start.BlocksMixin",
+    "start.BlockStateCacheMixin",
+    "start.ClimateListMixin",
+    "start.DataFixersMixin",
+    "start.StructureStateMixin",
+    "start.WallBlockMixin"
   ],
   "client": [
-    "memory.ModelBakeryMixin", "memory.SimpleBakedModelMixin",
-    "start.BlockStateModelLoaderMixin", "start.FaceBakeryMixin", "start.FontManagerMixin", "start.FontSetMixin", "start.MainMixin", "start.MinecraftMixin", "start.ModelBakeryMixin", "start.SelectWorldScreenMixin", "start.UnihexDefinitionMixin", "start.UnihexProviderMixin", "start.WorldLoaderMixin"
+    "memory.ModelBakeryMixin",
+    "memory.SimpleBakedModelMixin",
+    "start.BlockStateModelLoaderMixin",
+    "start.FaceBakeryMixin",
+    "start.FontManagerMixin",
+    "start.FontSetMixin",
+    "start.MainMixin",
+    "start.MinecraftMixin",
+    "start.ModelBakeryMixin",
+    "start.SelectWorldScreenMixin",
+    "start.UnihexDefinitionMixin",
+    "start.UnihexProviderMixin",
+    "start.WorldLoaderMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

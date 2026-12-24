@@ -3,7 +3,14 @@
   "package": "de.raindancer118.damascium.mixin.sharing",
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ClientboundLevelChunkPacketDataMixin", "PalettedContainerMixin", "light.ClientboundLightUpdatePacketDataMixin", "light.DataLayerMixin", "light.ChunkSerializerMixin", "light.SkyLightSectionStorageMixin"],
+  "mixins": [
+    "ClientboundLevelChunkPacketDataMixin",
+    "PalettedContainerMixin",
+    "light.ClientboundLightUpdatePacketDataMixin",
+    "light.DataLayerMixin",
+    "light.ChunkSerializerMixin",
+    "light.SkyLightSectionStorageMixin"
+  ],
   "client": ["ClientPacketListenerMixin", "light.ClientPacketListenerMixin"],
   "injectors": { "defaultRequire": 1 }
 }

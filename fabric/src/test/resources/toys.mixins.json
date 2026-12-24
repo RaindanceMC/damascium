@@ -1,6 +1,6 @@
 {
-	"package": "de.raindancer118.damascium.toys",
-	"compatibilityLevel": "JAVA_21",
-	"mixins": ["EarlyToyMixin", "LateToyMixin"],
-	"injectors": {"defaultRequire": 1}
+  "package": "de.raindancer118.damascium.toys",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["EarlyToyMixin", "LateToyMixin"],
+  "injectors": { "defaultRequire": 1 }
 }

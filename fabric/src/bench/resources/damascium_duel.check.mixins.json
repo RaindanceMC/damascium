@@ -3,7 +3,25 @@
   "package": "de.raindancer118.damascium.duel.check.mixin",
   "plugin": "de.raindancer118.damascium.duel.check.Asked",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["BlockCollidersCheck", "BlockKindsCheck", "ChunkRosterCheck", "ChunkSerializerCheck", "FlowsCheck", "FluidPresenceCheck", "HolderReferenceCheck", "LivingChunksCheck", "NearestPlayersCheck", "PlayerRangeCheck", "PoiManagerCheck", "RandomTickSectionsCheck", "ServerChunkCacheCheck", "SingleBiomeCheck", "SkyColorsCheck", "SpawnDrawsCheck", "StructureManagerCheck"],
+  "mixins": [
+    "BlockCollidersCheck",
+    "BlockKindsCheck",
+    "ChunkRosterCheck",
+    "ChunkSerializerCheck",
+    "FlowsCheck",
+    "FluidPresenceCheck",
+    "HolderReferenceCheck",
+    "LivingChunksCheck",
+    "NearestPlayersCheck",
+    "PlayerRangeCheck",
+    "PoiManagerCheck",
+    "RandomTickSectionsCheck",
+    "ServerChunkCacheCheck",
+    "SingleBiomeCheck",
+    "SkyColorsCheck",
+    "SpawnDrawsCheck",
+    "StructureManagerCheck"
+  ],
   "client": ["AnimatedTexturesCheck", "RainfallCheck", "SpriteTickerCheck"],
   "injectors": { "defaultRequire": 1 }
 }

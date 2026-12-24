@@ -1,0 +1,11 @@
+# Commits that only rename or reformat. GitHub skips them in blame, locally it takes
+# git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# About 180 classes named after what they do
+0bc464583424971819c2403ca9e5db6c86389795
+# One format for all Java files
+9f37507683ff99f3a908d31a740654f9427ad282
+717148daaa468a74b659d31d5391b6c19898b188
+98da10bec4f6b5c877b74563e3407c30debf7bc3
+# Imports instead of full class names
+b4c89e1540681d01f39685512c4d6ac491235f22

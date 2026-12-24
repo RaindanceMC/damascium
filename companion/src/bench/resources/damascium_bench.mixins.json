@@ -2,6 +2,16 @@
   "required": true,
   "package": "de.raindancer118.damascium.bench.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["GameRendererMixin", "MinecraftMixin", "IrisDebugMixin", "IrisTimerMixin", "DhTerrainMixin", "DhPassMixin", "LodLightMixin", "ShaderLabMixin", "ShadowMixin"],
+  "client": [
+    "GameRendererMixin",
+    "MinecraftMixin",
+    "IrisDebugMixin",
+    "IrisTimerMixin",
+    "DhTerrainMixin",
+    "DhPassMixin",
+    "LodLightMixin",
+    "ShaderLabMixin",
+    "ShadowMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }
