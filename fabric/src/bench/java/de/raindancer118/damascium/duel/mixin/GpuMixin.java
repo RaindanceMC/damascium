@@ -99,7 +99,7 @@ abstract class GpuMixin {
 	@Inject(method = "drawLayer", at = @At("HEAD"))
 	private void duel$step(int layer, long offset, int draws, CallbackInfo ci) {
 		if (Boolean.getBoolean("duel.count")) {
-			GpuTimer.beginPass("draw layer " + layer);
+			GpuTimer.beginPass("draw layer " + layer + ", " + draws + " draws");
 		}
 	}
 

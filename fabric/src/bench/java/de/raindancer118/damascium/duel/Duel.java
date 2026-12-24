@@ -403,7 +403,7 @@ public final class Duel {
 			awaitChunks(spot, 60);
 		});
 		if (distance > 32) {
-			STEPS.add(() -> awaitAllChunks(0, 120));
+			STEPS.add(() -> awaitAllChunks(0, 0, 120));
 		}
 		var stage = Stage.commands(spot.name, (int) spot.x, (int) spot.z - 14);
 		STEPS.add(() -> {
@@ -735,14 +735,14 @@ public final class Duel {
 	}
 
 	/** Far away the server needs minutes for new land, and what has not come yet makes everything look faster than it is. */
-	private static void awaitAllChunks(int before, int tries) {
+	private static void awaitAllChunks(int before, int calm, int tries) {
 		int now = Minecraft.getInstance().level.getChunkSource().getLoadedChunksCount();
-		if (now == before || tries == 0) {
-			System.out.printf("DUEL chunks %,d%n", now);
+		System.out.printf("DUEL chunks %,d%n", now);
+		if (now == before && calm == 3 || tries == 0) {
 			return;
 		}
 		seconds(10);
-		STEPS.addFirst(() -> awaitAllChunks(now, tries - 1));
+		STEPS.addFirst(() -> awaitAllChunks(now, now == before ? calm + 1 : 0, tries - 1));
 	}
 
 	private static void startClock() {

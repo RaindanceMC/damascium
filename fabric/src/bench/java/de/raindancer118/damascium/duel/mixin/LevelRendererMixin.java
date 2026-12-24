@@ -13,8 +13,11 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL30C;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -22,6 +25,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
+	/** With -Dduel.flat=true no terrain gets any pixels, what remains is the price of its corners. */
+	@Unique
+	private static final boolean duel$FLAT = Boolean.getBoolean("duel.flat");
+
 	@Shadow
 	private int ticks;
 
@@ -72,9 +79,15 @@ abstract class LevelRendererMixin {
 		target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSectionLayer(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
 	private void duel$layer(LevelRenderer self, RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection, Operation<Void> draw) {
 		GpuTimer.beginPass("terrain " + type.toString().replaceAll("RenderType\\[(\\w+):.*", "$1"));
+		if (duel$FLAT) {
+			GL11C.glEnable(GL30C.GL_RASTERIZER_DISCARD);
+		}
 		long start = System.nanoTime();
 		draw.call(self, type, x, y, z, view, projection);
 		GpuTimer.cpu("terrain", System.nanoTime() - start);
+		if (duel$FLAT) {
+			GL11C.glDisable(GL30C.GL_RASTERIZER_DISCARD);
+		}
 		GpuTimer.endPass();
 	}
 
