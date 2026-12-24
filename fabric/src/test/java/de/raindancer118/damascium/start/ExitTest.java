@@ -27,11 +27,12 @@ class ExitTest {
 		}
 	}
 
+	/** With a folder of its own for each process: one would overwrite the libraries that the other one has just loaded. */
 	@TempDir
 	private Path unpacked;
 
 	private Process end(String how) throws IOException {
-		return new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-Xmx64m", "-Dorg.lwjgl.system.SharedLibraryExtractPath=" + unpacked, "-cp", System.getProperty("java.class.path"), Ending.class.getName(), how)
+		return new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-Xmx64m", "-Dorg.lwjgl.system.SharedLibraryExtractPath=" + unpacked.resolve(how), "-cp", System.getProperty("java.class.path"), Ending.class.getName(), how)
 			.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
 	}
 
