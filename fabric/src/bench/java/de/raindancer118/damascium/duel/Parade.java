@@ -5,6 +5,7 @@ import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.models.Shapes;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 
@@ -52,7 +53,7 @@ final class Parade {
 
 	private static String summon(String mob, double x, double z, boolean moves) {
 		int data = mob.indexOf('{');
-		return "summon " + (data < 0 ? mob : mob.substring(0, data)) + " ~" + x + " ~1 ~" + z + (data < 0 ? "{" : mob.substring(data) + ",")
+		return "summon " + (data < 0 ? mob : mob.substring(0, data)) + " ~" + x + " ~1 ~" + z + (data < 0 ? " {" : " " + mob.substring(data) + ",")
 			+ (moves ? "" : "NoAI:1b,") + "Silent:1b,PersistenceRequired:1b,Rotation:[" + (moves ? 90 : 150) + "f,0f]}";
 	}
 
@@ -62,6 +63,12 @@ final class Parade {
 		Show.step(0.3, () -> command("kill @e[type=!player]"));
 	}
 
+	/** The smoke of the row before, which would hide the mobs and move between two pictures. */
+	private static void blowAway() {
+		var game = Minecraft.getInstance();
+		game.particleEngine.setLevel(game.level);
+	}
+
 	private static void view(double y, double z, float pitch) {
 		command("tp @a ~ ~" + y + " ~" + z + " 180 " + pitch);
 	}
@@ -69,6 +76,8 @@ final class Parade {
 	static void plan(Minecraft game) {
 		Show.step(2, () -> {
 			game.options.hideGui = true;
+			// They would move between two pictures
+			game.options.cloudStatus().set(CloudStatus.OFF);
 			command("tp @a ~ ~3 ~6 180 10");
 			command("gamemode spectator @a");
 			command("difficulty normal");
@@ -97,6 +106,7 @@ final class Parade {
 			view(1.5, 5.5, 8);
 		});
 		Show.step(0.7, () -> command("tick freeze"));
+		Show.step(0.1, Parade::blowAway);
 		Show.step(0.1, () -> {
 			Show.shoot("row-%02d-minecraft".formatted(number));
 			use(true);
@@ -106,7 +116,7 @@ final class Parade {
 		Show.step(0.1, () -> Show.shoot("row-%02d-pack-later".formatted(number)));
 		Show.step(0.3, () -> command("execute as @e[type=!player] at @s run tp @s ~ ~ ~ 60 0"));
 		Show.step(0.3, () -> command("tick step 20"));
-		Show.step(1.2, () -> { });
+		Show.step(1.2, Parade::blowAway);
 		Show.step(0.1, () -> Show.shoot("row-%02d-pack-side".formatted(number)));
 		Show.step(0.5, Parade::clear);
 	}
@@ -122,6 +132,8 @@ final class Parade {
 			view(1, 5.5, 12);
 			use(false);
 		});
+		Show.step(0.5, () -> command("tick freeze"));
+		Show.step(0.5, Parade::blowAway);
 		Show.step(0.5, () -> {
 			Show.shoot("heads-minecraft");
 			use(true);
@@ -149,6 +161,7 @@ final class Parade {
 
 	private static void walk() {
 		Show.step(1, () -> {
+			command("tick unfreeze");
 			use(true);
 			command("fill ~-9 ~1 ~-9 ~9 ~2 ~3 glass hollow");
 			command("fill ~-8 ~1 ~-8 ~8 ~2 ~2 air");
