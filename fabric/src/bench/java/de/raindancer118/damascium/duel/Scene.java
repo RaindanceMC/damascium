@@ -101,6 +101,7 @@ final class Scene {
 			server.execute(() -> Loader.start(spot.name(), server, spot.blockX(), spot.blockZ()));
 			WorldClock.awaitWorld();
 		});
+		Steps.add(WorldClock::awaitHorizon);
 		if (spot.name().startsWith("hull")) {
 			Steps.add(() -> Hull.launch(spot.x(), game.player.getEyeY(), spot.z(), spot.yaw(), spot.pitch()));
 		}

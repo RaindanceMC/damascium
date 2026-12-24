@@ -40,6 +40,9 @@ class EffectTest {
 			rises(key, numbers);
 		}
 		rises("renderDistance", IntStream.rangeClosed(2, 128).boxed().toArray());
+		rises("horizon", IntStream.rangeClosed(0, 5).boxed().toArray());
+		rises("horizonDetail", IntStream.rangeClosed(1, 8).boxed().toArray());
+		rises("explores", false, true);
 		rises("shaderResolution", 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100);
 		rises("nearbyThings", 25, 50, 75, 100);
 		rises("clouds", CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY);

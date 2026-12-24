@@ -76,6 +76,12 @@ final class WorldClock {
 		return String.format("%.2f s |%s", IN_VIEW.seconds(), frames("during"));
 	}
 
+	/** The far terrain of Damascium says so itself, for that of others there is a pause. */
+	static void awaitHorizon() {
+		Steps.waitUntil(now -> now - started > MOST_NANOS
+				|| !Minecraft.getInstance().levelRenderer.getSectionStatistics().contains("more to come"));
+	}
+
 	private static void await(int framesToBegin) {
 		calmFrames = -framesToBegin;
 		Steps.waitUntil(WorldClock::isBuilt);

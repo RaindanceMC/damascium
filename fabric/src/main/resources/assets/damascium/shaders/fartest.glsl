@@ -15,6 +15,16 @@ vec3 farOrigin(uint block) {
 	return vec3(places[blocks[block].words[3] & 0xFFFFFFu].corner - CameraBlock) - CameraOffset;
 }
 
+// Whether the blocks themselves are drawn. See docs/proof/horizon.md, 3
+bool farIsNear(uint block, uvec3 low, uint side) {
+	ivec3 bits = places[0].corner;
+	if (bits.y == 0) {
+		return false;
+	}
+	uint bit = farBit(farChunk(places[blocks[block].words[3] & 0xFFFFFFu].corner + ivec3(low), side), bits.y);
+	return farIsSet(places[uint(bits.x) + (bit >> 7)], bit);
+}
+
 // Sides has a bit for each side that faces in the box are on
 bool canBeSeen(vec3 origin, uvec3 low, uvec3 high, uint sides) {
 	vec3 from = origin + vec3(low) - PUSH;

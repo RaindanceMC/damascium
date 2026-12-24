@@ -207,7 +207,7 @@ final class Pipeline {
 			createShadow();
 		}
 		if (Distance.isDrawn()) {
-			DistantHorizons.start(distant);
+			distant.start();
 		}
 	}
 

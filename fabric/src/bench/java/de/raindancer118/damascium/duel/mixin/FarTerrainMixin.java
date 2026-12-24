@@ -18,12 +18,19 @@ abstract class FarTerrainMixin {
 	@Unique
 	private static final boolean duel$PROOF = System.getProperty("duel.proof") != null;
 
+	@Inject(method = "drawVisible", at = @At("HEAD"))
+	private void duel$begin(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width,
+			int height, boolean isStill, CallbackInfo ci) {
+		if (duel$PROOF) {
+			FarProof.begin(depthTexture, width, height);
+		}
+	}
+
 	@Inject(method = "drawVisible", at = @At("RETURN"))
 	private void duel$check(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width,
-			int height,
-			CallbackInfo ci) {
+			int height, boolean isStill, CallbackInfo ci) {
 		if (duel$PROOF) {
-			FarProof.check(this, bindProgram, view, projection, camera, depthTexture, width, height);
+			FarProof.check(this, bindProgram, view, projection, camera, depthTexture, width, height, isStill);
 		}
 	}
 }

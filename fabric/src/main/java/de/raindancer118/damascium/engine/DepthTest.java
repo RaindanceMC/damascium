@@ -39,6 +39,10 @@ final class DepthTest {
 		viewpoint.setCamera(program, "CameraBlock", "CameraOffset");
 		if (feedback != null) {
 			feedback.allowMovement(program, viewpoint.projection(), width, height);
+		} else {
+			// The same program may have tested something that moves
+			program.set("Loose", 0F, 0F);
+			program.set("Tilt", 0F, 0F, 0F);
 		}
 		program.set("Eye", eye.x, eye.y, eye.z);
 		program.set("ViewProjection", viewProjection);

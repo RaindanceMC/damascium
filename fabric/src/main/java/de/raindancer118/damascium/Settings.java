@@ -110,6 +110,14 @@ public final class Settings {
 	public boolean entityModels = true;
 	/** Height of the clouds, or {@link #CLOUDS_OF_WORLD} for that of the dimension. */
 	public int cloudHeight = CLOUDS_OF_WORLD;
+	/** How many chunks away the world can still be seen in a simpler form, or 0 for no farther than it is loaded. */
+	public int horizon = 0;
+	/** By how many pixels the edges of that may be off. */
+	public int horizonError = 3;
+	/** Makes the land there before anybody has been to it, in worlds on this computer. They become larger that way. */
+	public boolean explores = false;
+	/** For servers: sends players with Damascium what is beyond their render distance. */
+	public boolean sendsHorizon = true;
 
 	/** With VSync on, shows a late picture at once. */
 	public boolean adaptiveSync = false;
@@ -124,6 +132,8 @@ public final class Settings {
 
 	/** Below everything the slider has. */
 	public static final int CLOUDS_OF_WORLD = -72;
+	/** In chunks. */
+	public static final int FARTHEST_HORIZON = 1024;
 
 	private final Path file;
 
@@ -133,6 +143,8 @@ public final class Settings {
 		// The file can be edited by hand
 		shaderResolution = Math.clamp(shaderResolution, 50, 100);
 		leafDistance = Math.clamp(leafDistance, 0, Preset.EVERYWHERE);
+		horizon = Math.clamp(horizon, 0, FARTHEST_HORIZON);
+		horizonError = Math.clamp(horizonError, 1, 8);
 		nearbyThings = Math.clamp(nearbyThings, 25, 100);
 		shadowDistance = Math.clamp(shadowDistance, 0, Preset.EVERYWHERE);
 		fogStart = Math.clamp(fogStart, 0, 100);

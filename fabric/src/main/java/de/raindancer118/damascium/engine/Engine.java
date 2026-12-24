@@ -150,6 +150,12 @@ public final class Engine extends Landscape {
 		return TerrainPasses.current();
 	}
 
+	/** @return whether a shader pack darkens the sides of blocks by itself */
+	public static boolean shadesItself() {
+		var passes = passes();
+		return passes != null && passes.shadesItself();
+	}
+
 	/** @return whether another shader pack, or none, needs other meshes. Then there has to be a new engine. */
 	public boolean isOutdated() {
 		var now = passes();

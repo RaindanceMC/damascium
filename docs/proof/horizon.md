@@ -1,0 +1,87 @@
+# Beyond the render distance: the same world with fewer faces
+
+Code in the package `horizon`. What the player has seen, or what is stored in the world, stays visible after its chunks are gone. No other mod is needed for that. The faces end up in `FarTerrain`, so `docs/proof/far.md` says which of them are drawn.
+
+The aim is the picture of a larger render distance. It is not reached bit by bit like nearby. This page says how far off it can be.
+
+## 1. What is kept of a chunk
+
+A *cell* of level `L` is a cube of `2^L` blocks along each axis, and a *tile* has 64 x 64 columns of cells. Level 0 is made from blocks, every other one from the four tiles below it.
+
+Each block is one of these (`Substances`):
+
+- *solid*, if its shape fills at least two fifths of the block and its texture covers at least half of that,
+- *clear*, if it is drawn blended: water, ice, stained glass,
+- *a cover*, if it is flat and lies on the block below: snow, carpets. That block takes its look,
+- *nothing*: air, grass, fences, torches.
+
+A column is a list of *runs* of cells with the same look. Between two runs that do not touch there is a *gap*, which knows how light it is.
+
+*Caves.* A gap in which no block gets any light from the sky is filled up. Light from the sky loses one step per block, except straight down. So the way from any block of the gap to one under the open sky leads through at least 15 blocks. A cave like that is only seen by who looks through its mouth,
+and at 128 blocks and more nobody sees further into it than its mouth is wide. Worlds without a sky keep all gaps.
+
+## 2. Coarser levels hide nothing and add at most one cell
+
+**Lemma.** *A cell of level `L` is solid if and only if one of its `8^L` blocks is.*
+
+`TileMerger` makes a cell solid if one of the eight below it is. The rest follows by induction. ∎
+
+So the solid blocks lie inside the solid cells. The other way round, every point of a solid cell is at most `sqrt(3) 2^L` away from a solid block. A point at the distance `d` moves by at most `sqrt(3) 2^L p / d` pixels, with `p` the number of pixels that one block covers at the distance of one block
+(`height / (2 tan(fov / 2))`, 771 for 1080 lines and 70 degrees).
+
+**Theorem 1.** *If tiles of level `L > 0` are only used beyond `sqrt(3) 2^L p / E` blocks, every edge of the picture is at most `E` pixels from where the blocks would put it, and no solid block is missing.* ∎
+
+That is the rule of `TileTree`. `E` is the setting for the quality. The levels do not add up: the error counts from the blocks, not from the level below.
+
+## 3. Every place is drawn once
+
+`TileTree` starts with the coarsest tiles in reach. It takes the four finer ones instead of a tile if that is too coarse where it comes closest, and if all four are there. So the tiles that are drawn are the leaves of a tree: no two overlap, and together they are what the coarsest ones cover.
+
+A tile that is not built yet leaves its place to the coarser one, as long as that is there. So nothing disappears while something finer is on its way.
+
+*The border to the blocks.* A chunk is *near* if the engine has built all of its sections (`Landscape.markComplete`). `farpack.glsl` looks up the chunk of the blocks behind each face, and leaves the face out if that chunk is near. All four corners ask about the same chunk, and no face goes from one chunk into the next where one of them may be near (`TileMesher.mesh`, `staysInChunks`).
+Cells are never larger than a chunk there (`Horizon.cellDistance`). So each chunk is drawn by exactly one of both, and it changes from one to the other between two pictures. ∎
+
+## 4. No cracks
+
+Inside of a tile a side is drawn wherever a solid cell has a neighbour that is not. So the solid part of a tile is closed.
+
+At the edge of a tile the neighbour may have another level, or be blocks. There the sides are drawn as if nothing was behind the edge, down to where the ground begins to be out of sight: the lowest top of the columns along this edge in both levels that may meet here, and one cell of the coarser one below it.
+Take a ray that comes from outside, passes the edge and meets no side. Then it passes through a gap or above everything in the first tile, and goes on in the next one, whose sides are closed at the same edge. Below the lowest top of both there is no gap to come from (section 1 has filled those up, or they have sides). ∎
+
+## 5. Colors
+
+From `128` blocks on, one block is at most 6 pixels wide, and Minecraft draws its texture from the smaller copies. Beyond `p` blocks that is a single color: the mean of the texture, with the light of each texel added up instead of the numbers. `Substances` takes that mean, multiplies it with the tint of the biome, blended like nearby,
+and with how bright Minecraft makes this side. So beyond `p` blocks a face has the color that the blocks would have, apart from what darkens their corners.
+
+*Corners.* Minecraft lights each corner of a top with the mean of four blocks above it: the one over the top itself, two at its sides and one across. Whatever is solid there counts a fifth. A block at a side touches two corners and one across only one. So with `s` solid ones at the sides and `c` across, the mean over the top is `1 - 0.8 (2 s + c) / 16`. `ChunkScan` keeps `2 s + c` in eight steps, and `TileMerger` takes the mean of the tops that become one. It rounds up in some columns and down in others, so that the error does not grow with the levels.
+
+*Upright sides.* Of these only the lowest block loses light, to the ground in front of it: two of the four corners touch it there with two dark blocks each, so the mean is four fifths. Over `h` blocks that makes `1 - 0.2 / h`. A cell of a coarser level may as well stand for `h` steps of one block, where each side loses a fifth and each top does, too. So a side takes the darker one of its own number and that of its top. On a slope with a step at every block that is exact, on flatter ones the sides of coarse levels stay up to a fifth too light.
+
+Closer than that the texture itself has a pattern. A face also names the texture that lies on whole blocks there (`FarTextures`). `distant.fsh` looks it up in the same copies as the terrain nearby and multiplies the color with *texel / mean*. In the smallest copy both are the same, so nothing changes far away, and nearby the pattern is that of the blocks.
+What is missing are the parts that lie over the first texture, like the grass that hangs over the side of its block: they only count for the mean. Shader packs get the color alone, since there is no texture in what they know about far terrain.
+
+## 6. Two depths in one picture
+
+Without a shader pack, the depth of Minecraft ends at four times the render distance, and near its end it cannot tell faces apart that are blocks away from each other. So far terrain gets a depth `f` of its own (`FarPainter`). Let `A z + B` and `-z` be the last two rows of Minecraft's projection for a point at `z`, and `A' z + B'` the third row of the new one. Then
+
+`A' z + B' = (B' / B) (A z + B) + (B' A / B - A') (-z)`,
+
+so the new third row is a mix of the two old ones, however the camera was moved or shaken before. The way back is the same line, solved for the old depth.
+
+**Theorem 2.** *A pixel shows far terrain if and only if Minecraft's terrain does not cover it and far terrain does, and everything that is drawn later hides behind far terrain as it would behind blocks at the same place.*
+
+`seam.fsh` first writes the nearest depth wherever Minecraft has drawn something, and the farthest elsewhere. Nothing passes the test against the nearest one, so nothing of far terrain is drawn there. Afterwards it writes the depth of far terrain into the other one, converted by the line above. What would be beyond the end of that gets the last number before the end, which is still in front of the sky. ∎
+
+This needs no order between both, because faces of far terrain only stand in chunks that Minecraft's terrain does not fill (section 3). A hill far away can never be in front of a near one, except for faces at the border itself, where both are the same blocks.
+
+## 7. Where chunks come from
+
+- *The player.* A chunk is looked at two seconds after it has come, when its light is there, again after blocks have changed in it, and a last time before it leaves (`Horizon`).
+- *The world on the disk* (`WorldImport`). In a world of one's own, every chunk that Minecraft has ever stored is read once, those near the player first. Nothing is written into the world, tiles lie next to it in `damascium/`.
+- *The server* (`HorizonServer`). With Damascium on it, it does the same for its worlds as soon as somebody asks, and looks at each chunk again when it is saved. So it knows more than any of its players.
+- *Nobody yet* (`Explorer`). If the player wants that, the world makes the chunks that are missing. These are real ones, stored like all others, because half of a chunk that is thrown away can never be told from a damaged one. Therefore the world grows, by about 8 KB for each chunk. It rests whenever the server needs more than 35 ms for a tick.
+
+*What goes over the network.* Numbers of blocks differ between games with other mods, so a tile names them (`NamedTile`). The player asks for tiles by place, together with the version they have, and the server only sends those that are different. A version is a sum over the content, so two different ones agree by accident once in 4 billion times, until the tile changes again.
+
+A server has no textures, so `BlockShapes` decides from the shapes alone what is solid, clear or a cover. If the player's `Substances` would call a block nothing that the server calls solid, it is drawn with the color of its texture.

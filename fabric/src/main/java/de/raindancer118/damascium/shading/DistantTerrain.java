@@ -87,6 +87,16 @@ final class DistantTerrain {
 		return FarTerrain.isPossible() ? Sources.lines(FarTerrain.inputs(areListed)) : null;
 	}
 
+	/** From now on, whoever has far terrain draws it with these programs. */
+	void start() {
+		if (terrain != null && FarTerrain.isPossible()) {
+			FarTerrain.get().restart(terrain.variant.handle().shader.reshapes());
+		}
+		if (!Distance.isOwn()) {
+			DistantHorizons.start(this);
+		}
+	}
+
 	void prepareShadow() {
 		if (terrain != null && pipeline.dimension.program(ProgramId.DH_SHADOW) != null
 				&& pipeline.properties.flag("dhShadow.enabled", true)) {
@@ -209,7 +219,7 @@ final class DistantTerrain {
 
 	/** While the shadow is drawn, Distant Horizons only comes when it is called. */
 	void beginShadow() {
-		if (terrain != null) {
+		if (terrain != null && !Distance.isOwn()) {
 			DistantHorizons.beginShadow();
 		}
 	}
@@ -219,13 +229,18 @@ final class DistantTerrain {
 	}
 
 	void drawShadow(boolean translucent) {
-		if (shadow != null) {
+		if (shadow == null) {
+			return;
+		}
+		if (Distance.isOwn()) {
+			DistantDraws.drawHorizon(this, !translucent);
+		} else {
 			DistantHorizons.drawShadow(translucent);
 		}
 	}
 
 	void endShadow() {
-		if (terrain != null) {
+		if (terrain != null && !Distance.isOwn()) {
 			DistantHorizons.endShadow();
 		}
 	}

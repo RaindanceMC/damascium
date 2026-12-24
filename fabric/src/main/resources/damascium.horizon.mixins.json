@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.mixin.horizon",
+  "plugin": "de.raindancer118.damascium.mixin.Choice",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ChunkMapMixin",
+    "DiscardedPayloadMixin",
+    "ServerConfigurationPacketListenerImplMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ServerLevelMixin"
+  ],
+  "client": [
+    "ClientCommonPacketListenerImplMixin",
+    "ClientLevelMixin",
+    "LevelRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

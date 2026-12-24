@@ -52,7 +52,7 @@ bool canBeSeen(uint quad, uint block) {
 	} else {
 		high += farSize(side, second >> 16, third & 0xFFFFu);
 	}
-	return canBeSeen(farOrigin(block), low, high, 1u << side);
+	return !farIsNear(block, low, side) && canBeSeen(farOrigin(block), low, high, 1u << side);
 }
 #else
 bool canBeSeen(uint quad, uint block) {

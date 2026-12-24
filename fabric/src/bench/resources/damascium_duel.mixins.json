@@ -19,6 +19,7 @@
     "FontAccess$Manager",
     "FontAccess$OneFont",
     "GameRendererMixin",
+    "HorizonMixin",
     "InactiveProfilerMixin",
     "LandscapeMixin",
     "LegacyRendererMixin",

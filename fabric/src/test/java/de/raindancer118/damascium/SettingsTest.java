@@ -36,11 +36,13 @@ class SettingsTest {
 	@Test
 	void keepsNumbersWithinReason() throws IOException {
 		var file = folder.resolve("damascium.properties");
-		Files.writeString(file, "shaderResolution=0\nleafDistance=1000\nnearbyThings=-5\n");
+		Files.writeString(file, "shaderResolution=0\nleafDistance=1000\nnearbyThings=-5\nhorizon=9999\nhorizonError=0\n");
 		var settings = new Settings(file);
 		assertEquals(50, settings.shaderResolution);
 		assertEquals(Preset.EVERYWHERE, settings.leafDistance);
 		assertEquals(25, settings.nearbyThings);
+		assertEquals(Settings.FARTHEST_HORIZON, settings.horizon);
+		assertEquals(1, settings.horizonError);
 	}
 
 	@Test
@@ -56,7 +58,7 @@ class SettingsTest {
 	void nothingIsLeftOutAtFirst() throws IllegalAccessException {
 		var settings = new Settings(folder.resolve("none.properties"));
 		var optional = Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
-				"previewInWorld");
+				"previewInWorld", "explores");
 		for (var field : Settings.class.getFields()) {
 			if (field.getType() == boolean.class) {
 				assertEquals(!optional.contains(field.getName()), field.getBoolean(settings), field.getName());

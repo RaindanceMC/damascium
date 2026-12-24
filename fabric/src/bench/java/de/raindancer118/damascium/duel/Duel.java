@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.GlUtil;
 import de.raindancer118.damascium.duel.check.Checks;
 import de.raindancer118.damascium.engine.LatePrograms;
 import de.raindancer118.damascium.engine.Proof;
+import de.raindancer118.damascium.horizon.ShapesCheck;
 import de.raindancer118.damascium.shading.Rehearsal;
 import de.raindancer118.damascium.shading.Shading;
 import java.util.List;
@@ -208,6 +209,9 @@ public final class Duel {
 		}
 		if (Swap.TIMES > 0) {
 			Swap.plan();
+		}
+		if (ShapesCheck.IS_WANTED) {
+			Steps.add(ShapesCheck::print);
 		}
 		if (Rehearsal.IS_WANTED) {
 			planRehearsal();

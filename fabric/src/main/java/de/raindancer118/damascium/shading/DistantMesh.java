@@ -22,7 +22,7 @@ final class DistantMesh implements IDhApiVertexBufferWrapper {
 		close();
 		this.vertices = vertices;
 		if (vertices > 0) {
-			mesh = DistantRenderer.terrain().add(data, vertices / CORNERS);
+			mesh = FarTerrain.get().add(data, vertices / CORNERS, false);
 		}
 	}
 
@@ -39,7 +39,7 @@ final class DistantMesh implements IDhApiVertexBufferWrapper {
 	@Override
 	public void close() {
 		if (mesh != null) {
-			DistantRenderer.terrain().remove(mesh);
+			FarTerrain.get().remove(mesh);
 			mesh = null;
 			vertices = 0;
 		}

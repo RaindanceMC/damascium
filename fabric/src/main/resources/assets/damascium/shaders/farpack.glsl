@@ -17,7 +17,18 @@ uvec4 iris_Place;
 vec4 iris_Color;
 uvec4 iris_Extra;
 vec3 damascium_from;
+uint damascium_texture = 0u;
 bool damascium_gone = false;
+
+// Whether the blocks themselves are drawn. See docs/proof/horizon.md, 3
+bool damascium_isNear(ivec3 corner, uint side) {
+	ivec3 bits = damascium_sections[0].corner;
+	if (bits.y == 0) {
+		return false;
+	}
+	uint bit = farBit(farChunk(corner, side), bits.y);
+	return farIsSet(damascium_sections[uint(bits.x) + (bit >> 7)], bit);
+}
 
 void damascium_inputs() {
 	uint corner = uint(gl_VertexID & 3);
@@ -40,13 +51,16 @@ void damascium_inputs() {
 	uint first = damascium_entries[entry].words[0];
 	uint second = damascium_entries[entry].words[1];
 	uvec3 place = farPlace(first, second);
+	damascium_gone = damascium_gone || damascium_isNear(damascium_sections[slot].corner + ivec3(place), side);
+	bool isTextured = damascium_sections[slot].isListed == 3u;
 	if (side < FAR_WHOLE) {
 		uint how = damascium_corners[side] >> (corner * 8u);
 		uint along = (how & 1u) * (second >> 16);
 		uint across = (how >> 1 & 1u) * (third & 0xFFFFu);
 		place += farSize(side, along, across);
 		iris_Place = uvec4(place, (third >> 16 & 0xFFu) | (how >> 2 & 0x3Fu) << 8);
-		iris_Color = unpackUnorm4x8(damascium_entries[entry].words[side > 1u && (how & 2u) != 0u ? 4 : 3]);
+		iris_Color = unpackUnorm4x8(damascium_entries[entry].words[!isTextured && side > 1u && (how & 2u) != 0u ? 4 : 3]);
+		damascium_texture = isTextured ? damascium_entries[entry].words[4] : 0u;
 		iris_Extra = uvec4(third >> 24 & 31u, side, 0u, 0u);
 	} else {
 		iris_Place = uvec4(place, second >> 16);
@@ -62,12 +76,22 @@ void damascium_inputs() {
 vec4 iris_vertex() {
 	return vec4(damascium_from, 1.0);
 }
-#ifdef DAMASCIUM_LISTED
-#include "feedback.glsl"
-#else
-void damascium_outputs() {
+
+void damascium_hide() {
 	if (damascium_gone) {
 		gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
 	}
 }
+#ifdef DAMASCIUM_STILL
+void damascium_outputs() {
+	damascium_hide();
+}
+#else
+#ifdef DAMASCIUM_LISTED
+#include "feedback.glsl"
+#else
+void damascium_outputs() {
+	damascium_hide();
+}
+#endif
 #endif

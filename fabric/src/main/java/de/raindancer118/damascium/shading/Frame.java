@@ -115,6 +115,14 @@ public final class Frame {
 		return pipeline == null ? 0 : pipeline.directives.sunPathRotation;
 	}
 
+	/** Before a layer of the terrain nearby: draws what is behind it. */
+	public static void beforeLayer(RenderType type) {
+		boolean isOpaque = type == RenderType.solid();
+		if (pipeline != null && !pipeline.terrain.isShadow && Distance.isOwn() && (isOpaque || type == RenderType.translucent())) {
+			run(pack -> DistantDraws.drawHorizon(pack.distant, isOpaque));
+		}
+	}
+
 	/** What is drawn from now on belongs to this part of the picture. */
 	public static void stage(RenderStage stage) {
 		if (pipeline != null) {

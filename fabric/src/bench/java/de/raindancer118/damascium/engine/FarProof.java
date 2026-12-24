@@ -8,17 +8,14 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL42C;
-import org.lwjgl.opengl.GL44C;
 import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * The count of docs/proof/far.md: clears the depth of the far terrain, draws every listed face without any test, and compares each pixel
- * with what {@link FarTerrain} had there. If nothing is wrong, this leaves everything as it was.
+ * The count of docs/proof/far.md: puts back the depth from before the far terrain, draws every listed face without any test, and compares
+ * each pixel with what {@link FarTerrain} had there. If nothing is wrong, this leaves everything as it was.
  */
 public final class FarProof {
-	private static final float[] FARTHEST = {1};
-
 	private static int frames;
 	private static long missing;
 	private static long extra;
@@ -26,10 +23,19 @@ public final class FarProof {
 	private static long drawn;
 	private static long all;
 
+	/** The depth that was there before, usually that of terrain nearby. */
+	private static FloatBuffer before = MemoryUtil.memAllocFloat(1);
+
 	private FarProof() {}
 
+	/** Before {@link FarTerrain} draws. */
+	public static void begin(int depthTexture, int width, int height) {
+		before = MemoryUtil.memRealloc(before, width * height).clear();
+		read(depthTexture, before);
+	}
+
 	public static void check(Object renderer, IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture,
-			int width, int height) {
+			int width, int height, boolean isStill) {
 		var terrain = (FarTerrain) renderer;
 		int[] entries = terrain.listed.stream().flatMapToInt(mesh -> IntStream.range(mesh.first, mesh.first + mesh.count)).toArray();
 		if (entries.length == 0) {
@@ -38,8 +44,8 @@ public final class FarProof {
 		var real = MemoryUtil.memAllocFloat(width * height);
 		var full = MemoryUtil.memAllocFloat(width * height);
 		read(depthTexture, real);
-		GL44C.glClearTexImage(depthTexture, 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, FARTHEST);
-		terrain.bindListed(bindProgram, new Viewpoint(view, projection, camera), width, height);
+		GL45C.glTextureSubImage2D(depthTexture, 0, 0, 0, width, height, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, before);
+		terrain.bindListed(bindProgram, new Viewpoint(view, projection, camera), width, height, isStill);
 		RenderSystem.colorMask(false, false, false, false);
 		RenderSystem.depthMask(true);
 		ProofQuads.bindList(entries, FarTerrain.LIST_BINDING);
@@ -50,7 +56,7 @@ public final class FarProof {
 		for (int i = 0; i < width * height; i++) {
 			missing += full.get(i) < real.get(i) ? 1 : 0;
 			extra += full.get(i) > real.get(i) ? 1 : 0;
-			covered += full.get(i) < 1 ? 1 : 0;
+			covered += full.get(i) < before.get(i) ? 1 : 0;
 		}
 		MemoryUtil.memFree(real);
 		MemoryUtil.memFree(full);

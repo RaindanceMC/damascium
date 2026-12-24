@@ -444,7 +444,7 @@ abstract class TerrainRenderer {
 		bindMinecraftsTexture(0);
 	}
 
-	private static void bindMinecraftsTexture(int unit) {
+	static void bindMinecraftsTexture(int unit) {
 		RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit);
 		RenderSystem.bindTexture(RenderSystem.getShaderTexture(unit));
 	}

@@ -31,19 +31,24 @@ public final class FarTerrain {
 	/** What Distant Horizons sends as one buffer. */
 	public static final class Mesh {
 		private final int id;
+		private final boolean areTextured;
 		private final int[] layers = new int[Layer.COUNT];
 		/** Null once {@link #store} is through. */
 		private CompletableFuture<FarQuads> packing;
 		int first;
 		int count;
 
-		private Mesh(int id) {
+		private Mesh(int id, boolean areTextured) {
 			this.id = id;
+			this.areTextured = areTextured;
 		}
 	}
 
-	/** Where a mesh stands, for the shaders: three numbers and whether it is listed. */
+	/** Where a mesh stands, for the shaders: three numbers and {@link #LISTED}. */
 	private static final int PLACE_BYTES = 16;
+	private static final int LISTED = 1;
+	/** Together with {@link #LISTED}, if its faces have a texture instead of a second color. */
+	private static final int TEXTURED = 2;
 	/** Blocks that a group of far.csh goes over. */
 	private static final int RUN = 64;
 	private static final int RUN_BYTES = 8;
@@ -60,6 +65,7 @@ public final class FarTerrain {
 	private static final int MOST_PACKERS = 8;
 
 	private static Boolean isPossible;
+	private static FarTerrain only;
 
 	private final int mostEntries = (int) Math.min(Buffer.limit() / FarQuads.BYTES, 1 << 26) / Quads.BLOCK * Quads.BLOCK;
 	private final Arena arena = Arena.of(0, Buffer.canGrow(), mostEntries);
@@ -70,6 +76,8 @@ public final class FarTerrain {
 	private final Program cull = cullProgram();
 	private final CornerFeedback feedback = new CornerFeedback();
 	private final DepthTest depthTest = new DepthTest(feedback);
+	/** Without a shader pack nobody moves the corners. */
+	private final DepthTest stillTest = new DepthTest(null);
 	private final Buffer indices = TerrainRenderer.quadIndices(QuadLists.CHUNK);
 	private final int vertexArray = GL45C.glCreateVertexArrays();
 	/** Draws and runs of blocks, new in every picture. */
@@ -87,14 +95,26 @@ public final class FarTerrain {
 	/** The first one is nobody's, see {@link #remove}. */
 	private int ids = 1;
 
+	/** One bit for each chunk that is drawn from its blocks, and how many of them there are along each axis. */
+	private long[] near = {};
+	private int nearSide;
+
 	/** What is drawn next, in this order. */
 	final List<Mesh> listed = new ArrayList<>();
 	/** Those of the packs, by their number. */
 	private final Map<Integer, Program> programs = new HashMap<>();
 	private final Vector4f[] planes = Stream.generate(Vector4f::new).limit(6).toArray(Vector4f[]::new);
 
-	public FarTerrain() {
+	private FarTerrain() {
 		GL45C.glVertexArrayElementBuffer(vertexArray, indices.id());
+	}
+
+	/** The only one. It stays for as long as the game runs, another world or pack finds everything in its place. Only on the render thread. */
+	public static FarTerrain get() {
+		if (only == null) {
+			only = new FarTerrain();
+		}
+		return only;
 	}
 
 	/** Whether this graphics card can do it. */
@@ -134,19 +154,21 @@ public final class FarTerrain {
 	/**
 	 * Takes the faces out of a buffer that the caller may use for something else afterwards. Other threads pack them, a large mesh would
 	 * hold up a picture for milliseconds.
+	 *
 	 * @param quads how many faces of 64 bytes
+	 * @param areTextured whether they have textures from {@link FarTextures}
 	 */
-	public Mesh add(ByteBuffer data, int quads) {
+	public Mesh add(ByteBuffer data, int quads, boolean areTextured) {
 		if (waiting.size() == MOST_PACKERS) {
 			store(waiting.pop());
 		}
-		var mesh = new Mesh(freeIds.isEmpty() ? ids++ : freeIds.pop());
+		var mesh = new Mesh(freeIds.isEmpty() ? ids++ : freeIds.pop(), areTextured);
 		var copy = MemoryUtil.memAlloc(quads * FarQuads.QUAD_BYTES);
 		MemoryUtil.memCopy(MemoryUtil.memAddress(data), MemoryUtil.memAddress(copy), copy.capacity());
 		var packer = packers.isEmpty() ? new FarQuads() : packers.pop();
 		mesh.packing = CompletableFuture.supplyAsync(() -> {
 			try {
-				packer.pack(copy, quads, mesh.id);
+				packer.pack(copy, quads, mesh.id, areTextured);
 				return packer;
 			} finally {
 				MemoryUtil.memFree(copy);
@@ -220,16 +242,31 @@ public final class FarTerrain {
 		visible.grow(arena.capacity());
 	}
 
+	/**
+	 * From the next list on, faces of these chunks are left out, because their blocks are drawn. See docs/proof/horizon.md, 3.
+	 *
+	 * @param side how many chunks there are along each axis, a power of two of at least 16. The bit of a chunk is at z * side + x, both
+	 *        modulo the side
+	 */
+	public void leaveOut(long[] chunks, int side) {
+		near = chunks;
+		nearSide = side;
+	}
+
 	/** Starts a new list of what to draw. */
 	public void beginList() {
 		listed.clear();
 		storeFinished();
-		int bytes = ids * PLACE_BYTES;
+		int bytes = ids * PLACE_BYTES + near.length * Long.BYTES;
 		if (newPlaces.capacity() < bytes) {
 			newPlaces = buffer(2 * bytes);
 		}
 		newPlaces.limit(bytes);
 		MemoryUtil.memSet(newPlaces.slice(0, bytes), 0);
+		newPlaces.putInt(0, ids).putInt(4, nearSide);
+		for (int i = 0; i < near.length; i++) {
+			newPlaces.putLong(ids * PLACE_BYTES + i * Long.BYTES, near[i]);
+		}
 	}
 
 	/** @param x of the corner that all places in the mesh are counted from, in the world */
@@ -241,7 +278,7 @@ public final class FarTerrain {
 		if (mesh.count > 0) {
 			listed.add(mesh);
 			newPlaces.putInt(mesh.id * PLACE_BYTES, x).putInt(mesh.id * PLACE_BYTES + 4, y).putInt(mesh.id * PLACE_BYTES + 8, z)
-					.putInt(mesh.id * PLACE_BYTES + 12, 1);
+					.putInt(mesh.id * PLACE_BYTES + 12, mesh.areTextured ? LISTED | TEXTURED : LISTED);
 		}
 	}
 
@@ -260,32 +297,38 @@ public final class FarTerrain {
 	 * Draws what is visible of the listed meshes.
 	 * @param bindProgram binds the program of the pack with all it needs but the corners, and returns its number
 	 * @param depthTexture that it draws into
+	 * @param isStill whether the program leaves all corners where they are. Those of shader packs may not
 	 */
 	public void drawVisible(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width,
-			int height) {
+			int height, boolean isStill) {
 		writePlaces();
 		if (listed.isEmpty()) {
 			return;
 		}
 		var viewpoint = new Viewpoint(view, projection, camera);
-		bindListed(bindProgram, viewpoint, width, height);
+		bindListed(bindProgram, viewpoint, width, height, isStill);
 		VisibleQuads.draw(visible.last, 0);
 		visible.begin();
+		var depthTest = isStill ? stillTest : this.depthTest;
 		depthTest.look(depthTexture, width, height, viewpoint);
-		cull(viewpoint);
+		cull(viewpoint, depthTest);
 		entries.bindStorage(0);
 		visible.pick(depthTest, viewpoint);
-		bindListed(bindProgram, viewpoint, width, height);
+		bindListed(bindProgram, viewpoint, width, height, isStill);
 		VisibleQuads.drawNew(visible.next, 0);
 		visible.keep();
-		feedback.update();
+		if (!isStill) {
+			feedback.update();
+		}
 		TerrainRenderer.release();
 	}
 
-	void bindListed(IntSupplier bindProgram, Viewpoint viewpoint, int width, int height) {
+	void bindListed(IntSupplier bindProgram, Viewpoint viewpoint, int width, int height, boolean isStill) {
 		var program = bind(bindProgram, viewpoint);
-		feedback.ask(program, 0, viewpoint, width, height);
-		feedback.bind(FEEDBACK_BINDING);
+		if (!isStill) {
+			feedback.ask(program, 0, viewpoint, width, height);
+			feedback.bind(FEEDBACK_BINDING);
+		}
 		visible.list.bindStorage(LIST_BINDING);
 	}
 
@@ -300,7 +343,7 @@ public final class FarTerrain {
 	}
 
 	/** Finds the blocks in which something could be visible. */
-	private void cull(Viewpoint viewpoint) {
+	private void cull(Viewpoint viewpoint, DepthTest depthTest) {
 		int runs = listed.stream().mapToInt(mesh -> (mesh.count / Quads.BLOCK + RUN - 1) / RUN).sum();
 		int bytes = runs * RUN_BYTES;
 		int offset = numbers.take(bytes, STORAGE_ALIGN);

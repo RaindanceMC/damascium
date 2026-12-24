@@ -57,6 +57,7 @@ final class FarQuads {
 	private int lowX;
 	private int lowY;
 	private int lowZ;
+	private boolean areTextured;
 	private int highX;
 	private int highY;
 	private int highZ;
@@ -98,9 +99,11 @@ final class FarQuads {
 	 * Faces that let through what is behind them stay in their order.
 	 * @param data four corners per face
 	 * @param section goes into every block
+	 * @param areTextured whether the entries get the texture instead of the second color, which is the same as the first one then
 	 * @return how many entries there are, whole blocks
 	 */
-	int pack(ByteBuffer data, int quads, int section) {
+	int pack(ByteBuffer data, int quads, int section, boolean areTextured) {
+		this.areTextured = areTextured;
 		corners = data.slice().order(ByteOrder.nativeOrder());
 		if (keys.length < quads) {
 			keys = new int[quads + quads / 4];
@@ -266,7 +269,7 @@ final class FarQuads {
 		int material = corners.get(at + 12);
 		cover(low, high, side);
 		write((int) low, number(low, 32) | width << 16, height | light << 16 | material << 24 | side << 29, corners.getInt(lowest + 8),
-				corners.getInt(highest + 8));
+				areTextured ? corners.getShort(lowest + 14) & 0xFFFF : corners.getInt(highest + 8));
 	}
 
 	private void writeGap() {

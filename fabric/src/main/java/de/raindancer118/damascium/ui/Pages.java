@@ -8,6 +8,7 @@ import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.ReplacedShaders;
+import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.models.PackModels;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Preparation;
@@ -40,6 +41,10 @@ import net.minecraft.resources.ResourceLocation;
 record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) {
 	/** Minecraft keeps the entity distance as a factor, the slider goes in quarters of it. */
 	private static final int ENTITY_DISTANCE_PARTS = 4;
+	/** The last step of {@link #horizon}, 1024 chunks. */
+	private static final int HORIZON_STEPS = 5;
+	/** Edges are off by one pixel there. */
+	private static final int FINEST_HORIZON = 8;
 	private static final int BEACON_STEP_BLOCKS = 16;
 	/** The end of the slider, for no limit. */
 	private static final int MAX_BEACON_BLOCKS = 528;
@@ -76,19 +81,52 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 	}
 
 	private static Pages distance(Settings settings, Options options) {
-		return new Pages(Words.of("page.distance"), Icon.WORLD, List.of(
-				List.of(
-						renderDistance(options.renderDistance()),
-						Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
-						new Option.Range(Option.name(options.entityDistanceScaling()), About.of("entityDistance"), 2, 20, 1, false,
-								n -> percent(n / (double) ENTITY_DISTANCE_PARTS),
-								() -> (int) Math.round(options.entityDistanceScaling().get() * ENTITY_DISTANCE_PARTS),
-								n -> options.entityDistanceScaling().set(n / (double) ENTITY_DISTANCE_PARTS))),
-				List.of(
-						Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY),
-						own("cloudHeight", Settings.CLOUDS_OF_WORLD, 384, 8,
-								n -> n == Settings.CLOUDS_OF_WORLD ? Words.of("value.world") : Words.of("unit.blocks", n),
-								() -> settings.cloudHeight, n -> settings.cloudHeight = n))));
+		var groups = new ArrayList<List<Option<?>>>();
+		groups.add(List.of(
+				renderDistance(options.renderDistance()),
+				Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
+				new Option.Range(Option.name(options.entityDistanceScaling()), About.of("entityDistance"), 2, 20, 1, false,
+						n -> percent(n / (double) ENTITY_DISTANCE_PARTS),
+						() -> (int) Math.round(options.entityDistanceScaling().get() * ENTITY_DISTANCE_PARTS),
+						n -> options.entityDistanceScaling().set(n / (double) ENTITY_DISTANCE_PARTS))));
+		if (Horizon.isPossible()) {
+			groups.add(horizon(settings));
+		}
+		groups.add(List.of(
+				Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY),
+				own("cloudHeight", Settings.CLOUDS_OF_WORLD, 384, 8,
+						n -> n == Settings.CLOUDS_OF_WORLD ? Words.of("value.world") : Words.of("unit.blocks", n),
+						() -> settings.cloudHeight, n -> settings.cloudHeight = n)));
+		return new Pages(Words.of("page.distance"), Icon.WORLD, groups);
+	}
+
+	private static List<Option<?>> horizon(Settings settings) {
+		return List.of(
+				own("horizon", 0, HORIZON_STEPS, 1, n -> n == 0 ? Words.of("value.off") : Words.of("unit.chunks", horizon(n)),
+						() -> horizonStep(settings.horizon), n -> {
+							settings.horizon = n == 0 ? 0 : horizon(n);
+							Horizon.restart();
+						}),
+				own("horizonDetail", 1, FINEST_HORIZON, 1, n -> Integer.toString(n), () -> FINEST_HORIZON + 1 - settings.horizonError,
+						n -> settings.horizonError = FINEST_HORIZON + 1 - n),
+				own("explores", () -> settings.explores, on -> {
+					settings.explores = on;
+					Horizon.restart();
+				}));
+	}
+
+	/** @return how many chunks the step of the slider stands for, each twice as many as the one before */
+	private static int horizon(int step) {
+		return 32 << step;
+	}
+
+	/** @return the step that comes closest, since any number may stand in the file */
+	private static int horizonStep(int chunks) {
+		int step = 0;
+		while (step < HORIZON_STEPS && horizon(step) < chunks) {
+			step++;
+		}
+		return chunks == 0 ? 0 : Math.max(1, step);
 	}
 
 	/** The slider counts the steps of {@link Distance}, not chunks. */

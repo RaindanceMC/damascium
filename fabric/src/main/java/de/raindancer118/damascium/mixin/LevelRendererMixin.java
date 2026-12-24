@@ -12,8 +12,10 @@ import de.raindancer118.damascium.batch.Batching;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.engine.FramePacing;
 import de.raindancer118.damascium.engine.Engine;
+import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.platform.Stages;
+import de.raindancer118.damascium.shading.Frame;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -258,7 +260,17 @@ abstract class LevelRendererMixin {
 		}
 		if (damascium$engine != null) {
 			damascium$engine.update(camera.getPosition(), frustum, damascium$prepareUpdate(camera, spectator));
+			var horizon = damascium$horizon();
+			if (horizon != null) {
+				horizon.update(damascium$engine, camera.getPosition());
+			}
 		}
+	}
+
+	/** Only for the picture of the player, others may show another world. */
+	@Unique
+	private Horizon damascium$horizon() {
+		return (Object) this == minecraft.levelRenderer ? Horizon.current() : null;
 	}
 
 	@WrapWithCondition(
@@ -299,7 +311,12 @@ abstract class LevelRendererMixin {
 	private void damascium$draw(RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		FramePacing.mark();
 		if (damascium$engine != null) {
+			Frame.beforeLayer(type);
 			damascium$engine.draw(type, view, projection, x, y, z);
+			var horizon = type == RenderType.cutout() && TerrainPasses.current() == null ? damascium$horizon() : null;
+			if (horizon != null) {
+				horizon.draw(view, projection, new Vec3(x, y, z));
+			}
 			if (damascium$GUESTS) {
 				return;
 			}
@@ -426,7 +443,8 @@ abstract class LevelRendererMixin {
 	@Inject(method = "getSectionStatistics", at = @At("HEAD"), cancellable = true)
 	private void damascium$statistics(CallbackInfoReturnable<String> result) {
 		if (damascium$engine != null) {
-			result.setReturnValue(damascium$engine.statistics());
+			var horizon = damascium$horizon();
+			result.setReturnValue(damascium$engine.statistics() + (horizon == null ? "" : ", " + horizon.statistics()));
 		}
 	}
 }

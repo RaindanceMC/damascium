@@ -88,7 +88,6 @@ final class DistantHorizons {
 	/** From now on Distant Horizons draws with these programs, until {@link #stop}. */
 	static void start(DistantTerrain terrain) {
 		current = terrain;
-		DistantRenderer.start(terrain);
 		if (!hasEvents) {
 			hasEvents = true;
 			answerEvents();
@@ -147,7 +146,7 @@ final class DistantHorizons {
 				if (part != null) {
 					// Iris asks for back faces here, but Distant Horizons overrules it: whoever draws them pays for the reflections below
 					// the water
-					use(part);
+					DistantDraws.use(current, part);
 				}
 			}
 		});
@@ -186,15 +185,6 @@ final class DistantHorizons {
 			part = current.part(event.value.renderPass == EDhApiRenderPass.TRANSPARENT);
 		} else {
 			event.cancelEvent();
-		}
-	}
-
-	/** Binds a program with everything it needs. */
-	static void use(DistantTerrain.Part part) {
-		try {
-			current.use(part);
-		} catch (RuntimeException broken) {
-			Distance.giveUp(broken);
 		}
 	}
 

@@ -11,6 +11,7 @@
   "mixins": [
     "damascium.mixins.json",
     "damascium.ground.mixins.json",
+    "damascium.horizon.mixins.json",
     "damascium.models.mixins.json",
     "damascium.quality.mixins.json",
     "damascium.sending.mixins.json",

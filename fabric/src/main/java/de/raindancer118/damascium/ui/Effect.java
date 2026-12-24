@@ -24,6 +24,8 @@ record Effect(int quality, int load) {
 	static Effect of(String key, Object value) {
 		return switch (key) {
 			case "renderDistance" -> new Effect(level(value, 1, 5, 10, 20, 40), level(value, 1, 8, 16, 32, 64));
+			case "horizon" -> new Effect(level(value, 1, 2, 3, 4, 5), level(value, 1, 3, 5));
+			case "horizonDetail" -> new Effect(level(value, 1, 3, 5, 6, 8), level(value, 1, 4, 7));
 			case "simulationDistance" -> new Effect(UNCHANGED, level(value, 1, 8, 12, 17, 24));
 			case "entityDistance" -> new Effect(level(value, 1, 3, 4, 6, 8), level(value, 1, 3, 4, 6, 12));
 			case "clouds" -> value == CloudStatus.OFF ? new Effect(0, 0) : new Effect(value == CloudStatus.FAST ? 3 : MAX_BARS, 1);
@@ -86,7 +88,7 @@ record Effect(int quality, int load) {
 				1;
 			case "sky", "sun", "moon", "paintings", "beaconBeams", "enchantingBooks" -> 2;
 			case "rain", "armorStands", "entityShadows", "anyParticles" -> 3;
-			case "itemFrames" -> 4;
+			case "itemFrames", "explores" -> 4;
 			default -> 0;
 		};
 		if (load == 0) {

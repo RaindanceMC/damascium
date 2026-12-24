@@ -1,0 +1,109 @@
+package de.raindancer118.damascium.horizon;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Random;
+import org.junit.jupiter.api.Test;
+
+/** The rules are in docs/proof/horizon.md, 1. */
+class ChunkScanTest {
+	private static final int HEIGHT = 40;
+
+	private static boolean isGap(Cells cells, int x, int y, int z) {
+		int state = y < cells.height ? cells.state(x, y, z) : 0;
+		return state == 0 || state == Cells.SNOW;
+	}
+
+	/** Goes through the gap that a cell belongs to. */
+	private static boolean seesTheSky(Cells cells, int x, int y, int z) {
+		int low = y;
+		while (low > 0 && isGap(cells, x, low - 1, z)) {
+			low--;
+		}
+		for (int i = low; isGap(cells, x, i, z); i++) {
+			if (i == cells.height || cells.light(x, i, z) >>> 4 > 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	@Test
+	void everyBlockIsThereAndOnlyDarkGapsAreFilled() {
+		var random = new Random(1);
+		for (int round = 0; round < 40; round++) {
+			boolean hasSky = round % 4 > 0;
+			var cells = Cells.random(random, ChunkScan.SIDE, HEIGHT);
+			var columns = new ChunkScan(cells, hasSky).scan(cells);
+			for (int column = 0; column < 256; column++) {
+				check(cells, columns, column % 16, column / 16, hasSky);
+			}
+		}
+	}
+
+	private static void check(Cells cells, Columns columns, int x, int z, boolean hasSky) {
+		for (int y = 0; y < cells.height; y++) {
+			long run = Cells.run(columns, x, y, z);
+			if (isGap(cells, x, y, z)) {
+				assertEquals(hasSky && !seesTheSky(cells, x, y, z), run != 0, "gap at " + x + " " + y + " " + z);
+				continue;
+			}
+			int state = cells.state(x, y, z);
+			assertEquals(state, Run.look(run));
+			assertEquals(state == Cells.WATER, Run.isClear(run));
+			if (y + 1 == Run.top(run) && y + 1 < cells.height) {
+				boolean isOpen = isGap(cells, x, y + 1, z) && (!hasSky || seesTheSky(cells, x, y + 1, z));
+				boolean isUnderWater = cells.state(x, y + 1, z) == Cells.WATER;
+				assertEquals(isOpen || isUnderWater ? cells.light(x, y + 1, z) : 0, Run.light(run));
+				assertEquals(isOpen && cells.state(x, y + 1, z) == Cells.SNOW ? 1 : 0, Run.cover(run));
+			}
+		}
+	}
+
+	@Test
+	void runsGoFromTheTopToTheBottomAndAreAsLongAsTheyCanBe() {
+		var random = new Random(2);
+		for (int round = 0; round < 40; round++) {
+			var cells = Cells.random(random, ChunkScan.SIDE, HEIGHT);
+			var columns = new ChunkScan(cells, true).scan(cells);
+			for (int column = 0; column < 256; column++) {
+				for (int i = columns.first(column) + 1; i < columns.end(column); i++) {
+					assertTrue(Run.top(columns.run(i)) <= Run.bottom(columns.run(i - 1)));
+					assertTrue(!Run.belongTogether(columns.run(i - 1), columns.run(i)));
+				}
+			}
+		}
+	}
+
+	@Test
+	void whatStandsAroundATopDarkensIt() {
+		var cells = new Cells(ChunkScan.SIDE, HEIGHT);
+		cells.set(5, 9, 5, 1);
+		assertEquals(0, shade(cells));
+		cells.set(4, 10, 5, 1);
+		assertEquals(Math.round(7 * 2 / 12F), shade(cells));
+		cells.set(6, 10, 6, 1);
+		assertEquals(Math.round(7 * 3 / 12F), shade(cells));
+		cells.set(5, 10, 4, Cells.WATER);
+		assertEquals(Math.round(7 * 3 / 12F), shade(cells));
+		for (int i = 0; i < 9; i++) {
+			cells.set(4 + i % 3, 10, 4 + i / 3, i == 4 ? 0 : 1);
+		}
+		assertEquals(Run.MOST_SHADE, shade(cells));
+		cells.set(5, 10, 5, 1);
+		assertEquals(0, shade(cells));
+	}
+
+	private static int shade(Cells cells) {
+		return Run.shade(Cells.run(new ChunkScan(cells, true).scan(cells), 5, 9, 5));
+	}
+
+	@Test
+	void theBiomeIsThatOfTheSurface() {
+		var cells = new Cells(ChunkScan.SIDE, HEIGHT);
+		cells.set(3, 20, 5, 1);
+		cells.set(3, 10, 5, 2);
+		assertEquals(1020, new ChunkScan(cells, true).scan(cells).biome(5 * 16 + 3));
+	}
+}

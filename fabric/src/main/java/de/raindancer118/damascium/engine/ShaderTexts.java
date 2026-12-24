@@ -25,6 +25,10 @@ final class ShaderTexts {
 		for (var define : defines) {
 			text.append("#define ").append(define).append('\n');
 		}
-		return text.append(INCLUDE.matcher(read(file)).replaceAll(match -> Matcher.quoteReplacement(read(match.group(1))))).toString();
+		return text.append(withIncludes(file)).toString();
+	}
+
+	private static String withIncludes(String file) {
+		return INCLUDE.matcher(read(file)).replaceAll(match -> Matcher.quoteReplacement(withIncludes(match.group(1))));
 	}
 }
