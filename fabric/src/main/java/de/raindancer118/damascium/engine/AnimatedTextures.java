@@ -28,7 +28,7 @@ public final class AnimatedTextures {
 	/** Sizes of the atlas that moving.csh can write. */
 	static final int LEVELS = 5;
 	/** For less it is not worth to start a shader. */
-	private static final int FEW = 16;
+	private static final int FEW = 4;
 	/** Groups every graphics card can start at once. */
 	private static final int MOST = 65535;
 	private static final int CHECKED = 128;
@@ -53,7 +53,7 @@ public final class AnimatedTextures {
 
 	private static boolean isSupported() {
 		if (supported == null) {
-			supported = GL.getCapabilities().OpenGL45 && !GpuFeatures.OLD;
+			supported = !GpuFeatures.OLD && GL.getCapabilities().glGetTextureSubImage != 0;
 		}
 		return supported;
 	}

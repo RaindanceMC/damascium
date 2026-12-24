@@ -107,4 +107,32 @@ class NewerCallsTest {
 		}
 		assertEquals(new TreeSet<>(CAREFUL), missing);
 	}
+
+	/** NVIDIA offers all of OpenGL 4.6 to Minecraft, but says 3.2. Whoever only asks for the version would never do anything there. */
+	@Test
+	void whoeverAsksForANewerVersionAsksForTheExtensionsToo() throws Exception {
+		var versionOnly = new TreeSet<String>();
+		for (var file : classes()) {
+			var asked = new TreeSet<String>();
+			var reader = new ClassReader(Files.readAllBytes(file));
+			reader.accept(new ClassVisitor(Opcodes.ASM9) {
+				@Override
+				public MethodVisitor visitMethod(int access, String inside, String descriptor, String signature, String[] exceptions) {
+					return new MethodVisitor(Opcodes.ASM9) {
+						@Override
+						public void visitFieldInsn(int opcode, String owner, String field, String type) {
+							if (owner.equals("org/lwjgl/opengl/GLCapabilities")) {
+								asked.add(field);
+							}
+						}
+					};
+				}
+			}, 0);
+			if (asked.stream().anyMatch(field -> field.matches("OpenGL(33|4\\d)"))
+					&& asked.stream().noneMatch(field -> field.startsWith("GL_ARB_"))) {
+				versionOnly.add(reader.getClassName().replaceAll(".*/", ""));
+			}
+		}
+		assertEquals(Set.of("Rain"), versionOnly, "Rain is only there if GpuFeatures.INSTANCES has asked for the extension");
+	}
 }
