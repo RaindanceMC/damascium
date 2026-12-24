@@ -347,10 +347,10 @@ class ReachTest {
 		}
 		var noon = new Vector3f(0, 1, 0);
 		Reach.InView inView = (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6;
-		var result = new Reach(grid).find(100, 5, -50, true, false, new Rays.Light(noon, 60, 1E9F), inView);
+		var result = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(noon, 60, 1E9F), inView);
 		assertTrue(result.contains(behind));
 		assertFalse(result.contains(farther));
-		result = new Reach(grid).find(100, 5, -50, true, false, new Rays.Light(noon, 1E9F, 1E9F), inView);
+		result = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(noon, 1E9F, 1E9F), inView);
 		assertTrue(result.contains(behind));
 		assertTrue(result.throwsShadow(behind));
 		assertFalse(result.isNear(behind));

@@ -55,7 +55,7 @@ Minecraft's projection and fog, and the fog that Distant Horizons switches off s
 
 **N8 (NeoForge).** Distant Horizons waits at the start of `renderSectionLayer`: before the first layer, at `cutout` and at `tripwire`. Its hooks run before the engine takes over. At each of these moments the target holds what it
 would hold in Minecraft. The first one comes before anything is drawn. At the start of `cutout`, solid and mipped terrain have to be there, but no plants yet: they would be faded twice. So with Distant Horizons `ComputeRenderer` keeps the last
-opaque layer back until its own turn (`AT_ONCE`). It draws the same two lists, of which nothing changes in between. The visibility test before it knows less depth then, and less depth can only make more quads visible. At the start
+opaque layer back until its own turn (`TerrainRenderer.FIRST_DEFERRED`). It draws the same two lists, of which nothing changes in between. The visibility test before it knows less depth then, and less depth can only make more quads visible. At the start
 of `tripwire` everything else has been drawn in both cases.
 
 **N9 (Fabric).** There it waits for three events of Fabric API: after `setupRender`, after the entities and after the water. The first one is sent at the end of `setupRender`, so that method has to reach its end. The engine does its work

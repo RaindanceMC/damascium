@@ -4,8 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import de.raindancer118.damascium.engine.Rays.Found;
-import de.raindancer118.damascium.engine.Rays.Light;
+import de.raindancer118.damascium.engine.ShadowSearch.Found;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Random;
@@ -15,7 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /** Lemma 38 of docs/PROOF.md */
-class RaysTest {
+class ShadowSearchTest {
 	private static final int DOWN = 0;
 	private static final int UP = 1;
 	private static final int WEST = 4;
@@ -38,8 +37,8 @@ class RaysTest {
 		left = 0;
 	}
 
-	private static Light light(Vector3f towards) {
-		return new Light(towards, ENDLESS, ENDLESS);
+	private static ShadowLight light(Vector3f towards) {
+		return new ShadowLight(towards, ENDLESS, ENDLESS);
 	}
 
 	private static long[] everything(Grid grid) {
@@ -56,12 +55,12 @@ class RaysTest {
 		return seen;
 	}
 
-	private static Found find(Grid grid, Light light, long[] seen) {
-		return new Rays(grid).find(100, 5, -50, light, seen, IN_VIEW);
+	private static Found find(Grid grid, ShadowLight light, long[] seen) {
+		return new ShadowSearch(grid).find(100, 5, -50, light, seen, IN_VIEW);
 	}
 
 	/** @return whether something in there would be on the map */
-	private static boolean has(Grid grid, Light light, long[] seen, int slot) {
+	private static boolean has(Grid grid, ShadowLight light, long[] seen, int slot) {
 		byte before = grid.content[slot];
 		grid.content[slot] |= Grid.HAS_OPAQUE;
 		boolean has = find(grid, light, seen).has(slot);
@@ -115,14 +114,14 @@ class RaysTest {
 	void everyRayMeetsTheSameFace() {
 		for (int world = 0; world < 600; world++) {
 			var grid = landscape();
-			var light = new Light(someLight(), world % 3 == 0 ? ENDLESS : 10 + random.nextInt(110),
+			var light = new ShadowLight(someLight(), world % 3 == 0 ? ENDLESS : 10 + random.nextInt(110),
 					world % 5 < 2 ? ENDLESS : 20 + random.nextInt(100));
 			int[] visible = random.ints(1 + random.nextInt(40), 0, grid.slots()).filter(slot -> IN_VIEW.test(grid.x(slot), grid.z(slot)))
 					.toArray();
 			if (visible.length == 0) {
 				continue;
 			}
-			var found = new Rays(grid, world % 4 == 0 ? 2 : 12).find(100, 5, -50, light, only(grid, visible), IN_VIEW);
+			var found = new ShadowSearch(grid, world % 4 == 0 ? 2 : 12).find(100, 5, -50, light, only(grid, visible), IN_VIEW);
 			for (int i = 0; i < 1000; i++) {
 				follow(grid, light, found, visible[random.nextInt(visible.length)]);
 			}
@@ -137,7 +136,7 @@ class RaysTest {
 
 	private record Step(int[] at, int enters, int leaves, double way) {}
 
-	private void follow(Grid grid, Light light, Found found, int visible) {
+	private void follow(Grid grid, ShadowLight light, Found found, int visible) {
 		var camera = new double[3];
 		boolean isNextDoor = false;
 		for (int axis = 0; axis < 3; axis++) {
@@ -242,11 +241,11 @@ class RaysTest {
 		int more = 0;
 		for (int world = 0; world < 300; world++) {
 			var grid = landscape();
-			var light = new Light(someLight(), world % 2 == 0 ? ENDLESS : 60, world % 3 == 0 ? ENDLESS : 60);
+			var light = new ShadowLight(someLight(), world % 2 == 0 ? ENDLESS : 60, world % 3 == 0 ? ENDLESS : 60);
 			var seen = world % 4 == 0 ? everything(grid) : only(grid, random.ints(30, 0, grid.slots()).toArray());
 			var exact = find(grid, light, seen);
-			var close = new Rays(grid, 3).find(100, 5, -50, light, seen, IN_VIEW);
-			var far = new Rays(grid, -1).find(100, 5, -50, light, seen, IN_VIEW);
+			var close = new ShadowSearch(grid, 3).find(100, 5, -50, light, seen, IN_VIEW);
+			var far = new ShadowSearch(grid, -1).find(100, 5, -50, light, seen, IN_VIEW);
 			for (int slot = 0; slot < grid.slots(); slot++) {
 				assertTrue(!exact.has(slot) || close.has(slot));
 				assertTrue(!close.has(slot) || far.has(slot));
@@ -326,13 +325,13 @@ class RaysTest {
 		}
 		int cave = grid.slot(100, 5, -50);
 		assertFalse(find(grid, light(NOON), only(grid, cave)).has(cave));
-		for (var light : new Light[] {new Light(NOON, ENDLESS, 60), new Light(NOON, 40, ENDLESS)}) {
+		for (var light : new ShadowLight[] {new ShadowLight(NOON, ENDLESS, 60), new ShadowLight(NOON, 40, ENDLESS)}) {
 			var found = find(grid, light, only(grid, cave));
 			assertTrue(found.isWhole(cave));
 			assertTrue(found.isWhole(grid.slot(100, 6, -50)));
 		}
 		// The grass is on it as long as it is close enough
-		var enough = find(grid, new Light(NOON, ENDLESS, 150), only(grid, cave));
+		var enough = find(grid, new ShadowLight(NOON, ENDLESS, 150), only(grid, cave));
 		assertFalse(enough.has(cave));
 		assertTrue(enough.has(grid.slot(100, 9, -50)));
 		assertFalse(enough.isWhole(grid.slot(100, 9, -50)));
@@ -363,7 +362,7 @@ class RaysTest {
 		var grid = open();
 		Arrays.fill(grid.content, Grid.HAS_OPAQUE);
 		// It begins less than 15 blocks away, and the camera may be next door: two sections along each axis
-		var found = find(grid, new Light(NOON, 14, ENDLESS), everything(grid));
+		var found = find(grid, new ShadowLight(NOON, 14, ENDLESS), everything(grid));
 		assertEquals(5 * 5 * 5, Arrays.stream(found.all()).map(Long::bitCount).sum());
 	}
 
@@ -393,8 +392,8 @@ class RaysTest {
 		assertTrue(light.isOld(later));
 		assertTrue(light.holdsFor(later));
 		assertFalse(light.holdsFor(light(new Vector3f((float) Math.sin(0.055), (float) Math.cos(0.055), 0))));
-		assertTrue(light.isOld(new Light(NOON, 5, ENDLESS)));
-		assertTrue(light.isOld(new Light(NOON, ENDLESS, 5)));
+		assertTrue(light.isOld(new ShadowLight(NOON, 5, ENDLESS)));
+		assertTrue(light.isOld(new ShadowLight(NOON, ENDLESS, 5)));
 		assertTrue(light.isOld(null));
 	}
 }

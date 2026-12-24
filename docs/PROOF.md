@@ -161,10 +161,10 @@ the farthest depth there and passes the test, no matter whether it was in `L`. S
 
 `T` holds no face of a section outside of the view, so its quads may be replaced meanwhile without anybody drawing them.
 
-*Sections that got their first faces* are listed at once if they touch the view (`ComputeRenderer.isInView`, with the planes of this very frame and a box half a section larger on each side, farther than any
+*Sections that got their first faces* are listed at once if they touch the view (`ViewFrustum.touches`, with the planes of this very frame and a box half a section larger on each side, farther than any
 face reaches). Those outside may wait: until they are listed nothing of them is drawn, and nothing would be seen. `Engine.draw` asks again for every new view before anything is drawn.
 
-Enforced by `tested` and `changed` in `ComputeRenderer`: `changed` is set by `choose`, by `store`, `free` and `describe` for sections in view, and by `SpriteContentsMixin` when an animated texture with holes
+Enforced by `isTested` and `isChanged` in `ComputeRenderer`: `isChanged` is set by `list`, by `store`, `free` and `show` for sections in view, and by `SpriteContentsMixin` when an animated texture with holes
 gets its next picture. Light and colours are read anew in every frame and do not decide what is nearest.
 
 ## Lemma 4: body parts get the vertices Minecraft would have written
@@ -329,8 +329,8 @@ arrive later, Minecraft marks all sections around it as changed, and they are bu
 
 ## Lemma 14: frames that only look at sections
 
-Where little is hidden, the test of every face costs more than it saves. While the view moves, `ComputeRenderer.drawInView` may instead draw all faces of
-every section in reach that a line of sight can meet (Lemma 25) and whose box is in view, without the sides that face away. `InView` works that out from the same boxes and planes.
+Where little is hidden, the test of every face costs more than it saves. While the view moves, `TerrainRenderer.drawInView` may instead draw all faces of
+every section in reach that a line of sight can meet (Lemma 25) and whose box is in view, without the sides that face away. `SectionsInView` works that out from the same boxes and planes.
 
 - A face that is visible belongs to a section in reach (Lemma 3). Its box holds the face, so it is not outside of any plane of the view by more than the
   rounding, which is far below the margin of 0.03 blocks: with coordinates up to 2^10 blocks around the camera six products and sums err by less than 2^-10.
@@ -338,12 +338,12 @@ every section in reach that a line of sight can meet (Lemma 25) and whose box is
 - So every visible face is drawn, with Lemma 25 for the sections left out. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
 - Faces on top of each other have the same side, so they are in the same run. Runs are drawn in ascending order (Lemma 2).
 - What the last tested frame found stays as it is meanwhile. Removed faces lose their bits as always, and which faces are in `L` does not matter to the next tested frame (Theorem 1).
-  Only a tested frame may be repeated (`tested` in `ComputeRenderer`), so Theorem 2 stays true. ∎
+  Only a tested frame may be repeated (`isTested` in `ComputeRenderer`), so Theorem 2 stays true. ∎
 
 All of this is about Minecraft's own picture. Somebody who lets the level be drawn into another one, for a panorama or a mirror, gets every section in view this way at once (`DrawTarget`): the depth and the last tested frame
 belong to the main picture and say nothing about any other.
 
-Which way is faster is measured (`Trial`), only in the main picture. `InViewTest` compares the choice with every single face of random sections.
+Which way is faster is measured (`Trial`), only in the main picture. `SectionsInViewTest` compares the choice with every single face of random sections.
 
 ## Lemma 15: the way into the window
 
@@ -545,13 +545,13 @@ Calculated in single precision for 1.2 million edges between two sections, 1920 
 
 Every Mac and many older cards stop before OpenGL 4.3: no compute shaders, no storage buffers, no indirect draws. `LegacyRenderer` draws the terrain there with what OpenGL 3.3 has, and only in the way of Lemma 14.
 
-- *The same draws.* `InView` writes the same runs in the same order, as pairs of a length and a first vertex instead of whole commands. `glMultiDrawElementsBaseVertex` draws them one after the other like the indirect call does.
+- *The same draws.* `SectionsInView` writes the same runs in the same order, as pairs of a length and a first vertex instead of whole commands. `glMultiDrawElementsBaseVertex` draws them one after the other like the indirect call does.
 - *The same corners.* They come from the same buffer. `gl_VertexID` counts from the first vertex of the run, so `gl_VertexID / 4` is the number of the quad in the buffer, for every way to draw.
 - *The same section.* Without a number per draw, the origin has to follow from the quad. `Arena` only hands out whole blocks of 32 quads and grows by whole blocks, so no block belongs to two sections. `store` writes the origin of
   the section for each block it takes, in all layers, and block `quad / 32` is the one the quad is in.
 - *The same picture.* Everything after that is the same text in the shader. `unpackUnorm4x8` is written out as the division by 255 that defines it. ∎
 
-`InViewTest` compares both kinds of lists, `ArenaTest` looks at the blocks, and the startup test draws with a driver that hides everything after OpenGL 3.3 and compares the picture.
+`SectionsInViewTest` compares both kinds of lists, `ArenaTest` looks at the blocks, and the startup test draws with a driver that hides everything after OpenGL 3.3 and compares the picture.
 
 ## Lemma 30: memory that goes back
 
@@ -579,16 +579,16 @@ A tested frame draws the list of the frame before, works out its own and draws w
 
 ## Lemma 32: numbers for those that have something to draw
 
-`Grid` has a place, a *slot*, for every section around the player, and most of them are air or stone that nobody sees. So everything that is only needed for drawing goes by a second number, the *home*. `SectionIds` gives it to a section when
-its first quads arrive and takes it back when the last ones leave. The lists of `TerrainRenderer.list` name homes, and a frame reads through them where a section is and which quads it has. No list may ever show a section other than the one it means.
+`Grid` has a place, a *slot*, for every section around the player, and most of them are air or stone that nobody sees. So everything that is only needed for drawing goes by a second number, the *id*. `SectionIds` gives it to a section when
+its first quads arrive and takes it back when the last ones leave. The lists of `TerrainRenderer.list` name ids, and a frame reads through them where a section is and which quads it has. No list may ever show a section other than the one it means.
 
-- *One home, one section.* `moveIn` takes a number nobody has, a new one or one from `free`. A number gets into `free` once per `moveOut`, and there `Section.home` forgets it, so it cannot get there twice.
-- *A list keeps its meaning.* It names homes of sections that lived there when it was made. Until the next list, a home that is given back waits in `left`, so whoever moves in gets another one. What the list then finds there is either the section it means,
-  perhaps with newer quads, or nothing: `leave` sets all counts to 0 for the processor as for the graphics card, and no count, no draw.
+- *One id, one section.* `assign` takes a number nobody has, a new one or one from `free`. A number gets into `free` once per `release`, and there `Section.id` forgets it, so it cannot get there twice.
+- *A list keeps its meaning.* It names the ids that sections had when it was made. Until the next list, an id that is given back waits in `released`, so the next section gets another one. What the list then finds there is either the section it means,
+  perhaps with newer quads, or nothing: `forget` sets all counts to 0 for the processor as for the graphics card, and no count, no draw.
 - *The next list names none of them.* A slot is in it only if `Grid.content` says that it has quads. Every way to lose the last quads sets that to 0 before the next list: an empty mesh in `accept`, another position in `Grid.center`,
-  and a graphics card without any room left in `Engine.store`. So a slot in the list always has a section with a home, and what waited in `left` is free. ∎
+  and a graphics card without any room left in `Engine.store`. So a slot in the list always has a section with an id, and what waited in `released` is free. ∎
 
-`SectionIdsTest` moves sections in and out at random and compares what every list finds with what it meant.
+`SectionIdsTest` gives ids to sections and takes them back at random and compares what every list finds with what it meant.
 
 ## Lemma 33: 128 chunks
 
@@ -598,9 +598,9 @@ Everything above holds for any render distance as long as no number runs out of 
 - *Quads can be counted.* There are at most `2^28` of them. The first corner of the last one is number `2^30`, and 31 bits are enough for the draws. `cull.csh` puts blocks of 32 next to a layer into one number, with 27 bits for the block: it needs 23.
 - *Pages fit together.* Shaders see at most 2 GB of a buffer. Farther than 45 chunks `CornerViews` therefore binds 4 or 8 parts of the same buffer, each `PAGE` corners long, and corner `i` is number `i % PAGE` of part `i / PAGE`. The parts follow each other without a
   gap, so that is the corner the whole buffer has there. A part that begins behind the end of the buffer is never read: no section has quads there. `PAGE` is a multiple of 128, so a quad and its block of 32 lie in one part.
-- *A full card shows a smaller world, not a broken one.* `TerrainRenderer.store` says no before anything is written: when the arena has reached `most`, or when `VideoMemory` finds less than a 16th of the card free. The section stays empty until the frame ends, and the next one
+- *A full card shows a smaller world, not a broken one.* `TerrainRenderer.store` says no before anything is written: when the arena has reached `capacityLimit`, or when `VideoMemory` finds less than a 16th of the card free. The section stays empty until the frame ends, and the next one
   starts over with a render distance for as many columns as did fit. An arena begins with a gigabyte at most, however large the last one was, so everything beyond has been asked for. The window next to the settings has a limit of its own.
-- *Nobody relies on more than the driver gives.* Mesa makes no buffer beyond 4 GB at all. `Buffer.reservable` tries how large one can get, and `most` ends there. ∎
+- *Nobody relies on more than the driver gives.* Mesa makes no buffer beyond 4 GB at all. `Buffer.reservable` tries how large one can get, and `capacityLimit` ends there. ∎
 
 `TerrainShaderTest` compiles the programs with pages, and the pixel count runs once with pages of 131,072 quads, so that every picture needs several.
 
@@ -704,7 +704,7 @@ Waits below 0.3 ms are not worth a nap, the game asks all the time there for the
 
 ## Lemma 38: the straight way of the light
 
-Lemma 7 finds the sections for the map of a pack's light through everything that has any connection to the sky. That is most of the caves. But the light comes straight from one direction `L`, and only places in sight are ever looked up on the map. So `Rays` asks
+Lemma 7 finds the sections for the map of a pack's light through everything that has any connection to the sky. That is most of the caves. But the light comes straight from one direction `L`, and only places in sight are ever looked up on the map. So `ShadowSearch` asks
 for less: a section `S` has to be on the map if some line with the direction `L` goes from something in sight up to `S`, and on from there up to the sky.
 
 *What the map says.* Take a place `P` in sight and the line `P + t L`. The map keeps the face on it that is nearest to the light. Call its section `S`. All of the following holds for `S`, so nothing that decides what the map says there is missing.
@@ -714,7 +714,7 @@ for less: a section `S` has to be on the map if some line with the direction `L`
   other, as in lemma 3. `S` itself is exempt, as the face may be on its side, or right behind it. (`isLit`)
 
 Both parts only move along `L`, so they leave a section only through sides that `L` points out of, or on the way down into (`towards`, `back`). And every section `N` on them meets `S` moved along `L`: for two boxes of 16 blocks, `d` sections apart along an axis,
-this means `16 (d - 1) <= t L <= 16 (d + 1)` on each axis with one common `t` (`isOnTheWay`). `Rays` follows all ways that these rules allow, and goes through a section again when it turns up at another entrance. A section that no light gets into cannot be on the way to
+this means `16 (d - 1) <= t L <= 16 (d + 1)` on each axis with one common `t` (`isOnTheWay`). `ShadowSearch` follows all ways that these rules allow, and goes through a section again when it turns up at another entrance. A section that no light gets into cannot be on the way to
 another one, so those found to be dark end the search early.
 
 *Where the map ends.* A mountain in the way of the light may not be on the map: because the terrain ends there, because it is further away than the pack wants to have shadows, or because it is closer to the light than the map begins. Then the light comes in through the ground. Nothing has a face in
@@ -745,7 +745,7 @@ in there is drawn.
 
 So with a pack the sections in reach are those of lemma 3, and these. For the packs that want to have everything on the map (`everyShadow`) it stays as in lemma 7, and so it does if the light has an angle of view, as `L` is not the same everywhere then. ∎
 
-`RaysTest.everyRayMeetsTheSameFace` sends lines up from places in sight through random worlds, with the light up to three degrees off and the camera anywhere next door. With `-Dduel.proof=shadow` the game builds everything, also what nobody needs, and counts the pixels of the
+`ShadowSearchTest.everyRayMeetsTheSameFace` sends lines up from places in sight through random worlds, with the light up to three degrees off and the camera anywhere next door. With `-Dduel.proof=shadow` the game builds everything, also what nobody needs, and counts the pixels of the
 map in which anything that was left out would be nearer to the light.
 
 ## Lemma 39: in front of the fog
@@ -754,14 +754,14 @@ Fog begins at a distance `F` from the camera, with Minecraft's own numbers at ni
 on to the pixels, nor an alpha that is 1 anyway. On the Quadro the terrain takes 3 to 5 % less where all of it
 lies in front of the fog. In a frame that is 1 to 2 % while looking around at a coast or a cliff.
 
-*Which sections* (`InView.Sight.look`). All corners of the faces of a section are in its box, and so is every point between them. The point of a box that is farthest from the camera is a corner, so its distance `D` is the root of the three squares of the longer way along each axis. The shader works out one
+*Which sections* (`SectionsInView.find`). All corners of the faces of a section are in its box, and so is every point between them. The point of a box that is farthest from the camera is a corner, so its distance `D` is the root of the three squares of the longer way along each axis. The shader works out one
 distance per corner, either the length or, with fog shaped like a cylinder, the longer one of the way along the ground and the way up, which is never more than the length. What a pixel gets lies between those of its three corners. So with `D < F - 0.05` every pixel has a distance of at most `F`, the 0.05 being
 far more than what is lost by rounding to 24 bits below 2048 blocks (a few 2^-13). Beyond that no fog begins, except where there is none, and then `F` is larger than anything by far.
 
 *When there is a list* (`ComputeRenderer.drawList`), the processor does not know what is on it. All of it is clear if the box around all sections in reach is (`Extent`): in caves, with the fog switched off, and with Distant Horizons, which brings its own.
 
 *Alpha.* It is the product of three: what is stored with the corner, the light, and `ColorModulator`. The texture of the light has full alpha everywhere (`LightTexture` writes `0xFF000000 | ...`). The other two are looked at: a quad of the opaque layers counts as sheer if one of its corners has less than full
-alpha (`Quads.isSheer`, `MeshSink.store`). From the first one on, and as long as the modulator has less, nothing counts as clear (`TerrainRenderer.clearTo`). Minecraft has no such block, a mod may have. Quads that only get moved into place (`MeshSink.quad` with whole numbers) have the alpha that `color` gives them, which is 255.
+alpha (`Quads.isSheer`, `MeshSink.store`). From the first one on, and as long as the modulator has less, nothing counts as clear (`TerrainRenderer.fogFreeDistance`). Minecraft has no such block, a mod may have. Quads that only get moved into place (`MeshSink.quad` with whole numbers) have the alpha that `color` gives them, which is 255.
 
 *When the fog moves.* What is clear is decided together with what is in view. If the fog is closer when a layer gets drawn, all of it is drawn with the program for everything.
 

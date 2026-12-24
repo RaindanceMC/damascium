@@ -24,7 +24,7 @@ final class VisibilitySearch {
 	private int cameraY;
 	private int cameraZ;
 	private boolean cull;
-	private Rays.Light light;
+	private ShadowLight light;
 	private Reach.Result result;
 	private CompletableFuture<Reach.Result> running;
 	private boolean isStale = true;
@@ -64,7 +64,7 @@ final class VisibilitySearch {
 	}
 
 	/** @param now what throws shadows, or null */
-	void followLight(Rays.Light now) {
+	void followLight(ShadowLight now) {
 		if (light == null ? now != null : light.isOld(now)) {
 			light = now;
 			isStale = true;

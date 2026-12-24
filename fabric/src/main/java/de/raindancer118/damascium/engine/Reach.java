@@ -21,7 +21,8 @@ final class Reach {
 	 * @param light what throws shadows, null without any or if everything does
 	 * @param lit what has to be on the map of this light
 	 */
-	record Result(int x, int y, int z, int[] all, long[] slots, long[] visible, long[] near, int[] way, Rays.Light light, Rays.Found lit) {
+	record Result(int x, int y, int z, int[] all, long[] slots, long[] visible, long[] near, int[] way, ShadowLight light,
+			ShadowSearch.Found lit) {
 		boolean contains(int slot) {
 			return (slots[slot >> 6] >>> slot & 1) != 0;
 		}
@@ -111,7 +112,9 @@ final class Reach {
 	/** In place of the entered side: the camera may be in here or look in from outside of the world, so every side is an exit. */
 	static final byte START = 1 << 6;
 	private static final int EVERYWHERE = 0b111111;
+	/** Steps to the next section by side, as in Direction. */
 	static final int[] DX = {0, 0, 0, 0, -1, 1};
+	static final int[] DY = {-1, 1, 0, 0, 0, 0};
 	static final int[] DZ = {0, 0, -1, 1, 0, 0};
 
 	private final Grid grid;
@@ -126,7 +129,7 @@ final class Reach {
 	private final long[] seen;
 	private int tail;
 	private int againCount;
-	private Rays rays;
+	private ShadowSearch rays;
 
 	Reach(Grid grid) {
 		this.grid = grid;
@@ -143,7 +146,7 @@ final class Reach {
 	 * @param around everything that has any connection to the sky as well, for shader packs that follow light around corners
 	 * @param light also whatever can throw a shadow in it. Null without shadows
 	 */
-	Result find(int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, Rays.Light light, InView inView) {
+	Result find(int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, ShadowLight light, InView inView) {
 		// The neighbours count as start too. The camera may cross over before the next search is done.
 		walk(cameraX, cameraY, cameraZ, cull, around, 1, inView);
 		long[] visible = seen.clone();
@@ -158,9 +161,9 @@ final class Reach {
 				grid.slot(cameraX, cameraY, cameraZ) < 0 ? null : nearFirst(), light, lit);
 	}
 
-	private Rays.Found addLit(int cameraX, int cameraY, int cameraZ, Rays.Light light, InView inView) {
+	private ShadowSearch.Found addLit(int cameraX, int cameraY, int cameraZ, ShadowLight light, InView inView) {
 		if (rays == null) {
-			rays = new Rays(grid);
+			rays = new ShadowSearch(grid);
 		}
 		var lit = rays.find(cameraX, cameraY, cameraZ, light, seen, inView);
 		for (int i = 0; i < seen.length; i++) {

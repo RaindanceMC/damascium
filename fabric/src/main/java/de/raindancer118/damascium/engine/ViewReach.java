@@ -54,7 +54,7 @@ final class ViewReach {
 			float x = (float) ((sectionX << 4) + 8 - camera.x);
 			float y = (float) ((grid.bottom + level << 4) + 8 - camera.y);
 			float z = (float) ((sectionZ << 4) + 8 - camera.z);
-			if (!InView.isInView(planes, SIDES, x - 8, y - 8, z - 8, x + 8, y + 8, z + 8)) {
+			if (!ViewFrustum.touches(planes, SIDES, x - 8, y - 8, z - 8, x + 8, y + 8, z + 8)) {
 				continue;
 			}
 			x -= eye.x;

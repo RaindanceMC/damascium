@@ -40,7 +40,7 @@ uniform float Reach;
 uniform float Spare;
 uniform bool Water; // only the translucent layer, or only the others
 uniform int Lit; // the sides the light falls on
-const float MARGIN = 1.125; // as in Rays.Light
+const float MARGIN = 1.125; // as in ShadowLight
 #else
 #ifndef VULKAN
 uniform vec4 Planes[6];
