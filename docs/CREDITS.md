@@ -13,4 +13,5 @@ Damascium has [its own licence](../LICENSE): all rights reserved, free to use. I
 Ideas came from others, too, with code of our own:
 
 - **ModernFix** (embeddedt, LGPL-3.0): walls share their shapes.
+- **OptiFine** (sp614x): the format in which resource packs bring models and animations for mobs, from its public documentation. **Fresh Animations** (FreshLX) is the pack it was tried with, and is not part of the mod.
 - **Lithium** (CaffeineMC, LGPL-3.0): skipping whole sections in block collisions, looking up entity sections directly, counting entities others can collide with by class, storage columns for places of villagers, flat lists of behaviors, a shape of its own for full blocks, cheaper counting and packing of sections.
