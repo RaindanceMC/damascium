@@ -23,6 +23,8 @@ final class Buffer {
 	private static final long PAGE = Abilities.OLD ? 0 : pageSize();
 	/** Large ones of the engine before this one. Getting hundreds of megabytes takes a while, and what is in them does not matter. */
 	private static final List<Buffer> LEFT = new ArrayList<>();
+	/** How much every driver reserves, or more once this one did */
+	private static long proven = 1L << 31;
 
 	private int id;
 	private long size;
@@ -38,6 +40,30 @@ final class Buffer {
 	static long limit() {
 		long limit = GL32C.glGetInteger64(GL43C.GL_MAX_SHADER_STORAGE_BLOCK_SIZE);
 		return PAGE == 0 ? limit : limit / PAGE * PAGE;
+	}
+
+	/** Whether {@link #large} ones grow without copying anything */
+	static boolean canGrow() {
+		return PAGE > 0;
+	}
+
+	/** @return how much of that a single buffer can grow to with this driver */
+	static long reservable(long wanted) {
+		if (wanted > proven) {
+			proven = VideoMemory.reservable(pages(wanted), PAGE == 0 ? size -> size < 1L << 32 : Buffer::canReserve);
+		}
+		return Math.min(wanted, proven);
+	}
+
+	private static boolean canReserve(long size) {
+		int id = create(size, ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB);
+		boolean can = GL45C.glGetNamedBufferParameteri64(id, GL15C.GL_BUFFER_SIZE) == size;
+		GL15C.glDeleteBuffers(id);
+		if (!can) {
+			// Nobody else has to hear about it
+			GL11C.glGetError();
+		}
+		return can;
 	}
 
 	/** @param most how large it can get */
@@ -70,7 +96,7 @@ final class Buffer {
 	}
 
 	private static long pages(long size) {
-		return (size + PAGE - 1) / PAGE * PAGE;
+		return PAGE == 0 ? size : (size + PAGE - 1) / PAGE * PAGE;
 	}
 
 	private void commit(long needed) {
@@ -121,6 +147,23 @@ final class Buffer {
 		return true;
 	}
 
+	/** For content nobody needs any more: room for that and an eighth more, and nothing beyond a quarter. */
+	void fit(long needed) {
+		long roomy = needed + needed / 8;
+		if (needed > size) {
+			ensure(reserved > 0 ? Math.min(roomy, reserved) : roomy, false);
+		} else if (size > needed + needed / 4) {
+			shrink(roomy);
+		}
+	}
+
+	/** Gives back the memory behind that, if it came page by page. */
+	void shrink(long needed) {
+		if (reserved > 0 && pages(needed) < size) {
+			commit(needed);
+		}
+	}
+
 	void write(long offset, ByteBuffer data) {
 		if (Abilities.OLD) {
 			GL15C.glBindBuffer(GL31C.GL_COPY_WRITE_BUFFER, id);
@@ -164,6 +207,13 @@ final class Buffer {
 
 	void bindStorage(int binding) {
 		GL30C.glBindBufferBase(GL43C.GL_SHADER_STORAGE_BUFFER, binding, id);
+	}
+
+	/** Only a part of it. A part that is not there yet shows some other one, nobody looks at it. */
+	void bindStorage(int binding, long offset, long length) {
+		long end = Math.max(size, reserved);
+		long from = offset < end ? offset : 0;
+		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, binding, id, from, Math.min(length, end - from));
 	}
 
 	void bind(int target) {

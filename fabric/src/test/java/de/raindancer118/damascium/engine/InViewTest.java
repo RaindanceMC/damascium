@@ -17,7 +17,7 @@ class InViewTest {
 	private static final int SLOTS = 400;
 
 	private final Random random = new Random(1);
-	private final InView inView = new InView(SLOTS);
+	private final InView inView = new InView();
 	private final InView.Sight sight = inView.new Sight();
 	private final int[][] counts = new int[SLOTS][Mesh.GROUPS];
 	private final int[] bases = new int[SLOTS];
@@ -44,7 +44,7 @@ class InViewTest {
 			for (int count : counts[slot]) {
 				base += count;
 			}
-			inView.describe(slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]), bases[slot], counts[slot]);
+			inView.describe(slot, 7 * slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]), bases[slot], counts[slot]);
 		}
 	}
 

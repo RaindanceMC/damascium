@@ -42,6 +42,8 @@ final class Gpu extends Card {
 	private static final int LEVELS = 6;
 	/** Two runs of the solid layer, then one per layer. See cull.csh */
 	private static final int SHADOW_LISTS = 5;
+	/** How many blocks faces can reach out of their section at most, see the bounds in cull.csh */
+	private static final int LEANING = 8;
 	private static Boolean supportsPacks;
 
 	private final Buffer boxes;
@@ -52,6 +54,8 @@ final class Gpu extends Card {
 	private final Buffer opaqueOrder = new Buffer(1 << 16);
 	private final Buffer translucentOrder = new Buffer(1 << 14);
 	private final Buffer work = new Buffer(1 << 16);
+	/** The visible quads of the last tested frame, until this one writes its own. */
+	private final Buffer list;
 	/** What the last frame found visible, and what this one does. They take turns. */
 	private Found last;
 	private Found next;
@@ -70,7 +74,14 @@ final class Gpu extends Card {
 	/** null as long as there is no shader pack. Those bring their own programs in place of the last ones. */
 	private final PackPainter pack;
 	private PackPainter.Step step = PackPainter.Step.BOTH;
+	/** Whether {@link #drawEarly} has chosen the step of this picture already */
+	private boolean isChosen;
 	private final Program cullShadow;
+	private final Buffer shadowOrder = new Buffer(1 << 12);
+	private final Casters casters = new Casters();
+	private final Casters blendedCasters = new Casters();
+	private boolean blendsShadow;
+	private int shadowCount;
 	/** The card can read how many draws there are, so those with nothing to draw do not even get into the list. */
 	private final boolean counted;
 	private final Buffer shadowLengths = new Buffer(Listing.COUNTER_BYTES * SHADOW_LISTS);
@@ -87,9 +98,9 @@ final class Gpu extends Card {
 	private boolean tested;
 	private boolean repeated;
 	private boolean direct;
-	/** The last search that reached each slot. */
-	private final int[] reachOf;
-	private int reaches;
+	/** By home the last list that had it. */
+	private int[] listOf = {};
+	private int lists;
 	/** Its list may even contain quads that are gone. */
 	private boolean removed;
 	/** Something waits for {@link #drawLeftovers}, and whether quads of it were gone. */
@@ -102,7 +113,6 @@ final class Gpu extends Card {
 	private final class Found {
 		/** One bit per quad. */
 		final Buffer visible = new Buffer((long) arena.capacity() / Quads.BLOCK * 4);
-		final Buffer list = new Buffer(1 << 20);
 		final Buffer frame = new Buffer(1 << 12);
 		int chunks;
 
@@ -113,8 +123,8 @@ final class Gpu extends Card {
 
 	Gpu(Grid grid, TerrainPasses passes) {
 		super(grid, Buffer.limit() / BOX_BYTES, GL45C.glCreateVertexArrays(), passes == null);
-		int slots = grid.slots();
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) most * BOX_BYTES);
+		list = Buffer.large(1 << 16, 4L * most);
 		last = new Found();
 		next = new Found();
 		pack = passes == null ? null : new PackPainter(passes);
@@ -127,13 +137,12 @@ final class Gpu extends Card {
 		cullShadow = pack == null ? null : Program.compute("cull", "SHADOW", counted ? "COUNTED" : "UNCOUNTED");
 		pick = Program.compute("pick", loose);
 		for (int layer = 0; layer < Layer.OPAQUE && pack == null; layer++) {
-			opaque[layer] = terrain("LISTED", pairs(layer), ALPHA_TEST[layer]);
-			changedOpaque[layer] = terrain("LISTED", "CHANGED", pairs(layer), ALPHA_TEST[layer]);
+			opaque[layer] = terrain(pages, "LISTED", pairs(layer), ALPHA_TEST[layer]);
+			changedOpaque[layer] = terrain(pages, "LISTED", "CHANGED", pairs(layer), ALPHA_TEST[layer]);
 		}
 		draws = pack == null ? new Ring(1 << 18) : null;
 		stopwatch = pack == null ? new Stopwatch(trial::took) : null;
-		sections = new Buffer((long) slots * SECTION_BYTES);
-		reachOf = new int[slots];
+		sections = new Buffer(1 << 16);
 		GL45C.glEnableVertexArrayAttrib(vertexArray, 0);
 		GL45C.glVertexArrayAttribIFormat(vertexArray, 0, 4, GL11C.GL_UNSIGNED_INT, 0);
 		GL45C.glVertexArrayAttribBinding(vertexArray, 0, 0);
@@ -141,13 +150,13 @@ final class Gpu extends Card {
 		GL45C.glVertexArrayAttribIFormat(vertexArray, 1, 3, GL11C.GL_INT, 0);
 		GL45C.glVertexArrayAttribBinding(vertexArray, 1, 1);
 		GL45C.glVertexArrayBindingDivisor(vertexArray, 1, 1);
-		GL45C.glVertexArrayVertexBuffer(vertexArray, 1, sections.id(), 0, SECTION_BYTES);
 		index(Listing.CHUNK);
 	}
 
 	@Override
 	void connect() {
 		GL45C.glVertexArrayVertexBuffer(vertexArray, 0, corners.buffer.id(), 0, 4 * Quads.CORNER_INTS);
+		GL45C.glVertexArrayVertexBuffer(vertexArray, 1, sections.id(), 0, SECTION_BYTES);
 		GL45C.glVertexArrayElementBuffer(vertexArray, indices.id());
 		GL45C.glVertexArrayElementBuffer(listArray, indices.id());
 	}
@@ -180,6 +189,15 @@ final class Gpu extends Card {
 			if (found.visible.ensure(capacity / Quads.BLOCK * 4, true)) {
 				found.visible.clear(before, found.visible.size() - before);
 			}
+		}
+	}
+
+	@Override
+	void shrink(long capacity) {
+		super.shrink(capacity);
+		boxes.shrink(capacity * BOX_BYTES);
+		if (marks != null) {
+			marks.shrink(4 * capacity);
 		}
 	}
 
@@ -231,6 +249,10 @@ final class Gpu extends Card {
 	@Override
 	void describe(Section section, Mesh mesh) {
 		super.describe(section, mesh);
+		long offset = (long) section.home * SECTION_BYTES;
+		if (sections.ensure(offset + SECTION_BYTES, true)) {
+			connect();
+		}
 		try (var stack = MemoryStack.stackPush()) {
 			var data = stack.calloc(SECTION_BYTES);
 			data.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(mesh.low).putInt(mesh.high).putInt(section.base);
@@ -238,9 +260,15 @@ final class Gpu extends Card {
 				data.putShort((short) count);
 			}
 			data.putInt(SECTION_BYTES - 8, mesh.leaks);
+			data.putInt(SECTION_BYTES - 4, mesh.up);
 			data.clear();
-			sections.write((long) section.slot * SECTION_BYTES, data);
+			sections.write(offset, data);
 		}
+	}
+
+	@Override
+	void vacate(int home) {
+		sections.clear((long) home * SECTION_BYTES, SECTION_BYTES);
 	}
 
 	@Override
@@ -248,13 +276,17 @@ final class Gpu extends Card {
 		int[] before = listed;
 		super.choose(reach, content, all);
 		// What left the reach must not be drawn once more
-		reaches++;
-		for (int slot : listed) {
-			reachOf[slot] = reaches;
+		lists++;
+		if (listOf.length < homes.most()) {
+			listOf = Arrays.copyOf(listOf, homes.most() + homes.most() / 2);
 		}
-		for (int slot : before) {
-			if (reachOf[slot] != reaches && all[slot].total > 0) {
-				forget(all[slot]);
+		for (int home : listed) {
+			listOf[home] = lists;
+		}
+		for (int home : before) {
+			var section = homes.at(home);
+			if (listOf[home] != lists && section != null) {
+				forget(section);
 			}
 		}
 		opaqueOrder.ensure(4L * opaqueCount, false);
@@ -270,12 +302,13 @@ final class Gpu extends Card {
 		if (opaqueCount + translucentCount == 0) {
 			return;
 		}
-		magnitude = Lens.magnitude(view, projection);
-		this.projection = projection;
-		depthOf = Lens.depthOf(projection);
-		// The pyramid and what the last tested frame found belong to Minecraft's main target. What packs move changes from frame to frame.
+		if (pack != null) {
+			drawWithPack(view, projection, camera);
+			return;
+		}
+		// The pyramid and what the last tested frame found belong to Minecraft's main target
 		boolean isMain = Target.isMain();
-		boolean same = sameView && !changed && pack == null && isMain;
+		boolean same = sameView && !changed && isMain;
 		repeated = same && tested;
 		if (repeated) {
 			drawKnown(last, false, 0, AT_ONCE, view, projection, camera);
@@ -283,26 +316,77 @@ final class Gpu extends Card {
 			release();
 			return;
 		}
-		if (pack == null) {
-			direct = !isMain || !same && trial.second();
-			if (!same && isMain) {
-				startTrial();
-			}
-			if (direct) {
-				tested = false;
-				changed = false;
-				leftovers = true;
-				listInView(camera);
-				drawInView(0, AT_ONCE, view, projection, camera);
-				endTrial(AT_ONCE);
-				release();
-				return;
-			}
+		direct = !isMain || !same && trial.second();
+		if (!same && isMain) {
+			startTrial();
 		}
-		tested = true;
-		step = pack != null && pack.startOpaque() ? PackPainter.Step.DEPTH : PackPainter.Step.BOTH;
-		drawKnown(last, removed, 0, AT_ONCE, view, projection, camera);
 		leftovers = true;
+		if (direct) {
+			tested = false;
+			changed = false;
+			listInView(camera);
+			drawInView(0, AT_ONCE, view, projection, camera);
+		} else {
+			tested = true;
+			find(view, projection, camera);
+			keep();
+		}
+		endTrial(AT_ONCE);
+		release();
+	}
+
+	/** What packs move changes from picture to picture, so every one is tested. */
+	private void drawWithPack(Matrix4f view, Matrix4f projection, Vec3 camera) {
+		boolean isThere = isChosen && step == PackPainter.Step.DEPTH;
+		if (!isChosen) {
+			step = pack.startOpaque() ? PackPainter.Step.DEPTH : PackPainter.Step.BOTH;
+		}
+		isChosen = false;
+		if (!isThere) {
+			find(view, projection, camera);
+		}
+		if (step == PackPainter.Step.DEPTH) {
+			step = PackPainter.Step.COLOR;
+			drawKnown(next, false, 0, AT_ONCE, view, projection, camera);
+		}
+		pack.stopOpaque();
+		pack.listen();
+		keep();
+		release();
+	}
+
+	/** @return whether the depth of all opaque terrain is there now, {@link #drawOpaque} only adds the colors then */
+	boolean drawEarly(Matrix4f view, Matrix4f projection, Vec3 camera) {
+		if (opaqueCount + translucentCount == 0) {
+			return false;
+		}
+		isChosen = true;
+		if (!pack.startOpaque()) {
+			step = PackPainter.Step.BOTH;
+			return false;
+		}
+		step = PackPainter.Step.DEPTH;
+		find(view, projection, camera);
+		release();
+		return true;
+	}
+
+	/** The picture turned out to be another one. */
+	void forgetEarly() {
+		if (isChosen && step == PackPainter.Step.DEPTH) {
+			GL44C.glClearTexImage(pack.passes.depthTexture(), 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, new float[]{1});
+		}
+		// Between the two some of what was found may have gone
+		removed = true;
+		isChosen = false;
+	}
+
+	/** Draws what the last picture found, then finds out what else can be seen and draws that. */
+	private void find(Matrix4f view, Matrix4f projection, Vec3 camera) {
+		magnitude = Lens.magnitude(view, projection);
+		this.projection = projection;
+		depthOf = Lens.depthOf(projection);
+		drawKnown(last, removed, 0, AT_ONCE, view, projection, camera);
 		changed = false;
 		removed = false;
 		int[] empty = listing.renew();
@@ -312,7 +396,7 @@ final class Gpu extends Card {
 			emptyFrame.write(empty);
 		}
 		next.chunks = listing.chunks;
-		next.list.ensure(4L * listing.length(), false);
+		list.fit(4L * listing.length());
 		long bytes = Listing.offset(Layer.OPAQUE, listing.chunks);
 		next.frame.ensure(bytes, false);
 		emptyFrame.copyTo(next.frame, bytes);
@@ -322,18 +406,12 @@ final class Gpu extends Card {
 		cullBlended(matrix, camera);
 		pick(matrix, camera);
 		drawNew(next, 0, AT_ONCE, view, projection, camera);
-		if (step == PackPainter.Step.DEPTH) {
-			step = PackPainter.Step.COLOR;
-			drawKnown(next, false, 0, AT_ONCE, view, projection, camera);
-		}
-		if (pack != null) {
-			pack.stopOpaque();
-			pack.listen();
-		}
+	}
+
+	/** The next picture starts with what this one found. */
+	private void keep() {
 		// Buffers are cleared, copied and grown between frames, after what the shaders wrote
 		GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
-		endTrial(AT_ONCE);
-		release();
 		var found = next;
 		next = last;
 		last = found;
@@ -417,7 +495,7 @@ final class Gpu extends Card {
 		blocks.bindStorage(0);
 		work.bindStorage(1);
 		next.visible.bindStorage(2);
-		next.list.bindStorage(3);
+		list.bindStorage(3);
 		next.frame.bindStorage(4);
 		boxes.bindStorage(5);
 		last.visible.bindStorage(6);
@@ -469,7 +547,7 @@ final class Gpu extends Card {
 			types[layer].setupRenderState();
 			prepare(programs[layer], view, projection, camera);
 			blocks.bindStorage(1);
-			found.list.bindStorage(2);
+			list.bindStorage(2);
 			found.visible.bindStorage(3);
 			bindVertexArray(listArray);
 			found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
@@ -484,7 +562,7 @@ final class Gpu extends Card {
 			if (program != null && draws > 0) {
 				program.set("damascium_Changed", removed ? 1 : 0);
 				bindPacked(program);
-				found.list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
+				list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
 				found.visible.bindStorage(TerrainPasses.FIRST_STORAGE + 4);
 				found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
 				drawLayer(layer, Listing.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
@@ -508,13 +586,13 @@ final class Gpu extends Card {
 		if (layer == Layer.SOLID) {
 			cullShadow(camera, picture);
 		}
-		int count = layer == Layer.TRANSLUCENT ? translucentCount : opaqueCount;
+		int count = layer != Layer.TRANSLUCENT ? shadowCount : blendsShadow ? translucentCount : 0;
 		var program = count == 0 ? null : pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
 		if (program != null) {
 			bindPacked(program);
 			shadowCommands.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
 			for (int list = layer == Layer.SOLID ? 0 : layer + 1; list <= layer + 1; list++) {
-				long offset = (long) list * opaqueCount * COMMAND_BYTES;
+				long offset = (long) list * shadowCount * COMMAND_BYTES;
 				if (counted) {
 					shadowLengths.bind(ARBIndirectParameters.GL_PARAMETER_BUFFER_ARB);
 					ARBIndirectParameters.glMultiDrawElementsIndirectCountARB(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, (long) Listing.COUNTER_BYTES * list, count, COMMAND_BYTES);
@@ -533,10 +611,55 @@ final class Gpu extends Card {
 		release();
 	}
 
+	@Override
+	Rays.Light light() {
+		if (pack == null || pack.passes.everyShadow() || pack.passes.shadowReach() == 0) {
+			return null;
+		}
+		return new Rays.Light(pack.passes.lightDirection(), shadowReach(), pack.shadowDepth());
+	}
+
+	private float shadowReach() {
+		float reach = pack.passes.shadowReach();
+		return reach < 0 ? 1E9F : reach;
+	}
+
+	private boolean isAnyIn(Vector4f[] volume, int[] found, Vec3 camera) {
+		float more = LEANING + pack.loose;
+		for (int entry : found) {
+			var section = homes.at(Casters.home(entry));
+			if (section == null) {
+				continue;
+			}
+			float x = (float) (section.x * 16 - camera.x) - more;
+			float y = (float) (section.y * 16 - camera.y) - more;
+			float z = (float) (section.z * 16 - camera.z) - more;
+			float size = 16 + 2 * more;
+			if (InView.isInView(volume, volume.length, x, y, z, x + size, y + size, z + size)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private void cullShadow(Vec3 camera, Matrix4f picture) {
 		var passes = pack.passes;
 		var volume = passes.everyShadow() ? new Vector4f[0] : ShadowVolume.planes(picture, passes.lightDirection());
-		shadowCommands.ensure(((SHADOW_LISTS - 1L) * opaqueCount + translucentCount) * COMMAND_BYTES, false);
+		// Whatever the search counts on stays on the map until the next one, even if the camera is already next door
+		float reach = shadowReach() + (this.reach.isIn(camera.x, camera.y, camera.z) ? 0 : 16);
+		var lit = this.reach.light() != null && this.reach.light().holdsFor(light()) ? this.reach.lit() : null;
+		int far = Rays.Light.sections(reach);
+		blendedCasters.update(listedBlended, homes::at, camera, far, lit);
+		blendsShadow = isAnyIn(volume, blendedCasters.entries, camera);
+		if (!blendsShadow) {
+			passes.noBlendedShadow();
+		}
+		if (casters.update(listed, homes::at, camera, far, lit)) {
+			shadowCount = casters.entries.length;
+			shadowOrder.ensure(4L * shadowCount, false);
+			shadowOrder.write(casters.entries);
+		}
+		shadowCommands.ensure(((SHADOW_LISTS - 1L) * shadowCount + translucentCount) * COMMAND_BYTES, false);
 		shadowLengths.clear();
 		sections.bindStorage(0);
 		shadowLengths.bindStorage(2);
@@ -544,16 +667,16 @@ final class Gpu extends Card {
 		place(cullShadow, camera);
 		cullShadow.set("PlaneCount", volume.length);
 		cullShadow.set("Planes", volume);
-		cullShadow.set("Reach", passes.shadowReach() < 0 ? 1E9F : passes.shadowReach());
+		cullShadow.set("Reach", reach);
 		cullShadow.set("Spare", pack.loose);
 		cullShadow.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection()));
 		for (int water = 0; water < 2; water++) {
-			int count = water == 0 ? opaqueCount : translucentCount;
+			int count = water == 0 ? shadowCount : blendsShadow ? translucentCount : 0;
 			if (count > 0) {
-				(water == 0 ? opaqueOrder : translucentOrder).bindStorage(1);
+				(water == 0 ? shadowOrder : translucentOrder).bindStorage(1);
 				shadowCommands.bindStorage(3);
 				cullShadow.set("Total", count);
-				cullShadow.set("Region", opaqueCount);
+				cullShadow.set("Region", shadowCount);
 				cullShadow.set("Water", water);
 				GL43C.glDispatchCompute((count + 63) / 64, 1, 1);
 			}
@@ -649,8 +772,8 @@ final class Gpu extends Card {
 
 	@Override
 	Stream<Buffer> buffers() {
-		return Stream.concat(super.buffers(), Stream.of(boxes, sections, marks, shadowCommands, shadowLengths, opaqueOrder, translucentOrder, work, emptyFrame, blendedCommands, last.visible,
-			last.list, last.frame, next.visible, next.list, next.frame).filter(Objects::nonNull));
+		return Stream.concat(super.buffers(), Stream.of(boxes, sections, marks, shadowCommands, shadowLengths, shadowOrder, opaqueOrder, translucentOrder, work, emptyFrame, blendedCommands, list, last.visible,
+			last.frame, next.visible, next.frame).filter(Objects::nonNull));
 	}
 
 	@Override

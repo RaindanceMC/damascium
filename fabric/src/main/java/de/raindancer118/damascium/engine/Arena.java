@@ -13,6 +13,10 @@ final class Arena {
 	}
 
 	private static final int LEAST_QUADS = 1 << 20;
+	/** A gigabyte, which {@link VideoMemory} allows without asking. */
+	private static final int MOST_AT_FIRST = 1 << 24;
+	/** Eight megabytes. Where nothing has to be copied, this is how much comes at once. */
+	private static final int STEP = 1 << 17;
 
 	private final TreeMap<Integer, Integer> byStart = new TreeMap<>();
 	private final TreeSet<Free> byLength = new TreeSet<>();
@@ -26,10 +30,11 @@ final class Arena {
 
 	/**
 	 * @param wanted how many quads there will probably be
+	 * @param inPlace whether nothing has to be copied to grow
 	 * @param most what shaders can reach
 	 */
-	static Arena of(float wanted, int most) {
-		return new Arena(Quads.whole((int) Math.min(Math.max(wanted, LEAST_QUADS), most)));
+	static Arena of(float wanted, boolean inPlace, int most) {
+		return new Arena(Quads.whole((int) Math.min(Math.clamp(wanted, inPlace ? STEP : LEAST_QUADS, MOST_AT_FIRST), most)));
 	}
 
 	/**
@@ -37,7 +42,32 @@ final class Arena {
 	 * @return the next capacity, with room for that many more as long as the limit allows it
 	 */
 	static int grown(int capacity, int count, boolean inPlace, int most) {
-		return Math.min(Quads.whole(capacity + Math.max(capacity / (inPlace ? 16 : 2), count)), most);
+		return Math.min(Quads.whole(capacity + Math.max(inPlace ? step(capacity) : capacity / 2, count)), most);
+	}
+
+	private static int step(int quads) {
+		return Math.max(quads / 32, STEP);
+	}
+
+	/** @return the capacity that is enough for now: an eighth of a step behind the last range, or the present one if that would hardly save anything */
+	int enough() {
+		var last = byStart.lastEntry();
+		if (last == null || last.getKey() + last.getValue() < capacity) {
+			return capacity;
+		}
+		int end = last.getKey();
+		return last.getValue() > step(end) / 4 ? Quads.whole(end + step(end) / 8) : capacity;
+	}
+
+	/** @param newCapacity from {@link #enough} */
+	void shrink(int newCapacity) {
+		if (newCapacity < capacity) {
+			var last = byStart.lastEntry();
+			int start = last.getKey();
+			remove(start, last.getValue());
+			put(start, newCapacity - start);
+			capacity = newCapacity;
+		}
 	}
 
 	/** @return the start of the range, or -1 if no free range is long enough */

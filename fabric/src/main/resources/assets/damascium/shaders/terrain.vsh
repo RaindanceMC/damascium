@@ -1,12 +1,5 @@
-// Corners as written by Quads.corner
 #if defined(LISTED) || defined(FLOWERS) || defined(WATER)
-#ifdef TEXELS
-uniform usamplerBuffer Corners;
-#define CORNER(i) texelFetch(Corners, int(i))
-#else
-layout(std430, binding = 0) readonly buffer Corners { uvec4 corners[]; };
-#define CORNER(i) corners[i]
-#endif
+#include "corners.glsl"
 #endif
 #ifdef LISTED
 // Every four vertices are the next quad of the list

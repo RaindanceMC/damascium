@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import java.util.Arrays;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -15,34 +16,41 @@ final class InView {
 	private static final int RUNS = 4;
 	private static final float MARGIN = -0.03F;
 	private static final float EDGE_ON = 0.001F;
-	private static final int PLACE = 5;
+	/** Where to find its first quad, and its slot. */
+	private static final int BASE = 5;
+	private static final int SLOT = 6;
+	private static final int NUMBERS = 7;
 	private static final int LEANS_OUT = 1 << 24;
 
-	/** Per slot: where it is, its box and its first quad. */
-	private final int[] places;
-	private final char[] counts;
-	/** Quads per slot and layer, so empty layers cost nothing. */
-	private final int[] totals;
+	/** Per home (see {@link Homes}): where the section is, its box and its first quad. */
+	private int[] places = {};
+	private char[] counts = {};
+	/** Quads per home and layer, so empty layers cost nothing. */
+	private int[] totals = {};
 
-	InView(int slots) {
-		places = new int[slots * (PLACE + 1)];
-		counts = new char[slots * Mesh.GROUPS];
-		totals = new int[slots * Layer.COUNT];
+	private void grow(int homes) {
+		places = Arrays.copyOf(places, homes * NUMBERS);
+		counts = Arrays.copyOf(counts, homes * Mesh.GROUPS);
+		totals = Arrays.copyOf(totals, homes * Layer.COUNT);
 	}
 
 	/** @param x in blocks, like y and z. @param low and high as in {@link Mesh} */
-	void describe(int slot, int x, int y, int z, int low, int high, int base, int[] counts) {
-		int place = slot * (PLACE + 1);
+	void describe(int home, int slot, int x, int y, int z, int low, int high, int base, int[] counts) {
+		int place = home * NUMBERS;
+		if (place >= places.length) {
+			grow(home + home / 2 + 256);
+		}
 		places[place] = x;
 		places[place + 1] = y;
 		places[place + 2] = z;
 		places[place + 3] = low | (leansOut(low, high) ? LEANS_OUT : 0);
 		places[place + 4] = high;
-		places[place + PLACE] = base;
-		forget(slot);
+		places[place + BASE] = base;
+		places[place + SLOT] = slot;
+		forget(home);
 		for (int group = 0; group < Mesh.GROUPS; group++) {
-			this.counts[slot * Mesh.GROUPS + group] = (char) counts[group];
-			totals[slot * Layer.COUNT + layer(group)] += (char) counts[group];
+			this.counts[home * Mesh.GROUPS + group] = (char) counts[group];
+			totals[home * Layer.COUNT + layer(group)] += (char) counts[group];
 		}
 	}
 
@@ -51,9 +59,9 @@ final class InView {
 		return (low & 0xFF) < 32 || (low >> 8 & 0xFF) < 32 || (low >> 16 & 0xFF) < 32 || (high & 0xFF) > 96 || (high >> 8 & 0xFF) > 96 || (high >> 16 & 0xFF) > 96;
 	}
 
-	void forget(int slot) {
+	void forget(int home) {
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
-			totals[slot * Layer.COUNT + layer] = 0;
+			totals[home * Layer.COUNT + layer] = 0;
 		}
 	}
 
@@ -69,17 +77,17 @@ final class InView {
 		private int found;
 
 		/** Finds the sections in view, in the given order. @param eye from the camera, see {@link Lens#eye}. @param glance at the same view, or null */
-		void look(int[] slots, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, Glance glance) {
+		void look(int[] homes, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, Glance glance) {
 			if (seen.length < count) {
 				seen = new int[count + count / 2];
 				sides = new byte[seen.length];
 			}
 			found = 0;
 			for (int i = 0; i < count; i++) {
-				int slot = slots[i];
-				int place = slot * (PLACE + 1);
+				int home = homes[i];
+				int place = home * NUMBERS;
 				int low = places[place + 3];
-				if (glance != null && !glance.meets(slot) && (low & LEANS_OUT) == 0) {
+				if (glance != null && !glance.meets(places[place + SLOT]) && (low & LEANS_OUT) == 0) {
 					continue;
 				}
 				int high = places[place + 4];
@@ -93,7 +101,7 @@ final class InView {
 				float highY = y + (high >> 8 & 0xFF) / 4F;
 				float highZ = z + (high >> 16 & 0xFF) / 4F;
 				if (isInView(planes, planes.length, lowX, lowY, lowZ, highX, highY, highZ)) {
-					seen[found] = slot;
+					seen[found] = home;
 					sides[found++] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
 						| (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0) | (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0));
 				}
@@ -114,19 +122,19 @@ final class InView {
 		int write(int layer, long to, long firsts) {
 			long at = to;
 			for (int i = 0; i < found; i++) {
-				int slot = seen[i];
-				if (totals[slot * Layer.COUNT + layer] == 0) {
+				int home = seen[i];
+				if (totals[home * Layer.COUNT + layer] == 0) {
 					continue;
 				}
-				int first = places[slot * (PLACE + 1) + PLACE];
+				int first = places[home * NUMBERS + BASE];
 				for (int before = 0; before < layer; before++) {
-					first += totals[slot * Layer.COUNT + before];
+					first += totals[home * Layer.COUNT + before];
 				}
 				if (layer >= Layer.OPAQUE) {
-					at = put(at, first, totals[slot * Layer.COUNT + layer], slot, firsts);
+					at = put(at, first, totals[home * Layer.COUNT + layer], home, firsts);
 					continue;
 				}
-				int group = slot * Mesh.GROUPS + layer * Quads.SIDES;
+				int group = home * Mesh.GROUPS + layer * Quads.SIDES;
 				int run = 0;
 				for (int side = 0; side < Quads.SIDES; side++) {
 					int quads = counts[group + side];
@@ -136,13 +144,13 @@ final class InView {
 					if ((sides[i] >> side & 1) != 0) {
 						run += quads;
 					} else if (run > 0) {
-						at = put(at, first - run, run, slot, firsts);
+						at = put(at, first - run, run, home, firsts);
 						run = 0;
 					}
 					first += quads;
 				}
 				if (run > 0) {
-					at = put(at, first - run, run, slot, firsts);
+					at = put(at, first - run, run, home, firsts);
 				}
 			}
 			return (int) ((at - to) / (firsts == 0 ? COMMAND_BYTES : 4));
@@ -160,7 +168,7 @@ final class InView {
 		return true;
 	}
 
-	private static long put(long at, int first, int quads, int slot, long firsts) {
+	private static long put(long at, int first, int quads, int home, long firsts) {
 		MemoryUtil.memPutInt(at, 6 * quads);
 		if (firsts != 0) {
 			MemoryUtil.memPutInt(at + firsts, 4 * first);
@@ -169,7 +177,7 @@ final class InView {
 		MemoryUtil.memPutInt(at + 4, 1);
 		MemoryUtil.memPutInt(at + 8, 0);
 		MemoryUtil.memPutInt(at + 12, 4 * first);
-		MemoryUtil.memPutInt(at + 16, slot);
+		MemoryUtil.memPutInt(at + 16, home);
 		return at + COMMAND_BYTES;
 	}
 }

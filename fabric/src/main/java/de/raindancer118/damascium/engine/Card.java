@@ -23,8 +23,7 @@ import org.lwjgl.system.MemoryUtil;
  * in view, worked out by the processor.
  */
 abstract class Card {
-	/** Two gigabytes of them. */
-	private static final int MOST_QUADS = Integer.getInteger("damascium.mostQuads", 1 << 25);
+	private static final int MOST_QUADS = Integer.getInteger("damascium.mostQuads", 1 << 28);
 	/** Where a block of quads is, as four numbers. */
 	static final int BLOCK_BYTES = 16;
 	static final String[] ALPHA_TEST = {"OPAQUE", "ALPHA_TEST 0.5", "ALPHA_TEST 0.1"};
@@ -34,12 +33,18 @@ abstract class Card {
 	private static final int HULL_BEGIN_UNIT = 12;
 	private static final int HULL_END_UNIT = 13;
 
+	/** Per slot, about seven times what the glance takes once Java has translated it. */
+	private static final long GLANCE_NANOS = 25;
+
 	/** Quads per slot in the last world. The next one starts with as much memory, growing step by step holds up the chunks. */
 	private static float density;
+	private static int mostOfLast;
 
 	private final int slots;
 	/** How many quads there can be, less if the shaders could not reach them all. */
 	final int most;
+	/** See {@link Corners#pages} */
+	final int pages;
 	final Arena arena;
 	final Corners corners;
 	final Buffer blocks;
@@ -50,13 +55,16 @@ abstract class Card {
 	private final Program[] plain;
 	final InView inView;
 	private final Glance glance;
+	private final Pause glancePause;
 	private final InView.Sight opaqueInView;
 	private final InView.Sight blendedInView;
 	final int[] drawCounts = new int[Layer.COUNT];
 
+	final Homes homes = new Homes();
 	Reach.Result reach;
 	int opaqueCount;
 	int translucentCount;
+	/** By home, like the other lists. */
 	int[] listed = {};
 	int[] listedBlended = {};
 	/** The first ones of the list are enough while the eye stays in its section. */
@@ -79,14 +87,23 @@ abstract class Card {
 	/** @param most how many quads the shaders can reach. @param looks whether it ever draws without asking the graphics card what is visible */
 	Card(Grid grid, long most, int vertexArray, boolean looks) {
 		slots = grid.slots();
-		this.most = (int) Math.min(MOST_QUADS, Math.min(most, Corners.most())) / Quads.BLOCK * Quads.BLOCK;
+		// Shader packs bring programs of their own, which know one page
+		pages = looks ? Corners.pages(grid.distance) : 1;
+		long reachable = Math.min(MOST_QUADS, Math.min(most, Corners.most(pages)));
+		this.most = (int) (Buffer.reservable(reachable * Quads.BYTES) / Quads.BYTES) / Quads.BLOCK * Quads.BLOCK;
+		if (this.most != mostOfLast) {
+			// What the last engine left is of another size, and there may not be room for both
+			Buffer.deleteLeft();
+			mostOfLast = this.most;
+		}
 		this.vertexArray = vertexArray;
-		arena = Arena.of(density * slots, this.most);
-		corners = new Corners(arena.capacity(), this.most);
+		arena = Arena.of(density * slots, Buffer.canGrow(), this.most);
+		corners = new Corners(arena.capacity(), this.most, pages);
 		blocks = new Buffer((long) arena.capacity() / Quads.BLOCK * BLOCK_BYTES);
-		plain = looks ? programs() : null;
-		inView = looks ? new InView(slots) : null;
+		plain = looks ? programs(pages) : null;
+		inView = looks ? new InView() : null;
 		glance = looks ? new Glance(grid) : null;
+		glancePause = new Pause(GLANCE_NANOS * slots);
 		opaqueInView = looks ? inView.new Sight() : null;
 		blendedInView = looks ? inView.new Sight() : null;
 		for (int i = 0; i < planes.length; i++) {
@@ -94,12 +111,12 @@ abstract class Card {
 		}
 	}
 
-	static Program[] programs() {
+	static Program[] programs(int pages) {
 		var programs = new Program[Layer.COUNT];
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			programs[layer] = terrain(pairs(layer), ALPHA_TEST[layer]);
+			programs[layer] = terrain(pages, pairs(layer), ALPHA_TEST[layer]);
 		}
-		programs[Layer.TRANSLUCENT] = terrain("WATER");
+		programs[Layer.TRANSLUCENT] = terrain(pages, "WATER");
 		programs[Layer.TRIPWIRE] = programs[Layer.CUTOUT];
 		return programs;
 	}
@@ -109,8 +126,8 @@ abstract class Card {
 		return layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
 	}
 
-	static Program terrain(String... defines) {
-		return Program.draw("terrain", Stream.of(Corners.DEFINES, defines).flatMap(Stream::of).toArray(String[]::new));
+	static Program terrain(int pages, String... defines) {
+		return Program.draw("terrain", Stream.of(Corners.defines(pages), defines).flatMap(Stream::of).toArray(String[]::new));
 	}
 
 	/** All quads share one index pattern, which has to be as long as the longest run. */
@@ -140,11 +157,26 @@ abstract class Card {
 		blocks.ensure(capacity / Quads.BLOCK * BLOCK_BYTES, true);
 	}
 
+	/** Gives back the memory that turned out not to be needed. */
+	final void rest() {
+		if (corners.buffer.growsInPlace()) {
+			arena.shrink(arena.enough());
+			shrink(arena.capacity());
+		}
+	}
+
+	void shrink(long capacity) {
+		corners.buffer.shrink(capacity * Quads.BYTES);
+	}
+
 	/** @return false if there is no room left for it */
 	boolean store(Section section, Mesh mesh) {
 		int count = Quads.whole(mesh.total);
 		int start = arena.take(count);
 		if (start < 0) {
+			if (!VideoMemory.hasRoom(bytes())) {
+				return false;
+			}
 			arena.grow(Arena.grown(arena.capacity(), count, corners.buffer.growsInPlace(), most));
 			grow(arena.capacity());
 			connect();
@@ -180,16 +212,39 @@ abstract class Card {
 		}
 	}
 
-	void describe(Section section, Mesh mesh) {
+	/** What was stored for the section gets drawn from the next list on, or from now on if the last one names it already. */
+	final void show(Section section, Mesh mesh) {
 		changed |= isInView(section);
-		if (inView != null) {
-			inView.describe(section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base, mesh.counts);
+		if (mesh.total == 0) {
+			leave(section);
+			return;
 		}
+		if (section.home < 0) {
+			homes.moveIn(section);
+		}
+		describe(section, mesh);
+	}
+
+	void describe(Section section, Mesh mesh) {
+		if (inView != null) {
+			inView.describe(section.home, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base, mesh.counts);
+		}
+	}
+
+	/** The section has nothing to draw any more. The list may name it for some more frames. */
+	final void leave(Section section) {
+		if (section.home >= 0) {
+			vacate(section.home);
+			homes.moveOut(section);
+		}
+	}
+
+	void vacate(int home) {
 	}
 
 	void free(Section section) {
 		if (inView != null) {
-			inView.forget(section.slot);
+			inView.forget(section.home);
 		}
 		arena.give(section.base, Quads.whole(section.total));
 		changed |= isInView(section);
@@ -213,13 +268,21 @@ abstract class Card {
 
 	void choose(Reach.Result reach, byte[] content, Section[] all) {
 		this.reach = reach;
-		listed = reach.opaque(content);
-		listedBlended = reach.translucent(content);
+		int[] opaque = reach.opaque(content);
+		int[] blended = reach.translucent(content);
+		listed = Homes.of(opaque, all);
+		listedBlended = Homes.of(blended, all);
+		homes.listed();
 		changed = true;
-		nearCount = reach.countNear(listed);
-		nearBlended = reach.near(listedBlended);
+		nearCount = reach.countNear(opaque);
+		nearBlended = Homes.of(reach.near(blended), all);
 		opaqueCount = listed.length;
 		translucentCount = listedBlended.length;
+	}
+
+	/** @return what the terrain throws shadows from right now, null without shadows and if everything counts for them */
+	Rays.Light light() {
+		return null;
 	}
 
 	/** Before the terrain of a frame is drawn. */
@@ -264,7 +327,7 @@ abstract class Card {
 	/** Lemma 14: all quads in view, hidden or not. @return how many draws that may take, see {@link #sight} */
 	final int lookAround(Vec3 camera) {
 		int[] blended = near ? nearBlended : listedBlended;
-		var glance = near && this.glance.look(reach, planes, camera, eye) ? this.glance : null;
+		var glance = near && !Ahead.isCardWaiting() && glancePause.isOver() && glance(camera) ? this.glance : null;
 		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye, glance);
 		blendedInView.look(blended, blended.length, planes, camera, eye, glance);
 		int most = 0;
@@ -272,6 +335,13 @@ abstract class Card {
 			most += sight(layer).most(layer);
 		}
 		return Math.max(1, most);
+	}
+
+	private boolean glance(Vec3 camera) {
+		long start = System.nanoTime();
+		boolean found = glance.look(reach, planes, camera, eye);
+		glancePause.took(System.nanoTime() - start);
+		return found;
 	}
 
 	final InView.Sight sight(int layer) {
@@ -298,7 +368,7 @@ abstract class Card {
 		if (hulls == null) {
 			prepare(plain[layer], view, projection, camera);
 		} else {
-			var program = terrain("WATER", "HULLS");
+			var program = terrain(pages, "WATER", "HULLS");
 			prepare(program, view, projection, camera);
 			program.set("HullBegin", HULL_BEGIN_UNIT);
 			program.set("HullEnd", HULL_END_UNIT);

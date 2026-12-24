@@ -28,6 +28,7 @@ import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
@@ -67,10 +68,10 @@ abstract class Landscape {
 	private record Built(Section section, int build, Mesh mesh, Vec3 from) {
 	}
 
-	private record Sorted(Section section, int generation, int[] from, int[] quads, int[] marks) {
+	private record Sorted(Section section, int[] from, int[] quads, int[] marks) {
 	}
 
-	private record Looked(int first, int generation, long[] sight) {
+	private record Looked(int column, int visit, long[] sight) {
 	}
 
 	final ClientLevel level;
@@ -79,9 +80,14 @@ abstract class Landscape {
 	private final Style style;
 	final Matrix4f picture = new Matrix4f();
 	private final FrustumIntersection inPicture = new FrustumIntersection();
+	/** By slot, null for those without anything to know about. */
 	final Section[] sections;
+	/** Per column how often it got another place, so late results for the old one are recognized. */
+	private final int[] visits;
 	/** Whether sections beside the picture are as urgent as those in it, because they throw shadows into it. */
 	private final boolean everywhere;
+	/** What the last search was told about the light */
+	private Rays.Light light;
 	private final boolean[] dirty;
 	private final Foliage foliage;
 	private int leafDistance = Preset.EVERYWHERE;
@@ -110,10 +116,19 @@ abstract class Landscape {
 	private final ArrayList<Section> unlisted = new ArrayList<>();
 	private boolean workLeft = true;
 	private final Backlog backlog = new Backlog();
+	/** Whether something was stored since the last {@link #rest} */
+	private boolean stored;
 	private final Copies copies = new Copies();
 	/** The view that nothing in the backlog was in. Until something changes, only what nobody looks at is left of it. */
 	private final Matrix4f finished = new Matrix4f();
 	private Vec3 finishedFrom;
+	/** Per slot what {@link #isInPicture} said in the last bit, and in the others for which picture. */
+	private final int[] told;
+	/** The same for each column as a whole. If it is out of the picture, all in it are. */
+	private final int[] toldOfColumns;
+	private final Matrix4f toldFor = new Matrix4f();
+	private Vec3 toldFrom;
+	private int pictures;
 	/** Something in view has to wait, for a worker or for its neighbours. */
 	private boolean missing;
 	private PrioritizeChunkUpdates hurry = PrioritizeChunkUpdates.NONE;
@@ -150,10 +165,10 @@ abstract class Landscape {
 		this.everywhere = everywhere;
 		finder = new Reach(grid);
 		sections = new Section[grid.slots()];
-		for (int i = 0; i < sections.length; i++) {
-			sections[i] = new Section(i);
-		}
+		visits = new int[grid.slots() / grid.height];
 		dirty = new boolean[grid.slots()];
+		told = new int[dirty.length];
+		toldOfColumns = new int[dirty.length / grid.height];
 		foliage = new Foliage(grid);
 	}
 
@@ -165,11 +180,21 @@ abstract class Landscape {
 	/** Nothing of the section gets drawn any more. */
 	abstract void free(Section section);
 
+	/** Nobody will ask for it again. */
+	void leave(Section section) {
+	}
+
 	/** The translucent quads of a section in another order. */
 	abstract void replace(Section section, int[] quads, int[] marks);
 
 	/** @return one number per translucent quad that has to follow it into another order, or null */
 	abstract int[] marks(Section section);
+
+	/** @return what throws shadows right now, null without shadows and if everything counts for them */
+	abstract Rays.Light light();
+
+	/** @return whether the map of the light is being drawn right now */
+	abstract boolean isShadow();
 
 	/** From now on these sections are drawn, if they are in view. */
 	abstract void choose(Reach.Result reach, byte[] content);
@@ -203,7 +228,9 @@ abstract class Landscape {
 	public void close() {
 		closed = true;
 		for (var section : sections) {
-			release(section);
+			if (section != null) {
+				release(section);
+			}
 		}
 		spares.forEach(late -> late.mesh.free());
 		freeLate();
@@ -224,7 +251,7 @@ abstract class Landscape {
 		inPicture.set(projection.mul(view, picture), false);
 	}
 
-	/** @return false if walls hide the box for sure. Whether it is in view is another question. See docs/PROOF.md, lemma 9 */
+	/** @return false if walls hide the box for sure, from the camera or from the light if that is looking. Whether it is in view is another question. See docs/PROOF.md, lemma 9 */
 	public boolean mayShow(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
 		if (reach == null || maxX - minX > 64 || maxY - minY > 64 || maxZ - minZ > 64) {
 			return true;
@@ -232,17 +259,23 @@ abstract class Landscape {
 		int toX = SectionPos.posToSectionCoord(maxX);
 		int toY = SectionPos.posToSectionCoord(maxY);
 		int toZ = SectionPos.posToSectionCoord(maxZ);
+		boolean isShadow = isShadow();
 		for (int y = SectionPos.posToSectionCoord(minY); y <= toY; y++) {
 			for (int z = SectionPos.posToSectionCoord(minZ); z <= toZ; z++) {
 				for (int x = SectionPos.posToSectionCoord(minX); x <= toX; x++) {
 					int slot = grid.slot(x, y, z);
-					if (slot < 0 || grid.state[slot] == Grid.UNKNOWN || reach.contains(slot)) {
+					if (slot < 0 || grid.state[slot] == Grid.UNKNOWN || (isShadow ? mayThrowShadow(slot) : reach.isVisible(slot))) {
 						return true;
 					}
 				}
 			}
 		}
 		return false;
+	}
+
+	private boolean mayThrowShadow(int slot) {
+		// Nobody asked about sections without any faces
+		return reach.light() == null ? reach.contains(slot) : reach.throwsShadow(slot) || grid.content[slot] == 0 && grid.state[slot] == Grid.READY;
 	}
 
 	/** @return false if a ball is outside of the picture or behind walls */
@@ -286,7 +319,6 @@ abstract class Landscape {
 			if (isEmpty(chunks[4], x, i, z)) {
 				grid.sight[slot] = Grid.OPEN;
 				grid.state[slot] = Grid.READY;
-				shown(sections[slot]);
 			} else {
 				dirty[slot] = true;
 				unseen.add(first);
@@ -348,7 +380,7 @@ abstract class Landscape {
 		int first = grid.slot(x, grid.bottom, z);
 		for (int i = 0; i < grid.height; i++) {
 			var section = sections[first + i];
-			if (!section.leaves && !section.building) {
+			if (section == null || !section.leaves && !section.building) {
 				continue;
 			}
 			int y = grid.bottom + i;
@@ -362,11 +394,33 @@ abstract class Landscape {
 		}
 	}
 
+	private AABB box(int slot) {
+		return Section.box(grid.x(slot), grid.y(slot), grid.z(slot));
+	}
+
+	private boolean isBuilding(int slot) {
+		return sections[slot] != null && sections[slot].building;
+	}
+
+	private Section section(int slot) {
+		var section = sections[slot];
+		return section != null ? section : (sections[slot] = new Section(slot, grid.x(slot), grid.y(slot), grid.z(slot)));
+	}
+
+	private void remove(Section section) {
+		sections[section.slot] = null;
+		section.isGone = true;
+		leave(section);
+	}
+
 	private void moveColumn(int first, int x, int z) {
+		visits[first / grid.height]++;
 		for (int i = 0; i < grid.height; i++) {
 			var section = sections[first + i];
-			release(section);
-			section.move(x, grid.bottom + i, z);
+			if (section != null) {
+				release(section);
+				remove(section);
+			}
 			dirty[first + i] = false;
 			changedByPlayer.remove(first + i);
 		}
@@ -437,6 +491,12 @@ abstract class Landscape {
 			searchAgain = true;
 			searchNow = true;
 		}
+		var lightNow = light();
+		if (light == null ? lightNow != null : light.isOld(lightNow)) {
+			light = lightNow;
+			searchAgain = true;
+			searchNow |= reach != null && reach.light() != null && !reach.light().holdsFor(lightNow);
+		}
 		edges.open(System.nanoTime(), (columnX, columnZ) -> open(columnX, columnZ, false));
 		discover();
 		upload();
@@ -447,6 +507,14 @@ abstract class Landscape {
 		}
 		schedule(frustum);
 		sort();
+		if (stored && !pace.isTravelling(now) && isIdle()) {
+			stored = false;
+			rest();
+		}
+	}
+
+	/** Everything is built for now. */
+	void rest() {
 	}
 
 	private void list() {
@@ -489,7 +557,8 @@ abstract class Landscape {
 		int y = cameraY;
 		int z = cameraZ;
 		boolean cull = this.cull;
-		search = CompletableFuture.supplyAsync(() -> finder.find(x, y, z, cull, everywhere, (cx, cz) -> ChunkTrackingView.isInViewDistance(x, z, grid.distance, cx, cz)), SEARCH);
+		var light = this.light;
+		search = CompletableFuture.supplyAsync(() -> finder.find(x, y, z, cull, everywhere, light, (cx, cz) -> ChunkTrackingView.isInViewDistance(x, z, grid.distance, cx, cz)), SEARCH);
 		searchAgain = false;
 		if (searchNow) {
 			searchNow = false;
@@ -515,11 +584,11 @@ abstract class Landscape {
 		Looked result;
 		while ((result = looked.poll()) != null) {
 			looks--;
-			if (result.generation != sections[result.first].generation) {
+			if (result.visit != visits[result.column]) {
 				continue;
 			}
 			for (int i = 0; i < grid.height; i++) {
-				int slot = result.first + i;
+				int slot = result.column * grid.height + i;
 				if (grid.state[slot] != Grid.READY && (grid.state[slot] == Grid.UNKNOWN || grid.sight[slot] != result.sight[i])) {
 					grid.sight[slot] = result.sight[i];
 					grid.state[slot] = Grid.WAITING;
@@ -529,8 +598,7 @@ abstract class Landscape {
 			}
 		}
 		for (int first : unseen) {
-			var section = sections[first];
-			var chunk = (LevelChunk) level.getChunkSource().getChunk(section.x, section.z, ChunkStatus.FULL, false);
+			var chunk = (LevelChunk) level.getChunkSource().getChunk(grid.x(first), grid.z(first), ChunkStatus.FULL, false);
 			if (chunk == null) {
 				// Gone again. The next time it arrives counts as the first
 				for (int i = 0; i < grid.height; i++) {
@@ -539,13 +607,14 @@ abstract class Landscape {
 				continue;
 			}
 			looks++;
-			int generation = section.generation;
+			int column = first / grid.height;
+			int visit = visits[column];
 			Workers.submitFirst(mesher -> {
 				var sight = new long[grid.height];
 				for (int i = 0; i < sight.length; i++) {
 					sight[i] = Sight.through(chunk.getSection(i));
 				}
-				looked.add(new Looked(first, generation, sight));
+				looked.add(new Looked(column, visit, sight));
 			});
 		}
 		unseen.clear();
@@ -569,7 +638,7 @@ abstract class Landscape {
 		while ((order = sorted.poll()) != null) {
 			var section = order.section;
 			sorts--;
-			if (order.generation == section.generation) {
+			if (!section.isGone) {
 				section.sorting = false;
 				// A rebuild in the meantime brings its own order
 				if (section.sortable == order.from) {
@@ -628,8 +697,15 @@ abstract class Landscape {
 		searchAgain |= !cull && grid.state[slot] != Grid.READY;
 		searchAgain |= (content & Grid.LEANS_OUT) != 0 && reach != null && !reach.contains(slot);
 		if (grid.content[slot] != content) {
+			if (light != null && grid.content[slot] == 0 && grid.state[slot] == Grid.READY) {
+				// The light has only been followed to those with faces
+				searchAgain = true;
+				if (reach != null && reach.lit() != null) {
+					reach.lit().add(slot);
+				}
+			}
 			grid.content[slot] = content;
-			if (everywhere) {
+			if (everywhere || reach != null && reach.throwsShadow(slot)) {
 				listAgain = true;
 			} else {
 				unlisted.add(section);
@@ -638,6 +714,7 @@ abstract class Landscape {
 		grid.state[slot] = Grid.READY;
 		section.take(mesh);
 		store(section, mesh);
+		stored = true;
 		if (section.sortable != null) {
 			sortable.add(section);
 		}
@@ -645,6 +722,9 @@ abstract class Landscape {
 			withBlockEntities.add(section);
 		}
 		shown(section);
+		if (section.isEmpty()) {
+			remove(section);
+		}
 	}
 
 	/** Gives the workers the nearest changed sections, those in view first. */
@@ -653,6 +733,11 @@ abstract class Landscape {
 			return;
 		}
 		copies.nextFrame();
+		if (!camera.equals(toldFrom) || !picture.equals(toldFor)) {
+			toldFrom = camera;
+			toldFor.set(picture);
+			pictures += 2;
+		}
 		var later = new ArrayList<Section>();
 		int most = everywhere ? mostJobs : mostSpareJobs - spareJobs;
 		long end = System.nanoTime() + Math.max(COPY_NANOS, busyNanos);
@@ -660,16 +745,15 @@ abstract class Landscape {
 		missing = false;
 		if (!isSeen || most > 0) {
 			boolean complete = backlog.each(reach.all(), slot -> dirty[slot] && grid.state[slot] != Grid.UNKNOWN, slot -> {
-				var section = sections[slot];
-				if (!isSeen && frustum.isVisible(section.box)) {
-					if (!section.building) {
-						build(section, false);
+				if (!isSeen && (isInPicture(slot, frustum) || reach.throwsShadow(slot))) {
+					if (!isBuilding(slot)) {
+						build(section(slot), false);
 					}
 					missing |= dirty[slot];
 					return !hasEnough(end);
 				}
-				if (!section.building && later.size() < most) {
-					later.add(section);
+				if (!isBuilding(slot) && later.size() < most) {
+					later.add(section(slot));
 				}
 				return !isSeen || later.size() < most;
 			});
@@ -697,6 +781,19 @@ abstract class Landscape {
 		}
 	}
 
+	/** Thousands are waiting while a world is new, and while the camera stands still each frame asks for the same ones. */
+	private boolean isInPicture(int slot, Frustum frustum) {
+		int column = slot / grid.height;
+		if ((toldOfColumns[column] & -2) != pictures) {
+			var box = box(slot);
+			toldOfColumns[column] = pictures | (frustum.isVisible(box.setMinY(grid.bottom << 4).setMaxY(grid.bottom + grid.height << 4)) ? 1 : 0);
+		}
+		if ((toldOfColumns[column] & 1) != 0 && (told[slot] & -2) != pictures) {
+			told[slot] = pictures | (frustum.isVisible(box(slot)) ? 1 : 0);
+		}
+		return (toldOfColumns[column] & told[slot] & 1) != 0;
+	}
+
 	private boolean hasEnough(long end) {
 		return jobs >= mostJobs || jobs >= LEAST_JOBS && System.nanoTime() > end;
 	}
@@ -718,8 +815,8 @@ abstract class Landscape {
 		var chosen = new ArrayList<Section>();
 		var regions = new ArrayList<Region>();
 		for (int slot : urgent) {
-			var section = sections[slot];
-			if (grid.state[slot] != Grid.UNKNOWN && reach.contains(slot) && view.isVisible(section.box)) {
+			if (grid.state[slot] != Grid.UNKNOWN && reach.contains(slot) && view.isVisible(box(slot))) {
+				var section = section(slot);
 				var region = read(section);
 				if (region != null) {
 					chosen.add(section);
@@ -793,6 +890,7 @@ abstract class Landscape {
 				accept(section, EMPTY);
 			} else {
 				shown(section);
+				remove(section);
 			}
 			return null;
 		}
@@ -870,7 +968,6 @@ abstract class Landscape {
 			sorts++;
 			section.sortedFor = camera;
 			section.sorting = true;
-			int generation = section.generation;
 			int[] from = section.sortable;
 			int[] marks = marks(section);
 			float x = (float) (camera.x - (section.x << 4));
@@ -879,7 +976,7 @@ abstract class Landscape {
 			Workers.submit(mesher -> {
 				int[] to = new int[from.length];
 				var order = Blending.sort(from, to, from.length / Quads.INTS, x, y, z);
-				sorted.add(new Sorted(section, generation, from, to, Blending.sort(marks, order)));
+				sorted.add(new Sorted(section, from, to, Blending.sort(marks, order)));
 			});
 		}
 	}
@@ -895,7 +992,7 @@ abstract class Landscape {
 			return;
 		}
 		for (var section : withBlockEntities) {
-			if (reach.contains(section.slot) && frustum.isVisible(section.box) && isShown(section)) {
+			if (reach.isVisible(section.slot) && frustum.isVisible(section.box) && isShown(section)) {
 				for (var blockEntity : section.blockEntities) {
 					consumer.accept(blockEntity);
 				}
@@ -907,16 +1004,21 @@ abstract class Landscape {
 
 	public boolean isReady(BlockPos pos) {
 		int slot = grid.slot(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
-		return slot >= 0 && grid.state[slot] == Grid.READY && isShown(sections[slot]);
+		return slot >= 0 && grid.state[slot] == Grid.READY && (sections[slot] == null || isShown(sections[slot]));
 	}
 
 	/** Like Minecraft means it: nothing in view is missing. Behind the camera the workers may still be busy. */
 	public boolean isViewComplete() {
-		if (reach == null || looks > 0 || !unseen.isEmpty() || search != null || searchAgain || !edges.isEmpty()) {
+		return edges.isEmpty() && isViewBuilt();
+	}
+
+	/** The same, but columns at the edge of the world do not count, where the last neighbours may still come. */
+	public boolean isViewBuilt() {
+		if (reach == null || looks > 0 || !unseen.isEmpty() || search != null || searchAgain) {
 			return false;
 		}
 		for (int slot : reach.all()) {
-			if ((dirty[slot] || sections[slot].building) && grid.state[slot] != Grid.UNKNOWN && view.isVisible(sections[slot].box)) {
+			if ((dirty[slot] || isBuilding(slot)) && grid.state[slot] != Grid.UNKNOWN && view.isVisible(box(slot))) {
 				return false;
 			}
 		}

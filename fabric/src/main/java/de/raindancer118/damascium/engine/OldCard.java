@@ -35,11 +35,11 @@ final class OldCard extends Card {
 
 	/** @return false if Minecraft has to draw the terrain itself */
 	static boolean supported() {
-		if (Corners.most() < LEAST_QUADS || GL11C.glGetInteger(GL20C.GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 3) {
+		if (Corners.most(1) < LEAST_QUADS || GL11C.glGetInteger(GL20C.GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 3) {
 			return false;
 		}
 		try {
-			programs();
+			programs(1);
 			return true;
 		} catch (IllegalStateException unknown) {
 			LoggerFactory.getLogger("Damascium").warn("Minecraft draws the terrain, this graphics card does not take the shaders for it", unknown);

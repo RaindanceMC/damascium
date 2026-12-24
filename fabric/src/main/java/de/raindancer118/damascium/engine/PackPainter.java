@@ -23,7 +23,7 @@ final class PackPainter {
 	private static final float LOOSE_PIXELS = 2;
 
 	/** Known before other threads ask for the texts, because only the render thread can find out. */
-	private static final String TEXELS = Corners.DEFINES.length > 0 ? "#define DAMASCIUM_TEXELS\n" : "";
+	private static final String TEXELS = Corners.isTexture() ? "#define DAMASCIUM_TEXELS\n" : "";
 
 	static {
 		TerrainPasses.provide(PackPainter::inputs);
@@ -36,7 +36,11 @@ final class PackPainter {
 
 	final TerrainPasses passes;
 	private final Map<Integer, Program> programs = new HashMap<>();
-	private final Buffer moved = new Buffer(4);
+	private static final int REPORT_BYTES = 8;
+	/** Whoever climbs out of a deep cave is up again after a while. */
+	private static final long CUT_NANOS = 10_000_000_000L;
+
+	private final Buffer moved = new Buffer(REPORT_BYTES);
 	private final int report = GL45C.glCreateBuffers();
 	/** Stays mapped, because asking for a value would wait for everything that is queued */
 	private final long answer;
@@ -44,13 +48,15 @@ final class PackPainter {
 	private final Trial trial = new Trial();
 	private final Stopwatch stopwatch = new Stopwatch(trial::took);
 	float loose = 0.25F;
+	private boolean isCut;
+	private long lastCut;
 
 	PackPainter(TerrainPasses passes) {
 		this.passes = passes;
 		moved.clear();
 		int flags = GL44C.GL_MAP_READ_BIT | GL44C.GL_MAP_PERSISTENT_BIT | GL44C.GL_MAP_COHERENT_BIT;
-		GL45C.glNamedBufferStorage(report, 4, flags);
-		answer = GL45C.nglMapNamedBufferRange(report, 0, 4, flags);
+		GL45C.glNamedBufferStorage(report, REPORT_BYTES, flags);
+		answer = GL45C.nglMapNamedBufferRange(report, 0, REPORT_BYTES, flags);
 		if (answer == MemoryUtil.NULL) {
 			throw new IllegalStateException("The graphics card shares no memory");
 		}
@@ -85,8 +91,8 @@ final class PackPainter {
 		if (!passes.isShadow()) {
 			program.set("damascium_Back", projection.mul(view, new Matrix4f()).invert());
 			program.set("damascium_Loose", loose, perDistance(projection));
-			moved.bindStorage(TerrainPasses.FIRST_STORAGE + 5);
 		}
+		moved.bindStorage(TerrainPasses.FIRST_STORAGE + 5);
 		return program;
 	}
 
@@ -126,7 +132,7 @@ final class PackPainter {
 		RenderSystem.assertOnRenderThread();
 		if (reported == 0) {
 			GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
-			GL45C.glCopyNamedBufferSubData(moved.id(), report, 0, 0, 4);
+			GL45C.glCopyNamedBufferSubData(moved.id(), report, 0, 0, REPORT_BYTES);
 			moved.clear();
 			reported = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 			return;
@@ -141,6 +147,18 @@ final class PackPainter {
 		if (way > loose) {
 			loose = 1.5F * way;
 		}
+		long now = System.nanoTime();
+		if (MemoryUtil.memGetInt(answer + 4) != 0) {
+			isCut = true;
+			lastCut = now;
+		} else if (isCut && now - lastCut > CUT_NANOS) {
+			isCut = false;
+		}
+	}
+
+	/** @return how much closer to the light than the camera something can be and still be on its map. Many packs squeeze the map, so it only counts once something is not. */
+	float shadowDepth() {
+		return isCut ? passes.shadowDepth() : Float.MAX_VALUE;
 	}
 
 	void delete() {
