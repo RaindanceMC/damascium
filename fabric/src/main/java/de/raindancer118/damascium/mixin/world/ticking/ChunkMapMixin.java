@@ -17,7 +17,7 @@ abstract class ChunkMapMixin implements Roster.Keeper<ChunkHolder, ServerChunkCa
 	@Unique
 	private final Roster<ChunkHolder, ServerChunkCache.ChunkAndHolder> damascium$roster = new Roster<>(holder -> {
 		var chunk = holder.getTickingChunk();
-		return chunk == null ? null : new ServerChunkCache.ChunkAndHolder(chunk, holder);
+		return chunk == null ? null : ChunkAndHolderAccessor.damascium$pair(chunk, holder);
 	});
 	@Unique
 	private long damascium$count;

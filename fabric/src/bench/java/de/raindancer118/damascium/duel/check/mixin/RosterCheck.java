@@ -2,6 +2,7 @@ package de.raindancer118.damascium.duel.check.mixin;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import de.raindancer118.damascium.duel.check.Checks;
+import de.raindancer118.damascium.mixin.world.ticking.ChunkAndHolderAccessor;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ChunkMap;
@@ -25,7 +26,7 @@ abstract class RosterCheck {
 		for (var holder : chunkMap.getChunks()) {
 			var chunk = holder.getTickingChunk();
 			if (chunk != null) {
-				all.add(new ServerChunkCache.ChunkAndHolder(chunk, holder));
+				all.add(ChunkAndHolderAccessor.damascium$pair(chunk, holder));
 			}
 		}
 		Checks.same("ticking chunks", all.equals(called), () -> all.size() + " instead of " + called.size());
