@@ -1,0 +1,81 @@
+package de.raindancer118.damascium.preview;
+
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.scores.Scoreboard;
+
+/**
+ * A level and a player need one, even where there is no server. It is never constructed, because the game and other mods take
+ * every new connection for the one that the player is on.
+ */
+final class SceneConnection extends ClientPacketListener {
+	private RegistryAccess.Frozen registries;
+	private Scoreboard scoreboard;
+	private GameProfile profile;
+
+	private SceneConnection() {
+		super(null, null, null);
+		throw new AssertionError();
+	}
+
+	static SceneConnection of(RegistryAccess.Frozen registries) {
+		try {
+			var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+			field.setAccessible(true);
+			var connection = (SceneConnection) ((sun.misc.Unsafe) field.get(null)).allocateInstance(SceneConnection.class);
+			connection.registries = registries;
+			connection.scoreboard = new Scoreboard();
+			connection.profile = new GameProfile(new UUID(0, 118), "Damascium");
+			return connection;
+		} catch (ReflectiveOperationException impossible) {
+			throw new IllegalStateException(impossible);
+		}
+	}
+
+	@Override
+	public RegistryAccess.Frozen registryAccess() {
+		return registries;
+	}
+
+	@Override
+	public GameProfile getLocalGameProfile() {
+		return profile;
+	}
+
+	@Override
+	public PlayerInfo getPlayerInfo(UUID id) {
+		return null;
+	}
+
+	@Override
+	public PlayerInfo getPlayerInfo(String name) {
+		return null;
+	}
+
+	@Override
+	public Scoreboard scoreboard() {
+		return scoreboard;
+	}
+
+	@Override
+	public FeatureFlagSet enabledFeatures() {
+		return FeatureFlags.DEFAULT_FLAGS;
+	}
+
+	@Override
+	public ClientLevel getLevel() {
+		return Minecraft.getInstance().level;
+	}
+
+	@Override
+	public void send(Packet<?> packet) {
+	}
+}

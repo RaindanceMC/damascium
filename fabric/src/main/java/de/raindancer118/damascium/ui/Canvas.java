@@ -2,11 +2,15 @@ package de.raindancer118.damascium.ui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.engine.Painter;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
 
 /**
  * Draws a screen in its own units: 1 unit is 1 window pixel at GUI scale 3, and grows with it. Minecraft's grid is as
@@ -86,6 +90,37 @@ final class Canvas {
 		Painter.still(texture, snap(x), snap(y), snap(w), snap(h), shade);
 	}
 
+	/** One big pane of Minecraft's glass from there to the right edge. Only its middle gets longer, so its pixels stay square. */
+	void glass(float left) {
+		settle();
+		var window = Minecraft.getInstance().getWindow();
+		var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace("block/glass"));
+		int size = sprite.contents().width();
+		int corner = size * 7 / 16;
+		int middle = size - 2 * corner;
+		int atlasWidth = Math.round(size / (sprite.getU1() - sprite.getU0()));
+		int atlasHeight = Math.round(size / (sprite.getV1() - sprite.getV0()));
+		int right = window.getWidth();
+		int bottom = window.getHeight();
+		int from = (int) snap(left);
+		int edge = Math.max(1, Math.round(bottom / 54F)) * 7;
+		int[] x = {from, from + edge, right - edge, right};
+		int[] y = {0, edge, bottom - edge, bottom};
+		int[] part = {0, corner, corner + middle};
+		int[] length = {corner, middle, corner};
+		var pose = graphics.pose();
+		pose.pushPose();
+		pose.scale(1 / guiScale, 1 / guiScale, 1);
+		RenderSystem.enableBlend();
+		for (int row = 0; row < 3; row++) {
+			for (int column = 0; column < 3; column++) {
+				graphics.blit(InventoryMenu.BLOCK_ATLAS, x[column], y[row], x[column + 1] - x[column], y[row + 1] - y[row],
+					sprite.getU0() * atlasWidth + part[column], sprite.getV0() * atlasHeight + part[row], length[column], length[row], atlasWidth, atlasHeight);
+			}
+		}
+		pose.popPose();
+	}
+
 	float text(String text, float x, float baseline, float size, Type type, int color) {
 		float length = width(text, size, type);
 		if (color >>> 24 < 4 || text.isEmpty()) {
@@ -137,29 +172,26 @@ final class Canvas {
 		return text.substring(0, fits).stripTrailing() + "…";
 	}
 
-	/**
-	 * @param most lines, the last one ends with dots if there is more to say
-	 * @return the y below the last line
-	 */
-	float paragraph(String text, float x, float baseline, float room, float size, float lineHeight, int most, int color) {
-		var line = new StringBuilder();
-		int left = most;
-		var words = text.split(" ");
+	/** @param most lines, the last one ends with dots if there is more to say */
+	List<String> lines(String text, float room, float size, int most) {
+		var lines = new ArrayList<String>();
+		var line = "";
+		var words = text.strip().split("\\s+");
 		for (int i = 0; i < words.length; i++) {
-			var word = words[i];
-			if (!line.isEmpty() && width(line + " " + word, size, Type.TEXT) > room) {
-				if (--left == 0) {
-					line.append(' ').append(String.join(" ", Arrays.asList(words).subList(i, words.length)));
-					break;
-				}
-				text(line.toString(), x, baseline, size, Type.TEXT, color);
-				baseline += lineHeight;
-				line.setLength(0);
+			var longer = line.isEmpty() ? words[i] : line + " " + words[i];
+			if (line.isEmpty() || width(longer, size, Type.TEXT) <= room) {
+				line = longer;
+			} else if (lines.size() == most - 1) {
+				line += " " + String.join(" ", Arrays.asList(words).subList(i, words.length));
+				break;
+			} else {
+				lines.add(line);
+				line = words[i];
 			}
-			line.append(line.isEmpty() ? "" : " ").append(word);
 		}
-		text(fit(line.toString(), room, size, Type.TEXT), x, baseline, size, Type.TEXT, color);
-		return baseline + lineHeight;
+		lines.add(line);
+		lines.replaceAll(each -> fit(each, room, size, Type.TEXT));
+		return lines;
 	}
 
 	void icon(Icon icon, float x, float y, float size, int color) {

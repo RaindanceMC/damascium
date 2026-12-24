@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.ui;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.preview.Preview;
+import de.raindancer118.damascium.preview.Stage;
 import de.raindancer118.damascium.shading.Shading;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -10,6 +12,8 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,7 +27,6 @@ public final class SettingsScreen extends Screen {
 	private static final float NAVIGATION = 200;
 	private static final float MARGIN = 32;
 	private static final float FOOTER = 64;
-	private static final float LINE_HEIGHT = 20;
 	private static final float HEADER = 76;
 	private static final float GROUP_GAP = 28;
 
@@ -50,11 +53,13 @@ public final class SettingsScreen extends Screen {
 	private float scroll;
 	private float scrollRoom;
 	private double before;
-	private Row<?, ?> described;
+	private final Tip tip = new Tip();
+	private Row<?, ?> hovered;
 	private PackFolder.State shaderPacks;
+	/** Null as long as its screens are not open */
 	private PackPage packPage;
-	/** The screens of the shader pack that are open, each one inside of the one below. Empty outside of its settings. */
-	private final Deque<String> inPack = new ArrayDeque<>();
+	/** The pages that were opened from a page, each one inside of the one below: the screens of a shader pack, for example */
+	private final Deque<Supplier<Pages>> inside = new ArrayDeque<>();
 	private int ticks;
 	private boolean startsAtPacks;
 
@@ -65,7 +70,7 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	protected void init() {
-		pages = Pages.all(this::openPack);
+		pages = Pages.all(this::openPack, this::openPrepared);
 		if (startsAtPacks) {
 			startsAtPacks = false;
 			choosePage(Icon.SHADERS);
@@ -73,6 +78,7 @@ public final class SettingsScreen extends Screen {
 		shaderPacks = PackFolder.state();
 		fill();
 		Meter.watch(minecraft.level != null);
+		look(isPreview());
 	}
 
 	/** A pack that was just put into the folder, or an error in it, should show up without closing the screen. */
@@ -84,10 +90,11 @@ public final class SettingsScreen extends Screen {
 		var now = PackFolder.state();
 		if (!Objects.equals(now, shaderPacks)) {
 			if (!now.selected().equals(shaderPacks.selected())) {
-				inPack.clear();
+				leavePack();
 			}
 			shaderPacks = now;
-			pages = Pages.all(this::openPack);
+			Preview.changed();
+			pages = Pages.all(this::openPack, this::openPrepared);
 			float before = scroll;
 			fill();
 			scroll = before;
@@ -111,7 +118,7 @@ public final class SettingsScreen extends Screen {
 			return;
 		}
 		for (var file : files) {
-			if (!inPack.isEmpty() && file.toString().endsWith(".txt")) {
+			if (packPage != null && file.toString().endsWith(".txt")) {
 				packPage.load(file);
 				return;
 			}
@@ -121,7 +128,7 @@ public final class SettingsScreen extends Screen {
 				LoggerFactory.getLogger("Damascium").warn("Cannot copy {}", file, failure);
 			}
 		}
-		inPack.clear();
+		leavePack();
 		choosePage(Icon.SHADERS);
 		search("");
 		ticks = -1;
@@ -129,49 +136,77 @@ public final class SettingsScreen extends Screen {
 
 	private void openPack() {
 		try {
-			var pack = PackFolder.packs.selected();
-			if (packPage != null && packPage.pack.equals(pack)) {
-				packPage.read();
-			} else {
-				packPage = new PackPage(PackFolder.packs, pack, Words.language(), Words::of);
-			}
-			// The way here may have been a search
-			search = "";
+			packPage = new PackPage(PackFolder.packs, PackFolder.packs.selected(), Words.language(), Words::of);
 			choosePage(Icon.SHADERS);
-			enter("");
+			enterPack("");
 		} catch (IOException | RuntimeException broken) {
 			// The page of the packs already tells what is wrong with it
 			LoggerFactory.getLogger("Damascium").warn("Cannot read the settings of {}", PackFolder.packs.selected(), broken);
 		}
 	}
 
-	private void enter(String packScreen) {
-		inPack.push(packScreen);
-		fill();
+	private void openPrepared() {
+		choosePage(Icon.SHADERS);
+		enter(() -> Pages.prepared(PackFolder.packs));
+	}
+
+	private void enterPack(String screen) {
+		enter(() -> packPage.page(screen, this::enterPack));
+	}
+
+	private void enter(Supplier<Pages> page) {
+		inside.push(page);
+		// The way here may have been a search
+		search("");
 	}
 
 	private void back() {
-		inPack.pop();
+		inside.pop();
+		if (inside.isEmpty()) {
+			leavePack();
+		}
 		fill();
+	}
+
+	/** Its options only count from here on, so that nobody has to wait after each of them. */
+	private void leavePack() {
+		inside.clear();
+		if (packPage != null) {
+			packPage = null;
+			PackFolder.packs.apply();
+		}
 	}
 
 	/** What is shown while nobody searches. */
 	private Pages current() {
-		return inPack.isEmpty() ? pages.get(page) : packPage.page(inPack.peek(), this::enter);
+		return inside.isEmpty() ? pages.get(page) : inside.peek().get();
 	}
 
 	private void fill() {
 		clearWidgets();
 		scroll = 0;
-		described = null;
-		var wanted = search.toLowerCase(Locale.ROOT);
+		hovered = null;
 		groups = new ArrayList<>();
 		shown = current();
-		for (var from : wanted.isEmpty() ? List.of(shown) : pages) {
-			for (var group : from.groups()) {
+		if (search.isEmpty()) {
+			add(List.of(shown), option -> true);
+			return;
+		}
+		// What only mentions the word comes after what is called like that
+		add(pages, option -> contains(option.name()));
+		add(pages, option -> !contains(option.name()) && contains(option.about().text()));
+	}
+
+	private boolean contains(String text) {
+		return text.toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
+	}
+
+	private void add(List<Pages> from, Predicate<Option<?>> wanted) {
+		for (var page : from) {
+			for (var group : page.groups()) {
 				var rows = new ArrayList<Row<?, ?>>();
 				for (var option : group) {
-					if (wanted.isEmpty() || (option.name() + " " + option.info()).toLowerCase(Locale.ROOT).contains(wanted)) {
+					if (wanted.test(option)) {
 						rows.add(addWidget(Row.of(option, this::changed)));
 					}
 				}
@@ -184,7 +219,8 @@ public final class SettingsScreen extends Screen {
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private void changed(Option<?> option, Object value) {
-		if (option instanceof Option.Entry) {
+		Preview.changed();
+		if (shown.icon() == Icon.SHADERS) {
 			// Another shader pack changes the page, so look at once
 			ticks = -1;
 		}
@@ -203,7 +239,11 @@ public final class SettingsScreen extends Screen {
 		}
 		var change = changes.pop();
 		change.undo();
-		groups.stream().flatMap(List::stream).filter(row -> row.option == change.option).forEach(Row::glow);
+		Preview.changed();
+		if (packPage == null && PackFolder.packs != null) {
+			PackFolder.packs.apply();
+		}
+		groups.stream().flatMap(List::stream).filter(row -> row.option == change.option).forEach(Row::settle);
 		Meter.restart();
 	}
 
@@ -216,16 +256,47 @@ public final class SettingsScreen extends Screen {
 		var canvas = new Canvas(graphics);
 		double mouseX = Canvas.toUnits(minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth());
 		double mouseY = Canvas.toUnits(minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight());
-		if (minecraft.level == null) {
-			Backdrop.draw(canvas, SHEET);
-		}
 		areas.clear();
+		window(canvas);
 		canvas.box(0, 0, SHEET, canvas.height, 0, Look.GROUND);
 		canvas.box(SHEET - 1, 0, 1, canvas.height, 0, Look.LINE);
 		navigation(canvas, mouseX, mouseY);
 		list(canvas, mouseX, mouseY);
 		footer(canvas, mouseX, mouseY);
+		tip.draw(canvas, hovered, mouseX, SHEET);
 		canvas.settle();
+	}
+
+	/** Whether the window shows the landscape instead of the world, or in the main menu instead of the last place. */
+	static boolean isPreview() {
+		return Minecraft.getInstance().level == null ? Settings.get().previewInMenu : Settings.get().previewInWorld;
+	}
+
+	static void look(boolean isPreview) {
+		if (Minecraft.getInstance().level == null) {
+			Settings.get().previewInMenu = isPreview;
+		} else {
+			Settings.get().previewInWorld = isPreview;
+		}
+		if (isPreview) {
+			Preview.open();
+		} else {
+			Preview.close();
+		}
+	}
+
+	private void window(Canvas canvas) {
+		if (hovered != null) {
+			Preview.stage(Stage.of(hovered.option.about().key()));
+		}
+		Preview.covered(SHEET / canvas.width);
+		int picture = Preview.picture();
+		if (picture != 0) {
+			canvas.still(picture, 0, 0, canvas.width, canvas.height, 1);
+		} else if (minecraft.level == null) {
+			Backdrop.draw(canvas, SHEET);
+		}
+		canvas.glass(SHEET);
 	}
 
 	private void navigation(Canvas canvas, double mouseX, double mouseY) {
@@ -246,7 +317,7 @@ public final class SettingsScreen extends Screen {
 			int index = i;
 			var area = new Area(12, y, NAVIGATION - 24, 36, () -> {
 				page = index;
-				inPack.clear();
+				leavePack();
 				search("");
 			});
 			boolean active = search.isEmpty() && i == page;
@@ -265,12 +336,10 @@ public final class SettingsScreen extends Screen {
 	private void list(Canvas canvas, double mouseX, double mouseY) {
 		float left = NAVIGATION + MARGIN;
 		float right = SHEET - MARGIN;
-		// Authors of shader packs have more to say
-		int lines = inPack.isEmpty() || !search.isEmpty() ? 3 : 5;
-		float bottom = canvas.height - FOOTER - lines * LINE_HEIGHT - 8;
+		float bottom = canvas.height - FOOTER;
 		var note = search.isEmpty() ? shown.note() : "";
 		float title = right;
-		if (search.isEmpty() && !inPack.isEmpty()) {
+		if (search.isEmpty() && !inside.isEmpty()) {
 			title = button(canvas, Words.of("settings.back"), right, 16, false, this::back, mouseX, mouseY) - 16;
 		}
 		float named = canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, Type.STRONG), left, 42, 24, Type.STRONG, Look.TEXT);
@@ -293,12 +362,13 @@ public final class SettingsScreen extends Screen {
 		}
 		scrollRoom = Math.max(0, content - (bottom - header));
 		scroll = Math.clamp(scroll, 0, scrollRoom);
-		Row<?, ?> hovered = null;
+		hovered = null;
+		boolean isByKeyboard = minecraft.getLastInputType().isKeyboard() && getFocused() instanceof Row<?, ?>;
 		float y = header - scroll;
 		for (var group : groups) {
 			for (var row : group) {
 				row.place(left, y, right, header, bottom);
-				if (row.isMouseOver(Canvas.toGui(mouseX), Canvas.toGui(mouseY)) || row.isFocused() && minecraft.getLastInputType().isKeyboard()) {
+				if (isByKeyboard ? row.isFocused() : row.isMouseOver(Canvas.toGui(mouseX), Canvas.toGui(mouseY))) {
 					hovered = row;
 				}
 				y += row.height();
@@ -322,22 +392,18 @@ public final class SettingsScreen extends Screen {
 			float length = Math.max(24, track * track / (track + scrollRoom));
 			canvas.box(SHEET - 10, header + (track - length) * scroll / scrollRoom, 4, length, 2, Look.LINE);
 		}
-		if (hovered != null) {
-			described = hovered;
-		}
-		if (described != null) {
-			canvas.paragraph(described.option.info(), left, bottom + 28, right - left, 14, LINE_HEIGHT, lines, Look.TEXT_SOFT);
-		}
 	}
 
 	private void footer(Canvas canvas, double mouseX, double mouseY) {
 		float top = canvas.height - FOOTER;
 		canvas.box(NAVIGATION + 1, top, SHEET - NAVIGATION - 2, 1, 0, Look.LINE);
 		float x = NAVIGATION + MARGIN;
-		if (minecraft.level != null) {
+		if (Preview.coversWorld()) {
+			// These frames say nothing about the world
+			Meter.restart();
+		} else if (minecraft.level != null) {
 			double now = Meter.millis();
-			boolean working = groups.stream().flatMap(List::stream).anyMatch(row -> row.heat() > 0.3F);
-			if (working) {
+			if (groups.stream().flatMap(List::stream).anyMatch(Row::isSettling)) {
 				Meter.restart();
 			}
 			var time = now > 0 ? Words.of("settings.frame", number(now)) : Words.of("settings.measuring");
@@ -417,7 +483,7 @@ public final class SettingsScreen extends Screen {
 			search("");
 			return true;
 		}
-		if (key == GLFW.GLFW_KEY_ESCAPE && !inPack.isEmpty()) {
+		if (key == GLFW.GLFW_KEY_ESCAPE && !inside.isEmpty()) {
 			back();
 			return true;
 		}
@@ -449,6 +515,9 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	public void removed() {
+		leavePack();
+		Preview.close();
+		Preview.covered(0);
 		Meter.watch(false);
 		minecraft.getWindow().changeFullscreenVideoMode();
 		minecraft.options.save();

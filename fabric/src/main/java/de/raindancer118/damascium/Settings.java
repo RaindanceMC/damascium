@@ -27,9 +27,12 @@ public final class Settings {
 	public boolean loadingScreen = true;
 	public boolean titleScreen = false;
 	public boolean worldScreens = false;
+	/** Whether the window next to the settings shows a landscape instead of the world, or in the main menu instead of the last place. */
+	public boolean previewInWorld = false;
+	public boolean previewInMenu = true;
 
-	/** Compiles the programs of the shader pack while the game starts instead of when a world opens. */
-	public boolean prepareShaders = false;
+	/** Compiles the programs of shader packs while the game starts and between two worlds instead of when they are needed. */
+	public boolean prepareShaders = true;
 
 	// These make the picture worse. See Preset for the values that change nothing
 	/** Share of the window's width and height a shader pack draws with, in percent. */
