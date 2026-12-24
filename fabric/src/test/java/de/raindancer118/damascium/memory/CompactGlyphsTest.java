@@ -44,7 +44,7 @@ class CompactGlyphsTest {
 		var all = read(random, 20_000);
 		var packed = CompactGlyphs.of(all);
 		assertNotNull(packed);
-		assertEquals(all.keySet(), packed.letters());
+		assertEquals(all.keySet(), packed.codePoints());
 		for (int letter = 0; letter <= Character.MAX_CODE_POINT; letter++) {
 			var expected = all.get(letter);
 			var got = packed.get(letter);
@@ -61,7 +61,7 @@ class CompactGlyphsTest {
 			}
 		}
 		// Three objects per letter would be more than 90
-		assertTrue(packed.bytes() / 20_000 < 80);
+		assertTrue(packed.byteSize() / 20_000 < 80);
 	}
 
 	@Test

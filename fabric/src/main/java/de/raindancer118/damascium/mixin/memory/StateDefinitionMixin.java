@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.state.StateHolder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Builds one {@link StateTable} per block, in place of a table of neighbours for each state. */
 @Mixin(StateDefinition.class)
 abstract class StateDefinitionMixin {
 	/** Called for every state in turn, in the order of the map. */
@@ -28,7 +29,7 @@ abstract class StateDefinitionMixin {
 			index.set(index.get() + 1);
 			original.call(state, all);
 		} else {
-			((IndexedState) state).damascium$join(states.get(), index.get());
+			((IndexedState) state).damascium$setTable(states.get(), index.get());
 			index.set(index.get() + 1);
 		}
 	}

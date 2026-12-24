@@ -10,25 +10,25 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Which sides of a block carry something. Minecraft cuts and joins shapes for that, 18 times for each of 26,000 states, at every
- * start and whenever a world opens. The answer depends on nothing but the supporting shape, and there are only a few hundred of those.
- * docs/proof/start.md, theorem 2.
+ * Remembers which sides of a shape can carry something. Minecraft cuts and joins shapes to find out, 18 times for each of 26,000 states, at
+ * every start and whenever a world opens. The answer depends on nothing but the supporting shape, and there are only a few hundred of
+ * those. Theorem 2 of docs/proof/start.md.
  */
 public final class SturdyFaces {
 	private static final Direction[] SIDES = Direction.values();
 	private static final SupportType[] TYPES = SupportType.values();
-	/** By identity, shapes do not override equals. */
-	private static final Map<VoxelShape, Integer> KNOWN = new ConcurrentHashMap<>();
+	/** By identity, because shapes do not override equals. */
+	private static final Map<VoxelShape, Integer> BITS_BY_SHAPE = new ConcurrentHashMap<>();
 
 	private SturdyFaces() {}
 
-	/** One bit for each side and type, see {@link #bit}. */
+	/** @return one bit for each side and type, see {@link #bit} */
 	public static int of(BlockState state, BlockGetter level, BlockPos pos) {
 		var shape = state.getBlockSupportShape(level, pos);
-		var known = KNOWN.get(shape);
+		var known = BITS_BY_SHAPE.get(shape);
 		if (known == null) {
-			known = KNOWN.computeIfAbsent(ShapePool.intern(shape), same -> ask(state, level, pos));
-			KNOWN.put(shape, known);
+			known = BITS_BY_SHAPE.computeIfAbsent(ShapePool.intern(shape), key -> computeBits(state, level, pos));
+			BITS_BY_SHAPE.put(shape, known);
 		}
 		return known;
 	}
@@ -37,18 +37,18 @@ public final class SturdyFaces {
 		return 1 << side.ordinal() * TYPES.length + type.ordinal();
 	}
 
-	private static int ask(BlockState state, BlockGetter level, BlockPos pos) {
-		int answers = 0;
+	private static int computeBits(BlockState state, BlockGetter level, BlockPos pos) {
+		int bits = 0;
 		for (var side : SIDES) {
 			for (var type : TYPES) {
-				answers |= type.isSupporting(state, level, pos, side) ? bit(side, type) : 0;
+				bits |= type.isSupporting(state, level, pos, side) ? bit(side, type) : 0;
 			}
 		}
-		return answers;
+		return bits;
 	}
 
-	/** The states keep the answers, so nobody asks again until all of them are worked out anew. */
+	/** For the end of the computation. The states keep the answers, so nobody asks again until all of them are computed anew. */
 	public static void clear() {
-		KNOWN.clear();
+		BITS_BY_SHAPE.clear();
 	}
 }

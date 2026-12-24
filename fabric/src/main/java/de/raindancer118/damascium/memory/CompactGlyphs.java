@@ -8,50 +8,55 @@ import net.minecraft.client.gui.font.CodepointMap;
 import net.minecraft.client.gui.font.providers.UnihexProvider;
 
 /**
- * The letters of the Unicode font. Minecraft keeps three objects for each of more than 100,000, nearly all of which nobody ever looks at.
- * Here they
- * are numbers in one long list, and a letter somebody asks for is put together from them. docs/proof/start.md, theorem 4.
+ * The letters of the Unicode font. Minecraft keeps three objects for each of more than 100,000 letters, nearly all of which nobody ever
+ * looks at. Here they are numbers in one long array, and a letter is put together again when somebody asks for it. Theorem 4 of
+ * docs/proof/start.md.
  */
 public final class CompactGlyphs {
-	private static final int LINES = 16;
-	private static final int BLOCK = 256;
-
-	/** Where the lines of a letter begin in the long list, plus how wide they are. */
-	private record Lines(int[] data, int at, int bitWidth) implements UnihexProvider.LineData {
+	/**
+	 * The lines of one letter within the long array.
+	 *
+	 * @param start where the first line is
+	 */
+	private record PackedLines(int[] data, int start, int bitWidth) implements UnihexProvider.LineData {
 		@Override
 		public int line(int line) {
 			return switch (bitWidth) {
-				case 8 -> data[at + line / 4] >>> 24 - line % 4 * 8 << 24;
-				case 16 -> data[at + line / 2] >>> 16 - line % 2 * 16 << 16;
-				default -> data[at + line];
+				case 8 -> data[start + line / 4] >>> 24 - line % 4 * 8 << 24;
+				case 16 -> data[start + line / 2] >>> 16 - line % 2 * 16 << 16;
+				default -> data[start + line];
 			};
 		}
 	}
 
-	/** Of 256 letters each: where they are in the data, 0 for those that do not exist. */
-	private final int[][] places = new int[(Character.MAX_CODE_POINT + 1) / BLOCK][];
-	/** For each letter the number of bits per line, left and right border, then its lines, as many in one number as fit. */
+	private static final int LINES_PER_GLYPH = 16;
+	private static final int BLOCK_SIZE = 256;
+
+	/** For each block of letters where they are in the data, 0 for a letter that does not exist. Null for a block without any. */
+	private final int[][] offsets = new int[(Character.MAX_CODE_POINT + 1) / BLOCK_SIZE][];
+	/** For each letter the width in bits and the left and the right border in one number, then its lines, as many in one number as fit. */
 	private final int[] data;
 
-	private CompactGlyphs(CodepointMap<UnihexProvider.Glyph> all) {
+	private CompactGlyphs(CodepointMap<UnihexProvider.Glyph> glyphs) {
 		var list = new IntArrayList(1 << 20);
+		// No letter may start at 0
 		list.add(0);
-		all.forEach((letter, glyph) -> {
-			var block = places[letter / BLOCK];
-			if (block == null) {
-				block = places[letter / BLOCK] = new int[BLOCK];
+		glyphs.forEach((codePoint, glyph) -> {
+			int block = codePoint / BLOCK_SIZE;
+			if (offsets[block] == null) {
+				offsets[block] = new int[BLOCK_SIZE];
 			}
-			block[letter % BLOCK] = list.size();
+			offsets[block][codePoint % BLOCK_SIZE] = list.size();
 			append(list, glyph);
 		});
 		data = list.toIntArray();
 	}
 
-	/** Null if there is a letter that does not fit, because another mod has changed what letters can be. */
-	public static CompactGlyphs of(CodepointMap<UnihexProvider.Glyph> all) {
+	/** @return null if there is a letter that does not fit, because another mod has changed what letters can be */
+	public static CompactGlyphs of(CodepointMap<UnihexProvider.Glyph> glyphs) {
 		var fits = new boolean[] {true};
-		all.forEach((letter, glyph) -> fits[0] &= fits(glyph));
-		return fits[0] ? new CompactGlyphs(all) : null;
+		glyphs.forEach((codePoint, glyph) -> fits[0] &= fits(glyph));
+		return fits[0] ? new CompactGlyphs(glyphs) : null;
 	}
 
 	private static boolean fits(UnihexProvider.Glyph glyph) {
@@ -60,9 +65,14 @@ public final class CompactGlyphs {
 				|| glyph.right() != (byte) glyph.right()) {
 			return false;
 		}
-		int beyond = bits < 32 ? -1 >>> bits : 0;
-		for (int line = 0; line < LINES; line++) {
-			if (bits < 24 && (glyph.contents().line(line) & beyond) != 0) {
+		// Those of 24 and 32 bits have a number for each line, so nothing gets lost
+		return bits >= 24 || hasOnlyLeadingBits(glyph.contents(), bits);
+	}
+
+	private static boolean hasOnlyLeadingBits(UnihexProvider.LineData lines, int bits) {
+		int beyond = -1 >>> bits;
+		for (int line = 0; line < LINES_PER_GLYPH; line++) {
+			if ((lines.line(line) & beyond) != 0) {
 				return false;
 			}
 		}
@@ -73,40 +83,47 @@ public final class CompactGlyphs {
 		var lines = glyph.contents();
 		int bits = lines.bitWidth();
 		list.add(bits << 16 | (glyph.left() & 0xFF) << 8 | glyph.right() & 0xFF);
-		int together = bits == 8 ? 4 : bits == 16 ? 2 : 1;
-		for (int line = 0; line < LINES; line += together) {
+		int linesPerNumber = switch (bits) {
+			case 8 -> 4;
+			case 16 -> 2;
+			default -> 1;
+		};
+		for (int line = 0; line < LINES_PER_GLYPH; line += linesPerNumber) {
 			int number = 0;
-			for (int i = 0; i < together; i++) {
+			for (int i = 0; i < linesPerNumber; i++) {
 				number |= lines.line(line + i) >>> i * bits;
 			}
 			list.add(number);
 		}
 	}
 
-	/** Null if there is none. */
-	public UnihexProvider.Glyph get(int letter) {
-		var block = places[letter / BLOCK];
-		int at = block == null ? 0 : block[letter % BLOCK];
-		if (at == 0) {
+	/** @return null if there is no such letter */
+	public UnihexProvider.Glyph get(int codePoint) {
+		var block = offsets[codePoint / BLOCK_SIZE];
+		int offset = block == null ? 0 : block[codePoint % BLOCK_SIZE];
+		if (offset == 0) {
 			return null;
 		}
-		int head = data[at];
-		return new UnihexProvider.Glyph(new Lines(data, at + 1, head >> 16), (byte) (head >> 8), (byte) head);
+		int head = data[offset];
+		return new UnihexProvider.Glyph(new PackedLines(data, offset + 1, head >> 16), (byte) (head >> 8), (byte) head);
 	}
 
-	public IntSet letters() {
-		var letters = new IntOpenHashSet();
-		for (int block = 0; block < places.length; block++) {
-			for (int i = 0; places[block] != null && i < BLOCK; i++) {
-				if (places[block][i] != 0) {
-					letters.add(block * BLOCK + i);
+	/** @return all letters that exist */
+	public IntSet codePoints() {
+		var codePoints = new IntOpenHashSet();
+		for (int block = 0; block < offsets.length; block++) {
+			for (int i = 0; offsets[block] != null && i < BLOCK_SIZE; i++) {
+				if (offsets[block][i] != 0) {
+					codePoints.add(block * BLOCK_SIZE + i);
 				}
 			}
 		}
-		return letters;
+		return codePoints;
 	}
 
-	int bytes() {
-		return data.length * 4 + places.length * 4 + Arrays.stream(places).mapToInt(block -> block == null ? 0 : BLOCK * 4 + 16).sum();
+	/** @return the memory for all letters, for tests */
+	int byteSize() {
+		return data.length * 4 + offsets.length * 4
+				+ Arrays.stream(offsets).mapToInt(block -> block == null ? 0 : BLOCK_SIZE * 4 + 16).sum();
 	}
 }

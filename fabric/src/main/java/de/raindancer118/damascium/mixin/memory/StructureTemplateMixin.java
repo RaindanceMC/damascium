@@ -8,6 +8,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Lets the parts of buildings share equal positions, see {@link PositionPool}. */
 @Mixin(StructureTemplate.class)
 abstract class StructureTemplateMixin {
 	@WrapOperation(method = "loadPalette", at = @At(value = "NEW", target = "(III)Lnet/minecraft/core/BlockPos;"))

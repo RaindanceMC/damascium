@@ -3,15 +3,20 @@ package de.raindancer118.damascium.memory;
 import net.minecraft.util.ZeroBitStorage;
 
 /**
- * Three of four sections consist of one block and one biome only. What they store is nothing but a size, and nothing in it ever changes.
+ * Storages for sections that consist of one block or one biome only, which is three of four. Such a storage is nothing but a size, and it
+ * never changes, so all sections share the same two. Theorem 8 of docs/proof/start.md.
  */
 public final class EmptyStorage {
-	private static final ZeroBitStorage SECTION = new ZeroBitStorage(4096);
-	private static final ZeroBitStorage BIOMES = new ZeroBitStorage(64);
+	/** For the blocks of a section, and for its biomes, which are cubes of 4 x 4 x 4 blocks. */
+	private static final ZeroBitStorage BLOCKS = new ZeroBitStorage(16 * 16 * 16);
+	private static final ZeroBitStorage BIOMES = new ZeroBitStorage(4 * 4 * 4);
 
 	private EmptyStorage() {}
 
 	public static ZeroBitStorage of(int size) {
-		return size == SECTION.getSize() ? SECTION : size == BIOMES.getSize() ? BIOMES : new ZeroBitStorage(size);
+		if (size == BLOCKS.getSize()) {
+			return BLOCKS;
+		}
+		return size == BIOMES.getSize() ? BIOMES : new ZeroBitStorage(size);
 	}
 }

@@ -29,7 +29,7 @@ class OneAtATimeTest {
 		}
 
 		@Override
-		public boolean damascium$state(int expected, int next) {
+		public boolean damascium$compareAndSetState(int expected, int next) {
 			return state.compareAndSet(expected, next);
 		}
 
@@ -39,7 +39,7 @@ class OneAtATimeTest {
 		}
 
 		@Override
-		public void damascium$detector(ThreadingDetector detector) {
+		public void damascium$setDetector(ThreadingDetector detector) {
 			this.detector = detector;
 		}
 	}

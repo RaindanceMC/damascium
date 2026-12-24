@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Lets each state find its neighbours in the {@link StateTable} of its block. */
 @Mixin(StateHolder.class)
 abstract class StateHolderMixin implements IndexedState {
 	@Shadow
@@ -32,10 +33,10 @@ abstract class StateHolderMixin implements IndexedState {
 	}
 
 	@Override
-	public void damascium$join(StateTable states, int index) {
+	public void damascium$setTable(StateTable states, int index) {
 		damascium$states = states;
 		damascium$index = index;
-		values = states.slim(values);
+		values = states.shareProperties(values);
 	}
 
 	@WrapOperation(
@@ -44,6 +45,7 @@ abstract class StateHolderMixin implements IndexedState {
 					value = "INVOKE",
 					target = "Lcom/google/common/collect/Table;get(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
 	private Object damascium$neighbour(Table<?, ?, ?> table, Object property, Object value, Operation<Object> original) {
-		return damascium$states != null ? damascium$states.with(damascium$index, property, value) : original.call(table, property, value);
+		return damascium$states != null ? damascium$states.withValue(damascium$index, property, value)
+				: original.call(table, property, value);
 	}
 }

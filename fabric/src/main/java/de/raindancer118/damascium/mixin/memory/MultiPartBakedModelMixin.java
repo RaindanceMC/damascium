@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Remembers which parts belong to which state. Several threads build chunks and ask at once, and with {@link MultiPartMixin} all states of
- * a block ask the same model. Minecraft's map loses its way when it grows meanwhile.
+ * Makes the memory of which parts belong to which state safe for several threads. Those that build chunks ask at once, and with
+ * {@link MultiPartMixin} all states of a block ask the same model. Minecraft's map can break if it grows meanwhile.
  */
 @Mixin(MultiPartBakedModel.class)
 abstract class MultiPartBakedModelMixin {

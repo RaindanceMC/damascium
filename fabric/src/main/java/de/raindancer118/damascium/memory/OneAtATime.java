@@ -3,39 +3,41 @@ package de.raindancer118.damascium.memory;
 import net.minecraft.util.ThreadingDetector;
 
 /**
- * Minecraft guards each of the 80,000 lists of blocks and biomes with a semaphore and a lock, 190 bytes that only ever matter when two
- * threads
- * collide. Here a number in the list itself says whether somebody is at it. Only if that is not as expected, Minecraft's own detector takes
- * over,
- * in the state it would be in by now. The idea is FerriteCore's (MIT). docs/proof/start.md, theorem 8.
+ * Guards the 80,000 lists of blocks and biomes against two threads at once. Minecraft gives each of them a semaphore and a lock, 190 bytes
+ * that only matter when two threads collide. Here a number in the list itself says whether somebody is using it. Only on a collision
+ * Minecraft's own detector takes over, in the state that it would be in by now. The idea is FerriteCore's (MIT). Theorem 8 of
+ * docs/proof/start.md.
  */
 public final class OneAtATime {
+	/** Something that only one thread may use at a time. Implemented by {@code PalettedContainer}. */
+	public interface Guarded {
+		/** @return {@link #FREE}, {@link #TAKEN} or {@link #ASK_DETECTOR} */
+		int damascium$state();
+
+		/** @return false if the state was not the expected one. Then it stays what it is. */
+		boolean damascium$compareAndSetState(int expected, int next);
+
+		/** @return null before the first collision */
+		ThreadingDetector damascium$detector();
+
+		void damascium$setDetector(ThreadingDetector detector);
+	}
+
 	public static final int FREE = 0;
 	public static final int TAKEN = 1;
+	/** There was a collision, and Minecraft's detector is in charge from then on. */
 	public static final int ASK_DETECTOR = 2;
 
 	private OneAtATime() {}
 
-	/** Something only one thread may use at a time. */
-	public interface Guarded {
-		int damascium$state();
-
-		/** Compares and sets like an atomic number. */
-		boolean damascium$state(int expected, int next);
-
-		ThreadingDetector damascium$detector();
-
-		void damascium$detector(ThreadingDetector detector);
-	}
-
 	public static void acquire(Guarded guarded) {
-		if (!guarded.damascium$state(FREE, TAKEN)) {
+		if (!guarded.damascium$compareAndSetState(FREE, TAKEN)) {
 			detector(guarded).checkAndLock();
 		}
 	}
 
 	public static void release(Guarded guarded) {
-		if (!guarded.damascium$state(TAKEN, FREE)) {
+		if (!guarded.damascium$compareAndSetState(TAKEN, FREE)) {
 			detector(guarded).checkAndUnlock();
 		}
 	}
@@ -49,11 +51,11 @@ public final class OneAtATime {
 				}
 				var detector = new ThreadingDetector("PalettedContainer");
 				if (state == TAKEN) {
-					// In the name of the one who has it, it does not matter to the detector who that is
+					// On behalf of the thread that is in there. The detector does not care which one that is.
 					detector.checkAndLock();
 				}
-				guarded.damascium$detector(detector);
-				if (guarded.damascium$state(state, ASK_DETECTOR)) {
+				guarded.damascium$setDetector(detector);
+				if (guarded.damascium$compareAndSetState(state, ASK_DETECTOR)) {
 					return detector;
 				}
 			}

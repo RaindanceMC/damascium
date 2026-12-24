@@ -37,7 +37,7 @@ class StateTableTest {
 			for (int i = 0; i < all.size(); i++) {
 				for (var property : all.get(i).getProperties()) {
 					for (var value : property.getPossibleValues()) {
-						assertSame(set(all.get(i), property, value), states.with(i, property, value));
+						assertSame(set(all.get(i), property, value), states.withValue(i, property, value));
 						checked++;
 					}
 				}
@@ -54,7 +54,7 @@ class StateTableTest {
 	@Test
 	void slimValuesAreTheSame() {
 		for (var state : Blocks.OAK_STAIRS.getStateDefinition().getPossibleStates()) {
-			var slim = of(Blocks.OAK_STAIRS.getStateDefinition().getPossibleStates()).slim(state.values);
+			var slim = of(Blocks.OAK_STAIRS.getStateDefinition().getPossibleStates()).shareProperties(state.values);
 			assertEquals(state.values, slim);
 			assertEquals(List.copyOf(state.values.keySet()), List.copyOf(slim.keySet()));
 			assertSame(state.getValue(BlockStateProperties.HALF), slim.get(BlockStateProperties.HALF));
@@ -64,8 +64,8 @@ class StateTableTest {
 	@Test
 	void unknownPropertiesAndValuesHaveNoState() {
 		var states = of(Blocks.OAK_STAIRS.getStateDefinition().getPossibleStates());
-		assertNull(states.with(0, BlockStateProperties.AGE_1, 1));
-		assertNull(states.with(0, BlockStateProperties.HALF, "sideways"));
+		assertNull(states.withValue(0, BlockStateProperties.AGE_1, 1));
+		assertNull(states.withValue(0, BlockStateProperties.HALF, "sideways"));
 	}
 
 	@Test

@@ -14,7 +14,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** At the end of the constructor, because Fabric and NeoForge pass it different things. */
+/**
+ * Lets models share equal faces, see {@link QuadPool}. This happens at the end of the constructor, because its parameters are different
+ * ones on Fabric and NeoForge.
+ */
 @Mixin(SimpleBakedModel.class)
 abstract class SimpleBakedModelMixin {
 	@Mutable

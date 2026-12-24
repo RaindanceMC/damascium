@@ -19,12 +19,15 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * Removes from the lists of blocks and biomes what can be shared or is hardly ever needed, see {@link OneAtATime} and {@link EmptyStorage}.
+ */
 @Mixin(PalettedContainer.class)
 abstract class PalettedContainerMixin implements OneAtATime.Guarded {
 	@Unique
 	private static final AtomicIntegerFieldUpdater<PalettedContainer> damascium$STATE = AtomicIntegerFieldUpdater
 			.newUpdater(PalettedContainer.class, "damascium$state");
-	/** The dozen ways to store a section, each only once. */
+	/** Each of the dozen ways to store a section, only once. */
 	@Unique
 	private static final Map<Object, Object> damascium$CONFIGURATIONS = new ConcurrentHashMap<>();
 
@@ -73,7 +76,7 @@ abstract class PalettedContainerMixin implements OneAtATime.Guarded {
 	}
 
 	@Override
-	public boolean damascium$state(int expected, int next) {
+	public boolean damascium$compareAndSetState(int expected, int next) {
 		return damascium$STATE.compareAndSet((PalettedContainer) (Object) this, expected, next);
 	}
 
@@ -83,7 +86,7 @@ abstract class PalettedContainerMixin implements OneAtATime.Guarded {
 	}
 
 	@Override
-	public void damascium$detector(ThreadingDetector detector) {
+	public void damascium$setDetector(ThreadingDetector detector) {
 		threadingDetector = detector;
 	}
 }

@@ -84,7 +84,7 @@ class QuadPoolTest {
 	void thePoolGoesWhenTheBakingEnds() {
 		assertNull(Baking.pool());
 		var pool = new QuadPool();
-		Baking.with(pool, () -> assertSame(pool, Baking.pool()));
+		Baking.runWith(pool, () -> assertSame(pool, Baking.pool()));
 		assertNull(Baking.pool());
 	}
 }
