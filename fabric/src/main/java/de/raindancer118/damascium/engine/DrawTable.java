@@ -3,7 +3,7 @@ package de.raindancer118.damascium.engine;
 import java.util.Arrays;
 
 /**
- * What the processor has to know about each section to write draws for it: its place, its box, and how many quads it has per layer and
+ * What the processor has to know about each section to write draws for it: its place, its box, and where its quads are for each layer and
  * side. All of it goes by the {@link SectionIds id} of the section and lies in plain arrays, because it is read for every section in every
  * frame.
  */
@@ -12,17 +12,19 @@ final class DrawTable {
 	private static final int X = 0;
 	private static final int LOW = 3;
 	private static final int HIGH = 4;
-	private static final int BASE = 5;
-	private static final int SLOT = 6;
-	private static final int NUMBERS = 7;
+	private static final int SLOT = 5;
+	/** {@link Quads#SIDES} bits for each opaque layer, set where a side has no quads */
+	private static final int EMPTY = 6;
+	/** Two sections fill a cache line. */
+	private static final int NUMBERS = 8;
+	/** One for each of the {@link Mesh#GROUPS} and one behind the last. */
+	private static final int STARTS = Mesh.GROUPS + 1;
 	/** Set in the lower corner of a box that reaches out of its section. */
 	private static final int LEANS_OUT = 1 << 24;
 
 	private int[] numbers = {};
-	/** Quads per section and group, see {@link Mesh#GROUPS}. */
-	private char[] counts = {};
-	/** Quads per section and layer, so empty layers cost nothing. */
-	private int[] totals = {};
+	/** The first quad of each group. */
+	private int[] starts = {};
 
 	/**
 	 * @param x in blocks, like y and z
@@ -33,30 +35,25 @@ final class DrawTable {
 	void describe(int id, int slot, int x, int y, int z, int low, int high, int base, int[] counts) {
 		int at = id * NUMBERS;
 		if (at >= numbers.length) {
-			grow(id + id / 2 + 256);
+			int ids = id + id / 2 + 256;
+			numbers = Arrays.copyOf(numbers, ids * NUMBERS);
+			starts = Arrays.copyOf(starts, ids * STARTS);
 		}
 		numbers[at + X] = x;
 		numbers[at + X + 1] = y;
 		numbers[at + X + 2] = z;
 		numbers[at + LOW] = low | (leansOut(low, high) ? LEANS_OUT : 0);
 		numbers[at + HIGH] = high;
-		numbers[at + BASE] = base;
 		numbers[at + SLOT] = slot;
-		forget(id);
+		int empty = 0;
+		int first = base;
 		for (int group = 0; group < Mesh.GROUPS; group++) {
-			this.counts[id * Mesh.GROUPS + group] = (char) counts[group];
-			totals[id * Layer.COUNT + layer(group)] += (char) counts[group];
+			starts[id * STARTS + group] = first;
+			first += (char) counts[group];
+			empty |= group < Mesh.TRANSLUCENT && counts[group] == 0 ? 1 << group : 0;
 		}
-	}
-
-	private void grow(int ids) {
-		numbers = Arrays.copyOf(numbers, ids * NUMBERS);
-		counts = Arrays.copyOf(counts, ids * Mesh.GROUPS);
-		totals = Arrays.copyOf(totals, ids * Layer.COUNT);
-	}
-
-	private static int layer(int group) {
-		return group < Mesh.TRANSLUCENT ? group / Quads.SIDES : group - Mesh.TRANSLUCENT + Layer.TRANSLUCENT;
+		starts[id * STARTS + Mesh.GROUPS] = first;
+		numbers[at + EMPTY] = empty;
 	}
 
 	/** @return whether a box reaches out of its section, see {@link Mesh#low} */
@@ -67,7 +64,7 @@ final class DrawTable {
 
 	/** From now on it has no quads. */
 	void forget(int id) {
-		Arrays.fill(totals, id * Layer.COUNT, (id + 1) * Layer.COUNT, 0);
+		Arrays.fill(starts, id * STARTS, (id + 1) * STARTS, 0);
 	}
 
 	int slot(int id) {
@@ -98,22 +95,18 @@ final class DrawTable {
 		return (low(id) & LEANS_OUT) != 0;
 	}
 
-	/** @return how many quads the section has in a layer */
-	int total(int id, int layer) {
-		return totals[id * Layer.COUNT + layer];
+	/** @return one bit for each side that has no quads in an opaque layer, see {@link Quads#SIDES} */
+	int emptySides(int id, int layer) {
+		return numbers[id * NUMBERS + EMPTY] >> layer * Quads.SIDES & (1 << Quads.SIDES) - 1;
 	}
 
-	/** @return the first quad of the section in a layer */
-	int first(int id, int layer) {
-		int first = numbers[id * NUMBERS + BASE];
-		for (int before = 0; before < layer; before++) {
-			first += totals[id * Layer.COUNT + before];
-		}
-		return first;
+	/** @return where the quads of a section begin in {@link #start}, for one layer */
+	static int groups(int id, int layer) {
+		return id * STARTS + (layer < Layer.OPAQUE ? layer * Quads.SIDES : Mesh.TRANSLUCENT + layer - Layer.TRANSLUCENT);
 	}
 
-	/** @return how many quads of an opaque layer belong to a side, see {@link Quads#SIDES} */
-	int count(int id, int layer, int side) {
-		return counts[id * Mesh.GROUPS + layer * Quads.SIDES + side];
+	/** @return the first quad of a group, which is also the end of the one before */
+	int start(int group) {
+		return starts[group];
 	}
 }

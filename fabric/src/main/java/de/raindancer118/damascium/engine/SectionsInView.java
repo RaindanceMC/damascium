@@ -17,17 +17,34 @@ final class SectionsInView {
 	private static final float EDGE_ON = 0.001F;
 
 	private final DrawTable table;
-	private int[] ids = new int[256];
-	/** One bit per side that faces the camera. */
-	private byte[] sides = new byte[256];
-	private int found;
-	/** How many of them are in front of the fog, those come first. */
-	private int fogFree;
-	/** How many of the draws written last are theirs. */
+	/** No fog reaches these, so their program does without it. */
+	private final Found clear = new Found();
+	private final Found foggy = new Found();
+	/** How many of the draws written last are in front of the fog. */
 	int fogFreeDraws;
 
 	SectionsInView(DrawTable table) {
 		this.table = table;
+	}
+
+	private static final class Found {
+		int[] ids = {};
+		/** One bit per side that faces the camera. */
+		byte[] sides = {};
+		int count;
+
+		void clear(int most) {
+			if (ids.length < most) {
+				ids = new int[most + most / 2];
+				sides = new byte[ids.length];
+			}
+			count = 0;
+		}
+
+		void add(int id, int facing) {
+			ids[count] = id;
+			sides[count++] = (byte) facing;
+		}
 	}
 
 	/**
@@ -40,56 +57,35 @@ final class SectionsInView {
 	 * @param fogFreeDistance sections count as in front of the fog if no point of them is further away from the camera
 	 */
 	void find(int[] candidates, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, ViewReach narrowed, float fogFreeDistance) {
-		if (ids.length < count) {
-			ids = new int[count + count / 2];
-			sides = new byte[ids.length];
-		}
-		fogFree = 0;
-		int others = ids.length;
+		var cubes = new CubeFrustum(planes);
+		clear.clear(count);
+		foggy.clear(count);
 		for (int i = 0; i < count; i++) {
 			int id = candidates[i];
-			if (narrowed != null && !narrowed.meets(table.slot(id)) && !table.leansOut(id)) {
+			float x = (float) (table.x(id) - camera.x);
+			float y = (float) (table.y(id) - camera.y);
+			float z = (float) (table.z(id) - camera.z);
+			// Most are out of view, and this finds nearly all of those without a look at their boxes
+			if (!table.leansOut(id) && (!cubes.touches(x + 8, y + 8, z + 8) || narrowed != null && !narrowed.meets(table.slot(id)))) {
 				continue;
 			}
 			int low = table.low(id);
 			int high = table.high(id);
-			float x = (float) (table.x(id) - camera.x) - 8;
-			float y = (float) (table.y(id) - camera.y) - 8;
-			float z = (float) (table.z(id) - camera.z) - 8;
-			float lowX = x + (low & 0xFF) / 4F;
-			float lowY = y + (low >> 8 & 0xFF) / 4F;
-			float lowZ = z + (low >> 16 & 0xFF) / 4F;
-			float highX = x + (high & 0xFF) / 4F;
-			float highY = y + (high >> 8 & 0xFF) / 4F;
-			float highZ = z + (high >> 16 & 0xFF) / 4F;
+			float lowX = x - 8 + (low & 0xFF) / 4F;
+			float lowY = y - 8 + (low >> 8 & 0xFF) / 4F;
+			float lowZ = z - 8 + (low >> 16 & 0xFF) / 4F;
+			float highX = x - 8 + (high & 0xFF) / 4F;
+			float highY = y - 8 + (high >> 8 & 0xFF) / 4F;
+			float highZ = z - 8 + (high >> 16 & 0xFF) / 4F;
 			if (!ViewFrustum.touches(planes, planes.length, lowX, lowY, lowZ, highX, highY, highZ)) {
 				continue;
 			}
+			int facing = 1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0)
+					| (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0) | (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0)
+					| (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0);
 			float farthest = square(farther(lowX, highX)) + square(farther(lowY, highY)) + square(farther(lowZ, highZ));
-			int at = farthest < fogFreeDistance * fogFreeDistance ? fogFree++ : --others;
-			ids[at] = id;
-			sides[at] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0)
-					| (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
-					| (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0) | (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0)
-					| (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0));
+			(farthest < fogFreeDistance * fogFreeDistance ? clear : foggy).add(id, facing);
 		}
-		append(others);
-	}
-
-	/** Puts the ones in the fog behind the others. They were written from the end on, so they are in reverse order. */
-	private void append(int others) {
-		for (int first = others, last = ids.length - 1; first < last; first++, last--) {
-			int id = ids[first];
-			ids[first] = ids[last];
-			ids[last] = id;
-			byte side = sides[first];
-			sides[first] = sides[last];
-			sides[last] = side;
-		}
-		int count = ids.length - others;
-		System.arraycopy(ids, others, ids, fogFree, count);
-		System.arraycopy(sides, others, sides, fogFree, count);
-		found = fogFree + count;
 	}
 
 	private static float farther(float low, float high) {
@@ -102,7 +98,8 @@ final class SectionsInView {
 
 	/** @return room for how many draws {@link #write} needs */
 	int mostDraws(int layer) {
-		return layer < Layer.OPAQUE ? RUNS * found : found;
+		int sections = clear.count + foggy.count;
+		return layer < Layer.OPAQUE ? RUNS * sections : sections;
 	}
 
 	/**
@@ -123,46 +120,46 @@ final class SectionsInView {
 	 */
 	int write(int layer, long to, long firstVertices) {
 		int size = firstVertices == 0 ? COMMAND_BYTES : 4;
+		long behind = write(clear, layer, to, firstVertices);
+		fogFreeDraws = (int) ((behind - to) / size);
+		return (int) ((write(foggy, layer, behind, firstVertices) - to) / size);
+	}
+
+	/** @return where the next draw goes */
+	private long write(Found found, int layer, long to, long firstVertices) {
 		long at = to;
-		for (int i = 0; i < found; i++) {
-			if (i == fogFree) {
-				fogFreeDraws = (int) ((at - to) / size);
-			}
-			int id = ids[i];
-			int total = table.total(id, layer);
-			if (total == 0) {
-				continue;
-			}
-			int first = table.first(id, layer);
-			at = layer < Layer.OPAQUE ? writeRuns(at, id, layer, sides[i], first, firstVertices) : put(at, first, total, id, firstVertices);
+		for (int i = 0; i < found.count; i++) {
+			int id = found.ids[i];
+			int groups = DrawTable.groups(id, layer);
+			at = layer < Layer.OPAQUE ? writeRuns(at, id, groups, found.sides[i] | table.emptySides(id, layer), firstVertices)
+					: put(at, groups, groups + 1, id, firstVertices);
 		}
-		int draws = (int) ((at - to) / size);
-		if (fogFree == found) {
-			fogFreeDraws = draws;
-		}
-		return draws;
+		return at;
 	}
 
-	/** One draw for each run of sides next to each other that face the camera. */
-	private long writeRuns(long at, int id, int layer, byte facing, int first, long firstVertices) {
-		int run = 0;
-		for (int side = 0; side < Quads.SIDES; side++) {
-			int quads = table.count(id, layer, side);
-			if (quads == 0) {
-				continue;
-			}
-			if ((facing >> side & 1) != 0) {
-				run += quads;
-			} else if (run > 0) {
-				at = put(at, first - run, run, id, firstVertices);
-				run = 0;
-			}
-			first += quads;
+	/**
+	 * One draw for each run of sides next to each other that face the camera.
+	 *
+	 * @param groups where those of the layer begin
+	 * @param facing one bit per side. Those without quads may have one as well, so they do not split a run
+	 */
+	private long writeRuns(long at, int id, int groups, int facing, long firstVertices) {
+		while (facing != 0) {
+			// Adding to the lowest bit carries on up to the first side that is not part of the run
+			int rest = facing + (facing & -facing);
+			at = put(at, groups + Integer.numberOfTrailingZeros(facing), groups + Integer.numberOfTrailingZeros(rest), id, firstVertices);
+			facing &= rest;
 		}
-		return run > 0 ? put(at, first - run, run, id, firstVertices) : at;
+		return at;
 	}
 
-	private static long put(long at, int first, int quads, int id, long firstVertices) {
+	/** Writes one draw for the groups from one up to another, unless they are empty. */
+	private long put(long at, int from, int to, int id, long firstVertices) {
+		int first = table.start(from);
+		int quads = table.start(to) - first;
+		if (quads == 0) {
+			return at;
+		}
 		MemoryUtil.memPutInt(at, 6 * quads);
 		if (firstVertices != 0) {
 			MemoryUtil.memPutInt(at + firstVertices, 4 * first);

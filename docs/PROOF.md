@@ -334,6 +334,8 @@ every section in reach that a line of sight can meet (Lemma 25) and whose box is
 
 - A face that is visible belongs to a section in reach (Lemma 3). Its box holds the face, so it is not outside of any plane of the view by more than the
   rounding, which is far below the margin of 0.03 blocks: with coordinates up to 2^10 blocks around the camera six products and sums err by less than 2^-10.
+- If nothing leans out of the section, its cube holds the box, so a cube outside of a plane needs no second look (`CubeFrustum`). Of a cube with half the length `h` the corner furthest along a normal `n` is `h (|n.x| + |n.y| + |n.z|)`
+  further than its middle, which is one number for all cubes.
 - A side is left out only if the whole box of the section lies behind it, seen from the eye. Then the back of all its faces is all there is to see, and they cover no pixel.
 - So every visible face is drawn, with Lemma 25 for the sections left out. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
 - Faces on top of each other have the same side, so they are in the same run. Runs are drawn in ascending order (Lemma 2).
@@ -343,7 +345,7 @@ every section in reach that a line of sight can meet (Lemma 25) and whose box is
 All of this is about Minecraft's own picture. Somebody who lets the level be drawn into another one, for a panorama or a mirror, gets every section in view this way at once (`DrawTarget`): the depth and the last tested frame
 belong to the main picture and say nothing about any other.
 
-Which way is faster is measured (`Trial`), only in the main picture. `SectionsInViewTest` compares the choice with every single face of random sections.
+Which way is faster is measured (`Trial`), only in the main picture. `SectionsInViewTest` compares the choice with every single face of random sections, `CubeFrustumTest` the cubes with the boxes in them.
 
 ## Lemma 15: the way into the window
 

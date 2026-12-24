@@ -9,7 +9,7 @@ import org.joml.Vector4f;
 /** What the culling has to know about the {@link Viewpoint} of the frame at hand, worked out once for all layers. */
 final class ViewFrustum {
 	/** Far more than what rounding can do. */
-	private static final float MARGIN = -0.03F;
+	static final float MARGIN = -0.03F;
 
 	/** The six planes around everything in view, seen from the camera. */
 	final Vector4f[] planes = new Vector4f[6];
