@@ -110,26 +110,13 @@ public final class LivingChunks {
 		return living;
 	}
 
-	/** Has {@link LegacyRandomSource#nextInt(int)} built in, so that the state stays in a register. */
 	private static void shuffle(int[] order, int size, LegacyRandomSource random) {
 		long before = random.seed.get();
-		long state = before;
+		var numbers = new LegacyRandom(before);
 		for (int bound = size; bound > 1; bound--) {
-			int index;
-			if ((bound & bound - 1) == 0) {
-				state = LegacyRandom.nextState(state);
-				index = (int) ((long) bound * LegacyRandom.bits(state) >> 31);
-			} else {
-				int bits;
-				do {
-					state = LegacyRandom.nextState(state);
-					bits = LegacyRandom.bits(state);
-					index = bits % bound;
-				} while (bits - index + (bound - 1) < 0);
-			}
-			swap(order, bound - 1, index);
+			swap(order, bound - 1, numbers.nextInt(bound));
 		}
-		LegacyRandom.advance(random, before, state);
+		LegacyRandom.advance(random, before, numbers.state);
 	}
 
 	private static void swap(int[] order, int first, int second) {

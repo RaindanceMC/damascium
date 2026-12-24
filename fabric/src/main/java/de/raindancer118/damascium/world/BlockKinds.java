@@ -7,8 +7,10 @@ import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AirBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -50,6 +52,8 @@ public final class BlockKinds {
 	static final int TALL = 1 << 13;
 	/** The block or its fluid reacts to random ticks. */
 	static final int TICKS_RANDOMLY = 1 << 14;
+	/** Gives off particles or sounds, apart from those of its fluid. */
+	static final int STIRS = 1 << 15;
 	/** Set in every computed mask, so that zero means "not computed yet". */
 	private static final int COMPUTED = 1 << 31;
 	private static final int ALL_KINDS = -1;
@@ -88,6 +92,26 @@ public final class BlockKinds {
 				return true;
 			} catch (LinkageError incomplete) {
 				return false;
+			}
+		}
+	};
+
+	private static final Class<?>[] STIR_PARAMETERS = {BlockState.class, Level.class, BlockPos.class, RandomSource.class};
+
+	/** Whether {@code Block.animateTick} does something, which nothing in Minecraft tells. Found by its signature as well. */
+	private static final ClassValue<Boolean> STIRS_BY_CLASS = new ClassValue<>() {
+		@Override
+		protected Boolean computeValue(Class<?> block) {
+			try {
+				for (var type = block; type != Block.class; type = type.getSuperclass()) {
+					if (Arrays.stream(type.getDeclaredMethods()).anyMatch(BlockKinds::isStirMethod)) {
+						return true;
+					}
+				}
+				return Arrays.stream(Block.class.getDeclaredMethods())
+						.anyMatch(method -> isStirMethod(method) && ForeignMixins.isChanged(Block.class, method.getName()));
+			} catch (LinkageError incomplete) {
+				return true;
 			}
 		}
 	};
@@ -144,6 +168,17 @@ public final class BlockKinds {
 		return index < kinds.length && (kinds[index] & TICKS_RANDOMLY) == 0;
 	}
 
+	/** @return false if neither the block at this place in the section nor its fluid gives off particles or sounds */
+	static boolean mayStir(LevelChunkSection section, int x, int y, int z) {
+		var data = section.getStates().data;
+		var kinds = ofPalette(section, data.palette());
+		if ((kinds.union & (STIRS | FLUID)) == 0) {
+			return false;
+		}
+		int index = data.storage().get(y << 8 | z << 4 | x);
+		return index >= kinds.byIndex.length || (kinds.byIndex[index] & (STIRS | FLUID)) != 0;
+	}
+
 	/** @param palette the one that the section has right now */
 	static PaletteKinds ofPalette(LevelChunkSection section, Palette<BlockState> palette) {
 		int size = palette.getSize();
@@ -188,6 +223,9 @@ public final class BlockKinds {
 		if (state.isRandomlyTicking() || state.getFluidState().isRandomlyTicking()) {
 			kinds |= TICKS_RANDOMLY;
 		}
+		if (STIRS_BY_CLASS.get(state.getBlock().getClass())) {
+			kinds |= STIRS;
+		}
 		return kinds;
 	}
 
@@ -224,6 +262,10 @@ public final class BlockKinds {
 
 	private static boolean isShapeMethod(Method method) {
 		return method.getReturnType() == VoxelShape.class && Arrays.equals(method.getParameterTypes(), SHAPE_PARAMETERS);
+	}
+
+	private static boolean isStirMethod(Method method) {
+		return method.getReturnType() == void.class && Arrays.equals(method.getParameterTypes(), STIR_PARAMETERS);
 	}
 
 	private static boolean isAboutShapes(Method handler) {

@@ -12,15 +12,29 @@ final class LegacyRandom {
 	private static final long INCREMENT = 11;
 	private static final long MASK = (1L << 48) - 1;
 
-	private LegacyRandom() {}
+	/** What the generator would have as its state by now. */
+	long state;
 
-	/** @return the state after the next number */
-	static long nextState(long state) {
-		return state * MULTIPLIER + INCREMENT & MASK;
+	LegacyRandom(long state) {
+		this.state = state;
 	}
 
-	/** @return the 31 random bits that belong to this state */
-	static int bits(long state) {
+	/** Like {@link LegacyRandomSource#nextInt(int)}. */
+	int nextInt(int bound) {
+		if ((bound & bound - 1) == 0) {
+			return (int) ((long) bound * nextBits() >> 31);
+		}
+		while (true) {
+			int bits = nextBits();
+			int result = bits % bound;
+			if (bits - result + (bound - 1) >= 0) {
+				return result;
+			}
+		}
+	}
+
+	private int nextBits() {
+		state = state * MULTIPLIER + INCREMENT & MASK;
 		return (int) (state >> 17);
 	}
 

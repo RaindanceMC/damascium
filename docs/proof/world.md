@@ -280,6 +280,13 @@ if nobody has come or gone. At the end of the tick, chunks with news come from `
 *Nobody reads them.* The field is protected. Apart from the constructor, two methods look at it, `getSections` and `getNoiseBiome` in `ChunkAccess`, and the wrapper has its own of both, which ask the chunk inside. Everything else goes through `getSections` and `getSection`. `WrappedTest` looks for this in Minecraft's own classes. *Even if somebody does:* another mod
 that reads the field finds what `getSections` answers, and not air as before. The array of the chunk inside is copied, its sections are not, and a chunk keeps its sections as long as it is there. ∎
 
+**Theorem 35 (places around the player, `AmbientDraws`).** In every tick `ClientLevel.animateTick` draws 1334 places near the player, with six random numbers each, and lets the block there and its fluid give off particles or sounds. If neither can, nothing happens there but the drawing.
+
+*The same place.* `AmbientDraws` starts with the state of the generator and draws the same six numbers in the same order (`LegacyRandom`). *Nothing happens.* What `Block.animateTick` itself does is nothing, so only a class with a method of its own can give off something, and
+without a fluid nobody asks one. After these two Minecraft looks for the marker of a barrier or a light block, but only for somebody who holds one, and for the particles of the biome, which theorem 6 rules out. If any of this may be, Minecraft does everything itself, from the state that the generator had. *The same afterwards.*
+A place that is left out moves the generator to the state after the six numbers, so whoever draws next gets what they would have got. *The blocks.* `BlockKinds` keeps the answer in the bits of each state and each palette. A palette may still name blocks that are gone, then Minecraft looks once more than necessary. Outside of the
+world and in chunks that are not there is only air. If another mod changes `doAnimateTick` or `Block.animateTick`, nothing is left out. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

@@ -57,7 +57,6 @@ public final class SpawnDraws {
 	private int expectedDraws = MAX_DRAWS;
 
 	/** Scratch memory of {@link #drawAhead}. */
-	private long state;
 	@SuppressWarnings("unchecked")
 	private final PalettedContainer<BlockState>[] containers = new PalettedContainer[MAX_DRAWS];
 	private final BitStorage[] storages = new BitStorage[MAX_DRAWS];
@@ -105,16 +104,16 @@ public final class SpawnDraws {
 
 	private void drawAhead(ChunkAccess chunk, long from, int count) {
 		int bottom = -chunk.getSectionIndex(0) << 4;
-		state = from;
+		var numbers = new LegacyRandom(from);
 		for (int i = 0; i < count; i++) {
-			states[i] = state;
-			int x = nextInt(16);
-			int z = nextInt(16);
+			states[i] = numbers.state;
+			int x = numbers.nextInt(16);
+			int z = numbers.nextInt(16);
 			xs[i] = x;
 			zs[i] = z;
-			ys[i] = bottom + nextInt(chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 2 - bottom);
+			ys[i] = bottom + numbers.nextInt(chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 2 - bottom);
 		}
-		states[count] = state;
+		states[count] = numbers.state;
 		prefetch(chunk, count);
 		int west = chunk.getPos().getMinBlockX();
 		int north = chunk.getPos().getMinBlockZ();
@@ -146,24 +145,5 @@ public final class SpawnDraws {
 			sum += storages[i].get((ys[i] & 15) << 8 | zs[i] << 4 | xs[i]);
 		}
 		sink = sum;
-	}
-
-	/** {@link LegacyRandomSource#nextInt(int)} on {@link #state}. */
-	private int nextInt(int bound) {
-		if ((bound & bound - 1) == 0) {
-			return (int) ((long) bound * nextBits() >> 31);
-		}
-		while (true) {
-			int bits = nextBits();
-			int result = bits % bound;
-			if (bits - result + (bound - 1) >= 0) {
-				return result;
-			}
-		}
-	}
-
-	private int nextBits() {
-		state = LegacyRandom.nextState(state);
-		return LegacyRandom.bits(state);
 	}
 }
