@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.function.LongSupplier;
@@ -40,6 +41,22 @@ class TimeBudgetTest {
 		assertLasts(250, budget::spareEnd);
 		budget.beginFrame(3_300 * MICRO, true);
 		assertLasts(700, budget::spareEnd);
+	}
+
+	@Test
+	void busyFramesLeaveTheRestToTheNextOne() {
+		budget.beginFrame(1_500 * MICRO, false);
+		assertFalse(budget.putOff(100 * MICRO));
+		assertTrue(budget.putOff(700 * MICRO));
+		assertFalse(budget.putOff(700 * MICRO), "nothing waits for more than one frame");
+		assertTrue(budget.putOff(700 * MICRO));
+	}
+
+	@Test
+	void whatALongFrameHardlyNoticesPutsOffNothing() {
+		budget.beginFrame(12_000 * MICRO, false);
+		assertFalse(budget.putOff(2_000 * MICRO));
+		assertTrue(budget.putOff(5_000 * MICRO));
 	}
 
 	private static void assertLasts(long micros, LongSupplier end) {

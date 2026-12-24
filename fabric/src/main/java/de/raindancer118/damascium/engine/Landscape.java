@@ -157,6 +157,11 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 	/** Everything is built for now. */
 	void becameIdle() {}
 
+	/** @return when the frame began, as {@link System#nanoTime}. Whoever does not know says now */
+	long frameBegin() {
+		return System.nanoTime();
+	}
+
 	/** @return whether translucent quads have to be drawn far to near */
 	boolean needsSorting() {
 		return true;
@@ -366,14 +371,19 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		search.followLight(light());
 		borders.open(now, (x, z) -> openColumn(x, z, false));
 		scout();
-		jobs.takeOver(budget, frustum);
+		boolean isPutOff = travel.isTravelling(now) && budget.putOff(now - frameBegin());
+		if (!isPutOff) {
+			jobs.takeOver(budget, frustum);
+		}
 		sorter.takeSorted();
 		buildAtOnce();
 		search();
 		if (listAgain && reach != null) {
 			listSections();
 		}
-		schedule();
+		if (!isPutOff) {
+			schedule();
+		}
 		if (needsSorting()) {
 			sorter.follow(camera);
 		}

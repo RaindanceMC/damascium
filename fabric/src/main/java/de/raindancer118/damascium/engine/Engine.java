@@ -289,6 +289,11 @@ public final class Engine extends Landscape {
 	}
 
 	@Override
+	long frameBegin() {
+		return FramePacing.frameBegin();
+	}
+
+	@Override
 	boolean isLit(Section section) {
 		return level.getLightEngine().lightOnInSection(SectionPos.of(section.x, section.y, section.z));
 	}

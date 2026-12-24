@@ -44,6 +44,11 @@ public final class FramePacing {
 
 	private FramePacing() {}
 
+	/** @return when the frame began, as {@link System#nanoTime} */
+	static long frameBegin() {
+		return begun;
+	}
+
 	/** Between two parts of a picture that may take the card long. */
 	public static void mark() {
 		if (usable == null || !usable || marks == FrameStart.MOST_MARKS) {
