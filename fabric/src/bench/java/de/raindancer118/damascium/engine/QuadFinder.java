@@ -73,7 +73,8 @@ final class QuadFinder {
 			Layer.type(layer).setupRenderState();
 			var program = switch (way) {
 				case TESTED -> gpu.listPrograms[0][layer];
-				case FILLED -> Program.draw("terrain", "LISTED", layer == Layer.SOLID ? "SINGLE" : "FLOWERS", "OPAQUE");
+				case FILLED ->
+					LatePrograms.ofTest(Program.draw("terrain", "LISTED", layer == Layer.SOLID ? "SINGLE" : "FLOWERS", "OPAQUE"));
 				case IN_VIEW -> gpu.programs[layer];
 			};
 			Proof.prepare(gpu, program, quads, viewpoint);

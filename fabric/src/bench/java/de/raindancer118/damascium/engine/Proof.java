@@ -222,7 +222,7 @@ public final class Proof {
 	/** Compares a picture with the complete one. */
 	private static Difference compare(int color, int depth) {
 		if (compare == null) {
-			compare = Program.compute("compare");
+			compare = LatePrograms.ofTest(Program.compute("compare"));
 			result = new Buffer(28);
 		}
 		int[] textures = {color, FULL.color, depth, FULL.depth};
