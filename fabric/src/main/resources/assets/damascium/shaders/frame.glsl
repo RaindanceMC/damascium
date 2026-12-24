@@ -22,7 +22,7 @@ struct Counter {
 	uint apart[31];
 };
 
-// What the steps of a frame hand on to each other. ComputeRenderer writes a fresh copy before every frame
+// What the steps of a frame hand on to each other. VisibleQuads writes a fresh copy before every frame
 struct Command {
 	uint count, instances, first;
 	int baseVertex;

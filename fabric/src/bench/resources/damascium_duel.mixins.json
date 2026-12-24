@@ -10,6 +10,7 @@
     "ClientPacketListenerMixin",
     "ComputeRendererMixin",
     "CornerFeedbackMixin",
+    "DepthTestMixin",
     "DistantMixin",
     "EngineMixin",
     "FogRendererMixin",
@@ -35,7 +36,8 @@
     "TerrainRendererMixin",
     "TextureAtlasMixin",
     "TrialMixin",
-    "VertexBufferAccessor"
+    "VertexBufferAccessor",
+    "VisibleQuadsMixin"
   ],
   "server": ["MinecraftServerMixin"],
   "injectors": { "defaultRequire": 1 }

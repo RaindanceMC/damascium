@@ -6,7 +6,6 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
 
 /** Prepares the programs of a shader pack to draw terrain with, and finds out which order of the draws is faster with them. */
 final class PackPainter {
@@ -17,8 +16,6 @@ final class PackPainter {
 
 	/** Where the corners report, after the five storage buffers that pack.glsl reads. */
 	static final int FEEDBACK_BINDING = TerrainPasses.FIRST_STORAGE + 5;
-	/** Packs smooth edges by moving the picture by up to half a pixel per frame. */
-	private static final float MOVED_PIXELS = 2;
 	/** Known before other threads ask for the texts, because only the render thread can find out. */
 	private static final String TEXELS = CornerViews.isTexture() ? "#define DAMASCIUM_TEXELS\n" : "";
 
@@ -47,7 +44,7 @@ final class PackPainter {
 		} else if (layer < Layer.OPAQUE) {
 			text.append("#define DAMASCIUM_LISTED\n");
 		}
-		return text.append(ShaderTexts.read("pack.glsl")).toString();
+		return text.append(ShaderTexts.whole("pack.glsl")).toString();
 	}
 
 	/**
@@ -70,21 +67,10 @@ final class PackPainter {
 		var program = programs.computeIfAbsent(id, Program::of);
 		viewpoint.setCamera(program, "damascium_CameraBlock", "damascium_CameraOffset");
 		if (!passes.isShadow()) {
-			program.set("damascium_Back", viewpoint.viewProjection(new Matrix4f()).invert());
-			program.set("damascium_Reported", feedback.reported(), movementPerDistance(projection));
-			if (layer < Layer.OPAQUE) {
-				program.set("damascium_Straight", withoutDepth(viewpoint.viewProjection(new Matrix4f())).invert());
-				program.set("damascium_Turn", feedback.turn());
-				program.set("damascium_Layer", layer);
-			}
+			feedback.ask(program, layer, viewpoint, passes.width(), passes.height());
 		}
 		feedback.bind(FEEDBACK_BINDING);
 		return program;
-	}
-
-	/** @return the matrix from a place to x, y and w of what it is multiplied to, and 1 */
-	private static Matrix4f withoutDepth(Matrix4f viewProjection) {
-		return viewProjection.setRow(2, viewProjection.getRow(3, new Vector4f())).setRow(3, new Vector4f(0, 0, 0, 1));
 	}
 
 	void end(int layer) {
@@ -107,19 +93,6 @@ final class PackPainter {
 	void stopOpaque() {
 		stopwatch.stop();
 		feedback.update();
-	}
-
-	/** Tells the culling how far the pack may move and turn what it tests. */
-	void allowMovement(Program culling, Matrix4f projection) {
-		culling.set("Loose", feedback.movement, movementPerDistance(projection));
-		culling.set("Tilt", feedback.tilt.of(Layer.SOLID), feedback.tilt.of(Layer.MIPPED), feedback.tilt.of(Layer.CUTOUT));
-	}
-
-	/** @return how large {@link #MOVED_PIXELS} are, per block of distance */
-	private float movementPerDistance(Matrix4f projection) {
-		float width = 2 / (Math.abs(projection.m00()) * passes.width());
-		float height = 2 / (Math.abs(projection.m11()) * passes.height());
-		return MOVED_PIXELS * Math.max(width, height);
 	}
 
 	/**

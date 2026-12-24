@@ -141,19 +141,25 @@ abstract class TerrainRenderer {
 	/** All quads share one index pattern, which has to be as long as the longest run. */
 	final void writeIndices(int quads) {
 		indexedQuads = quads;
+		if (indices != null) {
+			indices.delete();
+		}
+		indices = quadIndices(quads);
+		attachBuffers();
+	}
+
+	/** @return two triangles for each of so many quads */
+	static Buffer quadIndices(int quads) {
 		var data = MemoryUtil.memAllocInt(quads * 6);
 		for (int i = 0; i < quads; i++) {
 			int first = i * 4;
 			data.put(first).put(first + 1).put(first + 2).put(first + 2).put(first + 3).put(first);
 		}
 		data.flip();
-		if (indices != null) {
-			indices.delete();
-		}
-		indices = new Buffer(24L * quads);
-		indices.write(0, MemoryUtil.memByteBuffer(data));
+		var buffer = new Buffer(24L * quads);
+		buffer.write(0, MemoryUtil.memByteBuffer(data));
 		MemoryUtil.memFree(data);
-		attachBuffers();
+		return buffer;
 	}
 
 	/** Tells the vertex arrays where the corners and the indices are now. */

@@ -150,11 +150,11 @@ final class QuadFinder {
 		var finder = new QuadFinder(gpu, null, null);
 		finder.describe(quad, layer);
 		finder.text.append(String.format("%n      stored %d frames ago, found in this frame: %b, in the last: %b", ProofQuads.age(quad),
-				isIn(gpu.last, quad), isIn(gpu.next, quad)));
+				isIn(gpu.visible.last, quad), isIn(gpu.visible.next, quad)));
 		return finder.text.toString();
 	}
 
-	private static boolean isIn(ComputeRenderer.Found found, int quad) {
+	private static boolean isIn(VisibleQuads.Found found, int quad) {
 		int[] bits = new int[1];
 		GL45C.glGetNamedBufferSubData(found.visible.id(), 4L * (quad / Quads.BLOCK), bits);
 		return (bits[0] >>> quad % Quads.BLOCK & 1) != 0;

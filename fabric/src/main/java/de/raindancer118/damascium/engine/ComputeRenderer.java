@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntConsumer;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -33,28 +34,12 @@ final class ComputeRenderer extends TerrainRenderer {
 	private static final int SECTION_BYTES = 76;
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
 	private static final int BOX_BYTES = 8;
-	/** Beyond the texture units Minecraft keeps track of, and those in {@link TerrainRenderer}. */
-	private static final int PYRAMID_UNIT = 14;
-	private static final int DEPTH_UNIT = 15;
 	/** Storage buffers a pack's vertex shader reads, and one that it writes. */
 	private static final int PACK_BUFFERS = 6;
 	/** The defines for {@link #listPrograms(boolean, boolean)}, in its order. */
 	private static final List<String[]> LIST_USES = List.of(new String[] {"LISTED"}, new String[] {"LISTED", "CHANGED"},
 			new String[] {"LISTED", "CLEAR"}, new String[] {"LISTED", "CHANGED", "CLEAR"});
 	private static Boolean supportsPacks;
-
-	/** What one frame found visible. */
-	final class Found {
-		/** One bit per quad. */
-		final Buffer visible = new Buffer((long) arena.capacity() / Quads.BLOCK * 4);
-		/** Counters and draws, see frame.glsl. */
-		final Buffer frame = new Buffer(1 << 12);
-		int chunks;
-
-		Found() {
-			visible.clear();
-		}
-	}
 
 	// About each quad or section
 
@@ -69,22 +54,14 @@ final class ComputeRenderer extends TerrainRenderer {
 
 	// What the shaders tell each other, and the draws
 
-	private final Buffer work = new Buffer(1 << 16);
-	/** The visible quads of the last tested frame, until this one writes its own. */
-	private final Buffer list;
-	/** What the last frame found, and what this one does. They take turns. */
-	Found last;
-	Found next;
-	private final Buffer emptyFrame = new Buffer(1 << 12);
+	/** What the frames found. */
+	final VisibleQuads visible;
 	private final Buffer translucentCommands = new Buffer(1 << 16);
 	final int listArray = GL45C.glCreateVertexArrays();
-	private final QuadLists listing = new QuadLists();
-	private final DepthPyramid pyramid = new DepthPyramid(DEPTH_UNIT, PYRAMID_UNIT);
+	private final DepthTest depthTest;
 
 	private final Program cullOpaque;
 	private final Program cullTranslucent;
-	private final Program pick;
-	private final Program tally = tallyProgram();
 	/** One per opaque layer, see {@link #listPrograms(boolean, boolean)}. Null with a shader pack, which brings its own. */
 	final Program[][] listPrograms;
 
@@ -117,8 +94,6 @@ final class ComputeRenderer extends TerrainRenderer {
 	private boolean isAnyGone;
 	/** Some opaque layers still wait for {@link #drawDeferred}. */
 	private boolean hasDeferred;
-	/** What the card rounds corners to, in pixels. */
-	private final float snap = 1F / (1 << GL11C.glGetInteger(GL11C.GL_SUBPIXEL_BITS));
 
 	// The list of sections in reach
 
@@ -131,15 +106,13 @@ final class ComputeRenderer extends TerrainRenderer {
 	ComputeRenderer(Grid grid, TerrainPasses passes) {
 		super(grid, Buffer.limit() / BOX_BYTES, GL45C.glCreateVertexArrays(), passes == null);
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) capacityLimit * BOX_BYTES);
-		list = Buffer.large(1 << 16, 4L * capacityLimit);
-		last = new Found();
-		next = new Found();
+		visible = new VisibleQuads(pickProgram(passes != null), arena.capacity(), capacityLimit);
 		pack = passes == null ? null : new PackPainter(passes);
+		depthTest = new DepthTest(pack == null ? null : pack.feedback);
 		shadows = pack == null ? null : new ShadowMapRenderer(this, pack);
 		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4L * capacityLimit);
 		cullOpaque = cullProgram(pack != null, "OPAQUE");
 		cullTranslucent = cullProgram(pack != null, "BLENDED");
-		pick = pickProgram(pack != null);
 		listPrograms = pack == null
 				? LIST_USES.stream().map(defines -> TerrainPrograms.ofOpaqueLayers(pages, defines)).toArray(Program[][]::new)
 				: null;
@@ -158,14 +131,10 @@ final class ComputeRenderer extends TerrainRenderer {
 		return hasPack ? Program.compute("pick", "LOOSE") : Program.compute("pick");
 	}
 
-	private static Program tallyProgram() {
-		return Program.compute("tally");
-	}
-
 	/** @return in small steps what compiles everything that a renderer is going to ask for, see {@link ProgramPreparation} */
 	static List<Runnable> preparation(boolean hasPack, int pages) {
 		var steps = new ArrayList<Runnable>(List.of(() -> cullProgram(hasPack, "OPAQUE"), () -> cullProgram(hasPack, "BLENDED"),
-				() -> pickProgram(hasPack), ComputeRenderer::tallyProgram, DepthPyramid::shrink, DepthPyramid::shrinkFurther));
+				() -> pickProgram(hasPack), VisibleQuads::tallyProgram, DepthPyramid::shrink, DepthPyramid::shrinkFurther));
 		if (hasPack) {
 			steps.add(ShadowMapRenderer::cullProgram);
 			return steps;
@@ -222,12 +191,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		if (marks != null) {
 			marks.ensure(4 * capacity, true);
 		}
-		for (var found : new Found[] {last, next}) {
-			long before = found.visible.size();
-			if (found.visible.ensure(capacity / Quads.BLOCK * 4, true)) {
-				found.visible.clear(before, found.visible.size() - before);
-			}
-		}
+		visible.grow(capacity);
 	}
 
 	@Override
@@ -256,14 +220,14 @@ final class ComputeRenderer extends TerrainRenderer {
 		for (int group = 0; group < Mesh.TRANSLUCENT; group++) {
 			section.layers[group / Quads.SIDES] += mesh.counts[group];
 		}
-		listing.account(section.layers, 1);
+		visible.listing.account(section.layers, 1);
 		return true;
 	}
 
 	/** Takes the quads of a section out of what the last frame found. */
 	private void unlist(Section section) {
 		if (section.opaque > 0) {
-			last.visible.clear((long) section.base / Quads.BLOCK * 4, 4L * Quads.whole(section.opaque) / Quads.BLOCK);
+			visible.forget(section.base, section.opaque);
 			isAnyGone = true;
 		}
 	}
@@ -272,7 +236,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	void free(Section section) {
 		unlist(section);
 		super.free(section);
-		listing.account(section.layers, -1);
+		visible.listing.account(section.layers, -1);
 		Arrays.fill(section.layers, 0);
 	}
 
@@ -359,7 +323,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		boolean isSame = isSameView && !isChanged && isMain;
 		isRepeated = isSame && isTested;
 		if (isRepeated) {
-			drawKnown(last, false, 0, FIRST_DEFERRED, viewpoint);
+			drawKnown(visible.last, false, 0, FIRST_DEFERRED, viewpoint);
 			release();
 			return;
 		}
@@ -375,7 +339,7 @@ final class ComputeRenderer extends TerrainRenderer {
 			drawInView(0, FIRST_DEFERRED, viewpoint);
 		} else {
 			findVisible(viewpoint);
-			keepFound();
+			visible.keep();
 		}
 		endTrial(FIRST_DEFERRED);
 		release();
@@ -397,10 +361,10 @@ final class ComputeRenderer extends TerrainRenderer {
 		}
 		if (step == PackPainter.Step.DEPTH) {
 			step = PackPainter.Step.COLOR;
-			drawKnown(next, false, 0, Layer.OPAQUE, viewpoint);
+			drawKnown(visible.next, false, 0, Layer.OPAQUE, viewpoint);
 		}
 		pack.stopOpaque();
-		keepFound();
+		visible.keep();
 		release();
 	}
 
@@ -432,41 +396,17 @@ final class ComputeRenderer extends TerrainRenderer {
 
 	/** Draws what the last picture found, then finds out what else can be seen and draws that. */
 	private void findVisible(Viewpoint viewpoint) {
-		drawKnown(last, isAnyGone, 0, FIRST_DEFERRED, viewpoint);
+		drawKnown(visible.last, isAnyGone, 0, FIRST_DEFERRED, viewpoint);
 		isChanged = false;
 		isAnyGone = false;
-		clearNext();
-		buildPyramid();
-		var precision = new CameraPrecision(viewpoint);
-		cullOpaque(viewpoint, precision);
-		cullTranslucent(viewpoint, precision);
-		pick(viewpoint, precision);
-		drawNew(next, 0, FIRST_DEFERRED, viewpoint);
-	}
-
-	/** Makes room for what this frame finds. */
-	private void clearNext() {
-		int[] empty = listing.renew();
-		if (empty != null) {
-			work.ensure(8L * listing.blocks, false);
-			emptyFrame.ensure(4L * empty.length, false);
-			emptyFrame.write(empty);
-		}
-		next.chunks = listing.chunks;
-		list.fit(4L * listing.length());
-		long bytes = QuadLists.offset(Layer.OPAQUE, listing.chunks);
-		next.frame.ensure(bytes, false);
-		emptyFrame.copyTo(next.frame, bytes);
-		next.visible.clear();
-	}
-
-	/** The next picture starts with what this one found. */
-	private void keepFound() {
-		// Buffers are cleared, copied and grown between frames, after what the shaders wrote
-		GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
-		var found = next;
-		next = last;
-		last = found;
+		visible.begin();
+		depthTest.look(depthTexture(), screenWidth(), screenHeight(), viewpoint);
+		cullOpaque(viewpoint);
+		cullTranslucent(viewpoint);
+		origins.bindStorage(0);
+		boxes.bindStorage(5);
+		visible.pick(depthTest, viewpoint);
+		drawNew(visible.next, 0, FIRST_DEFERRED, viewpoint);
 	}
 
 	/** By now it is known what of it can be seen. Packs get all layers at once. */
@@ -479,7 +419,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		if (isDirect && !isRepeated) {
 			drawInView(FIRST_DEFERRED, Layer.OPAQUE, viewpoint);
 		} else {
-			drawKnown(last, false, FIRST_DEFERRED, Layer.OPAQUE, viewpoint);
+			drawKnown(visible.last, false, FIRST_DEFERRED, Layer.OPAQUE, viewpoint);
 		}
 		endTrial(Layer.OPAQUE);
 		release();
@@ -510,89 +450,50 @@ final class ComputeRenderer extends TerrainRenderer {
 	@Override
 	void drawRuns(int layer, int from, int to) {
 		GL15C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, draws.id());
-		drawIndirect(firstDraws[layer] + (long) from * COMMAND_BYTES, to - from);
+		VisibleQuads.drawIndirect(firstDraws[layer] + (long) from * COMMAND_BYTES, to - from);
 	}
 
 	/** First step: which sections could be seen? */
-	private void cullOpaque(Viewpoint viewpoint, CameraPrecision precision) {
+	private void cullOpaque(Viewpoint viewpoint) {
 		opaqueIds.bindStorage(1);
-		work.bindStorage(5);
-		cull(cullOpaque, isNear ? nearCount : opaque.length, listing.blocks, viewpoint, precision);
+		cull(cullOpaque, isNear ? nearCount : opaque.length, visible.listing.blocks, viewpoint);
 	}
 
-	private void cullTranslucent(Viewpoint viewpoint, CameraPrecision precision) {
+	private void cullTranslucent(Viewpoint viewpoint) {
 		translucentIds.bindStorage(1);
 		translucentCommands.bindStorage(3);
-		cull(cullTranslucent, translucent.length, translucent.length, viewpoint, precision);
+		cull(cullTranslucent, translucent.length, translucent.length, viewpoint);
 	}
 
-	private void cull(Program program, int total, int region, Viewpoint viewpoint, CameraPrecision precision) {
+	private void cull(Program program, int total, int region, Viewpoint viewpoint) {
 		if (total == 0) {
 			return;
 		}
 		sections.bindStorage(0);
-		next.frame.bindStorage(4);
+		visible.bindWork();
 		program.use();
 		program.set("Total", total);
 		program.set("Region", region);
 		program.set("Planes", frustum.planes);
-		program.set("Eye", frustum.eye.x, frustum.eye.y, frustum.eye.z);
-		describeView(program, viewpoint, precision);
+		depthTest.describe(program, viewpoint);
 		GL43C.glDispatchCompute((total + 63) / 64, 1, 1);
 	}
 
-	/** Second step: which quads of these? */
-	private void pick(Viewpoint viewpoint, CameraPrecision precision) {
-		GL42C.glMemoryBarrier(GL42C.GL_COMMAND_BARRIER_BIT | GL43C.GL_SHADER_STORAGE_BARRIER_BIT);
-		origins.bindStorage(0);
-		work.bindStorage(1);
-		next.visible.bindStorage(2);
-		list.bindStorage(3);
-		next.frame.bindStorage(4);
-		boxes.bindStorage(5);
-		last.visible.bindStorage(6);
-		pick.use();
-		pick.set("Region", listing.blocks);
-		pick.set("ListStarts", listing.starts[0], listing.starts[1], listing.starts[2], listing.starts[3]);
-		describeView(pick, viewpoint, precision);
-		next.frame.bind(GL43C.GL_DISPATCH_INDIRECT_BUFFER);
-		GL43C.glDispatchComputeIndirect(0);
-		GL42C.glMemoryBarrier(GL43C.GL_SHADER_STORAGE_BARRIER_BIT);
-		tally.use();
-		tally.set("Chunks", listing.chunks);
-		GL43C.glDispatchCompute((6 * listing.chunks + 31) / 32, 1, 1);
-		GL42C.glMemoryBarrier(GL42C.GL_COMMAND_BARRIER_BIT | GL43C.GL_SHADER_STORAGE_BARRIER_BIT);
-	}
-
-	/** Tells a compute shader how to find a place on the screen, and how far off its answer may be. */
-	private void describeView(Program program, Viewpoint viewpoint, CameraPrecision precision) {
-		viewpoint.setCamera(program, "CameraBlock", "CameraOffset");
-		if (pack != null) {
-			pack.allowMovement(program, viewpoint.projection());
-		}
-		program.set("ViewProjection", frustum.matrix);
-		program.set("Magnitude", precision.magnitude);
-		program.set("DepthOf", precision.depthOf[0], precision.depthOf[1]);
-		program.set("Snap", snap);
-		program.set("ScreenSize", (float) screenWidth(), screenHeight());
-		program.set("Pyramid", PYRAMID_UNIT);
-		program.set("Levels", DepthPyramid.LEVELS);
-	}
-
 	/** Everything an earlier frame found. */
-	private void drawKnown(Found found, boolean isAnyGone, int from, int to, Viewpoint viewpoint) {
-		if (found.chunks > 0 || pack != null) {
-			drawList(found, isAnyGone, 0, 2 * found.chunks, from, to, viewpoint);
-		}
+	private void drawKnown(VisibleQuads.Found found, boolean isAnyGone, int from, int to, Viewpoint viewpoint) {
+		drawList(found, isAnyGone, from, to, viewpoint, layer -> VisibleQuads.draw(found, layer));
 	}
 
-	private void drawNew(Found found, int from, int to, Viewpoint viewpoint) {
-		drawList(found, false, found.chunks, found.chunks, from, to, viewpoint);
+	private void drawNew(VisibleQuads.Found found, int from, int to, Viewpoint viewpoint) {
+		drawList(found, false, from, to, viewpoint, layer -> VisibleQuads.drawNew(found, layer));
 	}
 
-	private void drawList(Found found, boolean isAnyGone, int firstDraw, int draws, int from, int to, Viewpoint viewpoint) {
+	private void drawList(VisibleQuads.Found found, boolean isAnyGone, int from, int to, Viewpoint viewpoint, IntConsumer draw) {
 		if (pack != null) {
-			drawPacked(found, isAnyGone, firstDraw, draws, viewpoint);
+			drawPacked(found, isAnyGone, viewpoint, draw);
+			return;
+		}
+		if (found.chunks == 0) {
 			return;
 		}
 		var programs = listPrograms(isAnyGone, extent.farthest(viewpoint.camera()) < fogFreeDistance());
@@ -600,25 +501,23 @@ final class ComputeRenderer extends TerrainRenderer {
 			Layer.type(layer).setupRenderState();
 			prepare(programs[layer], viewpoint);
 			origins.bindStorage(1);
-			list.bindStorage(2);
+			visible.list.bindStorage(2);
 			found.visible.bindStorage(3);
 			bindVertexArray(listArray);
-			found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
-			drawIndirect(QuadLists.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
+			draw.accept(layer);
 			Layer.type(layer).clearRenderState();
 		}
 	}
 
-	private void drawPacked(Found found, boolean isAnyGone, int firstDraw, int draws, Viewpoint viewpoint) {
+	private void drawPacked(VisibleQuads.Found found, boolean isAnyGone, Viewpoint viewpoint, IntConsumer draw) {
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			var program = pack.begin(layer, step, viewpoint);
-			if (program != null && draws > 0) {
+			if (program != null && found.chunks > 0) {
 				program.set("damascium_Changed", isAnyGone ? 1 : 0);
 				bindForPack(program);
-				list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
+				visible.list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
 				found.visible.bindStorage(TerrainPasses.FIRST_STORAGE + 4);
-				found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
-				drawIndirect(QuadLists.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
+				draw.accept(layer);
 			}
 			pack.end(layer);
 		}
@@ -640,11 +539,6 @@ final class ComputeRenderer extends TerrainRenderer {
 	@Override
 	ShadowLight light() {
 		return shadows == null ? null : shadows.light();
-	}
-
-	/** @param offset of the first draw in the buffer that is bound for them */
-	private static void drawIndirect(long offset, int draws) {
-		GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, draws, COMMAND_BYTES);
 	}
 
 	@Override
@@ -684,7 +578,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	private void drawVisibleTranslucent(int layer) {
 		translucentCommands.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
 		long offset = (long) (layer - Layer.TRANSLUCENT) * translucent.length * COMMAND_BYTES;
-		drawIndirect(offset, translucent.length);
+		VisibleQuads.drawIndirect(offset, translucent.length);
 	}
 
 	private int screenWidth() {
@@ -695,17 +589,15 @@ final class ComputeRenderer extends TerrainRenderer {
 		return pack == null ? Minecraft.getInstance().getMainRenderTarget().height : pack.passes.height();
 	}
 
-	private void buildPyramid() {
-		int depth = pack == null ? Minecraft.getInstance().getMainRenderTarget().getDepthTextureId() : pack.passes.depthTexture();
-		pyramid.build(depth, screenWidth(), screenHeight());
+	private int depthTexture() {
+		return pack == null ? Minecraft.getInstance().getMainRenderTarget().getDepthTextureId() : pack.passes.depthTexture();
 	}
 
 	@Override
 	Stream<Buffer> buffers() {
-		var own = Stream.of(boxes, marks, sections, opaqueIds, translucentIds, work, list, last.visible, last.frame, next.visible,
-				next.frame, emptyFrame, translucentCommands);
+		var own = Stream.of(boxes, marks, sections, opaqueIds, translucentIds, translucentCommands);
 		var ofShadows = shadows == null ? Stream.<Buffer>empty() : shadows.buffers();
-		return Stream.of(super.buffers(), own, ofShadows).flatMap(buffers -> buffers).filter(Objects::nonNull);
+		return Stream.of(super.buffers(), own, visible.buffers(), ofShadows).flatMap(buffers -> buffers).filter(Objects::nonNull);
 	}
 
 	@Override
@@ -719,6 +611,6 @@ final class ComputeRenderer extends TerrainRenderer {
 			pack.delete();
 		}
 		GL30C.glDeleteVertexArrays(listArray);
-		pyramid.delete();
+		depthTest.delete();
 	}
 }

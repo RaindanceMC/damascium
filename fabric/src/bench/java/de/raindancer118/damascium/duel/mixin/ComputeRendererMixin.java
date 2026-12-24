@@ -26,8 +26,6 @@ abstract class ComputeRendererMixin {
 	private static final boolean duel$PROOF = System.getProperty("duel.proof") != null;
 	@Unique
 	private static final boolean duel$MESHES = Boolean.getBoolean("duel.meshes");
-	@Unique
-	private static final boolean duel$COUNT = Boolean.getBoolean("duel.count");
 
 	@Inject(method = "store", at = @At("HEAD"))
 	private void duel$store(@Coerce Object section, @Coerce Object mesh, CallbackInfoReturnable<Boolean> cir) {
@@ -77,11 +75,6 @@ abstract class ComputeRendererMixin {
 		GpuTimer.beginPass("cull translucent");
 	}
 
-	@Inject(method = "pick", at = @At("HEAD"))
-	private void duel$pick(CallbackInfo ci) {
-		GpuTimer.beginPass("pick");
-	}
-
 	@Inject(method = "drawKnown", at = @At("HEAD"))
 	private void duel$draw(CallbackInfo ci) {
 		GpuTimer.beginPass("draw");
@@ -90,21 +83,6 @@ abstract class ComputeRendererMixin {
 	@Inject(method = "drawNew", at = @At("HEAD"))
 	private void duel$drawNew(CallbackInfo ci) {
 		GpuTimer.beginPass("draw new");
-	}
-
-	/** Too fine for the clock, the queries themselves would cost more than the passes. */
-	@Inject(method = "drawIndirect", at = @At("HEAD"))
-	private static void duel$step(long offset, int draws, CallbackInfo ci) {
-		if (duel$COUNT) {
-			GpuTimer.beginPass(draws + " draws");
-		}
-	}
-
-	@Inject(method = "drawIndirect", at = @At("RETURN"))
-	private static void duel$stepDone(CallbackInfo ci) {
-		if (duel$COUNT) {
-			GpuTimer.endPass();
-		}
 	}
 
 	@Inject(method = "drawShadow", at = @At("HEAD"))
@@ -119,14 +97,7 @@ abstract class ComputeRendererMixin {
 		}
 	}
 
-	@Inject(method = "buildPyramid", at = @At("HEAD"))
-	private void duel$pyramid(CallbackInfo ci) {
-		GpuTimer.beginPass("pyramid");
-	}
-
-	@Inject(
-			method = {"cullOpaque", "cullTranslucent", "pick", "drawKnown", "drawNew", "drawShadow", "buildPyramid"},
-			at = @At("RETURN"))
+	@Inject(method = {"cullOpaque", "cullTranslucent", "drawKnown", "drawNew", "drawShadow"}, at = @At("RETURN"))
 	private void duel$done(CallbackInfo ci) {
 		GpuTimer.endPass();
 	}

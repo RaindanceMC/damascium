@@ -3,6 +3,8 @@ package de.raindancer118.damascium.engine;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL42C;
 import org.lwjgl.opengl.GL44C;
@@ -11,8 +13,8 @@ import org.lwjgl.opengl.GL45C;
 /**
  * What the programs of a shader pack do to the corners of the terrain, as told by the corners themselves. They may move them: leaves in the
  * wind, or the whole picture by a part of a pixel. The culling allows for {@link #movement} blocks and for {@link #tilt}, and corners
- * report before that is too little. The answers arrive some frames later, nobody ever waits for the graphics card. See docs/PROOF.md, lemma 8
- * and 41.
+ * report before that is too little. The answers arrive some frames later, nobody ever waits for the graphics card. See docs/PROOF.md, lemma
+ * 8 and 41.
  */
 final class CornerFeedback {
 	/** How far the farthest corner moved in 1/1024 blocks, whether one was too far from the light for its map, and two gaps. */
@@ -23,6 +25,8 @@ final class CornerFeedback {
 	/** Whoever climbs out of a deep cave is up again after a while. */
 	private static final long CUT_OFF_NANOS = 10_000_000_000L;
 
+	/** Packs smooth edges by moving the picture by up to half a pixel per frame. */
+	private static final float MOVED_PIXELS = 2;
 	/** Allow for so many times what was seen. */
 	private static final float SPARE = 1.5F;
 
@@ -67,9 +71,35 @@ final class CornerFeedback {
 		return Math.max(movement, SPARE * farthest);
 	}
 
-	/** @return which quads write down what becomes of their corners, see {@link FaceTilt#SPACING} */
-	int turn() {
-		return turn;
+	/**
+	 * Before a draw: lets the corners find out how far they were moved.
+	 * @param width of the picture in pixels
+	 */
+	void ask(Program program, int layer, Viewpoint viewpoint, int width, int height) {
+		var viewProjection = viewpoint.viewProjection(new Matrix4f());
+		program.set("damascium_Back", viewProjection.invert(new Matrix4f()));
+		program.set("damascium_Reported", reported(), movementPerDistance(viewpoint.projection(), width, height));
+		if (layer < Layer.OPAQUE) {
+			program.set("damascium_Straight", withoutDepth(viewProjection).invert());
+			program.set("damascium_Turn", turn);
+			program.set("damascium_Layer", layer);
+		}
+	}
+
+	/** @return the matrix from a place to x, y and w of what it is multiplied to, and 1 */
+	private static Matrix4f withoutDepth(Matrix4f viewProjection) {
+		return viewProjection.setRow(2, viewProjection.getRow(3, new Vector4f())).setRow(3, new Vector4f(0, 0, 0, 1));
+	}
+
+	/** Tells the culling how far the pack may move and turn what it tests. */
+	void allowMovement(Program culling, Matrix4f projection, int width, int height) {
+		culling.set("Loose", movement, movementPerDistance(projection, width, height));
+		culling.set("Tilt", tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
+	}
+
+	/** @return how large {@link #MOVED_PIXELS} are, per block of distance */
+	private static float movementPerDistance(Matrix4f projection, int width, int height) {
+		return MOVED_PIXELS * Math.max(2 / (Math.abs(projection.m00()) * width), 2 / (Math.abs(projection.m11()) * height));
 	}
 
 	/** Once per frame, after the draws. */

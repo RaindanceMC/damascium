@@ -49,23 +49,13 @@ uniform vec3 Eye; // from the camera
 const int PlaneCount = 6;
 const float EDGE_ON = 0.001;
 #endif
+#include "planes.glsl"
 #if defined(OPAQUE) && defined(LOOSE)
 uniform vec3 Tilt; // how far a shader pack may turn faces, per layer. See docs/PROOF.md, lemma 41
 #endif
 
 uint count(uint slot, int index) {
 	return (sections[slot].counts[index >> 1] >> ((index & 1) * 16)) & 0xFFFFu;
-}
-
-// The planes are normalized, so this is a distance in blocks. The margin is far more than any rounding
-bool inView(vec3 low, vec3 high) {
-	for (int i = 0; i < PlaneCount; i++) {
-		vec3 corner = mix(low, high, greaterThan(Planes[i].xyz, vec3(0.0)));
-		if (dot(Planes[i].xyz, corner) + Planes[i].w < -0.03) {
-			return false;
-		}
-	}
-	return true;
 }
 
 #ifdef OPAQUE

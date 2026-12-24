@@ -15,6 +15,7 @@ import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.Shader;
 import de.raindancer118.damascium.shaders.ShaderPack;
 import de.raindancer118.damascium.shaders.Stage;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,11 +51,15 @@ class SourcesTest {
 		for (var word : kind.split(" ")) {
 			text.append(word.isEmpty() ? "" : "#define DAMASCIUM_" + word + "\n");
 		}
-		try (var stream = SourcesTest.class.getResourceAsStream("/assets/damascium/shaders/pack.glsl")) {
-			text.append(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
-		}
+		text.append(read("pack.glsl").replace("#include \"feedback.glsl\"", read("feedback.glsl")));
 		for (var source : translate(Sources.terrain(text.toString()).depthFirst()).sources.values()) {
 			assertEquals(0, MACRO.matcher(source).results().count(), source);
+		}
+	}
+
+	private static String read(String file) throws IOException {
+		try (var stream = SourcesTest.class.getResourceAsStream("/assets/damascium/shaders/" + file)) {
+			return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
 		}
 	}
 

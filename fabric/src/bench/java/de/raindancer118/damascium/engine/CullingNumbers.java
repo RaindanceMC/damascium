@@ -17,10 +17,21 @@ public final class CullingNumbers {
 			return;
 		}
 		var terrain = (ComputeRenderer) renderer;
-		int[] head = new int[7 * QuadLists.COUNTER_BYTES / 4];
-		GL45C.glGetNamedBufferSubData(terrain.last.frame.id(), 0, head);
+		int[] head = head(terrain.visible.last);
 		System.out.printf("NUMBERS sections %d, blocks %,d, drawn before %,d, new %,d%n", terrain.opaque.length, head[3], total(head, 0),
 				total(head, Layer.OPAQUE));
+	}
+
+	private static int[] head(VisibleQuads.Found found) {
+		int[] head = new int[7 * QuadLists.COUNTER_BYTES / 4];
+		GL45C.glGetNamedBufferSubData(found.frame.id(), 0, head);
+		return head;
+	}
+
+	/** @return how many were drawn, those from the picture before and the new ones */
+	static int quads(VisibleQuads.Found found) {
+		int[] head = head(found);
+		return total(head, 0) + total(head, Layer.OPAQUE);
 	}
 
 	private static int total(int[] head, int from) {
