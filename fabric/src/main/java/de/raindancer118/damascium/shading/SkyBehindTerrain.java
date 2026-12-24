@@ -19,13 +19,13 @@ final class SkyBehindTerrain {
 	private final Pipeline pipeline;
 	/** The color buffers that the sky is drawn into, one bit for each. Minecraft's own shaders draw into the first one. */
 	private int skyBuffers = 1;
-	/** Whether nobody can tell the difference */
+	/** Whether nobody can tell the difference. */
 	private boolean isSafe;
-	/** Whether a whole picture went by without anything in the way */
+	/** Whether a whole picture went by without anything in the way. */
 	private boolean hasWatched;
-	/** Whether the sky is being drawn */
+	/** Whether the sky is being drawn. */
 	private boolean isBeforeTerrain;
-	/** Whether the depth of the terrain is there already */
+	/** Whether the depth of the terrain is there already. */
 	private boolean isEarly;
 
 	SkyBehindTerrain(Pipeline pipeline) {
@@ -90,14 +90,14 @@ final class SkyBehindTerrain {
 		return isSafe;
 	}
 
-	/** Before the first thing of the sky */
+	/** Before the first thing of the sky. */
 	void begin(TerrainPasses.Early terrain, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		isBeforeTerrain = true;
 		isEarly = isSafe && hasWatched && terrain != null && terrain.draw(view, projection, camera);
 		hasWatched = true;
 	}
 
-	/** Before the terrain gets its colors */
+	/** Before the terrain gets its colors. */
 	void end() {
 		isBeforeTerrain = false;
 		isEarly = false;

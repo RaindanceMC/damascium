@@ -31,39 +31,39 @@ import org.slf4j.LoggerFactory;
 /** The shader pack that is drawn with, if any: chooses it, brings it onto the screen and goes on without it when it is broken. */
 public final class Shading {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	/** The version that packs take us for */
+	/** The version that packs take us for. */
 	private static final String IRIS = "1.8.8";
 	/** Between two of these the loading screen moves on. */
 	private static final long STEP_NANOS = 25_000_000;
 	private static final int PROBLEM_LINES = 4;
 
-	/** Null while nobody can draw the terrain with a pack */
+	/** Null while nobody can draw the terrain with a pack. */
 	private static TerrainPasses.Inputs terrainInputs;
-	/** Null until somebody asks */
+	/** Null until somebody asks. */
 	private static String selected;
 	/** Both are null without a pack, or until it is ready. */
 	private static ShaderPack pack;
 	private static Pipeline pipeline;
-	/** Why the chosen pack does not run, null if it does */
+	/** Why the chosen pack does not run, null if it does. */
 	private static String problem;
-	/** Whether the pack that is drawn with may not be the chosen one any more */
+	/** Whether the pack that is drawn with may not be the chosen one any more. */
 	private static boolean isOutdated = true;
-	/** Whether Distant Horizons draws, packs are compiled for one of both */
+	/** Whether Distant Horizons draws, packs are compiled for one of both. */
 	private static boolean isDistant;
-	/** The pack whose options were changed since they were last read, null if there is none */
+	/** The pack whose options were changed since they were last read, null if there is none. */
 	private static String changed;
-	/** The chosen pack while it is not ready yet, null for none */
+	/** The chosen pack while it is not ready yet, null for none. */
 	private static PendingPack upcoming;
-	/** Whether the upcoming pack is broken, so there is no point in getting it ready */
+	/** Whether the upcoming pack is broken, so there is no point in getting it ready. */
 	private static boolean isUpcomingBroken;
-	/** The dimension of the last picture */
+	/** The dimension of the last picture. */
 	private static ResourceKey<Level> drawnDimension;
 
 	private Shading() {}
 
 	// What a screen needs
 
-	/** Zips and folders in the folder shaderpacks */
+	/** Zips and folders in the folder shaderpacks. */
 	public static List<String> packs() {
 		if (!Files.isDirectory(folder())) {
 			return List.of();
@@ -82,7 +82,7 @@ public final class Shading {
 		return PackConfig.folder();
 	}
 
-	/** The name of the pack, an empty text without one */
+	/** The name of the pack, an empty text without one. */
 	public static String selected() {
 		if (selected == null) {
 			String wish = System.getProperty("damascium." + PackConfig.SELECTED);
@@ -105,7 +105,7 @@ public final class Shading {
 		reload();
 	}
 
-	/** The pack that was drawn with before there was none, an empty text if it is gone */
+	/** The pack that was drawn with before there was none, an empty text if it is gone. */
 	public static String last() {
 		var last = PackConfig.note(PackConfig.LAST, "");
 		return packs().contains(last) ? last : "";
@@ -204,7 +204,7 @@ public final class Shading {
 		cancel();
 	}
 
-	/** Why the chosen pack does not run, null if it does */
+	/** Why the chosen pack does not run, null if it does. */
 	public static String problem() {
 		return problem;
 	}
@@ -244,12 +244,12 @@ public final class Shading {
 		return pipeline;
 	}
 
-	/** Whether {@link #update} has something to do because another pack was chosen, or none */
+	/** Whether {@link #update} has something to do because another pack was chosen, or none. */
 	public static boolean isBehind() {
 		return upcoming != null || isOutdated && (pipeline != null || !selected().isEmpty());
 	}
 
-	/** Whether the chosen pack is not there yet, so there is nothing to show of the world */
+	/** Whether the chosen pack is not there yet, so there is nothing to show of the world. */
 	public static boolean isLoading() {
 		return upcoming != null && Minecraft.getInstance().level != null;
 	}
@@ -264,7 +264,7 @@ public final class Shading {
 		return upcoming.total();
 	}
 
-	/** Before each picture of the world, while nothing is being drawn */
+	/** Before each picture of the world, while nothing is being drawn. */
 	public static void update() {
 		if (!isOutdated && pack == null && problem == null && upcoming == null) {
 			return;
@@ -296,7 +296,7 @@ public final class Shading {
 		}
 	}
 
-	/** Whether the pack still runs and still fits to where the player is */
+	/** Whether the pack still runs and still fits to where the player is. */
 	private static void checkPipeline() {
 		var level = Minecraft.getInstance().level;
 		if (problem != null) {

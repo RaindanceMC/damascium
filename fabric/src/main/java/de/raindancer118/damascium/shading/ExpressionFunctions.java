@@ -16,12 +16,12 @@ import java.util.function.Supplier;
  * <p>Arguments may have a memory, like "smooth", so each of them is asked only once per result.
  */
 final class ExpressionFunctions {
-	/** Calculates a single number */
+	/** Calculates a single number. */
 	interface Calculation {
 		float get();
 	}
 
-	/** Functions of one number */
+	/** Functions of one number. */
 	private static final Map<String, DoubleUnaryOperator> OF_ONE = Map.ofEntries(Map.entry("torad", Math::toRadians),
 			Map.entry("radians", Math::toRadians), Map.entry("todeg", Math::toDegrees), Map.entry("degrees", Math::toDegrees),
 			Map.entry("sin", Math::sin), Map.entry("cos", Math::cos), Map.entry("tan", Math::tan), Map.entry("asin", Math::asin),
@@ -137,7 +137,7 @@ final class ExpressionFunctions {
 		});
 	}
 
-	/** Pairs of a condition and its result, and one more result if no condition is true */
+	/** Pairs of a condition and its result, and one more result if no condition is true. */
 	private static Node firstTrue(List<Node> with) {
 		return () -> {
 			for (int i = 0; i + 1 < with.size(); i += 2) {
@@ -149,7 +149,7 @@ final class ExpressionFunctions {
 		};
 	}
 
-	/** Whether the first one is among the others */
+	/** Whether the first one is among the others. */
 	private static Node isAmong(List<Node> with) {
 		return number(() -> {
 			float value = with.getFirst().get()[0];
@@ -196,7 +196,7 @@ final class ExpressionFunctions {
 		});
 	}
 
-	/** smooth(value), smooth(value, up and down) or smooth(value, up, down), each also with a number in front */
+	/** smooth(value), smooth(value, up and down) or smooth(value, up, down), each also with a number in front. */
 	private static Node smooth(List<Node> with, Supplier<Float> seconds) {
 		int value = with.size() > 1 && with.getFirst() instanceof Literal ? 1 : 0;
 		var smooth = new SmoothedValue();

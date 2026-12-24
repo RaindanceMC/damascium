@@ -19,7 +19,7 @@ import org.lwjgl.opengl.GL43C;
  */
 final class ShadowMapRenderer {
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
-	/** Two runs of the solid layer, then one per layer. See cull.csh */
+	/** Two runs of the solid layer, then one per layer. See cull.csh. */
 	private static final int LISTS = 5;
 	/** How many blocks faces can reach out of their section at most, see the bounds in cull.csh. */
 	private static final int LEANING_BLOCKS = 8;

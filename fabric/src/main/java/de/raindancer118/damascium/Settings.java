@@ -60,7 +60,7 @@ public final class Settings {
 	/** Whether rain and snow can be seen. They fall either way. */
 	public boolean rain = true;
 	public boolean rainSplashes = true;
-	/** Leaves with holes, and rain up to ten blocks away instead of five: 0 as the graphics say, 1 fast, 2 fancy */
+	/** Leaves with holes, and rain up to ten blocks away instead of five: 0 as the graphics say, 1 fast, 2 fancy. */
 	public int leaves = 0;
 	public int rainReach = 0;
 	/** Minecraft's own option only goes down to fewer. */
@@ -90,10 +90,10 @@ public final class Settings {
 	public boolean movingBlocks = true;
 
 	// What stands in the corner of the screen, and which notes appear there
-	/** 0 nothing, 1 frames per second, 2 the slowest ones as well */
+	/** 0 nothing, 1 frames per second, 2 the slowest ones as well. */
 	public int frameRate = 0;
 	public boolean coordinates = false;
-	/** 0 top left, 1 top right, 2 bottom left, 3 bottom right */
+	/** 0 top left, 1 top right, 2 bottom left, 3 bottom right. */
 	public int corner = 0;
 	public boolean cornerShade = true;
 	public boolean advancementNotes = true;
@@ -104,7 +104,7 @@ public final class Settings {
 	public boolean calmDebug = false;
 	/** The view drops at once when sneaking. */
 	public boolean instantSneak = false;
-	/** Chests wrapped as presents: 0 on the days when Minecraft does it, December 24 to 26, 1 always, 2 never */
+	/** Chests wrapped as presents: 0 on the days when Minecraft does it, December 24 to 26, 1 always, 2 never. */
 	public int christmasChests = 0;
 	/** Resource packs may bring models and animations for mobs, like those made for OptiFine. */
 	public boolean entityModels = true;

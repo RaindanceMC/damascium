@@ -33,7 +33,7 @@ public final class Reveal {
 	public static boolean frozen;
 	/** Terrain only, without sky and fog. */
 	public static boolean bare;
-	/** null while the player looks */
+	/** null while the player looks. */
 	public static Vec3 place;
 	public static float yaw;
 	public static float pitch;

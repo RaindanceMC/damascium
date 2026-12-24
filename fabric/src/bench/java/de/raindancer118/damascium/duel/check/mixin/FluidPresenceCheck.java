@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** That there is no water or lava where nobody looks for it */
+/** That there is no water or lava where nobody looks for it. */
 @Mixin(value = FluidPresence.class, remap = false)
 abstract class FluidPresenceCheck {
 	@Inject(method = "hasNoFluid", at = @At("RETURN"))

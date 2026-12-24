@@ -26,38 +26,38 @@ final class WorldUniforms {
 	private static final Minecraft GAME = Minecraft.getInstance();
 	/** Then the number of the frame starts again. Many small numbers divide it, so patterns that repeat go on. */
 	private static final int FRAMES = 720720;
-	/** In seconds, then the time starts again */
+	/** In seconds, then the time starts again. */
 	private static final float LONGEST_TIME = 3600;
 	/** Beyond this the positions get too large for shaders and start again. In blocks. */
 	private static final double WALK_RANGE_BLOCKS = 30000;
 	private static final double JUMP_RANGE_BLOCKS = 1000;
 	private static final int SECONDS_PER_DAY = 24 * 60 * 60;
 	private static final int NANOS_PER_MILLI = 1_000_000;
-	/** From the camera, as packs expect it */
+	/** From the camera, as packs expect it. */
 	private static final float SUN_DISTANCE = 100;
 
-	/** Of the effect in the deep dark, known before the picture begins */
+	/** Of the effect in the deep dark, known before the picture begins. */
 	static float darkness;
 
 	private final UniformTable table = new UniformTable();
 	final Map<String, UniformValue> values = table.values;
-	/** What the draw at hand is about */
+	/** What the draw at hand is about. */
 	final DrawUniforms draw = new DrawUniforms();
 	private final BiomeUniforms biome = new BiomeUniforms();
 	private final Directives directives;
-	/** Those that some program asks for and that are the same for a whole picture */
+	/** Those that some program asks for and that are the same for a whole picture. */
 	private UniformValue[] followed = {};
 
-	/** Grows with each picture */
+	/** Grows with each picture. */
 	int picture;
 	private int frame;
-	/** Both in seconds */
+	/** Both in seconds. */
 	float frameTime;
 	float time;
-	/** When the last picture began, 0 before the first one */
+	/** When the last picture began, 0 before the first one. */
 	private long beganAt;
 	float partialTick;
-	/** Of the camera and without the projection of the hand */
+	/** Of the camera and without the projection of the hand. */
 	final Matrix4f view = new Matrix4f();
 	final Matrix4f projection = new Matrix4f();
 	private final Matrix4f previousView = new Matrix4f();
@@ -67,7 +67,7 @@ final class WorldUniforms {
 	final Matrix4f shadowProjection;
 	private Vec3 camera = Vec3.ZERO;
 	private Vec3 previousCamera = Vec3.ZERO;
-	/** The camera, but shifted along x and z so that it stays close to zero */
+	/** The camera, but shifted along x and z so that it stays close to zero. */
 	private double[] position = new double[3];
 	private double[] previousPosition = new double[3];
 	private final double[] shift = new double[3];
@@ -90,7 +90,7 @@ final class WorldUniforms {
 		followed = values.values().stream().filter(value -> value.isWanted && !value.perDraw).toArray(UniformValue[]::new);
 	}
 
-	/** To be called at the start of each picture, before the first program runs */
+	/** To be called at the start of each picture, before the first program runs. */
 	void begin(float partialTick, Matrix4f view, Matrix4f projection) {
 		this.partialTick = partialTick;
 		picture++;
@@ -158,7 +158,7 @@ final class WorldUniforms {
 		return GAME.level.getTimeOfDay(partialTick);
 	}
 
-	/** 0 at sunrise, 0.25 at noon */
+	/** 0 at sunrise, 0.25 at noon. */
 	float sunAngle() {
 		float angle = skyAngle();
 		return angle < 0.75F ? angle + 0.25F : angle - 0.75F;
@@ -168,7 +168,7 @@ final class WorldUniforms {
 		return sunAngle() <= 0.5F;
 	}
 
-	/** Where the sun or the moon stands, whichever throws the shadows, from the camera and in the axes of the world */
+	/** Where the sun or the moon stands, whichever throws the shadows, from the camera and in the axes of the world. */
 	Vector3f towardsLight() {
 		return LightView.place(new Matrix4f(), directives.sunPathRotation, skyAngle(), isSunUp() ? 1 : -1);
 	}
@@ -184,7 +184,7 @@ final class WorldUniforms {
 		return (int) (fixed ? level().dimensionType().fixedTime().orElse(now) : now);
 	}
 
-	/** How strong the rain is, 0 to 1 */
+	/** How strong the rain is, 0 to 1. */
 	float rain() {
 		return Math.clamp(level().getRainLevel(partialTick), 0, 1);
 	}

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import sun.misc.Unsafe;
 
-/** Which model an entity gets */
+/** Which model an entity gets. */
 class RulesTest {
 	private static Unsafe unsafe;
 
@@ -31,7 +31,7 @@ class RulesTest {
 		unsafe = (Unsafe) field.get(null);
 	}
 
-	/** An entity without a world */
+	/** An entity without a world. */
 	private static Entity entity(long seed) {
 		try {
 			var entity = (Entity) unsafe.allocateInstance(ArmorStand.class);

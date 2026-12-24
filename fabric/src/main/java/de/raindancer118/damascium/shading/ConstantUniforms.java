@@ -15,7 +15,7 @@ import org.slf4j.LoggerFactory;
  * made once more with these written down, so that the driver leaves out everything they switch off. See docs/proof/shading.md, 13.
  */
 public final class ConstantUniforms {
-	/** What changes because of the weather, a potion or a setting, and never all the time */
+	/** What changes because of the weather, a potion or a setting, and never all the time. */
 	static final List<String> NAMES = List.of("isEyeInWater", "rainStrength", "wetness", "thunderStrength", "blindness", "blindFactor",
 			"darknessFactor", "darknessLightFactor", "nightVision", "screenBrightness", "viewWidth", "viewHeight", "aspectRatio", "near",
 			"far", "dhNearPlane", "dhFarPlane", "dhRenderDistance", "hasSkylight", "hasCeiling", "ambientLight", "bedrockLevel",
@@ -26,21 +26,21 @@ public final class ConstantUniforms {
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 
-	/** One program that the driver is busy with */
+	/** One program that the driver is busy with. */
 	private record Work(PipelinePrograms.Handle handle, Shader shader, Linker.Begun program) {}
 
 	private final Linker linker;
 	private final PipelinePrograms programs;
-	/** Whose programs ask for any of the numbers */
+	/** Whose programs ask for any of the numbers. */
 	private final List<PipelinePrograms.Handle> handles;
-	/** Which numbers are asked for, their values, and those of this picture */
+	/** Which numbers are asked for, their values, and those of this picture. */
 	private final List<String> names;
 	private final List<UniformValue> values;
 	private final float[] numbers;
 	private final StableValues stability;
-	/** Whose programs are still to be made for the numbers of now */
+	/** Whose programs are still to be made for the numbers of now. */
 	private final Queue<PipelinePrograms.Handle> waiting = new ArrayDeque<>();
-	/** What the driver is busy with, null for nothing */
+	/** What the driver is busy with, null for nothing. */
 	private Work work;
 
 	/** @param handles the programs that it may replace, all of them linked */
@@ -57,7 +57,7 @@ public final class ConstantUniforms {
 		stability = new StableValues(numbers.length);
 	}
 
-	/** Whether a shader has a uniform with one of the names */
+	/** Whether a shader has a uniform with one of the names. */
 	private static boolean usesAny(Shader shader, List<String> names) {
 		return shader.uniforms.stream().anyMatch(uniform -> names.contains(uniform.name()));
 	}

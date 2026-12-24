@@ -21,9 +21,9 @@ final class PipelinePrograms {
 		private final Function<Shader, ToIntFunction<Shader.Uniform>> units;
 		Shader shader;
 		LinkedProgram linked;
-		/** The one to draw with right now, for programs that work on the whole screen: either {@link #linked} or {@link #constant} */
+		/** The one to draw with right now, for programs that work on the whole screen: either {@link #linked} or {@link #constant}. */
 		LinkedProgram current;
-		/** The same with constants, null as long as {@link ConstantUniforms} has none */
+		/** The same with constants, null as long as {@link ConstantUniforms} has none. */
 		LinkedProgram constant;
 
 		private Handle(String name, Supplier<Shader> translation, List<String> attributes,
@@ -41,9 +41,9 @@ final class PipelinePrograms {
 
 	private final Map<String, UniformValue> values;
 	private final Map<String, LinkedProgram.Picture> images;
-	/** In the order they were asked for */
+	/** In the order they were asked for. */
 	private final List<Handle> handles = new ArrayList<>();
-	/** How many of {@link #handles} are translated */
+	/** How many of {@link #handles} are translated. */
 	private int translated;
 	private final List<LinkedProgram> linked = new ArrayList<>();
 
@@ -70,7 +70,7 @@ final class PipelinePrograms {
 		return fresh;
 	}
 
-	/** What a {@link Linker} has to make once everything is translated */
+	/** What a {@link Linker} has to make once everything is translated. */
 	List<Linker.Job> jobs() {
 		return handles.stream().map(handle -> handle.job(handle.shader)).toList();
 	}

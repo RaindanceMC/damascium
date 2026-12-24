@@ -7,7 +7,7 @@ record Token(int kind, String text, int gap) {
 	static final int NAME = 0;
 	static final int NUMBER = 1;
 	static final int SYMBOL = 2;
-	/** A line inside a comment that is meant for the loader, e.g. "DRAWBUFFERS:02" or "const int colortex0Format = RGB16F;" */
+	/** A line inside a comment that is meant for the loader, e.g. "DRAWBUFFERS:02" or "const int colortex0Format = RGB16F;". */
 	static final int HINT = 3;
 
 	/** What stands before the token: nothing, a space or a line break. */
@@ -23,7 +23,7 @@ record Token(int kind, String text, int gap) {
 		return kind == NAME;
 	}
 
-	/** The same at this place under another name */
+	/** The same at this place under another name. */
 	Token named(String name) {
 		return is(name) ? this : new Token(kind, name, gap);
 	}

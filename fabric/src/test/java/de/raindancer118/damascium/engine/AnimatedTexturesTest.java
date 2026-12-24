@@ -90,7 +90,7 @@ class AnimatedTexturesTest {
 		assertTrue(patches.isFree(1, 8, 8));
 	}
 
-	/** SpriteContents.InterpolationData.mix */
+	/** SpriteContents.InterpolationData.mix. */
 	private static int mix(double share, int now, int next) {
 		return (int) (share * (double) now + (1.0 - share) * (double) next);
 	}

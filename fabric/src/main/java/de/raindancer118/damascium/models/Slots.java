@@ -7,7 +7,7 @@ import java.util.Map;
 /** Where in an array each variable is. The models of one entity share what it remembers, so all of them ask here. */
 final class Slots {
 	private final Map<String, Integer> known = new HashMap<>();
-	/** The values before anybody gave the variables one, longer than there are variables */
+	/** The values before anybody gave the variables one, longer than there are variables. */
 	double[] first = new double[64];
 
 	/** Adds a variable that is not there yet. */

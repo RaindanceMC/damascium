@@ -17,7 +17,7 @@ class BufferLeftoversTest {
 
 	private record Step(int reads, boolean[] read, int[] drawn, boolean[] written, boolean covers) {}
 
-	/** What is in the textures, as numbers that stand for everything that led to them */
+	/** What is in the textures, as numbers that stand for everything that led to them. */
 	private static final class Textures {
 		final int[][] content = new int[2][BUFFERS];
 		boolean odd;
@@ -101,7 +101,7 @@ class BufferLeftoversTest {
 		assertTrue(leftOut > 10000, "hardly anything was left out");
 	}
 
-	/** Programs for the whole screen */
+	/** Programs for the whole screen. */
 	private static void pass(Random random, boolean[] second, List<Step> steps) {
 		var sides = new BufferSides(second, any -> {});
 		for (int i = random.nextInt(5); i > 0; i--) {
@@ -111,7 +111,7 @@ class BufferLeftoversTest {
 		}
 	}
 
-	/** Draws somewhere, and into the same texture that is read */
+	/** Draws somewhere, and into the same texture that is read. */
 	private static void world(Random random, boolean[] second, List<Step> steps) {
 		for (int i = random.nextInt(3); i > 0; i--) {
 			steps.add(new Step(random.nextInt(1 << BUFFERS), second.clone(), drawn(random), second.clone(), false));

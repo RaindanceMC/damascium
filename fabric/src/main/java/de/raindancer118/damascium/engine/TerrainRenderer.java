@@ -89,7 +89,7 @@ abstract class TerrainRenderer {
 	// Draws for everything in view, null with a shader pack
 
 	final Program[] programs;
-	/** The same for sections in front of the fog. See docs/PROOF.md, lemma 39 */
+	/** The same for sections in front of the fog. See docs/PROOF.md, lemma 39. */
 	private final Program[] fogFreePrograms;
 	private final DrawTable drawTable;
 	private final SectionsInView opaqueInView;
@@ -342,7 +342,7 @@ abstract class TerrainRenderer {
 	}
 
 	/**
-	 * Finds all sections in view, hidden or not. See docs/PROOF.md, lemma 14
+	 * Finds all sections in view, hidden or not. See docs/PROOF.md, lemma 14.
 	 * @return how many draws that may take at most, see {@link #writeDraws}
 	 */
 	final int findInView(Vec3 camera) {

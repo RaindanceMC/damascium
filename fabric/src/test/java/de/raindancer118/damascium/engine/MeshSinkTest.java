@@ -161,7 +161,7 @@ class MeshSinkTest {
 		}
 	}
 
-	/** Only blended things may have less than full alpha without anybody asking. See docs/PROOF.md, lemma 39 */
+	/** Only blended things may have less than full alpha without anybody asking. See docs/PROOF.md, lemma 39. */
 	@Test
 	void tellsWhenAlphaMatters() {
 		var sink = new MeshSink();

@@ -2,12 +2,12 @@ package de.raindancer118.damascium.shaders;
 
 import java.util.List;
 
-/** Numbers and vectors of GLSL, to bring a value into the type that a pack wants it to have */
+/** Numbers and vectors of GLSL, to bring a value into the type that a pack wants it to have. */
 record Type(String base, int size) {
 	private static final List<String> PREFIXES = List.of("ivec", "uvec", "bvec", "dvec", "vec");
 	private static final List<String> BASES = List.of("int", "uint", "bool", "double", "float");
 
-	/** Or null for matrices, samplers and structs */
+	/** Or null for matrices, samplers and structs. */
 	static Type of(String name) {
 		if (BASES.contains(name)) {
 			return new Type(name, 1);
@@ -44,7 +44,7 @@ record Type(String base, int size) {
 		return text.append(')').toString();
 	}
 
-	/** What an attribute is that nobody gives */
+	/** What an attribute is that nobody gives. */
 	static String nothing(String type) {
 		return of(type) == null ? type + "(0)" : convert("0", "int", type);
 	}

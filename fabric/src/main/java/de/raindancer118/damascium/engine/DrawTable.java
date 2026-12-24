@@ -13,7 +13,7 @@ final class DrawTable {
 	private static final int LOW = 3;
 	private static final int HIGH = 4;
 	private static final int SLOT = 5;
-	/** {@link Quads#SIDES} bits for each opaque layer, set where a side has no quads */
+	/** {@link Quads#SIDES} bits for each opaque layer, set where a side has no quads. */
 	private static final int EMPTY = 6;
 	/** Two sections fill a cache line. */
 	private static final int NUMBERS = 8;

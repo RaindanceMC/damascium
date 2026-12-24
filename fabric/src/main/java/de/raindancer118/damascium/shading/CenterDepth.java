@@ -15,7 +15,7 @@ final class CenterDepth {
 	/** One is read while the other one is drawn into. */
 	private final int[] textures = new int[2];
 	private final int[] framebuffers = new int[2];
-	/** The texture with the depth of the last picture */
+	/** The texture with the depth of the last picture. */
 	private int current;
 
 	/** @param halfLife tenths of a second until half of the way to another depth is done */

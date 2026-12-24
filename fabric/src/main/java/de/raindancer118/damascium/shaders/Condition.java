@@ -22,7 +22,7 @@ final class Condition {
 		return value(tokens, warnings, place) != 0;
 	}
 
-	/** What it calculates, like C does with numbers of 64 bits */
+	/** What it calculates, like C does with numbers of 64 bits. */
 	static long value(List<Token> tokens, Warnings warnings, String place) {
 		var condition = new Condition(tokens);
 		long value = condition.choice();
@@ -41,7 +41,7 @@ final class Condition {
 		}
 	}
 
-	/** The next token, or an empty text at the end */
+	/** The next token, or an empty text at the end. */
 	private String peek() {
 		return at < tokens.size() ? tokens.get(at).text() : "";
 	}
@@ -54,7 +54,7 @@ final class Condition {
 		return true;
 	}
 
-	/** Everything, down to "a ? b : c" */
+	/** Everything, down to "a ? b : c". */
 	private long choice() {
 		long condition = binary(1);
 		if (!take("?")) {

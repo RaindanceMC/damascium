@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** How long each program of a shader pack takes that works on the whole screen */
+/** How long each program of a shader pack takes that works on the whole screen. */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.shading.ScreenPasses", remap = false)
 abstract class ScreenPassesMixin {

@@ -9,18 +9,18 @@ import java.util.Locale;
 final class Unit {
 	enum Kind { TEXT, DEFINE, UNDEF, INCLUDE, IF, IFDEF, IFNDEF, ELIF, ELSE, ENDIF, VERSION, EXTENSION, ERROR, IGNORED }
 
-	/** Lines of text up to the next directive, or one directive */
+	/** Lines of text up to the next directive, or one directive. */
 	static final class Part {
 		final Kind kind;
-		/** Where it begins, counted from 1 */
+		/** Where it begins, counted from 1. */
 		final int row;
-		/** The text, or what stands behind the name of the directive */
+		/** The text, or what stands behind the name of the directive. */
 		final Token[] tokens;
-		/** The path of an #include, the words after #version and #extension */
+		/** The path of an #include, the words after #version and #extension. */
 		String text;
-		/** What a #define makes, null if it is broken */
+		/** What a #define makes, null if it is broken. */
 		Macro macro;
-		/** For #if, #elif and #else the part to look at if this branch is not taken */
+		/** For #if, #elif and #else the part to look at if this branch is not taken. */
 		int next;
 
 		Part(Kind kind, int row, Token[] tokens) {
@@ -32,7 +32,7 @@ final class Unit {
 
 	private static final int DEEPEST = 256;
 	private static final String INCLUDE = "include";
-	/** The parameter that a "..." makes */
+	/** The parameter that a "..." makes. */
 	static final String OTHER_ARGUMENTS = "__VA_ARGS__";
 
 	final String path;
@@ -106,7 +106,7 @@ final class Unit {
 		return kind != null && kind != Kind.INCLUDE && kind != Kind.VERSION && kind != Kind.EXTENSION;
 	}
 
-	/** Null for a directive that nobody knows */
+	/** Null for a directive that nobody knows. */
 	private static Kind kind(String name) {
 		return switch (name) {
 			case "define" -> Kind.DEFINE;

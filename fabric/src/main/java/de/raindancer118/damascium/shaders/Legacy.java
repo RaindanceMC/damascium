@@ -7,17 +7,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** What core profile GLSL calls differently or does not know any more */
+/** What core profile GLSL calls differently or does not know any more. */
 final class Legacy {
-	/** Old texture functions with their new names */
+	/** Old texture functions with their new names. */
 	private static final Map<String, String> FUNCTIONS = new HashMap<>();
 	/** Old packs may use these as names, by now they mean something. */
 	private static final Set<String> RESERVED = Set.of("sample", "buffer", "shared", "patch", "precise", "subroutine", "coherent",
 			"volatile", "restrict", "readonly", "writeonly", "resource", "common", "partition", "active", "filter", "smooth", "flat",
 			"noperspective", "centroid", "input", "output", "double", "half", "fixed", "superp", "texture");
-	/** What a pack may define itself without knowing that it exists by now */
+	/** What a pack may define itself without knowing that it exists by now. */
 	private static final Set<String> MODERN = new HashSet<>(List.of("texture", "texelFetch", "textureSize"));
-	/** Everything with gl_ that core profile still has */
+	/** Everything with gl_ that core profile still has. */
 	private static final Set<String> BUILT_IN = Set.of("gl_Position", "gl_PointSize", "gl_ClipDistance", "gl_CullDistance", "gl_VertexID",
 			"gl_InstanceID", "gl_DrawID", "gl_DrawIDARB", "gl_BaseVertex", "gl_BaseVertexARB", "gl_BaseInstance", "gl_BaseInstanceARB",
 			"gl_in", "gl_out", "gl_PerVertex", "gl_PrimitiveID", "gl_PrimitiveIDIn", "gl_InvocationID", "gl_Layer", "gl_ViewportIndex",
@@ -46,7 +46,7 @@ final class Legacy {
 
 	private Legacy() {}
 
-	/** The new name of a texture function, or null */
+	/** The new name of a texture function, or null. */
 	static String function(String name) {
 		return name.startsWith("tex") || name.startsWith("shadow") ? FUNCTIONS.get(name) : null;
 	}

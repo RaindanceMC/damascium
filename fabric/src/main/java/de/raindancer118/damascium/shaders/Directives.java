@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/** Settings that a pack writes into its fragment shaders, like "const int shadowMapResolution = 2048;" */
+/** Settings that a pack writes into its fragment shaders, like "const int shadowMapResolution = 2048;". */
 public final class Directives {
 	public static final int COLORS = 16;
 	public static final int SHADOW_COLORS = 8;
@@ -16,7 +16,7 @@ public final class Directives {
 	private static final String SHADOW_COLOR = "shadowcolor";
 	private static final Set<String> TYPES = Set.of("int", "float", "bool", "vec2", "ivec3", "vec4");
 
-	/** One "const type name = value;" */
+	/** One "const type name = value;". */
 	record Constant(String type, String name, String value) {
 		/** @throws IllegalArgumentException if it is neither true nor false */
 		boolean flag() {
@@ -27,7 +27,7 @@ public final class Directives {
 			};
 		}
 
-		/** The numbers in something like "vec4(0.0, 0.0, 0.0, 1.0)" */
+		/** The numbers in something like "vec4(0.0, 0.0, 0.0, 1.0)". */
 		float[] vector(int length) {
 			int open = value.indexOf('(');
 			if (!value.startsWith(type) || open < 0 || !value.endsWith(")")) {
@@ -45,16 +45,16 @@ public final class Directives {
 		}
 	}
 
-	/** A texture that programs draw into */
+	/** A texture that programs draw into. */
 	public static final class Buffer {
 		public TextureFormat format = TextureFormat.RGBA;
 		public boolean clear = true;
-		/** Null means the color of the fog for buffer 0, white for 1 and for the shadow, black without alpha for the rest */
+		/** Null means the color of the fog for buffer 0, white for 1 and for the shadow, black without alpha for the rest. */
 		public float[] clearColor;
 		/** Only used for the shadow. Color buffers get their mipmaps per program, see {@link Program#mipmaps}. */
 		public boolean mipmap;
 		public boolean nearest;
-		/** Read with a comparison in sampler2DShadow */
+		/** Read with a comparison in sampler2DShadow. */
 		public boolean compare;
 
 		/** @return whether programs read both in the same way */
@@ -65,29 +65,29 @@ public final class Directives {
 
 	public final Buffer[] colors = buffers(COLORS);
 	public final Buffer[] shadowColors = buffers(SHADOW_COLORS);
-	/** shadowtex0 and shadowtex1 */
+	/** shadowtex0 and shadowtex1. */
 	public final Buffer[] shadowDepths = buffers(2);
 	public int noiseResolution = 256;
 	public float sunPathRotation;
 	public float ambientOcclusionLevel = 1;
-	/** Tenths of a second until the values are half way there */
+	/** Tenths of a second until the values are half way there. */
 	public float wetnessHalfLife = 600;
 	public float drynessHalfLife = 200;
 	public float eyeBrightnessHalfLife = 10;
 	public float centerDepthHalfLife = 1;
 	public int shadowResolution = 1024;
 	public float shadowDistance = 160;
-	/** The angle of a perspective shadow, 0 for a parallel one */
+	/** The angle of a perspective shadow, 0 for a parallel one. */
 	public float shadowFov;
 	public float shadowNear = -100.05F;
 	public float shadowFar = 156;
 	/** How far terrain is drawn into the shadow, as a part of {@link #shadowDistance}. Negative if the pack does not limit it. */
 	public float shadowDistanceRenderMul = -1;
-	/** How far away entities throw a shadow, as a part of the distance of the terrain */
+	/** How far away entities throw a shadow, as a part of the distance of the terrain. */
 	public float entityShadowDistanceMul = 1;
-	/** The shadow map only moves in steps of so many blocks */
+	/** The shadow map only moves in steps of so many blocks. */
 	public float shadowIntervalSize = 2;
-	/** How far around the player a pack needs everything on the shadow map to make voxels of it, if its culling is reversed */
+	/** How far around the player a pack needs everything on the shadow map to make voxels of it, if its culling is reversed. */
 	public float voxelDistance = 160;
 
 	private static Buffer[] buffers(int count) {
@@ -165,7 +165,7 @@ public final class Directives {
 		return buffers;
 	}
 
-	/** The buffers that need mipmaps before the program reads them */
+	/** The buffers that need mipmaps before the program reads them. */
 	static int[] mipmaps(List<Constant> constants) {
 		var enabled = new TreeMap<Integer, Boolean>();
 		for (var constant : constants) {
@@ -199,7 +199,7 @@ public final class Directives {
 		}
 	}
 
-	/** The buffer that a name like "colortex3Format" talks about, or null */
+	/** The buffer that a name like "colortex3Format" talks about, or null. */
 	private Buffer buffer(String name, String ending) {
 		if (!name.endsWith(ending)) {
 			return null;
@@ -241,7 +241,7 @@ public final class Directives {
 		}
 	}
 
-	/** Something like "colortex3Clear" or "shadowcolor0Nearest" */
+	/** Something like "colortex3Clear" or "shadowcolor0Nearest". */
 	private void acceptBufferFlag(String name, boolean value) {
 		var cleared = buffer(name, "Clear");
 		if (cleared != null) {

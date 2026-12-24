@@ -304,7 +304,7 @@ final class Prices {
 		Show.step(2, () -> Garden.command("fill ~-12 ~ ~4 ~12 ~12 ~4 minecraft:air"));
 	}
 
-	/** A room with a lot of everything, as in a hall of a base */
+	/** A room with a lot of everything, as in a hall of a base. */
 	private static void buildHall() {
 		Garden.command("fill ~-12 ~-1 ~-3 ~12 ~-1 ~26 minecraft:smooth_stone");
 		Garden.command("fill ~-12 ~ ~26 ~12 ~12 ~26 minecraft:white_concrete");

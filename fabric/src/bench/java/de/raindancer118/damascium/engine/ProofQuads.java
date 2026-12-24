@@ -17,11 +17,11 @@ import org.lwjgl.opengl.GL32C;
 /** Knows the quads of every section on the graphics card, whether the engine wants to draw them or not, and draws any of them. */
 final class ProofQuads {
 	private static final int CHUNK = 1 << 16;
-	/** Never longer than what the pattern of indices is good for */
+	/** Never longer than what the pattern of indices is good for. */
 	private static final int SHORT = 256;
-	/** By slot */
+	/** By slot. */
 	private static final Map<Integer, Section> SECTIONS = new HashMap<>();
-	/** How many quads of the translucent layer, by slot */
+	/** How many quads of the translucent layer, by slot. */
 	private static final Map<Integer, Integer> WATER = new HashMap<>();
 	private static Buffer list;
 

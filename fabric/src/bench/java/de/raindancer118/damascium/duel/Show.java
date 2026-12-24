@@ -273,7 +273,7 @@ final class Show {
 		step(1, () -> Output.screenshot("swap-loaded"));
 	}
 
-	/** On the page with the packs */
+	/** On the page with the packs. */
 	static void openPack(int packs) {
 		// Below the packs, no pack and a gap
 		step(1.5, () -> clickRow(400, packs + 1, 1));
@@ -297,7 +297,7 @@ final class Show {
 		step(0.2, () -> Output.screenshot("settings-pack-back"));
 	}
 
-	/** Hand, glowing outline, panorama and a change of the pack while it draws with fewer pixels */
+	/** Hand, glowing outline, panorama and a change of the pack while it draws with fewer pixels. */
 	private static void planSmall(Minecraft game) {
 		var pack = Shading.selected();
 		step(3, () -> {

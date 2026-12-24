@@ -8,17 +8,17 @@ import java.util.regex.Pattern;
  * in the order of the picture. See docs/proof/shading.md, 16.
  */
 final class UnusedMipmaps {
-	/** How a program looks at a texture */
+	/** How a program looks at a texture. */
 	enum Look {
-		/** Only at the full size, whatever the uniforms say */
+		/** Only at the full size, whatever the uniforms say. */
 		NONE,
-		/** As far as the filter of the texture lets it, which is back to the full size when the picture ends */
+		/** As far as the filter of the texture lets it, which is back to the full size when the picture ends. */
 		FILTERED,
-		/** Maybe even without the filter */
+		/** Maybe even without the filter. */
 		ANY
 	}
 
-	/** The smaller sizes from when a program asked for them until the next one does */
+	/** The smaller sizes from when a program asked for them until the next one does. */
 	final class Made {
 		private final int buffer;
 		private boolean isSeen;
@@ -36,14 +36,14 @@ final class UnusedMipmaps {
 			Pattern.DOTALL);
 	private static final Pattern CALL = Pattern.compile("(?:.*\\W)?(\\w+)\\s*\\(\\s*", Pattern.DOTALL);
 	private static final Pattern ZERO = Pattern.compile("0+(?:\\.0*)?[uUfF]?|\\.0+[fF]?");
-	/** Longer than a declaration or the name of a function can be */
+	/** Longer than a declaration or the name of a function can be. */
 	private static final int BEFORE_CHARACTERS = 100;
-	/** The argument with the size in the functions that have one */
+	/** The argument with the size in the functions that have one. */
 	private static final int SIZE_ARGUMENT = 2;
 
 	/** The smaller sizes that each texture has right now, null for none. First index: 1 for the second textures. */
 	private final Made[][] last;
-	/** By buffer, whether somebody may look at them without the filter */
+	/** By buffer, whether somebody may look at them without the filter. */
 	private final boolean[] always;
 
 	UnusedMipmaps(int buffers) {

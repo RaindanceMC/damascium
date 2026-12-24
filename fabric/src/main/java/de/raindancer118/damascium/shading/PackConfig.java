@@ -25,28 +25,28 @@ final class PackConfig {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** The chosen pack. Iris calls it the same in its own file, and there is a system property for it. */
 	static final String SELECTED = "shaderPack";
-	/** The pack before there was none */
+	/** The pack before there was none. */
 	static final String LAST = "lastShaderPack";
-	/** The dimension that the chosen pack was last seen in, the next start makes it ready for this one */
+	/** The dimension that the chosen pack was last seen in, the next start makes it ready for this one. */
 	static final String DIMENSION = "lastDimension";
-	/** Packs that are prepared as well */
+	/** Packs that are prepared as well. */
 	private static final String PREPARED = "prepare";
-	/** Between names, no file can have it in its own */
+	/** Between names, no file can have it in its own. */
 	private static final String SEPARATOR = "/";
 
 	private PackConfig() {}
 
-	/** Where the packs are */
+	/** Where the packs are. */
 	static Path folder() {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
 	}
 
-	/** Where finished programs are kept */
+	/** Where finished programs are kept. */
 	static Path cache() {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve(".cache/damascium-shaders");
 	}
 
-	/** Where the options of a pack are */
+	/** Where the options of a pack are. */
 	static Path options(String pack) {
 		return folder().resolve(pack + ".txt");
 	}
@@ -64,7 +64,7 @@ final class PackConfig {
 		return "true".equals(iris.get("enableShaders")) ? iris.getOrDefault(SELECTED, "") : "";
 	}
 
-	/** Packs that the player wants to have prepared besides the chosen one */
+	/** Packs that the player wants to have prepared besides the chosen one. */
 	static Set<String> prepared() {
 		var names = note(PREPARED, "");
 		return names.isEmpty() ? Set.of() : new LinkedHashSet<>(List.of(names.split(SEPARATOR)));

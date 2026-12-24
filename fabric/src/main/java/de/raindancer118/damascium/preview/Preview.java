@@ -53,13 +53,13 @@ public final class Preview {
 	private static final long HOLD_NANOS = 400_000_000;
 	/** Shader packs mix the last pictures into the next, and get used to the light. */
 	private static final int SETTLING = 48;
-	/** What is beside the picture, but close enough to matter for its edge */
+	/** What is beside the picture, but close enough to matter for its edge. */
 	private static final double MARGIN = 40;
 	/** For so many pictures nothing new has to come up. */
 	private static final int SAME = 5;
 	private static final long ARRIVAL_NANOS = 3_000_000;
 
-	/** Where the window begins, as a part of the width of the screen. What is left of it is covered */
+	/** Where the window begins, as a part of the width of the screen. What is left of it is covered. */
 	private static double edge;
 	private static Preview shown;
 	private static boolean isBroken;
@@ -116,7 +116,7 @@ public final class Preview {
 				&& (Minecraft.getInstance().level == null || !Shading.isOn() && (areHillsAsking || !Platform.isLoaded("distanthorizons")));
 	}
 
-	/** Whether the game believes to be in the preview at the moment */
+	/** Whether the game believes to be in the preview at the moment. */
 	public static boolean isDrawing() {
 		return isDrawing;
 	}

@@ -26,10 +26,10 @@ import org.joml.Matrix4f;
  * <p>When and how comes from Iris (HandRenderer, LGPL-3.0, https://github.com/IrisShaders/Iris).
  */
 final class HandPass {
-	/** How much of the depth is left for the hand */
+	/** How much of the depth is left for the hand. */
 	private static final float DEPTH = 0.125F;
 	private static final MultiBufferSource.BufferSource BUFFERS = buffers();
-	/** Which half of the hand is being drawn, null for none */
+	/** Which half of the hand is being drawn, null for none. */
 	private static Boolean solid;
 
 	private HandPass() {}
@@ -49,7 +49,7 @@ final class HandPass {
 				&& ItemBlockRenderTypes.getChunkRenderType(item.getBlock().defaultBlockState()) == RenderType.translucent();
 	}
 
-	/** Whether an item has to wait for the other half */
+	/** Whether an item has to wait for the other half. */
 	static boolean skips(ItemStack stack) {
 		return solid != null && solid == isTranslucent(stack);
 	}

@@ -13,13 +13,13 @@ import org.slf4j.LoggerFactory;
  */
 final class Distance {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	/** What Iris says while there is nothing far away */
+	/** What Iris says while there is nothing far away. */
 	private static final float NOTHING = 0.01F;
-	/** How much further the terrain may go than Distant Horizons says */
+	/** How much further the terrain may go than Distant Horizons says. */
 	private static final int MARGIN_BLOCKS = 512;
-	/** Null until somebody asks */
+	/** Null until somebody asks. */
 	private static Boolean isUsable;
-	/** Whether the far terrain is left out after an error, until the pack is loaded again */
+	/** Whether the far terrain is left out after an error, until the pack is loaded again. */
 	static boolean isGivenUp;
 
 	// All in blocks. The reach is how far there is any terrain.
@@ -29,12 +29,12 @@ final class Distance {
 	final Matrix4f projection = new Matrix4f();
 	final Matrix4f previousProjection = new Matrix4f();
 
-	/** Whether Distant Horizons is there, understands us and draws */
+	/** Whether Distant Horizons is there, understands us and draws. */
 	static boolean isDrawn() {
 		return !isGivenUp && isLoaded() && DistantHorizons.isDrawing();
 	}
 
-	/** Whether {@link DistantHorizons} may be used */
+	/** Whether {@link DistantHorizons} may be used. */
 	static boolean isLoaded() {
 		if (isUsable == null) {
 			isUsable = Platform.isLoaded("distanthorizons") && isKnown();
@@ -68,7 +68,7 @@ final class Distance {
 		return true;
 	}
 
-	/** At the start of each picture */
+	/** At the start of each picture. */
 	void begin(float partialTick, Matrix4f game) {
 		if (isDrawn()) {
 			lookFar(DistantHorizons.near(partialTick), DistantHorizons.chunks() * 16, game);

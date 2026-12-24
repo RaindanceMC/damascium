@@ -30,31 +30,31 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 	 */
 	record Box(float u, float v, float[][] faces, float[] from, float[] size, float[] grow) {}
 
-	/** One line of an animation */
+	/** One line of an animation. */
 	record Line(String name, String expression) {}
 
-	/** A part of the pack, with boxes and other pieces in it */
+	/** A part of the pack, with boxes and other pieces in it. */
 	static final class Piece {
 		String id = "";
-		/** Of Minecraft's model, for those that are not in another piece */
+		/** Of Minecraft's model, for those that are not in another piece. */
 		String part = "";
-		/** Whether Minecraft's part stays there as well */
+		/** Whether Minecraft's part stays there as well. */
 		boolean isAttached;
-		/** null for the one of the model */
+		/** null for the one of the model. */
 		String texture;
-		/** Size of the texture that the boxes count in */
+		/** Size of the texture that the boxes count in. */
 		float width = 64;
 		float height = 32;
 		boolean mirrorsU;
 		boolean mirrorsV;
 		final float[] translate = new float[3];
-		/** In radians */
+		/** In radians. */
 		final float[] rotate = new float[3];
 		float scale = 1;
 		final List<Box> boxes = new ArrayList<>();
 		final List<Piece> pieces = new ArrayList<>();
 		final List<Line> lines = new ArrayList<>();
-		/** What stands for this piece in expressions */
+		/** What stands for this piece in expressions. */
 		final Bone bone = new Bone(null, this);
 
 		/** @return what it has before anything moves, a truth as 0 or 1 */
@@ -87,7 +87,7 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		}
 	}
 
-	/** Their names, in the order of Direction */
+	/** Their names, in the order of Direction. */
 	private static final List<List<String>> FACES = List.of(List.of("uvDown"), List.of("uvUp"), List.of("uvNorth", "uvFront"),
 			List.of("uvSouth", "uvBack"), List.of("uvWest", "uvLeft"), List.of("uvEast", "uvRight"));
 	/** Nobody nests parts like that, and an endless one would take the stack with it. */

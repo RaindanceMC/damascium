@@ -52,7 +52,7 @@ public final class Models {
 		}
 	}
 
-	/** Whether Minecraft bakes it and no mod */
+	/** Whether Minecraft bakes it and no mod. */
 	public static boolean isPlain(BlockModel model) {
 		return true;
 	}

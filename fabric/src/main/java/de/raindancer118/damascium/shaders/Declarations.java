@@ -16,11 +16,11 @@ import java.util.Set;
  */
 final class Declarations {
 	private final List<Item> items = new ArrayList<>();
-	/** The items as they are written down, null for what nobody needs */
+	/** The items as they are written down, null for what nobody needs. */
 	private final List<Item> needed = new ArrayList<>();
 	private final Map<String, List<Integer>> byName = new HashMap<>();
 	private final Set<String> constants = new HashSet<>();
-	/** Needed ones that nobody has looked into yet */
+	/** Needed ones that nobody has looked into yet. */
 	private final Deque<Integer> unread = new ArrayDeque<>();
 	private final List<Integer> attributes = new ArrayList<>();
 	private int packStart;
@@ -86,7 +86,7 @@ final class Declarations {
 		return known != null && items.get(known.getFirst()).kind() == Item.Kind.VARIABLE;
 	}
 
-	/** Whether it is a "const" of the whole stage */
+	/** Whether it is a "const" of the whole stage. */
 	boolean isConstant(String name) {
 		return constants.contains(name);
 	}
@@ -143,12 +143,12 @@ final class Declarations {
 		needed.set(index, item);
 	}
 
-	/** In the order in which they were added */
+	/** In the order in which they were added. */
 	List<Item> needed() {
 		return needed.stream().filter(Objects::nonNull).toList();
 	}
 
-	/** In the order in which they can be written down */
+	/** In the order in which they can be written down. */
 	List<Item> neededInOrder() {
 		var ordered = new ArrayList<>(needed.subList(0, packStart));
 		ordered.addAll(needed.subList(packEnd, needed.size()));
@@ -157,7 +157,7 @@ final class Declarations {
 		return ordered;
 	}
 
-	/** See {@link #addAttribute} */
+	/** See {@link #addAttribute}. */
 	List<Item> neededAttributes() {
 		return attributes.stream().map(needed::get).filter(Objects::nonNull).toList();
 	}

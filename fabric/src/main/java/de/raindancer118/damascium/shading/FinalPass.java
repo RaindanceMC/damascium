@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 final class FinalPass {
 	private final Pipeline pipeline;
 	private final ScreenPasses computes;
-	/** Which textures of the color buffers hold what the pass before has drawn */
+	/** Which textures of the color buffers hold what the pass before has drawn. */
 	private final boolean[] sides;
 	/** Both are null if the pack has no such program, {@link #copied} is the picture then. */
 	private final Program program;

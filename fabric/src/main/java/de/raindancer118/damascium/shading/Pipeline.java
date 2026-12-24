@@ -56,9 +56,9 @@ final class Pipeline {
 	final HorizonBox horizon = new HorizonBox();
 	final SkyBehindTerrain skyBehindTerrain;
 	final boolean usesShadow;
-	/** "before", "mixed" or "after" the deferred programs */
+	/** "before", "mixed" or "after" the deferred programs. */
 	final String particles;
-	/** Which textures of the color buffers the world is drawn into, before and after the deferred programs */
+	/** Which textures of the color buffers the world is drawn into, before and after the deferred programs. */
 	final boolean[] sidesBefore;
 	final boolean[] sidesAfter;
 	/** Some packs turn their colors into those of the monitor themselves. */
@@ -66,21 +66,21 @@ final class Pipeline {
 	private final Map<String, LinkedProgram.Picture> images = new HashMap<>();
 	private final Map<Pass, ScreenPasses> chains = new EnumMap<>(Pass.class);
 	private final FinalPass finalPass;
-	/** Null if no program asks for it */
+	/** Null if no program asks for it. */
 	private final CenterDepth centerDepth;
 	private final ShadowDepths shadowDepths;
 	private final boolean[] sidesAtEnd;
 	private final boolean[] shadowSides;
 
-	/** Whether the deferred programs are done, only what is translucent follows then */
+	/** Whether the deferred programs are done, only what is translucent follows then. */
 	boolean translucent;
-	/** Which textures the programs read that come next */
+	/** Which textures the programs read that come next. */
 	private boolean[] reading;
 	private boolean[] readingShadow;
 	private boolean asksForShadow;
 	private boolean asksForCenterDepth;
 	private boolean isCreated;
-	/** Null until {@link #create} */
+	/** Null until {@link #create}. */
 	private ConstantUniforms constants;
 	/** Copies of the depth, without translucent things and without the hand. Only made if anybody looks at them. */
 	private final int[] depthCopies = new int[DEPTH_COPIES];
@@ -90,7 +90,7 @@ final class Pipeline {
 	private int width;
 	private int height;
 	private int depth;
-	/** Whether the textures are new, so nothing is in them yet */
+	/** Whether the textures are new, so nothing is in them yet. */
 	private boolean isFresh;
 
 	/** Translates everything. Needs neither the graphics card nor the thread that belongs to it, {@link #create} does the rest. */
@@ -317,12 +317,12 @@ final class Pipeline {
 		return height;
 	}
 
-	/** The depth texture of the game, which everything of the world is drawn into */
+	/** The depth texture of the game, which everything of the world is drawn into. */
 	int depth() {
 		return depth;
 	}
 
-	/** What a program of the shadow draws into, with the depth of what the light sees */
+	/** What a program of the shadow draws into, with the depth of what the light sees. */
 	Buffers.Surface shadowSurface(Program program) {
 		return shadowColors.surface(program.drawBuffers, new boolean[shadowColors.count()], shadowDepths::drawn);
 	}
@@ -354,7 +354,7 @@ final class Pipeline {
 		}
 	}
 
-	/** Which textures the next programs read */
+	/** Which textures the next programs read. */
 	void read(Buffers buffers, boolean[] sides) {
 		if (buffers == colors) {
 			reading = sides;
@@ -376,7 +376,7 @@ final class Pipeline {
 		}
 	}
 
-	/** After Minecraft cleared its own picture */
+	/** After Minecraft cleared its own picture. */
 	void begin(float partialTick, Matrix4f view, Matrix4f projection, float[] fog) throws IOException {
 		translucent = false;
 		resize(Minecraft.getInstance().getMainRenderTarget());
@@ -415,7 +415,7 @@ final class Pipeline {
 		chains.get(pass).run(isShadow ? directives.shadowResolution : width, isShadow ? directives.shadowResolution : height);
 	}
 
-	/** After the shadow and before the first thing of the world */
+	/** After the shadow and before the first thing of the world. */
 	void prepare() {
 		run(Pass.PREPARE);
 		read(colors, sidesBefore);
@@ -508,12 +508,12 @@ final class Pipeline {
 		}
 	}
 
-	/** Whether the shader of the shadow does more than filling a map of what the light sees */
+	/** Whether the shader of the shadow does more than filling a map of what the light sees. */
 	static boolean doesMore(Shader shader) {
 		return !shader.images.isEmpty() || hasOwnStage(shader);
 	}
 
-	/** Whether the pack makes triangles by itself or has buffers of its own */
+	/** Whether the pack makes triangles by itself or has buffers of its own. */
 	static boolean hasOwnStage(Shader shader) {
 		return shader.sources.containsKey(Stage.GEOMETRY)
 				|| shader.blocks.stream().anyMatch(block -> block.type().equals("buffer") && !block.name().startsWith("iris_")

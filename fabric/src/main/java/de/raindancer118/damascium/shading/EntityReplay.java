@@ -33,7 +33,7 @@ public final class EntityReplay {
 	private static final Set<String> CONTRAPTIONS = Set.of("com.simibubi.create.content.contraptions.render.ContraptionEntityRenderer",
 			"com.simibubi.create.content.contraptions.render.OrientedContraptionEntityRenderer");
 
-	/** A builder that can be read while it is written */
+	/** A builder that can be read while it is written. */
 	public interface Source {
 		/** @return how many vertices there are, -1 if they cannot be copied */
 		int damascium$count();
@@ -55,20 +55,20 @@ public final class EntityReplay {
 		int damascium$touch(int number);
 	}
 
-	/** What went to a builder from one time that somebody asked for it to the next */
+	/** What went to a builder from one time that somebody asked for it to the next. */
 	private static final class Piece {
 		RenderType type;
-		/** Null once it is copied */
+		/** Null once it is copied. */
 		Source builder;
-		/** The vertices in the builder, the end is -1 as long as nobody has asked for it again */
+		/** The vertices in the builder, the end is -1 as long as nobody has asked for it again. */
 		int first;
 		int end;
-		/** Where they are in {@link #memory}, in bytes */
+		/** Where they are in {@link #memory}, in bytes. */
 		int at;
 		List<VertexMarks.Run> runs;
 	}
 
-	/** One entity, with everything that its vertices depend on */
+	/** One entity, with everything that its vertices depend on. */
 	private static final class Recording {
 		double x;
 		double y;
@@ -77,7 +77,7 @@ public final class EntityReplay {
 		float partialTick;
 		int light;
 		RenderStage stage;
-		/** Its {@link #pieces} */
+		/** Its {@link #pieces}. */
 		int from;
 		int to;
 	}
@@ -116,22 +116,22 @@ public final class EntityReplay {
 	}
 
 	private final Recorder recorder = new Recorder();
-	/** By renderer, whether it always draws the same */
+	/** By renderer, whether it always draws the same. */
 	private final Reference2BooleanOpenHashMap<EntityRenderer<?>> known = new Reference2BooleanOpenHashMap<>();
-	/** By entity, the number of its recording, -1 for none */
+	/** By entity, the number of its recording, -1 for none. */
 	private final Reference2IntOpenHashMap<Object> numbers = new Reference2IntOpenHashMap<>();
 	/** Both hold all that were ever needed at once, only the first {@link #recordingCount} and {@link #pieceCount} count. */
 	private final List<Recording> recordings = new ArrayList<>();
 	private final List<Piece> pieces = new ArrayList<>();
 	private int recordingCount;
 	private int pieceCount;
-	/** Where both passes draw to, null between two pictures */
+	/** Where both passes draw to, null between two pictures. */
 	private MultiBufferSource.BufferSource source;
-	/** What is drawing right now */
+	/** What is drawing right now. */
 	private Object subject;
-	/** Whether it does something that cannot be repeated */
+	/** Whether it does something that cannot be repeated. */
 	private boolean isSpoiled;
-	/** The copied vertices, its size and how much of that is used, in bytes */
+	/** The copied vertices, its size and how much of that is used, in bytes. */
 	private long memory;
 	private int size;
 	private int written;
@@ -140,7 +140,7 @@ public final class EntityReplay {
 		numbers.defaultReturnValue(-1);
 	}
 
-	/** Whether drawing with it twice in a picture gives the same twice */
+	/** Whether drawing with it twice in a picture gives the same twice. */
 	boolean knows(EntityRenderer<?> renderer) {
 		return known.computeIfAbsent(renderer, asked -> isKnown((EntityRenderer<?>) asked));
 	}
@@ -161,7 +161,7 @@ public final class EntityReplay {
 				&& living.damascium$layers().stream().allMatch(layer -> isMinecrafts(layer.getClass()));
 	}
 
-	/** Whether neither the class nor any that it comes from belongs to a mod or was changed by one */
+	/** Whether neither the class nor any that it comes from belongs to a mod or was changed by one. */
 	static boolean isMinecrafts(Class<?> type) {
 		return type == Object.class || (type.getName().startsWith("net.minecraft.") || CONTRAPTIONS.contains(type.getName()))
 				&& !ForeignMixins.isIn(type) && isMinecrafts(type.getSuperclass());

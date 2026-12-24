@@ -13,7 +13,7 @@ final class Section {
 	final AABB box;
 	/** Whether another section has its slot by now. Late results are for nobody then. */
 	boolean isGone;
-	/** See {@link SectionIds}, or -1 */
+	/** See {@link SectionIds}, or -1. */
 	int id = -1;
 	/** Changes when nobody wants what the workers are building for it any more. */
 	int build;

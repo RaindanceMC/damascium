@@ -17,7 +17,7 @@ final class QuadFinder {
 
 	private final ComputeRenderer gpu;
 	private final Viewpoint viewpoint;
-	/** Slots, in the order in which they are drawn */
+	/** Slots, in the order in which they are drawn. */
 	private final int[] sections;
 	private final StringBuilder text = new StringBuilder();
 

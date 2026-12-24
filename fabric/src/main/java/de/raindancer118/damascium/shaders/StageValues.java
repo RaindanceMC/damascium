@@ -9,7 +9,7 @@ import java.util.Map;
  * a value needs itself, like an input from the vertex shader, is declared on the way.
  */
 final class StageValues {
-	/** In front of everything that the vertex shader calculates for a later stage, then comes the number of that stage */
+	/** In front of everything that the vertex shader calculates for a later stage, then comes the number of that stage. */
 	private static final String PASSED = "iris_pass";
 
 	private final Stage stage;
@@ -49,12 +49,12 @@ final class StageValues {
 		}
 	}
 
-	/** What the caller calculates instead of an attribute, or null */
+	/** What the caller calculates instead of an attribute, or null. */
 	Inputs.Value attribute(String name) {
 		return inputs.vertex.getOrDefault(name, LegacyValues.attribute(name));
 	}
 
-	/** What the caller calculates instead of a uniform, or null */
+	/** What the caller calculates instead of a uniform, or null. */
 	Inputs.Value uniform(String name) {
 		var passed = inputs.passed.get(name);
 		if (passed != null) {
@@ -66,13 +66,13 @@ final class StageValues {
 		return inputs.everywhere.getOrDefault(name, LegacyValues.uniform(name));
 	}
 
-	/** The item as a variable that is calculated instead of coming from outside */
+	/** The item as a variable that is calculated instead of coming from outside. */
 	static Item calculated(Item item, Inputs.Value value) {
 		return Item.variable("", item.typeName(), item.name(),
 				"= " + Type.convert(value.expression(), value.type(), item.typeName()));
 	}
 
-	/** What stands for a name with gl_ in this stage, or null */
+	/** What stands for a name with gl_ in this stage, or null. */
 	List<Token> builtIn(String name) {
 		return builtIns.computeIfAbsent(name, any -> {
 			var value = builtInValue(name);
@@ -111,7 +111,7 @@ final class StageValues {
 		return new Inputs.Value("vec4", "mc_midTexCoord");
 	}
 
-	/** What the alpha is compared with, as GLSL */
+	/** What the alpha is compared with, as GLSL. */
 	String alphaLimit() {
 		if (!Float.isNaN(alphaTest.limit())) {
 			return String.valueOf(alphaTest.limit());
@@ -140,12 +140,12 @@ final class StageValues {
 		};
 	}
 
-	/** Whether a later stage asked the vertex shader for this with {@link #handedOn} */
+	/** Whether a later stage asked the vertex shader for this with {@link #handedOn}. */
 	static boolean isHandedOn(String link) {
 		return link.startsWith(PASSED);
 	}
 
-	/** What this stage writes for a later one that asked for the link, as GLSL */
+	/** What this stage writes for a later one that asked for the link, as GLSL. */
 	String handOn(String link) {
 		String name = link.substring(link.indexOf('_', PASSED.length()) + 1);
 		var value = inputs.passed.get(name);

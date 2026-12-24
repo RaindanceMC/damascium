@@ -10,7 +10,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 
 /**
- * Whether client and server of someone who plays alone have the same chunks, and how much of them is in memory only once: -Dduel.sides=true
+ * Whether client and server of someone who plays alone have the same chunks, and how much of them is in memory only once:
+ * -Dduel.sides=true.
  */
 final class Sides {
 	static final boolean WANTED = Boolean.getBoolean("duel.sides");

@@ -9,7 +9,7 @@ final class ShadowCasters {
 	/** In the highest bit of an id: all sides of the section are needed. The same is in cull.csh. */
 	private static final int WHOLE = 1 << 31;
 
-	/** Of the sections found, see {@link #id} */
+	/** Of the sections found, see {@link #id}. */
 	int[] entries = {};
 	private int[] listed;
 	private ShadowSearch.Found lit;

@@ -22,7 +22,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** docs/PROOF.md, lemma 19 */
+/** docs/PROOF.md, lemma 19. */
 class SectionCopiesTest {
 	private final SectionCopies copies = new SectionCopies();
 

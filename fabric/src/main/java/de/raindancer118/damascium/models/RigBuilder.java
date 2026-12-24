@@ -18,13 +18,13 @@ import net.minecraft.client.model.geom.PartPose;
  */
 final class RigBuilder {
 	final ModelPart root;
-	/** For each variant, in the order of {@link Variant#bones} */
+	/** For each variant, in the order of {@link Variant#bones}. */
 	final ModelPart[][] parts;
 	final List<Rig.Group> groups = new ArrayList<>();
 	final List<Rig.Painted> painted = new ArrayList<>();
 	/** Minecraft hides them in favour of others that the pack does not know. */
 	final Set<ModelPart> alwaysThere = new HashSet<>();
-	/** Those that have another size from the beginning */
+	/** Those that have another size from the beginning. */
 	final Map<ModelPart, Float> scales = new HashMap<>();
 	private final Family family;
 	private final Map<String, ModelPart> partsByPath = new HashMap<>();
@@ -102,7 +102,7 @@ final class RigBuilder {
 		}
 	}
 
-	/** Not one that Minecraft may look for */
+	/** Not one that Minecraft may look for. */
 	private String newName() {
 		return "damascium_" + nameCount++;
 	}

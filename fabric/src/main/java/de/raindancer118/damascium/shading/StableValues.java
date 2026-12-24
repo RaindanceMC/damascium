@@ -10,9 +10,9 @@ final class StableValues {
 	static final long LONG_ENOUGH = 5_000_000_000L;
 
 	private final float[] now;
-	/** What the programs have in them, null for nothing */
+	/** What the programs have in them, null for nothing. */
 	private float[] written;
-	/** Since when the numbers have been the same */
+	/** Since when the numbers have been the same. */
 	private long since;
 
 	StableValues(int count) {
@@ -28,12 +28,12 @@ final class StableValues {
 		}
 	}
 
-	/** Whether they are exactly those from the last {@link #write} */
+	/** Whether they are exactly those from the last {@link #write}. */
 	boolean fits() {
 		return written != null && Arrays.equals(now, written);
 	}
 
-	/** Whether it is time for programs with the numbers as they are now */
+	/** Whether it is time for programs with the numbers as they are now. */
 	boolean wantsOthers(long time) {
 		return !fits() && time - since >= LONG_ENOUGH;
 	}

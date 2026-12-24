@@ -36,15 +36,15 @@ public final class Preparation {
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
-	/** The answer of the check for a pack whose programs are all on disk */
+	/** The answer of the check for a pack whose programs are all on disk. */
 	private static final String ALREADY = "";
-	/** At the end of the state in the list of a pack that does not run with this driver */
+	/** At the end of the state in the list of a pack that does not run with this driver. */
 	static final String REFUSED = " refused";
 
-	/** The packs in line, without the {@link #current} one */
+	/** The packs in line, without the {@link #current} one. */
 	private static final Set<String> WAITING = new LinkedHashSet<>();
 	private static final Map<String, Progress> PROGRESS = new HashMap<>();
-	/** The pack that is being worked on, null for none */
+	/** The pack that is being worked on, null for none. */
 	private static Preparation current;
 
 	private final long start = System.nanoTime();
@@ -52,11 +52,11 @@ public final class Preparation {
 	private final boolean isDistant = Distance.isDrawn();
 	private final Linker linker = new Linker(PackConfig.cache());
 	private final Shading.Opening opening;
-	/** The first line that the list of these programs is going to have, or {@link #ALREADY} or {@link #REFUSED} if it is on disk */
+	/** The first line that the list of these programs is going to have, or {@link #ALREADY} or {@link #REFUSED} if it is on disk. */
 	private final CompletableFuture<String> check;
 	/** The missing programs of each dimension, without those of the ones before it. The place of the player comes first. */
 	private CompletableFuture<List<List<Linker.Job>>> translation;
-	/** All programs of each dimension, also those that several of them share */
+	/** All programs of each dimension, also those that several of them share. */
 	private final Map<String, Set<String>> files = new LinkedHashMap<>();
 	/** The programs that are on their way, by dimension like the {@link #translation}. Null until that is done. */
 	private List<Linking> parts;
@@ -81,7 +81,7 @@ public final class Preparation {
 		PackConfig.prepared().forEach(Preparation::add);
 	}
 
-	/** Also for a pack that has changed */
+	/** Also for a pack that has changed. */
 	static void add(String name) {
 		if (!Settings.get().prepareShaders || !Shading.canDraw() || glGetInteger(GL_NUM_PROGRAM_BINARY_FORMATS) == 0) {
 			return;
@@ -127,7 +127,7 @@ public final class Preparation {
 		return !check.isDone() || !isKnown() && (parts == null || parts.getFirst().done() < parts.getFirst().total());
 	}
 
-	/** How far the programs are that {@link #holdsUp} is about */
+	/** How far the programs are that {@link #holdsUp} is about. */
 	public static Progress first() {
 		var part = current == null || current.parts == null ? null : current.parts.getFirst();
 		return part == null ? new Progress(Stage.WORKING, 0, 0) : new Progress(Stage.WORKING, part.done(), part.total());
@@ -227,7 +227,7 @@ public final class Preparation {
 		return jobs;
 	}
 
-	/** Whether there is nothing to do because it was done before */
+	/** Whether there is nothing to do because it was done before. */
 	private boolean isKnown() {
 		return !check.isCompletedExceptionally() && (check.join().equals(ALREADY) || check.join().equals(REFUSED));
 	}

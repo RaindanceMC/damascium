@@ -18,7 +18,7 @@ import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** A resource pack that only exists in memory */
+/** A resource pack that only exists in memory. */
 final class PackInMemory implements ResourceManager {
 	private final Map<ResourceLocation, Resource> all = new LinkedHashMap<>();
 

@@ -31,9 +31,9 @@ import org.slf4j.LoggerFactory;
  */
 public final class PackModels {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Damascium");
-	/** No offsets at all */
+	/** No offsets at all. */
 	private static final double[] USUAL = new double[EntityOffsets.values().length];
-	/** What the pack changes around the entity that is drawn, by {@link EntityOffsets} */
+	/** What the pack changes around the entity that is drawn, by {@link EntityOffsets}. */
 	private static final double[] AROUND = new double[EntityOffsets.values().length];
 
 	/** Whether a pack brings any. Everything else here is only asked if so. */
@@ -47,19 +47,19 @@ public final class PackModels {
 	public static boolean forBlock;
 
 	private static Map<ModelNames.Model, Family> families = Map.of();
-	/** Which variables an entity remembers, and what is in them in the beginning */
+	/** Which variables an entity remembers, and what is in them in the beginning. */
 	private static Slots memory = new Slots();
 	private static double[] firstMemory = {};
-	/** The variables that all entities have together */
+	/** The variables that all entities have together. */
 	private static double[] shared = {};
 
-	/** The entity that is drawn */
+	/** The entity that is drawn. */
 	private static Entity current;
-	/** The shadow that Minecraft has for it, in blocks */
+	/** The shadow that Minecraft has for it, in blocks. */
 	private static float usualShadow;
-	/** The model that said something about {@link #AROUND}, or null */
+	/** The model that said something about {@link #AROUND}, or null. */
 	private static Rig changesAround;
-	/** The model that Minecraft is moving right now, null if no pack changed it */
+	/** The model that Minecraft is moving right now, null if no pack changed it. */
 	private static Rig noted;
 
 	private PackModels() {}
@@ -186,7 +186,7 @@ public final class PackModels {
 		EntityMoment.memory = null;
 	}
 
-	/** For models that Minecraft has moved already */
+	/** For models that Minecraft has moved already. */
 	public static void move(Model model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
 		note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
 		moveNoted();

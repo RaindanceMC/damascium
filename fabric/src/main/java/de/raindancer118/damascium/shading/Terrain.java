@@ -19,12 +19,12 @@ import org.joml.Vector3f;
  * answers to the questions of {@link TerrainPasses}.
  */
 final class Terrain implements TerrainPasses {
-	/** By layer, in the order of engine.Layer */
+	/** By layer, in the order of engine.Layer. */
 	private static final RenderStage[] STAGES = {RenderStage.TERRAIN_SOLID, RenderStage.TERRAIN_CUTOUT_MIPPED, RenderStage.TERRAIN_CUTOUT,
 		RenderStage.TERRAIN_TRANSLUCENT, RenderStage.TRIPWIRE};
 	private static final List<String> NAMES = List.of("solid", "cutout_mipped", "cutout", "translucent", "tripwire");
 	private static final int SOLID = 0;
-	/** The first translucent layer, all before it are opaque */
+	/** The first translucent layer, all before it are opaque. */
 	private static final int TRANSLUCENT = 3;
 	/** The map moves in steps, by up to one and a half of them along each axis. This is how many that are along its diagonal. */
 	private static final float MOST_STEPS = 1.5F * Mth.sqrt(3);
@@ -32,26 +32,26 @@ final class Terrain implements TerrainPasses {
 
 	private final Pipeline pipeline;
 	private final int version = ++versions;
-	/** Asked for every side of a block, so nobody looks them up by name again */
+	/** Asked for every side of a block, so nobody looks them up by name again. */
 	private final boolean shadesItself;
 	private final boolean occlusionInAlpha;
 	private final String shadowCulling;
-	/** The programs by layer, null for a layer that is not drawn */
+	/** The programs by layer, null for a layer that is not drawn. */
 	private final ProgramVariant[] ofPicture = new ProgramVariant[STAGES.length];
 	private final ProgramVariant[] ofShadow = new ProgramVariant[STAGES.length];
-	/** The programs of the picture without their colors, one for each opaque layer, or null */
+	/** The programs of the picture without their colors, one for each opaque layer, or null. */
 	private ProgramVariant[] ofDepth;
 	/** Whether everything has to be on the map of the light. Null until somebody asks, because the shaders have to be translated for it. */
 	private Boolean needsEverything;
-	/** The program between {@link #begin} and {@link #end}, and what has to be put back behind it */
+	/** The program between {@link #begin} and {@link #end}, and what has to be put back behind it. */
 	private ProgramVariant current;
 	private RenderStage stageBefore;
 	private boolean restoresBlending;
-	/** Whether the map of the light is being drawn right now */
+	/** Whether the map of the light is being drawn right now. */
 	boolean isShadow;
-	/** Whether anything translucent of the terrain may be on the map of the light this time */
+	/** Whether anything translucent of the terrain may be on the map of the light this time. */
 	boolean blendsShadow;
-	/** Null while nobody can draw the depth before the sky */
+	/** Null while nobody can draw the depth before the sky. */
 	Early early;
 
 	Terrain(Pipeline pipeline) {
@@ -95,7 +95,7 @@ final class Terrain implements TerrainPasses {
 		}
 	}
 
-	/** Once the programs of the picture are translated */
+	/** Once the programs of the picture are translated. */
 	void prepareDepth() {
 		var all = new ProgramVariant[TRANSLUCENT];
 		for (int layer = 0; layer < TRANSLUCENT; layer++) {
@@ -114,12 +114,12 @@ final class Terrain implements TerrainPasses {
 		ofDepth = all;
 	}
 
-	/** The programs of the picture that cover what is behind them */
+	/** The programs of the picture that cover what is behind them. */
 	Stream<ProgramVariant> opaque() {
 		return Arrays.stream(ofPicture, 0, TRANSLUCENT);
 	}
 
-	/** Which color buffers have nothing left of what was there before wherever one of these programs draws, one bit for each */
+	/** Which color buffers have nothing left of what was there before wherever one of these programs draws, one bit for each. */
 	int covered() {
 		return opaque().mapToInt(Terrain::covered).reduce(-1, (one, other) -> one & other);
 	}
@@ -134,7 +134,7 @@ final class Terrain implements TerrainPasses {
 				.filter(buffer -> program.bufferBlends.getOrDefault(buffer, Blend.OFF).equals(Blend.OFF)).toArray());
 	}
 
-	/** Whether the depth can be drawn first, and before the sky it is the same as behind it */
+	/** Whether the depth can be drawn first, and before the sky it is the same as behind it. */
 	boolean hasSteadyDepth() {
 		return ofDepth != null && Stream.of(ofDepth).allMatch(variant -> {
 			var linked = variant.handle().linked;

@@ -11,7 +11,7 @@ final class Patterns {
 	/** Numbers below zero stand in brackets behind a minus. */
 	private static final String NUMBER = "\\(?(-?\\d+)\\)?";
 	private static final Pattern RANGE = Pattern.compile(NUMBER + "(?:-" + NUMBER + ")?");
-	/** More than any pack has, so a slip of the pen does not fill the memory */
+	/** More than any pack has, so a slip of the pen does not fill the memory. */
 	private static final int MOST_NUMBERS = 10000;
 
 	private Patterns() {}

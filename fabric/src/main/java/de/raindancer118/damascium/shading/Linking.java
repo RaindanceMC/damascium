@@ -12,13 +12,13 @@ final class Linking {
 
 	private final Linker linker;
 	final List<Linker.Job> jobs;
-	/** What the driver works on */
+	/** What the driver works on. */
 	private final List<Work> begun = new ArrayList<>();
-	/** In the order of the jobs, 0 for what the driver refused */
+	/** In the order of the jobs, 0 for what the driver refused. */
 	final int[] programs;
-	/** Why it did, null for all others */
+	/** Why it did, null for all others. */
 	final PackException[] refused;
-	/** The first job that the driver does not know about */
+	/** The first job that the driver does not know about. */
 	private int next;
 	private int done;
 

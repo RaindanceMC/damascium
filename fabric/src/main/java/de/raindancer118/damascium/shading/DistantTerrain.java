@@ -22,11 +22,11 @@ import net.minecraft.client.Minecraft;
  * LodRendererEvents, LGPL-3.0, https://github.com/IrisShaders/Iris).
  */
 final class DistantTerrain {
-	/** One of the programs, with its uniforms that change from draw to draw */
+	/** One of the programs, with its uniforms that change from draw to draw. */
 	static final class Part {
 		final ProgramVariant variant;
 		private final List<String> uniforms;
-		/** By the order of {@link #uniforms}, null until somebody asks */
+		/** By the order of {@link #uniforms}, null until somebody asks. */
 		private int[] locations;
 
 		private Part(ProgramVariant variant, List<String> uniforms) {
@@ -49,22 +49,22 @@ final class DistantTerrain {
 
 	private static final float[] FARTHEST = {1};
 	private static final List<String> OFFSET = List.of("iris_ModelOffset");
-	/** In the order of {@link DistantHorizons} */
+	/** In the order of {@link DistantHorizons}. */
 	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk",
 			"iris_BoxLight");
 
 	final Pipeline pipeline;
-	/** All of these are null if the pack does not know Distant Horizons, nothing of it is visible then */
+	/** All of these are null if the pack does not know Distant Horizons, nothing of it is visible then. */
 	final Part terrain;
 	final Part water;
 	final Part boxes;
-	/** Null if far terrain throws no shadow */
+	/** Null if far terrain throws no shadow. */
 	Part shadow;
-	/** With water and without, the first one is drawn into */
+	/** With water and without, the first one is drawn into. */
 	private final int[] depths = new int[2];
-	/** Holds nothing but the depth that is drawn into */
+	/** Holds nothing but the depth that is drawn into. */
 	private int clearing;
-	/** Whether anything was drawn into the depth since it was cleared */
+	/** Whether anything was drawn into the depth since it was cleared. */
 	private boolean isDirty;
 	private boolean restoresBlending;
 
@@ -109,7 +109,7 @@ final class DistantTerrain {
 				pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, depth)), uniforms);
 	}
 
-	/** Before the framebuffers are made */
+	/** Before the framebuffers are made. */
 	void resize(int width, int height) {
 		glDeleteTextures(depths);
 		for (int i = 0; i < depths.length; i++) {
@@ -124,7 +124,7 @@ final class DistantTerrain {
 		isDirty = true;
 	}
 
-	/** At the start of each picture */
+	/** At the start of each picture. */
 	void begin() {
 		if (isDirty) {
 			// NVIDIA only skips what is hidden, before its shader runs, if the depth was cleared as part of a framebuffer
@@ -148,12 +148,12 @@ final class DistantTerrain {
 		return pipeline.terrain.isShadow;
 	}
 
-	/** Whether this pass is drawn at all */
+	/** Whether this pass is drawn at all. */
 	boolean isDrawn() {
 		return Frame.isDrawing() && (isShadow() ? shadow : terrain) != null;
 	}
 
-	/** The program that draws right now, null for none */
+	/** The program that draws right now, null for none. */
 	Part part(boolean translucent) {
 		if (isShadow()) {
 			return shadow;
@@ -161,7 +161,7 @@ final class DistantTerrain {
 		return translucent ? water : terrain;
 	}
 
-	/** Whether the pack wants to have the clouds of Distant Horizons */
+	/** Whether the pack wants to have the clouds of Distant Horizons. */
 	boolean hasClouds() {
 		String wish = pipeline.properties.text("dhClouds");
 		return wish == null ? !"off".equals(pipeline.properties.clouds()) : !wish.trim().equals("off");

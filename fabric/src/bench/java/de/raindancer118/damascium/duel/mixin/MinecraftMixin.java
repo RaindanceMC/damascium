@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The clock of {@link Duel}: ticks, work of the processor and whole frames */
+/** The clock of {@link Duel}: ticks, work of the processor and whole frames. */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
 	@Unique

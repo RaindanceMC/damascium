@@ -8,7 +8,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** Places without room for mobs, which are passed over without losing a random number */
+/** Places without room for mobs, which are passed over without losing a random number. */
 @Mixin(value = SpawnDraws.class, remap = false)
 abstract class SpawnDrawsCheck {
 	@WrapMethod(method = "skip")

@@ -17,7 +17,7 @@ import java.util.regex.Pattern;
  * SAMPLES 4 // [2 4 8]" or "const float sunPathRotation = -40.0; // [-40.0 0.0]". {@link #apply} writes the chosen value into it.
  */
 public final class Options {
-	/** Only these may be changed when they are a "const", everything else could be needed as it is */
+	/** Only these may be changed when they are a "const", everything else could be needed as it is. */
 	private static final Set<String> CONSTANTS = new HashSet<>(List.of("shadowMapResolution", "shadowDistance", "voxelDistance",
 			"shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowIntervalSize", "generateShadowMipmap", "generateShadowColorMipmap",
 			"shadowHardwareFiltering", "shadowtexMipmap", "shadowtex0Mipmap", "shadowtex1Mipmap", "shadowtexNearest", "shadowtex0Nearest",
@@ -37,10 +37,10 @@ public final class Options {
 		}
 	}
 
-	/** An option at one place in a file */
+	/** An option at one place in a file. */
 	private record Line(int row, Option option) {}
 
-	/** By file */
+	/** By file. */
 	private final Map<String, List<Line>> lines = new HashMap<>();
 	private final Map<String, Option> options = new LinkedHashMap<>();
 	private final Map<String, String> changed = new HashMap<>();
@@ -91,17 +91,17 @@ public final class Options {
 		return Lexer.tokens(value).length > 0 && value.lines().count() == 1;
 	}
 
-	/** In the order in which they stand in the pack */
+	/** In the order in which they stand in the pack. */
 	public Collection<Option> all() {
 		return Collections.unmodifiableCollection(options.values());
 	}
 
-	/** Or null */
+	/** Or null. */
 	public Option get(String name) {
 		return options.get(name);
 	}
 
-	/** The value in use, null if there is no such option */
+	/** The value in use, null if there is no such option. */
 	public String value(String name) {
 		String value = changed.get(name);
 		if (value != null) {
@@ -111,12 +111,12 @@ public final class Options {
 		return option == null ? null : option.standard();
 	}
 
-	/** Only the options that differ from what the author chose, this is what belongs into the settings file */
+	/** Only the options that differ from what the author chose, this is what belongs into the settings file. */
 	public Map<String, String> changed() {
 		return Map.copyOf(changed);
 	}
 
-	/** The options as shaders.properties sees them */
+	/** The options as shaders.properties sees them. */
 	void defineIn(Macros macros) {
 		for (var option : options.values()) {
 			String value = value(option.name());
@@ -182,7 +182,7 @@ public final class Options {
 		}
 	}
 
-	/** Behind the "const" */
+	/** Behind the "const". */
 	private static Option constant(Words words) {
 		if (!words.takeSpace()) {
 			return null;
@@ -287,7 +287,7 @@ public final class Options {
 			return at > start;
 		}
 
-		/** The beginning of a comment */
+		/** The beginning of a comment. */
 		boolean takeSlashes() {
 			if (!line.startsWith("//", at)) {
 				return false;
@@ -298,7 +298,7 @@ public final class Options {
 			return true;
 		}
 
-		/** Or null */
+		/** Or null. */
 		String takeName() {
 			int start = at;
 			while (!atEnd() && Lexer.isNamePart(line.charAt(at))) {
@@ -307,7 +307,7 @@ public final class Options {
 			return at == start ? null : line.substring(start, at);
 		}
 
-		/** A name or a number like -0.5, or null */
+		/** A name or a number like -0.5, or null. */
 		String takeValue() {
 			int start = at;
 			int end = at;

@@ -14,14 +14,14 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 
-/** What a pack may ask about the biome that the camera is in */
+/** What a pack may ask about the biome that the camera is in. */
 final class BiomeUniforms {
 	// The values of the uniform "biome_precipitation"
 	static final int RAIN = 1;
 	static final int SNOW = 2;
 
 	private static final Minecraft GAME = Minecraft.getInstance();
-	/** In the order of the CAT_ macros, the first that fits */
+	/** In the order of the CAT_ macros, the first that fits. */
 	private static final List<Map.Entry<TagKey<Biome>, Integer>> CATEGORIES = List.of(
 			Map.entry(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, 0), Map.entry(BiomeTags.HAS_VILLAGE_SNOWY, 7),
 			Map.entry(BiomeTags.IS_HILL, 2), Map.entry(BiomeTags.IS_TAIGA, 1), Map.entry(BiomeTags.IS_OCEAN, 11),
@@ -33,7 +33,7 @@ final class BiomeUniforms {
 	private static final int PLAINS = 5;
 	private static final Map<ResourceKey<?>, Integer> BIOMES = biomes();
 
-	/** Null outside of a world */
+	/** Null outside of a world. */
 	private Holder<Biome> biome;
 
 	/** Macros for the biomes, their numbers are the same as in the uniform "biome". */
@@ -57,7 +57,7 @@ final class BiomeUniforms {
 		return biomes;
 	}
 
-	/** To be called at the start of each picture */
+	/** To be called at the start of each picture. */
 	void begin() {
 		var camera = GAME.getCameraEntity();
 		biome = GAME.level == null || camera == null ? null : GAME.level.getBiome(camera.blockPosition());
@@ -80,7 +80,7 @@ final class BiomeUniforms {
 		return CATEGORIES.stream().filter(entry -> biome.is(entry.getKey())).findFirst().map(Map.Entry::getValue).orElse(PLAINS);
 	}
 
-	/** What falls from the sky here when it rains: 0 for nothing, {@link #RAIN} or {@link #SNOW} */
+	/** What falls from the sky here when it rains: 0 for nothing, {@link #RAIN} or {@link #SNOW}. */
 	int precipitation() {
 		return ask(biome -> switch (biome.value().getPrecipitationAt(GAME.getCameraEntity().blockPosition())) {
 			case NONE -> 0;

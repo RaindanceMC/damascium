@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The list of all chunks that tick */
+/** The list of all chunks that tick. */
 @Mixin(ServerChunkCache.class)
 abstract class ChunkRosterCheck {
 	@Shadow

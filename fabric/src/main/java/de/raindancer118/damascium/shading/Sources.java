@@ -23,7 +23,7 @@ final class Sources {
 			uniform vec4 iris_ColorModulator; uniform vec3 iris_ChunkOffset; uniform sampler2D iris_overlay;
 			vec4 iris_overlayColor(ivec2 at) { vec4 color = texelFetch(iris_overlay, at, 0); return vec4(color.rgb, 1.0 - color.a); }
 			""";
-	/** With the numbers of 32 bit words: of a vertex, up to the texture coordinates */
+	/** With the numbers of 32 bit words: of a vertex, up to the texture coordinates. */
 	private static final String CORNERS = """
 			layout(std430, binding = %d) readonly buffer iris_Vertices { uint iris_vertices[]; };
 			uint iris_word(int corner, int at) { return iris_vertices[(gl_VertexID / 4 * 4 + corner) * %d + at]; }
@@ -53,13 +53,13 @@ final class Sources {
 						return iris_Marked == 0 ? 0u : iris_word(0, 7) >> 24 | iris_word(1, 7) >> 24 << 8 | iris_word(2, 7) >> 24 << 16 | iris_word(3, 7) >> 24 << 24;
 					}
 					""";
-	/** The elements of the formats of text and of terrain */
+	/** The elements of the formats of text and of terrain. */
 	private static final List<String> TEXT = List.of("Position", "Color", "UV0", "UV2");
 	private static final List<String> BLOCK = List.of("Position", "Color", "UV0", "UV2", "Normal");
 
 	private Sources() {}
 
-	/** The names that the elements of a vertex format have in the shaders, by their number */
+	/** The names that the elements of a vertex format have in the shaders, by their number. */
 	static List<String> attributes(List<String> elements) {
 		return elements.stream().map(ATTRIBUTES::get).toList();
 	}
@@ -126,7 +126,7 @@ final class Sources {
 		return color >= 0 && color < elements.indexOf("UV0") ? 4 : 3;
 	}
 
-	/** What is the same for everything that is drawn */
+	/** What is the same for everything that is drawn. */
 	private static void projection(Inputs inputs) {
 		inputs.everywhere("gl_ProjectionMatrix", "mat4", "iris_ProjMat").everywhere("gl_TextureMatrix[1]", "mat4", Inputs.LIGHT_MATRIX)
 				.everywhere("gl_TextureMatrix[2]", "mat4", Inputs.LIGHT_MATRIX);

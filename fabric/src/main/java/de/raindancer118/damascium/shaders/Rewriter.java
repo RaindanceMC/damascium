@@ -12,7 +12,7 @@ import java.util.Set;
  * by now. It starts with what the {@link Declarations} need and follows every name that it finds in there.
  */
 final class Rewriter {
-	/** How many old names and functions may lie inside each other */
+	/** How many old names and functions may lie inside each other. */
 	private static final int DEEPEST = 100;
 	/** Since this version a "const" may hold what only turns out when the shader runs. */
 	private static final int CONST_IS_READ_ONLY = 420;
@@ -20,7 +20,7 @@ final class Rewriter {
 	private static final Token OPEN = new Token(Token.SYMBOL, "(", Token.NONE);
 	private static final Token CLOSE = new Token(Token.SYMBOL, ")", Token.NONE);
 	private static final List<Token> FTRANSFORM = Lexer.list("gl_ModelViewProjectionMatrix * gl_Vertex");
-	/** What stands behind "fract(" in the waves that {@link #WATER_WAVE} repairs */
+	/** What stands behind "fract(" in the waves that {@link #WATER_WAVE} repairs. */
 	private static final List<String> BROKEN_WATER_WAVE = List.of("worldpos", ".", "y", "+", "0.001", ")");
 	private static final List<Token> WATER_WAVE = Lexer.list("(worldpos.y + 0.01)");
 	private static final Map<String, List<Token>> FOG = Map.of("color", Lexer.list("iris_FogColor"), "density",
@@ -36,7 +36,7 @@ final class Rewriter {
 	private final Declarations declarations;
 	private final StageValues values;
 	private final Warnings warnings;
-	/** Every "const" of the function that is being read and kept the word */
+	/** Every "const" of the function that is being read and kept the word. */
 	private final Set<String> localConstants = new HashSet<>();
 
 	Rewriter(Stage stage, String place, int version, boolean outputArray, Names names, Declarations declarations, StageValues values,
@@ -213,7 +213,7 @@ final class Rewriter {
 		return i;
 	}
 
-	/** Whether a plain number in brackets follows, like in "gl_FragData[2]" */
+	/** Whether a plain number in brackets follows, like in "gl_FragData[2]". */
 	static boolean hasIndex(List<Token> tokens, int name, int to) {
 		return name + 3 < to && tokens.get(name + 1).is("[") && tokens.get(name + 2).kind() == Token.NUMBER && tokens.get(name + 3).is("]");
 	}

@@ -49,17 +49,17 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 		return qualifiers.stream().filter(token -> !names.contains(token.text())).toList();
 	}
 
-	/** Also true for one that is only announced */
+	/** Also true for one that is only announced. */
 	boolean isFunction() {
 		return kind == Kind.FUNCTION || kind == Kind.PROTOTYPE;
 	}
 
-	/** Like "layout(depth_any) out float gl_FragDepth;" */
+	/** Like "layout(depth_any) out float gl_FragDepth;". */
 	boolean isBuiltIn() {
 		return name != null && name.startsWith("gl_");
 	}
 
-	/** Whether the pack hands something on with it that GLSL does not know itself */
+	/** Whether the pack hands something on with it that GLSL does not know itself. */
 	boolean isOutput() {
 		return kind == Kind.VARIABLE && storage().equals("out") && !isBuiltIn();
 	}
@@ -84,12 +84,12 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 		return false;
 	}
 
-	/** The type of a variable without its array */
+	/** The type of a variable without its array. */
 	String typeName() {
 		return type.getFirst().text();
 	}
 
-	/** What stands in brackets behind the type and the name, e.g. "[2][3]" */
+	/** What stands in brackets behind the type and the name, e.g. "[2][3]". */
 	List<Token> array() {
 		var array = new ArrayList<Token>();
 		for (var part : List.of(rest, type.subList(1, type.size()))) {
@@ -102,7 +102,7 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 		return array;
 	}
 
-	/** 1 without an array, 0 if the size is not just a number */
+	/** 1 without an array, 0 if the size is not just a number. */
 	int arraySize() {
 		var array = array();
 		if (array.isEmpty()) {
@@ -111,7 +111,7 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 		return array.size() == 3 && array.get(1).kind() == Token.NUMBER ? OutputLocations.index(array.get(1)) : 0;
 	}
 
-	/** Everything like "layout(rgba16f, binding = 2)" in front of it, or an empty text */
+	/** Everything like "layout(rgba16f, binding = 2)" in front of it, or an empty text. */
 	String layout() {
 		var layout = new StringBuilder();
 		for (int i = 0; i < qualifiers.size(); i++) {
@@ -133,7 +133,7 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 		return reader.items;
 	}
 
-	/** Without hints, and "unsigned int" as one word */
+	/** Without hints, and "unsigned int" as one word. */
 	private static List<Token> clean(List<Token> tokens) {
 		var clean = new ArrayList<Token>(tokens.size());
 		for (int i = 0; i < tokens.size(); i++) {
@@ -191,7 +191,7 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 					+ Token.print(tokens.subList(start, Math.min(at + 1, tokens.size()))).trim().replace('\n', ' '));
 		}
 
-		/** Behind the bracket that opens here */
+		/** Behind the bracket that opens here. */
 		void skip() {
 			at = close(tokens, at) + 1;
 			if (at > tokens.size()) {
@@ -266,7 +266,7 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 			}
 		}
 
-		/** Like in "invariant gl_Position;", where no type stands in front of the name */
+		/** Like in "invariant gl_Position;", where no type stands in front of the name. */
 		private boolean isNameList() {
 			return at + 1 < tokens.size() && (tokens.get(at + 1).is(",") || tokens.get(at + 1).is(";"));
 		}

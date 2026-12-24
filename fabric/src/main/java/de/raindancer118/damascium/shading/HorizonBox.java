@@ -25,9 +25,9 @@ final class HorizonBox {
 	private static final int LARGEST_RADIUS = 256;
 	private static final int WALLS = 8;
 
-	/** Null until the first picture */
+	/** Null until the first picture. */
 	private VertexBuffer buffer;
-	/** The one that the buffer was built for */
+	/** The one that the buffer was built for. */
 	private int radius;
 
 	void draw(Matrix4f view, Matrix4f projection) {
@@ -75,7 +75,7 @@ final class HorizonBox {
 	}
 
 	/**
-	 * One of the eight sides, seen from within
+	 * One of the eight sides, seen from within.
 	 * @param from where it begins and ends around the player, in eighths of a turn
 	 */
 	private void wall(BufferBuilder builder, double from, double to) {

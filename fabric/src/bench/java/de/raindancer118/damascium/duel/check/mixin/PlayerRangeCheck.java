@@ -7,7 +7,7 @@ import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.level.ChunkPos;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** Whether somebody is close enough to a chunk for mobs */
+/** Whether somebody is close enough to a chunk for mobs. */
 @Mixin(value = ChunkMap.class, priority = 2000)
 abstract class PlayerRangeCheck {
 	@WrapMethod(method = "anyPlayerCloseEnoughForSpawning")

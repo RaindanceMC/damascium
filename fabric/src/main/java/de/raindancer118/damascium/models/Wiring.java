@@ -9,7 +9,7 @@ import java.util.List;
  * @param bones in the order of the parts that {@link Motion#run} gets
  */
 record Wiring(String model, List<Bone> bones, Slots memory, Slots shared) {
-	/** The name that a value of a part is remembered under */
+	/** The name that a value of a part is remembered under. */
 	static String name(String model, Place place) {
 		return model + "#" + place.bone() + "#" + place.channel();
 	}

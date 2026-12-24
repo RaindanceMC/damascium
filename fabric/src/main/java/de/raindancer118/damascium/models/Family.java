@@ -12,21 +12,21 @@ import net.minecraft.world.entity.Entity;
 /** All looks a pack gives one of Minecraft's models, and which entity gets which. */
 final class Family {
 	final List<Variant> variants;
-	/** For each variant, the parts of Minecraft's model that give way */
+	/** For each variant, the parts of Minecraft's model that give way. */
 	final List<Set<String>> replaced;
-	/** For each variant, the pieces that come instead, by the part they go into */
+	/** For each variant, the pieces that come instead, by the part they go into. */
 	final List<Map<String, List<Shape.Piece>>> content;
-	/** For each variant, null for the usual one */
+	/** For each variant, null for the usual one. */
 	final List<ResourceLocation> textures = new ArrayList<>();
 	final boolean changesAround;
 	private final String folder;
-	/** Where in {@link #variants} each one is, by the number in the name of its file */
+	/** Where in {@link #variants} each one is, by the number in the name of its file. */
 	private final Map<Integer, Integer> numbers;
-	/** null if there is only one model and nothing asks which rule counts */
+	/** null if there is only one model and nothing asks which rule counts. */
 	private final Rules rules;
-	/** The parts of Minecraft's model that have a name in packs */
+	/** The parts of Minecraft's model that have a name in packs. */
 	private final Set<String> named = new HashSet<>();
-	/** Parts that have none, but belong to one of those and are not below it */
+	/** Parts that have none, but belong to one of those and are not below it. */
 	private final Map<String, String> others = new HashMap<>();
 	private double[] blankMemory;
 
@@ -57,7 +57,7 @@ final class Family {
 		return others.getOrDefault(at, at);
 	}
 
-	/** Whether Minecraft may hide the part in favour of one that gave way together with it */
+	/** Whether Minecraft may hide the part in favour of one that gave way together with it. */
 	boolean isAlwaysThere(String path) {
 		return others.containsValue(path) && replaced.stream().anyMatch(all -> all.contains(path));
 	}

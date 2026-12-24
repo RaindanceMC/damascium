@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-/** Which structures are at a block, and whether one of their pieces is */
+/** Which structures are at a block, and whether one of their pieces is. */
 @Mixin(value = StructureManager.class, priority = 2000)
 abstract class StructureManagerCheck {
 	@Shadow

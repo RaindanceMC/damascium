@@ -54,7 +54,7 @@ class PreparedTest {
 		assertNull(Prepared.read(folder, PACK, "state"));
 	}
 
-	/** So that it does not say it is ready after the next start */
+	/** So that it does not say it is ready after the next start. */
 	@Test
 	void remembersThatTheDriverRefusedAPack() throws IOException {
 		Prepared.write(folder, PACK, "state" + Preparation.REFUSED, Map.of("overworld", List.of("a.bin")));

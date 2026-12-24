@@ -40,7 +40,7 @@ class FreshTest {
 		assertTrue(COMPLAINTS.stream().allMatch(complaint -> complaint.contains("spider.jem completely: body2.")), COMPLAINTS::toString);
 	}
 
-	/** The class that is made for a model against going through its expressions one by one */
+	/** The class that is made for a model against going through its expressions one by one. */
 	@Test
 	void classesDoWhatTheExpressionsSay() {
 		var random = new Random(1);

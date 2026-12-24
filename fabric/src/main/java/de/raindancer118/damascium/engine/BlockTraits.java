@@ -47,7 +47,7 @@ public final class BlockTraits {
 	/** Nothing but a source of a liquid that Minecraft draws. */
 	final boolean still;
 	final boolean blockEntity;
-	/** null if there is none to draw */
+	/** null if there is none to draw. */
 	final BakedModel model;
 	/** See {@link Additions#drawsItself} and {@link Additions#layer}. */
 	final boolean drawsItself;

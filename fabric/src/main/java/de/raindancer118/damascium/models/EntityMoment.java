@@ -25,17 +25,17 @@ public final class EntityMoment {
 
 	// The frame
 	static int frame;
-	/** Since the last frame, 0 while the game pauses */
+	/** Since the last frame, 0 while the game pauses. */
 	private static float seconds;
-	/** How far the frame is between two ticks, 0 to 1 */
+	/** How far the frame is between two ticks, 0 to 1. */
 	private static float partial;
-	/** In ticks */
+	/** In ticks. */
 	private static double time;
 	private static double playerX;
 	private static double playerY;
 	private static double playerZ;
 
-	/** What is drawn, null for blocks */
+	/** What is drawn, null for blocks. */
 	static Entity entity;
 	static Memory memory;
 	static float limbSwing;
@@ -43,12 +43,12 @@ public final class EntityMoment {
 	static float age;
 	static float headYaw;
 	static float headPitch;
-	/** How far the arm has swung, 0 to 1 */
+	/** How far the arm has swung, 0 to 1. */
 	static float swing;
-	/** The number of the rule that chose the model */
+	/** The number of the rule that chose the model. */
 	static int rule;
 	static boolean onShoulder;
-	/** How far the entity is between two ticks, 0 to 1 */
+	/** How far the entity is between two ticks, 0 to 1. */
 	private static float between;
 
 	private EntityMoment() {}

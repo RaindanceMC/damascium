@@ -44,7 +44,7 @@ class StaticBlockEntitiesTest {
 	private static Block[] heads;
 	private static SkullBlockRenderer renderer;
 
-	/** What the level's buffers do between the first and the last block entity */
+	/** What the level's buffers do between the first and the last block entity. */
 	record Collecting(Batches batches) implements Batching {
 		@Override
 		public void damascium$begin() {}

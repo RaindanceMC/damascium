@@ -22,17 +22,17 @@ final class Translator {
 	private record Link(String name, String type, String array, List<Token> interpolation) {}
 
 	private static final int MOST_OUTPUTS = OutputLocations.MOST_OUTPUTS;
-	/** The size of the array that takes the outputs of a pack that calculates their numbers */
+	/** The size of the array that takes the outputs of a pack that calculates their numbers. */
 	private static final int OUTPUT_ARRAY = 8;
 	private static final int MOST_TEX_COORDS = 8;
 	private static final Set<String> INTERPOLATIONS = Set.of("flat", "smooth", "noperspective", "centroid", "sample", "patch");
 	/** Variables with these stay what they are, the empty one is for those without any. */
 	private static final Set<String> PLAIN_STORAGES = Set.of("", "const", "shared", "buffer");
 	private static final String FOG = "uniform float iris_FogDensity; uniform float iris_FogStart; uniform float iris_FogEnd; uniform vec4 iris_FogColor;";
-	/** What old stages hand on without declaring it, with "in" or "out" in front */
+	/** What old stages hand on without declaring it, with "in" or "out" in front. */
 	private static final String COLORS = "%1$s vec4 iris_FrontColor; %1$s vec4 iris_FrontSecondaryColor; %1$s float iris_FogFragCoord; %1$s vec4 iris_TexCoord[%2$d];";
 	private static final String BACK_COLORS = "vec4 iris_BackColor; vec4 iris_BackSecondaryColor; vec4 iris_ClipVertex;";
-	/** Color and depth textures, whose content is another one after the depth was drawn */
+	/** Color and depth textures, whose content is another one after the depth was drawn. */
 	private static final Pattern DRAWN_TO = Pattern.compile("(color|depth)tex\\d+|gcolor|gdepth(tex)?|gnormal|composite|gaux[1-4]");
 
 	private final Stage stage;
@@ -41,18 +41,18 @@ final class Translator {
 	private final Inputs inputs;
 	private final AlphaTest alphaTest;
 	private final Warnings warnings;
-	/** What the stage behind this one reads, by name */
+	/** What the stage behind this one reads, by name. */
 	private final Map<String, Link> wanted;
 	private final int version;
 	private final Names names;
 	private final Declarations declarations = new Declarations();
 	private final StageValues values;
 	private final Rewriter rewriter;
-	/** The indices of the outputs in {@link #declarations} */
+	/** The indices of the outputs in {@link #declarations}. */
 	private final Map<String, Integer> outputs = new HashMap<>();
-	/** Outputs that need another type than the pack gives them, with the value they get at the end */
+	/** Outputs that need another type than the pack gives them, with the value they get at the end. */
 	private final Map<String, String> casts = new LinkedHashMap<>();
-	/** Statements before and behind the main() of the pack */
+	/** Statements before and behind the main() of the pack. */
 	private final List<Token> prologue = new ArrayList<>();
 	private final List<Token> epilogue = new ArrayList<>();
 
@@ -110,7 +110,7 @@ final class Translator {
 		return shader;
 	}
 
-	/** The highest number in brackets behind the name plus one, very much if there is something else in them */
+	/** The highest number in brackets behind the name plus one, very much if there is something else in them. */
 	private static int elements(List<Token> tokens, String name) {
 		int count = 0;
 		for (int i = 0; i < tokens.size(); i++) {
@@ -137,7 +137,7 @@ final class Translator {
 		}
 	}
 
-	/** Declarations for what old GLSL had built in */
+	/** Declarations for what old GLSL had built in. */
 	private String prelude(int texCoords, boolean outputArray) {
 		var text = new StringBuilder(FOG);
 		if (stage == Stage.FRAGMENT) {
@@ -332,7 +332,7 @@ final class Translator {
 		return out;
 	}
 
-	/** What this stage reads from the one before */
+	/** What this stage reads from the one before. */
 	private Map<String, Link> links() {
 		var links = new LinkedHashMap<String, Link>();
 		if (stage == Stage.VERTEX) {
@@ -352,7 +352,7 @@ final class Translator {
 		return links;
 	}
 
-	/** Whether nothing happens if the fragment shader runs once more before, and it still throws away the same pixels */
+	/** Whether nothing happens if the fragment shader runs once more before, and it still throws away the same pixels. */
 	private boolean isRepeatable() {
 		for (var item : declarations.needed()) {
 			boolean stores = item.kind() == Item.Kind.BLOCK && item.storage().equals("buffer") && !item.has("readonly");

@@ -54,7 +54,7 @@ class NewerCallsTest {
 		return method.startsWith("ngl") ? method.substring(1) : method;
 	}
 
-	/** These have more than one form: glGetInteger64 stands for glGetInteger64v, and what ends with i or f for its v */
+	/** These have more than one form: glGetInteger64 stands for glGetInteger64v, and what ends with i or f for its v. */
 	private static boolean isIn(Set<String> names, String method) {
 		return names.contains(method) || names.contains(method + "v");
 	}

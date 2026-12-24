@@ -4,7 +4,7 @@ package de.raindancer118.damascium.shaders;
 public enum TextureStage {
 	SETUP, BEGIN, SHADOWCOMP, PREPARE, GBUFFERS, DEFERRED, COMPOSITE;
 
-	/** Or null */
+	/** Or null. */
 	static TextureStage of(String name) {
 		for (var stage : values()) {
 			if (stage.name().equalsIgnoreCase(name)) {

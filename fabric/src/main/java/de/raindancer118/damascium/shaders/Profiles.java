@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The presets of a pack, like LOW and HIGH */
+/** The presets of a pack, like LOW and HIGH. */
 public final class Profiles {
 	/**
 	 * @param values of the options that belong to it
@@ -81,12 +81,12 @@ public final class Profiles {
 		}
 	}
 
-	/** In the order in which the player goes through them */
+	/** In the order in which the player goes through them. */
 	public List<Profile> all() {
 		return List.copyOf(profiles);
 	}
 
-	/** The one with the most settings of all that fit to the options, or null if the player went his own way */
+	/** The one with the most settings of all that fit to the options, or null if the player went his own way. */
 	public Profile current(Options options) {
 		return profiles.stream().filter(profile -> fits(profile, options)).max(Comparator.comparingInt(profile -> profile.values.size()))
 				.orElse(null);

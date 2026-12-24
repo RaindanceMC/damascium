@@ -15,7 +15,7 @@ import java.util.Set;
 
 /** Packs for {@link Show} to choose from, without drawing with any of them. */
 final class SomePacks implements ShaderPacks {
-	/** Shows the settings of this shader pack, too, without drawing with it: {@code -Dduel.packs=/path/to/Pack.zip} */
+	/** Shows the settings of this shader pack, too, without drawing with it: {@code -Dduel.packs=/path/to/Pack.zip}. */
 	private static final String PACK = System.getProperty("duel.packs", "");
 	static final boolean ARE_WANTED = !PACK.isEmpty();
 

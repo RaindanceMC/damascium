@@ -14,9 +14,9 @@ import net.minecraft.world.entity.Entity;
 
 /** Which of several models an entity gets, from a .properties file next to them. The first rule whose {@link Conditions} are met counts. */
 final class Rules {
-	/** How long it takes until an entity gets asked again */
+	/** How long it takes until an entity gets asked again. */
 	private static final int SOON_TICKS = 1;
-	/** The same if a condition is slow */
+	/** The same if a condition is slow. */
 	private static final int LATER_TICKS = 20;
 	private static final int NEVER = Integer.MAX_VALUE;
 
@@ -129,7 +129,7 @@ final class Rules {
 		return true;
 	}
 
-	/** Always the same model for the same entity */
+	/** Always the same model for the same entity. */
 	private static int pick(Rule rule, Entity entity) {
 		if (rule.models.length == 1) {
 			return rule.models[0];

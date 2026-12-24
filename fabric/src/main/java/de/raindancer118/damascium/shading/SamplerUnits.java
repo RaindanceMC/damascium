@@ -74,7 +74,7 @@ final class SamplerUnits {
 		};
 	}
 
-	/** What every program may read */
+	/** What every program may read. */
 	private int ofAll(String name, Shader shader) {
 		int custom = textures.custom(name);
 		if (custom >= 0) {
@@ -104,7 +104,7 @@ final class SamplerUnits {
 		return shader.samplers.stream().anyMatch(sampler -> sampler.name().equals(name));
 	}
 
-	/** The number of a color buffer of the shadow, -1 if the name means something else */
+	/** The number of a color buffer of the shadow, -1 if the name means something else. */
 	int shadowColor(String name) {
 		return name.equals("shadowcolor") ? 0 : TextureUnits.numbered(name, "shadowcolor", shadowColors);
 	}

@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryUtil;
 
 class SectionsInViewTest {
-	/** Normals of the sides in the order of Quads, the one in the middle has none */
+	/** Normals of the sides in the order of Quads, the one in the middle has none. */
 	private static final int[][] NORMALS = {{0, -1, 0}, {-1, 0, 0}, {0, 0, -1}, null, {0, 1, 0}, {0, 0, 1}, {1, 0, 0}};
 	private static final int SLOTS = 400;
 
@@ -121,7 +121,7 @@ class SectionsInViewTest {
 		assertTrue(fogFree > 1000, "next to nothing is in front of the fog: " + fogFree);
 	}
 
-	/** Lemma 39 of docs/PROOF.md */
+	/** Lemma 39 of docs/PROOF.md. */
 	private double farthest(int slot, Vec3 camera) {
 		double farthest = 0;
 		for (int corner = 0; corner < 8; corner++) {
@@ -170,7 +170,7 @@ class SectionsInViewTest {
 		return places[slot][axis] + low + random.nextDouble() * (high - low);
 	}
 
-	/** Lemma 29 of docs/PROOF.md */
+	/** Lemma 29 of docs/PROOF.md. */
 	@Test
 	void oldCardsGetTheSameDraws() {
 		fill();

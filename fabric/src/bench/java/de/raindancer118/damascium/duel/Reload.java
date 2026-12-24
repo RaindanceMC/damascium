@@ -24,7 +24,7 @@ final class Reload {
 	private static final List<Direction> SIDES = Arrays.asList(null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
 			Direction.WEST, Direction.EAST);
 	private static double seconds;
-	/** Until the world is complete again and no loading screen hides it */
+	/** Until the world is complete again and no loading screen hides it. */
 	private static String whole = "";
 
 	private Reload() {}

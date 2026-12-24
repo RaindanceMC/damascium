@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 /** Lemma 36, played through with numbers. */
 class FrameStartTest {
 	private static final long MS = 1_000_000;
-	/** By how much a nap may be too long */
+	/** By how much a nap may be too long. */
 	private static final double NAP = 0.14;
 
 	private record Result(double frame, double delay) {}
@@ -57,7 +57,7 @@ class FrameStartTest {
 		return new Result((done[frames - 1] - done[frames / 2 - 1]) / (frames - frames / 2), delays / (frames - frames / 2));
 	}
 
-	/** Complementary: shadow, terrain, light, water, and what comes over the whole screen */
+	/** Complementary: shadow, terrain, light, water, and what comes over the whole screen. */
 	private static final double[] PACK = {1.5, 0.3, 3.1, 2.8, 1, 0.3, 2.1, 0.1, 0.4, 0.3, 1, 1.1, 0.4};
 
 	@Test

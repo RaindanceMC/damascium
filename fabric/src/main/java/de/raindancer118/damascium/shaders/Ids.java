@@ -20,11 +20,11 @@ public final class Ids {
 	private static final String LAYER = "layer.";
 	/** A backslash in front of an empty line, where the preprocessor took something out. The value goes on behind it. */
 	private static final Pattern CONTINUED = Pattern.compile("\\\\\\n\\s*\\n");
-	/** Behind a line whose end was swallowed by a backslash too much */
+	/** Behind a line whose end was swallowed by a backslash too much. */
 	private static final Pattern LOST_BREAK = Pattern.compile("(\\S) *block\\.");
-	/** Of wool and glass, which had one number for all of them */
+	/** Of wool and glass, which had one number for all of them. */
 	private static final String COLORS = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black";
-	/** The number of Minecraft 1.12, then the blocks that have it now */
+	/** The number of Minecraft 1.12, then the blocks that have it now. */
 	private static final String[] OLD_BLOCKS = {
 		"1 stone granite diorite andesite", "2 grass_block", "4 cobblestone", "50 torch", "89 glowstone", "124 redstone_lamp", "12 sand",
 		"24 sandstone", "41 gold_block", "42 iron_block", "57 diamond_block", "-123 emerald_block", "9 water", "11 lava", "79 ice",
@@ -37,7 +37,7 @@ public final class Ids {
 	public final List<Rule> blocks = new ArrayList<>();
 	public final Map<String, Integer> items = new HashMap<>();
 	public final Map<String, Integer> entities = new HashMap<>();
-	/** Blocks that are drawn as "solid", "cutout", "cutout_mipped" or "translucent", no matter what the game thinks */
+	/** Blocks that are drawn as "solid", "cutout", "cutout_mipped" or "translucent", no matter what the game thinks. */
 	public final Map<String, String> layers = new HashMap<>();
 
 	/** The texts come out of the preprocessor and are null if the pack has no such file. */
@@ -60,7 +60,7 @@ public final class Ids {
 		return Pairs.read(LOST_BREAK.matcher(CONTINUED.matcher(text).replaceAll(" ")).replaceAll("$1\nblock."));
 	}
 
-	/** What stands behind the prefix, or null if it is no number */
+	/** What stands behind the prefix, or null if it is no number. */
 	private static Integer number(String key, String prefix, Warnings warnings) {
 		try {
 			return Integer.valueOf(key.substring(prefix.length()));
@@ -123,7 +123,7 @@ public final class Ids {
 		}
 	}
 
-	/** Something like "oak_door", "minecraft:lantern:hanging=false" or "%logs" */
+	/** Something like "oak_door", "minecraft:lantern:hanging=false" or "%logs". */
 	private static Rule rule(int id, String word, Warnings warnings) {
 		boolean tag = word.startsWith("%");
 		String[] parts = (tag ? word.substring(1) : word).split(":");

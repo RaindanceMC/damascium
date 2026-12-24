@@ -17,7 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * it.
  */
 class ExpressionTest {
-	/** Names of inputs with a value that is easy to tell apart */
+	/** Names of inputs with a value that is easy to tell apart. */
 	@BeforeEach
 	void set() {
 		EntityMoment.set(null, 2, 3, 5, -7, 0.5f, 0);

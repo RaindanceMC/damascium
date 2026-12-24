@@ -54,7 +54,7 @@ class BannerClothTest {
 	private static ClientLevel level;
 	private static ClientLevel.ClientLevelData time;
 
-	/** Places and normals of everything drawn to it */
+	/** Places and normals of everything drawn to it. */
 	private static final class Seen implements VertexConsumer {
 		private final FloatArrayList numbers = new FloatArrayList();
 

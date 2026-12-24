@@ -2,7 +2,7 @@ package de.raindancer118.damascium.shading;
 
 import java.util.Arrays;
 
-/** A number, a vector or a matrix that shaders ask for by its name */
+/** A number, a vector or a matrix that shaders ask for by its name. */
 final class UniformValue {
 	interface Floats {
 		void fill(float[] to);
@@ -15,17 +15,17 @@ final class UniformValue {
 	/** One of these two is null. */
 	final float[] floats;
 	final int[] ints;
-	/** Whether it may change between two draws of one picture */
+	/** Whether it may change between two draws of one picture. */
 	final boolean perDraw;
-	/** Grows whenever the content became another one */
+	/** Grows whenever the content became another one. */
 	int version = 1;
-	/** Whether a program uses it, so that it has to follow the game even while that program rests */
+	/** Whether a program uses it, so that it has to follow the game even while that program rests. */
 	boolean isWanted;
 	private final Floats fillFloats;
 	private final Ints fillInts;
 	private final float[] nextFloats;
 	private final int[] nextInts;
-	/** The one that it was last asked for */
+	/** The one that it was last asked for. */
 	private int picture = -1;
 
 	private UniformValue(int size, boolean perDraw, Floats fillFloats, Ints fillInts) {

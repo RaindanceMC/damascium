@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** What an entity bumps into and what it stands on */
+/** What an entity bumps into and what it stands on. */
 @Mixin(value = BlockColliders.class, remap = false)
 abstract class BlockCollidersCheck {
 	@Inject(method = "collect", at = @At("RETURN"))

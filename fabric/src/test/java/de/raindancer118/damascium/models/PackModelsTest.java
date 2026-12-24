@@ -18,7 +18,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** From the files of a pack to Minecraft's models */
+/** From the files of a pack to Minecraft's models. */
 class PackModelsTest {
 	private static final String BOX = "{\"textureSize\": [64, 64], \"models\": [{\"part\": \"body\", \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}]}]}";
 

@@ -73,7 +73,7 @@ class EntityReplayTest {
 		}
 	}
 
-	/** One finished builder */
+	/** One finished builder. */
 	private record Drawn(RenderType type, byte[] vertices, List<VertexMarks.Run> runs) {}
 
 	@BeforeAll

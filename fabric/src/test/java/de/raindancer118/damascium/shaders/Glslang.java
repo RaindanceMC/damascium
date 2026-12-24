@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** The reference compiler of Khronos, to see that shaders are valid without a graphics card */
+/** The reference compiler of Khronos, to see that shaders are valid without a graphics card. */
 public final class Glslang {
 	public static final Path PATH = Path.of("/usr/bin/glslangValidator");
 	private static final Map<Stage, String> ENDINGS = Map.of(Stage.VERTEX, "vert", Stage.CONTROL, "tesc", Stage.EVALUATION, "tese",
@@ -42,7 +42,7 @@ public final class Glslang {
 		return lines + " " + excerpt(folder, lines);
 	}
 
-	/** What is left once the conditions are decided */
+	/** What is left once the conditions are decided. */
 	public static String preprocess(Path folder, String ending, String source) throws IOException, InterruptedException {
 		var file = folder.resolve("shader." + ending);
 		Files.writeString(file, source);
@@ -51,7 +51,7 @@ public final class Glslang {
 		return Files.readString(out);
 	}
 
-	/** The line of the source that the first error is about */
+	/** The line of the source that the first error is about. */
 	private static String excerpt(Path folder, List<String> errors) throws IOException {
 		var parts = errors.isEmpty() ? new String[0] : errors.getFirst().split(":");
 		if (parts.length < 3 || !parts[2].strip().matches("\\d+")) {

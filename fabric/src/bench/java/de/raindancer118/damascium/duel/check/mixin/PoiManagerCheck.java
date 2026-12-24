@@ -16,7 +16,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.SectionStorage;
 import org.spongepowered.asm.mixin.Mixin;
 
-/** Beds, bells and workplaces in a chunk */
+/** Beds, bells and workplaces in a chunk. */
 @Mixin(value = PoiManager.class, priority = 2000)
 abstract class PoiManagerCheck extends SectionStorage<PoiSection> {
 	private PoiManagerCheck() {

@@ -5,10 +5,10 @@ final class GpuWait {
 	static final long SHORTEST_NANOS = 50_000;
 	static final long LONGEST_NANOS = 999_999;
 
-	/** How long the next wait will at least take, going by the last ones */
+	/** How long the next wait will at least take, going by the last ones. */
 	private long expected;
 
-	/** Whether it is over before a nap would be */
+	/** Whether it is over before a nap would be. */
 	boolean isShort() {
 		return expected < 6 * SHORTEST_NANOS;
 	}

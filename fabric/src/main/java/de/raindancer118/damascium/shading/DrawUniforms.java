@@ -15,7 +15,7 @@ import org.lwjgl.opengl.GL11C;
 /** The uniforms that may change from draw to draw. Whoever draws fills in what the draw is about. */
 final class DrawUniforms {
 	private static final Minecraft GAME = Minecraft.getInstance();
-	/** GL_EXP2, which the core profile has no name for */
+	/** GL_EXP2, which the core profile has no name for. */
 	private static final int EXPONENTIAL_FOG = 0x0801;
 
 	RenderStage stage = RenderStage.NONE;
@@ -25,7 +25,7 @@ final class DrawUniforms {
 	Matrix4f view = new Matrix4f();
 	Matrix4f projection = new Matrix4f();
 	final float[] chunkOffset = new float[3];
-	/** Whether the vertices come from {@link Sections} */
+	/** Whether the vertices come from {@link Sections}. */
 	boolean isMarked;
 	private final Matrix3f normals = new Matrix3f();
 
@@ -72,7 +72,7 @@ final class DrawUniforms {
 		table.integerPerDraw("fogShape", () -> RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1 : 0);
 	}
 
-	/** The fog of old versions in water, negative anywhere else */
+	/** The fog of old versions in water, negative anywhere else. */
 	private static float fogDensity() {
 		if (GAME.gameRenderer.getMainCamera().getFluidInCamera() != FogType.WATER) {
 			return -1;

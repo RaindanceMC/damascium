@@ -15,9 +15,9 @@ import java.util.stream.Collectors;
  */
 final class Terms {
 	static final Set<String> COMPARISONS = Set.of("<", "<=", ">", ">=", "==", "!=");
-	/** Operators that do not care which side comes first */
+	/** Operators that do not care which side comes first. */
 	private static final Set<String> EITHER_WAY = Set.of("+", "*", "==", "!=");
-	/** Functions that give something else every time, or do something */
+	/** Functions that give something else every time, or do something. */
 	static final Set<String> LIVELY = Set.of("chance", "print", "printb");
 	static final Map<String, Method> FUNCTIONS = Arrays.stream(Functions.class.getDeclaredMethods())
 			.filter(method -> Modifier.isPublic(method.getModifiers()))

@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.shading;
 
-/** Follows a value and gets half way to it in a certain time */
+/** Follows a value and gets half way to it in a certain time. */
 final class SmoothedValue {
 	private float value;
 	private boolean hasStarted;

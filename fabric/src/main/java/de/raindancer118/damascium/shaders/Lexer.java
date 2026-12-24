@@ -7,9 +7,9 @@ import java.util.Map;
 
 /** Splits text into tokens. Comments disappear, except for the lines in them that talk to the loader. */
 final class Lexer {
-	/** Every ASCII character as a text, so that symbols need no new ones */
+	/** Every ASCII character as a text, so that symbols need no new ones. */
 	private static final String[] SYMBOLS = new String[128];
-	/** Symbols of several characters, the longer ones first */
+	/** Symbols of several characters, the longer ones first. */
 	private static final String[] PAIRS = {"<<=", ">>=", "##", "&&", "||", "^^", "==", "!=", "<=", ">=", "<<", ">>", "++", "--", "+=", "-=",
 		"*=", "/=", "%=", "&=", "|=", "^="};
 	private static final String[] DIRECTIVES = {"DRAWBUFFERS:", "RENDERTARGETS:"};
@@ -22,7 +22,7 @@ final class Lexer {
 
 	private final String[] lines;
 	private final boolean properties;
-	/** A name appears hundreds of times, one String is enough */
+	/** A name appears hundreds of times, one String is enough. */
 	private final Map<String, String> names = new HashMap<>();
 	private int row;
 	private boolean inComment;
@@ -35,7 +35,7 @@ final class Lexer {
 		this.properties = properties;
 	}
 
-	/** All tokens of a text at once, the first one without a gap */
+	/** All tokens of a text at once, the first one without a gap. */
 	static Token[] tokens(String text) {
 		if (text.isEmpty()) {
 			return new Token[0];
@@ -52,12 +52,12 @@ final class Lexer {
 		return tokens;
 	}
 
-	/** The same as a list that cannot be changed */
+	/** The same as a list that cannot be changed. */
 	static List<Token> list(String text) {
 		return List.of(tokens(text));
 	}
 
-	/** With a space in front, for text that is put behind something else */
+	/** With a space in front, for text that is put behind something else. */
 	static List<Token> spaced(String text) {
 		var tokens = tokens(text);
 		tokens[0] = tokens[0].behind(Token.SPACE);
@@ -68,12 +68,12 @@ final class Lexer {
 		return row < lines.length;
 	}
 
-	/** Counted from 1, for messages */
+	/** Counted from 1, for messages. */
 	int row() {
 		return row;
 	}
 
-	/** The tokens of the next line, together with the lines that a backslash at the end adds to it */
+	/** The tokens of the next line, together with the lines that a backslash at the end adds to it. */
 	List<Token> next() {
 		out = new ArrayList<>();
 		String line = lines[row++];

@@ -16,14 +16,14 @@ import net.minecraft.world.level.block.state.BlockState;
  * pack has mushrooms of its own.
  */
 public final class Mushrooms {
-	/** Where the two crossed planes begin in the block */
+	/** Where the two crossed planes begin in the block. */
 	private static final float EDGE = 0.05f;
 
 	private static final int VERTICES_PER_PLANE = 4;
-	/** Minecraft's shaders leave out what has less alpha than that, 0 to 255 */
+	/** Minecraft's shaders leave out what has less alpha than that, 0 to 255. */
 	private static final int LEAST_ALPHA = 26;
 
-	/** null for the one of the block */
+	/** null for the one of the block. */
 	private static ResourceLocation red;
 	private static ResourceLocation brown;
 	private static boolean isRedEmpty;
@@ -63,7 +63,7 @@ public final class Mushrooms {
 		}
 	}
 
-	/** Whether the pack has a texture for this mushroom */
+	/** Whether the pack has a texture for this mushroom. */
 	public static boolean isChanged(BlockState mushroom) {
 		return mushroom.is(Blocks.RED_MUSHROOM) ? red != null : mushroom.is(Blocks.BROWN_MUSHROOM) && brown != null;
 	}

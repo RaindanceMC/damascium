@@ -1,14 +1,14 @@
 package de.raindancer118.damascium.shaders;
 
-/** A compute shader of a pack */
+/** A compute shader of a pack. */
 public final class Compute {
-	/** Like its file without the ending, e.g. "composite1_a" */
+	/** Like its file without the ending, e.g. "composite1_a". */
 	public final String name;
-	/** How many groups run, null if that depends on the screen */
+	/** How many groups run, null if that depends on the screen. */
 	public final int[] groups;
-	/** Which part of the screen the invocations cover, only counts without {@link #groups} */
+	/** Which part of the screen the invocations cover, only counts without {@link #groups}. */
 	public final float[] screen;
-	/** Or null */
+	/** Or null. */
 	public final PackProperties.Indirect indirect;
 	private final Preprocessor.Result source;
 	private final Warnings warnings;

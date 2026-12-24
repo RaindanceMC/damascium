@@ -16,7 +16,7 @@ import org.lwjgl.opengl.GL45C;
  * quad would be nearer than what is there.
  */
 public final class Proof {
-	/** Where the programs that draw without a pack find their quads */
+	/** Where the programs that draw without a pack find their quads. */
 	static final int LIST_BINDING = 2;
 	/** Every so many frames the sections are drawn in the opposite order, too. */
 	private static final int EVERY_BACKWARDS = 8;
@@ -137,7 +137,7 @@ public final class Proof {
 		}
 	}
 
-	/** After the water was drawn with a shader pack */
+	/** After the water was drawn with a shader pack. */
 	public static void endTranslucent(Object renderer, Object from) {
 		var gpu = (ComputeRenderer) renderer;
 		if (gpu.pack != null) {

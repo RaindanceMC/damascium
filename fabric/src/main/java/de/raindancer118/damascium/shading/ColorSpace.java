@@ -17,19 +17,19 @@ enum ColorSpace {
 	REC2020(0.708, 0.292, 0.17, 0.797, 0.131, 0.046, 2.4),
 	ADOBE_RGB(0.64, 0.33, 0.21, 0.71, 0.15, 0.06, 563 / 256.0);
 
-	/** Daylight, the white of sRGB */
+	/** Daylight, the white of sRGB. */
 	private static final double WHITE_X = 0.3127;
 	private static final double WHITE_Y = 0.329;
 
-	/** From light in these colors to the light that an eye sees */
+	/** From light in these colors to the light that an eye sees. */
 	private final double[][] toEye;
-	/** The power that the monitor raises its numbers to, 0 for the curve of sRGB */
+	/** The power that the monitor raises its numbers to, 0 for the curve of sRGB. */
 	private final double curve;
-	/** What {@link #apply} hands to the graphics card, null until then */
+	/** What {@link #apply} hands to the graphics card, null until then. */
 	private Vector4f[] rows;
 
 	/**
-	 * The three colors that a monitor mixes all others from, as places in the CIE diagram
+	 * The three colors that a monitor mixes all others from, as places in the CIE diagram.
 	 * @param curve see {@link #curve}
 	 */
 	ColorSpace(double redX, double redY, double greenX, double greenY, double blueX, double blueY, double curve) {
@@ -77,7 +77,7 @@ enum ColorSpace {
 		return result;
 	}
 
-	/** By the rule of Cramer */
+	/** By the rule of Cramer. */
 	private static double[][] inverse(double[][] of) {
 		var result = new double[3][3];
 		for (int row = 0; row < 3; row++) {
@@ -98,7 +98,7 @@ enum ColorSpace {
 		return result;
 	}
 
-	/** The one that the player has chosen */
+	/** The one that the player has chosen. */
 	static ColorSpace current() {
 		return values()[Settings.get().colorSpace];
 	}

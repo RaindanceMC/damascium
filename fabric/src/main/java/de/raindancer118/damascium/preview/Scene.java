@@ -29,7 +29,7 @@ final class Scene {
 	static final int HUT_Y = 66;
 	static final int HUT_Z = z(27, 5);
 	static final BlockPos FIRE = new BlockPos(x(20, -3), HUT_Y + 1, z(20, -3));
-	/** As if somebody looked out of an upper floor */
+	/** As if somebody looked out of an upper floor. */
 	static final double CAMERA_Y = HUT_Y + 11.6;
 
 	/** Up to how many chunks away grass and flowers grow. */

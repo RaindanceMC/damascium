@@ -62,7 +62,7 @@ public final class Bench {
 		clientTicks++;
 	}
 
-	/** name x z heightAboveGround|=height yaw pitch */
+	/** name x z heightAboveGround|=height yaw pitch. */
 	private record Spot(String name, String column, String view) {}
 
 	private record Result(double cpu, double gpu, Map<String, Double> passes, String stats) {}

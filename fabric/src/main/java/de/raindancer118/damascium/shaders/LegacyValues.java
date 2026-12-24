@@ -10,14 +10,14 @@ import java.util.Map;
  * of old OpenGL, and the names that the game gives them.
  */
 final class LegacyValues {
-	/** Attributes, which only exist in the vertex shader */
+	/** Attributes, which only exist in the vertex shader. */
 	private static final Map<String, Inputs.Value> ATTRIBUTES = new HashMap<>();
 	private static final Map<String, Inputs.Value> UNIFORMS = new HashMap<>();
-	/** The types that packs expect behind the names of the game, declared or not */
+	/** The types that packs expect behind the names of the game, declared or not. */
 	private static final Map<String, String> TYPES = new HashMap<>(
 			Map.of("vaPosition", "vec3", "vaColor", "vec4", "vaNormal", "vec3", "vaUV0", "vec2", "vaUV1", "vec2", "vaUV2", "vec2"));
 
-	/** Noble asks newer versions of Distant Horizons for textures */
+	/** Noble asks newer versions of Distant Horizons for textures. */
 	private static final Map<String, List<Token>> FUNCTIONS = Map.of("dh_hasTexture", Lexer.list("bool dh_hasTexture() { return false; }"),
 			"dh_sampleTexture", Lexer.list("vec4 dh_sampleTexture() { return vec4(0); }"));
 
@@ -59,7 +59,7 @@ final class LegacyValues {
 		values.put(name, new Inputs.Value(type, expression));
 	}
 
-	/** For names whose type stays the same even if the {@link Inputs} calculate them in another one */
+	/** For names whose type stays the same even if the {@link Inputs} calculate them in another one. */
 	private static void putTyped(Map<String, Inputs.Value> values, String name, String type, String expression) {
 		put(values, name, type, expression);
 		TYPES.put(name, type);
@@ -73,22 +73,22 @@ final class LegacyValues {
 		putTyped(UNIFORMS, name + "InverseTranspose", "mat4", "transpose(" + name + "Inverse)");
 	}
 
-	/** Or null */
+	/** Or null. */
 	static Inputs.Value attribute(String name) {
 		return ATTRIBUTES.get(name);
 	}
 
-	/** For all stages, or null */
+	/** For all stages, or null. */
 	static Inputs.Value uniform(String name) {
 		return UNIFORMS.get(name);
 	}
 
-	/** The type that a pack counts on, no matter in which one the value is calculated */
+	/** The type that a pack counts on, no matter in which one the value is calculated. */
 	static String type(String name, Inputs.Value value) {
 		return TYPES.getOrDefault(name, value.type());
 	}
 
-	/** The whole function, or null */
+	/** The whole function, or null. */
 	static List<Token> function(String name) {
 		return FUNCTIONS.get(name);
 	}

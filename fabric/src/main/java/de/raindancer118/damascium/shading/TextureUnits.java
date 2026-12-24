@@ -20,7 +20,7 @@ final class TextureUnits {
 	static final int WORLD_COLORS = 4;
 	static final int DEPTHS = 32;
 	static final int SHADOW_DEPTHS = 35;
-	/** The same textures again, but read with a comparison */
+	/** The same textures again, but read with a comparison. */
 	static final int SHADOW_COMPARED = 37;
 	static final int SHADOW_COLORS = 39;
 	static final int NOISE = 47;
@@ -28,25 +28,25 @@ final class TextureUnits {
 	static final int NORMALS = 49;
 	static final int SPECULAR = 50;
 	static final int WHITE = 51;
-	/** Of Distant Horizons, with and without what is translucent */
+	/** Of Distant Horizons, with and without what is translucent. */
 	static final int DISTANT_DEPTHS = 52;
 	static final int CUSTOM = 54;
-	/** What OpenGL 4.5 promises */
+	/** What OpenGL 4.5 promises. */
 	static final int COUNT = 80;
 
-	/** By unit, -1 for an unknown one */
+	/** By unit, -1 for an unknown one. */
 	private final int[] bound = new int[COUNT];
 
 	TextureUnits() {
 		forget();
 	}
 
-	/** After textures were deleted, because their numbers come back for others */
+	/** After textures were deleted, because their numbers come back for others. */
 	void forget() {
 		Arrays.fill(bound, -1);
 	}
 
-	/** Whether the same is in there from the shadow to the end of the picture */
+	/** Whether the same is in there from the shadow to the end of the picture. */
 	static boolean isSteady(int unit) {
 		return unit == ALBEDO || unit == LIGHT || unit >= SHADOW_DEPTHS && unit <= WHITE && unit != CENTER_DEPTH;
 	}
@@ -63,13 +63,13 @@ final class TextureUnits {
 		}
 	}
 
-	/** The number of a color buffer, -1 if the name means something else */
+	/** The number of a color buffer, -1 if the name means something else. */
 	static int color(String name) {
 		int old = PackProperties.OLD_COLORS.indexOf(name);
 		return old >= 0 ? old : numbered(name, "colortex", Directives.COLORS);
 	}
 
-	/** The number behind a prefix, -1 if there is none or it is too high */
+	/** The number behind a prefix, -1 if there is none or it is too high. */
 	static int numbered(String name, String prefix, int count) {
 		if (!name.startsWith(prefix) || name.length() == prefix.length() || name.length() > prefix.length() + 2) {
 			return -1;

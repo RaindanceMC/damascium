@@ -26,13 +26,13 @@ public final class VertexMarks {
 		}
 	}
 
-	/** A builder that notes what its vertices belong to */
+	/** A builder that notes what its vertices belong to. */
 	public interface Target {
 		/** What is written next belongs to what is drawn now. */
 		void damascium$mark();
 	}
 
-	/** For quads that are drawn as two triangles, corner by corner */
+	/** For quads that are drawn as two triangles, corner by corner. */
 	private static final int VERTICES_PER_QUAD = 4;
 	private static final int INDICES_PER_QUAD = 6;
 
@@ -74,7 +74,7 @@ public final class VertexMarks {
 		}
 	}
 
-	/** When a picture ends in the middle of something */
+	/** When a picture ends in the middle of something. */
 	static void forget() {
 		entity(0);
 		blockEntity(0);
@@ -150,12 +150,12 @@ public final class VertexMarks {
 				: byIndex(runs, indices, mesh.drawState().indexType() == VertexFormat.IndexType.INT);
 	}
 
-	/** The same runs, but counted in the indices of quads that are drawn in their order */
+	/** The same runs, but counted in the indices of quads that are drawn in their order. */
 	static List<Run> byIndex(List<Run> runs, int verticesPerPart, int indicesPerPart) {
 		return runs.stream().map(run -> run.at(run.from / verticesPerPart * indicesPerPart)).toList();
 	}
 
-	/** The same runs for quads that were sorted: whoever stands behind the indices, one after another */
+	/** The same runs for quads that were sorted: whoever stands behind the indices, one after another. */
 	static List<Run> byIndex(List<Run> runs, ByteBuffer indices, boolean areInts) {
 		var sorted = new ArrayList<Run>();
 		int size = areInts ? Integer.BYTES : Short.BYTES;

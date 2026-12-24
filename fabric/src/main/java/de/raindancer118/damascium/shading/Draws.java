@@ -20,14 +20,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;
 
-/** Draws what Minecraft draws, but with the programs of a pack */
+/** Draws what Minecraft draws, but with the programs of a pack. */
 final class Draws {
 	private record Key(Program program, AlphaTest test, String inputs, boolean shadow) {}
 
-	/** What was found out about a shader of the game, so that no draw compares names again */
+	/** What was found out about a shader of the game, so that no draw compares names again. */
 	private static final class GameShader {
 		final boolean isOutline;
-		/** Whether its letters have a single channel */
+		/** Whether its letters have a single channel. */
 		final boolean isGray;
 		final boolean isParticle;
 		/** By stage, with the shadow behind the picture. Null for those that stay Minecraft's. */
@@ -42,23 +42,23 @@ final class Draws {
 	}
 
 	private static final int STAGES = RenderStage.values().length;
-	/** Behind all stages, for the picture and for the shadow */
+	/** Behind all stages, for the picture and for the shadow. */
 	private static final int LATE_PARTICLES = STAGES * 2;
-	/** One for each kind of thing that makes a difference to {@link Substitutes} */
+	/** One for each kind of thing that makes a difference to {@link Substitutes}. */
 	private static final RenderStage[] KINDS = {RenderStage.SKY, RenderStage.ENTITIES, RenderStage.BLOCK_ENTITIES, RenderStage.HAND_SOLID,
 		RenderStage.HAND_TRANSLUCENT, RenderStage.PARTICLES, RenderStage.RAIN_SNOW};
 	private static final RenderStage[] SHADOW_KINDS = {RenderStage.ENTITIES, RenderStage.BLOCK_ENTITIES};
 
 	private final Pipeline pipeline;
-	/** All programs that were made for draws of the game and of the terrain */
+	/** All programs that were made for draws of the game and of the terrain. */
 	private final Map<Key, ProgramVariant> variants = new HashMap<>();
 	private final Map<ShaderInstance, GameShader> gameShaders = new IdentityHashMap<>();
-	/** Whether a part of the particles comes after the deferred programs */
+	/** Whether a part of the particles comes after the deferred programs. */
 	private final boolean mixesParticles;
 	private final Set<Integer> grayFonts = new HashSet<>();
-	/** What the pack paints itself, or does without */
+	/** What the pack paints itself, or does without. */
 	private final Set<RenderStage> hidden = EnumSet.noneOf(RenderStage.class);
-	/** For shaders that the pack knows nothing about, before and after the deferred programs */
+	/** For shaders that the pack knows nothing about, before and after the deferred programs. */
 	private final Buffers.Surface before;
 	private final Buffers.Surface after;
 	private boolean isClosed;
@@ -248,7 +248,7 @@ final class Draws {
 		glUseProgram(0);
 	}
 
-	/** Whether the next run can be drawn together with the one before it, that has the given program */
+	/** Whether the next run can be drawn together with the one before it, that has the given program. */
 	private boolean looksAlike(VertexMarks.Run run, VertexMarks.Run next, ProgramVariant variant, ShaderInstance shader, GameShader known,
 			boolean isShadow) {
 		return find(shader, known, next.stage(), isShadow) == variant

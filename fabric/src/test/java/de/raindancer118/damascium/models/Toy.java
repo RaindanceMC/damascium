@@ -12,7 +12,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.core.BlockPos;
 
-/** One small model of Minecraft with a head that has a hat, a body, and what a pack makes of it */
+/** One small model of Minecraft with a head that has a hat, a body, and what a pack makes of it. */
 final class Toy {
 	static final ModelNames.Model MODEL = new ModelNames.Model(List.of("toy"),
 			Map.of("root", new ModelNames.Where("", "", List.of()), "head", new ModelNames.Where("head", "head", List.of()), "hat",

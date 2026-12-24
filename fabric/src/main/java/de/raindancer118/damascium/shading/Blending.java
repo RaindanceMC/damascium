@@ -51,7 +51,7 @@ final class Blending {
 		}
 	}
 
-	/** Back to what Minecraft has set, for all buffers */
+	/** Back to what Minecraft has set, for all buffers. */
 	static void restore() {
 		var game = GlStateManager.BLEND;
 		if (game.mode.enabled) {

@@ -58,7 +58,7 @@ public final class Models {
 		return true;
 	}
 
-	/** Whether Minecraft bakes it and no mod */
+	/** Whether Minecraft bakes it and no mod. */
 	public static boolean isPlain(BlockModel model) {
 		return !model.customData.hasCustomGeometry();
 	}

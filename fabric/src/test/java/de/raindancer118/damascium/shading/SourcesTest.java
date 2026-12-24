@@ -27,7 +27,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class SourcesTest {
-	/** Asks for everything that the terrain can tell a pack */
+	/** Asks for everything that the terrain can tell a pack. */
 	private static final String VERTEX = """
 			#version 120
 			attribute vec4 mc_Entity; attribute vec4 mc_midTexCoord; attribute vec4 at_tangent; attribute vec4 at_midBlock;

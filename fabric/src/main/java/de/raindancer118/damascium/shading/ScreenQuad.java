@@ -7,14 +7,14 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 
 /** Draws over the whole screen without telling Minecraft, and leaves everything as Minecraft thinks it is. */
 public final class ScreenQuad {
-	/** A vertex array without anything in it, the corners come from their numbers */
+	/** A vertex array without anything in it, the corners come from their numbers. */
 	private static int vertices;
-	/** The framebuffer that is bound, -1 if somebody else may have changed it */
+	/** The framebuffer that is bound, -1 if somebody else may have changed it. */
 	private static int bound = -1;
 
 	private ScreenQuad() {}
 
-	/** Before one or more of {@link #draw} */
+	/** Before one or more of {@link #draw}. */
 	static void start() {
 		if (vertices == 0) {
 			vertices = glCreateVertexArrays();

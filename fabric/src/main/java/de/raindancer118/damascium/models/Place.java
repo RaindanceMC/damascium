@@ -8,11 +8,11 @@ package de.raindancer118.damascium.models;
  */
 record Place(Kind kind, String name, Bone bone, Channel channel, boolean isTruth) {
 	enum Kind {
-		/** What an entity remembers, var and varb */
+		/** What an entity remembers, var and varb. */
 		MEMORY,
-		/** What all of them share, global_var and global_varb */
+		/** What all of them share, global_var and global_varb. */
 		SHARED,
-		/** What is drawn around the entity, render */
+		/** What is drawn around the entity, render. */
 		AROUND,
 		PART
 	}

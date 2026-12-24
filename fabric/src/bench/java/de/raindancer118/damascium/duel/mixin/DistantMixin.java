@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** What the terrain of Distant Horizons costs, whoever draws it */
+/** What the terrain of Distant Horizons costs, whoever draws it. */
 @Pseudo
 @Mixin(targets = "com.seibel.distanthorizons.core.api.internal.ClientApi", remap = false)
 abstract class DistantMixin {

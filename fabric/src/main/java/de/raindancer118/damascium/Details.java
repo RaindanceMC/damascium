@@ -11,7 +11,7 @@ import net.minecraft.world.level.GrassColor;
 
 /** What the player leaves out of the picture, for everything that is more than a look at one setting. */
 public final class Details {
-	/** Of the plains */
+	/** Of the plains. */
 	public static final int SKY = 0x78A7FF;
 	private static final int WATER = 0x3F76E4;
 	/** Beyond everything there is, and its square is still a number. */

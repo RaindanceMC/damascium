@@ -68,7 +68,7 @@ class SectionsTest {
 				Sections.block(quad(0, Direction.UP, -1, 17, 16, -0.5F, 17, 16, -0.5F, 17, 17, -1, 17, 17), 0));
 	}
 
-	/** The way the shader reads it, see Sources */
+	/** The way the shader reads it, see Sources. */
 	@Test
 	void aMarkFitsIntoTheSpareBytes() {
 		var buffer = side(1, 2, 3, Direction.UP);

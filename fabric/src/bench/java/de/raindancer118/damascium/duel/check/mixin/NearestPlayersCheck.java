@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Who is the nearest player */
+/** Who is the nearest player. */
 @Mixin(value = NearestPlayers.class, remap = false)
 abstract class NearestPlayersCheck {
 	@Inject(method = "find", at = @At("RETURN"))

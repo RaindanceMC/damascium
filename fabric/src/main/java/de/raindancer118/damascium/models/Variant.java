@@ -16,7 +16,7 @@ import net.minecraft.client.model.geom.ModelPart;
 
 /** One of the looks a pack gives a model, ready to be put into as many of Minecraft's models as there are. */
 final class Variant {
-	/** Moves nothing */
+	/** Moves nothing. */
 	private static final Motion STILL = new Motion() {
 		@Override
 		public void run(ModelPart[] parts, float[] written, double[] memory, double[] shared, double[] around, double[] scratch) {}
@@ -25,15 +25,15 @@ final class Variant {
 	final String name;
 	final Shape shape;
 	final Program program;
-	/** All that expressions ask for or move */
+	/** All that expressions ask for or move. */
 	final List<Bone> bones;
 	private final ModelNames.Model model;
-	/** Those of Minecraft's model, by where they are */
+	/** Those of Minecraft's model, by where they are. */
 	private final Map<String, Bone> parts = new HashMap<>();
-	/** Null once somebody waited for it */
+	/** Null once somebody waited for it. */
 	private CompletableFuture<Motion> weaving;
 	private Motion motion = STILL;
-	/** What {@link #motion} needs besides, see {@link Motion#run} */
+	/** What {@link #motion} needs besides, see {@link Motion#run}. */
 	double[] scratch = {};
 
 	/** @param complain about lines that cannot be read. The others still count */

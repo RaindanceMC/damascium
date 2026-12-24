@@ -18,7 +18,7 @@ final class PendingPack {
 	private record Translated(ShaderPack pack, Pipeline pipeline, long nanos) {}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	/** The files of all programs that a pack used in a dimension, by both names */
+	/** The files of all programs that a pack used in a dimension, by both names. */
 	private static final Map<String, List<String>> USED = new HashMap<>();
 
 	private final long start = System.nanoTime();
@@ -27,9 +27,9 @@ final class PendingPack {
 	private final boolean isDistant = Distance.isDrawn();
 	private final Linker linker = new Linker(PackConfig.cache());
 	private final CompletableFuture<Translated> translation;
-	/** Null until the translation is done, and after {@link #create} */
+	/** Null until the translation is done, and after {@link #create}. */
 	private Linking linking;
-	/** When the last program was there, 0 before */
+	/** When the last program was there, 0 before. */
 	private long linkedAt;
 
 	PendingPack(String name, String dimension) {
@@ -41,7 +41,7 @@ final class PendingPack {
 		translation = CompletableFuture.supplyAsync(() -> translate(opening, dimension));
 	}
 
-	/** On another thread */
+	/** On another thread. */
 	private Translated translate(Shading.Opening opening, String dimension) {
 		ShaderPack pack = null;
 		try {
@@ -131,7 +131,7 @@ final class PendingPack {
 		return translated().pack;
 	}
 
-	/** Instead of {@link #create} */
+	/** Instead of {@link #create}. */
 	void cancel() {
 		linker.endGuesses();
 		if (linking != null) {

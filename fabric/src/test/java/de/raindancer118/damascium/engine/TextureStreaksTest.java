@@ -37,7 +37,7 @@ class TextureStreaksTest {
 		return found;
 	}
 
-	/** Lemma 35 */
+	/** Lemma 35. */
 	@Test
 	void everyVisibleTexelIsInExactlyOneStreak() {
 		var random = new Random(1);

@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The settings screens of a pack */
+/** The settings screens of a pack. */
 public final class Menu {
-	/** What a place in a screen holds: nothing, the choice of the profile, a way into another screen, or an option */
+	/** What a place in a screen holds: nothing, the choice of the profile, a way into another screen, or an option. */
 	public enum Kind {
 		EMPTY, PROFILE, SCREEN, OPTION
 	}
@@ -28,7 +28,7 @@ public final class Menu {
 
 	/** By name, the main screen has an empty one. */
 	public final Map<String, Screen> screens;
-	/** Options that are set with a slider */
+	/** Options that are set with a slider. */
 	public final Set<String> sliders;
 
 	/** Fills the screens the way the pack describes them. Options that it forgot stand where it wrote a "*". */

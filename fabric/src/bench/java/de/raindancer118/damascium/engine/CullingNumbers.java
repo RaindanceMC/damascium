@@ -3,7 +3,7 @@ package de.raindancer118.damascium.engine;
 import java.util.stream.IntStream;
 import org.lwjgl.opengl.GL45C;
 
-/** What the culling had to do and what came of it, once in a while: {@code -Dduel.numbers=true} */
+/** What the culling had to do and what came of it, once in a while: {@code -Dduel.numbers=true}. */
 public final class CullingNumbers {
 	public static final boolean ARE_WANTED = Boolean.getBoolean("duel.numbers");
 	private static final int EVERY = 500;

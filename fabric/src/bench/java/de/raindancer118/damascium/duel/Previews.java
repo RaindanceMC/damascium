@@ -16,7 +16,7 @@ import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 
 /**
  * Pictures of the window next to the settings and how long it takes to show each: tools/duel.sh preview damascium -Dduel.show=true
- * -Dduel.preview=true, with -Dduel.brief=true only where it is switched
+ * -Dduel.preview=true, with -Dduel.brief=true only where it is switched.
  */
 final class Previews {
 	private static long since;

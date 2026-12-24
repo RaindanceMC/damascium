@@ -15,9 +15,9 @@ import java.util.function.IntSupplier;
 import java.util.function.ToIntFunction;
 import org.lwjgl.BufferUtils;
 
-/** A program that the driver took, with the uniforms and images it really uses */
+/** A program that the driver took, with the uniforms and images it really uses. */
 final class LinkedProgram {
-	/** One uniform of the program and which version of its value the driver has */
+	/** One uniform of the program and which version of its value the driver has. */
 	private static final class Slot {
 		final UniformValue value;
 		final int location;
@@ -34,35 +34,35 @@ final class LinkedProgram {
 	/** An image is the texture that is the current one when the program runs. */
 	record Picture(IntSupplier texture, int format) {}
 
-	/** What can change between two parts of the same mesh, see {@link VertexMarks.Run} */
+	/** What can change between two parts of the same mesh, see {@link VertexMarks.Run}. */
 	private static final Set<String> RUN = Set.of("entityId", "blockEntityId", "currentRenderedItemId", "renderStage");
 
 	final int id;
-	/** Only read by the benchmark, which measures each program for itself */
+	/** Only read by the benchmark, which measures each program for itself. */
 	final String name;
-	/** The color buffers that it reads, one bit for each, and those of the shadow */
+	/** The color buffers that it reads, one bit for each, and those of the shadow. */
 	int colors;
 	int shadowColors;
-	/** The color buffers that it uses as images */
+	/** The color buffers that it uses as images. */
 	int colorImages;
-	/** All texture units that it reads */
+	/** All texture units that it reads. */
 	final BitSet units = new BitSet();
-	/** How many invocations one group of a compute shader has, null for all other programs */
+	/** How many invocations one group of a compute shader has, null for all other programs. */
 	final int[] groupSize;
 	private final Slot[] perPicture;
 	private final Slot[] perDraw;
-	/** Those of {@link #perDraw} that can change between two parts of the same mesh */
+	/** Those of {@link #perDraw} that can change between two parts of the same mesh. */
 	private final Slot[] perRun;
 	private final boolean asksForEntity;
 	private final boolean asksForBlockEntity;
 	private final boolean asksForItem;
 	private final boolean asksForStage;
-	/** The only thing that Minecraft changes between the sky and the terrain */
+	/** The only thing that Minecraft changes between the sky and the terrain. */
 	final boolean asksForFog;
-	/** Whether it reads or writes an image, packs declare more of them than they use */
+	/** Whether it reads or writes an image, packs declare more of them than they use. */
 	final boolean usesImages;
 	private final Picture[] pictures;
-	/** The last one that {@link #perPicture} was uploaded for */
+	/** The last one that {@link #perPicture} was uploaded for. */
 	private int picture = -1;
 
 	/**
@@ -168,7 +168,7 @@ final class LinkedProgram {
 		glUseProgram(id);
 	}
 
-	/** For the next part of the same mesh, right after {@link #use} */
+	/** For the next part of the same mesh, right after {@link #use}. */
 	void useForNextRun(int picture) {
 		upload(perRun, picture);
 	}
@@ -179,7 +179,7 @@ final class LinkedProgram {
 				|| asksForItem && one.item() != other.item() || asksForStage && one.stage() != other.stage();
 	}
 
-	/** The color buffers that it can look at in any way, one bit for each */
+	/** The color buffers that it can look at in any way, one bit for each. */
 	int allColors() {
 		return colors | colorImages;
 	}

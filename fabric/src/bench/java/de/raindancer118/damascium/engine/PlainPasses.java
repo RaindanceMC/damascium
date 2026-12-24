@@ -70,7 +70,7 @@ public final class PlainPasses implements TerrainPasses {
 
 	/** null while the terrain is drawn without any pack. */
 	public static PlainPasses current;
-	/** Holds a real pack to one of the two ways: all depth first or everything at once. null lets the engine choose */
+	/** Holds a real pack to one of the two ways: all depth first or everything at once. null lets the engine choose. */
 	public static Boolean depthOfPack;
 	/** Holds the engine without a pack to one of the two ways of lemma 14: everything in view or only what is not hidden. */
 	public static Boolean everythingInView = System.getProperty("duel.direct") == null ? null : Boolean.getBoolean("duel.direct");
@@ -92,7 +92,7 @@ public final class PlainPasses implements TerrainPasses {
 	private int minecraftsBuffer;
 	private boolean lit;
 	private boolean colorless;
-	/** null lets the engine choose */
+	/** null lets the engine choose. */
 	private Boolean depthFirst;
 
 	private PlainPasses(boolean shadows, boolean sways, boolean everything) {

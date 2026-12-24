@@ -8,10 +8,10 @@ final class FrameStart {
 	private static final long LEAST_NANOS = 4_000_000;
 	private static final long SLACK_NANOS = 500_000;
 
-	/** For each mark how long the card worked from there to the end of the picture */
+	/** For each mark how long the card worked from there to the end of the picture. */
 	private final long[] left = new long[MOST_MARKS];
 	private int marks;
-	/** The longest that the processor needed for a picture lately */
+	/** The longest that the processor needed for a picture lately. */
 	private long busy;
 
 	/** @param nanos from the last look at mouse and keyboard until the picture was handed over */

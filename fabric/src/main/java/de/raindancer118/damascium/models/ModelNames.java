@@ -30,7 +30,7 @@ final class ModelNames {
 
 	private static final String FILE = "/damascium/models.txt";
 
-	/** Only read once somebody asks */
+	/** Only read once somebody asks. */
 	private static final class All {
 		private static final Map<String, Model> MODELS = read();
 	}

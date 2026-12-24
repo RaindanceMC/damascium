@@ -2,7 +2,7 @@ package de.raindancer118.damascium.shading;
 
 import java.lang.reflect.Field;
 
-/** For what only the test wants to see */
+/** For what only the test wants to see. */
 final class Reach {
 	private Reach() {}
 

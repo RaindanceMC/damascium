@@ -4,7 +4,7 @@ import static org.lwjgl.opengl.GL45C.*;
 
 import de.raindancer118.damascium.shaders.TextureFormat;
 
-/** What making a texture has in common, whatever is going to be in it */
+/** What making a texture has in common, whatever is going to be in it. */
 final class GlTextures {
 	private GlTextures() {}
 

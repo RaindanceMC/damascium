@@ -11,15 +11,15 @@ import java.util.regex.Pattern;
  * everything that reads and draws, in the order of the picture. See docs/proof/shading.md, 8.
  */
 final class BufferLeftovers {
-	/** What {@link Inputs#screen} makes of "gl_Position = ftransform();" */
+	/** What {@link Inputs#screen} makes of "gl_Position = ftransform();". */
 	private static final String WHOLE_SCREEN = "(((mat4(2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, -1, -1, 0, 1)) * (mat4(1))) * (vec4(iris_corner, 0, 1)))";
 	private static final Pattern POSITION = Pattern.compile("void main\\(\\)\\s*\\{([^{}]*?)gl_Position = ([^;]*);");
 	private static final Pattern BRANCH = Pattern.compile("\\b(if|else|for|while|do|switch|return)\\b");
 	final UnusedMipmaps mipmaps;
 	// Both by texture and buffer, 1 stands for the second textures
-	/** Whether somebody saw what was in there before the picture */
+	/** Whether somebody saw what was in there before the picture. */
 	private final boolean[][] seen;
-	/** Whether nothing of that is left */
+	/** Whether nothing of that is left. */
 	private final boolean[][] covered;
 
 	BufferLeftovers(int buffers) {
@@ -58,7 +58,7 @@ final class BufferLeftovers {
 		}
 	}
 
-	/** Whether anybody sees what was in the texture before the picture */
+	/** Whether anybody sees what was in the texture before the picture. */
 	boolean areSeen(int buffer, boolean second) {
 		return seen[second ? 1 : 0][buffer];
 	}
@@ -84,7 +84,7 @@ final class BufferLeftovers {
 				&& isWholeScreen(shader.sources.get(Stage.VERTEX));
 	}
 
-	/** Whether a vertex shader certainly puts its corners into those of the screen */
+	/** Whether a vertex shader certainly puts its corners into those of the screen. */
 	private static boolean isWholeScreen(String vertex) {
 		var position = POSITION.matcher(vertex);
 		return position.find() && position.group(2).equals(WHOLE_SCREEN) && !BRANCH.matcher(position.group(1)).find()

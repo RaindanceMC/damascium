@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** The biome of a block that has only one kind around it */
+/** The biome of a block that has only one kind around it. */
 @Mixin(value = SingleBiome.class, remap = false)
 abstract class SingleBiomeCheck {
 	@Inject(method = "find", at = @At("RETURN"))

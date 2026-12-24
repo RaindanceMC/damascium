@@ -14,9 +14,9 @@ import net.minecraft.core.Direction;
  * <p>Looks like in Iris (MixinTheEndPortalRenderer, LGPL-3.0, https://github.com/IrisShaders/Iris).
  */
 public final class EndPortal {
-	/** How much of the texture is on a side */
+	/** How much of the texture is on a side. */
 	private static final float SIZE = 0.2F;
-	/** Textures per second */
+	/** Textures per second. */
 	private static final float SPEED = 0.01F;
 
 	private EndPortal() {}

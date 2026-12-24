@@ -10,7 +10,7 @@ import java.util.function.IntConsumer;
  */
 final class BufferSides {
 	private final boolean[] second;
-	/** By buffer, whether a program of this pass has changed it */
+	/** By buffer, whether a program of this pass has changed it. */
 	private final boolean[] touched;
 	private final IntConsumer needsBoth;
 
@@ -24,7 +24,7 @@ final class BufferSides {
 		touched = new boolean[second.length];
 	}
 
-	/** What the pack wants swapped before the first program */
+	/** What the pack wants swapped before the first program. */
 	void start(Map<Integer, Boolean> flips) {
 		flips.forEach((buffer, flip) -> {
 			if (flip && buffer < second.length) {
@@ -33,17 +33,17 @@ final class BufferSides {
 		});
 	}
 
-	/** What the next program reads */
+	/** What the next program reads. */
 	boolean[] read() {
 		return second.clone();
 	}
 
-	/** Whether a program of this pass changed a buffer already */
+	/** Whether a program of this pass changed a buffer already. */
 	boolean[] touched() {
 		return touched.clone();
 	}
 
-	/** What a program draws into: always the texture that it does not read */
+	/** What a program draws into: always the texture that it does not read. */
 	boolean[] written(int[] drawBuffers) {
 		var written = second.clone();
 		for (int buffer : drawBuffers) {

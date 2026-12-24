@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 /** Lemma 12, played through with numbers. */
 class FramePacingTest {
 	private static final double SPIN = 0.15;
-	/** By how much a nap may be too long */
+	/** By how much a nap may be too long. */
 	private static final double LATE = 0.14;
 
 	private record Result(double frame, double delay) {}

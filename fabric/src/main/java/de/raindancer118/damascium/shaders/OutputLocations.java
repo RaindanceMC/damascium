@@ -32,7 +32,7 @@ final class OutputLocations {
 		}
 	}
 
-	/** The one that the source gives it, or -1 */
+	/** The one that the source gives it, or -1. */
 	static int of(Item item) {
 		var qualifiers = item.qualifiers();
 		for (int i = 0; i + 2 < qualifiers.size(); i++) {
@@ -43,7 +43,7 @@ final class OutputLocations {
 		return -1;
 	}
 
-	/** The number in something like "3" or "3u", {@link #MOST_OUTPUTS} for one that no index can be */
+	/** The number in something like "3" or "3u", {@link #MOST_OUTPUTS} for one that no index can be. */
 	static int index(Token token) {
 		return index(token.text());
 	}

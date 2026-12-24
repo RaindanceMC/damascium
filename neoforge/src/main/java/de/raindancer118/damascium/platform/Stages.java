@@ -15,7 +15,7 @@ import org.joml.Matrix4f;
 
 /** What the mod loader does in between while the world is drawn. */
 public final class Stages {
-	/** How a block entity asks for a glowing outline, null if NeoForge is too old for that */
+	/** How a block entity asks for a glowing outline, null if NeoForge is too old for that. */
 	private static final MethodHandle OUTLINE = outline();
 
 	private Stages() {}

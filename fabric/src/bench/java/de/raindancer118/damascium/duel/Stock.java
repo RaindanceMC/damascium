@@ -14,7 +14,7 @@ import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL44C;
 import org.lwjgl.opengl.GL45C;
 
-/** What lies in the memory of the graphics card, by asking for every buffer and picture there is: {@code -Dduel.stock=true} */
+/** What lies in the memory of the graphics card, by asking for every buffer and picture there is: {@code -Dduel.stock=true}. */
 final class Stock {
 	static final boolean WANTED = Boolean.getBoolean("duel.stock");
 	/** Drivers hand out numbers from 1, with some gaps. */

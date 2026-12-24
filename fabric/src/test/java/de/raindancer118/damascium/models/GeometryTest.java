@@ -40,7 +40,7 @@ class GeometryTest {
 		return LayerDefinition.create(mesh, 64, 32).bakeRoot().getChild("a").getRandomCube(RandomSource.create(0));
 	}
 
-	/** Corners with their texture, by the side they are on */
+	/** Corners with their texture, by the side they are on. */
 	private static Set<String> look(ModelPart.Cube cube) {
 		var all = new TreeSet<String>();
 		for (var side : cube.polygons) {

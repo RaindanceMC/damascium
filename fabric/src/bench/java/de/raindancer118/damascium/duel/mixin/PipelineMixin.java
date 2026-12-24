@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** How long the steps of a shader pack take that are not drawn by Minecraft */
+/** How long the steps of a shader pack take that are not drawn by Minecraft. */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.shading.Pipeline", remap = false)
 abstract class PipelineMixin {

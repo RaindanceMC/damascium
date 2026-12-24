@@ -13,7 +13,7 @@ import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-/** Lemma 32 of docs/PROOF.md */
+/** Lemma 32 of docs/PROOF.md. */
 class SectionIdsTest {
 	private final SectionIds ids = new SectionIds();
 

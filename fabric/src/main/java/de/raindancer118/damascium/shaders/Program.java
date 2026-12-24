@@ -3,9 +3,9 @@ package de.raindancer118.damascium.shaders;
 import java.util.List;
 import java.util.Map;
 
-/** A vertex and a fragment shader of a pack, maybe with more in between, and how to draw with them */
+/** A vertex and a fragment shader of a pack, maybe with more in between, and how to draw with them. */
 public final class Program {
-	/** For the oldest packs, which only have fragment shaders */
+	/** For the oldest packs, which only have fragment shaders. */
 	private static final String DEFAULT_VERTEX = """
 			#version 120
 			void main() {
@@ -17,21 +17,21 @@ public final class Program {
 			}
 			""";
 
-	/** Like its files without the ending, e.g. "gbuffers_water" */
+	/** Like its files without the ending, e.g. "gbuffers_water". */
 	public final String name;
-	/** The color buffer that each output of the fragment shader goes to */
+	/** The color buffer that each output of the fragment shader goes to. */
 	public final int[] drawBuffers;
-	/** Color buffers that need mipmaps before the program runs */
+	/** Color buffers that need mipmaps before the program runs. */
 	public final int[] mipmaps;
 	public final PackProperties.Viewport viewport;
-	/** Null if the pack leaves it to the game, the same for the blending */
+	/** Null if the pack leaves it to the game, the same for the blending. */
 	public final AlphaTest alphaTest;
 	public final Blend blend;
-	/** By color buffer, these count more than {@link #blend} */
+	/** By color buffer, these count more than {@link #blend}. */
 	public final Map<Integer, Blend> bufferBlends;
-	/** Color buffers that are swapped after the program or not, no matter if it writes them */
+	/** Color buffers that are swapped after the program or not, no matter if it writes them. */
 	public final Map<Integer, Boolean> flips;
-	/** By {@link Stage}, null for the ones it does not have */
+	/** By {@link Stage}, null for the ones it does not have. */
 	final Preprocessor.Result[] sources;
 	final List<Directives.Constant> constants;
 	private final Warnings warnings;

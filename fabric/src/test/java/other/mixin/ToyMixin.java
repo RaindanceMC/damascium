@@ -105,7 +105,7 @@ abstract class ToyMixin {
 		return 7;
 	}
 
-	/** For a version of the game that has more in there */
+	/** For a version of the game that has more in there. */
 	@ModifyExpressionValue(method = "notFound", at = @At(value = "INVOKE", target = "Lother/Toy;older()I"), require = 0)
 	private int notFound(int size) {
 		return 7;

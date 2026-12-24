@@ -10,7 +10,7 @@ import java.util.stream.IntStream;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-/** Lemma 38 of docs/PROOF.md */
+/** Lemma 38 of docs/PROOF.md. */
 class ShadowCastersTest {
 	private final Random random = new Random(118);
 

@@ -48,7 +48,7 @@ class PreparedTagTest {
 		return chunk;
 	}
 
-	/** Blocks, where Minecraft would complain, and what it would say */
+	/** Blocks, where Minecraft would complain, and what it would say. */
 	private static String describe(DataResult<?> result) {
 		var text = new StringBuilder();
 		var container = result.promotePartial(error -> text.append(error).append('\n')).result();

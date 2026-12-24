@@ -43,7 +43,7 @@ final class LightView {
 				directives.shadowFar);
 	}
 
-	/** Where the sun stands in the given view, and with a negative distance the moon */
+	/** Where the sun stands in the given view, and with a negative distance the moon. */
 	static Vector3f place(Matrix4f view, float sunPathRotation, float skyAngle, float distance) {
 		return new Matrix4f(view).rotateY(radians(-90)).rotateZ(radians(sunPathRotation)).rotateX(radians(skyAngle * 360))
 				.transformDirection(new Vector3f(0, distance, 0));

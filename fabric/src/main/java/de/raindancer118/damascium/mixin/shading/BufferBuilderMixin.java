@@ -48,13 +48,13 @@ abstract class BufferBuilderMixin implements CubeWriter.Target, VertexMarks.Targ
 	private int elementsToFill;
 	@Shadow
 	private boolean building;
-	/** The value of {@link VertexMarks#stamp} that the runs were last compared with */
+	/** The value of {@link VertexMarks#stamp} that the runs were last compared with. */
 	@Unique
 	private int damascium$stamp = -1;
-	/** What the vertices belong to, null for nothing yet */
+	/** What the vertices belong to, null for nothing yet. */
 	@Unique
 	private List<VertexMarks.Run> damascium$runs;
-	/** What {@link EntityReplay} has last noted here */
+	/** What {@link EntityReplay} has last noted here. */
 	@Unique
 	private int damascium$touched = -1;
 

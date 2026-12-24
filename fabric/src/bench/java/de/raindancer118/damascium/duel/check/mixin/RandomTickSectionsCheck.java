@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Which sections of a chunk have blocks with random ticks */
+/** Which sections of a chunk have blocks with random ticks. */
 @Mixin(value = RandomTickSections.class, remap = false)
 abstract class RandomTickSectionsCheck {
 	@Shadow

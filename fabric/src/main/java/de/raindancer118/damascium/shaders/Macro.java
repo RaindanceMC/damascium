@@ -5,9 +5,9 @@ final class Macro {
 	final String name;
 	final String[] parameters;
 	final Token[] body;
-	/** For every token of the body the parameter it stands for, or -1 */
+	/** For every token of the body the parameter it stands for, or -1. */
 	final int[] slots;
-	/** Whether the last parameter takes all arguments that are left */
+	/** Whether the last parameter takes all arguments that are left. */
 	final boolean variadic;
 
 	Macro(String name, String[] parameters, Token[] body) {

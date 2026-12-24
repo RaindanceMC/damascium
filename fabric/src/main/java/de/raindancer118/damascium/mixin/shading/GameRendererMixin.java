@@ -37,7 +37,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
-	/** How many blocks behind the terrain things still have to be seen with a pack */
+	/** How many blocks behind the terrain things still have to be seen with a pack. */
 	private static final float BEHIND_TERRAIN = 1024;
 	@Shadow
 	@Final

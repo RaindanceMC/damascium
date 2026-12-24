@@ -13,7 +13,7 @@ final class FrameLimit {
 
 	private FrameLimit() {}
 
-	/** After a picture went to the window */
+	/** After a picture went to the window. */
 	static void next() {
 		int most = Settings.get().framesAhead;
 		if (most == 0 && FENCES.isEmpty()) {

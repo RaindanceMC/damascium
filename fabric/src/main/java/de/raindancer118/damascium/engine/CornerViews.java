@@ -20,7 +20,7 @@ final class CornerViews {
 	private static final int MOST_BLOCKS = TEXELS ? 0
 			: Math.min(GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS),
 					GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS));
-	/** After the bindings of terrain.vsh */
+	/** After the bindings of terrain.vsh. */
 	private static final int SECOND_PAGE = 4;
 	/** In high mountains and deep caves. */
 	private static final int QUADS_PER_CHUNK = 4000;

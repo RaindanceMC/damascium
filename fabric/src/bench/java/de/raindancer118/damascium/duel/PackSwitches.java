@@ -68,7 +68,7 @@ final class PackSwitches {
 		});
 	}
 
-	/** Two that Complementary knows and one that nobody does */
+	/** Two that Complementary knows and one that nobody does. */
 	private static Path settings() {
 		return write(Path.of("dropped.txt"), "WATER_STYLE_DEFINE=1\nBLOCKLIGHT_FLICKERING=2\nNOBODY_KNOWS_THIS=1\n");
 	}

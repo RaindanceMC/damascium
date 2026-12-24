@@ -20,7 +20,7 @@ public final class SkyProof {
 				if (any(greaterThan(abs(there.rgb - HOLE.rgb), vec3(0.02))) || abs(there.a - HOLE.a) > 0.02 && there.a != 1) discard;
 			}
 			""";
-	/** The largest depth that is not 1 */
+	/** The largest depth that is not 1. */
 	private static final double NEAR = 1 - 0x1p-24;
 
 	private static int paint;

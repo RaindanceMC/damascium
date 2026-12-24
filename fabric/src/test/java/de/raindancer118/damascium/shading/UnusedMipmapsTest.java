@@ -20,7 +20,7 @@ class UnusedMipmapsTest {
 	 */
 	private record Step(boolean[] made, Look[] looks, boolean[] sides, int drawn) {}
 
-	/** What the full and the smaller sizes hold, as numbers, and whether the filter lets anybody at the smaller ones */
+	/** What the full and the smaller sizes hold, as numbers, and whether the filter lets anybody at the smaller ones. */
 	private static final class Textures {
 		final int[][] full = new int[2][BUFFERS];
 		final int[][] smaller = new int[2][BUFFERS];

@@ -38,7 +38,7 @@ final class ScreenPasses {
 	private final Pipeline pipeline;
 	private final Buffers target;
 	private final List<Step> steps = new ArrayList<>();
-	/** Those that wait for the end of their step */
+	/** Those that wait for the end of their step. */
 	private List<ComputeStep> computes = new ArrayList<>();
 
 	ScreenPasses(Pipeline pipeline, Buffers target) {
@@ -50,7 +50,7 @@ final class ScreenPasses {
 		return steps.isEmpty();
 	}
 
-	/** Everything that runs in here */
+	/** Everything that runs in here. */
 	Stream<PipelinePrograms.Handle> handles() {
 		return steps.stream().flatMap(Step::handles);
 	}

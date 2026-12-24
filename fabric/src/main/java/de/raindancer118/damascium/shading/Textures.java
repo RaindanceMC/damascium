@@ -42,26 +42,26 @@ final class Textures {
 	private record Upload(int unit, IntSupplier texture, Runnable data) {}
 
 	private static final int WHITE = 0xFFFFFFFF;
-	/** Flat and without any special look, as if the resource pack had nothing for it */
+	/** Flat and without any special look, as if the resource pack had nothing for it. */
 	private static final int FLAT = 0xFFFF7F7F;
 	private static final int NOT_SPECIAL = 0;
 	private static final int OPAQUE = 0xFF000000;
-	/** What a storage buffer has at least, an empty one is an error */
+	/** What a storage buffer has at least, an empty one is an error. */
 	private static final int LEAST_BYTES = 4;
 
 	private final ShaderPack pack;
 	private final TextureUnits units;
 	private final List<Upload> uploads = new ArrayList<>();
-	/** The textures that have to be deleted, without {@link #images} */
+	/** The textures that have to be deleted, without {@link #images}. */
 	private final List<Integer> own = new ArrayList<>();
-	/** By unit, textures that stay the same */
+	/** By unit, textures that stay the same. */
 	private final Map<Integer, Integer> fixed = new HashMap<>();
 	/** By unit. Textures of the game may become others while it runs. */
 	private final Map<Integer, IntSupplier> borrowed = new HashMap<>();
 	private final Map<TextureSource, Integer> unitsBySource = new HashMap<>();
-	/** The units of samplers that only this pack has */
+	/** The units of samplers that only this pack has. */
 	private final Map<String, Integer> samplers = new HashMap<>();
-	/** The units of textures that take the place of a sampler in a stage */
+	/** The units of textures that take the place of a sampler in a stage. */
 	private final Map<TextureStage, Map<String, Integer>> overrides = new HashMap<>();
 	private final List<Image> images = new ArrayList<>();
 	private final List<Storage> storages = new ArrayList<>();
@@ -111,7 +111,7 @@ final class Textures {
 		return nextUnit++;
 	}
 
-	/** The unit where a texture is always bound, a new one if it is not there yet */
+	/** The unit where a texture is always bound, a new one if it is not there yet. */
 	private int unit(TextureSource source) throws IOException {
 		var known = unitsBySource.get(source);
 		if (known != null) {
@@ -130,17 +130,17 @@ final class Textures {
 		return unit;
 	}
 
-	/** The unit of a texture that takes the place of a sampler in a stage, or -1 */
+	/** The unit of a texture that takes the place of a sampler in a stage, or -1. */
 	int override(TextureStage stage, String sampler) {
 		return overrides.getOrDefault(stage, Map.of()).getOrDefault(canonical(sampler), -1);
 	}
 
-	/** The unit of a sampler that only this pack has, or -1 */
+	/** The unit of a sampler that only this pack has, or -1. */
 	int custom(String sampler) {
 		return samplers.getOrDefault(sampler, -1);
 	}
 
-	/** The images by their names in the shaders */
+	/** The images by their names in the shaders. */
 	void addTo(Map<String, LinkedProgram.Picture> all) {
 		for (var image : images) {
 			all.put(image.wish.name(), new LinkedProgram.Picture(() -> image.texture[0], image.wish.format().id));
@@ -166,7 +166,7 @@ final class Textures {
 		return texture;
 	}
 
-	/** A texture with a single pixel */
+	/** A texture with a single pixel. */
 	private void pixel(int unit, int color) {
 		uploads.add(new Upload(unit, () -> {
 			int texture = own(texture(GL_TEXTURE_2D, false, false));
@@ -176,7 +176,7 @@ final class Textures {
 		}, () -> {}));
 	}
 
-	/** The same pixels as in Iris (NativeImageBackedNoiseTexture, LGPL-3.0), because the clouds of some packs follow from them */
+	/** The same pixels as in Iris (NativeImageBackedNoiseTexture, LGPL-3.0), because the clouds of some packs follow from them. */
 	private void noise(int size) {
 		var random = new Random(0);
 		var pixels = MemoryUtil.memAllocInt(size * size);
@@ -266,13 +266,13 @@ final class Textures {
 		}
 	}
 
-	/** To be called once, before the first picture */
+	/** To be called once, before the first picture. */
 	void upload() {
 		uploads.forEach(upload -> fixed.put(upload.unit, upload.texture.getAsInt()));
 		forgetPixels();
 	}
 
-	/** Instead of {@link #delete} if nothing ever came to the graphics card */
+	/** Instead of {@link #delete} if nothing ever came to the graphics card. */
 	void forgetPixels() {
 		uploads.forEach(upload -> upload.data.run());
 		uploads.clear();
@@ -338,7 +338,7 @@ final class Textures {
 				(int[]) null);
 	}
 
-	/** At the start of each picture */
+	/** At the start of each picture. */
 	void begin() {
 		for (var image : images) {
 			if (image.wish.clear()) {
@@ -363,7 +363,7 @@ final class Textures {
 		return !storages.isEmpty();
 	}
 
-	/** The buffer that a pack has declared under this number */
+	/** The buffer that a pack has declared under this number. */
 	int storage(int index) {
 		return storages.stream().filter(storage -> storage.index == index).findFirst().map(storage -> storage.buffer[0])
 				.orElseThrow(() -> new PackException("There is no bufferObject." + index));

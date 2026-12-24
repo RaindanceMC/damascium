@@ -10,14 +10,14 @@ import org.joml.Vector3f;
 
 /**
  * Also builds what nobody can see, and counts the pixels of the shadow map in which any of it would be nearer to the light:
- * {@code -Dduel.proof=shadow}
+ * {@code -Dduel.proof=shadow}.
  */
 public final class ShadowProof {
 	public static final boolean IS_WANTED = "shadow".equals(System.getProperty("duel.proof"));
 	/** How far a section reaches beyond its middle, with some room for what sticks out. */
 	private static final int HALF = 8;
 
-	/** Slots of sections from which every line of light goes through or close by something in sight */
+	/** Slots of sections from which every line of light goes through or close by something in sight. */
 	private static final Set<Integer> SHADING = new HashSet<>();
 	private static final Notes NOTES = new Notes();
 	private static int frames;

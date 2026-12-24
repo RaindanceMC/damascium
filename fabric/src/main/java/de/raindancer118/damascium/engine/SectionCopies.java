@@ -13,7 +13,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 
 /**
  * What the workers read instead of the world. A section belongs to 27 of their jobs, one copy serves all of them. See docs/PROOF.md, lemma
- * 19
+ * 19.
  */
 final class SectionCopies {
 	/**

@@ -11,19 +11,19 @@ import java.util.function.Function;
  * Iris #version and #extension move to the top. An #include that is switched off is not opened, Iris wants it to exist anyway.
  */
 final class Preprocessor {
-	/** A program after the preprocessor */
+	/** A program after the preprocessor. */
 	record Result(String version, List<String> extensions, List<Token> tokens) {}
 
 	/** Far beyond any real pack, but reached within a second by one that wants to fill the memory. */
 	private static final int MOST_TOKENS = 1 << 22;
 	private static final int MOST_STEPS = 1 << 24;
-	/** What it costs to include a file, even an empty one */
+	/** What it costs to include a file, even an empty one. */
 	private static final int STEPS_PER_FILE = 1 << 10;
 	private static final int DEEPEST = 200;
-	/** Holds the place of an empty argument for ## */
+	/** Holds the place of an empty argument for ##. */
 	private static final Token NOTHING = new Token(Token.SYMBOL, "", Token.NONE);
 
-	/** A list of tokens that is being read, on top of the one that is interrupted for it */
+	/** A list of tokens that is being read, on top of the one that is interrupted for it. */
 	private static final class Feed {
 		final Token[] tokens;
 		final Macro macro;
@@ -40,17 +40,17 @@ final class Preprocessor {
 	private final Function<String, Unit> files;
 	private final Macros macros;
 	private final Warnings warnings;
-	/** The files that include each other right now */
+	/** The files that include each other right now. */
 	private final Deque<String> open = new ArrayDeque<>();
 	private final List<Token> out = new ArrayList<>(1 << 12);
 	private final List<String> extensions = new ArrayList<>();
 	private String version;
-	/** What is being read */
+	/** What is being read. */
 	private Feed top;
 	private Unit unit;
 	private int row;
 	private int steps;
-	/** How many calls of {@link #expand} lie inside each other */
+	/** How many calls of {@link #expand} lie inside each other. */
 	private int depth;
 
 	private Preprocessor(Function<String, Unit> files, Macros macros, Warnings warnings) {
@@ -179,7 +179,7 @@ final class Preprocessor {
 		}
 	}
 
-	/** Whether the condition of an #if, #ifdef, #ifndef or #elif is true */
+	/** Whether the condition of an #if, #ifdef, #ifndef or #elif is true. */
 	private boolean holds(Unit.Part part) {
 		row = part.row;
 		return switch (part.kind) {
@@ -209,7 +209,7 @@ final class Preprocessor {
 		runFile(file);
 	}
 
-	/** The next token of what is being read, null at the end of the part */
+	/** The next token of what is being read, null at the end of the part. */
 	private Token next() {
 		while (top.at == top.tokens.length) {
 			if (top.macro == null) {

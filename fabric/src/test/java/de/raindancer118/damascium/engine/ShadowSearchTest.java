@@ -13,7 +13,7 @@ import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Lemma 38 of docs/PROOF.md */
+/** Lemma 38 of docs/PROOF.md. */
 class ShadowSearchTest {
 	private static final int DOWN = 0;
 	private static final int UP = 1;
@@ -194,7 +194,7 @@ class ShadowSearchTest {
 				|| grid.state[slot] == Grid.READY && grid.content[slot] == 0 && grid.sight[slot] == Grid.OPEN;
 	}
 
-	/** Like cull.csh */
+	/** Like cull.csh. */
 	private static boolean isKept(int[] at, double[] camera, float reach) {
 		for (int axis = 0; axis < 3; axis++) {
 			double begins = 16 * at[axis] - camera[axis];
@@ -228,7 +228,7 @@ class ShadowSearchTest {
 		return steps.isEmpty() ? null : steps;
 	}
 
-	/** By at most three degrees */
+	/** By at most three degrees. */
 	private Vector3f turned(Vector3f towards) {
 		var axis = new Vector3f(random.nextFloat() - 0.5F, random.nextFloat() - 0.5F, random.nextFloat() - 0.5F).cross(towards).normalize();
 		return new Vector3f(towards).rotate(new Quaternionf().rotationAxis((float) Math.toRadians(3) * random.nextFloat(), axis))

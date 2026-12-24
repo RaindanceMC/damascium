@@ -10,14 +10,14 @@ import java.util.List;
  * https://gitlab.com/distant-horizons-team/distant-horizons).
  */
 public final class DistantInputs {
-	/** The attributes of {@link #terrain} by their number: place and light, color, material and side */
+	/** The attributes of {@link #terrain} by their number: place and light, color, material and side. */
 	public static final List<String> TERRAIN = List.of("iris_Place", "iris_Color", "iris_Extra");
-	/** The attributes of {@link #boxes} by their number, all but the first count per box */
+	/** The attributes of {@link #boxes} by their number, all but the first count per box. */
 	public static final List<String> BOXES = List.of("iris_Corner", "iris_Color", "iris_Scale", "iris_Chunk", "iris_InChunk",
 			"iris_Material");
 
 	private static final String MATRICES = "uniform mat4 iris_ModelViewMat; uniform mat4 iris_ProjMat; uniform mat3 iris_NormalMat;\n";
-	/** The bits above the light push a corner a bit to the side, so that neighbours do not flicker: 0 stays, 1 forward, 3 back */
+	/** The bits above the light push a corner a bit to the side, so that neighbours do not flicker: 0 stays, 1 forward, 3 back. */
 	private static final String PLACE = MATRICES
 			+ """
 					in uvec4 iris_Place; in vec4 iris_Color; in uvec4 iris_Extra;

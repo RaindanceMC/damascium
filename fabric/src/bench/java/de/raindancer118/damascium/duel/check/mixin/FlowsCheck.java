@@ -17,13 +17,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Where water and lava flow */
+/** Where water and lava flow. */
 @Mixin(FlowingFluid.class)
 abstract class FlowsCheck {
 	@Shadow
 	protected abstract FluidState getNewLiquid(Level level, BlockPos pos, BlockState state);
 
-	/** Around everything, as an answer given at the start never comes to the end of the method */
+	/** Around everything, as an answer given at the start never comes to the end of the method. */
 	@WrapMethod(method = "canPassThroughWall")
 	private boolean duel$wall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there,
 			Operation<Boolean> answer) {

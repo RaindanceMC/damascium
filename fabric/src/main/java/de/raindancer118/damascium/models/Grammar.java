@@ -13,7 +13,7 @@ final class Grammar {
 	/** Weakest first. Those in one line are worked out from left to right. */
 	private static final List<List<String>> OPERATORS = List.of(List.of("||"), List.of("&&"), List.of("==", "!="),
 			List.of("<=", ">=", "<", ">"), List.of("+", "-"), List.of("*", "/", "%"));
-	/** How many parameters the functions have that always have the same number of them */
+	/** How many parameters the functions have that always have the same number of them. */
 	private static final Map<String, Integer> PARAMETERS = Map.ofEntries(Map.entry("sin", 1), Map.entry("cos", 1), Map.entry("tan", 1),
 			Map.entry("asin", 1), Map.entry("acos", 1), Map.entry("atan", 1), Map.entry("atan2", 2), Map.entry("torad", 1),
 			Map.entry("todeg", 1), Map.entry("clamp", 3), Map.entry("abs", 1), Map.entry("floor", 1), Map.entry("ceil", 1),
@@ -26,7 +26,7 @@ final class Grammar {
 	private final String text;
 	private final Terms terms;
 	private final Function<String, Term> variables;
-	/** How far the text is read */
+	/** How far the text is read. */
 	private int at;
 	private int depth;
 
@@ -235,7 +235,7 @@ final class Grammar {
 		};
 	}
 
-	/** Conditions, each with its value behind it, and at the end the value if none is met */
+	/** Conditions, each with its value behind it, and at the end the value if none is met. */
 	private Term choice(String name, List<Term> of) {
 		if (of.size() < 3 || of.size() % 2 == 0) {
 			throw broken(name + " needs a condition, a value and another value");

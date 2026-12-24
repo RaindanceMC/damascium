@@ -12,14 +12,14 @@ import net.minecraft.util.Mth;
 
 /** Draws the boxes of Distant Horizons, like its clouds and beacon beams, with the program that the pack has for them. */
 final class DistantBoxProgram implements IDhApiGenericObjectShaderProgram {
-	/** In bytes */
+	/** In bytes. */
 	private static final int VERTEX_SIZE = 12;
 	// The places in the list of the uniforms of a DistantTerrain.Part. Behind a chunk follows where in it.
 	private static final int GROUP_CHUNK = 0;
 	private static final int CAMERA_CHUNK = 2;
 	private static final int LIGHT = 4;
 
-	/** The vertex array, 0 until the first draw */
+	/** The vertex array, 0 until the first draw. */
 	private int vertices;
 
 	@Override

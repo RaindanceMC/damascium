@@ -23,17 +23,17 @@ import java.util.Set;
  * are given as well. A value whose type differs from the one in the pack is converted.
  */
 public final class Inputs {
-	/** What a vertex of the game can hold besides its position */
+	/** What a vertex of the game can hold besides its position. */
 	public enum Attribute { COLOR, TEXTURE, OVERLAY, LIGHT, NORMAL, ENTITY }
 
-	/** GLSL that calculates something, already split into tokens because every program uses it */
+	/** GLSL that calculates something, already split into tokens because every program uses it. */
 	record Value(String type, String expression, Token[] tokens) {
 		Value(String type, String expression) {
 			this(type, expression, Lexer.tokens(expression));
 		}
 	}
 
-	/** For gl_TextureMatrix[1], from 0..240 to the middle of the pixels of the light map */
+	/** For gl_TextureMatrix[1], from 0..240 to the middle of the pixels of the light map. */
 	public static final String LIGHT_MATRIX = "mat4(vec4(0.00390625, 0, 0, 0), vec4(0, 0.00390625, 0, 0), vec4(0, 0, 0.00390625, 0), "
 			+ "vec4(0.03125, 0.03125, 0.03125, 1))";
 
@@ -47,22 +47,22 @@ public final class Inputs {
 			vec4 iris_tint(vec4 overlay) { return vec4(overlay.a == 1.0 ? vec3(0) : overlay.rgb, 1.0 - overlay.a); }
 			""";
 
-	/** The lowest version of GLSL that the declarations need */
+	/** The lowest version of GLSL that the declarations need. */
 	final int version;
 	final List<Item> declarations;
-	/** See {@link #vertex(String, String, String)} */
+	/** See {@link #vertex(String, String, String)}. */
 	final Map<String, Value> vertex = new HashMap<>();
-	/** See {@link #everywhere(String, String, String)} */
+	/** See {@link #everywhere(String, String, String)}. */
 	final Map<String, Value> everywhere = new HashMap<>();
-	/** See {@link #pass} */
+	/** See {@link #pass}. */
 	final Map<String, Value> passed = new HashMap<>();
-	/** Attributes that stay what they are in the pack */
+	/** Attributes that stay what they are in the pack. */
 	final Set<String> kept = new HashSet<>();
-	/** See {@link #main(String)}, null if the main() of the pack just runs once */
+	/** See {@link #main(String)}, null if the main() of the pack just runs once. */
 	Token[] main;
-	/** See {@link #depthFirst()} */
+	/** See {@link #depthFirst()}. */
 	boolean depthFirst;
-	/** Instead of this for programs that widen lines themselves, or null */
+	/** Instead of this for programs that widen lines themselves, or null. */
 	Inputs unwidened;
 
 	/**
@@ -74,19 +74,19 @@ public final class Inputs {
 		this.declarations = Item.parse(List.of(Lexer.tokens(declarations)), "the declarations of the inputs");
 	}
 
-	/** For attributes, they only exist in the vertex shader: gl_Vertex, gl_Color, mc_Entity, at_tangent and so on */
+	/** For attributes, they only exist in the vertex shader: gl_Vertex, gl_Color, mc_Entity, at_tangent and so on. */
 	public Inputs vertex(String name, String type, String expression) {
 		vertex.put(name, new Value(type, expression));
 		return this;
 	}
 
-	/** An attribute of the pack like mc_Entity that stays an "in" with the type that the pack gives it */
+	/** An attribute of the pack like mc_Entity that stays an "in" with the type that the pack gives it. */
 	public Inputs keep(String name) {
 		kept.add(name);
 		return this;
 	}
 
-	/** For matrices ("gl_TextureMatrix[1]" is one name) and uniforms like centerDepthSmooth, may only use uniforms itself */
+	/** For matrices ("gl_TextureMatrix[1]" is one name) and uniforms like centerDepthSmooth, may only use uniforms itself. */
 	public Inputs everywhere(String name, String type, String expression) {
 		everywhere.put(name, new Value(type, expression));
 		return this;
@@ -110,7 +110,7 @@ public final class Inputs {
 		return this;
 	}
 
-	/** GLSL for main() of the vertex shader that calls the pack with "iris_main();", more than once for the corners of a line */
+	/** GLSL for main() of the vertex shader that calls the pack with "iris_main();", more than once for the corners of a line. */
 	public Inputs main(String code) {
 		main = Lexer.tokens(code);
 		return this;

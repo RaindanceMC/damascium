@@ -6,7 +6,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Everything that a pack draws in one dimension, after the preprocessor */
+/** Everything that a pack draws in one dimension, after the preprocessor. */
 public final class Dimension {
 	/** One number of a {@link Pass}. The compute shaders run first, the program may be null. */
 	public record Step(int index, List<Compute> computes, Program program) {}
@@ -56,12 +56,12 @@ public final class Dimension {
 		acceptDirectives(Pass.COMPOSITE);
 	}
 
-	/** The program of the pack itself, or null */
+	/** The program of the pack itself, or null. */
 	public Program own(ProgramId id) {
 		return programs.get(id);
 	}
 
-	/** The program or what takes its place, null if the game has to draw without the pack */
+	/** The program or what takes its place, null if the game has to draw without the pack. */
 	public Program program(ProgramId id) {
 		while (id != null && !programs.containsKey(id)) {
 			id = id.fallback;
@@ -69,7 +69,7 @@ public final class Dimension {
 		return id == null ? null : programs.get(id);
 	}
 
-	/** Only the numbers that exist, in their order */
+	/** Only the numbers that exist, in their order. */
 	public List<Step> steps(Pass pass) {
 		return steps.get(pass);
 	}

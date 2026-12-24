@@ -2,9 +2,9 @@ package de.raindancer118.damascium.shaders;
 
 import java.util.Map;
 
-/** How the colors of a program mix with what is already there: the four numbers for glBlendFuncSeparate */
+/** How the colors of a program mix with what is already there: the four numbers for glBlendFuncSeparate. */
 public record Blend(int source, int target, int sourceAlpha, int targetAlpha) {
-	/** Do not blend at all */
+	/** Do not blend at all. */
 	public static final Blend OFF = new Blend(-1, -1, -1, -1);
 
 	private static final Map<String, Integer> FACTORS = Map.ofEntries(Map.entry("ZERO", 0), Map.entry("ONE", 1),

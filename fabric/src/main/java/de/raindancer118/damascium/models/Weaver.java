@@ -26,7 +26,7 @@ import org.objectweb.asm.commons.CodeSizeEvaluator;
  * known at the end, so everything is written twice: first only to count, then for real.
  */
 final class Weaver implements Opcodes {
-	/** Those the processor has instructions for */
+	/** Those the processor has instructions for. */
 	private static final Set<String> BUILT_IN = Set.of("min", "max", "abs", "floor", "ceil", "sqrt");
 	private static final String MOTION = Type.getInternalName(Motion.class);
 	private static final String FUNCTIONS = Type.getInternalName(Functions.class);
@@ -35,25 +35,25 @@ final class Weaver implements Opcodes {
 	private final Program program;
 	private final Wiring wiring;
 	private final PartCode partCode;
-	/** The last term of each place, without what nobody asks for in a later frame */
+	/** The last term of each place, without what nobody asks for in a later frame. */
 	private final Map<Place, Term> results;
-	/** Whose value from before is needed */
+	/** Whose value from before is needed. */
 	private final Set<Place> loaded = new HashSet<>();
-	/** Terms that are needed in another method than the one that works them out, and where they wait */
+	/** Terms that are needed in another method than the one that works them out, and where they wait. */
 	private final Map<Term, Integer> scratch = new HashMap<>();
-	/** The steps of the program that begin another method */
+	/** The steps of the program that begin another method. */
 	private final List<Integer> cuts = new ArrayList<>();
-	/** Whether the instructions are only counted, which fills {@link #scratch} and {@link #cuts} */
+	/** Whether the instructions are only counted, which fills {@link #scratch} and {@link #cuts}. */
 	private boolean isTrial;
 
-	/** The method at hand */
+	/** The method at hand. */
 	private StepCode step;
-	/** Terms that are in a local variable of that method */
+	/** Terms that are in a local variable of that method. */
 	private final Map<Term, Integer> locals = new HashMap<>();
-	/** Those of {@link #locals} that are only there within a branch, the innermost branch first */
+	/** Those of {@link #locals} that are only there within a branch, the innermost branch first. */
 	private final ArrayDeque<Term> branchLocals = new ArrayDeque<>();
 	private int branchDepth;
-	/** Terms, by their number, that were worked out in any method, whatever branches were taken */
+	/** Terms, by their number, that were worked out in any method, whatever branches were taken. */
 	private final BitSet known = new BitSet();
 
 	Weaver(Program program, Wiring wiring) {
@@ -315,7 +315,7 @@ final class Weaver implements Opcodes {
 		}
 	}
 
-	/** Like {@link #jump}, for operators that nobody else needs the result of */
+	/** Like {@link #jump}, for operators that nobody else needs the result of. */
 	private void jumpDirectly(Term term, Label label, boolean when) {
 		var what = (String) term.what;
 		switch (what) {

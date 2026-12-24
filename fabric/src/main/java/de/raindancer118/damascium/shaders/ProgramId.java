@@ -43,9 +43,9 @@ public enum ProgramId {
 	DH_SHADOW("dh_shadow", null),
 	FINAL("final", null);
 
-	/** The file without its ending */
+	/** The file without its ending. */
 	public final String file;
-	/** Or null */
+	/** Or null. */
 	public final ProgramId fallback;
 
 	ProgramId(String file, ProgramId fallback) {
@@ -58,7 +58,7 @@ public enum ProgramId {
 		return file.startsWith("shadow");
 	}
 
-	/** How it blends if the pack does not say, null for what the game does itself */
+	/** How it blends if the pack does not say, null for what the game does itself. */
 	Blend blend() {
 		if (isShadow()) {
 			return Blend.OFF;

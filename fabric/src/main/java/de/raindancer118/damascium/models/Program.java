@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 /** The expressions of one model in the order they are worked out, each with the results of those before instead of their names. */
 final class Program {
-	/** What can be asked about the entity, by the name in packs */
+	/** What can be asked about the entity, by the name in packs. */
 	private static final Map<String, Method> INPUTS = Arrays.stream(EntityMoment.class.getDeclaredMethods())
 			.filter(method -> Modifier.isPublic(method.getModifiers()))
 			.collect(Collectors.toUnmodifiableMap(method -> packName(method.getName()), method -> method));
@@ -33,9 +33,9 @@ final class Program {
 	record Step(Place place, Term term) {}
 
 	final Terms terms = new Terms();
-	/** Everything that was given a value, and the last one it was given */
+	/** Everything that was given a value, and the last one it was given. */
 	final Map<Place, Term> results = new LinkedHashMap<>();
-	/** Everything whose value from before matters */
+	/** Everything whose value from before matters. */
 	final Set<Place> loaded = new LinkedHashSet<>();
 	final List<Step> steps = new ArrayList<>();
 	private final Bones bones;

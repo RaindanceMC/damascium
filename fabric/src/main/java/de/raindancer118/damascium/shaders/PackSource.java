@@ -17,7 +17,7 @@ interface PackSource extends AutoCloseable {
 
 	boolean isFile(String path);
 
-	/** The names of the files and folders directly in the folder */
+	/** The names of the files and folders directly in the folder. */
 	List<String> list(String folder);
 
 	byte[] read(String path) throws IOException;

@@ -9,7 +9,7 @@ class LatenessTest {
 	private static final long MILLI = 1_000_000;
 
 	private final Lateness lateness = new Lateness();
-	/** What a frame takes */
+	/** What a frame takes. */
 	private long length = 2 * MILLI;
 	private long now = System.nanoTime() + 5_000 * MILLI;
 

@@ -4,13 +4,13 @@ package de.raindancer118.damascium.models;
 final class Term {
 	enum Kind {
 		CONSTANT,
-		/** Something about the entity */
+		/** Something about the entity. */
 		INPUT,
-		/** What was in a place before the first line */
+		/** What was in a place before the first line. */
 		LOAD,
-		/** An operator or a function */
+		/** An operator or a function. */
 		CALL,
-		/** A condition and what the term is if it is met, or else */
+		/** A condition and what the term is if it is met, or else. */
 		CHOICE
 	}
 
@@ -23,7 +23,7 @@ final class Term {
 	 * or a method of {@link Functions}.
 	 */
 	final Object what;
-	/** What it is worked out from */
+	/** What it is worked out from. */
 	final Term[] of;
 	final boolean isTruth;
 	/** By how many others, and for how many places. Only counted for what is needed in the end. */
@@ -41,12 +41,12 @@ final class Term {
 		return kind == Kind.CONSTANT;
 	}
 
-	/** Whether it is this number, whatever happens */
+	/** Whether it is this number, whatever happens. */
 	boolean is(double value) {
 		return kind == Kind.CONSTANT && (Double) what == value;
 	}
 
-	/** Only for a constant */
+	/** Only for a constant. */
 	double value() {
 		return (Double) what;
 	}

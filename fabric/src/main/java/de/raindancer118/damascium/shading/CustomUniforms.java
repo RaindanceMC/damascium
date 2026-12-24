@@ -11,16 +11,16 @@ import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** The uniforms and variables that a pack calculates in shaders.properties */
+/** The uniforms and variables that a pack calculates in shaders.properties. */
 final class CustomUniforms {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final Set<String> INTEGERS = Set.of("int", "bool", "ivec2", "ivec3", "ivec4");
 
 	private final WorldUniforms world;
 	private final Map<String, PackProperties.Custom> customs = new LinkedHashMap<>();
-	/** Those that are read already */
+	/** Those that are read already. */
 	private final Map<String, UniformValue> values = new LinkedHashMap<>();
-	/** What a name means in an expression, also for values that do not come from the pack */
+	/** What a name means in an expression, also for values that do not come from the pack. */
 	private final Map<String, Expression.Node> nodes = new HashMap<>();
 	/** Those that have begun to be read. One that is met again before it has a value needs itself. */
 	private final Set<String> begun = new HashSet<>();

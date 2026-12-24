@@ -18,12 +18,12 @@ public record TextureSource(String path, Raw raw) {
 		}
 	}
 
-	/** Whether the texture belongs to the game */
+	/** Whether the texture belongs to the game. */
 	public boolean fromGame() {
 		return path.indexOf(':') >= 0;
 	}
 
-	/** Whether it is the light map of the game, which has no file */
+	/** Whether it is the light map of the game, which has no file. */
 	public boolean isLightMap() {
 		return path.equals("minecraft:dynamic/lightmap_1") || path.equals("minecraft:dynamic/light_map_1");
 	}

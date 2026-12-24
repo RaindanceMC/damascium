@@ -7,17 +7,17 @@ import java.util.StringJoiner;
 
 /** What the render thread does for new chunks, and how much of the slow frames that is. */
 public enum Parts {
-	/** Chunks from the server */
+	/** Chunks from the server. */
 	ARRIVAL,
-	/** Their light, which has its turn later in the frame */
+	/** Their light, which has its turn later in the frame. */
 	LIGHT,
-	/** Meshes from the workers, and those of blocks that change at once */
+	/** Meshes from the workers, and those of blocks that change at once. */
 	UPLOAD,
-	/** What is in reach, and the list of it */
+	/** What is in reach, and the list of it. */
 	REACH,
-	/** Blocks for the workers */
+	/** Blocks for the workers. */
 	SCHEDULE,
-	/** All of these but the first two, and the rest of what the landscape does */
+	/** All of these but the first two, and the rest of what the landscape does. */
 	LANDSCAPE;
 
 	static final boolean WANTED = Boolean.getBoolean("duel.parts");

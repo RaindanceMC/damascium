@@ -20,7 +20,7 @@ public final class GpuTimer {
 		final List<Span> spans = new ArrayList<>();
 		int begin;
 		int end;
-		/** Right before the swap, 0 without one */
+		/** Right before the swap, 0 without one. */
 		int handed;
 		long started;
 		boolean pending;
@@ -31,11 +31,11 @@ public final class GpuTimer {
 	private static final Map<String, long[]> TOTALS = new LinkedHashMap<>();
 	private static final List<Long> FRAME_NS = new ArrayList<>();
 	private static final List<Long> DELAY_NS = new ArrayList<>();
-	/** What the clock of the processor shows more than that of the graphics card */
+	/** What the clock of the processor shows more than that of the graphics card. */
 	private static long ahead;
-	/** What Minecraft calls the part of the frame it is at, null without -Dduel.split=true */
+	/** What Minecraft calls the part of the frame it is at, null without -Dduel.split=true. */
 	private static String part;
-	/** From the last thing drawn to the swap, and from there to the first of the next frame: the copies nobody else sees */
+	/** From the last thing drawn to the swap, and from there to the first of the next frame: the copies nobody else sees. */
 	private static final long[] BETWEEN = new long[3];
 	private static long handedBefore;
 	private static final Map<String, Long> CPU = new LinkedHashMap<>();

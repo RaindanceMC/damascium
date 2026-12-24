@@ -16,7 +16,7 @@ class ConditionTest {
 		return Condition.value(List.of(Lexer.tokens(expression)), warnings, "test");
 	}
 
-	/** An expression with every operator at random, written with as few parentheses as C allows, and its value */
+	/** An expression with every operator at random, written with as few parentheses as C allows, and its value. */
 	private record Expression(String text, long value, int rank) {
 		static Expression random(Random random, int depth) {
 			if (depth == 0 || random.nextInt(6) == 0) {

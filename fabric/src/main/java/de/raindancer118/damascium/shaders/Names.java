@@ -28,7 +28,7 @@ final class Names {
 		}
 	}
 
-	/** Whether the pack has a function with this name itself */
+	/** Whether the pack has a function with this name itself. */
 	boolean isFunction(String name) {
 		return functions.contains(name);
 	}
@@ -42,7 +42,7 @@ final class Names {
 		return other == null ? ofMember(name) : other;
 	}
 
-	/** For what stands behind a dot */
+	/** For what stands behind a dot. */
 	static String ofMember(String name) {
 		return Legacy.isReserved(name) ? RENAMED + name : name;
 	}

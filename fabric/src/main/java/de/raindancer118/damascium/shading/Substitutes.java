@@ -29,12 +29,12 @@ final class Substitutes {
 		}
 	}
 
-	/** For particles that are drawn apart from the solid ones */
+	/** For particles that are drawn apart from the solid ones. */
 	static final Choice LATE_PARTICLES = new Choice(ProgramId.PARTICLES_TRANSLUCENT, AlphaTest.CUTOUT);
 	static final Set<RenderStage> SKY = Set.of(RenderStage.SKY, RenderStage.SUNSET, RenderStage.SUN, RenderStage.MOON, RenderStage.STARS,
 			RenderStage.VOID, RenderStage.CUSTOM_SKY);
 
-	/** Everything that {@link #of} knows, under the names of Minecraft 1.21.1 */
+	/** Everything that {@link #of} knows, under the names of Minecraft 1.21.1. */
 	static final Collection<String> KNOWN = List.of("position", "position_color", "position_tex", "position_tex_color",
 			"position_color_lightmap", "position_color_tex_lightmap", "particle", "rendertype_solid", "rendertype_cutout_mipped",
 			"rendertype_cutout", "rendertype_translucent", "rendertype_tripwire", "rendertype_translucent_moving_block",

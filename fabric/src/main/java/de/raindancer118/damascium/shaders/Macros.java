@@ -16,7 +16,7 @@ public final class Macros {
 		slots = new Macro[256];
 	}
 
-	/** Names with their values as a pack sees them, e.g. MC_VERSION to "12101" and IS_IRIS to "" */
+	/** Names with their values as a pack sees them, e.g. MC_VERSION to "12101" and IS_IRIS to "". */
 	public Macros(Map<String, String> defines) {
 		this();
 		defines.forEach(this::define);
@@ -40,7 +40,7 @@ public final class Macros {
 		return copy;
 	}
 
-	/** All names with their values, sorted */
+	/** All names with their values, sorted. */
 	String list() {
 		return Arrays.stream(slots).filter(Objects::nonNull).map(macro -> macro.name + " " + Token.print(List.of(macro.body))).sorted()
 				.collect(Collectors.joining("\n"));
@@ -80,7 +80,7 @@ public final class Macros {
 		}
 	}
 
-	/** Or null */
+	/** Or null. */
 	Macro get(String name) {
 		return slots[find(name)];
 	}

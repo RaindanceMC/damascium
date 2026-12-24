@@ -26,25 +26,25 @@ import org.joml.Matrix4fc;
 
 /** The places where Minecraft hands over to the shader pack while it draws a picture. Without a pack nothing happens in here. */
 public final class Frame {
-	/** A part of the picture that may fail */
+	/** A part of the picture that may fail. */
 	private interface Work {
 		void run(Pipeline pipeline) throws IOException;
 	}
 
 	private static final int NOTHING = Integer.MIN_VALUE;
 
-	/** What this picture is drawn with, null for Minecraft's own look and between two pictures */
+	/** What this picture is drawn with, null for Minecraft's own look and between two pictures. */
 	private static Pipeline pipeline;
-	/** What {@link VertexMarks} had before a block was drawn as an item, {@link #NOTHING} for the rest of the time */
+	/** What {@link VertexMarks} had before a block was drawn as an item, {@link #NOTHING} for the rest of the time. */
 	private static int blockEntityBefore = NOTHING;
 	private static Camera camera;
 	private static float partialTick;
-	/** Which half of the particles is being drawn, null for all of them */
+	/** Which half of the particles is being drawn, null for all of them. */
 	private static Boolean solidParticles;
 
 	private Frame() {}
 
-	/** Whether the world is being drawn with a pack right now */
+	/** Whether the world is being drawn with a pack right now. */
 	public static boolean isDrawing() {
 		return pipeline != null;
 	}
@@ -71,7 +71,7 @@ public final class Frame {
 		Shading.fail(broken);
 	}
 
-	/** After Minecraft cleared the picture with the color of the fog */
+	/** After Minecraft cleared the picture with the color of the fog. */
 	public static void begin(float partialTick, Camera camera, Matrix4f view, Matrix4f projection) {
 		pipeline = Shading.pipeline();
 		if (pipeline == null) {
@@ -110,7 +110,7 @@ public final class Frame {
 		}
 	}
 
-	/** By how many degrees the path of the sun is tilted, 0 without a pack */
+	/** By how many degrees the path of the sun is tilted, 0 without a pack. */
 	public static float sunPathRotation() {
 		return pipeline == null ? 0 : pipeline.directives.sunPathRotation;
 	}
@@ -147,12 +147,12 @@ public final class Frame {
 		stop();
 	}
 
-	/** Whether an item in the hand belongs to the other half than the one that is being drawn */
+	/** Whether an item in the hand belongs to the other half than the one that is being drawn. */
 	public static boolean skipsHand(ItemStack stack) {
 		return HandPass.skips(stack);
 	}
 
-	/** Before the entities: particles without transparency, or all of them if the pack says so */
+	/** Before the entities: particles without transparency, or all of them if the pack says so. */
 	public static void earlyParticles(LightTexture light) {
 		if (pipeline == null || pipeline.particles.equals("after")) {
 			return;
@@ -174,7 +174,7 @@ public final class Frame {
 		return !pipeline.particles.equals("before");
 	}
 
-	/** Whether particles of this type are drawn now */
+	/** Whether particles of this type are drawn now. */
 	public static boolean draws(ParticleRenderType type) {
 		return solidParticles == null
 				|| solidParticles == (type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT
@@ -188,7 +188,7 @@ public final class Frame {
 		}
 	}
 
-	/** Likewise for a block entity, which has the number of its block */
+	/** Likewise for a block entity, which has the number of its block. */
 	public static void blockEntity(BlockState state) {
 		if (pipeline != null) {
 			VertexMarks.blockEntity(pipeline.packIds.block(state));
@@ -243,7 +243,7 @@ public final class Frame {
 		}
 	}
 
-	/** For what is worn and is no item, or not only */
+	/** For what is worn and is no item, or not only. */
 	public static void wear(String name) {
 		if (pipeline != null) {
 			VertexMarks.item(pipeline.packIds.item(name));
@@ -266,7 +266,7 @@ public final class Frame {
 		}
 	}
 
-	/** Behind {@link #item} */
+	/** Behind {@link #item}. */
 	public static void noItem() {
 		if (pipeline == null) {
 			return;
@@ -283,28 +283,28 @@ public final class Frame {
 		WorldUniforms.darkness = strength;
 	}
 
-	/** Whether water or something else is right in front of the camera, no pack wants the glow of the sunset in there */
+	/** Whether water or something else is right in front of the camera, no pack wants the glow of the sunset in there. */
 	public static boolean isInFluid() {
 		return pipeline != null && camera.getFluidInCamera() != FogType.NONE;
 	}
 
-	/** Whether the pack does without something that is drawn over the picture */
+	/** Whether the pack does without something that is drawn over the picture. */
 	public static boolean hides(String overlay) {
 		var pack = Shading.pipeline();
 		return pack != null && !pack.properties.flag(overlay, true);
 	}
 
-	/** Whether rain and snow leave their depth behind, which Minecraft only does with its best graphics */
+	/** Whether rain and snow leave their depth behind, which Minecraft only does with its best graphics. */
 	public static boolean hasDeepRain() {
 		return pipeline != null && pipeline.properties.flag("rain.depth", false);
 	}
 
-	/** Whether the pack wants no drops on the ground */
+	/** Whether the pack wants no drops on the ground. */
 	public static boolean hidesDrops() {
 		return pipeline != null && !pipeline.properties.weatherParticles();
 	}
 
-	/** How long the world is already being drawn, starts again every hour */
+	/** How long the world is already being drawn, starts again every hour. */
 	static float seconds() {
 		return pipeline.world.time;
 	}
@@ -331,12 +331,12 @@ public final class Frame {
 				&& pipeline.replay.repeat(entity, x, y, z, yaw, partialTick, light, buffers);
 	}
 
-	/** Whether the round shadows below entities are left out, because the pack throws real ones */
+	/** Whether the round shadows below entities are left out, because the pack throws real ones. */
 	public static boolean hasShadows() {
 		return pipeline != null && pipeline.usesShadow;
 	}
 
-	/** Whether the sides of blocks are as bright as their light, for everything that Minecraft builds itself */
+	/** Whether the sides of blocks are as bright as their light, for everything that Minecraft builds itself. */
 	public static boolean shadesItself() {
 		return pipeline != null && pipeline.terrain.shadesItself();
 	}

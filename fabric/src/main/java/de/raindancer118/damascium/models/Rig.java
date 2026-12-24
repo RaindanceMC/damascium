@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
  * visible.
  */
 public final class Rig {
-	/** A part or a model */
+	/** A part or a model. */
 	public interface Holder {
 		/** @return null for one that no pack changed */
 		Rig damascium$rig();
@@ -28,25 +28,25 @@ public final class Rig {
 	/** Boxes with a texture of their own. They are drawn after everything else. */
 	record Painted(int variant, ResourceLocation texture, ModelPart part) {}
 
-	/** Parts that are there for some of the variants */
+	/** Parts that are there for some of the variants. */
 	record Group(ModelPart part, Set<Integer> variants) {}
 
 	final ModelPart root;
 	private final Family family;
-	/** For each variant, what its {@link Motion} moves and what it wrote the last time */
+	/** For each variant, what its {@link Motion} moves and what it wrote the last time. */
 	private final ModelPart[][] parts;
 	private final float[][] written;
 	private final List<Group> groups;
 	private final List<Painted> painted;
-	/** For each variant, the textures in {@link #painted} */
+	/** For each variant, the textures in {@link #painted}. */
 	private final List<List<ResourceLocation>> paintedTextures;
 	private final ModelPart[] allParts;
-	/** For each of {@link #allParts}, whether its boxes were left out before {@link #drawPainted} */
+	/** For each of {@link #allParts}, whether its boxes were left out before {@link #drawPainted}. */
 	private final boolean[] wasSkipped;
 	private final ModelPart[] alwaysThere;
 	/** Minecraft gives some models their first pose back in every frame, and knows nothing of sizes there. */
 	private final Map<ModelPart, Float> scales;
-	/** The visible one, -1 before the first */
+	/** The visible one, -1 before the first. */
 	private int variant = -1;
 
 	/** @param old as Minecraft made it, which stays as it is */

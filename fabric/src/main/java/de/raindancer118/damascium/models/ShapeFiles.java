@@ -29,7 +29,7 @@ final class ShapeFiles {
 	private static final String MODEL_END = ".jem";
 	/** The first look has no number. */
 	private static final Pattern NUMBERED = Pattern.compile("(.*?)([2-9]|[1-9]\\d{1,4})");
-	/** How much of what is wrong with a file is worth telling */
+	/** How much of what is wrong with a file is worth telling. */
 	private static final int MOST_COMPLAINTS = 5;
 
 	private final ResourceManager resources;

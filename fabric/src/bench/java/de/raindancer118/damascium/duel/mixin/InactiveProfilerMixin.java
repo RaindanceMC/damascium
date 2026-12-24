@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Splits up a frame by the names that Minecraft gives its parts: {@code -Dduel.split=true} */
+/** Splits up a frame by the names that Minecraft gives its parts: {@code -Dduel.split=true}. */
 @Mixin(InactiveProfiler.class)
 abstract class InactiveProfilerMixin {
 	@Unique

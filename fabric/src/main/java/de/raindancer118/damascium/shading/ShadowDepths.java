@@ -16,15 +16,15 @@ final class ShadowDepths {
 
 	private final Directives directives;
 	private final TextureUnits units;
-	/** Whether the pack asks for comparisons with samplers of its own, a plain sampler never compares then */
+	/** Whether the pack asks for comparisons with samplers of its own, a plain sampler never compares then. */
 	private final boolean hasSeparateSamplers;
 	private final int[] textures = new int[COUNT];
 	/** They read the same textures with a comparison. */
 	private final int[] comparingSamplers = new int[COUNT];
-	/** Only to clear the first texture, see {@link Buffers} */
+	/** Only to clear the first texture, see {@link Buffers}. */
 	private int clearing;
 	private boolean canShare;
-	/** Whether the first texture takes the place of the second */
+	/** Whether the first texture takes the place of the second. */
 	private boolean isShared;
 
 	ShadowDepths(Directives directives, TextureUnits units, boolean hasSeparateSamplers) {
@@ -69,7 +69,7 @@ final class ShadowDepths {
 		glBindSampler(TextureUnits.SHADOW_COMPARED + number, sampler);
 	}
 
-	/** The texture that the shadow is drawn into, 0 before {@link #create} */
+	/** The texture that the shadow is drawn into, 0 before {@link #create}. */
 	int drawn() {
 		return textures[0];
 	}
@@ -100,7 +100,7 @@ final class ShadowDepths {
 		}
 	}
 
-	/** Once the shadow is done */
+	/** Once the shadow is done. */
 	void makeMipmaps() {
 		for (int i = 0; i < COUNT; i++) {
 			if (directives.shadowDepths[i].mipmap && !(isShared && i > 0)) {

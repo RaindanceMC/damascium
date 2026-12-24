@@ -12,19 +12,19 @@ import org.lwjgl.system.MemoryUtil;
  * picture, and Minecraft's way asks the builder for each vertex anew. See docs/proof/shading.md, 9.
  */
 public final class CubeWriter {
-	/** A builder that takes whole cubes */
+	/** A builder that takes whole cubes. */
 	public interface Target {
 		/** @return false if the vertices have to be written one by one */
 		boolean damascium$write(ModelPart.Polygon[] polygons, PoseStack.Pose pose, int light, int overlay, int color);
 	}
 
-	/** The format of entities, in bytes */
+	/** The format of entities, in bytes. */
 	private static final int VERTEX_SIZE = 36;
 	private static final float PIXELS_PER_BLOCK = 16;
 
 	private CubeWriter() {}
 
-	/** How many vertices they have */
+	/** How many vertices they have. */
 	public static int count(ModelPart.Polygon[] polygons) {
 		int count = 0;
 		for (var polygon : polygons) {
@@ -34,7 +34,7 @@ public final class CubeWriter {
 	}
 
 	/**
-	 * Only for machines that store the lowest byte first
+	 * Only for machines that store the lowest byte first.
 	 * @param to where in the memory of the builder the first vertex goes, there has to be room for all of {@link #count}
 	 */
 	public static void write(long to, ModelPart.Polygon[] polygons, PoseStack.Pose pose, int light, int overlay, int color) {

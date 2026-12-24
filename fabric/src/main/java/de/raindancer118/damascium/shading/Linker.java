@@ -42,10 +42,10 @@ final class Linker {
 	record Job(String name, Shader shader, List<String> attributes) {}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	/** By {@link Stage} */
+	/** By {@link Stage}. */
 	private static final int[] STAGES = {GL_VERTEX_SHADER, GL_TESS_CONTROL_SHADER, GL_TESS_EVALUATION_SHADER, GL_GEOMETRY_SHADER,
 		GL_FRAGMENT_SHADER, GL_COMPUTE_SHADER};
-	/** How the drivers begin a message about a line of the source */
+	/** How the drivers begin a message about a line of the source. */
 	private static final Pattern LINE = Pattern.compile("^\\d+[(:](\\d+)", Pattern.MULTILINE);
 	private static final long UNUSED_MILLIS = 30L * 24 * 60 * 60 * 1000;
 	private static final int LONGEST_LOG = 2000;
@@ -57,11 +57,11 @@ final class Linker {
 	private final String driver;
 	private final boolean keeps;
 	private final boolean tellsProgress;
-	/** Programs that will probably be wanted, by their file */
+	/** Programs that will probably be wanted, by their file. */
 	private final Deque<String> guesses = new ArrayDeque<>();
-	/** What was loaded of them, until somebody asks for it */
+	/** What was loaded of them, until somebody asks for it. */
 	private final Map<String, Integer> guessed = new HashMap<>();
-	/** How many came from the disk, and how many had to be compiled */
+	/** How many came from the disk, and how many had to be compiled. */
 	int kept;
 	int compiled;
 
@@ -76,11 +76,11 @@ final class Linker {
 		}
 	}
 
-	/** A program that the driver has been told about */
+	/** A program that the driver has been told about. */
 	final class Begun {
 		private final Job job;
 		private final Path file;
-		/** Null for one that came from the disk */
+		/** Null for one that came from the disk. */
 		private int[] shaders;
 		int program;
 
@@ -100,7 +100,7 @@ final class Linker {
 			program = attach(job, shaders);
 		}
 
-		/** Whether {@link #finish} gets along without waiting for the driver, which not every driver can tell */
+		/** Whether {@link #finish} gets along without waiting for the driver, which not every driver can tell. */
 		boolean isReady() {
 			return tellsProgress && glGetProgrami(program, KHRParallelShaderCompile.GL_COMPLETION_STATUS_KHR) == GL_TRUE;
 		}
@@ -180,17 +180,17 @@ final class Linker {
 		return new Begun(job);
 	}
 
-	/** Whether programs outlive the game, otherwise there is no point in making them early */
+	/** Whether programs outlive the game, otherwise there is no point in making them early. */
 	boolean keeps() {
 		return keeps;
 	}
 
-	/** Whether {@link Begun#isReady} knows the answer before {@link Begun#finish} */
+	/** Whether {@link Begun#isReady} knows the answer before {@link Begun#finish}. */
 	boolean tellsProgress() {
 		return tellsProgress;
 	}
 
-	/** What a program is called on disk */
+	/** What a program is called on disk. */
 	String file(Job job) {
 		return key(job) + ".bin";
 	}
@@ -241,7 +241,7 @@ final class Linker {
 				"The driver does not take " + job.name + "\n" + (why.isEmpty() ? glGetProgramInfoLog(program, LONGEST_LOG).trim() : why));
 	}
 
-	/** The line that the first error is about */
+	/** The line that the first error is about. */
 	private static String line(String log, String source) {
 		var match = LINE.matcher(log);
 		var lines = source.split("\n");

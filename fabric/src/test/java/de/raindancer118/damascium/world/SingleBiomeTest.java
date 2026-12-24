@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 class SingleBiomeTest {
 	private static final int CHUNKS = 3;
 
-	/** Biomes as large as a single corner and as large as several chunks, below, in and above the world */
+	/** Biomes as large as a single corner and as large as several chunks, below, in and above the world. */
 	@Test
 	void findsTheBiomesOfMinecraft() {
 		var ids = new IdMapper<Holder<Biome>>();

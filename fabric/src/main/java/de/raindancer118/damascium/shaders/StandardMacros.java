@@ -8,13 +8,13 @@ import java.util.regex.Pattern;
 /** The macros that every pack expects. BIOME_ names, MC_MIPMAP_LEVEL and DISTANT_HORIZONS are left to the caller. */
 public final class StandardMacros {
 	private static final Pattern VERSION = Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
-	/** Of biomes, by the number behind CAT_ */
+	/** Of biomes, by the number behind CAT_. */
 	private static final String[] CATEGORIES = {"NONE", "TAIGA", "EXTREME_HILLS", "JUNGLE", "MESA", "PLAINS", "SAVANNA", "ICY", "THE_END",
 		"BEACH", "FOREST", "OCEAN", "DESERT", "RIVER", "SWAMP", "MUSHROOM", "NETHER", "MOUNTAIN", "UNDERGROUND"};
-	/** What Distant Horizons calls its materials, by the number behind DH_BLOCK_ */
+	/** What Distant Horizons calls its materials, by the number behind DH_BLOCK_. */
 	private static final String[] DISTANT_BLOCKS = {"UNKNOWN", "LEAVES", "STONE", "WOOD", "METAL", "DIRT", "LAVA", "DEEPSLATE", "SNOW",
 		"SAND", "TERRACOTTA", "NETHER_STONE", "WATER", "GRASS", "AIR", "ILLUMINATED"};
-	/** How the name that the driver gives begins, and what the macro calls it */
+	/** How the name that the driver gives begins, and what the macro calls it. */
 	private static final String[] VENDORS = {"ati ATI", "intel INTEL", "nvidia NVIDIA", "amd AMD", "x.org XORG"};
 	private static final String[] RENDERERS = {"amd RADEON", "ati RADEON", "radeon RADEON", "gallium GALLIUM", "intel INTEL",
 		"geforce GEFORCE", "nvidia GEFORCE", "quadro QUADRO", "nvs QUADRO", "mesa MESA", "apple APPLE"};
@@ -63,7 +63,7 @@ public final class StandardMacros {
 		return macros;
 	}
 
-	/** 12101 for "1.21.1" */
+	/** 12101 for "1.21.1". */
 	static String gameVersion(String version) {
 		var match = VERSION.matcher(version);
 		if (!match.find()) {
@@ -76,7 +76,7 @@ public final class StandardMacros {
 		return number.length() == 1 ? "0" + number : number;
 	}
 
-	/** 460 for "4.6.0 NVIDIA 595.80" as well as for "4.60 NVIDIA" */
+	/** 460 for "4.6.0 NVIDIA 595.80" as well as for "4.60 NVIDIA". */
 	static String glVersion(String version) {
 		var match = VERSION.matcher(version);
 		if (!match.find()) {

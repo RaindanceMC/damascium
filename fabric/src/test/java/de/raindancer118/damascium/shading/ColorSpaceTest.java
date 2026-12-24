@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/** docs/proof/shading.md, 11 */
+/** docs/proof/shading.md, 11. */
 class ColorSpaceTest {
 	@ParameterizedTest
 	@EnumSource
@@ -26,7 +26,7 @@ class ColorSpaceTest {
 		assertMatrix(new double[][] {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}, ColorSpace.SRGB, 1e-12);
 	}
 
-	/** As published for daylight white, rounded to four places */
+	/** As published for daylight white, rounded to four places. */
 	@Test
 	void agreesWithTheStandards() {
 		assertMatrix(new double[][] {{0.8225, 0.1775, 0}, {0.0332, 0.9668, 0}, {0.0171, 0.0724, 0.9105}}, ColorSpace.DISPLAY_P3, 2e-4);

@@ -11,7 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** The biome that decides between rain and snow */
+/** The biome that decides between rain and snow. */
 @Mixin(value = LevelRenderer.class, priority = 2000)
 abstract class RainfallCheck {
 	@WrapOperation(

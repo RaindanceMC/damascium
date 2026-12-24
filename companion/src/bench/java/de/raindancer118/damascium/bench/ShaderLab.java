@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
-/** Swaps pieces of the pack's shaders to find out what they cost. Patch file lines: id ||| program regex ||| find regex ||| replacement */
+/** Swaps pieces of the pack's shaders to find out what they cost. Patch file lines: id ||| program regex ||| find regex ||| replacement. */
 public final class ShaderLab {
 	private static final String FILE = System.getProperty("damascium.bench.patches");
 	private static final String DUMP = System.getProperty("damascium.bench.dump");

@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 class PlacedShapeTest {
 	private static final Direction.Axis[] AXES = Direction.Axis.values();
-	/** Around the distances where Minecraft starts to see two places as one */
+	/** Around the distances where Minecraft starts to see two places as one. */
 	private static final double[] NUDGES = {0, 0, 0, 1e-9, 5e-8, 1e-7, 1.5e-7, 2e-7, 2.9e-7, 3.1e-7, 1e-6, 1e-3};
 
 	private static List<VoxelShape> shapes() {

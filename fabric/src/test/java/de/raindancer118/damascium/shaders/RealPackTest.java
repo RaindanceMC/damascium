@@ -67,7 +67,7 @@ class RealPackTest {
 		return ShaderPack.settings(Path.of(PACK + ".txt"));
 	}
 
-	/** Like the engine reads its own vertices: out of a buffer, with values per object that the fragment shader needs too */
+	/** Like the engine reads its own vertices: out of a buffer, with values per object that the fragment shader needs too. */
 	static Inputs pulled() {
 		return new Inputs(460, """
 				layout(std430, binding = 3) readonly buffer iris_Vertices { uvec4 iris_vertices[]; };
@@ -94,7 +94,7 @@ class RealPackTest {
 				.pass(AlphaTest.VERTEX_ALPHA, "float", "0.5");
 	}
 
-	/** Everything that a dimension draws, translated */
+	/** Everything that a dimension draws, translated. */
 	static Map<String, Shader> translate(Dimension world, Inputs game, boolean distantHorizons) {
 		var shaders = new LinkedHashMap<String, Shader>();
 		for (var id : ProgramId.values()) {

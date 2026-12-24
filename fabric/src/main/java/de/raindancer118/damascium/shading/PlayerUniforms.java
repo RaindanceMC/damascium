@@ -18,7 +18,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** What a pack may ask about the player: his bars and effects, what he holds and looks at, and what is around his eyes */
+/** What a pack may ask about the player: his bars and effects, what he holds and looks at, and what is around his eyes. */
 final class PlayerUniforms {
 	private static final Minecraft GAME = Minecraft.getInstance();
 	private static final float FULL_HUNGER = 20;
@@ -27,12 +27,12 @@ final class PlayerUniforms {
 	/** Packs count the light from 0 to 240. */
 	private static final int LIGHT_STEP = 16;
 	private static final float MOST_LIGHT = 15 * LIGHT_STEP;
-	/** While no block is selected */
+	/** While no block is selected. */
 	private static final Vec3 NOWHERE = new Vec3(-256, -256, -256);
 
 	private final WorldUniforms world;
 	private final PackIds packIds;
-	/** Whether the first hand shines as well if the light is in the other one, as in old versions */
+	/** Whether the first hand shines as well if the light is in the other one, as in old versions. */
 	private final boolean hasOldHandLight;
 
 	PlayerUniforms(WorldUniforms world, PackIds packIds, boolean hasOldHandLight) {
@@ -91,7 +91,7 @@ final class PlayerUniforms {
 				() -> GAME.player == null || !GAME.gameMode.getPlayerMode().isSurvival() ? -1 : value.applyAsDouble(GAME.player));
 	}
 
-	/** The block that the player looks at, null for none */
+	/** The block that the player looks at, null for none. */
 	private static BlockPos selected() {
 		if (!(GAME.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK || GAME.options.hideGui) {
 			return null;
@@ -157,7 +157,7 @@ final class PlayerUniforms {
 		to[1] = GAME.level.getBrightness(LightLayer.SKY, pos) * LIGHT_STEP;
 	}
 
-	/** The light of the sky where the eyes are, 0 to 1 */
+	/** The light of the sky where the eyes are, 0 to 1. */
 	static float skyAtEyes() {
 		var both = new int[2];
 		eyeBrightness(both);

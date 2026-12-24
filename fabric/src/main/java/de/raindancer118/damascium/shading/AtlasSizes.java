@@ -7,7 +7,7 @@ import java.util.Map;
 
 /** How large the textures of the game are. The driver knows as well, but asking it takes long. */
 public final class AtlasSizes {
-	/** By the number of the texture, width and height */
+	/** By the number of the texture, width and height. */
 	private static final Map<Integer, int[]> SIZES = new HashMap<>();
 
 	private AtlasSizes() {}

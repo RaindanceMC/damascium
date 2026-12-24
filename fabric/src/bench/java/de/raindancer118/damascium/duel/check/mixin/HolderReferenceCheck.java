@@ -9,7 +9,7 @@ import net.minecraft.tags.TagKey;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-/** Whether something has a tag */
+/** Whether something has a tag. */
 @Mixin(value = Holder.Reference.class, priority = 2000)
 abstract class HolderReferenceCheck<T> {
 	@Shadow

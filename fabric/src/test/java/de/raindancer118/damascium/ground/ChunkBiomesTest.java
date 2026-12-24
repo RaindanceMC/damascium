@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class ChunkBiomesTest {
 	private static final LevelHeightAccessor HEIGHTS = LevelHeightAccessor.create(-64, 384);
 
-	/** Biomes of all sizes, down to those that end at every corner */
+	/** Biomes of all sizes, down to those that end at every corner. */
 	@Test
 	void findsTheBiomesOfMinecraft() {
 		@SuppressWarnings("unchecked")

@@ -13,7 +13,7 @@ import java.util.Map;
 public record PixelData(int format, int type, int bytes) {
 	private record Layout(int id, int channels) {}
 
-	/** Packed types hold a whole pixel, their size counts once */
+	/** Packed types hold a whole pixel, their size counts once. */
 	private record Type(int id, int bytes, boolean packed) {}
 
 	private static final Map<String, Layout> LAYOUTS = Map.ofEntries(Map.entry("RED", new Layout(0x1903, 1)),
@@ -40,7 +40,7 @@ public record PixelData(int format, int type, int bytes) {
 			Map.entry("UNSIGNED_INT_10F_11F_11F_REV", new Type(0x8C3B, 4, true)),
 			Map.entry("UNSIGNED_INT_5_9_9_9_REV", new Type(0x8C3E, 4, true)));
 
-	/** Or null if one of the names does not exist */
+	/** Or null if one of the names does not exist. */
 	static PixelData of(String format, String type) {
 		var layout = LAYOUTS.get(format.toUpperCase(Locale.ROOT));
 		var kind = TYPES.get(type.toUpperCase(Locale.ROOT));

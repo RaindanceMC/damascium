@@ -14,7 +14,7 @@ import net.minecraft.world.entity.Entity;
 final class SmoothUniforms {
 	private static final Minecraft GAME = Minecraft.getInstance();
 	private static final float A_YEAR = 365 * 24 * 60 * 60;
-	/** In blocks, above this it counts as snow */
+	/** In blocks, above this it counts as snow. */
 	private static final int SNOW_LINE = 96;
 
 	private final WorldUniforms world;
@@ -89,7 +89,7 @@ final class SmoothUniforms {
 		table.number(name, () -> smooth.follow((float) value.getAsDouble(), up, down, world.frameTime));
 	}
 
-	/** How far the camera has moved along an axis since the last picture */
+	/** How far the camera has moved along an axis since the last picture. */
 	private double moved(int axis) {
 		return world.position()[axis] - world.previousPosition()[axis];
 	}
@@ -105,7 +105,7 @@ final class SmoothUniforms {
 		return (float) Math.sqrt(x * x + y * y + z * z);
 	}
 
-	/** 1 while the sun or the moon is up, 0 when it stands at the horizon */
+	/** 1 while the sun or the moon is up, 0 when it stands at the horizon. */
 	private double fade(double from, double speed) {
 		return Math.clamp(1 - (Math.abs(Math.abs(world.sunAngle() - 0.5) - 0.25) - from) * speed, 0, 1);
 	}

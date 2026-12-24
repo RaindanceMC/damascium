@@ -28,10 +28,10 @@ final class Expression {
 
 	/** Packs come from anywhere, none of them may fill the stack. */
 	private static final int DEEPEST = 200;
-	/** What may stand behind a point: four characters for each part of a vector, the ones of the first part come first */
+	/** What may stand behind a point: four characters for each part of a vector, the ones of the first part come first. */
 	private static final String PARTS = "xrs0ygt1zbp2waq3";
 	private static final int MOST_OPERATIONS = 2000;
-	/** The operators, those that bind the strongest come last */
+	/** The operators, those that bind the strongest come last. */
 	private static final String[][] LEVELS = {{"&&", "||"}, {"==", "!=", "\u2260", "<=", "\u2264", ">=", "\u2265", "<", ">"}, {"+", "-"},
 		{"*", "/", "%"}};
 	private final String text;
@@ -114,7 +114,7 @@ final class Expression {
 		return null;
 	}
 
-	/** Something without an operator behind it */
+	/** Something without an operator behind it. */
 	private Node single() {
 		if (++depth > DEEPEST) {
 			throw broken("too deep");
@@ -156,7 +156,7 @@ final class Expression {
 		return node;
 	}
 
-	/** A number of a vector, or a column of a matrix */
+	/** A number of a vector, or a column of a matrix. */
 	private Node part(Node vector, int part) {
 		var column = new float[4];
 		var single = new float[1];
@@ -214,7 +214,7 @@ final class Expression {
 		return node;
 	}
 
-	/** What stands between the brackets behind the name of a function, up to the closing one */
+	/** What stands between the brackets behind the name of a function, up to the closing one. */
 	private List<Node> arguments() {
 		var arguments = new ArrayList<Node>();
 		if (take(")")) {

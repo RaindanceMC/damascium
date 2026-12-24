@@ -38,7 +38,7 @@ public final class Rain {
 	private final Program program = Program.draw("rain");
 	private final int vertexArray = GL30C.glGenVertexArrays();
 	private final int entries = GL15C.glGenBuffers();
-	/** By texture, empty for one that Minecraft has to draw */
+	/** By texture, empty for one that Minecraft has to draw. */
 	private final Int2ObjectOpenHashMap<Optional<TextureStreaks>> pictures = new Int2ObjectOpenHashMap<>();
 	private long memory;
 	private long memoryBytes;

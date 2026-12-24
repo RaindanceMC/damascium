@@ -15,12 +15,12 @@ import org.lwjgl.system.MemoryUtil;
  * why that costs no frames.
  */
 public final class FramePacing {
-	/** Longer than a nap can be late */
+	/** Longer than a nap can be late. */
 	private static final long SPIN_NANOS = 150_000;
 	/** A card that hangs, or a driver that keeps its writes to itself, must not stop the game. */
 	private static final long PATIENCE_NANOS = 200_000_000;
 
-	/** What the card writes into {@link #buffer} */
+	/** What the card writes into {@link #buffer}. */
 	private static final int DONE = 0;
 	private static final int REACHED = Integer.BYTES;
 	private static final int LONG_NANOS = 4_000_000;
@@ -31,7 +31,7 @@ public final class FramePacing {
 	private static int buffer;
 	/** Where the card writes the number of each frame it is done with, and of the last one in which it got to the wanted mark. */
 	private static long written;
-	/** The last one that was handed over */
+	/** The last one that was handed over. */
 	private static int frame;
 	private static final Lateness LATENESS = new Lateness();
 	private static final FrameStart REST = new FrameStart();

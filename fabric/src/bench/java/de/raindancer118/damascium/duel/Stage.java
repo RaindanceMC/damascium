@@ -15,7 +15,7 @@ final class Stage {
 		"llama", "zombie_horse"};
 	private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "cyan"};
 
-	/** What the shelves are changed to, see {@link #changes} */
+	/** What the shelves are changed to, see {@link #changes}. */
 	private static final List<String> CHESTS = List.of("chest[facing=north]", "trapped_chest[facing=south]",
 			"chest[facing=south,type=right]",
 			"chest[facing=south,type=left]", "ender_chest[facing=south]");
@@ -46,7 +46,7 @@ final class Stage {
 		};
 	}
 
-	/** The dimension that a scene is in */
+	/** The dimension that a scene is in. */
 	static String world(String name) {
 		return switch (name) {
 			case "nether" -> "the_nether";
@@ -272,7 +272,7 @@ final class Stage {
 		all.add("data merge block" + at(x, z) + data);
 	}
 
-	/** On the platform */
+	/** On the platform. */
 	private static String at(int x, int z) {
 		return " " + x + " " + (HEIGHT + 1) + " " + z + " ";
 	}

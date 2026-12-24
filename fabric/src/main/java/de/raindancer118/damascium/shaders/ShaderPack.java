@@ -31,14 +31,14 @@ import java.util.stream.Collectors;
 public final class ShaderPack implements AutoCloseable {
 	/** Has to grow whenever the translated shaders look different than before, because {@link #hash} goes into keys of caches. */
 	private static final int VERSION = 2;
-	/** The files of a {@link Pass} and the compute shaders of the shadow and the final program */
+	/** The files of a {@link Pass} and the compute shaders of the shadow and the final program. */
 	private static final Pattern PROGRAM = Pattern
 			.compile("(begin|shadowcomp|prepare|deferred|composite)([1-9]\\d?)?(\\.(vsh|tcs|tes|gsh|fsh)|(_[a-z])?\\.csh)"
 					+ "|setup([1-9]\\d?)?\\.csh|(shadow|final)(_[a-z])?\\.csh");
 	private static final String DIMENSION = "dimension.";
-	/** COLOR_SPACE_ macros by their value */
+	/** COLOR_SPACE_ macros by their value. */
 	private static final List<String> COLOR_SPACES = List.of("SRGB", "DCI_P3", "DISPLAY_P3", "REC2020", "ADOBE_RGB");
-	/** The files of every {@link ProgramId} */
+	/** The files of every {@link ProgramId}. */
 	private static final Set<String> WORLD_PROGRAMS = new HashSet<>();
 
 	static {
@@ -51,25 +51,25 @@ public final class ShaderPack implements AutoCloseable {
 		}
 	}
 
-	/** How a texture of the pack is read between and beyond its pixels */
+	/** How a texture of the pack is read between and beyond its pixels. */
 	public record Filter(boolean blur, boolean clamp) {}
 
 	private final PackSource source;
 	private final Warnings warnings = new Warnings();
-	/** What a pack sees in dimension.properties, before anything is known about it */
+	/** What a pack sees in dimension.properties, before anything is known about it. */
 	private final Macros standard;
-	/** What its shaders see */
+	/** What its shaders see. */
 	private final Macros shaderMacros;
 	private final Set<Feature> features = EnumSet.noneOf(Feature.class);
-	/** By path, as they are in the pack */
+	/** By path, as they are in the pack. */
 	private final Map<String, SourceFile> files = new LinkedHashMap<>();
-	/** By path, with the chosen options in them */
+	/** By path, with the chosen options in them. */
 	private final Map<String, Unit> units = new ConcurrentHashMap<>();
-	/** Folders by dimension, "*" is for the ones that are not in here */
+	/** Folders by dimension, "*" is for the ones that are not in here. */
 	private final Map<String, String> folders = new HashMap<>();
-	/** The files in each of the folders that are programs. Others may lie there as well */
+	/** The files in each of the folders that are programs. Others may lie there as well. */
 	private final Map<String, List<String>> programs = new HashMap<>();
-	/** Programs that do not run with these options, named like "world0/composite" */
+	/** Programs that do not run with these options, named like "world0/composite". */
 	private final Set<String> disabled = new HashSet<>();
 	private final Options options;
 	private final PackProperties properties;
@@ -143,12 +143,12 @@ public final class ShaderPack implements AutoCloseable {
 		return ids;
 	}
 
-	/** What the pack asked for and gets */
+	/** What the pack asked for and gets. */
 	public Set<Feature> features() {
 		return Set.copyOf(features);
 	}
 
-	/** What is wrong with the pack, but does not keep it from running */
+	/** What is wrong with the pack, but does not keep it from running. */
 	public List<String> warnings() {
 		return warnings.all();
 	}
@@ -163,7 +163,7 @@ public final class ShaderPack implements AutoCloseable {
 		return Map.of();
 	}
 
-	/** The bytes of a texture or a storage buffer */
+	/** The bytes of a texture or a storage buffer. */
 	public byte[] file(String path) throws IOException {
 		return source.read(PackPath.normalize(path));
 	}
@@ -234,12 +234,12 @@ public final class ShaderPack implements AutoCloseable {
 		source.close();
 	}
 
-	/** Or null if there is no such file */
+	/** Or null if there is no such file. */
 	private String text(String path, Charset charset) throws IOException {
 		return source.isFile(path) ? new String(source.read(path), charset) : null;
 	}
 
-	/** For .properties files, whose encoding is older than UTF-8 */
+	/** For .properties files, whose encoding is older than UTF-8. */
 	private String text(String path) throws IOException {
 		return text(path, StandardCharsets.ISO_8859_1);
 	}
@@ -253,7 +253,7 @@ public final class ShaderPack implements AutoCloseable {
 		return text == null ? null : preprocessed(path, text, macros);
 	}
 
-	/** Which folder belongs to which dimension, from dimension.properties or from the names of the folders */
+	/** Which folder belongs to which dimension, from dimension.properties or from the names of the folders. */
 	private void findDimensions() throws IOException {
 		String text = preprocessed("/dimension.properties", standard);
 		if (text != null) {

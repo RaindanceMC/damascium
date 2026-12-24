@@ -32,10 +32,10 @@ final class Shadow {
 	private final boolean hasTerrain;
 	private final boolean hasTranslucent;
 	private final boolean hasEntities;
-	/** Without {@link #hasEntities} at least the player, with whatever he rides on */
+	/** Without {@link #hasEntities} at least the player, with whatever he rides on. */
 	private final boolean hasPlayer;
 	private final boolean hasBlockEntities;
-	/** Without {@link #hasBlockEntities} at least those that shine, for packs with colored light */
+	/** Without {@link #hasBlockEntities} at least those that shine, for packs with colored light. */
 	private final boolean hasLights;
 
 	Shadow(Pipeline pipeline) {

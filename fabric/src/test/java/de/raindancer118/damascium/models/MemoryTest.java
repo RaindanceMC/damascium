@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** What stays from one frame to the next, and for whom */
+/** What stays from one frame to the next, and for whom. */
 class MemoryTest {
 	@Test
 	void eachEntityCountsForItself() {

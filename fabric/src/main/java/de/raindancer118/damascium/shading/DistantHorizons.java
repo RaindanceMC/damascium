@@ -40,17 +40,17 @@ final class DistantHorizons {
 	private static final IDhApiCullingFrustum LIGHT = new DistantFrustum();
 
 	private static boolean hasEvents;
-	/** What is drawn with, null without a pack */
+	/** What is drawn with, null without a pack. */
 	private static DistantTerrain current;
-	/** The program of the pass at hand, null if Distant Horizons draws it by itself */
+	/** The program of the pass at hand, null if Distant Horizons draws it by itself. */
 	private static DistantTerrain.Part part;
 	private static DistantDefinition definition;
-	/** What Distant Horizons calls the level that it has last drawn */
+	/** What Distant Horizons calls the level that it has last drawn. */
 	private static WeakReference<IDhApiLevelWrapper> level = new WeakReference<>(null);
 
 	private DistantHorizons() {}
 
-	/** Whether this version speaks the language that we know */
+	/** Whether this version speaks the language that we know. */
 	static boolean isKnown() {
 		return DhApi.getApiMajorVersion() == API && DhApi.getApiMinorVersion() >= API_MINOR;
 	}
@@ -72,7 +72,7 @@ final class DistantHorizons {
 		return own != null && own.getRenderApi() == EDhApiRenderingApi.OPEN_GL && own.isNativeRenderer();
 	}
 
-	/** How Distant Horizons draws by itself */
+	/** How Distant Horizons draws by itself. */
 	private static AbstractDhApiRenderDefinition own() {
 		return DhApi.overrides.get(AbstractDhApiRenderDefinition.class, -1);
 	}

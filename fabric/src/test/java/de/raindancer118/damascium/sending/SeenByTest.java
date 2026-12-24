@@ -16,7 +16,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class SeenByTest {
-	/** Everybody who came, as the seats are the same for all tests */
+	/** Everybody who came, as the seats are the same for all tests. */
 	private static final List<Guest> CAME = new ArrayList<>();
 
 	@AfterEach
@@ -25,7 +25,7 @@ class SeenByTest {
 		CAME.clear();
 	}
 
-	/** All of them are equal, as only the same one counts */
+	/** All of them are equal, as only the same one counts. */
 	private static class Stranger implements ServerPlayerConnection {
 		@Override
 		public ServerPlayer getPlayer() {
@@ -74,7 +74,7 @@ class SeenByTest {
 		return Collections.newSetFromMap(new IdentityHashMap<>());
 	}
 
-	/** More players than seats, who come and go, and entities that nobody asks for a long time */
+	/** More players than seats, who come and go, and entities that nobody asks for a long time. */
 	@Test
 	void answersLikeTheSetOfMinecraft() {
 		var random = new Random(5);

@@ -6,7 +6,7 @@ import net.minecraft.core.Direction;
 
 /** Makes Minecraft's cubes from the boxes of a pack, so they are drawn like all others. */
 final class Boxes {
-	/** The order in which Minecraft has the sides of a cube */
+	/** The order in which Minecraft has the sides of a cube. */
 	private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST,
 		Direction.SOUTH};
 

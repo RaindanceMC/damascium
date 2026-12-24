@@ -9,12 +9,12 @@ import de.raindancer118.damascium.shaders.DistantInputs;
 
 /** Draws the terrain of Distant Horizons with the program that the pack has for it. */
 final class DistantTerrainProgram implements IDhApiShaderProgram {
-	/** In bytes */
+	/** In bytes. */
 	private static final int VERTEX_SIZE = 16;
-	/** The place of a section in the list of the uniforms of a {@link DistantTerrain.Part} */
+	/** The place of a section in the list of the uniforms of a {@link DistantTerrain.Part}. */
 	private static final int OFFSET = 0;
 
-	/** The vertex array, 0 until the first draw */
+	/** The vertex array, 0 until the first draw. */
 	private int vertices;
 
 	@Override
@@ -36,7 +36,7 @@ final class DistantTerrainProgram implements IDhApiShaderProgram {
 		glBindVertexArray(vertices);
 	}
 
-	/** The attributes of {@link DistantInputs#TERRAIN} */
+	/** The attributes of {@link DistantInputs#TERRAIN}. */
 	private static int createVertices() {
 		int vertices = glCreateVertexArrays();
 		for (int i = 0; i < 3; i++) {

@@ -14,7 +14,7 @@ final class RainColumns {
 	private static final int CORNER = 28;
 	private static final int MOST_ACROSS = 3;
 	private static final int MOST_DOWN = 9;
-	/** In blocks. Far more than anything here is rounded by */
+	/** In blocks. Far more than anything here is rounded by. */
 	private static final float SLACK = 0.01F;
 
 	private static final Vector4f[] PLANES = {new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(),

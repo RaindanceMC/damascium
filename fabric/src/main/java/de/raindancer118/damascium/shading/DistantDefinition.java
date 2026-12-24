@@ -7,9 +7,9 @@ import com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainVertexFormat;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.*;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.*;
 
-/** Distant Horizons as it is, but with the vertices and the depth that packs know, and without what they do themselves */
+/** Distant Horizons as it is, but with the vertices and the depth that packs know, and without what they do themselves. */
 final class DistantDefinition extends AbstractDhApiRenderDefinition {
-	/** How Distant Horizons draws by itself */
+	/** How Distant Horizons draws by itself. */
 	final AbstractDhApiRenderDefinition own;
 
 	DistantDefinition(AbstractDhApiRenderDefinition own) {

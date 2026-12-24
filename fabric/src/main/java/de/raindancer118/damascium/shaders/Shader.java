@@ -11,32 +11,32 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-/** A translated program, ready for the driver: its GLSL and everything that has to be known about it to draw with it */
+/** A translated program, ready for the driver: its GLSL and everything that has to be known about it to draw with it. */
 public final class Shader {
-	/** The declaration of a uniform that is a single number */
+	/** The declaration of a uniform that is a single number. */
 	private static final Pattern NUMBER = Pattern.compile("\\buniform\\s+(?:(?:lowp|mediump|highp)\\s+)?(float|int|bool)\\s+(\\w+)\\s*;");
 
 	/**
-	 * A uniform that the program uses
+	 * A uniform that the program uses.
 	 *
 	 * @param size 1 without an array, 0 if the size is an expression
 	 * @param layout like "layout(rgba16f, binding = 2)", or an empty text
 	 */
 	public record Uniform(String type, String name, int size, String layout) {}
 
-	/** By stage, core profile GLSL */
+	/** By stage, core profile GLSL. */
 	public final Map<Stage, String> sources = new EnumMap<>(Stage.class);
-	/** Numbers, vectors and matrices */
+	/** Numbers, vectors and matrices. */
 	public final List<Uniform> uniforms = new ArrayList<>();
-	/** Textures that are read through a sampler */
+	/** Textures that are read through a sampler. */
 	public final List<Uniform> samplers = new ArrayList<>();
-	/** Textures that the program may write to */
+	/** Textures that the program may write to. */
 	public final List<Uniform> images = new ArrayList<>();
-	/** Uniform and shader storage blocks, the type is "uniform" or "buffer" */
+	/** Uniform and shader storage blocks, the type is "uniform" or "buffer". */
 	public final List<Uniform> blocks = new ArrayList<>();
 	/** Which outputs the fragment shader writes, {@link Program#drawBuffers} says what they mean. */
 	public final TreeSet<Integer> outputs = new TreeSet<>();
-	/** The fragment shader of {@link #depthOnly}, null if there is none */
+	/** The fragment shader of {@link #depthOnly}, null if there is none. */
 	String depthFragment;
 
 	/**
@@ -87,7 +87,7 @@ public final class Shader {
 		return constant.sources.equals(sources) ? null : constant;
 	}
 
-	/** Like OpenGL turns the number of a uniform into its type */
+	/** Like OpenGL turns the number of a uniform into its type. */
 	private static String literal(String type, float number) {
 		return switch (type) {
 			case "int" -> String.valueOf((int) number);

@@ -65,7 +65,7 @@ public interface TerrainPasses {
 	/** Puts back what {@link #begin} or {@link #beginDepth} has changed. */
 	void end();
 
-	/** Whether {@link #beginDepth} works for all opaque layers of the picture */
+	/** Whether {@link #beginDepth} works for all opaque layers of the picture. */
 	default boolean hasDepth() {
 		return false;
 	}
@@ -78,7 +78,7 @@ public interface TerrainPasses {
 		throw new UnsupportedOperationException();
 	}
 
-	/** Whether {@link Early} saves something, because the pack leaves out the sky where the terrain is */
+	/** Whether {@link Early} saves something, because the pack leaves out the sky where the terrain is. */
 	default boolean wantsEarly() {
 		return false;
 	}
@@ -86,15 +86,15 @@ public interface TerrainPasses {
 	/** @param terrain null if there is none any more */
 	default void setEarly(Early terrain) {}
 
-	/** The depth texture that is drawn into, from the first begin of the picture to its last end */
+	/** The depth texture that is drawn into, from the first begin of the picture to its last end. */
 	int depthTexture();
 
-	/** The size of what is drawn into, as long as {@link #depthTexture} */
+	/** The size of what is drawn into, as long as {@link #depthTexture}. */
 	int width();
 
 	int height();
 
-	/** Whether the map of the light is being drawn right now */
+	/** Whether the map of the light is being drawn right now. */
 	boolean isShadow();
 
 	/** How far from the camera something can throw a shadow, in blocks. Negative means without a limit, 0 that there are none. */
@@ -102,35 +102,35 @@ public interface TerrainPasses {
 
 	/**
 	 * How many blocks something may be closer to the light than the camera and still be on its map for certain, if the pack does not
-	 * squeeze that
+	 * squeeze that.
 	 */
 	float shadowDepth();
 
-	/** Whether the pack wants everything around the camera in the map of the light, even what throws no shadow into the picture */
+	/** Whether the pack wants everything around the camera in the map of the light, even what throws no shadow into the picture. */
 	boolean everyShadow();
 
-	/** Up to how many blocks away from the camera along each axis the pack wants just that, 0 for nowhere */
+	/** Up to how many blocks away from the camera along each axis the pack wants just that, 0 for nowhere. */
 	float closeReach();
 
 	/** To be called with the first layer of the map of the light, if nothing translucent of the terrain is going to be on it. */
 	default void noBlendedShadow() {}
 
-	/** Where the light stands, from the camera, with the length 1 */
+	/** Where the light stands, from the camera, with the length 1. */
 	Vector3f lightDirection();
 
 	/** The number under which the pack knows a block, for mc_Entity.x. -1 for all others. */
 	int id(BlockState state);
 
-	/** The layer that the pack wants for a block, or what comes in */
+	/** The layer that the pack wants for a block, or what comes in. */
 	int layer(BlockState state, int layer);
 
 	/** Whether the sides of blocks stay as bright as the light is. The pack darkens them itself then. */
 	boolean shadesItself();
 
-	/** Whether the ambient occlusion belongs into the alpha of the color instead of darkening it */
+	/** Whether the ambient occlusion belongs into the alpha of the color instead of darkening it. */
 	boolean occlusionInAlpha();
 
-	/** How strong the ambient occlusion is, 0 to 1 */
+	/** How strong the ambient occlusion is, 0 to 1. */
 	float occlusion();
 
 	/** Changes whenever the answers of the last five questions may have changed. The meshes have to be built again then. */

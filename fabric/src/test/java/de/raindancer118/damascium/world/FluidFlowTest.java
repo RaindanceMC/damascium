@@ -24,7 +24,7 @@ class FluidFlowTest {
 		Bootstrap.bootStrap();
 	}
 
-	/** Every block next to what fluids mostly meet, on every side */
+	/** Every block next to what fluids mostly meet, on every side. */
 	@Test
 	void seesTheSameWallsAsMinecraft() {
 		var usual = List.of(Blocks.AIR, Blocks.WATER, Blocks.LAVA, Blocks.STONE, Blocks.OAK_SLAB, Blocks.OAK_STAIRS, Blocks.DIRT_PATH,

@@ -17,14 +17,14 @@ import java.util.function.IntSupplier;
  * that no program names do not exist.
  */
 final class Buffers {
-	/** What a program draws into: a framebuffer with one or more of the color buffers */
+	/** What a program draws into: a framebuffer with one or more of the color buffers. */
 	final class Surface {
 		private final int[] buffers;
-		/** By buffer, which of the two textures is drawn into */
+		/** By buffer, which of the two textures is drawn into. */
 		final boolean[] second;
-		/** Null without a depth test */
+		/** Null without a depth test. */
 		private final IntSupplier depth;
-		/** The second one for every other picture, if one of the buffers swaps its textures then */
+		/** The second one for every other picture, if one of the buffers swaps its textures then. */
 		private final int[] ids = new int[2];
 		int width;
 		int height;
@@ -35,7 +35,7 @@ final class Buffers {
 			this.depth = depth;
 		}
 
-		/** Whether all of its buffers are as large as the screen */
+		/** Whether all of its buffers are as large as the screen. */
 		boolean isWhole() {
 			return Arrays.stream(buffers).noneMatch(sizes::containsKey);
 		}
@@ -78,21 +78,21 @@ final class Buffers {
 	}
 
 	private static final float[] WHITE = {1, 1, 1, 1};
-	/** Black, and without any alpha */
+	/** Black, and without any alpha. */
 	private static final float[] NOTHING = new float[4];
 
 	private final String name;
 	private final Directives.Buffer[] wishes;
 	private final Map<Integer, PackProperties.Size> sizes;
 	private final boolean[] used;
-	/** Which ones need two textures */
+	/** Which ones need two textures. */
 	private final boolean[] hasBoth;
 	private final boolean[] hasMipmaps;
-	/** Which ones swap their textures after each picture instead of copying the second into the first */
+	/** Which ones swap their textures after each picture instead of copying the second into the first. */
 	private final boolean[] swaps;
-	/** Null until {@link #skipUnseen} */
+	/** Null until {@link #skipUnseen}. */
 	private BufferLeftovers leftovers;
-	/** Whether the textures of {@link #swaps} have swapped their roles right now */
+	/** Whether the textures of {@link #swaps} have swapped their roles right now. */
 	private boolean areSwapped;
 	private final int[][] textures;
 	/** One for each texture, only to clear it. The graphics card has a shortcut for that, but not for clearing a texture directly. */
@@ -100,7 +100,7 @@ final class Buffers {
 	final int[] widths;
 	final int[] heights;
 	private final List<Surface> surfaces = new ArrayList<>();
-	/** Whose smaller sizes are used right now: twice the number of the buffer, plus one for its second texture */
+	/** Whose smaller sizes are used right now: twice the number of the buffer, plus one for its second texture. */
 	private final List<Integer> filtered = new ArrayList<>();
 
 	Buffers(String name, Directives.Buffer[] wishes, Map<Integer, PackProperties.Size> sizes) {

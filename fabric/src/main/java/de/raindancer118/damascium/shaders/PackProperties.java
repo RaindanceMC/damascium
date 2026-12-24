@@ -27,7 +27,7 @@ public final class PackProperties {
 		}
 	}
 
-	/** Where glDispatchComputeIndirect finds the size of the work */
+	/** Where glDispatchComputeIndirect finds the size of the work. */
 	public record Indirect(int buffer, long offset) {}
 
 	/** A shader storage buffer. If it is relative, the bytes count per pixel of the scaled screen. File may be null. */
@@ -46,7 +46,7 @@ public final class PackProperties {
 	/** A line like "uniform.float.name = expression". Variables are only there for other expressions. */
 	public record Custom(String type, String name, String expression, boolean uniform) {}
 
-	/** The first eight color buffers under the names of the first shader mods */
+	/** The first eight color buffers under the names of the first shader mods. */
 	public static final List<String> OLD_COLORS = List.of("gcolor", "gdepth", "gnormal", "composite", "gaux1", "gaux2", "gaux3", "gaux4");
 	private static final String PROFILE = "profile.";
 	private static final String SCREEN = "screen.";
@@ -58,28 +58,28 @@ public final class PackProperties {
 	public final Map<String, Viewport> viewports = new HashMap<>();
 	public final Map<String, AlphaTest> alphaTests = new HashMap<>();
 	public final Map<String, Blend> blends = new HashMap<>();
-	/** By program, then by color buffer */
+	/** By program, then by color buffer. */
 	public final Map<String, Map<Integer, Blend>> bufferBlends = new HashMap<>();
-	/** By program, then by color buffer: whether it is swapped after the program, no matter what the program writes */
+	/** By program, then by color buffer: whether it is swapped after the program, no matter what the program writes. */
 	public final Map<String, Map<Integer, Boolean>> flips = new HashMap<>();
 	public final Map<String, Indirect> indirects = new HashMap<>();
 	public final Map<Integer, Size> sizes = new TreeMap<>();
 	public final Map<Integer, Storage> storages = new TreeMap<>();
-	/** By stage, then by the name of the sampler that it replaces */
+	/** By stage, then by the name of the sampler that it replaces. */
 	public final Map<TextureStage, Map<String, TextureSource>> textures = new HashMap<>();
-	/** Samplers of the pack's own, there for every program */
+	/** Samplers of the pack's own, there for every program. */
 	public final Map<String, TextureSource> customTextures = new LinkedHashMap<>();
-	/** Or null for the one that has to be calculated */
+	/** Or null for the one that has to be calculated. */
 	public TextureSource noise;
 	public final List<Image> images = new ArrayList<>();
 	public final List<Custom> customs = new ArrayList<>();
 	public final List<String> requiredFeatures;
 	public final List<String> optionalFeatures;
-	/** Conditions on options, by program with its folder like "world0/composite" */
+	/** Conditions on options, by program with its folder like "world0/composite". */
 	final Map<String, String> enabled = new HashMap<>();
 	final List<String> sliders;
 	final Map<String, List<String>> profiles = new LinkedHashMap<>();
-	/** The main screen has an empty name */
+	/** The main screen has an empty name. */
 	final Map<String, List<String>> screens = new LinkedHashMap<>();
 	final Map<String, Integer> columns = new HashMap<>();
 	private final Map<String, String> values;
@@ -115,7 +115,7 @@ public final class PackProperties {
 		return values.containsKey(key);
 	}
 
-	/** Switches like "sun", "oldLighting" or "shadowEntities" */
+	/** Switches like "sun", "oldLighting" or "shadowEntities". */
 	public boolean flag(String key, boolean otherwise) {
 		String value = values.get(key);
 		if (value == null) {
@@ -131,7 +131,7 @@ public final class PackProperties {
 		};
 	}
 
-	/** Which clouds the game draws: "off", "fast", "fancy" or null for what the player set */
+	/** Which clouds the game draws: "off", "fast", "fancy" or null for what the player set. */
 	public String clouds() {
 		return oneOf("clouds", "off", "fast", "fancy");
 	}
@@ -144,7 +144,7 @@ public final class PackProperties {
 		return oneOf("shadow.culling", "false", "true", "reversed");
 	}
 
-	/** When particles are drawn: "before", "mixed" or "after" the deferred programs, null if the pack does not say */
+	/** When particles are drawn: "before", "mixed" or "after" the deferred programs, null if the pack does not say. */
 	public String particles() {
 		String ordering = oneOf("particles.ordering", "before", "mixed", "after");
 		if (ordering != null) {
@@ -156,12 +156,12 @@ public final class PackProperties {
 		return flag("particles.before.deferred", false) ? "before" : null;
 	}
 
-	/** Whether the game draws rain and snow themselves */
+	/** Whether the game draws rain and snow themselves. */
 	public boolean weather() {
 		return !has("weather") || words(text("weather")).getFirst().equals("true");
 	}
 
-	/** Whether it draws the drops on the ground */
+	/** Whether it draws the drops on the ground. */
 	public boolean weatherParticles() {
 		var words = words(text("weather"));
 		return words.size() < 2 || words.get(1).equals("true");
@@ -186,7 +186,7 @@ public final class PackProperties {
 		return value == null || value.isBlank() ? List.of() : List.of(value.trim().split("\\s+"));
 	}
 
-	/** One line about the settings screens */
+	/** One line about the settings screens. */
 	private void menu(String key, String value) {
 		if (key.startsWith(PROFILE)) {
 			profiles.put(key.substring(PROFILE.length()), words(value));
@@ -242,7 +242,7 @@ public final class PackProperties {
 		return words.length > 1 ? new Viewport(scale, Float.parseFloat(words[1]), Float.parseFloat(words[2])) : new Viewport(scale, 0, 0);
 	}
 
-	/** "buffer.colortex1" */
+	/** "buffer.colortex1". */
 	private void size(String name, String[] words) {
 		if (name.startsWith(BUFFER)) {
 			sizes.put(buffer(name.substring(BUFFER.length())), new Size(Float.parseFloat(words[0]), words[0].contains("."),
@@ -250,7 +250,7 @@ public final class PackProperties {
 		}
 	}
 
-	/** "gbuffers_water", or "gbuffers_water.colortex2" for one buffer */
+	/** "gbuffers_water", or "gbuffers_water.colortex2" for one buffer. */
 	private void blend(String name, String value) {
 		int buffer = name.indexOf('.');
 		if (buffer < 0) {
@@ -261,7 +261,7 @@ public final class PackProperties {
 		}
 	}
 
-	/** "noise" or something like "composite.colortex4" */
+	/** "noise" or something like "composite.colortex4". */
 	private void texture(String name, String value) {
 		if (name.equals("noise")) {
 			noise = source(value);
@@ -280,7 +280,7 @@ public final class PackProperties {
 		return value;
 	}
 
-	/** The number of a color buffer, also under the names of the first shader mods */
+	/** The number of a color buffer, also under the names of the first shader mods. */
 	static int buffer(String name) {
 		int old = OLD_COLORS.indexOf(name);
 		if (old < 0 && !name.startsWith(COLOR)) {
@@ -293,7 +293,7 @@ public final class PackProperties {
 		return number;
 	}
 
-	/** The bytes, then maybe the name of a file, or whether they count per pixel and for which part of the screen */
+	/** The bytes, then maybe the name of a file, or whether they count per pixel and for which part of the screen. */
 	private void storage(int index, String[] words) {
 		long bytes = Long.parseLong(words[0]);
 		if (index < 0 || index > LAST_STORAGE) {
@@ -307,7 +307,7 @@ public final class PackProperties {
 				screen ? Float.parseFloat(words[3]) : 0, words.length == 2 ? PackPath.normalize(words[1]) : null));
 	}
 
-	/** Sampler, pixel format, format, type, whether it is cleared, whether it is relative, then one to three sizes */
+	/** Sampler, pixel format, format, type, whether it is cleared, whether it is relative, then one to three sizes. */
 	private void image(String name, String[] words) {
 		if (images.size() == MOST_IMAGES) {
 			warnings.add("Only " + MOST_IMAGES + " images are possible, " + name + " is one too many");
@@ -326,7 +326,7 @@ public final class PackProperties {
 				known(PixelData.of(words[1], words[3])), Boolean.parseBoolean(words[4]), relative, size[0], size[1], size[2]));
 	}
 
-	/** One word is a picture, more describe raw data: file, target, format, one to three sizes, pixel format and type */
+	/** One word is a picture, more describe raw data: file, target, format, one to three sizes, pixel format and type. */
 	private static TextureSource source(String value) {
 		String[] words = value.trim().split("\\s+");
 		String path = words[0].indexOf(':') >= 0 ? words[0] : PackPath.normalize(words[0]);

@@ -23,7 +23,7 @@ final class Mesh {
 	/** Bounds in 1/4 block, 8 bits per axis, shifted by 8 blocks. */
 	int low;
 	int high;
-	/** One bit per side of the solid layer that has faces of something else than closed blocks. See docs/PROOF.md, lemma 7 */
+	/** One bit per side of the solid layer that has faces of something else than closed blocks. See docs/PROOF.md, lemma 7. */
 	int leaks;
 	long sight = Grid.OPEN;
 	boolean leaves;
