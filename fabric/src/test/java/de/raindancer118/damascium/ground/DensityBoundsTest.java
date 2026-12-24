@@ -103,7 +103,7 @@ class DensityBoundsTest {
 			var values = cell.newInstance(noise, function).values;
 			noise.selectCellYZ(y, z);
 			var bounds = DensityBounds.of(function);
-			bounds.find(y, z);
+			bounds.compute(y, z);
 			narrow += bounds.high <= 0 || bounds.low > 0 ? 1 : 0;
 			tested++;
 			for (double value : values) {

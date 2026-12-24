@@ -84,7 +84,7 @@ class BiomeLayersTest {
 		}
 		assertTrue(list.size() > 7000);
 		var tree = Climate.RTree.create(list);
-		assertEquals(4, BiomeLayers.of(tree).count());
+		assertEquals(4, BiomeLayers.of(tree).layerCount());
 		var random = new Random(7);
 		compare(tree, random, 500, any -> random.nextInt(30_000) - 15_000);
 		// Where the ranges touch

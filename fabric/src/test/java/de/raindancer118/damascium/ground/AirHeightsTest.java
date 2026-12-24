@@ -57,7 +57,7 @@ class AirHeightsTest {
 			}
 			var rule = new AirHeights(aquifer, fluids, -64, 144, -64, 384);
 			for (int y = around - 3; y < around + spread + 9; y++) {
-				if (!rule.isAt(y)) {
+				if (!rule.isAirAt(y)) {
 					nearly++;
 					continue;
 				}
@@ -91,8 +91,8 @@ class AirHeightsTest {
 		}
 		var threshold = OreVeinifier.class.getDeclaredField("VEININESS_THRESHOLD");
 		threshold.setAccessible(true);
-		assertEquals(NoiseFill.VEINS_FROM, from);
-		assertEquals(NoiseFill.VEINS_TO, to);
-		assertEquals(NoiseFill.VEINS, threshold.getFloat(null));
+		assertEquals(NoiseFill.VEINS_MIN_Y, from);
+		assertEquals(NoiseFill.VEINS_MAX_Y, to);
+		assertEquals(NoiseFill.VEIN_THRESHOLD, threshold.getFloat(null));
 	}
 }

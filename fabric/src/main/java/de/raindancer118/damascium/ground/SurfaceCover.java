@@ -24,27 +24,35 @@ import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraft.world.level.levelgen.SurfaceSystem;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 
-/** Puts grass, sand and deepslate on the stone of a new chunk. See docs/proof/ground.md, theorem 7. */
+/**
+ * Puts grass, sand and deepslate on the stone of a new chunk, in place of {@code SurfaceSystem.buildSurface}. Below the surface most
+ * answers only depend on the height, so {@link BelowSurface} asks once per height and whole layers are replaced at once. It writes into the
+ * column at {@link #x} and {@link #z}. Theorem 7 of docs/proof/ground.md.
+ */
 public final class SurfaceCover implements BlockColumn {
-	static final boolean MINECRAFTS = !ForeignMixins.isChanged(SurfaceSystem.class, "damascium$cover")
+	static final boolean IS_UNCHANGED = !ForeignMixins.isChanged(SurfaceSystem.class, "damascium$cover")
 			&& Stream.concat(Arrays.stream(SurfaceRules.class.getDeclaredClasses()),
 					Stream.of(SurfaceSystem.class, SurfaceRules.class, ProtoChunk.class)).noneMatch(ForeignMixins::isIn);
-	private static final boolean ASKS_CHUNKS = Stream.of(WorldGenRegion.class, LevelReader.class).noneMatch(ForeignMixins::isIn);
-	private static final boolean ZOOMS = !ForeignMixins.isIn(BiomeManager.class);
-	private static final int DRY = Integer.MIN_VALUE;
+	/** Whether a region gets its biomes from the chunks and does nothing else. */
+	private static final boolean ARE_LOOKUPS_UNCHANGED = Stream.of(WorldGenRegion.class, LevelReader.class)
+			.noneMatch(ForeignMixins::isIn);
+	private static final boolean IS_ZOOM_UNCHANGED = !ForeignMixins.isIn(BiomeManager.class);
+	/** Instead of the height of the water above a block, if there is none. The rules know this value. */
+	private static final int NO_WATER = Integer.MIN_VALUE;
+	private static final int COLUMNS = 16 * 16;
 
 	private final SurfaceSystem system;
 	private final ChunkAccess chunk;
 	private final BlockState stone;
 	private final int bottom;
 	private final int top;
-	private final BlockPos.MutableBlockPos place = new BlockPos.MutableBlockPos();
+	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	private int x;
 	private int z;
 
-	/** @param stone what all rules are about */
+	/** @param stone the only block that the rules replace */
 	public static boolean isPossible(ChunkAccess chunk, BlockState stone) {
-		return MINECRAFTS && chunk.getClass() == ProtoChunk.class && !chunk.isUpgrading() && BelowSurface.isSolid(stone);
+		return IS_UNCHANGED && chunk.getClass() == ProtoChunk.class && !chunk.isUpgrading() && BelowSurface.isSolid(stone);
 	}
 
 	public SurfaceCover(SurfaceSystem system, ChunkAccess chunk) {
@@ -58,44 +66,44 @@ public final class SurfaceCover implements BlockColumn {
 	/** @param isFlat whether the biome at height 0 decides about pillars and icebergs, and not the one at the surface */
 	public void build(RandomState random, BiomeManager level, Registry<Biome> registry, boolean isFlat, WorldGenerationContext world,
 			NoiseChunk noise, SurfaceRules.RuleSource rules) {
-		var biomes = nearby(level);
-		var beneath = new BelowSurface(rules, world, stone, bottom, top);
+		var biomes = nearbyBiomes(level);
+		var below = new BelowSurface(rules, world, stone, bottom, top);
 		var context = new SurfaceRules.Context(system, random, chunk, noise, biomes::getBiome, registry, world);
 		var rule = rules.apply(context);
-		var ends = new int[256];
-		var other = new BlockPos.MutableBlockPos();
-		for (int column = 0; column < 256; column++) {
-			x = chunk.getPos().getMinBlockX() + (column >> 4);
-			z = chunk.getPos().getMinBlockZ() + (column & 15);
-			int surface = surface();
-			var biome = biomes.getBiome(other.set(x, isFlat ? 0 : surface, z));
+		var ends = new int[COLUMNS];
+		var scratch = new BlockPos.MutableBlockPos();
+		for (int column = 0; column < COLUMNS; column++) {
+			moveTo(column);
+			int surface = surfaceHeight();
+			var biome = biomes.getBiome(scratch.set(x, isFlat ? 0 : surface, z));
 			if (biome.is(Biomes.ERODED_BADLANDS)) {
 				system.erodedBadlandsExtension(this, x, z, surface, chunk);
 			}
 			context.updateXZ(x, z);
-			int end = Math.max(bottom, beneath.hasSurface ? Math.min(context.getMinSurfaceLevel(), beneath.end) : beneath.end);
+			int end = Math.max(bottom, below.endsAtSurface ? Math.min(context.getMinSurfaceLevel(), below.end) : below.end);
 			ends[column] = end;
-			cover(context, rule, Math.min(surface(), top - 1), end);
-			for (int y = end - 1; y >= bottom; y--) {
-				if (beneath.varies(y) && getBlock(y) == stone) {
-					context.updateY(0, 0, DRY, x, y, z);
-					apply(rule, y);
-				}
-			}
+			// Asks again, because a pillar may have been put on top
+			applyRules(context, rule, Math.min(surfaceHeight(), top - 1), end);
+			applyVaryingRules(context, rule, below, end);
 			if (biome.is(Biomes.FROZEN_OCEAN) || biome.is(Biomes.DEEP_FROZEN_OCEAN)) {
-				system.frozenOceanExtension(context.getMinSurfaceLevel(), biome.value(), this, other, x, z, surface);
+				system.frozenOceanExtension(context.getMinSurfaceLevel(), biome.value(), this, scratch, x, z, surface);
 			}
 		}
-		fill(beneath, ends);
+		fillBelow(below, ends);
 	}
 
-	/** The level looks for the chunk again for every biome, but only those next to this one are ever needed. */
-	private BiomeManager nearby(BiomeManager level) {
-		if (!ASKS_CHUNKS) {
+	private void moveTo(int column) {
+		x = chunk.getPos().getMinBlockX() + (column >> 4);
+		z = chunk.getPos().getMinBlockZ() + (column & 15);
+	}
+
+	/** The level looks for the chunk again for every biome, but only this one and those next to it are ever needed. */
+	private BiomeManager nearbyBiomes(BiomeManager level) {
+		if (!ARE_LOOKUPS_UNCHANGED) {
 			return level;
 		}
 		if (level.noiseBiomeSource.getClass() != WorldGenRegion.class) {
-			return zones(level.noiseBiomeSource, level);
+			return cached(level.noiseBiomeSource, level);
 		}
 		var region = (WorldGenRegion) level.noiseBiomeSource;
 		int minX = chunk.getPos().x - 1;
@@ -104,49 +112,70 @@ public final class SurfaceCover implements BlockColumn {
 		for (int i = 0; i < 9; i++) {
 			around[i] = region.getChunk(minX + i / 3, minZ + i % 3, ChunkStatus.BIOMES);
 		}
-		return zones((x, y, z) -> around[(QuartPos.toSection(x) - minX) * 3 + QuartPos.toSection(z) - minZ].getNoiseBiome(x, y, z), level);
+		return cached((x, y, z) -> around[(QuartPos.toSection(x) - minX) * 3 + QuartPos.toSection(z) - minZ].getNoiseBiome(x, y, z), level);
 	}
 
-	private BiomeManager zones(BiomeManager.NoiseBiomeSource source, BiomeManager level) {
-		return ZOOMS ? new ChunkBiomes(source, level.biomeZoomSeed, chunk.getPos(), chunk) : level.withDifferentSource(source);
+	private BiomeManager cached(BiomeManager.NoiseBiomeSource source, BiomeManager level) {
+		return IS_ZOOM_UNCHANGED ? new ChunkBiomes(source, level.biomeZoomSeed, chunk.getPos(), chunk) : level.withDifferentSource(source);
 	}
 
-	private int surface() {
+	/** @return the first free height */
+	private int surfaceHeight() {
 		return chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x & 15, z & 15) + 1;
 	}
 
-	/** Minecraft's way, from the top down to where it stops to matter. */
-	private void cover(SurfaceRules.Context context, SurfaceRules.SurfaceRule rule, int from, int end) {
-		int above = 0;
-		int water = DRY;
+	/**
+	 * Goes down the column as Minecraft does.
+	 *
+	 * @param end the lowest height for which it matters how much stone or water is above
+	 */
+	private void applyRules(SurfaceRules.Context context, SurfaceRules.SurfaceRule rule, int start, int end) {
+		int stoneAbove = 0;
+		int waterHeight = NO_WATER;
 		int floor = Integer.MAX_VALUE;
-		for (int y = from; y >= end; y--) {
+		for (int y = start; y >= end; y--) {
 			var state = getBlock(y);
 			if (state.isAir()) {
-				above = 0;
-				water = DRY;
+				stoneAbove = 0;
+				waterHeight = NO_WATER;
 			} else if (!state.getFluidState().isEmpty()) {
-				if (water == DRY) {
-					water = y + 1;
+				if (waterHeight == NO_WATER) {
+					waterHeight = y + 1;
 				}
 			} else {
-				above++;
+				stoneAbove++;
 				if (floor >= y) {
-					floor = y;
-					while (floor > bottom && isStone(getBlock(floor - 1))) {
-						floor--;
-					}
+					floor = findFloor(y);
 				}
 				if (state == stone) {
-					context.updateY(above, y - floor + 1, water, x, y, z);
+					context.updateY(stoneAbove, y - floor + 1, waterHeight, x, y, z);
 					apply(rule, y);
 				}
 			}
 		}
 	}
 
-	private static boolean isStone(BlockState state) {
+	/** @return the lowest height that is connected with this one by solid blocks */
+	private int findFloor(int y) {
+		int floor = y;
+		while (floor > bottom && isSolid(getBlock(floor - 1))) {
+			floor--;
+		}
+		return floor;
+	}
+
+	private static boolean isSolid(BlockState state) {
 		return !state.isAir() && state.getFluidState().isEmpty();
+	}
+
+	/** For the heights below, where the answer still depends on the place. */
+	private void applyVaryingRules(SurfaceRules.Context context, SurfaceRules.SurfaceRule rule, BelowSurface below, int end) {
+		for (int y = end - 1; y >= bottom; y--) {
+			if (below.varies(y) && getBlock(y) == stone) {
+				context.updateY(0, 0, NO_WATER, x, y, z);
+				apply(rule, y);
+			}
+		}
 	}
 
 	private void apply(SurfaceRules.SurfaceRule rule, int y) {
@@ -156,27 +185,30 @@ public final class SurfaceCover implements BlockColumn {
 		}
 	}
 
-	/** @param ends for each column where the answers from beneath end */
-	private void fill(BelowSurface beneath, int[] ends) {
+	/**
+	 * Replaces the stone wherever the answer only depends on the height.
+	 *
+	 * @param ends the height for each column below which this is so
+	 */
+	private void fillBelow(BelowSurface below, int[] ends) {
 		int lowest = Arrays.stream(ends).min().getAsInt();
 		int highest = Arrays.stream(ends).max().getAsInt();
-		int from = bottom;
-		while (from < lowest) {
-			var state = beneath.becomes(from);
-			int to = from + 1;
-			while (to < lowest && (to & 15) != 0 && beneath.becomes(to) == state) {
-				to++;
+		int start = bottom;
+		while (start < lowest) {
+			var state = below.replacement(start);
+			int end = start + 1;
+			while (end < lowest && (end & 15) != 0 && below.replacement(end) == state) {
+				end++;
 			}
 			if (state != null) {
-				BlockRows.replace(chunk.getSection(chunk.getSectionIndex(from)), from & 15, (to - 1 & 15) + 1, stone, state);
+				BlockRows.replace(chunk.getSection(chunk.getSectionIndex(start)), start & 15, (end - 1 & 15) + 1, stone, state);
 			}
-			from = to;
+			start = end;
 		}
 		for (int y = lowest; y < highest; y++) {
-			var state = beneath.becomes(y);
-			for (int column = 0; state != null && column < 256; column++) {
-				x = chunk.getPos().getMinBlockX() + (column >> 4);
-				z = chunk.getPos().getMinBlockZ() + (column & 15);
+			var state = below.replacement(y);
+			for (int column = 0; state != null && column < COLUMNS; column++) {
+				moveTo(column);
 				if (y < ends[column] && getBlock(y) == stone) {
 					setBlock(y, state);
 				}
@@ -196,9 +228,9 @@ public final class SurfaceCover implements BlockColumn {
 	@Override
 	public void setBlock(int y, BlockState state) {
 		if (y >= bottom && y < top) {
-			chunk.setBlockState(place.set(x, y, z), state, false);
+			chunk.setBlockState(pos.set(x, y, z), state, false);
 			if (!state.getFluidState().isEmpty()) {
-				chunk.markPosForPostprocessing(place);
+				chunk.markPosForPostprocessing(pos);
 			}
 		}
 	}

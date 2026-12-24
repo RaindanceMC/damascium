@@ -88,7 +88,7 @@ class SharedSplineTest {
 			var spline = new DensityFunctions.Spline(spline(random, tables, 1 + random.nextInt(4)));
 			var asked = new ArrayList<DensityFunction>();
 			var plan = SharedSpline.plan(spline, asked);
-			var curve = plan.with(asked.toArray(DensityFunction[]::new));
+			var curve = plan.create(asked.toArray(DensityFunction[]::new));
 			assertEquals(spline.minValue(), curve.minValue());
 			assertEquals(spline.maxValue(), curve.maxValue());
 			for (int x = 0; x < 64; x++) {

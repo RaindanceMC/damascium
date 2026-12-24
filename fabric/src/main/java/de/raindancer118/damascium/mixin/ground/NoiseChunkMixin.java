@@ -4,10 +4,10 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.ground.Blueprint;
-import de.raindancer118.damascium.ground.GroundRules;
 import de.raindancer118.damascium.ground.AquiferLevels;
+import de.raindancer118.damascium.ground.Blueprint;
 import de.raindancer118.damascium.ground.ColumnCache;
+import de.raindancer118.damascium.ground.GroundRules;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -26,6 +26,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Builds the functions of a chunk from a {@link Blueprint}, replaces its noises by a {@link ColumnCache} and shares its
+ * {@link AquiferLevels}.
+ */
 @Mixin(NoiseChunk.class)
 abstract class NoiseChunkMixin implements GroundRules {
 	@Shadow
@@ -36,7 +40,7 @@ abstract class NoiseChunkMixin implements GroundRules {
 	@Unique
 	private Blueprint.Functions damascium$functions;
 	@Unique
-	private DensityFunction damascium$toggle;
+	private DensityFunction damascium$veinToggle;
 
 	@WrapOperation(
 			method = "<init>",
@@ -71,9 +75,9 @@ abstract class NoiseChunkMixin implements GroundRules {
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/levelgen/DensityFunction;mapAll(Lnet/minecraft/world/level/levelgen/DensityFunction$Visitor;)Lnet/minecraft/world/level/levelgen/DensityFunction;"))
-	private DensityFunction damascium$buildOnce(DensityFunction function, DensityFunction.Visitor visitor,
+	private DensityFunction damascium$reuseClimate(DensityFunction function, DensityFunction.Visitor visitor,
 			Operation<DensityFunction> original) {
-		var built = Blueprint.again(function, damascium$router, damascium$functions.router());
+		var built = Blueprint.alreadyBuilt(function, damascium$router, damascium$functions.router());
 		return built == null ? original.call(function, visitor) : built;
 	}
 
@@ -84,22 +88,22 @@ abstract class NoiseChunkMixin implements GroundRules {
 					target = "Lnet/minecraft/world/level/levelgen/OreVeinifier;create(Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/PositionalRandomFactory;)Lnet/minecraft/world/level/levelgen/NoiseChunk$BlockStateFiller;"))
 	private NoiseChunk.BlockStateFiller damascium$keepToggle(DensityFunction toggle, DensityFunction ridged, DensityFunction gap,
 			PositionalRandomFactory random, Operation<NoiseChunk.BlockStateFiller> original) {
-		damascium$toggle = toggle;
+		damascium$veinToggle = toggle;
 		return original.call(toggle, ridged, gap, random);
 	}
 
 	@Inject(method = "<init>", at = @At("TAIL"))
-	private void damascium$share(int cells, RandomState world, int x, int z, NoiseSettings heights,
+	private void damascium$shareWithWorld(int cells, RandomState world, int x, int z, NoiseSettings heights,
 			DensityFunctions.BeardifierOrMarker structures, NoiseGeneratorSettings settings, Aquifer.FluidPicker fluids, Blender blender,
 			CallbackInfo ci) {
 		if (aquifer instanceof AquiferLevels.User user) {
-			user.damascium$use(AquiferLevels.of(world, settings, heights, fluids, blender));
+			user.damascium$setAquiferLevels(AquiferLevels.of(world, settings, heights, fluids, blender));
 		}
-		Blueprint.keep((NoiseChunk) (Object) this, world, damascium$functions);
+		Blueprint.remember((NoiseChunk) (Object) this, world, damascium$functions);
 	}
 
 	@ModifyReturnValue(method = "wrapNew", at = @At("RETURN"))
-	private DensityFunction damascium$upwards(DensityFunction function) {
+	private DensityFunction damascium$cacheColumns(DensityFunction function) {
 		return ColumnCache.of(function);
 	}
 
@@ -109,7 +113,7 @@ abstract class NoiseChunkMixin implements GroundRules {
 	}
 
 	@Override
-	public DensityFunction damascium$toggle() {
-		return damascium$toggle;
+	public DensityFunction damascium$veinToggle() {
+		return damascium$veinToggle;
 	}
 }

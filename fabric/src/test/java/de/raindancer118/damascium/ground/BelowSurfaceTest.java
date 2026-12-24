@@ -93,7 +93,7 @@ class BelowSurfaceTest {
 				int x = chunk.getPos().getMinBlockX() + random.nextInt(16);
 				int z = chunk.getPos().getMinBlockZ() + random.nextInt(16);
 				context.updateXZ(x, z);
-				int end = beneath.hasSurface ? Math.min(beneath.end, context.getMinSurfaceLevel()) : beneath.end;
+				int end = beneath.endsAtSurface ? Math.min(beneath.end, context.getMinSurfaceLevel()) : beneath.end;
 				for (int i = 0; i < 12; i++) {
 					int y = BOTTOM + random.nextInt(end - BOTTOM);
 					BlockState first = ask(context, rule, x, y, z);
@@ -102,9 +102,9 @@ class BelowSurfaceTest {
 						for (int again = 0; again < 3; again++) {
 							assertSame(first, ask(context, rule, x, y, z));
 						}
-					} else if (beneath.becomes(y) != null) {
+					} else if (beneath.replacement(y) != null) {
 						certain++;
-						assertSame(beneath.becomes(y), first);
+						assertSame(beneath.replacement(y), first);
 						assertTrue(BelowSurface.isSolid(first));
 					} else {
 						staying++;
@@ -131,10 +131,10 @@ class BelowSurfaceTest {
 		var beneath = new BelowSurface(settings.surfaceRule(), new WorldGenerationContext(planet.generator, planet.height),
 				settings.defaultBlock(), BOTTOM, TOP);
 		assertEquals(TOP, beneath.end);
-		assertTrue(beneath.hasSurface);
+		assertTrue(beneath.endsAtSurface);
 		for (int y = BOTTOM; y < TOP; y++) {
 			assertSame(y == BOTTOM ? Blocks.BEDROCK.defaultBlockState()
-					: y >= BOTTOM + 5 && y <= 0 ? Blocks.DEEPSLATE.defaultBlockState() : null, beneath.becomes(y));
+					: y >= BOTTOM + 5 && y <= 0 ? Blocks.DEEPSLATE.defaultBlockState() : null, beneath.replacement(y));
 			assertEquals(y > BOTTOM && y < BOTTOM + 5 || y > 0 && y < 8, beneath.varies(y));
 		}
 	}

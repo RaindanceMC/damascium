@@ -8,39 +8,48 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 
-/** A spline of splines whose shape all chunks share. Each of them only brings its own coordinates. docs/proof/ground.md, theorem 10. */
+/**
+ * A spline of splines whose {@link Shape} all chunks share. Each chunk only brings its own coordinates, and every coordinate is computed at
+ * most once per place, however many of the splines ask for it. Used by one thread at a time. Theorem 10 of docs/proof/ground.md.
+ */
 final class SharedSpline implements DensityFunction {
-	private static final int MOST = Long.SIZE;
+	/** One for each bit of {@link #knownBits}. */
+	private static final int MAX_COORDINATES = Long.SIZE;
 
-	/** A spline, or a number if it has no parts. */
+	/**
+	 * A spline, or a constant if it has no parts.
+	 *
+	 * @param coordinate its index among those of the whole spline
+	 * @param value of the constant
+	 */
 	private record Shape(int coordinate, float[] locations, float[] slopes, Shape[] parts, float value) {}
 
-	/** What stays when the chunk is gone. */
-	record Plan(Shape shape, double low, double high) {
-		SharedSpline with(DensityFunction[] coordinates) {
+	/** Everything that does not belong to a chunk. */
+	record Plan(Shape shape, double min, double max) {
+		SharedSpline create(DensityFunction[] coordinates) {
 			return new SharedSpline(this, coordinates);
 		}
 	}
 
 	private final Plan plan;
 	private final DensityFunction[] coordinates;
-	private final float[] found;
-	/** One bit for each coordinate that is known at this place. */
-	private long known;
+	/** The values of the coordinates at the current place, as far as {@link #knownBits} says so. */
+	private final float[] coordinateValues;
+	private long knownBits;
 
 	private SharedSpline(Plan plan, DensityFunction[] coordinates) {
 		this.plan = plan;
 		this.coordinates = coordinates;
-		found = new float[coordinates.length];
+		coordinateValues = new float[coordinates.length];
 	}
 
 	/**
-	 * @param coordinates gets those that the spline asks for, in the order in which Minecraft comes across them
+	 * @param coordinates gets the functions that the spline asks for, in the order in which Minecraft comes across them
 	 * @return null if it has parts that are not Minecraft's
 	 */
 	static Plan plan(DensityFunctions.Spline spline, List<DensityFunction> coordinates) {
 		var shape = shape(spline.spline(), coordinates);
-		return shape == null || coordinates.size() > MOST ? null : new Plan(shape, spline.minValue(), spline.maxValue());
+		return shape == null || coordinates.size() > MAX_COORDINATES ? null : new Plan(shape, spline.minValue(), spline.maxValue());
 	}
 
 	private static Shape shape(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline,
@@ -58,6 +67,7 @@ final class SharedSpline implements DensityFunction {
 		};
 	}
 
+	/** Adds the function if it is not there. Compares by identity, because equal functions can have different caches. */
 	private static int index(DensityFunction function, List<DensityFunction> functions) {
 		for (int i = 0; i < functions.size(); i++) {
 			if (functions.get(i) == function) {
@@ -70,39 +80,40 @@ final class SharedSpline implements DensityFunction {
 
 	@Override
 	public double compute(FunctionContext place) {
-		known = 0;
-		return at(plan.shape, place);
+		knownBits = 0;
+		return evaluate(plan.shape, place);
 	}
 
-	private float at(Shape shape, FunctionContext place) {
+	private float evaluate(Shape shape, FunctionContext place) {
 		if (shape.parts == null) {
 			return shape.value;
 		}
-		float where = coordinate(shape.coordinate, place);
+		float coordinate = coordinateValue(shape.coordinate, place);
 		var locations = shape.locations;
-		int next = next(locations, where);
+		int next = firstGreater(locations, coordinate);
 		if (next == 0 || next == locations.length) {
+			// Before the first point or behind the last one it goes on in a straight line
 			int end = Math.max(next - 1, 0);
-			float value = at(shape.parts[end], place);
+			float value = evaluate(shape.parts[end], place);
 			float slope = shape.slopes[end];
-			return slope == 0 ? value : value + slope * (where - locations[end]);
+			return slope == 0 ? value : value + slope * (coordinate - locations[end]);
 		}
-		float from = locations[next - 1];
-		float wide = locations[next] - from;
-		float t = (where - from) / wide;
-		float a = at(shape.parts[next - 1], place);
-		float b = at(shape.parts[next], place);
+		float start = locations[next - 1];
+		float width = locations[next] - start;
+		float t = (coordinate - start) / width;
+		float a = evaluate(shape.parts[next - 1], place);
+		float b = evaluate(shape.parts[next], place);
 		float rise = b - a;
-		return Mth.lerp(t, a, b) + t * (1 - t) * Mth.lerp(t, shape.slopes[next - 1] * wide - rise, -shape.slopes[next] * wide + rise);
+		return Mth.lerp(t, a, b) + t * (1 - t) * Mth.lerp(t, shape.slopes[next - 1] * width - rise, -shape.slopes[next] * width + rise);
 	}
 
-	/** Goes the same way as Minecraft's search, because nobody promises that they are in order. */
-	private static int next(float[] locations, float where) {
+	/** Takes the same steps as Minecraft's binary search, because nothing guarantees that the locations are in order. */
+	private static int firstGreater(float[] locations, float coordinate) {
 		int first = 0;
 		int left = locations.length;
 		while (left > 0) {
 			int half = left / 2;
-			if (where < locations[first + half]) {
+			if (coordinate < locations[first + half]) {
 				left = half;
 			} else {
 				first += half + 1;
@@ -112,12 +123,12 @@ final class SharedSpline implements DensityFunction {
 		return first;
 	}
 
-	private float coordinate(int index, FunctionContext place) {
-		if ((known & 1L << index) == 0) {
-			found[index] = (float) coordinates[index].compute(place);
-			known |= 1L << index;
+	private float coordinateValue(int index, FunctionContext place) {
+		if ((knownBits & 1L << index) == 0) {
+			coordinateValues[index] = (float) coordinates[index].compute(place);
+			knownBits |= 1L << index;
 		}
-		return found[index];
+		return coordinateValues[index];
 	}
 
 	@Override
@@ -127,18 +138,18 @@ final class SharedSpline implements DensityFunction {
 
 	@Override
 	public DensityFunction mapAll(Visitor visitor) {
-		return visitor
-				.apply(plan.with(Arrays.stream(coordinates).map(coordinate -> coordinate.mapAll(visitor)).toArray(DensityFunction[]::new)));
+		var mapped = Arrays.stream(coordinates).map(coordinate -> coordinate.mapAll(visitor)).toArray(DensityFunction[]::new);
+		return visitor.apply(plan.create(mapped));
 	}
 
 	@Override
 	public double minValue() {
-		return plan.low;
+		return plan.min;
 	}
 
 	@Override
 	public double maxValue() {
-		return plan.high;
+		return plan.max;
 	}
 
 	@Override

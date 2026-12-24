@@ -20,224 +20,257 @@ import net.minecraft.world.level.levelgen.OreVeinifier;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
 /**
- * Puts stone and water into a new chunk, and only looks at the blocks of a cell if they are not all the same. docs/proof/ground.md,
- * theorems 3 and 4.
+ * Puts stone and water into a new chunk, in place of {@code NoiseBasedChunkGenerator.doFill}. Most cells are all stone or all air, which
+ * {@link DensityBounds} and {@link AirHeights} prove without a look at single blocks. Only the others are visited block by block. Theorems
+ * 3 and 4 of docs/proof/ground.md.
  */
 public final class NoiseFill {
-	private interface Setting extends Serializable {
+	/** Only there to get the name of the method, which differs between the loaders. */
+	private interface SetBlockState extends Serializable {
 		BlockState set(LevelChunkSection section, int x, int y, int z, BlockState state, boolean lock);
 	}
 
-	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 	/** What {@link OreVeinifier} has in private constants. */
-	static final int VEINS_FROM = -60;
-	static final int VEINS_TO = 50;
-	static final double VEINS = 0.4F;
-	static final boolean MINECRAFTS = !ForeignMixins.isChanged(NoiseBasedChunkGenerator.class, "damascium$fill")
+	static final int VEINS_MIN_Y = -60;
+	static final int VEINS_MAX_Y = 50;
+	static final double VEIN_THRESHOLD = 0.4F;
+	static final boolean IS_UNCHANGED = !ForeignMixins.isChanged(NoiseBasedChunkGenerator.class, "damascium$fill")
 			&& !ForeignMixins.isChanged(NoiseBasedChunkGenerator.class, "damascium$sameEverywhere")
 			&& Stream.of(NoiseChunk.class, NoiseChunk.NoiseInterpolator.class, NoiseChunk.CacheAllInCell.class, NoiseChunk.CacheOnce.class,
 					NoiseChunk.Cache2D.class, Aquifer.NoiseBasedAquifer.class, Aquifer.FluidStatus.class, OreVeinifier.class,
 					Beardifier.class, DensityFunctions.Ap2.class, DensityFunctions.Clamp.class, DensityFunctions.Constant.class,
 					DensityFunctions.HolderHolder.class, DensityFunctions.Mapped.class, DensityFunctions.MulOrAdd.class,
 					DensityFunctions.RangeChoice.class).noneMatch(ForeignMixins::isIn);
-	private static final boolean WRITES = !ForeignMixins.isChanged(LevelChunkSection.class,
-			ForeignMixins.name((Setting) LevelChunkSection::setBlockState));
+	private static final boolean IS_WRITING_UNCHANGED = !ForeignMixins.isChanged(LevelChunkSection.class,
+			ForeignMixins.name((SetBlockState) LevelChunkSection::setBlockState));
+	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
 	private final NoiseChunk noise;
 	private final ChunkAccess chunk;
 	private final Aquifer aquifer;
 	private final BlockState stone;
-	private final int bottom;
-	private final int cells;
-	private final int width;
-	private final int height;
+	private final int firstCellY;
+	private final int cellCountY;
+	private final int cellWidth;
+	private final int cellHeight;
 	private final int minX;
 	private final int minZ;
+	/** Of every block in the selected cell, from the highest layer down. */
 	private final double[] densities;
-	private final DensityBounds density;
-	private final DensityBounds toggle;
-	private final AirHeights air;
-	/** Whether the aquifer can do without the interpolations. */
-	private final boolean isAlone;
-	private final Heightmap floor;
-	private final Heightmap surface;
-	/** Sections that had nothing in them, so that whole rows can be written at once. Null if every single block counts. */
-	private final boolean[] isEmpty;
-	private final BlockPos.MutableBlockPos place = new BlockPos.MutableBlockPos();
+	private final DensityBounds densityBounds;
+	/** Null if there are no ore veins. */
+	private final DensityBounds toggleBounds;
+	private final AirHeights airHeights;
+	/** Whether the aquifer never asks for something that is interpolated within the cell. */
+	private final boolean isAquiferIndependent;
+	private final Heightmap oceanFloor;
+	private final Heightmap worldSurface;
+	/** Sections that were empty before, where whole rows can be written at once. Null if every block has to be set on its own. */
+	private final boolean[] emptySections;
+	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-	/** @return whether everything is the way it has to be for the proof */
+	/** @return whether everything is the way that the proof needs it */
 	public static boolean isPossible(NoiseChunk noise, ChunkAccess chunk, NoiseGeneratorSettings settings) {
-		return MINECRAFTS && noise.blender == Blender.empty()
+		return IS_UNCHANGED && noise.blender == Blender.empty()
 				&& ((GroundRules) noise).damascium$functions().density() instanceof NoiseChunk.CacheAllInCell
 				&& (noise.aquifer().getClass() == Aquifer.NoiseBasedAquifer.class
 						|| !settings.isAquifersEnabled() && noise.aquifer().getClass().getNestHost() == Aquifer.class)
 				&& !SharedConstants.debugVoidTerrain(chunk.getPos());
 	}
 
-	/** @param bottom the lowest cell, counted from height 0 */
-	public NoiseFill(NoiseChunk noise, ChunkAccess chunk, NoiseGeneratorSettings settings, Aquifer.FluidPicker fluids, int bottom,
-			int cells) {
+	/**
+	 * @param firstCellY the lowest cell, counted from height 0
+	 * @param cellCountY how many cells are above each other
+	 */
+	public NoiseFill(NoiseChunk noise, ChunkAccess chunk, NoiseGeneratorSettings settings, Aquifer.FluidPicker fluids, int firstCellY,
+			int cellCountY) {
 		this.noise = noise;
 		this.chunk = chunk;
-		this.bottom = bottom;
-		this.cells = cells;
+		this.firstCellY = firstCellY;
+		this.cellCountY = cellCountY;
 		aquifer = noise.aquifer();
 		stone = settings.defaultBlock();
-		width = noise.cellWidth();
-		height = noise.cellHeight();
+		cellWidth = noise.cellWidth();
+		cellHeight = noise.cellHeight();
 		minX = chunk.getPos().getMinBlockX();
 		minZ = chunk.getPos().getMinBlockZ();
 		var rules = (GroundRules) noise;
-		densities = ((NoiseChunk.CacheAllInCell) rules.damascium$functions().density()).values;
-		density = DensityBounds.of(rules.damascium$functions().density());
-		toggle = rules.damascium$toggle() == null ? null : DensityBounds.of(rules.damascium$toggle());
-		air = new AirHeights(aquifer, fluids, minX, minZ, bottom * height, cells * height);
-		isAlone = !(aquifer instanceof Aquifer.NoiseBasedAquifer places) || places.barrierNoise instanceof ColumnCache.Plain
-				|| places.barrierNoise instanceof DensityFunctions.Noise || places.barrierNoise instanceof DensityFunctions.Constant;
-		floor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
-		surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
-		boolean isPlain = WRITES && !stone.isAir() && stone.getFluidState().isEmpty() && !stone.isRandomlyTicking()
+		var density = (NoiseChunk.CacheAllInCell) rules.damascium$functions().density();
+		densities = density.values;
+		densityBounds = DensityBounds.of(density);
+		toggleBounds = rules.damascium$veinToggle() == null ? null : DensityBounds.of(rules.damascium$veinToggle());
+		airHeights = new AirHeights(aquifer, fluids, minX, minZ, firstCellY * cellHeight, cellCountY * cellHeight);
+		isAquiferIndependent = !(aquifer instanceof Aquifer.NoiseBasedAquifer noisy) || noisy.barrierNoise instanceof ColumnCache.Plain
+				|| noisy.barrierNoise instanceof DensityFunctions.Noise || noisy.barrierNoise instanceof DensityFunctions.Constant;
+		oceanFloor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
+		worldSurface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
+		emptySections = canWriteRows(stone) ? findEmptySections(chunk) : null;
+	}
+
+	/** @return whether the block changes nothing but the number of blocks in a section and both height maps */
+	private static boolean canWriteRows(BlockState stone) {
+		return IS_WRITING_UNCHANGED && !stone.isAir() && stone.getFluidState().isEmpty() && !stone.isRandomlyTicking()
 				&& Heightmap.Types.OCEAN_FLOOR_WG.isOpaque().test(stone) && Heightmap.Types.WORLD_SURFACE_WG.isOpaque().test(stone);
-		isEmpty = isPlain ? new boolean[chunk.getSectionsCount()] : null;
-		for (int i = 0; isPlain && i < isEmpty.length; i++) {
-			isEmpty[i] = chunk.getSection(i).hasOnlyAir();
+	}
+
+	private static boolean[] findEmptySections(ChunkAccess chunk) {
+		var empty = new boolean[chunk.getSectionsCount()];
+		for (int i = 0; i < empty.length; i++) {
+			empty[i] = chunk.getSection(i).hasOnlyAir();
 		}
+		return empty;
 	}
 
 	public void fill() {
+		int cellCount = 16 / cellWidth;
 		noise.initializeForFirstCellX();
-		for (int x = 0; x < 16 / width; x++) {
+		for (int x = 0; x < cellCount; x++) {
 			noise.advanceCellX(x);
-			for (int z = 0; z < 16 / width; z++) {
-				for (int y = cells - 1; y >= 0; y--) {
-					density.find(y, z);
-					int low = (bottom + y) * height;
-					if (density.high <= 0 && isAir(low)) {
-						continue;
-					}
-					boolean hasVeins = hasVeins(y, z, low);
-					if (density.low > 0 && !hasVeins && isEmpty != null) {
-						fillStone(minX + x * width, low, minZ + z * width);
-					} else {
-						noise.selectCellYZ(y, z);
-						if (hasVeins || !isAlone) {
-							visitAll(minX + x * width, low, minZ + z * width);
-						} else {
-							visit(minX + x * width, low, minZ + z * width);
-						}
-					}
+			for (int z = 0; z < cellCount; z++) {
+				for (int y = cellCountY - 1; y >= 0; y--) {
+					fillCell(x, y, z);
 				}
 			}
-			if (x == 16 / width - 1) {
-				end();
+			if (x == cellCount - 1) {
+				askAboutLastBlock();
 			}
 			noise.swapSlices();
 		}
 		noise.stopInterpolation();
 	}
 
-	/** Caves ask if lava has to flow without calculating it. What they get is the answer for the last block of the stone. */
-	private void end() {
-		if (density.low > 0) {
+	private void fillCell(int cellX, int cellY, int cellZ) {
+		int x = minX + cellX * cellWidth;
+		int y = (firstCellY + cellY) * cellHeight;
+		int z = minZ + cellZ * cellWidth;
+		densityBounds.compute(cellY, cellZ);
+		if (densityBounds.high <= 0 && isAllAir(y)) {
+			return;
+		}
+		boolean mayHaveVeins = mayHaveVeins(cellY, cellZ, y);
+		if (densityBounds.low > 0 && !mayHaveVeins && emptySections != null) {
+			fillStone(x, y, z);
+			return;
+		}
+		noise.selectCellYZ(cellY, cellZ);
+		if (mayHaveVeins || !isAquiferIndependent) {
+			fillInterpolated(x, y, z);
+		} else {
+			fillByDensity(x, y, z);
+		}
+	}
+
+	/**
+	 * The caves, which come later, read from the aquifer whether a fluid has to flow, without asking about their block first. What they get
+	 * is the answer for the last block that was filled, so that block must be asked about as Minecraft does it.
+	 */
+	private void askAboutLastBlock() {
+		if (densityBounds.low > 0) {
 			aquifer.computeSubstance(noise, 1);
 			return;
 		}
-		int last = width - 1;
-		noise.selectCellYZ(0, 16 / width - 1);
-		noise.updateForY(bottom * height, 0);
-		noise.updateForX(minX + 15, (double) last / width);
-		noise.updateForZ(minZ + 15, (double) last / width);
+		double last = (double) (cellWidth - 1) / cellWidth;
+		noise.selectCellYZ(0, 16 / cellWidth - 1);
+		noise.updateForY(firstCellY * cellHeight, 0);
+		noise.updateForX(minX + 15, last);
+		noise.updateForZ(minZ + 15, last);
 		noise.getInterpolatedState();
 	}
 
-	private boolean isAir(int low) {
-		for (int y = low + height - 1; y >= low; y--) {
-			if (!air.isAt(y)) {
+	private boolean isAllAir(int minY) {
+		for (int y = minY + cellHeight - 1; y >= minY; y--) {
+			if (!airHeights.isAirAt(y)) {
 				return false;
 			}
 		}
 		return true;
 	}
 
-	private boolean hasVeins(int y, int z, int low) {
-		if (toggle == null || low > VEINS_TO || low + height <= VEINS_FROM) {
+	private boolean mayHaveVeins(int cellY, int cellZ, int minY) {
+		if (toggleBounds == null || minY > VEINS_MAX_Y || minY + cellHeight <= VEINS_MIN_Y) {
 			return false;
 		}
-		toggle.find(y, z);
-		return !(toggle.high < VEINS && toggle.low > -VEINS);
+		toggleBounds.compute(cellY, cellZ);
+		return !(toggleBounds.high < VEIN_THRESHOLD && toggleBounds.low > -VEIN_THRESHOLD);
 	}
 
-	private void fillStone(int x, int low, int z) {
-		for (int y = low + height - 1; y >= low; y--) {
+	private void fillStone(int minX, int minY, int minZ) {
+		int maxY = minY + cellHeight - 1;
+		for (int y = maxY; y >= minY; y--) {
 			int index = chunk.getSectionIndex(y);
 			var section = chunk.getSection(index);
-			if (isEmpty[index]) {
-				BlockRows.set(section, x & 15, y & 15, z & 15, width, stone);
+			if (emptySections[index]) {
+				BlockRows.fillSquare(section, minX & 15, y & 15, minZ & 15, cellWidth, stone);
 			} else {
-				for (int i = 0; i < width * width; i++) {
-					section.setBlockState(x + i / width & 15, y & 15, z + i % width & 15, stone, false);
+				for (int i = 0; i < cellWidth * cellWidth; i++) {
+					section.setBlockState(minX + i / cellWidth & 15, y & 15, minZ + i % cellWidth & 15, stone, false);
 				}
 			}
 		}
-		for (int i = 0; i < width * width; i++) {
-			floor.update(x + i / width & 15, low + height - 1, z + i % width & 15, stone);
-			surface.update(x + i / width & 15, low + height - 1, z + i % width & 15, stone);
+		for (int i = 0; i < cellWidth * cellWidth; i++) {
+			int x = minX + i / cellWidth & 15;
+			int z = minZ + i % cellWidth & 15;
+			oceanFloor.update(x, maxY, z, stone);
+			worldSurface.update(x, maxY, z, stone);
 		}
 	}
 
-	/** The density of each block is known, nothing else has to be interpolated. */
-	private void visit(int minX, int low, int minZ) {
+	/** Only uses the density, which {@code selectCellYZ} has computed for all blocks, and interpolates nothing else. */
+	private void fillByDensity(int minX, int minY, int minZ) {
 		int i = 0;
-		for (int y = height - 1; y >= 0; y--) {
-			var section = chunk.getSection(chunk.getSectionIndex(low + y));
-			noise.inCellY = y;
-			for (int x = 0; x < width; x++) {
+		for (int inCellY = cellHeight - 1; inCellY >= 0; inCellY--) {
+			int y = minY + inCellY;
+			var section = chunk.getSection(chunk.getSectionIndex(y));
+			noise.inCellY = inCellY;
+			for (int x = 0; x < cellWidth; x++) {
 				noise.inCellX = x;
-				for (int z = 0; z < width; z++) {
+				for (int z = 0; z < cellWidth; z++) {
 					double density = densities[i++];
 					if (density > 0) {
-						write(section, minX + x, low + y, minZ + z, stone);
-					} else if (!air.isAt(low + y)) {
+						setBlock(section, minX + x, y, minZ + z, stone);
+					} else if (!airHeights.isAirAt(y)) {
 						noise.inCellZ = z;
 						noise.interpolationCounter++;
-						decide(section, minX + x, low + y, minZ + z, aquifer.computeSubstance(noise, density));
+						putBlock(section, minX + x, y, minZ + z, aquifer.computeSubstance(noise, density));
 					}
 				}
 			}
 		}
 	}
 
-	/** Minecraft's way. */
-	private void visitAll(int minX, int low, int minZ) {
+	/** Interpolates everything for every block as Minecraft does, except where there can only be air. */
+	private void fillInterpolated(int minX, int minY, int minZ) {
 		int i = 0;
-		for (int y = height - 1; y >= 0; y--) {
-			var section = chunk.getSection(chunk.getSectionIndex(low + y));
-			noise.updateForY(low + y, (double) y / height);
-			for (int x = 0; x < width; x++) {
-				noise.updateForX(minX + x, (double) x / width);
-				for (int z = 0; z < width; z++) {
-					if (densities[i++] > 0 || !air.isAt(low + y)) {
-						noise.updateForZ(minZ + z, (double) z / width);
-						decide(section, minX + x, low + y, minZ + z, noise.getInterpolatedState());
+		for (int inCellY = cellHeight - 1; inCellY >= 0; inCellY--) {
+			int y = minY + inCellY;
+			var section = chunk.getSection(chunk.getSectionIndex(y));
+			noise.updateForY(y, (double) inCellY / cellHeight);
+			for (int x = 0; x < cellWidth; x++) {
+				noise.updateForX(minX + x, (double) x / cellWidth);
+				for (int z = 0; z < cellWidth; z++) {
+					if (densities[i++] > 0 || !airHeights.isAirAt(y)) {
+						noise.updateForZ(minZ + z, (double) z / cellWidth);
+						putBlock(section, minX + x, y, minZ + z, noise.getInterpolatedState());
 					}
 				}
 			}
 		}
 	}
 
-	private void decide(LevelChunkSection section, int x, int y, int z, BlockState state) {
+	/** @param state the answer of Minecraft's functions, where null stands for stone */
+	private void putBlock(LevelChunkSection section, int x, int y, int z, BlockState state) {
 		var block = state == null ? stone : state;
 		if (block != AIR) {
-			write(section, x, y, z, block);
+			setBlock(section, x, y, z, block);
 			if (aquifer.shouldScheduleFluidUpdate() && !block.getFluidState().isEmpty()) {
-				chunk.markPosForPostprocessing(place.set(x, y, z));
+				chunk.markPosForPostprocessing(pos.set(x, y, z));
 			}
 		}
 	}
 
-	private void write(LevelChunkSection section, int x, int y, int z, BlockState state) {
+	private void setBlock(LevelChunkSection section, int x, int y, int z, BlockState state) {
 		section.setBlockState(x & 15, y & 15, z & 15, state, false);
-		floor.update(x & 15, y, z & 15, state);
-		surface.update(x & 15, y, z & 15, state);
+		oceanFloor.update(x & 15, y, z & 15, state);
+		worldSurface.update(x & 15, y, z & 15, state);
 	}
 }

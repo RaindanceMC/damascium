@@ -26,6 +26,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Fills new chunks with {@link NoiseFill} and their biomes with {@link BiomeColumns}, and frees the noise after its last use. */
 @Mixin(NoiseBasedChunkGenerator.class)
 abstract class NoiseBasedChunkGeneratorMixin {
 	@Shadow
@@ -54,23 +55,26 @@ abstract class NoiseBasedChunkGeneratorMixin {
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/chunk/ChunkAccess;fillBiomesFromNoise(Lnet/minecraft/world/level/biome/BiomeResolver;Lnet/minecraft/world/level/biome/Climate$Sampler;)V"))
-	private void damascium$byColumns(ChunkAccess chunk, BiomeResolver biomes, Climate.Sampler climate, Operation<Void> original) {
+	private void damascium$fillBiomesByColumns(ChunkAccess chunk, BiomeResolver biomes, Climate.Sampler climate, Operation<Void> original) {
 		var columns = BiomeColumns.of(biomes, climate, chunk.getPos());
 		if (columns == null) {
 			original.call(chunk, biomes, climate);
 		} else {
 			original.call(chunk, columns, climate);
-			columns.finish();
+			columns.storeLastResult();
 		}
 	}
 
-	/** The caves are the last to ask for it. */
+	/** The caves are the last to ask for the noise, so its memory can go. */
 	@Inject(method = "applyCarvers", at = @At("RETURN"))
 	private void damascium$forgetNoise(CallbackInfo done, @Local(argsOnly = true) ChunkAccess chunk) {
 		chunk.noiseChunk = null;
 	}
 
-	/** Marks the method, for whoever asks if another mod is in it: which fluid belongs to a height must not depend on the place. */
+	/**
+	 * Changes nothing. It marks the method, so that {@link NoiseFill} can see if another mod changes it too: which fluid belongs to a
+	 * height must not depend on the place.
+	 */
 	@ModifyReturnValue(method = "createFluidPicker", at = @At("RETURN"))
 	private static Aquifer.FluidPicker damascium$sameEverywhere(Aquifer.FluidPicker fluids) {
 		return fluids;

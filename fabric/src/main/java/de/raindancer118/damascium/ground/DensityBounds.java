@@ -6,34 +6,47 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 
-/** Between which two numbers a density function stays within one cell. docs/proof/ground.md, theorem 1. */
+/**
+ * Finds limits between which a density function stays within one cell, from the corners of the cell alone. If the limits already decide
+ * that all blocks are air or stone, the function is never computed for them. Theorem 1 of docs/proof/ground.md, whose proof goes through
+ * the classes below one by one.
+ */
 abstract class DensityBounds {
-	private static final double ROUNDING = 0x1p-48;
-	private static final double SQUEEZING = 0x1p-50;
+	/** What the roundings of three interpolations add up to at most, relative to the largest corner. */
+	private static final double INTERPOLATION_ERROR = 0x1p-48;
+	/** The same for {@code squeeze}, absolute. */
+	private static final double SQUEEZE_ERROR = 0x1p-50;
 
+	/** The limits in the last cell. */
 	double low = Double.NEGATIVE_INFINITY;
 	double high = Double.POSITIVE_INFINITY;
 
-	/** @param y of the cell among those of the chunk, from the bottom */
-	abstract void find(int y, int z);
+	/**
+	 * Sets the limits for one cell of the current row.
+	 *
+	 * @param y of the cell among those of the chunk, from the bottom
+	 * @param z of the cell in the row
+	 */
+	abstract void compute(int y, int z);
 
 	static DensityBounds of(DensityFunction function) {
 		return switch (function) {
-			case NoiseChunk.NoiseInterpolator corners -> new Cell(corners);
+			case NoiseChunk.NoiseInterpolator corners -> new Interpolated(corners);
 			case NoiseChunk.CacheAllInCell cache -> of(cache.wrapped());
 			case NoiseChunk.CacheOnce cache -> of(cache.wrapped());
 			case NoiseChunk.Cache2D cache -> of(cache.wrapped());
-			case DensityFunctions.HolderHolder named -> of(named.function().value());
-			case DensityFunctions.Constant constant -> new Fixed(constant.value());
-			case DensityFunctions.Ap2 two ->
-				new Two(two.type(), of(two.argument1()), of(two.argument2()), two.argument2().minValue(), two.argument2().maxValue());
-			case DensityFunctions.MulOrAdd one ->
-				new One(one.specificType() == DensityFunctions.MulOrAdd.Type.MUL, of(one.input()), one.argument());
+			case DensityFunctions.HolderHolder holder -> of(holder.function().value());
+			case DensityFunctions.Constant constant -> new Constant(constant.value());
+			case DensityFunctions.Ap2 pair -> new TwoArguments(pair.type(), of(pair.argument1()), of(pair.argument2()),
+					pair.argument2().minValue(), pair.argument2().maxValue());
+			case DensityFunctions.MulOrAdd single ->
+				new WithConstant(single.specificType() == DensityFunctions.MulOrAdd.Type.MUL, of(single.input()), single.argument());
 			case DensityFunctions.Mapped mapped -> new Mapped(mapped.type(), of(mapped.input()));
 			case DensityFunctions.Clamp clamp -> new Clamp(of(clamp.input()), clamp.minValue(), clamp.maxValue());
-			case DensityFunctions.RangeChoice choice -> new Choice(of(choice.input()), choice.minInclusive(), choice.maxExclusive(),
+			case DensityFunctions.RangeChoice choice -> new RangeChoice(of(choice.input()), choice.minInclusive(), choice.maxExclusive(),
 					of(choice.whenInRange()), of(choice.whenOutOfRange()));
-			case Beardifier ground when !ground.pieceIterator.hasNext() && !ground.junctionIterator.hasNext() -> new Fixed(0);
+			case Beardifier structures when !structures.pieceIterator.hasNext() && !structures.junctionIterator.hasNext() ->
+				new Constant(0);
 			default -> new Unknown();
 		};
 	}
@@ -45,53 +58,56 @@ abstract class DensityBounds {
 
 	private static final class Unknown extends DensityBounds {
 		@Override
-		void find(int y, int z) {}
+		void compute(int y, int z) {}
 	}
 
-	private static final class Fixed extends DensityBounds {
-		Fixed(double value) {
+	private static final class Constant extends DensityBounds {
+		Constant(double value) {
 			set(value, value);
 		}
 
 		@Override
-		void find(int y, int z) {}
+		void compute(int y, int z) {}
 	}
 
-	private static final class Cell extends DensityBounds {
+	/** Between the smallest and the largest corner of the cell. */
+	private static final class Interpolated extends DensityBounds {
 		private final NoiseChunk.NoiseInterpolator corners;
 
-		Cell(NoiseChunk.NoiseInterpolator corners) {
+		Interpolated(NoiseChunk.NoiseInterpolator corners) {
 			this.corners = corners;
 		}
 
 		@Override
-		void find(int y, int z) {
-			// Minecraft swaps the slices from one row of cells to the next
+		void compute(int y, int z) {
+			// Read anew for every cell, because Minecraft swaps the slices from one row to the next
 			var west = corners.slice0;
 			var east = corners.slice1;
 			set(Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY);
-			take(west[z], y);
-			take(west[z + 1], y);
-			take(east[z], y);
-			take(east[z + 1], y);
-			double wide = Math.max(Math.abs(low), Math.abs(high)) * ROUNDING + Double.MIN_NORMAL;
-			set(low - wide, high + wide);
+			include(west[z], y);
+			include(west[z + 1], y);
+			include(east[z], y);
+			include(east[z + 1], y);
+			double error = Math.max(Math.abs(low), Math.abs(high)) * INTERPOLATION_ERROR + Double.MIN_NORMAL;
+			set(low - error, high + error);
 		}
 
-		private void take(double[] column, int y) {
+		private void include(double[] column, int y) {
 			low = Math.min(low, Math.min(column[y], column[y + 1]));
 			high = Math.max(high, Math.max(column[y], column[y + 1]));
 		}
 	}
 
-	private static final class Two extends DensityBounds {
+	private static final class TwoArguments extends DensityBounds {
 		private final DensityFunctions.TwoArgumentSimpleFunction.Type type;
 		private final DensityBounds a;
 		private final DensityBounds b;
+		/** The limits that the second function claims to have. Minecraft relies on them, right or wrong. */
 		private final double claimedLow;
 		private final double claimedHigh;
 
-		Two(DensityFunctions.TwoArgumentSimpleFunction.Type type, DensityBounds a, DensityBounds b, double claimedLow, double claimedHigh) {
+		TwoArguments(DensityFunctions.TwoArgumentSimpleFunction.Type type, DensityBounds a, DensityBounds b, double claimedLow,
+				double claimedHigh) {
 			this.type = type;
 			this.a = a;
 			this.b = b;
@@ -100,9 +116,9 @@ abstract class DensityBounds {
 		}
 
 		@Override
-		void find(int y, int z) {
-			a.find(y, z);
-			b.find(y, z);
+		void compute(int y, int z) {
+			a.compute(y, z);
+			b.compute(y, z);
 			switch (type) {
 				case ADD -> set(a.low + b.low, a.high + b.high);
 				case MUL -> {
@@ -119,26 +135,26 @@ abstract class DensityBounds {
 		}
 	}
 
-	private static final class One extends DensityBounds {
+	private static final class WithConstant extends DensityBounds {
 		private final boolean multiplies;
 		private final DensityBounds a;
-		private final double by;
+		private final double constant;
 
-		One(boolean multiplies, DensityBounds a, double by) {
+		WithConstant(boolean multiplies, DensityBounds a, double constant) {
 			this.multiplies = multiplies;
 			this.a = a;
-			this.by = by;
+			this.constant = constant;
 		}
 
 		@Override
-		void find(int y, int z) {
-			a.find(y, z);
+		void compute(int y, int z) {
+			a.compute(y, z);
 			if (multiplies) {
-				double first = a.low * by;
-				double second = a.high * by;
+				double first = a.low * constant;
+				double second = a.high * constant;
 				set(Math.min(first, second), Math.max(first, second));
 			} else {
-				set(a.low + by, a.high + by);
+				set(a.low + constant, a.high + constant);
 			}
 		}
 	}
@@ -153,22 +169,28 @@ abstract class DensityBounds {
 		}
 
 		@Override
-		void find(int y, int z) {
-			a.find(y, z);
+		void compute(int y, int z) {
+			a.compute(y, z);
 			switch (type) {
-				case ABS, SQUARE -> {
-					double first = Math.abs(a.low);
-					double second = Math.abs(a.high);
-					double near = a.low <= 0 && a.high >= 0 ? 0 : Math.min(first, second);
-					double far = Math.max(first, second);
-					set(type == DensityFunctions.Mapped.Type.ABS ? near : near * near,
-							type == DensityFunctions.Mapped.Type.ABS ? far : far * far);
+				case ABS -> set(leastMagnitude(), greatestMagnitude());
+				case SQUARE -> {
+					double least = leastMagnitude();
+					double greatest = greatestMagnitude();
+					set(least * least, greatest * greatest);
 				}
 				case CUBE -> set(a.low * a.low * a.low, a.high * a.high * a.high);
 				case HALF_NEGATIVE -> set(a.low > 0 ? a.low : a.low * 0.5, a.high > 0 ? a.high : a.high * 0.5);
 				case QUARTER_NEGATIVE -> set(a.low > 0 ? a.low : a.low * 0.25, a.high > 0 ? a.high : a.high * 0.25);
-				case SQUEEZE -> set(squeeze(a.low) - SQUEEZING, squeeze(a.high) + SQUEEZING);
+				case SQUEEZE -> set(squeeze(a.low) - SQUEEZE_ERROR, squeeze(a.high) + SQUEEZE_ERROR);
 			}
+		}
+
+		private double leastMagnitude() {
+			return a.low <= 0 && a.high >= 0 ? 0 : Math.min(Math.abs(a.low), Math.abs(a.high));
+		}
+
+		private double greatestMagnitude() {
+			return Math.max(Math.abs(a.low), Math.abs(a.high));
 		}
 
 		private static double squeeze(double value) {
@@ -179,53 +201,53 @@ abstract class DensityBounds {
 
 	private static final class Clamp extends DensityBounds {
 		private final DensityBounds a;
-		private final double from;
-		private final double to;
+		private final double min;
+		private final double max;
 
-		Clamp(DensityBounds a, double from, double to) {
+		Clamp(DensityBounds a, double min, double max) {
 			this.a = a;
-			this.from = from;
-			this.to = to;
+			this.min = min;
+			this.max = max;
 		}
 
 		@Override
-		void find(int y, int z) {
-			a.find(y, z);
-			set(Mth.clamp(a.low, from, to), Mth.clamp(a.high, from, to));
+		void compute(int y, int z) {
+			a.compute(y, z);
+			set(Mth.clamp(a.low, min, max), Mth.clamp(a.high, min, max));
 		}
 	}
 
-	private static final class Choice extends DensityBounds {
+	private static final class RangeChoice extends DensityBounds {
 		private final DensityBounds input;
-		private final double from;
-		private final double to;
+		private final double min;
+		private final double max;
 		private final DensityBounds inside;
 		private final DensityBounds outside;
 
-		Choice(DensityBounds input, double from, double to, DensityBounds inside, DensityBounds outside) {
+		/**
+		 * @param min the first value for {@code inside}
+		 * @param max the first one above that is for {@code outside} again
+		 */
+		RangeChoice(DensityBounds input, double min, double max, DensityBounds inside, DensityBounds outside) {
 			this.input = input;
-			this.from = from;
-			this.to = to;
+			this.min = min;
+			this.max = max;
 			this.inside = inside;
 			this.outside = outside;
 		}
 
 		@Override
-		void find(int y, int z) {
-			input.find(y, z);
-			boolean never = input.high < from || input.low >= to;
-			boolean always = input.low >= from && input.high < to;
-			if (!never) {
-				inside.find(y, z);
-			}
-			if (!always) {
-				outside.find(y, z);
-			}
-			if (never) {
+		void compute(int y, int z) {
+			input.compute(y, z);
+			if (input.high < min || input.low >= max) {
+				outside.compute(y, z);
 				set(outside.low, outside.high);
-			} else if (always) {
+			} else if (input.low >= min && input.high < max) {
+				inside.compute(y, z);
 				set(inside.low, inside.high);
 			} else {
+				inside.compute(y, z);
+				outside.compute(y, z);
 				set(Math.min(inside.low, outside.low), Math.max(inside.high, outside.high));
 			}
 		}

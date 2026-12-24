@@ -38,9 +38,9 @@ class AquiferLevelsTest {
 			for (int chunk = 0; chunk < 12; chunk++) {
 				var with = aquifer(planet, 40 + chunk % 4, chunk / 4 - 1);
 				var without = aquifer(planet, 40 + chunk % 4, chunk / 4 - 1);
-				var springs = ((AquiferLevels.Owner) (Object) planet.random).damascium$springs();
+				var springs = ((AquiferLevels.Owner) (Object) planet.random).damascium$aquiferLevels();
 				assertNotNull(springs);
-				((AquiferLevels.User) without).damascium$use(null);
+				((AquiferLevels.User) without).damascium$setAquiferLevels(null);
 				for (int y = -64; y < planet.height.getMaxBuildHeight(); y += 12) {
 					for (int cell = 0; cell < 9; cell++) {
 						int x = (40 + chunk % 4) * 16 + cell % 3 * 16 - 16;
@@ -48,12 +48,12 @@ class AquiferLevelsTest {
 						// Places that a spring may have, seen by chunks that have stored the column and by some that have not
 						for (int i = 0; i < 4; i++) {
 							var place = BlockPos.asLong(x + i * 3, y + i, z + 9 - i * 2);
-							((AquiferLevels.User) with).damascium$use(springs);
+							((AquiferLevels.User) with).damascium$setAquiferLevels(springs);
 							var expected = fresh(without, place);
 							var fluid = fresh(with, place);
 							assertEquals(expected.fluidLevel, fluid.fluidLevel, "Level of " + place);
 							assertSame(expected.at(Integer.MIN_VALUE), fluid.at(Integer.MIN_VALUE));
-							shared += fluid != expected && springs.find(x + i * 3, y + i, z + 9 - i * 2, true) != null ? 1 : 0;
+							shared += fluid != expected && springs.get(x + i * 3, y + i, z + 9 - i * 2, true) != null ? 1 : 0;
 							wet += fluid.fluidLevel > y ? 1 : 0;
 						}
 					}
@@ -74,7 +74,7 @@ class AquiferLevelsTest {
 	void neighborsFindEachOthers() {
 		var planet = Planet.overworld(7);
 		planet.addStone(chunk(planet, 0, 0));
-		var springs = ((AquiferLevels.Owner) (Object) planet.random).damascium$springs();
+		var springs = ((AquiferLevels.Owner) (Object) planet.random).damascium$aquiferLevels();
 		var here = aquifer(planet, 1, 0);
 		int known = 0;
 		int asked = 0;
@@ -84,8 +84,8 @@ class AquiferLevelsTest {
 				int x = BlockPos.getX(place);
 				int deep = BlockPos.getZ(place);
 				asked++;
-				known += springs.find(x, BlockPos.getY(place), deep, false) != null
-						|| springs.find(x, BlockPos.getY(place), deep, true) != null ? 1 : 0;
+				known += springs.get(x, BlockPos.getY(place), deep, false) != null
+						|| springs.get(x, BlockPos.getY(place), deep, true) != null ? 1 : 0;
 			}
 		}
 		assertTrue(known > 0, "None of " + asked);

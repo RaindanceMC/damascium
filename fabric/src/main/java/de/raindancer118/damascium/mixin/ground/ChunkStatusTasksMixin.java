@@ -14,6 +14,7 @@ import net.minecraft.world.level.chunk.status.ChunkStep;
 import net.minecraft.world.level.chunk.status.WorldGenContext;
 import org.spongepowered.asm.mixin.Mixin;
 
+/** Moves surface and caves of a chunk to the threads for background work, where {@link ParallelSurface} allows it. */
 @Mixin(ChunkStatusTasks.class)
 abstract class ChunkStatusTasksMixin {
 	@WrapMethod(method = {"generateSurface", "generateCarvers"})

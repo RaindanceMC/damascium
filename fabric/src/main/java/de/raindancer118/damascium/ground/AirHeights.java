@@ -4,100 +4,115 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Aquifer;
 
-/** At which heights of a chunk there is air wherever there is no stone. docs/proof/ground.md, theorem 2. */
+/**
+ * Decides for each height of a chunk whether every block there is air unless it is stone. The blocks around a hole cannot change that if
+ * all water that the aquifer could find from there stands low enough. Theorem 2 of docs/proof/ground.md.
+ */
 final class AirHeights {
 	private static final byte YES = 1;
 	private static final byte NO = 2;
-	/** How far below a block all water has to be before it does not matter anymore that some of it is higher than the rest. */
-	private static final int DEEP = 5;
+	/** How far below a block all water has to stand before it does not matter that some of it is higher than the rest. */
+	private static final int CERTAIN_DEPTH_BLOCKS = 5;
+	/** The height of the cells in which the aquifer has one place with water each. */
+	private static final int LAYER_BLOCKS = 12;
 
 	private final Aquifer aquifer;
 	private final Aquifer.FluidPicker fluids;
 	private final int x;
 	private final int z;
 	private final int bottom;
-	private final byte[] heights;
+	/** By height, zero if nobody has asked yet. */
+	private final byte[] answers;
+	/** The lowest and highest water level around the chunk, by layer of the aquifer. */
 	private final int firstLayer;
-	private final int[] lowest;
-	private final int[] highest;
+	private final int[] lowestLevels;
+	private final int[] highestLevels;
 	private final boolean[] isKnown;
 
-	/** @param x any block of the chunk */
+	/**
+	 * @param x of any block in the chunk
+	 * @param z of the same block
+	 */
 	AirHeights(Aquifer aquifer, Aquifer.FluidPicker fluids, int x, int z, int bottom, int height) {
 		this.aquifer = aquifer;
 		this.fluids = fluids;
 		this.x = x;
 		this.z = z;
 		this.bottom = bottom;
-		heights = new byte[height];
-		firstLayer = Math.floorDiv(bottom + 1, 12) - 1;
-		int layers = Math.floorDiv(bottom + height, 12) + 2 - firstLayer;
-		lowest = new int[layers];
-		highest = new int[layers];
+		answers = new byte[height];
+		firstLayer = Math.floorDiv(bottom + 1, LAYER_BLOCKS) - 1;
+		int layers = Math.floorDiv(bottom + height, LAYER_BLOCKS) + 2 - firstLayer;
+		lowestLevels = new int[layers];
+		highestLevels = new int[layers];
 		isKnown = new boolean[layers];
 	}
 
-	/** Only worth the question where most holes are full of air: above the sea. */
-	boolean isAt(int y) {
+	/** Below the sea most holes are full of water, so there the answer is usually no. */
+	boolean isAirAt(int y) {
 		int index = y - bottom;
-		if (heights[index] == 0) {
-			heights[index] = find(y) ? YES : NO;
+		if (answers[index] == 0) {
+			answers[index] = compute(y) ? YES : NO;
 		}
-		return heights[index] == YES;
+		return answers[index] == YES;
 	}
 
-	private boolean find(int y) {
+	private boolean compute(int y) {
 		var fluid = fluids.computeFluid(x, y, z);
-		if (!(aquifer instanceof Aquifer.NoiseBasedAquifer places)) {
+		if (!(aquifer instanceof Aquifer.NoiseBasedAquifer noiseBased)) {
 			return fluid.at(y) == Blocks.AIR.defaultBlockState();
 		}
-		// Which also means that it is not lava
+		// Also rules out lava
 		if (y < fluid.fluidLevel) {
 			return false;
 		}
-		int layer = Math.floorDiv(y + 1, 12) - firstLayer;
-		int low = Integer.MAX_VALUE;
-		int high = Integer.MIN_VALUE;
-		for (int near = layer - 1; near <= layer + 1; near++) {
-			look(places, near);
-			low = Math.min(low, lowest[near]);
-			high = Math.max(high, highest[near]);
+		int ownLayer = Math.floorDiv(y + 1, LAYER_BLOCKS) - firstLayer;
+		int lowest = Integer.MAX_VALUE;
+		int highest = Integer.MIN_VALUE;
+		for (int layer = ownLayer - 1; layer <= ownLayer + 1; layer++) {
+			computeLayer(noiseBased, layer);
+			lowest = Math.min(lowest, lowestLevels[layer]);
+			highest = Math.max(highest, highestLevels[layer]);
 		}
-		return isAir(y, low, high);
+		return isAir(y, lowest, highest);
 	}
 
-	/** @param low the lowest water level of all places in reach */
-	static boolean isAir(int y, int low, int high) {
-		return high <= y - DEEP || high <= y && low == high;
+	/**
+	 * @param lowest the lowest water level of all places in reach
+	 * @param highest the highest one
+	 */
+	static boolean isAir(int y, int lowest, int highest) {
+		return highest <= y - CERTAIN_DEPTH_BLOCKS || highest <= y && lowest == highest;
 	}
 
-	private void look(Aquifer.NoiseBasedAquifer places, int layer) {
+	private void computeLayer(Aquifer.NoiseBasedAquifer aquifer, int layer) {
 		if (isKnown[layer]) {
 			return;
 		}
 		isKnown[layer] = true;
-		int low = Integer.MAX_VALUE;
-		int high = Integer.MIN_VALUE;
+		int lowest = Integer.MAX_VALUE;
+		int highest = Integer.MIN_VALUE;
 		int gridY = layer + firstLayer;
 		for (int gridX = (x >> 4) - 1; gridX <= (x >> 4) + 1; gridX++) {
 			for (int gridZ = (z >> 4) - 1; gridZ <= (z >> 4) + 1; gridZ++) {
-				int level = level(places, gridX, gridY, gridZ);
-				low = Math.min(low, level);
-				high = Math.max(high, level);
+				int level = fluidLevel(aquifer, gridX, gridY, gridZ);
+				lowest = Math.min(lowest, level);
+				highest = Math.max(highest, level);
 			}
 		}
-		lowest[layer] = low;
-		highest[layer] = high;
+		lowestLevels[layer] = lowest;
+		highestLevels[layer] = highest;
 	}
 
-	private static int level(Aquifer.NoiseBasedAquifer places, int gridX, int gridY, int gridZ) {
-		int index = places.getIndex(gridX, gridY, gridZ);
-		long place = places.aquiferLocationCache[index];
-		if (place == Long.MAX_VALUE) {
-			var random = places.positionalRandomFactory.at(gridX, gridY, gridZ);
-			place = BlockPos.asLong(gridX * 16 + random.nextInt(10), gridY * 12 + random.nextInt(9), gridZ * 16 + random.nextInt(10));
-			places.aquiferLocationCache[index] = place;
+	/** Finds the place with water in a cell like Minecraft does, and leaves it in the cache of the aquifer. */
+	private static int fluidLevel(Aquifer.NoiseBasedAquifer aquifer, int gridX, int gridY, int gridZ) {
+		int index = aquifer.getIndex(gridX, gridY, gridZ);
+		long position = aquifer.aquiferLocationCache[index];
+		if (position == Long.MAX_VALUE) {
+			var random = aquifer.positionalRandomFactory.at(gridX, gridY, gridZ);
+			position = BlockPos.asLong(gridX * 16 + random.nextInt(10), gridY * LAYER_BLOCKS + random.nextInt(9),
+					gridZ * 16 + random.nextInt(10));
+			aquifer.aquiferLocationCache[index] = position;
 		}
-		return places.getAquiferStatus(place).fluidLevel;
+		return aquifer.getAquiferStatus(position).fluidLevel;
 	}
 }

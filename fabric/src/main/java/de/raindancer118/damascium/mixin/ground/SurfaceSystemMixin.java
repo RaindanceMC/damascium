@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** Puts the surface on new chunks with {@link SurfaceCover}. */
 @Mixin(SurfaceSystem.class)
 abstract class SurfaceSystemMixin {
 	@Shadow

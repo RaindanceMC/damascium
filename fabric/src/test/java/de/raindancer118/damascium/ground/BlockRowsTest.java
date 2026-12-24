@@ -25,9 +25,9 @@ class BlockRowsTest {
 		var other = Blocks.DEEPSLATE.defaultBlockState();
 		var section = new LevelChunkSection(
 				new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, air, PalettedContainer.Strategy.SECTION_STATES), null);
-		BlockRows.set(section, 0, 0, 0, 16, stone);
+		BlockRows.fillSquare(section, 0, 0, 0, 16, stone);
 		var early = section.getStates().copy();
-		BlockRows.set(section, 0, 5, 0, 16, stone);
+		BlockRows.fillSquare(section, 0, 5, 0, 16, stone);
 		var late = section.getStates().copy();
 		BlockRows.replace(section, 0, 16, stone, other);
 		for (int i = 0; i < 4096; i++) {

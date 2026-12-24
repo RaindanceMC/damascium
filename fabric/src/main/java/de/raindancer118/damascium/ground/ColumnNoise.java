@@ -3,25 +3,29 @@ package de.raindancer118.damascium.ground;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 
-/** A whole noise for places above each other. See docs/proof/ground.md, theorem 8. */
+/** A {@link NormalNoise} that is fast for several values in the same column, with the same bits. Theorem 8 of docs/proof/ground.md. */
 final class ColumnNoise {
-	private static final double SECOND = 1.0181268882175227;
+	/** By how much the second half of the noise is finer than the first one. Minecraft has it in a private constant. */
+	private static final double SECOND_SCALE = 1.0181268882175227;
 
 	private final NormalNoise noise;
 	private final ColumnOctave[] first;
 	private final ColumnOctave[] second;
+	/** The bits of the last column, because −0 and 0 are different ones. */
 	private long lastX;
 	private long lastZ;
 	private boolean hasLast;
-	private boolean isColumn;
+	/** Whether the octaves stand at the last column. */
+	private boolean isColumnReady;
 
 	ColumnNoise(NormalNoise noise) {
 		this.noise = noise;
-		first = of(noise.first);
-		second = of(noise.second);
+		first = octaves(noise.first);
+		second = octaves(noise.second);
 	}
 
-	static ColumnOctave[] of(PerlinNoise noise) {
+	/** @return null for octaves that do not exist */
+	private static ColumnOctave[] octaves(PerlinNoise noise) {
 		var octaves = new ColumnOctave[noise.noiseLevels.length];
 		for (int i = 0; i < octaves.length; i++) {
 			octaves[i] = noise.noiseLevels[i] == null ? null : new ColumnOctave(noise.noiseLevels[i]);
@@ -29,29 +33,31 @@ final class ColumnNoise {
 		return octaves;
 	}
 
-	double at(double x, double y, double z) {
+	/** @return the same as {@link NormalNoise#getValue} */
+	double valueAt(double x, double y, double z) {
 		long bitsX = Double.doubleToRawLongBits(x);
 		long bitsZ = Double.doubleToRawLongBits(z);
 		if (!hasLast || bitsX != lastX || bitsZ != lastZ) {
 			lastX = bitsX;
 			lastZ = bitsZ;
 			hasLast = true;
-			isColumn = false;
+			isColumnReady = false;
+			// Maybe nobody asks for a second value in this column, so it is not worth preparing yet
 			return noise.getValue(x, y, z);
 		}
-		if (!isColumn) {
-			moveTo(noise.first, first, x, z);
-			moveTo(noise.second, second, x * SECOND, z * SECOND);
-			isColumn = true;
+		if (!isColumnReady) {
+			setColumn(noise.first, first, x, z);
+			setColumn(noise.second, second, x * SECOND_SCALE, z * SECOND_SCALE);
+			isColumnReady = true;
 		}
-		return (sum(noise.first, first, y) + sum(noise.second, second, y * SECOND)) * noise.valueFactor;
+		return (sum(noise.first, first, y) + sum(noise.second, second, y * SECOND_SCALE)) * noise.valueFactor;
 	}
 
-	private static void moveTo(PerlinNoise noise, ColumnOctave[] octaves, double x, double z) {
+	private static void setColumn(PerlinNoise noise, ColumnOctave[] octaves, double x, double z) {
 		double scale = noise.lowestFreqInputFactor;
 		for (var octave : octaves) {
 			if (octave != null) {
-				octave.moveTo(PerlinNoise.wrap(x * scale), PerlinNoise.wrap(z * scale));
+				octave.setColumn(PerlinNoise.wrap(x * scale), PerlinNoise.wrap(z * scale));
 			}
 			scale *= 2;
 		}
@@ -63,7 +69,7 @@ final class ColumnNoise {
 		double weight = noise.lowestFreqValueFactor;
 		for (int i = 0; i < octaves.length; i++) {
 			if (octaves[i] != null) {
-				sum += noise.amplitudes.getDouble(i) * octaves[i].at(PerlinNoise.wrap(y * scale), 0, 0) * weight;
+				sum += noise.amplitudes.getDouble(i) * octaves[i].valueAt(PerlinNoise.wrap(y * scale), 0, 0) * weight;
 			}
 			scale *= 2;
 			weight /= 2;
