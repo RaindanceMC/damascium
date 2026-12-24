@@ -35,38 +35,45 @@ Time per frame unless it says otherwise, so less is better. Same world, same set
 </picture>
 
 <!-- numbers from tools/league.py -->
-| | Sodium | 17 mods together | Damascium |
-| --- | ---: | ---: | ---: |
-| Standing in the jungle, 8 chunks | 1.02 ms | 1.03 ms | **0.62 ms** |
-| Looking around in the jungle, 8 chunks | 1.08 ms | 1.09 ms | **0.94 ms** |
-| Looking around at a cliff, 8 chunks | 0.77 ms | 0.76 ms | **0.72 ms** |
-| Flying over the jungle, 8 chunks | 0.88 ms | 0.88 ms | **0.79 ms** |
-| Looking around in the jungle, 16 chunks | 2.39 ms | 2.38 ms | **1.47 ms** |
-| Below the trees, 16 chunks | 2.14 ms | 2.12 ms | **0.73 ms** |
-| Flying over the jungle, 16 chunks | 2.18 ms | 2.26 ms | **1.62 ms** |
-| The slowest 1 % of frames while flying | 4.14 ms | 5.86 ms | **3.44 ms** |
-| From the mouse to the picture while flying | 5.94 ms | 5.88 ms | **4.55 ms** |
-| Building the chunks in view anew, 16 chunks | 1.06 s | 0.70 s | **0.36 s** |
-| Until those behind you are built too | 1.06 s | **0.70 s** | 3.07 s |
-| Game start | 12.1 s | 13.6 s | **8.34 s** |
-| Joining a world | 3.85 s | 4.40 s | **2.11 s** |
-| Memory for the world, 16 chunks | 792 MB | 750 MB | **486 MB** |
+| | Minecraft | Sodium | Sodium and Sodium Extra | 17 mods together | Damascium |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standing in the jungle, 8 chunks | 1.66 ms | 1.02 ms | 1.08 ms | 1.03 ms | **0.64 ms** |
+| Looking around in the jungle, 8 chunks | 1.79 ms | 1.08 ms | 1.15 ms | 1.09 ms | **0.94 ms** |
+| Looking around at a cliff, 8 chunks | 1.14 ms | 0.78 ms | 0.81 ms | 0.76 ms | **0.72 ms** |
+| Flying over the jungle, 8 chunks | 1.68 ms | 0.89 ms | 0.95 ms | 0.87 ms | **0.78 ms** |
+| Looking around in the jungle, 16 chunks | 3.96 ms | 2.39 ms | 2.57 ms | 2.40 ms | **1.49 ms** |
+| Below the trees, 16 chunks | 3.64 ms | 2.14 ms | 2.28 ms | 2.12 ms | **0.75 ms** |
+| Flying over the jungle, 16 chunks | 4.42 ms | 2.22 ms | 2.39 ms | 2.17 ms | **1.62 ms** |
+| The slowest 1 % of frames while flying | 14.8 ms | 4.59 ms | 5.68 ms | 2.82 ms | **2.47 ms** |
+| From the mouse to the picture while flying | 10.4 ms | 6.01 ms | 6.33 ms | 6.16 ms | **3.23 ms** |
+| 240 animals | 5.27 ms | 8.36 ms | 8.35 ms | 2.72 ms | **1.76 ms** |
+| Storage room with 320 chests, signs and banners | 2.06 ms | 1.81 ms | 1.90 ms | 0.72 ms | **0.48 ms** |
+| Building the chunks in view anew, 16 chunks | – | 1.08 s | 0.55 s | 2.05 s | **0.12 s** |
+| Until those behind you are built too | 1.64 s | 1.36 s | 0.84 s | 2.05 s | **0.52 s** |
+| Game start | 11.9 s | 12.3 s | 12.4 s | 14.0 s | **8.26 s** |
+| Joining a world | 4.12 s | 3.67 s | 3.74 s | 4.45 s | **2.10 s** |
+| A tick with 300 animals, hoppers and redstone | 12.0 ms | 11.3 ms | 10.9 ms | 7.64 ms | **5.64 ms** |
+| Memory for the world, 16 chunks | 800 MB | 790 MB | 786 MB | 740 MB | **452 MB** |
 
 With a shader pack (Complementary Reimagined, 8 chunks):
 
 | | Iris and Sodium | 17 mods and Iris | Damascium |
 | --- | ---: | ---: | ---: |
-| Standing in the jungle | 17.9 ms | 18.4 ms | **14.1 ms** |
-| Looking around in the jungle | 18.9 ms | 19.6 ms | **14.5 ms** |
-| Looking at a cliff | 18.9 ms | 19.0 ms | **18.1 ms** |
-| On the ground below the trees | 18.8 ms | 19.6 ms | **14.5 ms** |
-| Flying over it | 16.5 ms | 16.8 ms | **13.3 ms** |
-| The slowest 1 % of frames while flying | 18.4 ms | 19.1 ms | **14.7 ms** |
-| From the mouse to the picture while flying | 49.1 ms | 50.0 ms | **26.4 ms** |
-| 240 animals | 17.1 ms | 16.5 ms | **15.2 ms** |
+| Standing in the jungle | 17.9 ms | 18.5 ms | **13.6 ms** |
+| Looking around in the jungle | 18.8 ms | 19.6 ms | **13.9 ms** |
+| Looking at a cliff | 19.0 ms | 19.0 ms | **17.8 ms** |
+| On the ground below the trees | 18.9 ms | 19.9 ms | **13.8 ms** |
+| Flying over it | 16.6 ms | 16.9 ms | **12.8 ms** |
+| The slowest 1 % of frames while flying | 18.6 ms | 19.4 ms | **15.6 ms** |
+| From the mouse to the picture while flying | 49.6 ms | 50.6 ms | **20.8 ms** |
+| 240 animals | 17.2 ms | 16.3 ms | **14.4 ms** |
+| Standing in the jungle, with colored light | 24.6 ms | 25.7 ms | **18.0 ms** |
+| On the ground below the trees, with colored light | 26.0 ms | 27.6 ms | **18.3 ms** |
+| Standing in the jungle, with Distant Horizons | – | 34.2 ms | **22.4 ms** |
+| At the coast, with Distant Horizons | – | 32.8 ms | **27.7 ms** |
 <!-- end of numbers -->
 
-Each number is the better of two passes. With Distant Horizons, all of the far terrain was there before anybody was measured.
+Each number is the better of two passes, and for building chunks the average of four places. Where there is a dash, nobody has measured. With Distant Horizons, all of the far terrain was there before anybody was measured.
 
 ## Shader packs
 

@@ -40,7 +40,9 @@ for report in Path(sys.argv[1]).glob("**/report.txt"):
         elif found := re.match(r"DUEL (\S+)\s+tick ([\d.]+) ms  cpu ([\d.]+) ms", line):
             keep(f"{found[1]} tick, cpu ms", fighter, float(found[3]))
         elif found := re.match(r"DUEL (\S+)\s+rebuild ([\d.]+) s \| cpu seconds(.*)", line):
-            keep(f"{found[1]} rebuild, s", fighter, float(found[2]))
+            # Minecraft goes on with the old picture and counts as done before it has begun
+            if float(found[2]) > 0:
+                keep(f"{found[1]} rebuild, s", fighter, float(found[2]))
             keep(f"{found[1]} rebuild, cpu s", fighter, sum(float(n) for n in re.findall(r" ([\d.]+);", found[3])))
         elif found := re.match(r"DUEL (\S+)\s+behind the player ([\d.]+) s", line):
             behind = float(found[2])
@@ -52,6 +54,13 @@ for report in Path(sys.argv[1]).glob("**/report.txt"):
                 keep(f"{found[1]} {what}, ms", fighter, float(value))
             if delay := re.search(r"input delay ([\d.]+) ms", line):
                 keep(f"{found[1]} input delay, ms", fighter, float(delay[1]))
+
+for distance in ("rd8", "rd16"):
+    for what in ("rebuild, s", "rebuild all around, s"):
+        places = [best[key] for key in list(best) if key.endswith(f"/{distance} {what}") and not key.startswith("pack ")]
+        for fighter in ORDER:
+            if places and all(fighter in place for place in places):
+                best[f"average/{distance} {what}"][fighter] = sum(place[fighter] for place in places) / len(places)
 
 MARKS = ("<!-- numbers from tools/league.py -->", "<!-- end of numbers -->")
 COLUMNS = {
@@ -74,8 +83,8 @@ ROWS = [
     ("From the mouse to the picture while flying", "flight/rd16 input delay, ms"),
     ("240 animals", "mobs/rd8 frame, ms"),
     ("Storage room with 320 chests, signs and banners", "storage/rd8 frame, ms"),
-    ("Building the chunks in view anew, 16 chunks", "hills/rd16 rebuild, s"),
-    ("Until those behind you are built too", "hills/rd16 rebuild all around, s"),
+    ("Building the chunks in view anew, 16 chunks", "average/rd16 rebuild, s"),
+    ("Until those behind you are built too", "average/rd16 rebuild all around, s"),
     ("Game start", "to the title screen, s"),
     ("Joining a world", "into the world, s"),
     ("A tick with 300 animals, hoppers and redstone", "farm/rd8 tick, cpu ms"),
