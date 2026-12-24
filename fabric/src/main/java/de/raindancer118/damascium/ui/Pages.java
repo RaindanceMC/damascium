@@ -5,6 +5,7 @@ import de.raindancer118.damascium.Details;
 import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.batch.Still;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.Replaced;
 import de.raindancer118.damascium.preview.Preview;
@@ -124,6 +125,15 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				own("brokenBlocks", () -> own.brokenBlocks, value -> own.brokenBlocks = value),
 				own("rainSplashes", () -> own.rainSplashes, value -> own.rainSplashes = value)),
 			kinds));
+	}
+
+	/** What is there for fun. */
+	private static Pages extras(Settings own) {
+		return new Pages(Words.of("page.extras"), Icon.EXTRAS, List.of(List.of(
+			own("christmasChests", 0, 2, 1, n -> Words.of(List.of("value.christmas", "value.always", "value.never").get(n)), () -> own.christmasChests, n -> {
+				own.christmasChests = n;
+				Still.forget();
+			}))));
 	}
 
 	/** @param kind like minecraft:cherry_leaves. @return like Cherry leaves, with the mod behind it if it comes from one */
@@ -279,6 +289,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				Option.toggle("entityShadows", options.entityShadows())))));
 		pages.add(details(own, game.levelRenderer::allChanged));
 		pages.add(motion(own, Option.pick("particles", options.particles(), value -> { }, ParticleStatus.MINIMAL, ParticleStatus.DECREASED, ParticleStatus.ALL)));
+		pages.add(extras(own));
 		pages.add(speed(own));
 		if (PackFolder.packs != null) {
 			pages.add(shaders(own, PackFolder.packs, packSettings, prepared));

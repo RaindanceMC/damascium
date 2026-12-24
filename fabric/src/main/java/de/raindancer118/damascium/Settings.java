@@ -103,6 +103,8 @@ public final class Settings {
 	public boolean calmDebug = false;
 	/** The view drops at once when sneaking. */
 	public boolean instantSneak = false;
+	/** Chests wrapped as presents: 0 on the days when Minecraft does it, December 24 to 26, 1 always, 2 never */
+	public int christmasChests = 0;
 	/** Height of the clouds, or {@link #CLOUDS_OF_WORLD} for that of the dimension. */
 	public int cloudHeight = CLOUDS_OF_WORLD;
 
@@ -138,6 +140,7 @@ public final class Settings {
 		corner = Math.clamp(corner, 0, 3);
 		cloudHeight = Math.clamp(cloudHeight, CLOUDS_OF_WORLD, 384);
 		threads = Math.clamp(threads, 0, Runtime.getRuntime().availableProcessors());
+		christmasChests = Math.clamp(christmasChests, 0, 2);
 		framesAhead = Math.clamp(framesAhead, 0, 5);
 		colorSpace = Math.clamp(colorSpace, 0, 4);
 	}
