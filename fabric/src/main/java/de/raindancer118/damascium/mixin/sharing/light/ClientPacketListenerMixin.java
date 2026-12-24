@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Uses the bytes of a packet with light as they are, and offers them to the server in the same game. See {@link SharedChunks}. */
 @Mixin(ClientPacketListener.class)
 abstract class ClientPacketListenerMixin {
 	@Shadow
@@ -29,7 +30,7 @@ abstract class ClientPacketListenerMixin {
 
 	@WrapOperation(method = "readSectionList", at = @At(value = "NEW", target = "([B)Lnet/minecraft/world/level/chunk/DataLayer;"))
 	private DataLayer damascium$share(byte[] bytes, Operation<DataLayer> original) {
-		return SharedLight.layer(bytes);
+		return SharedLight.createLayer(bytes);
 	}
 
 	@WrapOperation(
@@ -41,12 +42,12 @@ abstract class ClientPacketListenerMixin {
 			Operation<Void> original) {
 		original.call(engine, which, section, layer);
 		if (!layer.isDefinitelyHomogenous()) {
-			SharedChunks.collect(which, section, SharedLight.read(layer));
+			SharedChunks.collectLight(which, section, SharedLight.read(layer));
 		}
 	}
 
 	@Inject(method = "applyLightData", at = @At("RETURN"))
-	private void damascium$haveItOnce(CallbackInfo ci) {
-		SharedChunks.light(Minecraft.getInstance().getSingleplayerServer(), level.dimension());
+	private void damascium$shareWithServer(CallbackInfo ci) {
+		SharedChunks.shareLight(Minecraft.getInstance().getSingleplayerServer(), level.dimension());
 	}
 }

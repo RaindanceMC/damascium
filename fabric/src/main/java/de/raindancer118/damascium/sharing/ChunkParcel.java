@@ -20,74 +20,81 @@ import net.minecraft.world.level.chunk.LinearPalette;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.SingleValuePalette;
 
-/** The blocks and biomes a chunk had when it was sent. They become bytes when somebody needs some. See docs/proof/sharing.md, theorem 2. */
+/**
+ * The blocks and biomes that a chunk had when it was sent. It holds on to the shared data and writes the bytes of the packet when the
+ * connection needs them, instead of on the server thread. Within the same game most of these bytes are never kept. Theorem 2 of
+ * docs/proof/sharing.md.
+ */
 public final class ChunkParcel {
-	private interface Writes<T> extends BiConsumer<T, FriendlyByteBuf>, Serializable {}
+	/** Only there to get the name of a method, which differs between the loaders. */
+	private interface WriteMethod<T> extends BiConsumer<T, FriendlyByteBuf>, Serializable {}
 
-	private interface Measures<T> extends ToIntFunction<T>, Serializable {}
+	private interface SizeMethod<T> extends ToIntFunction<T>, Serializable {}
 
-	static final boolean POSSIBLE = SharedContainer.class.isAssignableFrom(PalettedContainer.class)
+	static final boolean IS_POSSIBLE = SharedContainer.class.isAssignableFrom(PalettedContainer.class)
 			&& Stream.of(ClientboundLevelChunkPacketData.class, PalettedContainer.Data.class, HashMapPalette.class, LinearPalette.class,
 					SingleValuePalette.class, GlobalPalette.class).noneMatch(ForeignMixins::isIn)
 			&& Stream
-					.of((Writes<LevelChunkSection>) LevelChunkSection::write,
-							(Measures<LevelChunkSection>) LevelChunkSection::getSerializedSize)
+					.of((WriteMethod<LevelChunkSection>) LevelChunkSection::write,
+							(SizeMethod<LevelChunkSection>) LevelChunkSection::getSerializedSize)
 					.noneMatch(method -> ForeignMixins.isChanged(LevelChunkSection.class, ForeignMixins.name(method)))
 			&& Stream
-					.of((Writes<PalettedContainer<?>>) PalettedContainer::write,
-							(Measures<PalettedContainer<?>>) PalettedContainer::getSerializedSize)
+					.of((WriteMethod<PalettedContainer<?>>) PalettedContainer::write,
+							(SizeMethod<PalettedContainer<?>>) PalettedContainer::getSerializedSize)
 					.noneMatch(method -> ForeignMixins.isChanged(PalettedContainer.class, ForeignMixins.name(method)));
 
-	private final short[] counts;
+	/** All three by section: the number of blocks that are not air, the blocks and the biomes. */
+	private final short[] blockCounts;
 	private final PalettedContainer.Data<BlockState>[] states;
 	private final PalettedContainer.Data<Holder<Biome>>[] biomes;
 
 	@SuppressWarnings("unchecked")
 	private ChunkParcel(int sections) {
-		counts = new short[sections];
+		blockCounts = new short[sections];
 		states = new PalettedContainer.Data[sections];
 		biomes = new PalettedContainer.Data[sections];
 	}
 
 	/** @return null if Minecraft has to write the bytes at once */
 	public static ChunkParcel of(LevelChunk chunk) {
-		return POSSIBLE && chunk.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() ? of(chunk.getSections())
+		return IS_POSSIBLE && chunk.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() ? of(chunk.getSections())
 				: null;
 	}
 
-	/** Only for the thread that writes blocks into them. */
+	/** Only for the thread that writes blocks into these sections. */
 	@SuppressWarnings("unchecked")
 	static ChunkParcel of(LevelChunkSection[] sections) {
 		var parcel = new ChunkParcel(sections.length);
 		for (int i = 0; i < sections.length; i++) {
 			var section = sections[i];
-			if (!(section.getBiomes() instanceof PalettedContainer<Holder<Biome>> places)) {
+			if (!(section.getBiomes() instanceof PalettedContainer<Holder<Biome>> biomes)) {
 				return null;
 			}
-			parcel.counts[i] = section.nonEmptyBlockCount;
+			parcel.blockCounts[i] = section.nonEmptyBlockCount;
 			parcel.states[i] = ((SharedContainer<BlockState>) section.getStates()).damascium$share();
-			parcel.biomes[i] = ((SharedContainer<Holder<Biome>>) places).damascium$share();
+			parcel.biomes[i] = ((SharedContainer<Holder<Biome>>) biomes).damascium$share();
 		}
 		return parcel;
 	}
 
+	/** @return how many bytes {@link #write} writes */
 	public int size() {
 		int size = 0;
-		for (int i = 0; i < counts.length; i++) {
+		for (int i = 0; i < blockCounts.length; i++) {
 			size += Short.BYTES + states[i].getSerializedSize() + biomes[i].getSerializedSize();
 		}
 		return size;
 	}
 
 	public void write(FriendlyByteBuf out) {
-		for (int i = 0; i < counts.length; i++) {
-			out.writeShort(counts[i]);
+		for (int i = 0; i < blockCounts.length; i++) {
+			out.writeShort(blockCounts[i]);
 			states[i].write(out);
 			biomes[i].write(out);
 		}
 	}
 
-	public byte[] bytes() {
+	public byte[] toBytes() {
 		var bytes = new byte[size()];
 		var out = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
 		out.writerIndex(0);

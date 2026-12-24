@@ -12,17 +12,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Offers the blocks of each new chunk to the server in the same game, see {@link SharedChunks}. */
 @Mixin(ClientPacketListener.class)
 abstract class ClientPacketListenerMixin {
 	@Shadow
 	private ClientLevel level;
 
 	@Inject(method = "updateLevelChunk", at = @At("RETURN"))
-	private void damascium$haveItOnce(int x, int z, ClientboundLevelChunkPacketData data, CallbackInfo ci) {
+	private void damascium$shareWithServer(int x, int z, ClientboundLevelChunkPacketData data, CallbackInfo ci) {
 		var server = Minecraft.getInstance().getSingleplayerServer();
 		var chunk = server == null ? null : level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false);
 		if (chunk != null) {
-			SharedChunks.blocks(server, chunk);
+			SharedChunks.shareBlocks(server, chunk);
 		}
 	}
 }

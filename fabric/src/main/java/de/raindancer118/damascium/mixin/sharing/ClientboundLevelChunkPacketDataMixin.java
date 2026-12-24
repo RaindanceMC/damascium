@@ -13,6 +13,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * Lets the packet with a chunk keep a {@link ChunkParcel} instead of the finished bytes, which it writes when somebody asks for them.
+ */
 @Mixin(ClientboundLevelChunkPacketData.class)
 abstract class ClientboundLevelChunkPacketDataMixin {
 	@Unique
@@ -33,7 +36,7 @@ abstract class ClientboundLevelChunkPacketDataMixin {
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;extractChunkData(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/level/chunk/LevelChunk;)V"))
-	private void damascium$noBytesYet(FriendlyByteBuf buffer, LevelChunk chunk, Operation<Void> original) {
+	private void damascium$skipExtraction(FriendlyByteBuf buffer, LevelChunk chunk, Operation<Void> original) {
 		if (damascium$parcel == null) {
 			original.call(buffer, chunk);
 		}
@@ -68,6 +71,6 @@ abstract class ClientboundLevelChunkPacketDataMixin {
 					opcode = Opcodes.GETFIELD,
 					target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;buffer:[B"))
 	private byte[] damascium$bytes(byte[] bytes) {
-		return damascium$parcel == null ? bytes : damascium$parcel.bytes();
+		return damascium$parcel == null ? bytes : damascium$parcel.toBytes();
 	}
 }

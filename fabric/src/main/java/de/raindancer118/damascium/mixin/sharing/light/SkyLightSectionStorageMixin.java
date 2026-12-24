@@ -8,6 +8,7 @@ import net.minecraft.world.level.lighting.SkyLightSectionStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Only reads the light above when Minecraft repeats its lowest layer, so the layer can go on sharing its bytes. */
 @Mixin(SkyLightSectionStorage.class)
 abstract class SkyLightSectionStorageMixin {
 	@WrapOperation(

@@ -8,6 +8,7 @@ import net.minecraft.world.level.chunk.DataLayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Lets the packet with light share the bytes of the server, which Minecraft copies twice. */
 @Mixin(ClientboundLightUpdatePacketData.class)
 abstract class ClientboundLightUpdatePacketDataMixin {
 	@WrapOperation(
@@ -15,7 +16,7 @@ abstract class ClientboundLightUpdatePacketDataMixin {
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/level/chunk/DataLayer;copy()Lnet/minecraft/world/level/chunk/DataLayer;"))
-	private DataLayer damascium$same(DataLayer layer, Operation<DataLayer> original) {
+	private DataLayer damascium$skipCopy(DataLayer layer, Operation<DataLayer> original) {
 		return layer;
 	}
 

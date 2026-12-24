@@ -6,36 +6,40 @@ import net.minecraft.world.level.chunk.GlobalPalette;
 import net.minecraft.world.level.chunk.PaletteResize;
 import net.minecraft.world.level.chunk.PalettedContainer;
 
-/** A container whose blocks may belong to others as well, until one of them writes. See docs/proof/sharing.md, theorem 1. */
+/**
+ * A container of blocks or biomes whose data may belong to other containers as well, until one of them writes and makes its own copy first.
+ * Implemented by {@code PalettedContainer}. Theorem 1 of docs/proof/sharing.md.
+ */
 public interface SharedContainer<T> {
-	/** Notes that somebody else has the blocks from now on. */
+	/** @return the data, which this container will never write into from now on */
 	PalettedContainer.Data<T> damascium$share();
 
 	/**
-	 * Only for whoever writes into it.
+	 * Uses the data of another container. Only for the thread that writes into this one.
 	 *
-	 * @param shared equal to what it has, and noted by somebody else already
+	 * @param shared equal to the own data, and already returned by {@link #damascium$share} of the other container
 	 */
-	void damascium$take(PalettedContainer.Data<T> shared);
+	void damascium$adopt(PalettedContainer.Data<T> shared);
 
-	/** For whoever is about to write past {@link PalettedContainer#set}. */
-	void damascium$own();
+	/** Makes sure that nobody else has the data. Has to be called before writing into them past {@link PalettedContainer#set}. */
+	void damascium$ensureOwned();
 
-	static void own(PalettedContainer<?> container) {
+	/** The same, also if sharing is off. */
+	static void ensureOwned(PalettedContainer<?> container) {
 		if (container instanceof SharedContainer<?> shared) {
-			shared.damascium$own();
+			shared.damascium$ensureOwned();
 		}
 	}
 
-	/** @param owner who will be asked for more room */
+	/** @param owner is asked for a larger palette when the one of the copy is full */
 	static <T> PalettedContainer.Data<T> copy(PalettedContainer.Data<T> data, IdMap<T> ids, PaletteResize<T> owner) {
 		var palette = data.palette();
 		if (!(palette instanceof GlobalPalette)) {
-			var things = new ArrayList<T>(palette.getSize());
+			var values = new ArrayList<T>(palette.getSize());
 			for (int i = 0; i < palette.getSize(); i++) {
-				things.add(palette.valueFor(i));
+				values.add(palette.valueFor(i));
 			}
-			palette = data.configuration().factory().create(data.configuration().bits(), ids, owner, things);
+			palette = data.configuration().factory().create(data.configuration().bits(), ids, owner, values);
 		}
 		return new PalettedContainer.Data<>(data.configuration(), data.storage().copy(), palette);
 	}

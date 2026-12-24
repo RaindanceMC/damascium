@@ -285,7 +285,7 @@ final class Region extends View {
 		var position = SectionPos.of((minX + BORDER >> 4) + section / 3 % 3 - 1, (minY + BORDER >> 4) + section % 3 - 1,
 				(minZ + BORDER >> 4) + section / 9 - 1);
 		var data = level.getLightEngine().getLayerListener(layer).getDataLayerData(position);
-		return data == null ? MISSING : data.isDefinitelyHomogenous() ? SharedLight.EVEN[data.get(0, 0, 0)] : SharedLight.read(data);
+		return data == null ? MISSING : data.isDefinitelyHomogenous() ? SharedLight.UNIFORM[data.get(0, 0, 0)] : SharedLight.read(data);
 	}
 
 	BlockTraits traits(int index) {

@@ -8,15 +8,16 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.SingleValuePalette;
 
 /**
- * Most sections of a world are nothing but air or stone, and nearly all have one biome. Those with the same one share all there is
- * to know about it. See docs/proof/sharing.md, theorem 6.
+ * Keeps the data of sections that consist of a single kind of block, or of a single biome, only once per kind. Most sections of a world are
+ * nothing but air or stone, and nearly all have one biome. Theorem 6 of docs/proof/sharing.md.
  */
 public final class UniformSections {
-	private static final class One<T> extends SingleValuePalette<T> {
+	/** A palette that belongs to no container, so it can never grow. */
+	private static final class UniformPalette<T> extends SingleValuePalette<T> {
 		private final T value;
 		private final int id;
 
-		One(IdMap<T> ids, T value) {
+		UniformPalette(IdMap<T> ids, T value) {
 			super(ids, null, List.of(value));
 			this.value = value;
 			id = ids.getId(value);
@@ -32,27 +33,30 @@ public final class UniformSections {
 		}
 	}
 
-	/** By what they consist of, for as long as any section does. */
-	private static final ConcurrentMap<Object, PalettedContainer.Data<?>> ALL = new MapMaker().weakKeys().weakValues().makeMap();
+	/** For each kind of block and each biome, as long as there is a section with it. */
+	private static final ConcurrentMap<Object, PalettedContainer.Data<?>> BY_VALUE = new MapMaker().weakKeys().weakValues().makeMap();
 
 	private UniformSections() {}
 
-	/** @return what everybody has who has the same, or null if there is more than one thing in it */
+	/** @return the data for all containers with the same value everywhere, or null if these have several values */
 	@SuppressWarnings("unchecked")
 	public static <T> PalettedContainer.Data<T> of(PalettedContainer.Data<T> data, IdMap<T> ids) {
 		if (data.storage().getBits() != 0 || !(data.palette() instanceof SingleValuePalette<T> palette)) {
 			return null;
 		}
 		var value = palette.valueFor(0);
-		var known = (PalettedContainer.Data<T>) ALL.get(value);
+		var known = (PalettedContainer.Data<T>) BY_VALUE.get(value);
 		if (known == null) {
-			known = new PalettedContainer.Data<>(data.configuration(), data.storage(), new One<>(ids, value));
-			var faster = (PalettedContainer.Data<T>) ALL.putIfAbsent(value, known);
+			known = new PalettedContainer.Data<>(data.configuration(), data.storage(), new UniformPalette<>(ids, value));
+			var faster = (PalettedContainer.Data<T>) BY_VALUE.putIfAbsent(value, known);
 			known = faster == null ? known : faster;
 		}
-		boolean fits = known == data
-				|| ((One<T>) known.palette()).id == ids.getId(value) && known.storage().getSize() == data.storage().getSize()
-						&& known.configuration().equals(data.configuration());
-		return fits ? known : null;
+		return known == data || isInterchangeable(known, data, ids.getId(value)) ? known : null;
+	}
+
+	/** @param id of the value in the list that {@code data} is from. Another list may number it differently. */
+	private static <T> boolean isInterchangeable(PalettedContainer.Data<T> known, PalettedContainer.Data<T> data, int id) {
+		return ((UniformPalette<T>) known.palette()).id == id && known.storage().getSize() == data.storage().getSize()
+				&& known.configuration().equals(data.configuration());
 	}
 }

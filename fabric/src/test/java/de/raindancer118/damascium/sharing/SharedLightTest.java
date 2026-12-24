@@ -62,13 +62,13 @@ class SharedLightTest {
 					case 2 -> taken.add(new Taken(SharedLight.read(one.layer), one.bytes()));
 					case 3 -> {
 						if (all.size() < 10) {
-							all.add(new Both(SharedLight.layer(SharedLight.read(one.layer)), one.expected.clone()));
+							all.add(new Both(SharedLight.createLayer(SharedLight.read(one.layer)), one.expected.clone()));
 						}
 					}
 					case 6 -> {
 						var other = all.get(random.nextInt(all.size()));
 						boolean same = Arrays.equals(one.expected, other.expected);
-						((SharedLight) one.layer).damascium$join(SharedLight.read(other.layer));
+						((SharedLight) one.layer).damascium$adoptIfEqual(SharedLight.read(other.layer));
 						assertEquals(same || SharedLight.read(one.layer) == SharedLight.read(other.layer), same);
 					}
 					case 4 -> {
@@ -97,7 +97,7 @@ class SharedLightTest {
 		for (int light = 0; light < 16; light++) {
 			var expected = new byte[2048];
 			Arrays.fill(expected, (byte) (light * 17));
-			assertArrayEquals(expected, SharedLight.EVEN[light]);
+			assertArrayEquals(expected, SharedLight.UNIFORM[light]);
 		}
 	}
 
@@ -107,7 +107,7 @@ class SharedLightTest {
 		layer.set(1, 2, 3, 4);
 		var bytes = SharedLight.read(layer);
 		assertSame(bytes, SharedLight.read(layer.copy()));
-		var other = SharedLight.layer(bytes);
+		var other = SharedLight.createLayer(bytes);
 		assertSame(bytes, SharedLight.read(other));
 		other.set(1, 2, 3, 5);
 		assertNotSame(bytes, SharedLight.read(other));
@@ -122,7 +122,7 @@ class SharedLightTest {
 			layer.set(random);
 		}
 		var noted = layer.bytes();
-		((SharedLight) layer.layer).damascium$join(noted);
+		((SharedLight) layer.layer).damascium$adoptIfEqual(noted);
 		layer.layer.set(1, 2, 3, 15 - layer.expected[2 << 8 | 3 << 4 | 1]);
 		assertArrayEquals(layer.bytes(), noted);
 	}
@@ -132,12 +132,12 @@ class SharedLightTest {
 	void fullLightNeedsNoBytes() {
 		var bright = new byte[2048];
 		Arrays.fill(bright, (byte) 255);
-		var layer = SharedLight.layer(bright);
+		var layer = SharedLight.createLayer(bright);
 		assertEquals(true, layer.isDefinitelyHomogenous());
 		assertEquals(false, layer.isEmpty());
 		assertArrayEquals(bright, layer.getData());
-		assertEquals(false, SharedLight.layer(new byte[2048]).isEmpty());
-		assertEquals(false, SharedLight.layer(new byte[2048]).isDefinitelyHomogenous());
+		assertEquals(false, SharedLight.createLayer(new byte[2048]).isEmpty());
+		assertEquals(false, SharedLight.createLayer(new byte[2048]).isDefinitelyHomogenous());
 	}
 
 	@Test

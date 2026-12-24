@@ -13,13 +13,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Makes copies of a layer share its bytes until one of them writes, see {@link SharedLight}. */
 @Mixin(DataLayer.class)
 abstract class DataLayerMixin implements SharedLight {
 	@Shadow
 	protected byte[] data;
 	@Shadow
 	private int defaultValue;
-	/** What somebody else has as well. */
+	/** The bytes that somebody else has as well, or null. */
 	@Unique
 	private volatile byte[] damascium$shared;
 
@@ -30,14 +31,15 @@ abstract class DataLayerMixin implements SharedLight {
 	public byte[] damascium$bytes() {
 		synchronized (this) {
 			if (data == null) {
-				return defaultValue >= 0 && defaultValue < EVEN.length ? EVEN[defaultValue] : getData().clone();
+				return defaultValue >= 0 && defaultValue < UNIFORM.length ? UNIFORM[defaultValue] : getData().clone();
 			}
-			return damascium$shared = data;
+			damascium$shared = data;
+			return data;
 		}
 	}
 
 	@Override
-	public void damascium$join(byte[] bytes) {
+	public void damascium$adoptIfEqual(byte[] bytes) {
 		if (data != null && data != bytes && Arrays.equals(data, bytes)) {
 			synchronized (this) {
 				damascium$shared = bytes;
@@ -47,13 +49,13 @@ abstract class DataLayerMixin implements SharedLight {
 	}
 
 	@Override
-	public void damascium$note(byte[] bytes) {
+	public void damascium$markShared(byte[] bytes) {
 		damascium$shared = bytes;
 	}
 
-	/** Whoever asks may write, and Minecraft asks before it does. */
+	/** Whoever asks for the bytes may write into them, and Minecraft itself always asks before it writes. */
 	@Inject(method = "getData", at = @At("HEAD"))
-	private void damascium$own(CallbackInfoReturnable<byte[]> cir) {
+	private void damascium$ensureOwned(CallbackInfoReturnable<byte[]> cir) {
 		var bytes = data;
 		if (bytes != null && bytes == damascium$shared) {
 			synchronized (this) {
@@ -70,6 +72,6 @@ abstract class DataLayerMixin implements SharedLight {
 
 	@WrapMethod(method = "copy")
 	private DataLayer damascium$copyLater(Operation<DataLayer> original) {
-		return data == null ? original.call() : SharedLight.layer(damascium$bytes());
+		return data == null ? original.call() : SharedLight.createLayer(damascium$bytes());
 	}
 }

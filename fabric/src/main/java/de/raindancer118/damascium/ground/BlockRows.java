@@ -24,7 +24,7 @@ final class BlockRows {
 	 */
 	static void fillSquare(LevelChunkSection section, int x, int y, int z, int width, BlockState state) {
 		var states = section.getStates();
-		SharedContainer.own(states);
+		SharedContainer.ensureOwned(states);
 		// Has to come first, because it may put a larger storage into the place of the current one
 		int id = states.data.palette().idFor(state);
 		var storage = states.data.storage();
@@ -56,7 +56,7 @@ final class BlockRows {
 		if (section.hasOnlyAir() || !states.data.palette().maybeHas(state -> state == oldState)) {
 			return;
 		}
-		SharedContainer.own(states);
+		SharedContainer.ensureOwned(states);
 		int newId = states.data.palette().idFor(newState);
 		var data = states.data;
 		replace(data.storage().getRaw(), data.storage().getBits(), from << 8, to << 8, data.palette().idFor(oldState), newId);

@@ -144,8 +144,8 @@ class SharedContainerTest {
 				other.set(i & 15, i >> 8, i >> 4 & 15, Block.BLOCK_STATE_REGISTRY.byId(i % kinds == 0 ? 0 : 100 + i % kinds));
 			}
 			assertArrayEquals(one.data.storage().getRaw(), other.data.storage().getRaw());
-			assertFalse(SharedChunks.isSame(one.data, other.data));
-			assertTrue(SharedChunks.isSame(one.data, one.copy().data));
+			assertFalse(SharedChunks.areEqual(one.data, other.data));
+			assertTrue(SharedChunks.areEqual(one.data, one.copy().data));
 		}
 	}
 
@@ -207,7 +207,7 @@ class SharedContainerTest {
 				server.write(random, 5, 1);
 			}
 			boolean same = Arrays.equals(server.expected, client.expected);
-			SharedChunks.join(server.container, SharedContainer.class.cast(client.container).damascium$share());
+			SharedChunks.adoptIfEqual(server.container, SharedContainer.class.cast(client.container).damascium$share());
 			if (server.container.data == client.container.data) {
 				joined++;
 				assertTrue(same);

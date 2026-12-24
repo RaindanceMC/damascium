@@ -88,12 +88,12 @@ class ChunkParcelTest {
 				change(random, section, random.nextInt(3) * 20);
 			}
 			assertEquals(expected.length, parcel.size());
-			assertArrayEquals(expected, parcel.bytes());
+			assertArrayEquals(expected, parcel.toBytes());
 		}
 	}
 
 	@Test
 	void isUsed() {
-		assertTrue(ChunkParcel.POSSIBLE);
+		assertTrue(ChunkParcel.IS_POSSIBLE);
 	}
 }
