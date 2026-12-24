@@ -249,6 +249,11 @@ final class Terrain implements TerrainPasses {
 	}
 
 	@Override
+	public boolean drawsHorizon() {
+		return pipeline.world.distance.drawsHorizon();
+	}
+
+	@Override
 	public boolean reshapes() {
 		if (reshapes == null) {
 			reshapes = Stream.of(ofPicture).anyMatch(variant -> variant != null && variant.handle().shader.reshapes());

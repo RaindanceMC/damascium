@@ -1,8 +1,10 @@
 package de.raindancer118.damascium.shading;
 
+import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexBuffer;
+import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.io.IOException;
 import java.util.Arrays;
@@ -31,6 +33,18 @@ public final class Frame {
 		void run(Pipeline pipeline) throws IOException;
 	}
 
+	private record Fog(float start, float end, FogShape shape) {
+		static Fog now() {
+			return new Fog(RenderSystem.getShaderFogStart(), RenderSystem.getShaderFogEnd(), RenderSystem.getShaderFogShape());
+		}
+
+		void set() {
+			RenderSystem.setShaderFogStart(start);
+			RenderSystem.setShaderFogEnd(end);
+			RenderSystem.setShaderFogShape(shape);
+		}
+	}
+
 	private static final int NOTHING = Integer.MIN_VALUE;
 
 	/** What this picture is drawn with, null for Minecraft's own look and between two pictures. */
@@ -41,6 +55,8 @@ public final class Frame {
 	private static float partialTick;
 	/** Which half of the particles is being drawn, null for all of them. */
 	private static Boolean solidParticles;
+	/** What Minecraft wants for the terrain of this picture. Null if none was drawn. */
+	private static Fog fogOfTerrain;
 
 	private Frame() {}
 
@@ -62,6 +78,7 @@ public final class Frame {
 	private static void stop() {
 		pipeline = null;
 		solidParticles = null;
+		fogOfTerrain = null;
 		blockEntityBefore = NOTHING;
 		VertexMarks.forget();
 	}
@@ -118,8 +135,13 @@ public final class Frame {
 	/** Before a layer of the terrain nearby: draws what is behind it. */
 	public static void beforeLayer(RenderType type) {
 		boolean isOpaque = type == RenderType.solid();
-		if (pipeline != null && !pipeline.terrain.isShadow && Distance.isOwn() && (isOpaque || type == RenderType.translucent())) {
+		if (pipeline == null || pipeline.terrain.isShadow || !isOpaque && type != RenderType.translucent()) {
+			return;
+		}
+		if (pipeline.world.distance.drawsHorizon()) {
 			run(pack -> DistantDraws.drawHorizon(pack.distant, isOpaque));
+		} else if (isOpaque) {
+			fogOfTerrain = Fog.now();
 		}
 	}
 
@@ -151,8 +173,20 @@ public final class Frame {
 			HandPass.draw(false, partialTick, camera, pack.world.projection);
 			pack.end();
 			pack.replay.forget();
+			drawHorizon(pack.world);
 		});
 		stop();
+	}
+
+	/** Behind everything that the pack has drawn, if it leaves that out. */
+	private static void drawHorizon(WorldUniforms world) {
+		if (Horizon.current() == null || world.distance.drawsHorizon() || fogOfTerrain == null) {
+			return;
+		}
+		var before = Fog.now();
+		fogOfTerrain.set();
+		Horizon.current().draw(world.view, world.projection, world.camera());
+		before.set();
 	}
 
 	/** Whether an item in the hand belongs to the other half than the one that is being drawn. */

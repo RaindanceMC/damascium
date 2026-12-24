@@ -10,7 +10,8 @@ import java.util.function.IntUnaryOperator;
  * stored by name.
  *
  * @param cells how many runs each column has with its biome in front, and then for each run how many cells are missing above it, how many
- *        it has together with its {@link Run#detail}, its place in the list of looks, its light and its place in the list of covers
+ * it has together with its {@link Run#detail}, its place in the list of looks, its light and its place in the list of covers. If there are
+ * any plants, they follow in the same way
  */
 record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 	private static final int SEVEN_BITS = 0x7F;
@@ -44,6 +45,15 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 		var covers = new Numbers();
 		var biomes = new Numbers();
 		var to = new ByteArrayList(columns.size() * 6 + 2 * columns.side * columns.side);
+		write(to, columns, looks, covers, biomes, lookOfCover);
+		if (columns.plants != null) {
+			write(to, columns.plants, looks, covers, biomes, lookOfCover);
+		}
+		return new TileFormat(to.toByteArray(), looks.all.toIntArray(), covers.all.toIntArray(), biomes.all.toIntArray());
+	}
+
+	private static void write(ByteArrayList to, Columns columns, Numbers looks, Numbers covers, Numbers biomes,
+			IntUnaryOperator lookOfCover) {
 		for (int column = 0; column < columns.side * columns.side; column++) {
 			// Nobody knows it: 0
 			write(to, columns.isKnown(column) ? biomes.place(columns.biome(column)) + 1 : 0);
@@ -59,7 +69,6 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 				above = Run.bottom(run);
 			}
 		}
-		return new TileFormat(to.toByteArray(), looks.all.toIntArray(), covers.all.toIntArray(), biomes.all.toIntArray());
 	}
 
 	private static void write(ByteArrayList to, int number) {
@@ -89,6 +98,10 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 		int plainByte() {
 			return cells[at++] & 0xFF;
 		}
+
+		boolean hasMore() {
+			return at < cells.length;
+		}
 	}
 
 	/**
@@ -97,7 +110,12 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 	 */
 	Columns columns(int side, IntUnaryOperator coverOf) {
 		var from = new Reader();
-		var to = new Columns.Writer(side);
+		var to = columns(from, side, coverOf, false);
+		return to.finish(from.hasMore() ? columns(from, side, coverOf, true).finish() : null);
+	}
+
+	private Columns.Writer columns(Reader from, int side, IntUnaryOperator coverOf, boolean arePlants) {
+		var to = new Columns.Writer(side, arePlants);
 		for (int column = 0; column < side * side; column++) {
 			int biome = from.number();
 			int above = Run.MOST_HEIGHT;
@@ -114,6 +132,6 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 			}
 			to.endColumn(biome == 0 ? Columns.UNKNOWN : biomes[biome - 1]);
 		}
-		return to.finish();
+		return to;
 	}
 }

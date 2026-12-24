@@ -15,6 +15,8 @@ Each block is one of these (`Substances`):
 - *a cover*, if it is flat and lies on the block below: snow, carpets. That block takes its look,
 - *nothing*: air, grass, fences, torches.
 
+Some of what is nothing still stands there for everybody to see, or stands in water: grass, flowers, kelp, vines. These *plants* are kept in a list of their own, so that nothing said about gaps has to change. Section 5 says what becomes of them.
+
 A column is a list of *runs* of cells with the same look. Between two runs that do not touch there is a *gap*, which knows how light it is.
 
 *Buried blocks.* A solid block is *buried* if the six around it are solid, too. Those in the next chunks are unknown here, so nothing at the border of a chunk is buried. Which block it is does not matter, so all of them count as the same (`Run.BURIED`), and a column has a fourth of the runs.
@@ -76,10 +78,20 @@ and with how bright Minecraft makes this side. So beyond `p` blocks a face has t
 
 *Corners.* Minecraft lights each corner of a top with the mean of four blocks above it: the one over the top itself, two at its sides and one across. Whatever is solid there counts a fifth. A block at a side touches two corners and one across only one. So with `s` solid ones at the sides and `c` across, the mean over the top is `1 - 0.8 (2 s + c) / 16`. `ChunkScan` keeps `2 s + c` in eight steps, and `TileMerger` takes the mean of the tops that become one. It rounds up in some columns and down in others, so that the error does not grow with the levels.
 
-*Upright sides.* Of these only the lowest block loses light, to the ground in front of it: two of the four corners touch it there with two dark blocks each, so the mean is four fifths. Over `h` blocks that makes `1 - 0.2 / h`. A cell of a coarser level may as well stand for `h` steps of one block, where each side loses a fifth and each top does, too. So a side takes the darker one of its own number and that of its top. On a slope with a step at every block that is exact, on flatter ones the sides of coarse levels stay up to a fifth too light.
+*Upright sides.* Here the four blocks of a corner lie in the layer in front of the side: the one before it, one above or below that, one at the left or right, and one across. So over all corners of the side of `h` blocks let `n` be how often any of the last three is solid, then the mean is `1 - 0.05 n / h`. `TileMesher` counts that from the three columns in front. A wide floor makes `n = 4`, which takes a fifth from the lowest block, and a wall at one side of a high one takes a fifth from all of it.
+A cell of a coarser level only has one row of blocks at each of its ends that touches others, so there the loss counts for `1 / 2^L`. On the other hand it may as well stand for `h` steps of one block, where each side loses a fifth and each top does, too. So such a side takes the darker one of its own number and that of its top. On a slope with a step at every block that is exact, on flatter ones the sides of coarse levels stay up to a fifth too light.
 
 Closer than that the texture itself has a pattern. A face also names the texture that lies on whole blocks there (`FarTextures`). `distant.fsh` looks it up in the same copies as the terrain nearby and multiplies the color with *texel / mean*. In the smallest copy both are the same, so nothing changes far away, and nearby the pattern is that of the blocks.
 What is missing are the parts that lie over the first texture, like the grass that hangs over the side of its block: they only count for the mean. Shader packs get the color alone, since there is no texture in what they know about far terrain.
+
+*Light.* Minecraft looks up the light of a block between two entries of its table, not in the middle of one: `15` lies halfway between the last two. `distant.vsh` looks at the same place, otherwise all far land would be 6 % brighter by day.
+
+*Sky.* Minecraft mixes the color of the fog, and with it that of the sky near the ground, for the render distance: the farther, the bluer. It does so for up to 32 chunks, so without a shader pack that is what it gets told (`Horizon.reachOfSky`). The fog of the terrain ends where far terrain does.
+
+*Plants.* A texture with holes that stands upright, is about as large as a side of the block and is not lit by where it looks (`Substances.Plant`) becomes one or two sheets through the middle of its block, one along `x` if it looks along `z` at all, and one along `z` likewise. Two that cross each other along both diagonals so become two along the axes. That way, sheets of blocks next to each other are one face.
+The pixels use the texture itself instead of its smaller copies, as Minecraft does for these. So each blade has the edges it would have nearby. Its light may be off by two of the 15 steps, except that the brightest and the darkest are exact. Otherwise kelp would be another run at each depth.
+Only level 0 has plants. A tile of level 1 is at least `sqrt(3) 2 p / E` blocks away, 890 with the default of 3 pixels. There a blade is a twentieth of a pixel wide, and what is missing is the mean of grass and ground.
+Those without any light from the sky are left out as well, if they do not stand in water: they are in caves.
 
 ## 6. Two depths in one picture
 
@@ -94,6 +106,11 @@ so the new third row is a mix of the two old ones, however the camera was moved 
 `seam.fsh` first writes the nearest depth wherever Minecraft has drawn something, and the farthest elsewhere. Nothing passes the test against the nearest one, so nothing of far terrain is drawn there. Afterwards it writes the depth of far terrain into the other one, converted by the line above. What would be beyond the end of that gets the last number before the end, which is still in front of the sky. ∎
 
 This needs no order between both, because faces of far terrain only stand in sections that Minecraft's terrain does not fill (section 3). A hill far away can never be in front of a near one, except for faces at the border itself, where both are the same blocks.
+
+*Shader packs* get far terrain the way Distant Horizons hands it over, with the depth of its own that they expect, so whatever a pack does with that works here too (`DistantTerrain`). Two things are different then.
+
+- Many packs shake the picture by a part of a pixel each frame. A face may miss a pixel at the border that the blocks do not have either. So the sections at the border are drawn by both, nearby on top.
+- If the pack does not know far terrain, or the player does not want it shaded, it is drawn after everything of the pack, as without one. It then looks like Minecraft next to blocks that look like the pack, so there is a border to see. The pack gets told that the world ends at the render distance, and lets it fade out there.
 
 ## 7. Where chunks come from
 

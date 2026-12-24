@@ -43,7 +43,8 @@ final class StoredWorld {
 				chunk = readUsed(from);
 			}
 			int version = NbtUtils.getDataVersion(chunk, OLDEST_VERSION);
-			return Optional.of(version == SharedConstants.getCurrentVersion().getDataVersion().getVersion() ? chunk : readOld(pos, version));
+			return Optional
+					.of(version == SharedConstants.getCurrentVersion().getDataVersion().getVersion() ? chunk : readOld(pos, version));
 		}
 
 		private static CompoundTag readUsed(DataInputStream from) throws IOException {
@@ -81,10 +82,10 @@ final class StoredWorld {
 		return root.resolve(dimension.getNamespace()).resolve(dimension.getPath());
 	}
 
-	/** @param folder where to remember which files are done */
+	/** @param folder where to remember which files are done, for this format of tiles */
 	static Supply of(ServerLevel level, Path folder, ChunkBlocks.World world) {
 		var files = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
-		return of(files, folder.resolve("imported.txt"), level.getServer().getFixerUpper(), world);
+		return of(files, folder.resolve("imported-" + TileStore.FORMAT + ".txt"), level.getServer().getFixerUpper(), world);
 	}
 
 	static WorldImport of(Path files, Path list, DataFixer fixer, ChunkBlocks.World world) {

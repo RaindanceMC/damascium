@@ -57,8 +57,8 @@ final class Run {
 	}
 
 	/**
-	 * @return how far the surface of a clear one lies below the top of its last cell, in steps of {@link #dropStep}. Otherwise seas would rise
-	 * with every level
+	 * @return how far the surface of a clear one lies below the top of its last cell, in steps of {@link #dropStep}. Otherwise seas would
+	 * rise with every level
 	 */
 	static int drop(long run) {
 		return isClear(run) ? detail(run) : 0;
@@ -74,11 +74,20 @@ final class Run {
 	}
 
 	/**
-	 * @return as Minecraft's shaders get it: light of blocks in the lower four bits, that of the sky in the others, which is never 0 if any of
-	 * the gap above sees the sky
+	 * @return as Minecraft's shaders get it: light of blocks in the lower four bits, that of the sky in the others, which is never 0 if any
+	 * of the gap above sees the sky
 	 */
 	static int light(long run) {
 		return (int) (run >>> LIGHT) & 0xFF;
+	}
+
+	/** @return the light for a plant, in steps of four. Otherwise kelp would be another one at each depth */
+	static int lightOfPlant(int light) {
+		return evened(light >> 4) << 4 | evened(light & 0xF);
+	}
+
+	private static int evened(int light) {
+		return light % 15 == 0 ? light : light & 12 | 2;
 	}
 
 	/** @return whether no light from the sky gets into the gap above it, if there is one */
@@ -106,6 +115,11 @@ final class Run {
 
 	static long withBottom(long run, int bottom) {
 		return run & ~MOST_HEIGHT | bottom;
+	}
+
+	/** @return whether the lower one goes on below the upper one in every respect */
+	static boolean areAlike(long upper, long lower) {
+		return bottom(upper) == top(lower) && (upper ^ lower) >>> LOOK == 0;
 	}
 
 	/** @return whether both have the same look and nothing lies in between, so that they are one */

@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector4f;
@@ -20,9 +21,15 @@ import org.lwjgl.opengl.GL45C;
  * distance. Where terrain nearby covers it, nothing is drawn. See docs/proof/horizon.md, 6.
  */
 public final class FarPainter {
+	/** In this order. */
+	public enum Layer {
+		SOLID, PLANTS, CLEAR
+	}
+
 	/** Lists what to draw next. */
 	public interface Lists {
-		void list(FarTerrain terrain, boolean isSolid);
+		/** @param frustum counted from the camera */
+		void list(FarTerrain terrain, Layer layer, FrustumIntersection frustum);
 	}
 
 	/** Beyond that, 32 bits are enough for a depth of any tile. */
@@ -37,6 +44,7 @@ public final class FarPainter {
 
 	private final FarTerrain terrain = FarTerrain.get();
 	private final Program solid = Program.draw("distant", "DAMASCIUM_LISTED");
+	private final Program plants = Program.draw("distant", "PLANTS");
 	private final Program clear = Program.draw("distant");
 	private final Program begin = Program.draw("seam", "BEGIN");
 	private final Program end = Program.draw("seam");
@@ -57,8 +65,8 @@ public final class FarPainter {
 
 	/** @return in small steps what compiles the programs, see {@link ProgramPreparation} */
 	static List<Runnable> preparation() {
-		return List.of(() -> Program.draw("distant", "DAMASCIUM_LISTED"), () -> Program.draw("distant"), () -> Program.draw("seam", "BEGIN"),
-			() -> Program.draw("seam"));
+		return List.of(() -> Program.draw("distant", "DAMASCIUM_LISTED"), () -> Program.draw("distant", "PLANTS"),
+				() -> Program.draw("distant"), () -> Program.draw("seam", "BEGIN"), () -> Program.draw("seam"));
 	}
 
 	public static boolean isPossible() {
@@ -87,11 +95,17 @@ public final class FarPainter {
 		Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
 		FarTextures.upload(textures);
 		GL45C.glBindSampler(0, sampler);
-		lists.list(terrain, true);
+		var frustum = new FrustumIntersection(viewpoint.viewProjection(new Matrix4f()), false);
+		lists.list(terrain, Layer.SOLID, frustum);
 		terrain.drawVisible(() -> use(solid, viewpoint), view, viewpoint.projection(), camera, depth, width, height, true);
+		lists.list(terrain, Layer.PLANTS, frustum);
+		// They can be seen from behind as well
+		RenderSystem.disableCull();
+		terrain.drawAll(() -> use(plants, viewpoint), view, viewpoint.projection(), camera);
+		RenderSystem.enableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		lists.list(terrain, false);
+		lists.list(terrain, Layer.CLEAR, frustum);
 		terrain.drawAll(() -> use(clear, viewpoint), view, viewpoint.projection(), camera);
 		RenderSystem.disableBlend();
 		GL45C.glBindSampler(0, 0);
@@ -122,8 +136,8 @@ public final class FarPainter {
 	}
 
 	/**
-	 * What the third row of a projection has to become so that its picture begins and ends elsewhere. That row and the last one of Minecraft
-	 * are mixed, whatever else moves the camera.
+	 * What the third row of a projection has to become so that its picture begins and ends elsewhere. That row and the last one of
+	 * Minecraft are mixed, whatever else moves the camera.
 	 *
 	 * @return how much of the third row and how much of the last one
 	 */

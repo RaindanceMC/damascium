@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.horizon;
 
 import java.util.Arrays;
+import java.util.Objects;
 
 /** A square of columns, each a list of {@link Run}s from the top to the bottom. Never changes. */
 final class Columns {
@@ -14,19 +15,22 @@ final class Columns {
 	private final long[] runs;
 	/** The biome at the top of each column. */
 	private final int[] biomes;
+	/** What stands between the runs without hiding anything, like grass. Null if there is nothing, and always for coarser tiles. */
+	final Columns plants;
 
-	private Columns(int side, int[] starts, long[] runs, int[] biomes) {
+	private Columns(int side, int[] starts, long[] runs, int[] biomes, Columns plants) {
 		this.side = side;
 		this.starts = starts;
 		this.runs = runs;
 		this.biomes = biomes;
+		this.plants = plants;
 	}
 
 	/** @return columns that nobody knows anything about */
 	static Columns unknown(int side) {
 		var biomes = new int[side * side];
 		Arrays.fill(biomes, UNKNOWN);
-		return new Columns(side, new int[side * side + 1], new long[0], biomes);
+		return new Columns(side, new int[side * side + 1], new long[0], biomes, null);
 	}
 
 	/** @param parts squares that cover all of it, along x first. Where one is null, everything stays as it is */
@@ -44,7 +48,19 @@ final class Columns {
 				}
 			}
 		}
-		return to.finish();
+		return to.finish(plantsWith(parts));
+	}
+
+	private Columns plantsWith(Columns[] parts) {
+		if (plants == null && Arrays.stream(parts).allMatch(part -> part == null || part.plants == null)) {
+			return null;
+		}
+		var theirs = Arrays.stream(parts).map(part -> part == null ? null : orNothing(part.plants, part.side)).toArray(Columns[]::new);
+		return orNothing(plants, side).with(theirs);
+	}
+
+	private static Columns orNothing(Columns plants, int side) {
+		return plants == null ? unknown(side) : plants;
 	}
 
 	/** Takes the columns one after the other. */
@@ -53,11 +69,18 @@ final class Columns {
 		private final int[] starts;
 		private final int[] biomes;
 		private long[] runs;
+		private final boolean isForPlants;
 		private int columns;
 		private int count;
 
 		Writer(int side) {
+			this(side, false);
+		}
+
+		/** @param isForPlants whether they become {@link Columns#plants}, which only are one run if everything about them is the same */
+		Writer(int side, boolean isForPlants) {
 			this.side = side;
+			this.isForPlants = isForPlants;
 			starts = new int[side * side + 1];
 			biomes = new int[side * side];
 			runs = new long[2 * side * side];
@@ -65,14 +88,18 @@ final class Columns {
 
 		/** Adds a run below those that the column already has. */
 		void add(long run) {
+			if (hasAny() && (isForPlants ? Run.areAlike(last(), run) : Run.belongTogether(last(), run))) {
+				extendTo(Run.bottom(run));
+			} else {
+				append(run);
+			}
+		}
+
+		private void append(long run) {
 			if (count == runs.length) {
 				runs = Arrays.copyOf(runs, 2 * count);
 			}
-			if (count > starts[columns] && Run.belongTogether(runs[count - 1], run)) {
-				runs[count - 1] = Run.withBottom(runs[count - 1], Run.bottom(run));
-			} else {
-				runs[count++] = run;
-			}
+			runs[count++] = run;
 		}
 
 		/** The last run gets longer. */
@@ -96,16 +123,20 @@ final class Columns {
 
 		void copyColumn(Columns from, int column) {
 			for (int i = from.first(column); i < from.end(column); i++) {
-				add(from.run(i));
+				append(from.run(i));
 			}
 			endColumn(from.biome(column));
 		}
 
 		Columns finish() {
+			return finish(null);
+		}
+
+		Columns finish(Columns plants) {
 			if (columns != side * side) {
 				throw new IllegalStateException(columns + " of " + side * side + " columns");
 			}
-			return new Columns(side, starts, Arrays.copyOf(runs, count), biomes);
+			return new Columns(side, starts, Arrays.copyOf(runs, count), biomes, plants == null || plants.size() == 0 ? null : plants);
 		}
 	}
 
@@ -130,15 +161,15 @@ final class Columns {
 		return biomes[column] != UNKNOWN;
 	}
 
-	/** @return how many runs all columns have together */
+	/** @return how many runs all columns have together, with plants */
 	int size() {
-		return runs.length;
+		return runs.length + (plants == null ? 0 : plants.size());
 	}
 
 	@Override
 	public boolean equals(Object other) {
 		return other instanceof Columns columns && side == columns.side && Arrays.equals(starts, columns.starts)
-				&& Arrays.equals(runs, columns.runs) && Arrays.equals(biomes, columns.biomes);
+				&& Arrays.equals(runs, columns.runs) && Arrays.equals(biomes, columns.biomes) && Objects.equals(plants, columns.plants);
 	}
 
 	@Override

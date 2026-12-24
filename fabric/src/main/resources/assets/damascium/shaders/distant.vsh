@@ -31,8 +31,13 @@ vec2 textured(vec3 place, uint side) {
 void main() {
 	damascium_inputs();
 	from = damascium_from;
+#ifdef PLANTS
+	// The sheet goes through the middle of the blocks and not along their side
+	from -= vec3(iris_Extra.y == 5u, 0.0, iris_Extra.y == 3u) * 0.5;
+#endif
 	gl_Position = ViewProjection * vec4(from, 1.0);
-	vec2 light = (vec2(iris_Place.w & 15u, iris_Place.w >> 4 & 15u) + 0.5) / 16.0;
+	// Not the middle of a texel but the edge below it, where Minecraft looks as well. So even daylight is a bit darker than the last one
+	vec2 light = max(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u), 0.5) / 16.0;
 	vertexColor = iris_Color * textureLod(Sampler2, light, 0.0);
 	onTexture = textured(from + damascium_CameraOffset, iris_Extra.y);
 	area = damascium_texture == 0u ? vec4(0.0) : textures[damascium_texture].area;

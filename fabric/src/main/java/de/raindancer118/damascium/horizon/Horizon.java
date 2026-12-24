@@ -1,8 +1,10 @@
 package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.engine.DrawTarget;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.FarPainter;
+import de.raindancer118.damascium.engine.FarPainter.Layer;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.NearSections;
 import de.raindancer118.damascium.horizon.TileTree.State;
@@ -26,6 +28,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 
 /**
@@ -34,6 +37,7 @@ import org.joml.Matrix4f;
  */
 public final class Horizon {
 	private static final int CHUNK = ChunkScan.SIDE;
+	private static final int MOST_OF_MINECRAFT = 32 * CHUNK;
 	/** So long after a chunk has come, its light should be there, too. */
 	private static final long LIGHT_NANOS = 2_000_000_000L;
 	/** So many tiles are on their way at the same time. More of them would still come after the player has gone elsewhere. */
@@ -76,6 +80,7 @@ public final class Horizon {
 
 	private Vec3 selectedFor;
 	private double selectedCell;
+	private long selectedAt;
 	private long now;
 	private long lastTidied;
 	private int nearBlocks;
@@ -143,6 +148,16 @@ public final class Horizon {
 	/** @return how many blocks away the last tile may begin */
 	public static int reach() {
 		return Settings.get().horizon * CHUNK;
+	}
+
+	/** @return how far Minecraft would see at most, in blocks. Its sky ends there */
+	public static int reachOfSky() {
+		return Math.min(reach(), MOST_OF_MINECRAFT);
+	}
+
+	/** @return whether the picture that is drawn right now goes on where the chunks end */
+	public static boolean isInPlaceOfChunks() {
+		return current != null && !isForPack() && DrawTarget.isMain();
 	}
 
 	/** The world of the player is another one now, or null. */
@@ -291,6 +306,7 @@ public final class Horizon {
 		if (isNew || cell != selectedCell || selectedFor == null || selectedFor.distanceToSqr(camera) > STEP * STEP) {
 			selectedFor = camera;
 			selectedCell = cell;
+			selectedAt = now;
 			select(camera);
 		}
 		ask();
@@ -299,7 +315,7 @@ public final class Horizon {
 		}
 		if (now - lastTidied > TIDY_NANOS) {
 			lastTidied = now;
-			meshes.tidy(now);
+			meshes.tidy(now, selectedAt);
 		}
 	}
 
@@ -330,12 +346,18 @@ public final class Horizon {
 		if (!hasPack) {
 			near = engine.ready();
 		} else if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || !nearForPack) {
-			// Packs let both kinds of terrain run into each other, so there has to be something behind the last chunks
+			// Packs let both kinds of terrain run into each other, or shift their picture by a part of a pixel. So something has to be
+			// behind the last chunks
 			near = engine.ready().within(place.x, place.z, chunks / 2);
 		}
 		nearVersion = engine.readyVersion();
 		nearFor = place;
 		nearForPack = hasPack;
+	}
+
+	/** Whether a shader pack draws it. */
+	public static boolean isForPack() {
+		return TerrainPasses.current() != null && TerrainPasses.current().drawsHorizon();
 	}
 
 	/** @return beyond how many blocks a cell may be two blocks wide, half of it */
@@ -411,39 +433,61 @@ public final class Horizon {
 		return true;
 	}
 
-	/** Without a shader pack, after the opaque terrain nearby. */
+	/** After the opaque terrain nearby. If there is a shader pack that does not draw it, after all of its picture. */
 	public void draw(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (!drawn.isEmpty()) {
 			// Up to the corners of the last tiles
 			float far = (float) Math.sqrt(2) * (reach + TileKey.blocks(TileTree.coarsest(reach, selectedCell)));
-			painter().draw(this::list, view, projection, camera, far);
+			painter().draw((terrain, layer, frustum) -> list(terrain, layer, frustum, camera), view, projection, camera, far);
 		}
 	}
 
-	/** Lists what a shader pack draws next. @return whether that is anything */
-	public boolean listForPack(boolean isSolid) {
-		list(FarTerrain.get(), isSolid);
+	/**
+	 * Lists what a shader pack draws next.
+	 *
+	 * @param frustum counted from the camera, or null for everything
+	 * @return whether that is anything
+	 */
+	public boolean listForPack(boolean isSolid, FrustumIntersection frustum, Vec3 camera) {
+		list(FarTerrain.get(), isSolid ? Layer.SOLID : Layer.CLEAR, frustum, camera);
 		return !drawn.isEmpty();
 	}
 
-	/** Solid ones begin nearby, the others far away because they blend. */
-	private void list(FarTerrain terrain, boolean isSolid) {
+	/**
+	 * Solid ones begin nearby, clear ones far away because they blend. The graphics card finds out by itself which solid ones are in view.
+	 */
+	private void list(FarTerrain terrain, Layer layer, FrustumIntersection frustum, Vec3 camera) {
 		terrain.leaveOut(near);
 		terrain.beginList();
 		for (int i = 0; i < drawn.size(); i++) {
-			int place = isSolid ? i : drawn.size() - 1 - i;
-			var mesh = isSolid ? drawn.get(place).solid : drawn.get(place).clear;
-			if (mesh != null) {
-				long tile = drawnTiles.getLong(place);
+			int place = layer == Layer.CLEAR ? drawn.size() - 1 - i : i;
+			var entry = drawn.get(place);
+			var mesh = switch (layer) {
+				case SOLID -> entry.solid;
+				case PLANTS -> entry.plants;
+				case CLEAR -> entry.clear;
+			};
+			long tile = drawnTiles.getLong(place);
+			if (mesh != null && (layer == Layer.SOLID || frustum == null || isInView(tile, frustum, camera))) {
 				int size = TileKey.blocks(TileKey.level(tile));
 				terrain.list(mesh, TileKey.x(tile) * size, level.getMinBuildHeight(), TileKey.z(tile) * size);
 			}
 		}
 	}
 
+	private boolean isInView(long tile, FrustumIntersection frustum, Vec3 camera) {
+		int size = TileKey.blocks(TileKey.level(tile));
+		float x = (float) (TileKey.x(tile) * (double) size - camera.x);
+		float z = (float) (TileKey.z(tile) * (double) size - camera.z);
+		return frustum.testAab(x, (float) (level.getMinBuildHeight() - camera.y), z, x + size,
+				(float) (level.getMaxBuildHeight() - camera.y),
+				z + size);
+	}
+
 	/** @return a part of a line for the debug screen */
 	public String statistics() {
-		return String.format("horizon %d tiles%s", drawn.size(), isComplete() ? "" : ", more to come");
+		int faces = drawn.stream().mapToInt(TileMeshes.Entry::faces).sum();
+		return String.format("horizon %d tiles, %,d faces%s", drawn.size(), faces, isComplete() ? "" : ", more to come");
 	}
 
 	private boolean isComplete() {

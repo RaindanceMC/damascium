@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.StainedGlassBlock;
 import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
@@ -24,6 +25,8 @@ final class BlockShapes implements ChunkScan.Meaning {
 	/** How much of a block its shape has to fill to be solid. */
 	static final double LEAST_FILLED = 0.4;
 	private static final double LEAST_COVERED = 0.5;
+	/** How much of one of its sides something has to reach over to count as a plant. */
+	private static final double LEAST_UPRIGHT = 0.25;
 
 	private final AtomicReferenceArray<Substance> substances = new AtomicReferenceArray<>(Block.BLOCK_STATE_REGISTRY.size());
 
@@ -48,6 +51,21 @@ final class BlockShapes implements ChunkScan.Meaning {
 	@Override
 	public int cover(int state) {
 		return Covers.number(look(state));
+	}
+
+	/** Everything that a player's {@link Substances} may find something in, those leave out the rest. */
+	@Override
+	public int plant(int state) {
+		var plant = Block.stateById(state);
+		var shape = plant.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		if (plant.getRenderShape() != RenderShape.MODEL || shape.isEmpty() || ofBlock(plant) != Substance.NOTHING) {
+			return 0;
+		}
+		var box = shape.bounds();
+		if (box.getYsize() * Math.max(box.getXsize(), box.getZsize()) < LEAST_UPRIGHT) {
+			return 0;
+		}
+		return plant.getBlock() instanceof VineBlock ? state : Block.getId(plant.getBlock().defaultBlockState());
 	}
 
 	private static Substance find(BlockState state) {

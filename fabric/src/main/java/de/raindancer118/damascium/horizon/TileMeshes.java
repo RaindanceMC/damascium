@@ -4,6 +4,8 @@ import de.raindancer118.damascium.engine.FarFaces;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.horizon.TileTree.State;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 /** Which tiles are on the graphics card, and which are on their way there. Only for the render thread. */
 final class TileMeshes {
@@ -12,6 +14,7 @@ final class TileMeshes {
 		/** Null if there are no such faces. */
 		FarTerrain.Mesh solid;
 		FarTerrain.Mesh clear;
+		FarTerrain.Mesh plants;
 		private boolean isOnItsWay;
 		/** The world has changed since. What is there gets drawn until the new one comes. */
 		private boolean isOutdated = true;
@@ -20,6 +23,10 @@ final class TileMeshes {
 		/** @return whether nothing was there, but may be now */
 		boolean hasToLookAgain() {
 			return state == State.NOTHING && isOutdated;
+		}
+
+		int faces() {
+			return Stream.of(solid, clear, plants).filter(Objects::nonNull).mapToInt(FarTerrain.Mesh::faces).sum();
 		}
 	}
 
@@ -68,6 +75,7 @@ final class TileMeshes {
 			remove(entry);
 			entry.solid = add(built.solid());
 			entry.clear = add(built.clear());
+			entry.plants = add(built.plants());
 			entry.state = entry.solid == null && entry.clear == null ? State.NOTHING : State.READY;
 		}
 		built.release();
@@ -78,17 +86,23 @@ final class TileMeshes {
 	}
 
 	private void remove(Entry entry) {
-		if (entry.solid != null) {
-			terrain.remove(entry.solid);
-			entry.solid = null;
-		}
-		if (entry.clear != null) {
-			terrain.remove(entry.clear);
-			entry.clear = null;
-		}
+		entry.solid = remove(entry.solid);
+		entry.clear = remove(entry.clear);
+		entry.plants = remove(entry.plants);
 	}
 
-	/** The world has changed there. @return whether that matters to anything that is here */
+	/** @return null */
+	private FarTerrain.Mesh remove(FarTerrain.Mesh mesh) {
+		if (mesh != null) {
+			terrain.remove(mesh);
+		}
+		return null;
+	}
+
+	/**
+	 * The world has changed there.
+	 * @return whether that matters to anything that is here
+	 */
 	boolean changed(long tile) {
 		var entry = entries.get(tile);
 		if (entry == null) {
@@ -102,11 +116,12 @@ final class TileMeshes {
 		entries.values().forEach(entry -> entry.isOutdated = true);
 	}
 
-	void tidy(long now) {
+	/** @param selected when somebody has last asked for everything that is drawn. Those stay, however long ago that was */
+	void tidy(long now, long selected) {
 		var all = entries.values().iterator();
 		while (all.hasNext()) {
 			var entry = all.next();
-			if (!entry.isOnItsWay && now - entry.lastUsed > PATIENCE_NANOS) {
+			if (!entry.isOnItsWay && entry.lastUsed < selected && now - entry.lastUsed > PATIENCE_NANOS) {
 				remove(entry);
 				all.remove();
 			}

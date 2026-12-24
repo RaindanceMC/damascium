@@ -9,6 +9,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.horizon.Horizon;
 import java.util.function.IntSupplier;
+import org.joml.FrustumIntersection;
+import org.joml.Matrix4f;
 
 /** Draws far terrain with the programs of a pack, wherever it comes from. */
 final class DistantDraws {
@@ -54,7 +56,12 @@ final class DistantDraws {
 	/** Draws what {@link Horizon} has, for the picture or for the light. */
 	static void drawHorizon(DistantTerrain distant, boolean isOpaque) {
 		var part = distant.isDrawn() ? distant.part(!isOpaque) : null;
-		if (part != null && Horizon.current() != null && Horizon.current().listForPack(isOpaque)) {
+		if (part == null || Horizon.current() == null) {
+			return;
+		}
+		var world = distant.pipeline.world;
+		var frustum = distant.isShadow() ? null : new FrustumIntersection(new Matrix4f(world.distance.projection).mul(world.view), false);
+		if (Horizon.current().listForPack(isOpaque, frustum, world.camera())) {
 			draw(distant, part, isOpaque);
 			distant.end();
 		}

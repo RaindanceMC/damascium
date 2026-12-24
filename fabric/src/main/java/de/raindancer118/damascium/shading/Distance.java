@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shading;
 
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.platform.Platform;
 import net.minecraft.client.Minecraft;
@@ -29,6 +30,8 @@ final class Distance {
 	float near = NOTHING;
 	float far = NOTHING;
 	int reach;
+	/** Whether the pack has programs for far terrain. */
+	boolean isKnownToPack;
 	final Matrix4f projection = new Matrix4f();
 	final Matrix4f previousProjection = new Matrix4f();
 
@@ -37,9 +40,9 @@ final class Distance {
 		return !isGivenUp && (isOwn() || isLoaded() && DistantHorizons.isDrawing());
 	}
 
-	/** Whether it comes from {@link Horizon}, if there is any in this world. */
+	/** Whether the pack gets it from {@link Horizon}, if there is any in this world. */
 	static boolean isOwn() {
-		return Horizon.isOn();
+		return Horizon.isOn() && Settings.get().shadesHorizon;
 	}
 
 	/** Whether {@link DistantHorizons} may be used. */
@@ -74,6 +77,17 @@ final class Distance {
 		isGivenUp = true;
 		LOG.error("The shader pack cannot draw far terrain, going on without it", broken);
 		return true;
+	}
+
+	/** Whether the pack draws what {@link Horizon} has. */
+	boolean drawsHorizon() {
+		return isKnownToPack && isOwn();
+	}
+
+	/** @return where the picture of the pack ends, in blocks. Its fog has to be behind everything that somebody else draws there */
+	int end() {
+		int nearby = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+		return Horizon.current() == null || drawsHorizon() ? nearby : Math.max(nearby, Horizon.reach());
 	}
 
 	/** At the start of each picture. */

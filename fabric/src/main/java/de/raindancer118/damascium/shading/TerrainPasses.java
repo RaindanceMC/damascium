@@ -86,6 +86,11 @@ public interface TerrainPasses {
 	/** @param terrain null if there is none any more */
 	default void setEarly(Early terrain) {}
 
+	/** Whether the pack draws what is beyond the render distance, too. */
+	default boolean drawsHorizon() {
+		return false;
+	}
+
 	/** Whether the pack may put triangles of the picture where no corner tells, so that nothing is known to be hidden. */
 	default boolean reshapes() {
 		return false;

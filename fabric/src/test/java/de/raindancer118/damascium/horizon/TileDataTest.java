@@ -44,6 +44,12 @@ class TileDataTest {
 		return new TileData(disk, changed::add, bytes);
 	}
 
+	/** Some with plants. */
+	private Columns chunk() {
+		var columns = Cells.columns(random, CHUNK, HEIGHT);
+		return random.nextBoolean() ? columns : Cells.grown(columns, random, HEIGHT);
+	}
+
 	private static void put(TileData data, int x, int z, Columns chunk) {
 		data.put(List.of(new TileData.Scanned(new ChunkPos(x, z), chunk)));
 	}
@@ -54,7 +60,7 @@ class TileDataTest {
 		var alone = data(Long.MAX_VALUE);
 		var chunks = new ArrayList<TileData.Scanned>();
 		for (int i = 0; i < 40; i++) {
-			chunks.add(new TileData.Scanned(new ChunkPos(random.nextInt(-9, 9), random.nextInt(-9, 9)), Cells.columns(random, CHUNK, HEIGHT)));
+			chunks.add(new TileData.Scanned(new ChunkPos(random.nextInt(-9, 9), random.nextInt(-9, 9)), chunk()));
 		}
 		together.put(chunks);
 		chunks.forEach(chunk -> alone.put(List.of(chunk)));
@@ -74,7 +80,7 @@ class TileDataTest {
 		for (int i = 0; i < side * side; i++) {
 			to.copyColumn(tile, (z + i / side) * tile.side + x + i % side);
 		}
-		return to.finish();
+		return to.finish(tile.plants == null ? null : part(tile.plants, x, z, side));
 	}
 
 	@Test
@@ -84,7 +90,7 @@ class TileDataTest {
 		for (int i = 0; i < 60; i++) {
 			int x = random.nextInt(-9, 9);
 			int z = random.nextInt(-9, 9);
-			var chunk = Cells.columns(random, CHUNK, HEIGHT);
+			var chunk = chunk();
 			put(data, x, z, chunk);
 			chunks.put(TileKey.of(0, x, z), chunk);
 			if (random.nextInt(9) == 0) {
@@ -120,7 +126,7 @@ class TileDataTest {
 		for (int i = 0; i < 80; i++) {
 			int x = random.nextInt(-20, 20);
 			int z = random.nextInt(-20, 20);
-			var chunk = Cells.columns(random, CHUNK, HEIGHT);
+			var chunk = chunk();
 			disk.lastLevel = TileKey.HIGHEST_LEVEL;
 			put(tight, x, z, chunk);
 			put(roomy, x, z, chunk);
@@ -139,7 +145,7 @@ class TileDataTest {
 	@Test
 	void nobodyHearsOfAChunkThatIsStillTheSame() {
 		var data = data(Long.MAX_VALUE);
-		var chunk = Cells.columns(random, CHUNK, HEIGHT);
+		var chunk = chunk();
 		put(data, 3, -4, chunk);
 		data.save();
 		assertEquals(TileKey.HIGHEST_LEVEL + 1, changed.size());
@@ -155,7 +161,7 @@ class TileDataTest {
 	@Test
 	void aTileFromSomebodyElseStaysAlone() {
 		var data = data(Long.MAX_VALUE);
-		put(data, 0, 0, Cells.columns(random, CHUNK, HEIGHT));
+		put(data, 0, 0, chunk());
 		data.settle();
 		long tile = TileKey.at(2, 0, 0);
 		var coarser = data.get(TileKey.parent(tile));

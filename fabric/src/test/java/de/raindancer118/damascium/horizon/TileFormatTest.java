@@ -36,6 +36,17 @@ class TileFormatTest {
 		}
 	}
 
+	@Test
+	void plantsComeBackAsWell() {
+		for (int round = 0; round < 50; round++) {
+			int height = 1 + random.nextInt(400);
+			var columns = Cells.grown(withCovers(height), random, height);
+			var back = TileFormat.of(columns, cover -> 5000 + cover).columns(SIDE, look -> look - 5000);
+			assertEquals(columns, back);
+			assertEquals(columns.size(), back.size());
+		}
+	}
+
 	/** Then the names can be looked up again, whatever numbers they have by now. */
 	@Test
 	void theListsNameEverythingOnce() {
@@ -48,7 +59,8 @@ class TileFormatTest {
 	@Test
 	void damagedOnesAreFound() {
 		var stored = TileFormat.of(withCovers(50), cover -> cover);
-		var half = new TileFormat(Arrays.copyOf(stored.cells(), stored.cells().length / 2), stored.looks(), stored.covers(), stored.biomes());
+		var half = new TileFormat(Arrays.copyOf(stored.cells(), stored.cells().length / 2), stored.looks(), stored.covers(),
+				stored.biomes());
 		assertThrows(IndexOutOfBoundsException.class, () -> half.columns(SIDE, look -> look));
 	}
 }

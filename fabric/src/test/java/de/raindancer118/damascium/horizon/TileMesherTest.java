@@ -37,7 +37,28 @@ class TileMesherTest {
 		public int texture(long run, int side) {
 			return 0xFFF0 - 8 * Run.look(run) + side;
 		}
+
+		/** Kelp only is there from one side. */
+		@Override
+		public int sheets(long plant) {
+			return Run.look(plant) == Cells.KELP ? ALONG_Z : ALONG_X | ALONG_Z;
+		}
+
+		@Override
+		public int plantColor(long plant, int column) {
+			return Run.look(plant) << 16 | column % 5;
+		}
+
+		@Override
+		public int plantTexture(long plant) {
+			return Run.look(plant);
+		}
 	};
+
+	/** @return the light as {@link Run} has it */
+	private static int light(byte ofFace) {
+		return (ofFace & 0xF) << 4 | ofFace >> 4 & 0xF;
+	}
 
 	/** @return what each side of a cell looks like */
 	private static Map<Spot, Look> spots(FarFaces faces, int scale) {
@@ -59,7 +80,8 @@ class TileMesherTest {
 			assertEquals(low[axis], high[axis]);
 			low[axis] -= side % 2;
 			high[axis] += 1 - side % 2;
-			var look = new Look(data.getInt(face * 64 + 8), data.getShort(face * 64 + 14) & 0xFFFF, data.get(face * 64 + 12), data.get(face * 64 + 6) & 0xFF);
+			var look = new Look(data.getInt(face * 64 + 8), data.getShort(face * 64 + 14) & 0xFFFF, data.get(face * 64 + 12),
+					light(data.get(face * 64 + 6)));
 			for (int x = low[0]; x < high[0]; x++) {
 				for (int y = low[1]; y < high[1]; y++) {
 					for (int z = low[2]; z < high[2]; z++) {
@@ -103,6 +125,32 @@ class TileMesherTest {
 			}
 			assertTrue(solid.keySet().stream().allMatch(TileMesherTest::isAtEdge), "shows sides of nothing");
 			assertTrue(clear.isEmpty(), "water has sides at the edge");
+		}
+	}
+
+	@Test
+	void eachPlantBecomesItsSheets() {
+		var random = new Random(7);
+		for (int round = 0; round < 40; round++) {
+			var tile = Cells.grown(Cells.columns(random, SIDE, HEIGHT), random, HEIGHT);
+			var mesher = new TileMesher(true, 0);
+			mesher.mesh(LOOKS, tile, 0, new Columns[4], random.nextBoolean());
+			var plants = spots(mesher.plants, 1);
+			for (int i = 0; i < SIDE * SIDE * HEIGHT; i++) {
+				int x = i % SIDE;
+				int y = i / SIDE / SIDE;
+				int z = i / SIDE % SIDE;
+				long plant = Cells.run(tile.plants, x, y, z);
+				for (int side : new int[] {FarFaces.SOUTH, FarFaces.EAST}) {
+					var look = plants.remove(new Spot(side, x, y, z));
+					boolean isThere = plant != 0 && (side == FarFaces.EAST || Run.look(plant) == Cells.GRASS);
+					assertEquals(isThere ? new Look(LOOKS.plantColor(plant, z * SIDE + x), Run.look(plant), 13, Run.light(plant)) : null,
+							look);
+				}
+			}
+			assertTrue(plants.isEmpty());
+			mesher.mesh(LOOKS, tile, 1, new Columns[4], false);
+			assertEquals(0, mesher.plants.count(), "coarser ones have none");
 		}
 	}
 
@@ -152,9 +200,61 @@ class TileMesherTest {
 		while (high < Run.top(run) && Cells.run(tile, x, high, z) == next) {
 			high++;
 		}
-		long ground = low == 0 ? 0 : Cells.run(tile, x, low - 1, z);
-		boolean isOnGround = next == 0 && ground != 0 && !Run.isClear(ground) && !Run.isClear(run);
-		return Math.max(Run.shade(run), isOnGround ? Math.round(7 / 3F / (scale * (high - low))) : 0);
+		if (Run.isClear(run)) {
+			return 0;
+		}
+		int dark = 0;
+		for (int y = low; y < high; y++) {
+			for (int corner = 0; corner < 4; corner++) {
+				int up = y + (corner & 2) - 1;
+				int sideways = (corner & 1) * 2 - 1;
+				int besideX = spot.side < 4 ? x + sideways : x;
+				int besideZ = spot.side < 4 ? z : z + sideways;
+				dark += isSolid(tile, x, up, z) ? 1 : 0;
+				dark += isSolid(tile, besideX, y, besideZ) ? 1 : 0;
+				dark += isSolid(tile, besideX, up, besideZ) ? 1 : 0;
+			}
+		}
+		int own = Math.min(7, Math.round(7 * dark / (12F * scale * (high - low))));
+		return scale == 1 ? own : Math.max(Run.shade(run), own);
+	}
+
+	private static boolean isSolid(Columns tile, int x, int y, int z) {
+		boolean isInside = x >= 0 && x < tile.side && y >= 0 && z >= 0 && z < tile.side;
+		long run = isInside ? Cells.run(tile, x, y, z) : 0;
+		return run != 0 && !Run.isClear(run);
+	}
+
+	/** Only at the corners of a tile nobody knows the block across. */
+	@Test
+	void edgesLookLikeTheMiddle() {
+		var random = new Random(8);
+		for (int round = 0; round < 20; round++) {
+			var all = Cells.columns(random, 3 * SIDE, HEIGHT);
+			var mesher = new TileMesher(true, 0);
+			mesher.mesh(LOOKS, all, 0, new Columns[4], false);
+			var expected = spots(mesher.solid, 1);
+			var neighbours = new Columns[] {part(all, 1, 0), part(all, 1, 2), part(all, 0, 1), part(all, 2, 1)};
+			mesher.mesh(LOOKS, part(all, 1, 1), 0, neighbours, false);
+			var found = spots(mesher.solid, 1);
+			expected.forEach((spot, look) -> {
+				var own = new Spot(spot.side, spot.x - SIDE, spot.y, spot.z - SIDE);
+				boolean isInside = own.x >= 0 && own.x < SIDE && own.z >= 0 && own.z < SIDE;
+				boolean isAtCorner = own.x % (SIDE - 1) == 0 && own.z % (SIDE - 1) == 0;
+				if (isInside && !isAtCorner && spot.side >= 2) {
+					assertEquals(look.color >> 8, found.get(own).color >> 8, () -> own.toString());
+					assertEquals(look.light, found.get(own).light);
+				}
+			});
+		}
+	}
+
+	private static Columns part(Columns all, int x, int z) {
+		var to = new Columns.Writer(SIDE);
+		for (int i = 0; i < SIDE * SIDE; i++) {
+			to.copyColumn(all, (z * SIDE + i / SIDE) * all.side + x * SIDE + i % SIDE);
+		}
+		return to.finish();
 	}
 
 	/** Whoever looks across the edge from anywhere above the ground on either side sees a wall wherever there is something solid. */

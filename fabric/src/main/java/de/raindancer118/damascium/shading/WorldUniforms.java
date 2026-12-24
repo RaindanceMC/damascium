@@ -191,7 +191,7 @@ final class WorldUniforms {
 
 	private void addCamera() {
 		table.number("near", () -> 0.05F);
-		table.number("far", () -> GAME.options.getEffectiveRenderDistance() * 16);
+		table.number("far", distance::end);
 		table.floats("cameraPosition", 3, to -> copy(position, to));
 		table.floats("previousCameraPosition", 3, to -> copy(previousPosition, to));
 		table.number("eyeAltitude", () -> position[1]);

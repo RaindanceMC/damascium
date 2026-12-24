@@ -2,10 +2,15 @@ package de.raindancer118.damascium.horizon;
 
 import java.util.Random;
 
-/** A small world of numbers: 0 is air, 7 water, 8 snow that covers, everything else solid. The light is random where the sky gets to. */
+/**
+ * A small world of numbers: 0 is air, 7 water, 8 snow that covers, 9 grass, 10 kelp in water, everything else solid. The light is random
+ * where the sky gets to.
+ */
 final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 	static final int WATER = 7;
 	static final int SNOW = 8;
+	static final int GRASS = 9;
+	static final int KELP = 10;
 
 	final int side;
 	final int height;
@@ -36,6 +41,16 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 			}
 		}
 		return cells;
+	}
+
+	/** Puts plants into the air and into the water. */
+	Cells grown(Random random) {
+		for (int i = 0; i < states.length; i++) {
+			if (states[i] % WATER == 0 && random.nextInt(4) == 0) {
+				states[i] = states[i] == WATER ? KELP : GRASS;
+			}
+		}
+		return this;
 	}
 
 	private int at(int x, int y, int z) {
@@ -83,12 +98,22 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 
 	@Override
 	public Substance substance(int state) {
-		return state == 0 ? Substance.NOTHING : state == WATER ? Substance.CLEAR : state == SNOW ? Substance.COVER : Substance.SOLID;
+		return switch (state) {
+			case 0, GRASS -> Substance.NOTHING;
+			case WATER, KELP -> Substance.CLEAR;
+			case SNOW -> Substance.COVER;
+			default -> Substance.SOLID;
+		};
 	}
 
 	@Override
 	public int look(int state) {
-		return state;
+		return state == KELP ? WATER : state;
+	}
+
+	@Override
+	public int plant(int state) {
+		return state == GRASS || state == KELP ? state : 0;
 	}
 
 	@Override
@@ -107,13 +132,30 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 				if (state != 0 && state != SNOW) {
 					boolean isOpen = above == 0 || above == WATER;
 					boolean isWater = state == WATER;
-					to.add(Run.of(y, y + 1, state, isOpen && !isWater ? random.nextInt(8) : 0, isOpen ? random.nextInt(256) : 0, 0, isWater));
+					to.add(Run.of(y, y + 1, state, isOpen && !isWater ? random.nextInt(8) : 0, isOpen ? random.nextInt(256) : 0, 0,
+							isWater));
 				}
 				above = state == SNOW ? 0 : state;
 			}
 			to.endColumn(random.nextInt(3));
 		}
 		return to.finish();
+	}
+
+	/** @return the same with plants at any place */
+	static Columns grown(Columns columns, Random random, int height) {
+		var same = new Columns.Writer(columns.side);
+		var plants = new Columns.Writer(columns.side, true);
+		for (int column = 0; column < columns.side * columns.side; column++) {
+			same.copyColumn(columns, column);
+			for (int y = height - 1; y >= 0; y--) {
+				if (random.nextInt(3) == 0) {
+					plants.add(Run.of(y, y + 1, GRASS + random.nextInt(2), 0, random.nextInt(3), 0, false));
+				}
+			}
+			plants.endColumn(Columns.UNKNOWN);
+		}
+		return same.finish(plants.finish());
 	}
 
 	/** @return the same with other columns in a part of it, which begins at the column x and z */

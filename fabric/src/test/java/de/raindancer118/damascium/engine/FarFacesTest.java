@@ -36,9 +36,10 @@ class FarFacesTest {
 		assertEquals(IntStream.rangeClosed(1, FACES).boxed().collect(Collectors.toSet()), textures);
 	}
 
+	/** The light of the sky comes first, as shader packs know it from Distant Horizons. */
 	@Test
 	void theCornersAreWhereTheFaceIs() {
-		faces.add(FarFaces.EAST, 10, 20, 30, 4, 7, 0xA5, 9, 0xFF000001, 0x9876);
+		faces.add(FarFaces.EAST, 10, 20, 30, 4, 7, 0xF3, 9, 0xFF000001, 0x9876);
 		var data = faces.data();
 		int low = 0;
 		for (int corner = 0; corner < 4; corner++) {
@@ -47,7 +48,7 @@ class FarFacesTest {
 			boolean isLow = data.getShort(at + 2) == 20;
 			assertEquals(isLow ? 20 : 27, data.getShort(at + 2));
 			assertEquals(0, (data.getShort(at + 4) - 30) % 4);
-			assertEquals(0xA5, data.get(at + 6) & 0xFF);
+			assertEquals(0x3F, data.get(at + 6) & 0xFF);
 			assertEquals(0xFF000001, data.getInt(at + 8));
 			assertEquals((short) 0x9876, data.getShort(at + 14));
 			assertEquals(9, data.get(at + 12));

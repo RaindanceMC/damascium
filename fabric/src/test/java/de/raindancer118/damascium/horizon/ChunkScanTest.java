@@ -12,7 +12,7 @@ class ChunkScanTest {
 
 	private static boolean isGap(Cells cells, int x, int y, int z) {
 		int state = y < cells.height ? cells.state(x, y, z) : 0;
-		return state == 0 || state == Cells.SNOW;
+		return state == 0 || state == Cells.SNOW || state == Cells.GRASS;
 	}
 
 	/** Goes through the gap that a cell belongs to. */
@@ -44,13 +44,14 @@ class ChunkScanTest {
 		var random = new Random(1);
 		for (int round = 0; round < 40; round++) {
 			boolean hasSky = round % 4 > 0;
-			var cells = Cells.random(random, ChunkScan.SIDE, HEIGHT);
+			var cells = Cells.random(random, ChunkScan.SIDE, HEIGHT).grown(random);
 			if (!hasSky) {
 				cells.removeSky();
 			}
 			var columns = new ChunkScan(cells, hasSky).scan(cells);
 			for (int column = 0; column < 256; column++) {
 				check(cells, columns, column % 16, column / 16, hasSky);
+				checkPlants(cells, columns.plants, column % 16, column / 16, hasSky);
 			}
 		}
 	}
@@ -63,11 +64,11 @@ class ChunkScanTest {
 				continue;
 			}
 			int state = cells.state(x, y, z);
-			assertEquals(isBuried(cells, x, y, z) ? Run.BURIED : state, Run.look(run));
-			assertEquals(state == Cells.WATER, Run.isClear(run));
+			assertEquals(isBuried(cells, x, y, z) ? Run.BURIED : cells.look(state), Run.look(run));
+			assertEquals(cells.look(state) == Cells.WATER, Run.isClear(run));
 			if (y + 1 == Run.top(run) && y + 1 < cells.height) {
 				boolean isOpen = isGap(cells, x, y + 1, z);
-				boolean isUnderWater = cells.state(x, y + 1, z) == Cells.WATER;
+				boolean isUnderWater = cells.look(cells.state(x, y + 1, z)) == Cells.WATER;
 				int light = isOpen || isUnderWater ? cells.light(x, y + 1, z) : 0;
 				boolean isLit = isOpen && hasSky && seesTheSky(cells, x, y + 1, z);
 				assertEquals(isLit && light < 16 ? light + 16 : light, Run.light(run));
@@ -75,6 +76,35 @@ class ChunkScanTest {
 				assertEquals(isOpen && cells.state(x, y + 1, z) == Cells.SNOW ? 1 : 0, Run.cover(run));
 			}
 		}
+	}
+
+	private static void checkPlants(Cells cells, Columns plants, int x, int z, boolean hasSky) {
+		for (int y = 0; y < cells.height; y++) {
+			int state = cells.state(x, y, z);
+			int light = cells.light(x, y, z);
+			boolean isSeen = light >>> 4 > 0 || state == Cells.KELP || !hasSky;
+			long run = Cells.run(plants, x, y, z);
+			assertEquals(isSeen ? cells.plant(state) : 0, Run.look(run));
+			if (run != 0) {
+				assertEquals(light >>> 4, Run.light(run) >>> 4, 2);
+				assertEquals(light & 15, Run.light(run) & 15, 2);
+			}
+		}
+	}
+
+	/** Else it would be a new one at each depth. */
+	@Test
+	void kelpInDeepWaterBecomesFewRuns() {
+		var cells = new Cells(ChunkScan.SIDE, HEIGHT);
+		for (int y = 0; y < 30; y++) {
+			cells.set(5, y, 5, Cells.KELP);
+			cells.light(5, y, 5, Math.max(0, y - 14) << 4);
+		}
+		var plants = new ChunkScan(cells, true).scan(cells).plants;
+		assertEquals(6, plants.size());
+		assertEquals(0xF0, Run.light(plants.run(0)));
+		assertEquals(0, Run.light(plants.run(5)));
+		assertEquals(15, Run.top(plants.run(5)));
 	}
 
 	@Test

@@ -28,6 +28,11 @@ final class TileBuilder {
 			return mesher == null || mesher.clear.count() == 0 ? null : mesher.clear;
 		}
 
+		/** @return see {@link TileMesher#plants} */
+		FarFaces plants() {
+			return mesher == null || mesher.plants.count() == 0 ? null : mesher.plants;
+		}
+
 		void release() {
 			if (mesher != null) {
 				meshers.add(mesher);

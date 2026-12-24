@@ -121,6 +121,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 						}),
 				own("horizonDetail", 1, FINEST_HORIZON, 1, n -> Integer.toString(n), () -> FINEST_HORIZON + 1 - settings.horizonError,
 						n -> settings.horizonError = FINEST_HORIZON + 1 - n),
+				own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on),
 				own("explores", () -> settings.explores, on -> {
 					settings.explores = on;
 					Horizon.restart();

@@ -42,6 +42,11 @@ public final class FarTerrain {
 			this.id = id;
 			this.areTextured = areTextured;
 		}
+
+		/** @return 0 until they are on the graphics card */
+		public int faces() {
+			return count;
+		}
 	}
 
 	/** Where a mesh stands, for the shaders: three numbers and {@link #LISTED}. */
@@ -107,7 +112,9 @@ public final class FarTerrain {
 		GL45C.glVertexArrayElementBuffer(vertexArray, indices.id());
 	}
 
-	/** The only one. It stays for as long as the game runs, another world or pack finds everything in its place. Only on the render thread. */
+	/**
+	 * The only one. It stays for as long as the game runs, another world or pack finds everything in its place. Only on the render thread.
+	 */
 	public static FarTerrain get() {
 		if (only == null) {
 			only = new FarTerrain();

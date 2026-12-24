@@ -16,7 +16,7 @@ public final class DrawTarget {
 	}
 
 	/** @return false if another picture than the player's is drawn, like that of a panorama or a second camera */
-	static boolean isMain() {
+	public static boolean isMain() {
 		return bound == Minecraft.getInstance().getMainRenderTarget().frameBufferId;
 	}
 }

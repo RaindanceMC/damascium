@@ -47,7 +47,8 @@ public final class FarFaces {
 			data.putShort(at, (short) (isAcrossX ? x + first : x));
 			data.putShort(at + 2, (short) (isLevel ? y : y + second));
 			data.putShort(at + 4, (short) (isLevel ? z + second : isAcrossX ? z : z + first));
-			data.put(at + 6, (byte) light);
+			// Distant Horizons has it the other way round
+			data.put(at + 6, (byte) (light << 4 | light >> 4 & 0xF));
 			data.put(at + 7, (byte) (ends >> 2 & 0x3F));
 			data.putInt(at + 8, color);
 			data.put(at + 12, (byte) material);

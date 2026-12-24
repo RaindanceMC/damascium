@@ -89,6 +89,7 @@ final class DistantTerrain {
 
 	/** From now on, whoever has far terrain draws it with these programs. */
 	void start() {
+		pipeline.world.distance.isKnownToPack = terrain != null;
 		if (terrain != null && FarTerrain.isPossible()) {
 			FarTerrain.get().restart(terrain.variant.handle().shader.reshapes());
 		}

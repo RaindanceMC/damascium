@@ -26,7 +26,7 @@ import org.slf4j.LoggerFactory;
 final class TileStore implements TileData.Storage, AutoCloseable {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** Others are not read. */
-	private static final int FORMAT = 1;
+	static final int FORMAT = 2;
 
 	/** Files that are there, or will be as soon as somebody has time to write them. */
 	private final Set<Path> files = new HashSet<>();

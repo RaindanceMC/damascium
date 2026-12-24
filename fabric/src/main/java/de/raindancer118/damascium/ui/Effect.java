@@ -88,7 +88,7 @@ record Effect(int quality, int load) {
 				1;
 			case "sky", "sun", "moon", "paintings", "beaconBeams", "enchantingBooks" -> 2;
 			case "rain", "armorStands", "entityShadows", "anyParticles" -> 3;
-			case "itemFrames", "explores" -> 4;
+			case "itemFrames", "explores", "shadesHorizon" -> 4;
 			default -> 0;
 		};
 		if (load == 0) {

@@ -29,6 +29,9 @@ final class ChunkScan {
 
 		/** @return the number of a {@link Substance#COVER}, from 1 on */
 		int cover(int state);
+
+		/** @return the look of what stands in a block without filling it, or 0 for nothing */
+		int plant(int state);
 	}
 
 	private static final int SECTION = 16;
@@ -45,6 +48,7 @@ final class ChunkScan {
 	private int height;
 	/** Which blocks are solid: a bit for each x, first along z, then up. */
 	private char[] solid;
+	private Columns.Writer plants;
 
 	ChunkScan(Meaning meaning, boolean hasSky) {
 		this.meaning = meaning;
@@ -59,12 +63,13 @@ final class ChunkScan {
 		}
 		findSolid();
 		var columns = new Columns.Writer(SIDE);
+		plants = new Columns.Writer(SIDE, true);
 		for (int z = 0; z < SIDE; z++) {
 			for (int x = 0; x < SIDE; x++) {
 				scan(x, z, columns);
 			}
 		}
-		return columns.finish();
+		return columns.finish(plants.finish());
 	}
 
 	private void findSolid() {
@@ -110,6 +115,7 @@ final class ChunkScan {
 			}
 			int state = blocks.state(x, y, z);
 			var substance = meaning.substance(state);
+			scanPlant(x, y, z, state, substance);
 			if (substance == Substance.NOTHING || substance == Substance.COVER) {
 				isLit &= isGap;
 				isGap = true;
@@ -134,6 +140,18 @@ final class ChunkScan {
 			cover = 0;
 		}
 		to.endColumn(blocks.biome(x, surface, z));
+		plants.endColumn(Columns.UNKNOWN);
+	}
+
+	/** Those in dark caves are left out, nobody sees them from far away. */
+	private void scanPlant(int x, int y, int z, int state, Substance substance) {
+		int plant = meaning.plant(state);
+		if (plant != 0) {
+			int light = blocks.light(x, y, z);
+			if (light >= Run.FAINT || substance == Substance.CLEAR || !hasSky) {
+				plants.add(Run.of(y, y + 1, plant, 0, Run.lightOfPlant(light), 0, false));
+			}
+		}
 	}
 
 	/** @return as in {@link Run#shade}, of a block with nothing solid at y above it. Those in the next chunks do not count */

@@ -130,9 +130,10 @@ public final class Shading {
 		macros.define("MC_MIPMAP_LEVEL", String.valueOf(Minecraft.getInstance().options.mipmapLevels().get()));
 		if (Distance.isDrawn()) {
 			macros.define("DISTANT_HORIZONS", "");
-			// Other threads need the answer, but only this one can ask the graphics card
-			FarTerrain.isPossible();
 		}
+		// Other threads need the answer, also without any far terrain, but only this one can ask the graphics card
+		FarTerrain.isPossible();
+
 		// Neither the terrain nor the rest hands out patches
 		var usable = EnumSet.complementOf(EnumSet.of(Feature.TESSELLATION_SHADERS));
 		return () -> ShaderPack.open(folder().resolve(name), ShaderPack.settings(PackConfig.options(name)), macros, usable);

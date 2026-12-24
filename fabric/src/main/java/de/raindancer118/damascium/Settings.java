@@ -114,6 +114,8 @@ public final class Settings {
 	public int horizon = 0;
 	/** By how many pixels the edges of that may be off. */
 	public int horizonError = 3;
+	/** A shader pack draws that as well if it knows how to. Otherwise it looks as without one. */
+	public boolean shadesHorizon = true;
 	/** Makes the land there before anybody has been to it, in worlds on this computer. They become larger that way. */
 	public boolean explores = false;
 	/** For servers: sends players with Damascium what is beyond their render distance. */

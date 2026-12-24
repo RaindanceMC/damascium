@@ -13,6 +13,7 @@
   "client": [
     "ClientCommonPacketListenerImplMixin",
     "ClientLevelMixin",
+    "FogRendererMixin",
     "LevelRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }
