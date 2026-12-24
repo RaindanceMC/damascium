@@ -17,8 +17,8 @@ import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL45C;
 
 /**
- * A shader pack that looks like Minecraft, to compare pixels: the terrain read by pack.glsl with Minecraft's own terrain,
- * shadows of what the engine chose with shadows of everything, and moving corners with and without culling.
+ * A shader pack that looks like Minecraft, to compare pixels: the terrain read by pack.glsl with Minecraft's own terrain, shadows of what
+ * the engine chose with shadows of everything, and moving corners with and without culling.
  */
 public final class PlainPasses implements TerrainPasses {
 	private static final String[] ALPHA_TEST = {"0.0", "0.5", "0.1", "0.0", "0.1"};
@@ -92,7 +92,7 @@ public final class PlainPasses implements TerrainPasses {
 	}
 
 	/** Culling that allows for a thousand blocks of movement does nothing. */
-	public static float loose(float usual) {
+	public static float movement(float usual) {
 		return current != null && current.everything ? 1000 : usual;
 	}
 

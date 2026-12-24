@@ -44,8 +44,8 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 /**
- * Plays the same scenes in the same world, whoever renders them. One launch measures one renderer; tools/duel.sh
- * alternates the launches. Knows nothing about Sodium or Damascium, so neither gets special treatment.
+ * Plays the same scenes in the same world, whoever renders them. One launch measures one renderer; tools/duel.sh alternates the launches.
+ * Knows nothing about Sodium or Damascium, so neither gets special treatment.
  */
 public final class Duel {
 	private static final String WORLD = "duel";

@@ -27,8 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * A server without a screen under load, with players that come in over the network: tools/host.sh. {@code -Dduel.host=farm:4,crowd:50}
- * plays these scenes
- * with so many players each, measures how long the ticks take and stops the server.
+ * plays these scenes with so many players each, measures how long the ticks take and stops the server.
  */
 public final class Host {
 	private static final String SCENES = System.getProperty("duel.host", "");

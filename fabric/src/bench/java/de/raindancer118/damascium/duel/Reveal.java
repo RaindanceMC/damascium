@@ -20,9 +20,9 @@ import org.lwjgl.system.MemoryUtil;
 
 /**
  * Keeps what was drawn for the player's eyes and moves the camera out of them, to show how little of the world that is.
- * {@code tools/duel.sh reveal damascium -Dduel.direct=false -Dduel.reveal=-90,70,-20,70,-10 -Dduel.steps=60}: how many blocks the
- * camera moves to the right, up and forward, how far ahead and above it looks in the end, and how many pictures the way takes.
- * Pictures are transparent where nothing was drawn. The last one shows the whole world from there.
+ * {@code tools/duel.sh reveal damascium -Dduel.direct=false -Dduel.reveal=-90,70,-20,70,-10 -Dduel.steps=60}: how many blocks the camera
+ * moves to the right, up and forward, how far ahead and above it looks in the end, and how many pictures the way takes. Pictures are
+ * transparent where nothing was drawn. The last one shows the whole world from there.
  */
 public final class Reveal {
 	static final String WANTED = System.getProperty("duel.reveal");

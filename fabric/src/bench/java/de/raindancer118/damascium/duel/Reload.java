@@ -20,8 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * -Dduel.reload=3 loads all resources anew that many times (F3+T), every second time with another resource pack. Afterwards lists what
- * every block
- * state, every item and every letter looks like, so that two launches can be compared, and how much memory is still in use.
+ * every block state, every item and every letter looks like, so that two launches can be compared, and how much memory is still in use.
  */
 final class Reload {
 	static final int TIMES = Integer.getInteger("duel.reload", 0);

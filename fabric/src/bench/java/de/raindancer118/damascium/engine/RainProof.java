@@ -10,8 +10,7 @@ import org.joml.Matrix4f;
 
 /**
  * Draws the rain of a picture both ways and counts the pixels that are not the same. {@code -Dduel.rainproof=true}, see docs/PROOF.md,
- * lemma 35.
- * As a ruler for what remains, ours is moved aside in turn by a part of a pixel that nobody can see.
+ * lemma 35. As a ruler for what remains, ours is moved aside in turn by a part of a pixel that nobody can see.
  */
 public final class RainProof {
 	public static final boolean WANTED = Boolean.getBoolean("duel.rainproof");

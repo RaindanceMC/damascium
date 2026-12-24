@@ -20,8 +20,8 @@ import org.lwjgl.opengl.GL11C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Compares one part of Damascium with Minecraft's own way inside of one launch, in turns. What else the computer does then
- * hits both alike. {@code -Dduel.twin=batch}
+ * Compares one part of Damascium with Minecraft's own way inside of one launch, in turns. What else the computer does then hits both alike.
+ * {@code -Dduel.twin=batch}
  */
 public final class Twin {
 	static final String WANTED = System.getProperty("duel.twin");

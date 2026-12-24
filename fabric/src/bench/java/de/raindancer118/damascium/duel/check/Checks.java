@@ -21,8 +21,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.slf4j.Logger;
 
 /**
- * -Dduel.check=true: while the game runs, every answer of the shortcuts in the world is compared with the long way. Differences are
- * errors in the log, and at the end of each spot it says how many answers there were.
+ * -Dduel.check=true: while the game runs, every answer of the shortcuts in the world is compared with the long way. Differences are errors
+ * in the log, and at the end of each spot it says how many answers there were.
  */
 public final class Checks {
 	private static final Logger LOGGER = LogUtils.getLogger();

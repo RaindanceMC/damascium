@@ -36,12 +36,10 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Walks through all screens and takes a picture of each: tools/duel.sh ui damascium -Dduel.show=true
  * {@code -Dduel.looks=en_us:3,de_de:2,de_de:4} shows the settings in these languages and GUI scales, an empty one leaves them out.
- * {@code -Dduel.preview=true} looks through the window next to the settings instead, see {@link Previews}.
- * {@code -Dduel.parade=true} shows mobs with the models of a resource pack, see {@link Parade}.
- * {@code -Dduel.prices=true} measures what each value of the settings costs, see {@link Prices}.
- * {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out {@link Switches} instead of the
- * screens,
- * with a pack {@link PackSwitches}.
+ * {@code -Dduel.preview=true} looks through the window next to the settings instead, see {@link Previews}. {@code -Dduel.parade=true} shows
+ * mobs with the models of a resource pack, see {@link Parade}. {@code -Dduel.prices=true} measures what each value of the settings costs,
+ * see {@link Prices}. {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out
+ * {@link Switches} instead of the screens, with a pack {@link PackSwitches}.
  */
 final class Show {
 	private static final Path OUT = Path.of(System.getProperty("duel.out", "duel-out"));

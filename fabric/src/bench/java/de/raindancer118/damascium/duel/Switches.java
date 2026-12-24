@@ -19,8 +19,7 @@ import net.minecraft.world.level.block.piston.MovingPistonBlock;
 
 /**
  * Flips every switch of the settings in a small garden and counts the pixels that change: tools/duel.sh switches damascium -Dduel.show=true
- * -Dduel.switches=true.
- * Each line says how many differ without touching anything, with the switch flipped, and after it is back.
+ * -Dduel.switches=true. Each line says how many differ without touching anything, with the switch flipped, and after it is back.
  */
 final class Switches {
 	private static final String GARDEN = "execute positioned 1300 200 1000 run ";

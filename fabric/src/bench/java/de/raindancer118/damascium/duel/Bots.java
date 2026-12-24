@@ -23,8 +23,7 @@ import java.util.zip.Inflater;
 /**
  * Players for {@link Host} that speak the protocol of Minecraft 1.21.1 and nothing else, like a client without any mods:
  * {@code java Bots.java <port> <count> <circle|fly> <blocks per tick> <view distance>}. A process of its own, so that nothing they need
- * counts for the
- * server. Listens to "go" and "measure" and reports once its input ends.
+ * counts for the server. Listens to "go" and "measure" and reports once its input ends.
  */
 public final class Bots {
 	private static final int PROTOCOL = 767;

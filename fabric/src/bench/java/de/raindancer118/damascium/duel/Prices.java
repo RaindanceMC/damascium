@@ -22,9 +22,8 @@ import net.minecraft.world.level.block.Blocks;
 
 /**
  * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
- * -Dduel.prices=true,
- * with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one. The values take
- * turns, so a card that gets warmer or slower does the same to all of them.
+ * -Dduel.prices=true, with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one.
+ * The values take turns, so a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
 	private static final String GARDEN = "execute positioned 1300 200 1000 run ";

@@ -7,8 +7,7 @@ import net.minecraft.client.Minecraft;
 
 /**
  * -Dduel.swap=3 turns the shader pack off and on again that many times: how long until the picture is complete, and how long the longest
- * frame until then.
- * With -Dduel.swap.packs=true the resource packs are loaded again at the same time, as if a server had sent one.
+ * frame until then. With -Dduel.swap.packs=true the resource packs are loaded again at the same time, as if a server had sent one.
  */
 final class Swap {
 	static final int TIMES = Integer.getInteger("duel.swap", 0);
