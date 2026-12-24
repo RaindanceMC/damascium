@@ -2,7 +2,7 @@ package de.raindancer118.damascium.shaders;
 
 import java.util.ArrayList;
 
-/** A text file of the pack. */
+/** A text file of the pack, as its lines without the breaks between them. */
 record SourceFile(String path, String[] lines) {
 	static SourceFile of(String path, String text) {
 		return new SourceFile(path, splitLines(text));

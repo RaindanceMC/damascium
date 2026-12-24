@@ -10,6 +10,7 @@ import java.util.Properties;
 final class Pairs {
 	private Pairs() {}
 
+	/** @return the keys with their values, a later value replaces an earlier one at its place */
 	static Map<String, String> read(String text) {
 		var pairs = new LinkedHashMap<String, String>();
 		try {

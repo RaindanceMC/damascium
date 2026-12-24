@@ -16,6 +16,7 @@ final class DirSource implements PackSource {
 		root = folder.resolve("shaders").toRealPath();
 	}
 
+	/** @throws IOException if the path leads out of the pack */
 	private Path resolve(String path) throws IOException {
 		var file = root.resolve(path.substring(1)).normalize();
 		if (!file.startsWith(root) || Files.exists(file) && !file.toRealPath().startsWith(root)) {

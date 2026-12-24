@@ -12,7 +12,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** The options in the sources of a pack, and the values that the player chose for them. */
+/**
+ * The options in the sources of a pack, and the values that the player chose for them. An option is a line like "#define SHADOWS", "#define
+ * SAMPLES 4 // [2 4 8]" or "const float sunPathRotation = -40.0; // [-40.0 0.0]". {@link #apply} writes the chosen value into it.
+ */
 public final class Options {
 	/** Only these may be changed when they are a "const", everything else could be needed as it is */
 	private static final Set<String> CONSTANTS = new HashSet<>(List.of("shadowMapResolution", "shadowDistance", "voxelDistance",
@@ -37,6 +40,7 @@ public final class Options {
 	/** An option at one place in a file */
 	private record Line(int row, Option option) {}
 
+	/** By file */
 	private final Map<String, List<Line>> lines = new HashMap<>();
 	private final Map<String, Option> options = new LinkedHashMap<>();
 	private final Map<String, String> changed = new HashMap<>();
@@ -47,6 +51,17 @@ public final class Options {
 		for (var file : files) {
 			scan(file, asked);
 		}
+		collect(files, asked, warnings);
+		for (var option : options.values()) {
+			String value = saved.get(option.name());
+			if (value != null && !value.equals(option.standard()) && fits(value, option)) {
+				changed.put(option.name(), value);
+			}
+		}
+	}
+
+	/** Puts together what several files say about the same option. */
+	private void collect(Collection<SourceFile> files, Set<String> asked, Warnings warnings) {
 		var unclear = new HashSet<String>();
 		for (var file : files) {
 			for (var line : lines.getOrDefault(file.path(), List.of())) {
@@ -66,14 +81,14 @@ public final class Options {
 			warnings.add(name + " is no option because it has several default values");
 			options.remove(name);
 		}
-		for (var option : options.values()) {
-			String value = saved.get(option.name());
-			boolean fits = value != null && (!option.toggle() || value.equals("true") || value.equals("false"));
-			// Like in Iris a value may be missing in the list of the author, profiles do that
-			if (fits && !value.equals(option.standard()) && Lexer.tokens(value).length > 0 && value.lines().count() == 1) {
-				changed.put(option.name(), value);
-			}
+	}
+
+	/** Like in Iris a value may be missing in the list of the author, profiles do that. It only has to stay a value. */
+	private static boolean fits(String value, Option option) {
+		if (option.toggle()) {
+			return value.equals("true") || value.equals("false");
 		}
+		return Lexer.tokens(value).length > 0 && value.lines().count() == 1;
 	}
 
 	/** In the order in which they stand in the pack */
@@ -117,108 +132,104 @@ public final class Options {
 	SourceFile apply(SourceFile file) {
 		String[] result = null;
 		for (var line : lines.getOrDefault(file.path(), List.of())) {
-			var option = line.option;
-			String value = changed.get(option.name());
-			if (value == null) {
-				continue;
-			}
-			if (result == null) {
-				result = file.lines().clone();
-			}
-			String old = result[line.row];
-			if (option.constant()) {
-				int equals = old.indexOf('=');
-				int start = old.indexOf(option.standard(), equals);
-				result[line.row] = old.substring(0, start) + value + old.substring(start + option.standard().length());
-			} else if (!option.toggle()) {
-				result[line.row] = "#define " + option.name() + " " + value;
-			} else if (value.equals("true")) {
-				result[line.row] = FIRST_COMMENT.matcher(old).replaceFirst("");
-			} else {
-				result[line.row] = "//" + old;
+			String value = changed.get(line.option.name());
+			if (value != null) {
+				result = result == null ? file.lines().clone() : result;
+				result[line.row] = applied(result[line.row], line.option, value);
 			}
 		}
 		return result == null ? file : new SourceFile(file.path(), result);
 	}
 
+	private static String applied(String line, Option option, String value) {
+		if (option.constant()) {
+			int start = line.indexOf(option.standard(), line.indexOf('='));
+			return line.substring(0, start) + value + line.substring(start + option.standard().length());
+		}
+		if (!option.toggle()) {
+			return "#define " + option.name() + " " + value;
+		}
+		return value.equals("true") ? FIRST_COMMENT.matcher(line).replaceFirst("") : "//" + line;
+	}
+
+	/** @param asked gets the names that an #ifdef or #ifndef looks at. A switch that nobody asks for is no option. */
 	private void scan(SourceFile file, Set<String> asked) {
-		List<Line> found = null;
+		var found = new ArrayList<Line>();
 		for (int row = 0; row < file.lines().length; row++) {
 			var words = new Words(file.lines()[row]);
 			Option option = null;
 			if (words.startsWith('c')) {
 				option = words.take("const") ? constant(words) : null;
+			} else if (words.startsWith('/')) {
+				option = words.takeSlashes() ? define(words, true) : null;
 			} else if (words.startsWith('#')) {
 				if (words.take("#ifdef") || words.take("#ifndef")) {
-					String name = words.space() ? words.word() : null;
-					words.space();
+					String name = words.takeSpace() ? words.takeName() : null;
+					words.takeSpace();
 					if (name != null && words.atEnd()) {
 						asked.add(name);
 					}
 				} else {
 					option = define(words, false);
 				}
-			} else if (words.startsWith('/')) {
-				option = words.comment() ? define(words, true) : null;
 			}
 			if (option != null) {
-				if (found == null) {
-					found = new ArrayList<>();
-				}
 				found.add(new Line(row, option));
 			}
 		}
-		if (found != null) {
+		if (!found.isEmpty()) {
 			lines.put(file.path(), found);
 		}
 	}
 
+	/** Behind the "const" */
 	private static Option constant(Words words) {
-		if (!words.space()) {
+		if (!words.takeSpace()) {
 			return null;
 		}
 		boolean toggle = words.take("bool");
-		if (!toggle && !words.take("int") && !words.take("float") || !words.space()) {
+		if (!toggle && !words.take("int") && !words.take("float") || !words.takeSpace()) {
 			return null;
 		}
-		String name = words.word();
-		words.space();
+		String name = words.takeName();
+		words.takeSpace();
 		if (name == null || !CONSTANTS.contains(name) || !words.take("=")) {
 			return null;
 		}
-		words.space();
-		String value = words.value();
-		words.space();
+		words.takeSpace();
+		String value = words.takeValue();
+		words.takeSpace();
 		if (value == null || !words.take(";")) {
 			return null;
 		}
-		words.space();
-		String comment = words.comment() ? words.rest() : "";
+		words.takeSpace();
+		String comment = words.takeSlashes() ? words.rest() : "";
 		if (!toggle) {
 			return choice(name, true, value, comment);
 		}
 		return value.equals("true") || value.equals("false") ? toggle(name, true, value, comment) : null;
 	}
 
+	/** @param off whether the line is a comment, then only a switch can be meant */
 	private static Option define(Words words, boolean off) {
-		words.space();
-		if (!words.take("#define") || !words.space()) {
+		words.takeSpace();
+		if (!words.take("#define") || !words.takeSpace()) {
 			return null;
 		}
-		String name = words.word();
+		String name = words.takeName();
 		if (name == null) {
 			return null;
 		}
-		boolean space = words.space();
-		if (words.atEnd() || words.comment()) {
+		boolean space = words.takeSpace();
+		if (words.atEnd() || words.takeSlashes()) {
 			return toggle(name, false, off ? "false" : "true", words.rest());
 		}
 		if (!space || off) {
 			return null;
 		}
-		String value = words.value();
-		words.space();
-		return value != null && words.comment() ? choice(name, false, value, words.rest()) : null;
+		String value = words.takeValue();
+		words.takeSpace();
+		return value != null && words.takeSlashes() ? choice(name, false, value, words.rest()) : null;
 	}
 
 	private static Option toggle(String name, boolean constant, String value, String comment) {
@@ -243,7 +254,7 @@ public final class Options {
 				(comment.substring(0, open) + comment.substring(close + 1)).trim());
 	}
 
-	/** Reads a line from left to right */
+	/** Reads a line from left to right. Whatever is not there is not taken. */
 	private static final class Words {
 		private final String line;
 		private int at;
@@ -268,7 +279,7 @@ public final class Options {
 			return true;
 		}
 
-		boolean space() {
+		boolean takeSpace() {
 			int start = at;
 			while (!atEnd() && line.charAt(at) <= ' ') {
 				at++;
@@ -276,7 +287,8 @@ public final class Options {
 			return at > start;
 		}
 
-		boolean comment() {
+		/** The beginning of a comment */
+		boolean takeSlashes() {
 			if (!line.startsWith("//", at)) {
 				return false;
 			}
@@ -286,7 +298,8 @@ public final class Options {
 			return true;
 		}
 
-		String word() {
+		/** Or null */
+		String takeName() {
 			int start = at;
 			while (!atEnd() && Lexer.isNamePart(line.charAt(at))) {
 				at++;
@@ -294,8 +307,8 @@ public final class Options {
 			return at == start ? null : line.substring(start, at);
 		}
 
-		/** A word or a number like -0.5 */
-		String value() {
+		/** A name or a number like -0.5, or null */
+		String takeValue() {
 			int start = at;
 			int end = at;
 			while (end < line.length()
@@ -307,7 +320,7 @@ public final class Options {
 			}
 			boolean number = end > start && (end == line.length() || !Lexer.isNamePart(line.charAt(end)));
 			if (!number) {
-				return word();
+				return takeName();
 			}
 			at = end;
 			return line.substring(start, end);

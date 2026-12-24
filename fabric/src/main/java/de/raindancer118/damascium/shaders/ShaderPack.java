@@ -31,10 +31,14 @@ import java.util.stream.Collectors;
 public final class ShaderPack implements AutoCloseable {
 	/** Has to grow whenever the translated shaders look different than before, because {@link #hash} goes into keys of caches. */
 	private static final int VERSION = 2;
+	/** The files of a {@link Pass} and the compute shaders of the shadow and the final program */
 	private static final Pattern PROGRAM = Pattern
 			.compile("(begin|shadowcomp|prepare|deferred|composite)([1-9]\\d?)?(\\.(vsh|tcs|tes|gsh|fsh)|(_[a-z])?\\.csh)"
 					+ "|setup([1-9]\\d?)?\\.csh|(shadow|final)(_[a-z])?\\.csh");
+	private static final String DIMENSION = "dimension.";
+	/** COLOR_SPACE_ macros by their value */
 	private static final List<String> COLOR_SPACES = List.of("SRGB", "DCI_P3", "DISPLAY_P3", "REC2020", "ADOBE_RGB");
+	/** The files of every {@link ProgramId} */
 	private static final Set<String> WORLD_PROGRAMS = new HashSet<>();
 
 	static {
@@ -52,15 +56,20 @@ public final class ShaderPack implements AutoCloseable {
 
 	private final PackSource source;
 	private final Warnings warnings = new Warnings();
+	/** What a pack sees in dimension.properties, before anything is known about it */
 	private final Macros standard;
+	/** What its shaders see */
 	private final Macros shaderMacros;
 	private final Set<Feature> features = EnumSet.noneOf(Feature.class);
+	/** By path, as they are in the pack */
 	private final Map<String, SourceFile> files = new LinkedHashMap<>();
+	/** By path, with the chosen options in them */
 	private final Map<String, Unit> units = new ConcurrentHashMap<>();
 	/** Folders by dimension, "*" is for the ones that are not in here */
 	private final Map<String, String> folders = new HashMap<>();
 	/** The files in each of the folders that are programs. Others may lie there as well */
 	private final Map<String, List<String>> programs = new HashMap<>();
+	/** Programs that do not run with these options, named like "world0/composite" */
 	private final Set<String> disabled = new HashSet<>();
 	private final Options options;
 	private final PackProperties properties;
@@ -73,22 +82,9 @@ public final class ShaderPack implements AutoCloseable {
 		this.source = source;
 		this.standard = standard;
 		findDimensions();
-		for (var folder : new HashSet<>(folders.values())) {
-			var names = source.list(folder).stream().filter(name -> WORLD_PROGRAMS.contains(name) || PROGRAM.matcher(name).matches())
-					.toList();
-			programs.put(folder, names);
-			for (var name : names) {
-				readWithIncludes(PackPath.resolve(folder, name));
-			}
-		}
+		findPrograms();
 		options = new Options(files.values(), saved, warnings);
-
-		var macros = standard.filled();
-		usable.forEach(feature -> macros.define("IRIS_FEATURE_" + feature, "1"));
-		options.defineIn(macros);
-		String text = text("/shaders.properties");
-		properties = new PackProperties(text == null ? "" : preprocessed("/shaders.properties", text, macros), text == null ? "" : text,
-				warnings);
+		properties = readProperties(usable);
 
 		shaderMacros = standard.copy();
 		if (properties.flag("supportsColorCorrection", false)) {
@@ -97,15 +93,7 @@ public final class ShaderPack implements AutoCloseable {
 		readFeatures(usable);
 
 		profiles = new Profiles(properties.profiles, options, warnings);
-		var profile = profiles.current(options);
-		if (profile != null) {
-			disabled.addAll(profile.disabled());
-		}
-		properties.enabled.forEach((program, condition) -> {
-			if (!holds(condition)) {
-				disabled.add(program);
-			}
-		});
+		findDisabledPrograms();
 		menu = new Menu(properties, options, warnings);
 
 		var idMacros = shaderMacros.filled();
@@ -246,10 +234,12 @@ public final class ShaderPack implements AutoCloseable {
 		source.close();
 	}
 
+	/** Or null if there is no such file */
 	private String text(String path, Charset charset) throws IOException {
 		return source.isFile(path) ? new String(source.read(path), charset) : null;
 	}
 
+	/** For .properties files, whose encoding is older than UTF-8 */
 	private String text(String path) throws IOException {
 		return text(path, StandardCharsets.ISO_8859_1);
 	}
@@ -263,13 +253,15 @@ public final class ShaderPack implements AutoCloseable {
 		return text == null ? null : preprocessed(path, text, macros);
 	}
 
+	/** Which folder belongs to which dimension, from dimension.properties or from the names of the folders */
 	private void findDimensions() throws IOException {
 		String text = preprocessed("/dimension.properties", standard);
 		if (text != null) {
 			Pairs.read(text).forEach((key, value) -> {
-				if (key.startsWith("dimension.")) {
+				if (key.startsWith(DIMENSION)) {
 					for (var name : value.trim().split("\\s+")) {
-						folders.put(name.equals("*") ? name : Ids.withNamespace(name), PackPath.normalize(key.substring(10)));
+						folders.put(name.equals("*") ? name : Ids.withNamespace(name),
+								PackPath.normalize(key.substring(DIMENSION.length())));
 					}
 				}
 			});
@@ -288,6 +280,39 @@ public final class ShaderPack implements AutoCloseable {
 			}
 		}
 		folders.putIfAbsent("*", "/");
+	}
+
+	/** Lists the programs of every dimension and reads their files. */
+	private void findPrograms() throws IOException {
+		for (var folder : new HashSet<>(folders.values())) {
+			var names = source.list(folder).stream().filter(name -> WORLD_PROGRAMS.contains(name) || PROGRAM.matcher(name).matches())
+					.toList();
+			programs.put(folder, names);
+			for (var name : names) {
+				readWithIncludes(PackPath.resolve(folder, name));
+			}
+		}
+	}
+
+	private PackProperties readProperties(Set<Feature> usable) throws IOException {
+		var macros = standard.filled();
+		usable.forEach(feature -> macros.define("IRIS_FEATURE_" + feature, "1"));
+		options.defineIn(macros);
+		String text = text("/shaders.properties");
+		return new PackProperties(text == null ? "" : preprocessed("/shaders.properties", text, macros), text == null ? "" : text,
+				warnings);
+	}
+
+	private void findDisabledPrograms() {
+		var profile = profiles.current(options);
+		if (profile != null) {
+			disabled.addAll(profile.disabled());
+		}
+		properties.enabled.forEach((program, condition) -> {
+			if (!holds(condition)) {
+				disabled.add(program);
+			}
+		});
 	}
 
 	private boolean isDisabled(String folder, String file) {
@@ -315,6 +340,7 @@ public final class ShaderPack implements AutoCloseable {
 		}
 	}
 
+	/** A file with the chosen options in it. Files that no program includes directly are only read here. */
 	private Unit unit(String path) {
 		return units.computeIfAbsent(path, any -> {
 			var file = files.get(path);
@@ -333,6 +359,7 @@ public final class ShaderPack implements AutoCloseable {
 		});
 	}
 
+	/** Takes the features that the pack asks for, or gives up if something is missing that it requires. */
 	private void readFeatures(Set<Feature> possible) {
 		var usable = EnumSet.noneOf(Feature.class);
 		usable.addAll(possible);

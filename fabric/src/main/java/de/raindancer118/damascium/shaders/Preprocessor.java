@@ -7,9 +7,8 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * A C preprocessor that works on the tokens of {@link Unit}, so a file is split only once no matter how many programs include
- * it. Like in Iris #version and #extension move to the top. An #include that is switched off is not opened, Iris wants it to
- * exist anyway.
+ * A C preprocessor that works on the tokens of {@link Unit}, so a file is split only once no matter how many programs include it. Like in
+ * Iris #version and #extension move to the top. An #include that is switched off is not opened, Iris wants it to exist anyway.
  */
 final class Preprocessor {
 	/** A program after the preprocessor */
@@ -18,6 +17,7 @@ final class Preprocessor {
 	/** Far beyond any real pack, but reached within a second by one that wants to fill the memory. */
 	private static final int MOST_TOKENS = 1 << 22;
 	private static final int MOST_STEPS = 1 << 24;
+	/** What it costs to include a file, even an empty one */
 	private static final int STEPS_PER_FILE = 1 << 10;
 	private static final int DEEPEST = 200;
 	/** Holds the place of an empty argument for ## */
@@ -40,14 +40,17 @@ final class Preprocessor {
 	private final Function<String, Unit> files;
 	private final Macros macros;
 	private final Warnings warnings;
+	/** The files that include each other right now */
 	private final Deque<String> open = new ArrayDeque<>();
 	private final List<Token> out = new ArrayList<>(1 << 12);
 	private final List<String> extensions = new ArrayList<>();
 	private String version;
+	/** What is being read */
 	private Feed top;
 	private Unit unit;
 	private int row;
 	private int steps;
+	/** How many calls of {@link #expand} lie inside each other */
 	private int depth;
 
 	private Preprocessor(Function<String, Unit> files, Macros macros, Warnings warnings) {
@@ -59,11 +62,14 @@ final class Preprocessor {
 	/** @param files gives the file for a path and throws a PackException if there is none */
 	static Result glsl(Unit unit, Function<String, Unit> files, Macros macros, Warnings warnings) {
 		var run = new Preprocessor(files, macros, warnings);
-		run.file(unit);
+		run.runFile(unit);
 		return new Result(run.version, run.extensions, run.out);
 	}
 
-	/** Lines that are switched off or comments become empty ones: they end a value that a backslash continues, as in Iris. */
+	/**
+	 * For a .properties file. Lines that are switched off or comments become empty ones: they end a value that a backslash continues, as in
+	 * Iris.
+	 */
 	static String properties(Unit unit, Macros macros, Warnings warnings) {
 		var run = new Preprocessor(null, macros, warnings);
 		run.unit = unit;
@@ -71,7 +77,7 @@ final class Preprocessor {
 		for (int i = 0; i < unit.parts.length;) {
 			var part = unit.parts[i];
 			run.row = part.row;
-			i = run.part(part, i);
+			i = run.runPart(part, i);
 			for (var token : run.out) {
 				if (token.gap() == Token.SPACE) {
 					text.append(' ');
@@ -88,13 +94,14 @@ final class Preprocessor {
 		return unit.path + ":" + row;
 	}
 
+	/** Counts the work, so that a pack cannot keep it busy forever. */
 	private void step() {
 		if (++steps > MOST_STEPS || out.size() > MOST_TOKENS) {
 			throw new PackException("The preprocessor finds no end in " + place());
 		}
 	}
 
-	private void file(Unit file) {
+	private void runFile(Unit file) {
 		if (open.size() == DEEPEST) {
 			throw new PackException("More than " + DEEPEST + " files include each other up to " + file.path);
 		}
@@ -106,14 +113,14 @@ final class Preprocessor {
 			var part = file.parts[i];
 			row = part.row;
 			step();
-			i = part(part, i);
+			i = runPart(part, i);
 		}
 		unit = outer;
 		open.removeLast();
 	}
 
 	/** @return the part to go on with */
-	private int part(Unit.Part part, int i) {
+	private int runPart(Unit.Part part, int i) {
 		switch (part.kind) {
 			case TEXT -> {
 				top = new Feed(part.tokens, null, null);
@@ -131,7 +138,7 @@ final class Preprocessor {
 			}
 			case INCLUDE -> include(part.text);
 			case IF, IFDEF, IFNDEF -> {
-				return holds(part) ? i + 1 : otherwise(part.next);
+				return holds(part) ? i + 1 : nextBranch(part.next);
 			}
 			case ELIF, ELSE -> {
 				// The branch before was taken
@@ -158,7 +165,11 @@ final class Preprocessor {
 		return i + 1;
 	}
 
-	private int otherwise(int i) {
+	/**
+	 * @param i the #elif, #else or #endif behind a branch that is not taken
+	 * @return the part to go on with
+	 */
+	private int nextBranch(int i) {
 		while (true) {
 			var part = unit.parts[i];
 			if (part.kind != Unit.Kind.ELIF || holds(part)) {
@@ -168,6 +179,7 @@ final class Preprocessor {
 		}
 	}
 
+	/** Whether the condition of an #if, #ifdef, #ifndef or #elif is true */
 	private boolean holds(Unit.Part part) {
 		row = part.row;
 		return switch (part.kind) {
@@ -194,9 +206,10 @@ final class Preprocessor {
 		} catch (PackException missing) {
 			throw new PackException(missing.getMessage() + ", included in " + place, missing);
 		}
-		file(file);
+		runFile(file);
 	}
 
+	/** The next token of what is being read, null at the end of the part */
 	private Token next() {
 		while (top.at == top.tokens.length) {
 			if (top.macro == null) {
@@ -208,6 +221,7 @@ final class Preprocessor {
 		return top.tokens[top.at++];
 	}
 
+	/** Whether the tokens come out of this macro. Like in C it stands for itself there. */
 	private boolean isOpen(Macro macro) {
 		for (var feed = top; feed != null; feed = feed.below) {
 			if (feed.macro == macro) {
@@ -217,35 +231,33 @@ final class Preprocessor {
 		return false;
 	}
 
-	/** Reads the top feed to its end. */
+	/**
+	 * Reads the top feed to its end.
+	 *
+	 * @param condition whether the word "defined" means something
+	 */
 	private void expand(List<Token> to, boolean condition) {
 		if (++depth > DEEPEST) {
 			throw new PackException("Macros nested too deeply in " + place());
 		}
 		var token = next();
 		while (token != null) {
-			Macro macro;
-			if (!token.isName()) {
-				to.add(token);
-			} else if (condition && token.is("defined")) {
+			var macro = token.isName() ? macros.get(token.text()) : null;
+			if (condition && token.isName() && token.is("defined")) {
 				defined(to);
-			} else if ((macro = macros.get(token.text())) != null && !isOpen(macro)) {
-				if (macro.parameters == null) {
-					push(macro, macro.body, token);
-				} else {
-					var after = next();
-					if (after != null && after.is("(")) {
-						call(macro, token, to);
-					} else {
-						to.add(token);
-						token = after;
-						continue;
-					}
-				}
-			} else if (token.text().startsWith("__")) {
-				to.add(builtIn(token));
+			} else if (macro == null || isOpen(macro)) {
+				to.add(token.isName() && token.text().startsWith("__") ? builtIn(token) : token);
+			} else if (macro.parameters == null) {
+				push(macro, macro.body, token);
 			} else {
-				to.add(token);
+				var after = next();
+				if (after == null || !after.is("(")) {
+					// Without parentheses it is just a name
+					to.add(token);
+					token = after;
+					continue;
+				}
+				call(macro, token, to);
 			}
 			token = next();
 		}
@@ -261,6 +273,7 @@ final class Preprocessor {
 		};
 	}
 
+	/** Reads what stands behind "defined", with parentheses or without. */
 	private void defined(List<Token> to) {
 		var name = next();
 		boolean closed = name != null && name.is("(");
@@ -273,6 +286,7 @@ final class Preprocessor {
 		to.add(new Token(Token.NUMBER, name != null && macros.has(name.text()) ? "1" : "0", Token.SPACE));
 	}
 
+	/** Goes on with the tokens that a macro stands for. */
 	private void push(Macro macro, Token[] tokens, Token instead) {
 		if (tokens.length > 0) {
 			if (tokens[0].gap() != instead.gap()) {
@@ -287,14 +301,26 @@ final class Preprocessor {
 
 	/** The opening parenthesis is already read. */
 	private void call(Macro macro, Token name, List<Token> to) {
+		var arguments = arguments(macro);
+		if (arguments == null) {
+			warnings.add("')' is missing after " + macro.name + " in " + place());
+		} else if (arguments.size() != macro.parameters.length) {
+			warnings.add(macro.name + " takes " + macro.parameters.length + " arguments, not " + arguments.size() + " as in " + place());
+			to.add(name);
+		} else {
+			push(macro, fill(macro, arguments), name);
+		}
+	}
+
+	/** Reads up to the closing parenthesis. Without one the result is null. */
+	private List<List<Token>> arguments(Macro macro) {
 		var arguments = new ArrayList<List<Token>>();
 		var argument = new ArrayList<Token>();
 		int nested = 0;
 		while (true) {
 			var token = next();
 			if (token == null) {
-				warnings.add("')' is missing after " + macro.name + " in " + place());
-				return;
+				return null;
 			}
 			if (token.is(")") && nested-- == 0) {
 				break;
@@ -315,12 +341,7 @@ final class Preprocessor {
 		if (macro.variadic && arguments.size() == macro.parameters.length - 1) {
 			arguments.add(List.of());
 		}
-		if (arguments.size() != macro.parameters.length) {
-			warnings.add(macro.name + " takes " + macro.parameters.length + " arguments, not " + arguments.size() + " as in " + place());
-			to.add(name);
-			return;
-		}
-		push(macro, fill(macro, arguments), name);
+		return arguments;
 	}
 
 	/** The body with the arguments in it. They are expanded first, unless ## stands next to them. */
@@ -359,11 +380,7 @@ final class Preprocessor {
 	}
 
 	private Token[] expanded(List<Token> argument) {
-		boolean plain = true;
-		for (var token : argument) {
-			plain &= !token.isName() || !macros.has(token.text());
-		}
-		if (plain) {
+		if (argument.stream().noneMatch(token -> token.isName() && macros.has(token.text()))) {
 			return argument.toArray(new Token[0]);
 		}
 		var tokens = new ArrayList<Token>();
@@ -374,6 +391,7 @@ final class Preprocessor {
 		return tokens.toArray(new Token[0]);
 	}
 
+	/** Makes one token of the last on the left and the first on the right. */
 	private static void paste(List<Token> left, List<Token> right) {
 		if (right.isEmpty()) {
 			return;

@@ -53,12 +53,16 @@ public enum ProgramId {
 		this.fallback = fallback;
 	}
 
+	/** Whether it draws into the shadow map. The one for Distant Horizons does not count, its name begins with "dh_". */
 	public boolean isShadow() {
 		return file.startsWith("shadow");
 	}
 
 	/** How it blends if the pack does not say, null for what the game does itself */
 	Blend blend() {
-		return isShadow() ? Blend.OFF : this == SPIDER_EYES ? Blend.of("SRC_ALPHA ONE ZERO ONE") : null;
+		if (isShadow()) {
+			return Blend.OFF;
+		}
+		return this == SPIDER_EYES ? Blend.of("SRC_ALPHA ONE ZERO ONE") : null;
 	}
 }

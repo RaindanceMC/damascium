@@ -352,6 +352,17 @@ class TranslatorTest {
 		assertTrue(fine > 1000, fine + " were fine");
 	}
 
+	/** The driver may complain about it, but reading it must not end the game. */
+	@Test
+	void aLayoutWithoutItsBracketsIsNoLayout() {
+		var results = new Preprocessor.Result[Stage.values().length];
+		results[Stage.VERTEX.ordinal()] = Preprocessor.glsl(
+				Unit.glsl(SourceFile.of("test", "uniform(layout Block location = 4) float x; void main() { gl_Position = vec4(x); }"),
+						warnings),
+				null, new Macros(), warnings);
+		assertEquals("x", Translator.translate("test", results, SOLID, AlphaTest.OFF, warnings).uniforms.getFirst().name());
+	}
+
 	@Test
 	void brokenProgramsEndInAnError() {
 		assertThrows(PackException.class, () -> translate(VERTEX, "void other() {}"));

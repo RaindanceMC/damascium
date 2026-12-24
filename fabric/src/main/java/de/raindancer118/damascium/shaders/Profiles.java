@@ -19,30 +19,55 @@ public final class Profiles {
 	/** @param words what stands behind each "profile.NAME=" */
 	Profiles(Map<String, List<String>> words, Options options, Warnings warnings) {
 		for (var name : words.keySet()) {
-			var values = new LinkedHashMap<String, String>();
-			var disabled = new ArrayList<String>();
-			read(name, words, options, warnings, new ArrayList<>(), values, disabled);
-			profiles.add(new Profile(name, values, disabled));
+			var reader = new Reader(words, options, warnings);
+			reader.read(name);
+			profiles.add(new Profile(name, reader.values, reader.disabled));
 		}
 	}
 
-	private static void read(String name, Map<String, List<String>> words, Options options, Warnings warnings, List<String> open,
-			Map<String, String> values, List<String> disabled) {
-		if (open.contains(name)) {
-			throw new PackException("The profiles include each other in a circle: " + String.join(" -> ", open) + " -> " + name);
+	/** Collects what belongs to one profile, also from the ones that it includes. */
+	private static final class Reader {
+		private static final String DISABLED = "!program.";
+		private static final String INCLUDED = "profile.";
+
+		private final Map<String, List<String>> words;
+		private final Options options;
+		private final Warnings warnings;
+		private final List<String> open = new ArrayList<>();
+		private final Map<String, String> values = new LinkedHashMap<>();
+		private final List<String> disabled = new ArrayList<>();
+
+		Reader(Map<String, List<String>> words, Options options, Warnings warnings) {
+			this.words = words;
+			this.options = options;
+			this.warnings = warnings;
 		}
-		if (!words.containsKey(name)) {
-			warnings.add("There is no profile " + name + ", but " + open.getLast() + " wants it");
-			return;
+
+		void read(String name) {
+			if (open.contains(name)) {
+				throw new PackException("The profiles include each other in a circle: " + String.join(" -> ", open) + " -> " + name);
+			}
+			if (!words.containsKey(name)) {
+				warnings.add("There is no profile " + name + ", but " + open.getLast() + " wants it");
+				return;
+			}
+			open.add(name);
+			for (var word : words.get(name)) {
+				if (!add(word)) {
+					warnings.add("Unknown option " + word + " in profile " + name);
+				}
+			}
+			open.removeLast();
 		}
-		open.add(name);
-		for (var word : words.get(name)) {
+
+		/** @return false for an option that does not exist */
+		private boolean add(String word) {
 			int split = word.indexOf('=') >= 0 ? word.indexOf('=') : word.indexOf(':');
 			var option = options.get(word);
-			if (word.startsWith("!program.")) {
-				disabled.add(word.substring(9));
-			} else if (word.startsWith("profile.")) {
-				read(word.substring(8), words, options, warnings, open, values, disabled);
+			if (word.startsWith(DISABLED)) {
+				disabled.add(word.substring(DISABLED.length()));
+			} else if (word.startsWith(INCLUDED)) {
+				read(word.substring(INCLUDED.length()));
 			} else if (word.startsWith("!")) {
 				values.put(word.substring(1), "false");
 			} else if (split >= 0) {
@@ -50,10 +75,10 @@ public final class Profiles {
 			} else if (option != null && option.toggle()) {
 				values.put(word, "true");
 			} else {
-				warnings.add("Unknown option " + word + " in profile " + name);
+				return false;
 			}
+			return true;
 		}
-		open.removeLast();
 	}
 
 	/** In the order in which the player goes through them */

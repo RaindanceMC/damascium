@@ -46,7 +46,12 @@ public final class PackProperties {
 	/** A line like "uniform.float.name = expression". Variables are only there for other expressions. */
 	public record Custom(String type, String name, String expression, boolean uniform) {}
 
-	private static final List<String> OLD_BUFFERS = List.of("gcolor", "gdepth", "gnormal", "composite", "gaux1", "gaux2", "gaux3", "gaux4");
+	/** The first eight color buffers under the names of the first shader mods */
+	public static final List<String> OLD_COLORS = List.of("gcolor", "gdepth", "gnormal", "composite", "gaux1", "gaux2", "gaux3", "gaux4");
+	private static final String PROFILE = "profile.";
+	private static final String SCREEN = "screen.";
+	private static final String BUFFER = "buffer.";
+	private static final String COLOR = "colortex";
 	private static final int MOST_IMAGES = 16;
 	private static final int LAST_STORAGE = 8;
 
@@ -126,7 +131,7 @@ public final class PackProperties {
 		};
 	}
 
-	/** "off", "fast", "fancy" or null for what the player set */
+	/** Which clouds the game draws: "off", "fast", "fancy" or null for what the player set */
 	public String clouds() {
 		return oneOf("clouds", "off", "fast", "fancy");
 	}
@@ -142,15 +147,18 @@ public final class PackProperties {
 		if (ordering != null) {
 			return ordering;
 		}
-		return has("separateEntityDraws") ? "mixed" : flag("particles.before.deferred", false) ? "before" : null;
+		if (has("separateEntityDraws")) {
+			return "mixed";
+		}
+		return flag("particles.before.deferred", false) ? "before" : null;
 	}
 
-	/** Rain and snow themselves */
+	/** Whether the game draws rain and snow themselves */
 	public boolean weather() {
 		return !has("weather") || words(text("weather")).getFirst().equals("true");
 	}
 
-	/** The drops on the ground */
+	/** Whether it draws the drops on the ground */
 	public boolean weatherParticles() {
 		var words = words(text("weather"));
 		return words.size() < 2 || words.get(1).equals("true");
@@ -175,22 +183,25 @@ public final class PackProperties {
 		return value == null || value.isBlank() ? List.of() : List.of(value.trim().split("\\s+"));
 	}
 
+	/** One line about the settings screens */
 	private void menu(String key, String value) {
-		if (key.startsWith("profile.")) {
-			profiles.put(key.substring(8), words(value));
+		if (key.startsWith(PROFILE)) {
+			profiles.put(key.substring(PROFILE.length()), words(value));
 		} else if (key.equals("screen")) {
 			screens.put("", words(value));
-		} else if (key.startsWith("screen.") && key.endsWith("columns")) {
+		} else if (key.startsWith(SCREEN) && key.endsWith("columns")) {
+			String screen = key.equals("screen.columns") ? "" : key.substring(SCREEN.length(), key.length() - ".columns".length());
 			try {
-				columns.put(key.equals("screen.columns") ? "" : key.substring(7, key.length() - 8), Integer.parseInt(value.trim()));
+				columns.put(screen, Integer.parseInt(value.trim()));
 			} catch (NumberFormatException broken) {
 				warnings.add(key + " is no number in shaders.properties: " + value);
 			}
-		} else if (key.startsWith("screen.")) {
-			screens.put(key.substring(7), words(value));
+		} else if (key.startsWith(SCREEN)) {
+			screens.put(key.substring(SCREEN.length()), words(value));
 		}
 	}
 
+	/** One line about how the pack is drawn. What stands in front of the first dot says what it is about. */
 	private void entry(String key, String value) {
 		int dot = key.indexOf('.');
 		if (dot < 0) {
@@ -199,42 +210,20 @@ public final class PackProperties {
 		String name = key.substring(dot + 1);
 		String[] words = value.split("\\s+");
 		switch (key.substring(0, dot)) {
-			case "scale" -> viewports.put(name, new Viewport(Float.parseFloat(words[0]), words.length > 1 ? Float.parseFloat(words[1]) : 0,
-					words.length > 1 ? Float.parseFloat(words[2]) : 0));
-			case "size" -> {
-				if (name.startsWith("buffer.")) {
-					sizes.put(buffer(name.substring(7)), new Size(Float.parseFloat(words[0]), words[0].contains("."),
-							Float.parseFloat(words[1]), words[1].contains(".")));
-				}
-			}
+			case "scale" -> viewports.put(name, viewport(words));
+			case "size" -> size(name, words);
 			case "alphaTest" -> alphaTests.put(name, known(AlphaTest.of(value)));
-			case "blend" -> {
-				int buffer = name.indexOf('.');
-				if (buffer < 0) {
-					blends.put(name, known(Blend.of(value)));
-				} else {
-					bufferBlends.computeIfAbsent(name.substring(0, buffer), program -> new TreeMap<>())
-							.put(buffer(name.substring(buffer + 1)), known(Blend.of(value)));
-				}
-			}
+			case "blend" -> blend(name, value);
 			case "indirect" -> indirects.put(name, new Indirect(Integer.parseInt(words[0]), Long.parseLong(words[1])));
 			case "program" -> enabled.put(name.substring(0, name.lastIndexOf('.')), value);
 			case "bufferObject" -> storage(Integer.parseInt(name), words);
-			case "texture" -> {
-				if (name.equals("noise")) {
-					noise = source(value);
-				} else {
-					int sampler = name.indexOf('.');
-					var stage = known(TextureStage.of(name.substring(0, sampler)));
-					textures.computeIfAbsent(stage, any -> new HashMap<>()).put(name.substring(sampler + 1).split("\\.")[0], source(value));
-				}
-			}
+			case "texture" -> texture(name, value);
 			case "customTexture" -> customTextures.put(name, source(value));
 			case "image" -> image(name, words);
 			case "flip" -> {
 				int buffer = name.lastIndexOf('.');
-				flips.computeIfAbsent(name.substring(0, buffer), program -> new TreeMap<>()).put(buffer(name.substring(buffer + 1)),
-						flag(key, true));
+				flips.computeIfAbsent(name.substring(0, buffer), program -> new TreeMap<>())
+						.put(buffer(name.substring(buffer + 1)), flag(key, true));
 			}
 			case "uniform", "variable" -> {
 				String[] typeAndName = name.split("\\.");
@@ -245,6 +234,42 @@ public final class PackProperties {
 		}
 	}
 
+	private static Viewport viewport(String[] words) {
+		float scale = Float.parseFloat(words[0]);
+		return words.length > 1 ? new Viewport(scale, Float.parseFloat(words[1]), Float.parseFloat(words[2])) : new Viewport(scale, 0, 0);
+	}
+
+	/** "buffer.colortex1" */
+	private void size(String name, String[] words) {
+		if (name.startsWith(BUFFER)) {
+			sizes.put(buffer(name.substring(BUFFER.length())), new Size(Float.parseFloat(words[0]), words[0].contains("."),
+					Float.parseFloat(words[1]), words[1].contains(".")));
+		}
+	}
+
+	/** "gbuffers_water", or "gbuffers_water.colortex2" for one buffer */
+	private void blend(String name, String value) {
+		int buffer = name.indexOf('.');
+		if (buffer < 0) {
+			blends.put(name, known(Blend.of(value)));
+		} else {
+			bufferBlends.computeIfAbsent(name.substring(0, buffer), program -> new TreeMap<>())
+					.put(buffer(name.substring(buffer + 1)), known(Blend.of(value)));
+		}
+	}
+
+	/** "noise" or something like "composite.colortex4" */
+	private void texture(String name, String value) {
+		if (name.equals("noise")) {
+			noise = source(value);
+			return;
+		}
+		int sampler = name.indexOf('.');
+		var stage = known(TextureStage.of(name.substring(0, sampler)));
+		textures.computeIfAbsent(stage, any -> new HashMap<>()).put(name.substring(sampler + 1).split("\\.")[0], source(value));
+	}
+
+	/** @throws IllegalArgumentException if there is nothing with the name that the pack wrote */
 	private static <T> T known(T value) {
 		if (value == null) {
 			throw new IllegalArgumentException();
@@ -254,17 +279,18 @@ public final class PackProperties {
 
 	/** The number of a color buffer, also under the names of the first shader mods */
 	static int buffer(String name) {
-		int old = OLD_BUFFERS.indexOf(name);
-		if (old < 0 && !name.startsWith("colortex")) {
+		int old = OLD_COLORS.indexOf(name);
+		if (old < 0 && !name.startsWith(COLOR)) {
 			throw new IllegalArgumentException(name);
 		}
-		int number = old >= 0 ? old : Integer.parseInt(name.substring(8));
+		int number = old >= 0 ? old : Integer.parseInt(name.substring(COLOR.length()));
 		if (number < 0 || number >= Directives.COLORS) {
 			throw new IllegalArgumentException(name);
 		}
 		return number;
 	}
 
+	/** The bytes, then maybe the name of a file, or whether they count per pixel and for which part of the screen */
 	private void storage(int index, String[] words) {
 		long bytes = Long.parseLong(words[0]);
 		if (index < 0 || index > LAST_STORAGE) {
@@ -278,6 +304,7 @@ public final class PackProperties {
 				screen ? Float.parseFloat(words[3]) : 0, words.length == 2 ? PackPath.normalize(words[1]) : null));
 	}
 
+	/** Sampler, pixel format, format, type, whether it is cleared, whether it is relative, then one to three sizes */
 	private void image(String name, String[] words) {
 		if (images.size() == MOST_IMAGES) {
 			warnings.add("Only " + MOST_IMAGES + " images are possible, " + name + " is one too many");

@@ -3,13 +3,15 @@ package de.raindancer118.damascium.shaders;
 import java.util.Map;
 
 /**
- * Which pixels stay. Core OpenGL has no alpha test any more, so it is written into the shader.
+ * Which pixels stay. Core OpenGL has no alpha test any more, so the {@link Translator} writes it into the shader.
  *
- * @param operator like ">", an empty text keeps no pixel at all
+ * @param operator like ">", an empty text keeps no pixel at all, null keeps all of them
+ * @param limit what the alpha is compared with, not a number for the alpha of the vertex
  */
 public record AlphaTest(String operator, float limit) {
 	/** Every pixel stays */
 	public static final AlphaTest OFF = new AlphaTest(null, 0);
+	/** Only what is completely invisible goes */
 	public static final AlphaTest VISIBLE = new AlphaTest(">", 0.0001F);
 	/** For everything with holes in its texture */
 	public static final AlphaTest CUTOUT = new AlphaTest(">", 0.1F);

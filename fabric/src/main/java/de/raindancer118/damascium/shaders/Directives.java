@@ -5,15 +5,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** Settings that a pack writes into its fragment shaders, like "const int shadowMapResolution = 2048;" */
 public final class Directives {
 	static final int COLORS = 16;
 	static final int SHADOW_COLORS = 8;
+	private static final String MIPMAP_ENABLED = "MipmapEnabled";
+	private static final String SHADOW_COLOR = "shadowcolor";
+	private static final Set<String> TYPES = Set.of("int", "float", "bool", "vec2", "ivec3", "vec4");
 
 	/** One "const type name = value;" */
 	record Constant(String type, String name, String value) {
+		/** @throws IllegalArgumentException if it is neither true nor false */
 		boolean flag() {
 			return switch (value) {
 				case "true" -> true;
@@ -76,11 +81,13 @@ public final class Directives {
 	public float shadowFov;
 	public float shadowNear = -100.05F;
 	public float shadowFar = 156;
+	/** How far terrain is drawn into the shadow, as a part of {@link #shadowDistance}. Negative if the pack does not limit it. */
 	public float shadowDistanceRenderMul = -1;
-	/** Whether the pack chose shadowDistanceRenderMul itself */
-	public boolean shadowDistanceIsExplicit;
+	/** Read, but nothing obeys it yet: how far entities throw a shadow, as a part of the distance of the terrain */
 	public float entityShadowDistanceMul = 1;
+	/** The shadow map only moves in steps of so many blocks */
 	public float shadowIntervalSize = 2;
+	/** Read, but nothing obeys it yet: how far around the player a pack needs everything in the shadow map, to make voxels of it */
 	public float voxelDistance;
 
 	private static Buffer[] buffers(int count) {
@@ -111,7 +118,7 @@ public final class Directives {
 			return;
 		}
 		String type = tokens.get(start + 1).text();
-		if (!List.of("int", "float", "bool", "vec2", "ivec3", "vec4").contains(type)) {
+		if (!TYPES.contains(type)) {
 			return;
 		}
 		for (int end = start + 4; end < tokens.size() && tokens.get(end).gap() != Token.LINE; end++) {
@@ -131,33 +138,41 @@ public final class Directives {
 			if (token.kind() != Token.HINT || token.text().startsWith("const") || token.text().endsWith("!")) {
 				continue;
 			}
-			String text = token.text();
-			String value = text.substring(text.indexOf(':') + 1).replace(" ", "");
-			String[] numbers = value.split(text.startsWith("DRAWBUFFERS") ? "" : ",");
 			try {
-				var buffers = new int[value.isEmpty() ? 0 : numbers.length];
-				for (int k = 0; k < buffers.length; k++) {
-					buffers[k] = Integer.parseInt(numbers[k]);
-					if (buffers[k] < 0 || buffers[k] >= COLORS) {
-						throw new NumberFormatException();
-					}
-				}
-				return buffers;
+				return bufferNumbers(token.text());
 			} catch (NumberFormatException broken) {
-				warnings.add("Cannot read " + text + " in " + program);
-				return new int[] {0};
+				warnings.add("Cannot read " + token.text() + " in " + program);
+				break;
 			}
 		}
 		return new int[] {0};
+	}
+
+	/** Reads "DRAWBUFFERS:02", with one digit for each of them, or "RENDERTARGETS: 0,12". */
+	private static int[] bufferNumbers(String text) {
+		String value = text.substring(text.indexOf(':') + 1).replace(" ", "");
+		if (value.isEmpty()) {
+			return new int[0];
+		}
+		String[] numbers = value.split(text.startsWith("DRAWBUFFERS") ? "" : ",");
+		var buffers = new int[numbers.length];
+		for (int i = 0; i < buffers.length; i++) {
+			buffers[i] = Integer.parseInt(numbers[i]);
+			if (buffers[i] < 0 || buffers[i] >= COLORS) {
+				throw new NumberFormatException();
+			}
+		}
+		return buffers;
 	}
 
 	/** The buffers that need mipmaps before the program reads them */
 	static int[] mipmaps(List<Constant> constants) {
 		var enabled = new TreeMap<Integer, Boolean>();
 		for (var constant : constants) {
-			if (constant.type.equals("bool") && constant.name.endsWith("MipmapEnabled")) {
+			if (constant.type.equals("bool") && constant.name.endsWith(MIPMAP_ENABLED)) {
 				try {
-					enabled.put(PackProperties.buffer(constant.name.substring(0, constant.name.length() - 13)), constant.flag());
+					String buffer = constant.name.substring(0, constant.name.length() - MIPMAP_ENABLED.length());
+					enabled.put(PackProperties.buffer(buffer), constant.flag());
 				} catch (IllegalArgumentException foreign) {
 					// Belongs to the pack itself
 				}
@@ -166,14 +181,15 @@ public final class Directives {
 		return enabled.entrySet().stream().filter(Map.Entry::getValue).mapToInt(Map.Entry::getKey).toArray();
 	}
 
+	/** Takes over the settings of a program. What comes later wins. */
 	void accept(List<Constant> constants, Warnings warnings, String program) {
 		for (var constant : constants) {
 			try {
 				switch (constant.type) {
-					case "bool" -> flag(constant.name, constant.flag());
-					case "int" -> number(constant);
-					case "float" -> fraction(constant);
-					case "vec4" -> color(constant);
+					case "bool" -> acceptFlag(constant.name, constant.flag());
+					case "int" -> acceptInt(constant);
+					case "float" -> acceptFloat(constant);
+					case "vec4" -> acceptColor(constant);
 					default -> {
 					}
 				}
@@ -189,8 +205,8 @@ public final class Directives {
 			return null;
 		}
 		String buffer = name.substring(0, name.length() - ending.length());
-		if (buffer.length() == 12 && buffer.toLowerCase(Locale.ROOT).startsWith("shadowcolor")) {
-			int number = buffer.charAt(11) - '0';
+		if (buffer.length() == SHADOW_COLOR.length() + 1 && buffer.toLowerCase(Locale.ROOT).startsWith(SHADOW_COLOR)) {
+			int number = buffer.charAt(SHADOW_COLOR.length()) - '0';
 			return number >= 0 && number < SHADOW_COLORS ? shadowColors[number] : null;
 		}
 		try {
@@ -200,7 +216,7 @@ public final class Directives {
 		}
 	}
 
-	private void flag(String name, boolean value) {
+	private void acceptFlag(String name, boolean value) {
 		switch (name) {
 			case "shadowHardwareFiltering" -> {
 				shadowDepths[0].compare = value;
@@ -221,21 +237,32 @@ public final class Directives {
 					buffer.mipmap = value;
 				}
 			}
-			default -> {
-				Buffer buffer;
-				if ((buffer = buffer(name, "Clear")) != null) {
-					buffer.clear = value;
-				} else if (name.startsWith("shadow") && (buffer = buffer(name, "Mipmap")) != null) {
-					buffer.mipmap = value;
-				} else if (name.startsWith("shadow")
-						&& ((buffer = buffer(name, "MinMagNearest")) != null || (buffer = buffer(name, "Nearest")) != null)) {
-					buffer.nearest = value;
-				}
-			}
+			default -> acceptBufferFlag(name, value);
 		}
 	}
 
-	private void number(Constant constant) {
+	/** Something like "colortex3Clear" or "shadowcolor0Nearest" */
+	private void acceptBufferFlag(String name, boolean value) {
+		var cleared = buffer(name, "Clear");
+		if (cleared != null) {
+			cleared.clear = value;
+			return;
+		}
+		if (!name.startsWith("shadow")) {
+			return;
+		}
+		var mipmapped = buffer(name, "Mipmap");
+		if (mipmapped != null) {
+			mipmapped.mipmap = value;
+			return;
+		}
+		var nearest = buffer(name, name.endsWith("MinMagNearest") ? "MinMagNearest" : "Nearest");
+		if (nearest != null) {
+			nearest.nearest = value;
+		}
+	}
+
+	private void acceptInt(Constant constant) {
 		switch (constant.name) {
 			case "noiseTextureResolution" -> noiseResolution = Integer.parseInt(constant.value);
 			case "shadowMapResolution" -> shadowResolution = Integer.parseInt(constant.value);
@@ -252,7 +279,7 @@ public final class Directives {
 		}
 	}
 
-	private void fraction(Constant constant) {
+	private void acceptFloat(Constant constant) {
 		switch (constant.name) {
 			case "sunPathRotation" -> sunPathRotation = Float.parseFloat(constant.value);
 			case "ambientOcclusionLevel" -> ambientOcclusionLevel = Math.clamp(Float.parseFloat(constant.value), 0, 1);
@@ -267,16 +294,13 @@ public final class Directives {
 			case "shadowIntervalSize" -> shadowIntervalSize = Float.parseFloat(constant.value);
 			case "entityShadowDistanceMul" -> entityShadowDistanceMul = Float.parseFloat(constant.value);
 			case "voxelDistance" -> voxelDistance = Float.parseFloat(constant.value);
-			case "shadowDistanceRenderMul" -> {
-				shadowDistanceRenderMul = Float.parseFloat(constant.value);
-				shadowDistanceIsExplicit = true;
-			}
+			case "shadowDistanceRenderMul" -> shadowDistanceRenderMul = Float.parseFloat(constant.value);
 			default -> {
 			}
 		}
 	}
 
-	private void color(Constant constant) {
+	private void acceptColor(Constant constant) {
 		var buffer = buffer(constant.name, "ClearColor");
 		if (buffer != null) {
 			buffer.clearColor = constant.vector(4);

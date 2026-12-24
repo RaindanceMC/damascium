@@ -11,27 +11,30 @@ import java.util.Set;
  * Where the shaders of a pack get their vertices, matrices and per object values from. The pack asks for gl_Vertex, mc_Entity or
  * entityColor, this says what stands there instead. Only what a program really uses ends up in it.
  *
- * <pre>
- * new Inputs(430, """
- * layout(std430, binding = 3) readonly buffer iris_Vertices { uvec4 iris_vertices[]; };
- * uniform mat4 iris_ModelView;
- * uvec4 iris_raw = iris_vertices[gl_VertexID];
- * """)
- * .vertex("gl_Vertex", "vec3", "unpack(iris_raw.xy)")
- * .vertex("mc_Entity", "int", "int(iris_raw.w >> 16)")
- * .everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelView")
- * .pass("entityId", "int", "iris_ids[gl_DrawID]")
- * </pre>
+ * <pre> new Inputs(430, """ layout(std430, binding = 3) readonly buffer iris_Vertices { uvec4 iris_vertices[]; }; uniform mat4
+ * iris_ModelView; uvec4 iris_raw = iris_vertices[gl_VertexID]; """) .vertex("gl_Vertex", "vec3", "unpack(iris_raw.xy)")
+ * .vertex("mc_Entity", "int", "int(iris_raw.w >> 16)") .everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelView") .pass("entityId", "int",
+ * "iris_ids[gl_DrawID]") </pre>
  *
  * <p>All own names have to begin with "iris_", because no pack may use these. Taken are iris_main, iris_FrontColor, iris_BackColor,
  * iris_TexCoord, iris_Fog..., iris_FragData... and iris_pass....
  *
- * <p>The names of new packs (vaPosition, vaColor, vaUV0, vaUV2, vaNormal, modelViewMatrix, ...) follow from the ones with gl_ unless
- * they are given as well. A value whose type differs from the one in the pack is converted.
+ * <p>The names of new packs (vaPosition, vaColor, vaUV0, vaUV2, vaNormal, modelViewMatrix, ...) follow from the ones with gl_ unless they
+ * are given as well. A value whose type differs from the one in the pack is converted.
  */
 public final class Inputs {
-	/** From 0..240 to the middle of the pixels of the light map */
-	private static final String LIGHT_MATRIX = "mat4(vec4(0.00390625, 0, 0, 0), vec4(0, 0.00390625, 0, 0), vec4(0, 0, 0.00390625, 0), "
+	/** What a vertex of the game can hold besides its position */
+	public enum Attribute { COLOR, TEXTURE, OVERLAY, LIGHT, NORMAL, ENTITY }
+
+	/** GLSL that calculates something, already split into tokens because every program uses it */
+	record Value(String type, String expression, Token[] tokens) {
+		Value(String type, String expression) {
+			this(type, expression, Lexer.tokens(expression));
+		}
+	}
+
+	/** For gl_TextureMatrix[1], from 0..240 to the middle of the pixels of the light map */
+	public static final String LIGHT_MATRIX = "mat4(vec4(0.00390625, 0, 0, 0), vec4(0, 0.00390625, 0, 0), vec4(0, 0, 0.00390625, 0), "
 			+ "vec4(0.03125, 0.03125, 0.03125, 1))";
 
 	private static final String GAME = """
@@ -44,20 +47,20 @@ public final class Inputs {
 			vec4 iris_tint(vec4 overlay) { return vec4(overlay.a == 1.0 ? vec3(0) : overlay.rgb, 1.0 - overlay.a); }
 			""";
 
-	record Value(String type, String expression, Token[] tokens) {
-		Value(String type, String expression) {
-			this(type, expression, Lexer.tokens(expression));
-		}
-	}
-
+	/** The lowest version of GLSL that the declarations need */
 	final int version;
 	final List<Item> declarations;
+	/** See {@link #vertex(String, String, String)} */
 	final Map<String, Value> vertex = new HashMap<>();
+	/** See {@link #everywhere(String, String, String)} */
 	final Map<String, Value> everywhere = new HashMap<>();
+	/** See {@link #pass} */
 	final Map<String, Value> passed = new HashMap<>();
 	/** Attributes that stay what they are in the pack */
 	final Set<String> kept = new HashSet<>();
+	/** See {@link #main(String)}, null if the main() of the pack just runs once */
 	Token[] main;
+	/** See {@link #depthFirst()} */
 	boolean depthFirst;
 	/** Instead of this for programs that widen lines themselves, or null */
 	Inputs unwidened;
@@ -90,8 +93,8 @@ public final class Inputs {
 	}
 
 	/**
-	 * For uniforms that belong to an object, like entityColor. The vertex shader calculates them and hands them on, so that many
-	 * objects fit into one draw call.
+	 * For uniforms that belong to an object, like entityColor. The vertex shader calculates them and hands them on, so that many objects
+	 * fit into one draw call.
 	 */
 	public Inputs pass(String name, String type, String expression) {
 		passed.put(name, new Value(type, expression));
@@ -128,21 +131,15 @@ public final class Inputs {
 				.everywhere("centerDepthSmooth", "float", "texture(iris_centerDepthSmooth, vec2(0.5)).r");
 	}
 
-	/** What a vertex of the game can hold besides its position */
-	public enum Attribute { COLOR, TEXTURE, OVERLAY, LIGHT, NORMAL, ENTITY }
-
 	/**
 	 * For the vertex formats of the game. Only what a program uses is declared.
 	 *
-	 * <pre>
-	 * in vec3 iris_Position, vec4 iris_Color, vec2 iris_UV0, ivec2 iris_UV1 (overlay), ivec2 iris_UV2 (light), vec3 iris_Normal,
-	 * ivec3 iris_Entity (entityId, blockEntityId, currentRenderedItemId)
-	 * uniform mat4 iris_ModelViewMat, iris_ModelViewMatInverse, iris_ProjMat, iris_ProjMatInverse, iris_TextureMat,
-	 * mat3 iris_NormalMat, vec4 iris_ColorModulator, vec3 iris_ChunkOffset, sampler2D iris_overlay,
-	 * float iris_FogStart, iris_FogEnd, iris_FogDensity, vec4 iris_FogColor
-	 * </pre>
-	 * What the format does not have is white, 0, fully lit or points to (0, 0, 1), and without ENTITY the ids stay uniforms. mc_Entity,
-	 * mc_midTexCoord, at_tangent and at_midBlock stay attributes with the type of the pack.
+	 * <pre> in vec3 iris_Position, vec4 iris_Color, vec2 iris_UV0, ivec2 iris_UV1 (overlay), ivec2 iris_UV2 (light), vec3 iris_Normal,
+	 * ivec3 iris_Entity (entityId, blockEntityId, currentRenderedItemId) uniform mat4 iris_ModelViewMat, iris_ModelViewMatInverse,
+	 * iris_ProjMat, iris_ProjMatInverse, iris_TextureMat, mat3 iris_NormalMat, vec4 iris_ColorModulator, vec3 iris_ChunkOffset, sampler2D
+	 * iris_overlay, float iris_FogStart, iris_FogEnd, iris_FogDensity, vec4 iris_FogColor </pre> What the format does not have is white, 0,
+	 * fully lit or points to (0, 0, 1), and without ENTITY the ids stay uniforms. mc_Entity, mc_midTexCoord, at_tangent and at_midBlock
+	 * stay attributes with the type of the pack.
 	 */
 	public static Inputs game(Set<Attribute> format) {
 		return new Inputs(330, GAME).format(format);

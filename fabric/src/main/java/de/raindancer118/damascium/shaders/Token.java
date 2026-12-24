@@ -15,16 +15,17 @@ record Token(int kind, String text, int gap) {
 	static final int SPACE = 1;
 	static final int LINE = 2;
 
-	static Token name(String text) {
-		return new Token(NAME, text, SPACE);
-	}
-
 	boolean is(String other) {
 		return text.equals(other);
 	}
 
 	boolean isName() {
 		return kind == NAME;
+	}
+
+	/** The same at this place under another name */
+	Token named(String name) {
+		return is(name) ? this : new Token(kind, name, gap);
 	}
 
 	Token behind(int gap) {

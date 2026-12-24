@@ -2,12 +2,12 @@ package de.raindancer118.damascium.shading;
 
 import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
 
+import de.raindancer118.damascium.shaders.PackProperties;
 import java.util.Arrays;
-import java.util.List;
 
 /**
- * Every texture of a pack has a texture unit of its own, above the ones that Minecraft uses. So a program learns only once where
- * its textures are, and nothing has to be bound again from draw to draw.
+ * Every texture of a pack has a texture unit of its own, above the ones that Minecraft uses. So a program learns only once where its
+ * textures are, and nothing has to be bound again from draw to draw.
  */
 final class TextureUnits {
 	/** These three are Minecraft's. */
@@ -30,8 +30,6 @@ final class TextureUnits {
 	static final int CUSTOM = 54;
 	/** What OpenGL 4.5 promises */
 	static final int COUNT = 80;
-
-	private static final List<String> OLD_COLORS = List.of("gcolor", "gdepth", "gnormal", "composite", "gaux1", "gaux2", "gaux3", "gaux4");
 
 	private final int[] bound = new int[COUNT];
 
@@ -62,7 +60,7 @@ final class TextureUnits {
 
 	/** The number of a color buffer, -1 if the name means something else */
 	static int color(String name) {
-		int old = OLD_COLORS.indexOf(name);
+		int old = PackProperties.OLD_COLORS.indexOf(name);
 		return old >= 0 ? old : numbered(name, "colortex", 16);
 	}
 

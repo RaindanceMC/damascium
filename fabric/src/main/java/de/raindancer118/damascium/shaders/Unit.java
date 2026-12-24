@@ -9,12 +9,16 @@ import java.util.Locale;
 final class Unit {
 	enum Kind { TEXT, DEFINE, UNDEF, INCLUDE, IF, IFDEF, IFNDEF, ELIF, ELSE, ENDIF, VERSION, EXTENSION, ERROR, IGNORED }
 
+	/** Lines of text up to the next directive, or one directive */
 	static final class Part {
 		final Kind kind;
+		/** Where it begins, counted from 1 */
 		final int row;
+		/** The text, or what stands behind the name of the directive */
 		final Token[] tokens;
 		/** The path of an #include, the words after #version and #extension */
 		String text;
+		/** What a #define makes, null if it is broken */
 		Macro macro;
 		/** For #if, #elif and #else the part to look at if this branch is not taken */
 		int next;
@@ -27,6 +31,9 @@ final class Unit {
 	}
 
 	private static final int DEEPEST = 256;
+	private static final String INCLUDE = "include";
+	/** The parameter that a "..." makes */
+	static final String OTHER_ARGUMENTS = "__VA_ARGS__";
 
 	final String path;
 	final Part[] parts;
@@ -35,7 +42,7 @@ final class Unit {
 	private Unit(String path, List<Part> parts, Warnings warnings) {
 		this.path = path;
 		this.warnings = warnings;
-		link(parts);
+		linkBranches(parts);
 		this.parts = parts.toArray(new Part[0]);
 	}
 
@@ -79,26 +86,32 @@ final class Unit {
 			if (line.isEmpty()) {
 				continue;
 			}
-			if (line.getFirst().is("#") || line.getFirst().is("##")) {
-				var kind = line.size() > 1 && line.getFirst().is("#") && line.get(1).gap() == Token.NONE ? kind(line.get(1).text()) : null;
-				if (kind == null || kind == Kind.INCLUDE || kind == Kind.VERSION || kind == Kind.EXTENSION) {
-					parts.add(new Part(Kind.TEXT, row + 1, new Token[0]));
-				} else {
-					parts.add(directive(file, line, row, warnings));
-				}
-				continue;
+			if (!line.getFirst().is("#") && !line.getFirst().is("##")) {
+				line.removeIf(token -> token.is("#") || token.is("##"));
+				parts.add(new Part(Kind.TEXT, row + 1, line.toArray(new Token[0])));
+			} else if (isPropertiesDirective(line)) {
+				parts.add(directive(file, line, row, warnings));
+			} else {
+				parts.add(new Part(Kind.TEXT, row + 1, new Token[0]));
 			}
-			line.removeIf(token -> token.is("#") || token.is("##"));
-			parts.add(new Part(Kind.TEXT, row + 1, line.toArray(new Token[0])));
 		}
 		return new Unit(file.path(), parts, warnings);
 	}
 
+	private static boolean isPropertiesDirective(List<Token> line) {
+		if (line.size() < 2 || !line.getFirst().is("#") || line.get(1).gap() != Token.NONE) {
+			return false;
+		}
+		var kind = kind(line.get(1).text());
+		return kind != null && kind != Kind.INCLUDE && kind != Kind.VERSION && kind != Kind.EXTENSION;
+	}
+
+	/** Null for a directive that nobody knows */
 	private static Kind kind(String name) {
 		return switch (name) {
 			case "define" -> Kind.DEFINE;
 			case "undef" -> Kind.UNDEF;
-			case "include" -> Kind.INCLUDE;
+			case INCLUDE -> Kind.INCLUDE;
 			case "if" -> Kind.IF;
 			case "ifdef" -> Kind.IFDEF;
 			case "ifndef" -> Kind.IFNDEF;
@@ -143,9 +156,9 @@ final class Unit {
 		return part;
 	}
 
-	/** Paths may hold anything, so they are taken from the line instead of its tokens. */
+	/** The path behind an #include. Paths may hold anything, so they are taken from the line instead of its tokens. */
 	static String target(String line) {
-		String rest = line.substring(line.indexOf("include") + 7).trim();
+		String rest = line.substring(line.indexOf(INCLUDE) + INCLUDE.length()).trim();
 		if (rest.startsWith("\"")) {
 			int end = rest.indexOf('"', 1);
 			return end < 0 ? rest.substring(1) : rest.substring(1, end);
@@ -154,6 +167,7 @@ final class Unit {
 		return comment < 0 ? rest : rest.substring(0, comment).trim();
 	}
 
+	/** @param line what stands behind the #define */
 	private static Macro macro(List<Token> line) {
 		if (line.isEmpty() || !line.getFirst().isName()) {
 			return null;
@@ -168,8 +182,8 @@ final class Unit {
 				var token = line.get(body++);
 				if (token.isName()) {
 					names.add(token.text());
-				} else if (token.is(".") && !names.contains("__VA_ARGS__")) {
-					names.add("__VA_ARGS__");
+				} else if (token.is(".") && !names.contains(OTHER_ARGUMENTS)) {
+					names.add(OTHER_ARGUMENTS);
 				}
 			}
 			if (body++ >= line.size()) {
@@ -185,7 +199,7 @@ final class Unit {
 	}
 
 	/** Connects the branches of every condition. */
-	private void link(List<Part> parts) {
+	private void linkBranches(List<Part> parts) {
 		var open = new ArrayDeque<Integer>();
 		for (int i = 0; i < parts.size(); i++) {
 			var part = parts.get(i);

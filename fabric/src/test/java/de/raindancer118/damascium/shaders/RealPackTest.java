@@ -153,10 +153,10 @@ class RealPackTest {
 			try (var pack = open(saved(), false)) {
 				for (var dimension : DIMENSIONS) {
 					for (var entry : translate(pack.dimension(dimension), pulled(), false).entrySet()) {
-						var settled = entry.getValue().settled(constants);
-						if (settled != null) {
+						var constant = entry.getValue().withConstants(constants);
+						if (constant != null) {
 							count++;
-							String error = Glslang.check(folder, settled);
+							String error = Glslang.check(folder, constant);
 							if (error != null) {
 								failures.add(dimension + " " + entry.getKey() + ": " + error);
 							}

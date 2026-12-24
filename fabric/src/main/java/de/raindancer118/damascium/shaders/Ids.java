@@ -16,10 +16,15 @@ public final class Ids {
 	 */
 	public record Rule(int id, String name, boolean tag, Map<String, String> properties) {}
 
+	private static final String BLOCK = "block.";
+	private static final String LAYER = "layer.";
+	/** A backslash in front of an empty line, where the preprocessor took something out. The value goes on behind it. */
 	private static final Pattern CONTINUED = Pattern.compile("\\\\\\n\\s*\\n");
 	/** Behind a line whose end was swallowed by a backslash too much */
 	private static final Pattern LOST_BREAK = Pattern.compile("(\\S) *block\\.");
+	/** Of wool and glass, which had one number for all of them */
 	private static final String COLORS = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black";
+	/** The number of Minecraft 1.12, then the blocks that have it now */
 	private static final String[] OLD_BLOCKS = {
 		"1 stone granite diorite andesite", "2 grass_block", "4 cobblestone", "50 torch", "89 glowstone", "124 redstone_lamp", "12 sand",
 		"24 sandstone", "41 gold_block", "42 iron_block", "57 diamond_block", "-123 emerald_block", "9 water", "11 lava", "79 ice",
@@ -50,6 +55,7 @@ public final class Ids {
 		return name.indexOf(':') < 0 ? "minecraft:" + name : name;
 	}
 
+	/** Repairs the lines like Iris does before it reads them. */
 	private static Map<String, String> pairs(String text) {
 		return Pairs.read(LOST_BREAK.matcher(CONTINUED.matcher(text).replaceAll(" ")).replaceAll("$1\nblock."));
 	}
@@ -86,11 +92,11 @@ public final class Ids {
 	private void addBlocks(String text, Warnings warnings) {
 		var tags = new ArrayList<Rule>();
 		pairs(text).forEach((key, value) -> {
-			if (key.startsWith("layer.")) {
-				addLayer(key.substring(6), value, warnings);
+			if (key.startsWith(LAYER)) {
+				addLayer(key.substring(LAYER.length()), value, warnings);
 				return;
 			}
-			Integer id = key.startsWith("block.") ? number(key, "block.", warnings) : null;
+			Integer id = key.startsWith(BLOCK) ? number(key, BLOCK, warnings) : null;
 			if (id == null) {
 				return;
 			}

@@ -7,18 +7,23 @@ package de.raindancer118.damascium.shaders;
  * @param raw null for a picture, otherwise how to read the bytes of the file
  */
 public record TextureSource(String path, Raw raw) {
-	/** @param target "TEXTURE_1D", "TEXTURE_2D", "TEXTURE_3D" or "TEXTURE_RECTANGLE", sizes that are not used are 1 */
+	/**
+	 * Pixels without any header.
+	 *
+	 * @param target "TEXTURE_1D", "TEXTURE_2D", "TEXTURE_3D" or "TEXTURE_RECTANGLE", sizes that are not used are 1
+	 */
 	public record Raw(String target, TextureFormat format, int width, int height, int depth, PixelData pixels) {
 		public long bytes() {
 			return (long) width * height * depth * pixels.bytes();
 		}
 	}
 
+	/** Whether the texture belongs to the game */
 	public boolean fromGame() {
 		return path.indexOf(':') >= 0;
 	}
 
-	/** The light map of the game has no file */
+	/** Whether it is the light map of the game, which has no file */
 	public boolean isLightMap() {
 		return path.equals("minecraft:dynamic/lightmap_1") || path.equals("minecraft:dynamic/light_map_1");
 	}

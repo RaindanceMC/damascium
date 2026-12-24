@@ -12,8 +12,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * No rain, no water in front of the eyes, the size of the window: some numbers stay the same for minutes. Programs for the whole screen
- * are made once more with these written down, so that the driver leaves out everything they switch off. See docs/proof/shading.md.
+ * No rain, no water in front of the eyes, the size of the window: some numbers stay the same for minutes. Programs for the whole screen are
+ * made once more with these written down, so that the driver leaves out everything they switch off. See docs/proof/shading.md.
  */
 public final class ConstantUniforms {
 	/** What changes because of the weather, a potion or a setting, and never all the time */
@@ -89,7 +89,7 @@ public final class ConstantUniforms {
 		for (int i = 0; i < numbers.length; i++) {
 			constants.put(names.get(i), numbers[i]);
 		}
-		var shader = handle.shader.settled(constants);
+		var shader = handle.shader.withConstants(constants);
 		if (shader != null) {
 			work = new Work(handle, shader, linker.begin(handle.job(shader)));
 		}

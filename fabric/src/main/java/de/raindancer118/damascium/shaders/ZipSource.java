@@ -24,6 +24,7 @@ final class ZipSource implements PackSource {
 		this.path = path;
 		zip = new ZipFile(path.toFile());
 		var all = new HashMap<String, ZipEntry>();
+		// Of all folders with the right name the one that lies the least deep
 		String root = null;
 		for (var entries = zip.entries(); entries.hasMoreElements();) {
 			var entry = entries.nextElement();
@@ -50,6 +51,7 @@ final class ZipSource implements PackSource {
 		});
 	}
 
+	/** Adds the file, and all folders on the way to it. */
 	private void add(String file, ZipEntry entry) {
 		files.put(file, entry);
 		String child = file;

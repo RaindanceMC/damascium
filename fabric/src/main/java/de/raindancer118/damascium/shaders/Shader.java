@@ -11,8 +11,11 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
-/** A program that is ready for the driver */
+/** A translated program, ready for the driver: its GLSL and everything that has to be known about it to draw with it */
 public final class Shader {
+	/** The declaration of a uniform that is a single number */
+	private static final Pattern NUMBER = Pattern.compile("\\buniform\\s+(?:(?:lowp|mediump|highp)\\s+)?(float|int|bool)\\s+(\\w+)\\s*;");
+
 	/**
 	 * A uniform that the program uses
 	 *
@@ -25,18 +28,20 @@ public final class Shader {
 	public final Map<Stage, String> sources = new EnumMap<>(Stage.class);
 	/** Numbers, vectors and matrices */
 	public final List<Uniform> uniforms = new ArrayList<>();
+	/** Textures that are read through a sampler */
 	public final List<Uniform> samplers = new ArrayList<>();
+	/** Textures that the program may write to */
 	public final List<Uniform> images = new ArrayList<>();
 	/** Uniform and shader storage blocks, the type is "uniform" or "buffer" */
 	public final List<Uniform> blocks = new ArrayList<>();
 	/** Which outputs the fragment shader writes, {@link Program#drawBuffers} says what they mean. */
 	public final TreeSet<Integer> outputs = new TreeSet<>();
-	private static final Pattern NUMBER = Pattern.compile("\\buniform\\s+(?:(?:lowp|mediump|highp)\\s+)?(float|int|bool)\\s+(\\w+)\\s*;");
+	/** The fragment shader of {@link #depthOnly}, null if there is none */
 	String depthFragment;
 
 	/**
-	 * A key for compiled programs, only together with the driver. Programs that a changed option does not touch keep theirs, so they do
-	 * not have to be compiled again.
+	 * A key for compiled programs, only together with the driver. Programs that a changed option does not touch keep theirs, so they do not
+	 * have to be compiled again.
 	 */
 	public String hash() {
 		var hash = sha256();
@@ -72,18 +77,18 @@ public final class Shader {
 	 * @param numbers what these uniforms are, by their name
 	 * @return null if it has none of them
 	 */
-	public Shader settled(Map<String, Float> numbers) {
-		var settled = copy();
-		settled.sources.replaceAll((stage, source) -> NUMBER.matcher(source).replaceAll(uniform -> {
+	public Shader withConstants(Map<String, Float> numbers) {
+		var constant = copy();
+		constant.sources.replaceAll((stage, source) -> NUMBER.matcher(source).replaceAll(uniform -> {
 			var number = numbers.get(uniform.group(2));
 			return number == null || !Float.isFinite(number) ? uniform.group()
-					: "const " + uniform.group(1) + " " + uniform.group(2) + " = " + write(uniform.group(1), number) + ";";
+					: "const " + uniform.group(1) + " " + uniform.group(2) + " = " + literal(uniform.group(1), number) + ";";
 		}));
-		return settled.sources.equals(sources) ? null : settled;
+		return constant.sources.equals(sources) ? null : constant;
 	}
 
 	/** Like OpenGL turns the number of a uniform into its type */
-	private static String write(String type, float number) {
+	private static String literal(String type, float number) {
 		return switch (type) {
 			case "int" -> String.valueOf((int) number);
 			case "bool" -> String.valueOf((int) number != 0);
@@ -102,11 +107,20 @@ public final class Shader {
 	}
 
 	void add(Uniform uniform) {
-		var list = uniform.type.equals("uniform") || uniform.type.equals("buffer") ? blocks
-				: uniform.type.contains("sampler") ? samplers : uniform.type.contains("image") ? images : uniforms;
+		var list = listFor(uniform.type);
 		// The stages of a program share their uniforms
 		if (list.stream().noneMatch(other -> other.name.equals(uniform.name))) {
 			list.add(uniform);
 		}
+	}
+
+	private List<Uniform> listFor(String type) {
+		if (type.equals("uniform") || type.equals("buffer")) {
+			return blocks;
+		}
+		if (type.contains("sampler")) {
+			return samplers;
+		}
+		return type.contains("image") ? images : uniforms;
 	}
 }

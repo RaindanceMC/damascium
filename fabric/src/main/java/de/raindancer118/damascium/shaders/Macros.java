@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 /** A hash table of macros that is cheap to copy: every program starts with the same few hundred and adds its own. */
 public final class Macros {
+	/** Its length is a power of two, and at least half of it is empty. */
 	private Macro[] slots;
 	private int count;
 
@@ -79,6 +80,7 @@ public final class Macros {
 		}
 	}
 
+	/** Or null */
 	Macro get(String name) {
 		return slots[find(name)];
 	}
@@ -87,6 +89,7 @@ public final class Macros {
 		return get(name) != null;
 	}
 
+	/** @return where the macro is, or the empty place where it belongs */
 	private int find(String name) {
 		int hash = name.hashCode();
 		int i = (hash ^ hash >>> 15) & slots.length - 1;

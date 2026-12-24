@@ -17,7 +17,6 @@ final class Sources {
 	private static final int VERSION = 430;
 	private static final Map<String, String> ATTRIBUTES = Map.of("Position", "iris_Position", "Color", "iris_Color", "UV0", "iris_UV0",
 			"UV1", "iris_UV1", "UV2", "iris_UV2", "Normal", "iris_Normal");
-	private static final String LIGHT = "mat4(vec4(0.00390625, 0, 0, 0), vec4(0, 0.00390625, 0, 0), vec4(0, 0, 0.00390625, 0), vec4(0.03125, 0.03125, 0.03125, 1))";
 	private static final String GAME = """
 			in vec3 iris_Position; in vec4 iris_Color; in vec2 iris_UV0; in ivec2 iris_UV1; in ivec2 iris_UV2; in vec3 iris_Normal;
 			uniform mat4 iris_ModelViewMat; uniform mat4 iris_ProjMat; uniform mat4 iris_TextureMat; uniform mat3 iris_NormalMat;
@@ -103,8 +102,8 @@ final class Sources {
 	}
 
 	private static void projection(Inputs inputs) {
-		inputs.everywhere("gl_ProjectionMatrix", "mat4", "iris_ProjMat").everywhere("gl_TextureMatrix[1]", "mat4", LIGHT)
-				.everywhere("gl_TextureMatrix[2]", "mat4", LIGHT);
+		inputs.everywhere("gl_ProjectionMatrix", "mat4", "iris_ProjMat").everywhere("gl_TextureMatrix[1]", "mat4", Inputs.LIGHT_MATRIX)
+				.everywhere("gl_TextureMatrix[2]", "mat4", Inputs.LIGHT_MATRIX);
 	}
 
 	/** @param text see {@link TerrainPasses.Inputs} */

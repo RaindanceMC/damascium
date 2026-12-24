@@ -3,8 +3,8 @@ package de.raindancer118.damascium.shaders;
 import java.util.List;
 
 /**
- * The expression after #if, with its macros already replaced. What cannot be read counts as 0 and leaves a warning: that is
- * how Iris treats it, and there are packs that rely on it.
+ * The expression after #if, with its macros already replaced. What cannot be read counts as 0 and leaves a warning: that is how Iris treats
+ * it, and there are packs that rely on it.
  */
 final class Condition {
 	private static final int DEEPEST = 200;
@@ -22,6 +22,7 @@ final class Condition {
 		return value(tokens, warnings, place) != 0;
 	}
 
+	/** What it calculates, like C does with numbers of 64 bits */
 	static long value(List<Token> tokens, Warnings warnings, String place) {
 		var condition = new Condition(tokens);
 		long value = condition.choice();
@@ -40,6 +41,7 @@ final class Condition {
 		}
 	}
 
+	/** The next token, or an empty text at the end */
 	private String peek() {
 		return at < tokens.size() ? tokens.get(at).text() : "";
 	}
@@ -52,6 +54,7 @@ final class Condition {
 		return true;
 	}
 
+	/** Everything, down to "a ? b : c" */
 	private long choice() {
 		long condition = binary(1);
 		if (!take("?")) {
@@ -73,6 +76,7 @@ final class Condition {
 		}
 	}
 
+	/** The higher, the closer it binds. 0 for what is no operator. */
 	private static int rank(String operator) {
 		return switch (operator) {
 			case "||" -> 1;
@@ -89,6 +93,7 @@ final class Condition {
 		};
 	}
 
+	/** @param lowest the rank of operators from which on they belong to this part */
 	private long binary(int lowest) {
 		long left = unary();
 		while (true) {

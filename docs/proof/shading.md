@@ -150,7 +150,7 @@ instead of `uniform float rainStrength;`. The driver then leaves out what they s
 
 *Both programs compute the same.* A uniform cannot be written to and has one value during a draw, just like a constant. With the same value every expression has the same value too, so every branch goes the same way.
 
-* **The same value.** `Shader.settled` writes each number with as many digits as it takes to read back exactly the same one. Whole numbers and booleans become what `LinkedProgram` hands over for them. What is not finite stays a uniform.
+* **The same value.** `Shader.withConstants` writes each number with as many digits as it takes to read back exactly the same one. Whole numbers and booleans become what `LinkedProgram` hands over for them. What is not finite stays a uniform.
 * **Never the wrong one.** `ConstantUniforms.next` compares all of these numbers bit by bit with the written ones, once per picture and before the first program runs. If a single one differs, the usual programs draw this very picture. They stay until the numbers
   are the written ones again, or others have stood still for five seconds and got programs of their own. A uniform that belongs to the picture has one value for all of it (1).
 * **Nothing else changes.** Textures, images and all other uniforms are those of the usual program. If the driver refuses one with constants, the usual one goes on.

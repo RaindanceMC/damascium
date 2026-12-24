@@ -8,10 +8,13 @@ import java.util.regex.Pattern;
 /** The macros that every pack expects. BIOME_ names, MC_MIPMAP_LEVEL and DISTANT_HORIZONS are left to the caller. */
 public final class StandardMacros {
 	private static final Pattern VERSION = Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
+	/** Of biomes, by the number behind CAT_ */
 	private static final String[] CATEGORIES = {"NONE", "TAIGA", "EXTREME_HILLS", "JUNGLE", "MESA", "PLAINS", "SAVANNA", "ICY", "THE_END",
 		"BEACH", "FOREST", "OCEAN", "DESERT", "RIVER", "SWAMP", "MUSHROOM", "NETHER", "MOUNTAIN", "UNDERGROUND"};
+	/** What Distant Horizons calls its materials, by the number behind DH_BLOCK_ */
 	private static final String[] DISTANT_BLOCKS = {"UNKNOWN", "LEAVES", "STONE", "WOOD", "METAL", "DIRT", "LAVA", "DEEPSLATE", "SNOW",
 		"SAND", "TERRACOTTA", "NETHER_STONE", "WATER", "GRASS", "AIR", "ILLUMINATED"};
+	/** How the name that the driver gives begins, and what the macro calls it */
 	private static final String[] VENDORS = {"ati ATI", "intel INTEL", "nvidia NVIDIA", "amd AMD", "x.org XORG"};
 	private static final String[] RENDERERS = {"amd RADEON", "ati RADEON", "radeon RADEON", "gallium GALLIUM", "intel INTEL",
 		"geforce GEFORCE", "nvidia GEFORCE", "quadro QUADRO", "nvs QUADRO", "mesa MESA", "apple APPLE"};
@@ -66,8 +69,11 @@ public final class StandardMacros {
 		if (!match.find()) {
 			throw new IllegalArgumentException("No version: " + version);
 		}
-		return match.group(1) + (match.group(2).length() == 1 ? "0" : "") + match.group(2)
-				+ (match.group(3) == null ? "00" : (match.group(3).length() == 1 ? "0" : "") + match.group(3));
+		return match.group(1) + twoDigits(match.group(2)) + (match.group(3) == null ? "00" : twoDigits(match.group(3)));
+	}
+
+	private static String twoDigits(String number) {
+		return number.length() == 1 ? "0" + number : number;
 	}
 
 	/** 460 for "4.6.0 NVIDIA 595.80" as well as for "4.60 NVIDIA" */

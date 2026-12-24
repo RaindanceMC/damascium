@@ -7,7 +7,9 @@ import java.util.Map;
 
 /** Splits text into tokens. Comments disappear, except for the lines in them that talk to the loader. */
 final class Lexer {
+	/** Every ASCII character as a text, so that symbols need no new ones */
 	private static final String[] SYMBOLS = new String[128];
+	/** Symbols of several characters, the longer ones first */
 	private static final String[] PAIRS = {"<<=", ">>=", "##", "&&", "||", "^^", "==", "!=", "<=", ">=", "<<", ">>", "++", "--", "+=", "-=",
 		"*=", "/=", "%=", "&=", "|=", "^="};
 	private static final String[] DIRECTIVES = {"DRAWBUFFERS:", "RENDERTARGETS:"};
@@ -27,11 +29,13 @@ final class Lexer {
 	private int gap = Token.LINE;
 	private List<Token> out;
 
+	/** @param properties for .properties files: slashes begin no comment, and a backslash at the end of a line stays there */
 	Lexer(String[] lines, boolean properties) {
 		this.lines = lines;
 		this.properties = properties;
 	}
 
+	/** All tokens of a text at once, the first one without a gap */
 	static Token[] tokens(String text) {
 		if (text.isEmpty()) {
 			return new Token[0];
@@ -39,13 +43,25 @@ final class Lexer {
 		var lexer = new Lexer(SourceFile.splitLines(text), false);
 		lexer.out = new ArrayList<>();
 		while (lexer.row < lexer.lines.length) {
-			lexer.line(lexer.lines[lexer.row++]);
+			lexer.readLine(lexer.lines[lexer.row++]);
 		}
 		var tokens = lexer.out.toArray(new Token[0]);
 		if (tokens.length > 0) {
 			tokens[0] = tokens[0].behind(Token.NONE);
 		}
 		return tokens;
+	}
+
+	/** The same as a list that cannot be changed */
+	static List<Token> list(String text) {
+		return List.of(tokens(text));
+	}
+
+	/** With a space in front, for text that is put behind something else */
+	static List<Token> spaced(String text) {
+		var tokens = tokens(text);
+		tokens[0] = tokens[0].behind(Token.SPACE);
+		return List.of(tokens);
 	}
 
 	boolean hasNext() {
@@ -64,7 +80,7 @@ final class Lexer {
 		if (!properties && line.endsWith("\\")) {
 			line = continued(line);
 		}
-		line(line);
+		readLine(line);
 		return out;
 	}
 
@@ -90,13 +106,13 @@ final class Lexer {
 		return isNameStart(c) || isDigit(c);
 	}
 
-	private void line(String line) {
+	private void readLine(String line) {
 		gap = Token.LINE;
 		int n = line.length();
 		int i = 0;
 		while (i < n) {
 			if (inComment) {
-				i = comment(line, i, i);
+				i = skipComment(line, i, i);
 				continue;
 			}
 			char c = line.charAt(i);
@@ -117,12 +133,12 @@ final class Lexer {
 				add(Token.NUMBER, line.substring(i, end));
 				i = end;
 			} else if (c == '/' && !properties && line.startsWith("//", i)) {
-				drawBuffers(line, i + 2, n);
+				findDrawBuffers(line, i + 2, n);
 				break;
 			} else if (c == '/' && !properties && line.startsWith("/*", i)) {
 				inComment = true;
 				gap = Math.max(gap, Token.SPACE);
-				i = comment(line, i, i + 2);
+				i = skipComment(line, i, i + 2);
 			} else {
 				String symbol = symbol(line, i, c);
 				add(Token.SYMBOL, symbol);
@@ -165,36 +181,36 @@ final class Lexer {
 	 * @param start where the comment begins on this line
 	 * @return where the line goes on
 	 */
-	private int comment(String line, int start, int from) {
+	private int skipComment(String line, int start, int from) {
 		int close = line.indexOf("*/", from);
 		int end = close < 0 ? line.length() : close + 2;
 		if (start == 0 || start == from) {
-			constant(line.substring(start, close < 0 ? end : close).trim());
+			findConstant(line.substring(start, close < 0 ? end : close).trim());
 		}
-		drawBuffers(line, start, end);
+		findDrawBuffers(line, start, end);
 		inComment = close < 0;
 		return end;
 	}
 
 	/** Packs hide formats like "const int colortex0Format = RGB16F;" in comments because GLSL does not know RGB16F. */
-	private void constant(String line) {
+	private void findConstant(String line) {
 		if (line.startsWith("const") && line.indexOf('=') > 0 && line.indexOf(';') > 0) {
-			hint(line.substring(0, line.indexOf(';') + 1));
+			addHint(line.substring(0, line.indexOf(';') + 1));
 		}
 	}
 
 	/** The value stays empty behind a "!" if it does not stand alone in its comment, the way Iris wants it. */
-	private void drawBuffers(String line, int from, int to) {
+	private void findDrawBuffers(String line, int from, int to) {
 		for (String directive : DIRECTIVES) {
 			for (int i = line.indexOf(directive, from); i >= 0 && i < to; i = line.indexOf(directive, i + 1)) {
 				int close = line.indexOf("*/", i);
 				boolean valid = close >= 0 && line.substring(0, i).trim().endsWith("/*");
-				hint(valid ? directive + line.substring(i + directive.length(), close).trim() : directive + "!");
+				addHint(valid ? directive + line.substring(i + directive.length(), close).trim() : directive + "!");
 			}
 		}
 	}
 
-	private void hint(String text) {
+	private void addHint(String text) {
 		out.add(new Token(Token.HINT, text, Token.LINE));
 	}
 }

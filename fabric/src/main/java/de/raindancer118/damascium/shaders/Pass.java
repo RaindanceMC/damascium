@@ -6,8 +6,10 @@ import java.util.Locale;
 public enum Pass {
 	SETUP, BEGIN, SHADOWCOMP, PREPARE, DEFERRED, COMPOSITE;
 
+	/** How many programs one of them can have */
 	static final int MOST = 100;
 
+	/** The name of a program without the ending of its file, like "composite7" */
 	String file(int index) {
 		String name = name().toLowerCase(Locale.ROOT);
 		return index == 0 ? name : name + index;

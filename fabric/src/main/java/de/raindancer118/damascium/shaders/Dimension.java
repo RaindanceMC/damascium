@@ -14,8 +14,9 @@ public final class Dimension {
 	/** Where the files come from, e.g. "/world0". Dimensions with the same folder have the same programs. */
 	public final String folder;
 	public final Directives directives = new Directives();
-	/** They run behind the shadow map and before the final program. */
+	/** Of the shadow program, they belong behind the shadow map. Nothing runs them yet. */
 	public final List<Compute> shadowComputes;
+	/** They run before the final program. */
 	public final List<Compute> finalComputes;
 	private final Map<ProgramId, Program> programs = new EnumMap<>(ProgramId.class);
 	private final Map<Pass, List<Step>> steps = new EnumMap<>(Pass.class);
@@ -49,12 +50,13 @@ public final class Dimension {
 		}
 		shadowComputes = computes(ProgramId.SHADOW.file, true);
 		finalComputes = computes(ProgramId.FINAL.file, true);
-		listen(Pass.SHADOWCOMP);
-		listen(Pass.BEGIN);
-		listen(Pass.PREPARE);
-		programs.values().forEach(this::listen);
-		listen(Pass.DEFERRED);
-		listen(Pass.COMPOSITE);
+		// In this order, because the last one that sets a constant wins
+		acceptDirectives(Pass.SHADOWCOMP);
+		acceptDirectives(Pass.BEGIN);
+		acceptDirectives(Pass.PREPARE);
+		programs.values().forEach(this::acceptDirectives);
+		acceptDirectives(Pass.DEFERRED);
+		acceptDirectives(Pass.COMPOSITE);
 	}
 
 	/** The program of the pack itself, or null */
@@ -86,6 +88,7 @@ public final class Dimension {
 		return new Program(name, stages, usualBlend, properties, warnings);
 	}
 
+	/** @param letters whether "name_a" to "name_z" may follow */
 	private List<Compute> computes(String name, boolean letters) {
 		var computes = new ArrayList<Compute>();
 		var first = sources.get(name + Stage.COMPUTE.ending);
@@ -103,15 +106,15 @@ public final class Dimension {
 		return List.copyOf(computes);
 	}
 
-	private void listen(Pass pass) {
+	private void acceptDirectives(Pass pass) {
 		for (var step : steps.get(pass)) {
 			if (step.program != null) {
-				listen(step.program);
+				acceptDirectives(step.program);
 			}
 		}
 	}
 
-	private void listen(Program program) {
+	private void acceptDirectives(Program program) {
 		directives.accept(program.constants, warnings, program.name);
 	}
 }
