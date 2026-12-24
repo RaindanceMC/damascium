@@ -18,6 +18,11 @@ final class Rings {
 		this.last = last;
 	}
 
+	/** @return in which ring the next one is */
+	int ring() {
+		return ring;
+	}
+
 	/** @return the tile of level 0, or {@link #END} */
 	long next() {
 		if (ring > last) {

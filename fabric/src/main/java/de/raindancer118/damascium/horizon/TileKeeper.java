@@ -12,7 +12,6 @@ import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 import java.util.stream.IntStream;
 import net.minecraft.Util;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,10 +34,10 @@ final class TileKeeper {
 	private final LinkedBlockingDeque<Runnable> tasks = new LinkedBlockingDeque<>();
 	private final TileStore store;
 	/** Null for a world that is not on this computer. */
-	private final WorldImport stored;
+	private final Supply stored;
 	/** Null if nobody makes new land. */
 	private final Explorer explorer;
-	private final ChunkBlocks.World world;
+	private final boolean hasSky;
 	private final TileData data;
 	private final Thread thread;
 	private volatile ChunkScan.Meaning meaning;
@@ -54,14 +53,14 @@ final class TileKeeper {
 	 * @param listener hears of every tile that is not the same any more, on another thread
 	 * @param previous may still be busy with the same files, or null
 	 */
-	TileKeeper(TileStore store, WorldImport stored, Explorer explorer, ChunkPos player, ChunkScan.Meaning meaning, ChunkBlocks.World world,
+	TileKeeper(TileStore store, Supply stored, Explorer explorer, ChunkPos player, ChunkScan.Meaning meaning, boolean hasSky,
 			LongConsumer listener, TileKeeper previous) {
 		this.store = store;
 		this.stored = stored;
 		this.explorer = explorer;
 		this.player = player;
 		this.meaning = meaning;
-		this.world = world;
+		this.hasSky = hasSky;
 		data = new TileData(store, listener, MEMORY);
 		thread = new Thread(() -> work(previous), "Damascium horizon");
 		thread.setDaemon(true);
@@ -78,7 +77,7 @@ final class TileKeeper {
 	}
 
 	void scan(ChunkBlocks chunk) {
-		tasks.addLast(() -> put(scanned(chunk)));
+		tasks.addLast(() -> put(scanned(new Supply.Found(chunk.pos(), chunk))));
 	}
 
 	/** Does something with the tiles before anything else that is left to do. */
@@ -91,10 +90,10 @@ final class TileKeeper {
 	}
 
 	/** The world may change a chunk while somebody looks through it, and the textures may be on their way to be replaced. */
-	private Scanned scanned(ChunkBlocks chunk) {
+	private Scanned scanned(Supply.Found chunk) {
 		for (int i = 1;; i++) {
 			try {
-				return new Scanned(chunk.pos(), new ChunkScan(meaning, world.hasSky()).scan(chunk));
+				return new Scanned(chunk.pos(), new ChunkScan(meaning, hasSky).scan(chunk.blocks()));
 			} catch (RuntimeException changedMeanwhile) {
 				if (i == TRIES) {
 					throw changedMeanwhile;
@@ -116,10 +115,10 @@ final class TileKeeper {
 	}
 
 	/** @return empty if the chunk is not finished or damaged */
-	private Optional<Scanned> scanStored(CompoundTag tag) {
-		Optional<ChunkBlocks> chunk;
+	private Optional<Scanned> scanStored(Supply.Chunk stored) {
+		Optional<Supply.Found> chunk;
 		try {
-			chunk = ChunkBlocks.of(tag, world);
+			chunk = stored.read();
 		} catch (RuntimeException damaged) {
 			LOG.warn("Far away, a chunk is left out because it cannot be read", damaged);
 			return Optional.empty();

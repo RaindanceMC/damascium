@@ -56,14 +56,18 @@ class WorldImportTest {
 		}
 	}
 
+	private static Optional<Supply.Found> read(CompoundTag chunk) {
+		return Optional.of(new Supply.Found(new ChunkPos(chunk.getLong("pos")), null));
+	}
+
 	private WorldImport start() {
-		return new WorldImport(folder.resolve("region"), folder.resolve("horizon/imported.txt"), source);
+		return new WorldImport(folder.resolve("region"), folder.resolve("horizon/imported.txt"), source, WorldImportTest::read);
 	}
 
 	private static List<ChunkPos> takeAll(WorldImport world, Predicate<ChunkPos> isKnown) {
 		var found = new ArrayList<ChunkPos>();
 		while (!world.isDone()) {
-			world.next(PLAYER, isKnown).forEach(chunk -> found.add(new ChunkPos(chunk.getLong("pos"))));
+			world.next(PLAYER, isKnown).forEach(chunk -> found.add(chunk.read().orElseThrow().pos()));
 		}
 		return found;
 	}
@@ -113,6 +117,6 @@ class WorldImportTest {
 
 	@Test
 	void aWorldWithoutFilesHasNothing() {
-		assertTrue(new WorldImport(folder.resolve("nowhere"), folder.resolve("list.txt"), source).isDone());
+		assertTrue(new WorldImport(folder.resolve("nowhere"), folder.resolve("list.txt"), source, WorldImportTest::read).isDone());
 	}
 }

@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import net.minecraft.nbt.CompoundTag;
@@ -24,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * Finds the chunks that a world of the player already has, so that it can be seen from the start. Each file is looked through only once. Only
  * for one thread.
  */
-final class WorldImport {
+final class WorldImport implements Supply {
 	/** The world on the disk. */
 	interface Source {
 		CompletableFuture<Optional<CompoundTag>> read(ChunkPos pos);
@@ -55,6 +56,7 @@ final class WorldImport {
 	private final Path files;
 	private final Path list;
 	private final Source source;
+	private final Function<CompoundTag, Optional<Found>> reader;
 	/** Null until somebody asks. */
 	private List<Region> regions;
 	/** The one that is looked through right now. */
@@ -65,11 +67,13 @@ final class WorldImport {
 	/**
 	 * @param files folder with the files of the world
 	 * @param list remembers which ones are done
+	 * @param reader knows what is in a chunk
 	 */
-	WorldImport(Path files, Path list, Source source) {
+	WorldImport(Path files, Path list, Source source, Function<CompoundTag, Optional<Found>> reader) {
 		this.files = files;
 		this.list = list;
 		this.source = source;
+		this.reader = reader;
 	}
 
 	private void findRegions() {
@@ -86,19 +90,16 @@ final class WorldImport {
 		}
 	}
 
-	/** @return whether there is nothing left to find, or nobody left to ask */
-	boolean isDone() {
+	@Override
+	public boolean isDone() {
 		if (regions == null) {
 			findRegions();
 		}
 		return region == null && regions.isEmpty() || !source.isOpen();
 	}
 
-	/**
-	 * @param player what is near comes first
-	 * @return the next chunks that are there and that nobody knows yet
-	 */
-	List<CompoundTag> next(ChunkPos player, Predicate<ChunkPos> isKnown) {
+	@Override
+	public List<Chunk> next(ChunkPos player, Predicate<ChunkPos> isKnown) {
 		if (region == null) {
 			region = regions.stream().min(Comparator.comparingDouble(any -> any.distance(player))).orElseThrow();
 			regions.remove(region);
@@ -112,10 +113,10 @@ final class WorldImport {
 				reading.add(source.read(pos).orTimeout(MOST_SECONDS, TimeUnit.SECONDS));
 			}
 		}
-		var chunks = new ArrayList<CompoundTag>();
+		var chunks = new ArrayList<Chunk>();
 		for (var chunk : reading) {
 			try {
-				chunk.join().ifPresent(chunks::add);
+				chunk.join().ifPresent(tag -> chunks.add(() -> reader.apply(tag)));
 			} catch (CompletionException damaged) {
 				isAnyMissing = true;
 			}

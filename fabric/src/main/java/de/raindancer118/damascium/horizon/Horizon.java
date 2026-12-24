@@ -46,6 +46,9 @@ public final class Horizon {
 	private static final long TIDY_NANOS = 1_000_000_000L;
 	private static final long LAST_WAIT_MILLIS = 10_000;
 
+	/** Distant Horizons draws the same land. */
+	private static final boolean IS_SHADOWED = Platform.isLoaded("distanthorizons");
+
 	/** Messages from the server come on other threads. */
 	private static volatile Horizon current;
 	private static FarPainter painter;
@@ -100,9 +103,10 @@ public final class Horizon {
 		var player = Minecraft.getInstance().player;
 		var place = player == null ? new ChunkPos(level.getSharedSpawnPos()) : player.chunkPosition();
 		var real = real(level);
-		var substances = substances();
-		keeper = new TileKeeper(store, real == null ? null : StoredWorld.of(real, folder),
-				real == null || !Settings.get().explores ? null : new Explorer(real, world, reach), place, substances, world, changed::add, last);
+		var substances = substances(level);
+		keeper = new TileKeeper(store, real == null ? null : StoredWorld.of(real, folder, world),
+				real == null || !Settings.get().explores ? null : new Explorer(real, world, reach), place, substances, world.hasSky(),
+				changed::add, last);
 		last = keeper;
 		builder = new TileBuilder(keeper, substances, world.hasSky());
 		var connection = Minecraft.getInstance().getConnection();
@@ -127,9 +131,8 @@ public final class Horizon {
 		return Settings.get().horizon > 0 && isPossible();
 	}
 
-	/** Distant Horizons draws the same land. */
 	public static boolean isPossible() {
-		return !Platform.isLoaded("distanthorizons") && FarPainter.isPossible();
+		return !IS_SHADOWED && FarPainter.isPossible();
 	}
 
 	/** @return how many blocks away the last tile may begin */
@@ -139,6 +142,9 @@ public final class Horizon {
 
 	/** The world of the player is another one now, or null. */
 	public static void enter(ClientLevel level) {
+		if (IS_SHADOWED) {
+			Takeover.stop();
+		}
 		if (current != null) {
 			current.leave();
 			current = null;
@@ -166,12 +172,15 @@ public final class Horizon {
 	/** The game ends. */
 	public static void finish() {
 		enter(null);
+		if (IS_SHADOWED) {
+			Takeover.finish(LAST_WAIT_MILLIS);
+		}
 		if (last != null) {
 			last.join(LAST_WAIT_MILLIS);
 		}
 	}
 
-	private static Path folder(ClientLevel level) {
+	static Path folder(ClientLevel level) {
 		var real = real(level);
 		if (real != null) {
 			return StoredWorld.folder(real);
@@ -190,19 +199,20 @@ public final class Horizon {
 		return server == null ? null : server.getLevel(level.dimension());
 	}
 
-	private Substances substances() {
+	static Substances substances(ClientLevel level) {
 		var shades = new float[Direction.values().length];
 		for (var side : Direction.values()) {
 			shades[side.get3DDataValue()] = level.getShade(side, !Engine.shadesItself());
 		}
-		return new Substances(biomes, shades, Minecraft.getInstance().options.ambientOcclusion().get());
+		return new Substances(level.registryAccess().registryOrThrow(Registries.BIOME), shades,
+				Minecraft.getInstance().options.ambientOcclusion().get());
 	}
 
 	// What happens in the world
 
 	/** Textures, the shader pack or the render distance have changed. */
 	public void looksChanged() {
-		var substances = substances();
+		var substances = substances(level);
 		keeper.change(substances);
 		builder.change(substances);
 		meshes.allChanged();

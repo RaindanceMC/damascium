@@ -9,7 +9,9 @@ import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.ReplacedShaders;
 import de.raindancer118.damascium.horizon.Horizon;
+import de.raindancer118.damascium.horizon.Takeover;
 import de.raindancer118.damascium.models.PackModels;
+import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Preparation;
 import java.util.ArrayList;
@@ -91,6 +93,16 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 						n -> options.entityDistanceScaling().set(n / (double) ENTITY_DISTANCE_PARTS))));
 		if (Horizon.isPossible()) {
 			groups.add(horizon(settings));
+		} else if (Platform.isLoaded("distanthorizons") && Takeover.isPossible()) {
+			groups.add(List.of(new Option.Toggle(Words.of("option.takeover"), About.of("takeover"),
+					() -> Takeover.count() == 0 ? "" : Words.of("unit.chunks", Takeover.count()), Takeover::isRunning,
+					on -> {
+						if (on) {
+							Takeover.start();
+						} else {
+							Takeover.stop();
+						}
+					})));
 		}
 		groups.add(List.of(
 				Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY),

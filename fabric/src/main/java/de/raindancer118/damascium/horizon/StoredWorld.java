@@ -29,9 +29,10 @@ record StoredWorld(ServerLevel level) implements WorldImport.Source {
 	}
 
 	/** @param folder where to remember which files are done */
-	static WorldImport of(ServerLevel level, Path folder) {
+	static Supply of(ServerLevel level, Path folder, ChunkBlocks.World world) {
 		var files = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
-		return new WorldImport(files, folder.resolve("imported.txt"), new StoredWorld(level));
+		return new WorldImport(files, folder.resolve("imported.txt"), new StoredWorld(level),
+				tag -> ChunkBlocks.of(tag, world).map(chunk -> new Supply.Found(chunk.pos(), chunk)));
 	}
 
 	@Override

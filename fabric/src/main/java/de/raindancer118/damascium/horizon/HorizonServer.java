@@ -47,8 +47,8 @@ public final class HorizonServer {
 		world = ChunkBlocks.World.of(level);
 		var folder = StoredWorld.folder(level);
 		var store = new TileStore(folder, "horizon", level.dimension(), biomes, level.getServer().getFixerUpper());
-		keeper = new TileKeeper(store, StoredWorld.of(level, folder), null, new ChunkPos(level.getSharedSpawnPos()), new BlockShapes(), world,
-				versions::remove, null);
+		keeper = new TileKeeper(store, StoredWorld.of(level, folder, world), null, new ChunkPos(level.getSharedSpawnPos()), new BlockShapes(),
+				world.hasSky(), versions::remove, null);
 	}
 
 	/** Whether players may ask. Who plays in a world of their own has {@link Horizon}. */
