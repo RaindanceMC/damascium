@@ -25,7 +25,7 @@ class SharedCompressionTest {
 
 	@BeforeEach
 	void forget() {
-		SharedCompression.forget();
+		SharedCompression.clear();
 	}
 
 	/** Worked out without Minecraft. */
@@ -112,7 +112,7 @@ class SharedCompressionTest {
 		for (int i = 0; i < 50; i++) {
 			sent(connection, packet(random, 5000));
 		}
-		assertEquals(0, SharedCompression.size());
+		assertEquals(0, SharedCompression.cachedBytes());
 	}
 
 	@Test
@@ -123,9 +123,9 @@ class SharedCompressionTest {
 		for (int i = 0; i < 400; i++) {
 			var packet = packet(random, 200_000);
 			assertArrayEquals(sent(one, packet), sent(other, packet));
-			assertTrue(SharedCompression.size() <= SharedCompression.MOST, SharedCompression.size() + " bytes");
+			assertTrue(SharedCompression.cachedBytes() <= SharedCompression.MAX_CACHED_BYTES, SharedCompression.cachedBytes() + " bytes");
 		}
-		assertTrue(SharedCompression.size() > SharedCompression.MOST / 2);
+		assertTrue(SharedCompression.cachedBytes() > SharedCompression.MAX_CACHED_BYTES / 2);
 	}
 
 	@Test

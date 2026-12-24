@@ -2,34 +2,37 @@ package de.raindancer118.damascium.sending;
 
 import java.util.Arrays;
 import java.util.concurrent.Executor;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * What a connection still has to hand to its event loop. Handing over many tasks at once wakes the loop only once: docs/proof/sending.md,
- * theorem 1.
+ * Collects the tasks that a connection has for its event loop and hands over many at once, because each handover may wake the loop. Theorem
+ * 1 of docs/proof/sending.md.
  */
 public final class Outbox {
-	private static final int MOST = 64;
-	private static final int FEW = 16;
-
-	private Runnable[] tasks = new Runnable[FEW];
-	private int count;
-
-	private record Group(Runnable[] tasks) implements Runnable {
+	private record TaskGroup(Runnable[] tasks) implements Runnable {
 		@Override
 		public void run() {
 			for (var task : tasks) {
 				try {
 					task.run();
 				} catch (Throwable problem) {
-					// Just like the loop itself does it
-					LoggerFactory.getLogger("Damascium").warn("A task raised an exception. Task: {}", task, problem);
+					// The event loop does the same: one broken task must not stop those after it
+					LOG.warn("A task raised an exception. Task: {}", task, problem);
 				}
 			}
 		}
 	}
 
-	/** @param now if the task may not wait. It takes everything along that came before it */
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+	/** So many tasks do not wait for a flush. */
+	private static final int MAX_TASKS = 64;
+	private static final int INITIAL_CAPACITY = 16;
+
+	private Runnable[] tasks = new Runnable[INITIAL_CAPACITY];
+	private int count;
+
+	/** @param now whether the task may not wait. Then all tasks before it go along. */
 	public synchronized void add(Executor loop, Runnable task, boolean now) {
 		if (now && count == 0) {
 			loop.execute(task);
@@ -39,14 +42,15 @@ public final class Outbox {
 			tasks = Arrays.copyOf(tasks, 2 * count);
 		}
 		tasks[count++] = task;
-		if (now || count == MOST) {
+		if (now || count == MAX_TASKS) {
 			submit(loop);
 		}
 	}
 
+	/** Hands over everything that still waits. */
 	public synchronized void submit(Executor loop) {
 		if (count > 0) {
-			var group = new Group(Arrays.copyOf(tasks, count));
+			var group = new TaskGroup(Arrays.copyOf(tasks, count));
 			Arrays.fill(tasks, 0, count, null);
 			count = 0;
 			loop.execute(group);

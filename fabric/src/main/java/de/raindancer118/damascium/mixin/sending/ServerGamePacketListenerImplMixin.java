@@ -6,10 +6,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
+/** Lets the connection of each player remember its seat, see {@link ConnectionSeats}. */
 @Mixin(ServerGamePacketListenerImpl.class)
 abstract class ServerGamePacketListenerImplMixin implements ConnectionSeats.Seated {
 	@Unique
-	private int damascium$seat = ConnectionSeats.NEW;
+	private int damascium$seat = ConnectionSeats.UNASSIGNED;
 
 	@Shadow
 	public abstract boolean isAcceptingMessages();
@@ -20,7 +21,7 @@ abstract class ServerGamePacketListenerImplMixin implements ConnectionSeats.Seat
 	}
 
 	@Override
-	public void damascium$sit(int seat) {
+	public void damascium$setSeat(int seat) {
 		damascium$seat = seat;
 	}
 

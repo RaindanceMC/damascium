@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Writes and reads arrays of numbers with {@link LongArrays}. */
 @Mixin(FriendlyByteBuf.class)
 abstract class FriendlyByteBufMixin {
 	@Inject(
@@ -23,7 +24,7 @@ abstract class FriendlyByteBufMixin {
 		}
 	}
 
-	/** Only if the caller has the place for them, as sections have. */
+	/** Only for callers who bring an array of the right length, as sections do. */
 	@Inject(method = "readLongArray([JI)[J", cancellable = true, at = @At("HEAD"))
 	private void damascium$readAll(long[] numbers, int most, CallbackInfoReturnable<long[]> cir) {
 		if (numbers == null) {

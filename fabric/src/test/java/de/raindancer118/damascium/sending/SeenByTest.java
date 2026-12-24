@@ -47,7 +47,7 @@ class SeenByTest {
 	}
 
 	private static final class Guest extends Stranger implements ConnectionSeats.Seated {
-		private int seat = ConnectionSeats.NEW;
+		private int seat = ConnectionSeats.UNASSIGNED;
 		private boolean gone;
 
 		private Guest() {
@@ -60,7 +60,7 @@ class SeenByTest {
 		}
 
 		@Override
-		public void damascium$sit(int seat) {
+		public void damascium$setSeat(int seat) {
 			this.seat = seat;
 		}
 

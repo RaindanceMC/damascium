@@ -2,13 +2,19 @@ package de.raindancer118.damascium.sending;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Which entities a player cannot see, no matter how far those can be seen. docs/proof/sending.md, theorem 3. */
+/**
+ * Finds out that a player cannot see an entity without asking for the range of the entity, which is slow for one with passengers. Theorem 3
+ * of docs/proof/sending.md.
+ */
 public final class TrackingRange {
 	private TrackingRange() {}
 
-	/** @param chunks how far the player sees */
-	public static boolean isTooFar(Vec3 way, int chunks) {
-		double far = chunks * 16;
-		return way.x * way.x + way.z * way.z > far * far;
+	/**
+	 * @param way from the entity to the player
+	 * @param viewDistance how far the player sees, in chunks
+	 */
+	public static boolean isTooFar(Vec3 way, int viewDistance) {
+		double range = viewDistance * 16;
+		return way.x * way.x + way.z * way.z > range * range;
 	}
 }

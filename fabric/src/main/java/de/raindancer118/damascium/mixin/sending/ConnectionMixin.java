@@ -17,6 +17,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Lets packets wait in an {@link Outbox} until the next flush. Everything else that happens to the channel hands them over first.
+ */
 @Mixin(Connection.class)
 abstract class ConnectionMixin {
 	@Unique

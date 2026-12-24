@@ -2,59 +2,75 @@ package de.raindancer118.damascium.sending;
 
 import java.lang.ref.WeakReference;
 
-/** Gives the first connections a number below {@link #COUNT} each, so that a set of them fits into a few bits. */
+/**
+ * Gives each of the first connections a number below {@link #COUNT}, so that a set of connections fits into a few bits. A closed connection
+ * loses its seat when a new one needs it. Theorem 5 of docs/proof/sending.md.
+ */
 public final class ConnectionSeats {
-	public static final int COUNT = 128;
-	/** Has not asked for a seat yet */
-	public static final int NEW = -1;
-	/** Never gets one (again) */
-	public static final int NONE = -2;
-
+	/** Implemented by {@code ServerGamePacketListenerImpl}. */
 	public interface Seated {
 		int damascium$seat();
 
-		void damascium$sit(int seat);
+		void damascium$setSeat(int seat);
 
-		/** Whether somebody else may have the seat */
+		/** @return whether the connection is closed, so that somebody else may have the seat */
 		boolean damascium$isGone();
 	}
 
+	public static final int COUNT = 128;
+	/** The connection has not asked for a seat yet. */
+	public static final int UNASSIGNED = -1;
+	/** There was no seat left, or somebody else has got it by now. */
+	public static final int NONE = -2;
+
 	@SuppressWarnings("unchecked")
-	private static final WeakReference<Seated>[] TAKEN = new WeakReference[COUNT];
-	/** Goes up whenever a seat changes hands: until then the bit of a seat means the same connection everywhere */
+	private static final WeakReference<Seated>[] HOLDERS = new WeakReference[COUNT];
+	/** Goes up whenever a seat changes hands. As long as it stays the same, the bit of a seat always means the same connection. */
 	static volatile int changes;
 
 	private ConnectionSeats() {}
 
+	/** @return {@link #NONE} or the seat of the connection, which gets one if it has not asked before */
 	static int of(Object connection) {
 		if (!(connection instanceof Seated guest)) {
 			return NONE;
 		}
 		int seat = guest.damascium$seat();
-		return seat == NEW ? take(guest) : seat;
+		return seat == UNASSIGNED ? assign(guest) : seat;
 	}
 
-	private static synchronized int take(Seated guest) {
-		int seat = NONE;
-		for (int i = 0; i < COUNT && seat < 0; i++) {
-			if (TAKEN[i] == null) {
-				seat = i;
+	private static synchronized int assign(Seated guest) {
+		int seat = findUnused();
+		if (seat == NONE) {
+			seat = takeFromClosed();
+		}
+		if (seat != NONE) {
+			HOLDERS[seat] = new WeakReference<>(guest);
+		}
+		guest.damascium$setSeat(seat);
+		return seat;
+	}
+
+	private static int findUnused() {
+		for (int i = 0; i < COUNT; i++) {
+			if (HOLDERS[i] == null) {
+				return i;
 			}
 		}
-		for (int i = 0; i < COUNT && seat < 0; i++) {
-			var before = TAKEN[i].get();
+		return NONE;
+	}
+
+	private static int takeFromClosed() {
+		for (int i = 0; i < COUNT; i++) {
+			var before = HOLDERS[i].get();
 			if (before == null || before.damascium$isGone()) {
 				if (before != null) {
-					before.damascium$sit(NONE);
+					before.damascium$setSeat(NONE);
 				}
-				seat = i;
 				changes++;
+				return i;
 			}
 		}
-		if (seat >= 0) {
-			TAKEN[seat] = new WeakReference<>(guest);
-		}
-		guest.damascium$sit(seat);
-		return seat;
+		return NONE;
 	}
 }
