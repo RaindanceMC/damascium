@@ -68,7 +68,7 @@ abstract class TerrainRenderer {
 
 	// What may be drawn: the sections in reach of the eye, by their ids
 
-	Reach.Result reach;
+	Reachable reach;
 	int[] opaque = {};
 	int[] translucent = {};
 	/** The first ones of {@link #opaque} are enough while the eye stays in its section, and these of the others. */
@@ -287,7 +287,7 @@ abstract class TerrainRenderer {
 	 * A new search is done.
 	 * @param content per slot what is in it, see {@link Grid#content}
 	 */
-	void list(Reach.Result reach, byte[] content, Section[] sections) {
+	void list(Reachable reach, byte[] content, Section[] sections) {
 		this.reach = reach;
 		int[] opaqueSlots = reach.opaque(content);
 		int[] translucentSlots = reach.translucent(content);

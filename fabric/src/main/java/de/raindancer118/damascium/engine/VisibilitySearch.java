@@ -25,8 +25,8 @@ final class VisibilitySearch {
 	private int cameraZ;
 	private boolean cull;
 	private ShadowLight light;
-	private Reach.Result result;
-	private CompletableFuture<Reach.Result> running;
+	private Reachable result;
+	private CompletableFuture<Reachable> running;
 	private boolean isStale = true;
 	private boolean isUrgent;
 
@@ -38,7 +38,7 @@ final class VisibilitySearch {
 	}
 
 	/** @return what the last search has found, null before the first one */
-	Reach.Result result() {
+	Reachable result() {
 		return result;
 	}
 

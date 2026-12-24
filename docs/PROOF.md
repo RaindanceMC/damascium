@@ -239,7 +239,7 @@ lemma 3. A cave without any opening is never in there, and does not have to be. 
 
 *Sides.* Take a full block without holes: light can only enter it through a side it falls on. That side is drawn, or it is hidden by the next block. If that is a full one too, the light has passed that one before, so the first
 of them in its way has its side drawn. So a side the light does not fall on is never the first face of such blocks, and the solid layer leaves these out. That takes for granted that the first of them is on the map. Where it may not be, all sides are drawn (lemma 38). Every section notes which sides
-have faces of anything else (`MeshSink.note`), or whether a full block is hidden by another kind or lacks a side (`leak`), and then draws them all.
+have faces of anything else (`MeshSink.noteLeak`), or whether a full block is hidden by another kind or lacks a side (`leak`), and then draws them all.
 
 *Not covered:* packs that read the map for other places or want to know what is in it, to follow light through blocks. They say so (`everyShadow`), and then nothing is left out. ∎
 

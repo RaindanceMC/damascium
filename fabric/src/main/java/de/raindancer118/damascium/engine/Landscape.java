@@ -7,10 +7,8 @@ import it.unimi.dsi.fastutil.ints.IntLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Consumer;
 import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -24,7 +22,6 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
-import org.slf4j.LoggerFactory;
 
 /**
  * The sections around the camera, and what still has to be done about them.
@@ -36,20 +33,15 @@ import org.slf4j.LoggerFactory;
  * <p>This class is the same for all versions of Minecraft and knows nothing about the graphics card. {@link Engine} adds both. Except for
  * the jobs of the workers everything happens on the render thread.
  */
-abstract class Landscape implements TranslucentSorter.Store {
+abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver {
 	/** Workers that may build what nobody looks at, while the camera stays around and there are holes behind it. */
 	private static final int CATCH_UP_THREADS = Math.max(1, Workers.THREADS - 1);
-	private static final int LEAST_JOBS = Workers.THREADS * 4;
-	private static final int MOST_JOBS = 1024;
 	private static final int MOST_UNLISTED = 512;
 	/** Squared distance in blocks up to which Minecraft calls a section nearby. */
 	private static final int NEARBY = 768;
 	/** Objects larger than this are always drawn, asking about every section in them would take longer. */
 	private static final int LARGE_BLOCKS = 64;
 	private static final Mesh EMPTY = new Mesh();
-
-	/** @param build see {@link Section#build} */
-	private record Built(Section section, int build, Mesh mesh, Vec3 from) {}
 
 	final ClientLevel level;
 	final Grid grid;
@@ -90,7 +82,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 	private final SightScout scout;
 	private final VisibilitySearch search;
 	/** What the last search found, null before the first one. */
-	Reach.Result reach;
+	Reachable reach;
 	/** Sections in reach got their first quads or lost the last ones. */
 	private boolean listAgain;
 	/** The same, but nobody has to know before they come into view. */
@@ -108,19 +100,9 @@ abstract class Landscape implements TranslucentSorter.Store {
 	private boolean isWaitedFor;
 	/** Something that nobody looks at has never been built. */
 	private boolean hasHoles;
-	/** Sections in view on their way through the workers, with a shader pack all of them. */
-	private int jobs;
-	private int mostJobs = LEAST_JOBS;
-	private int spareJobs;
-	private int mostSpareJobs = LEAST_JOBS;
+	/** With a shader pack all sections count as being in view. */
+	private final BuildJobs jobs = new BuildJobs(this);
 	private int builds;
-	private final ConcurrentLinkedQueue<Built> built = new ConcurrentLinkedQueue<>();
-	private final ConcurrentLinkedQueue<Built> builtSpare = new ConcurrentLinkedQueue<>();
-	/** Those of them that wait for a quiet moment. */
-	private final ArrayDeque<Built> spares = new ArrayDeque<>();
-	/** For the render thread, and only if it has to build something itself. */
-	private Mesher ownMesher;
-	private volatile boolean closed;
 
 	// What is there
 
@@ -160,7 +142,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 	abstract boolean isShadow();
 
 	/** From now on these sections are drawn, if they are in view. */
-	abstract void list(Reach.Result reach, byte[] content);
+	abstract void list(Reachable reach, byte[] content);
 
 	/** @return whether the section touches the picture that gets drawn right now */
 	abstract boolean isInView(Section section);
@@ -193,22 +175,10 @@ abstract class Landscape implements TranslucentSorter.Store {
 	void nowShown(Section section) {}
 
 	public void close() {
-		closed = true;
+		jobs.close();
 		for (var section : sections) {
 			if (section != null) {
 				release(section);
-			}
-		}
-		spares.forEach(late -> late.mesh.free());
-		freeLate();
-	}
-
-	/** Meshes that came after the end. */
-	private void freeLate() {
-		for (var queue : List.of(built, builtSpare)) {
-			Built late;
-			while ((late = queue.poll()) != null) {
-				late.mesh.free();
 			}
 		}
 	}
@@ -363,22 +333,9 @@ abstract class Landscape implements TranslucentSorter.Store {
 		openColumn(x, z, reach != null);
 	}
 
-	/** Whatever a worker is still building for the section comes too late. */
-	private void abandonBuild(Section section) {
-		section.build++;
-		if (section.building) {
-			if (section.spare) {
-				spareJobs--;
-			} else {
-				jobs--;
-			}
-			section.building = false;
-		}
-	}
-
 	void release(Section section) {
-		abandonBuild(section);
-		if (section.total > 0 && !closed) {
+		jobs.abandon(section);
+		if (section.total > 0 && !jobs.isClosed()) {
 			free(section);
 		}
 		section.take(EMPTY);
@@ -410,7 +367,8 @@ abstract class Landscape implements TranslucentSorter.Store {
 		search.followLight(light());
 		borders.open(now, (x, z) -> openColumn(x, z, false));
 		scout();
-		upload();
+		jobs.takeOver(budget, frustum);
+		sorter.takeSorted();
 		buildAtOnce();
 		search();
 		if (listAgain && reach != null) {
@@ -465,7 +423,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 		}
 	}
 
-	private void takeResult(Reach.Result result) {
+	private void takeResult(Reachable result) {
 		reach = result;
 		workArrived();
 		listAgain = true;
@@ -495,58 +453,8 @@ abstract class Landscape implements TranslucentSorter.Store {
 
 	// From the workers
 
-	private void upload() {
-		int done = 0;
-		long end = budget.uploadEnd();
-		Built next;
-		while ((next = built.poll()) != null) {
-			done++;
-			install(next);
-			if (System.nanoTime() > end) {
-				break;
-			}
-		}
-		uploadSpares(end);
-		// Enough for the workers until the next frame, however long that takes
-		mostJobs = Math.clamp(3L * done, LEAST_JOBS, MOST_JOBS);
-		sorter.takeSorted();
-	}
-
-	/** Takes over what nobody was looking at when it was built. Sections that came into view meanwhile go first. */
-	private void uploadSpares(long end) {
-		int done = 0;
-		while (!builtSpare.isEmpty()) {
-			spares.add(builtSpare.poll());
-			done++;
-		}
-		mostSpareJobs = Math.clamp(3L * done, LEAST_JOBS, MOST_JOBS);
-		if (spares.isEmpty()) {
-			return;
-		}
-		for (var i = spares.iterator(); i.hasNext() && System.nanoTime() < end;) {
-			var next = i.next();
-			if (frustum.isVisible(next.section.box)) {
-				i.remove();
-				install(next);
-			}
-		}
-		long spareEnd = budget.spareEnd();
-		while (!spares.isEmpty()) {
-			install(spares.poll());
-			if (System.nanoTime() > spareEnd) {
-				break;
-			}
-		}
-	}
-
-	private void install(Built next) {
-		if (next.build == next.section.build) {
-			install(next.section, next.mesh, next.from);
-		}
-		next.mesh.free();
-	}
-
-	private void install(Section section, Mesh mesh, Vec3 from) {
+	@Override
+	public void install(Section section, Mesh mesh, Vec3 from) {
 		sorter.built(section, mesh, from, camera);
 		release(section);
 		int slot = section.slot;
@@ -610,12 +518,12 @@ abstract class Landscape implements TranslucentSorter.Store {
 
 	/** Gives the workers the nearest changed sections, those in view first. */
 	private void schedule() {
-		if (!workLeft || reach == null || jobs >= mostJobs) {
+		if (!workLeft || reach == null || jobs.isFull()) {
 			return;
 		}
 		copies.nextFrame();
 		inFrustum.begin(camera, picture);
-		int mostLater = everywhere ? mostJobs : mostSpareJobs - spareJobs;
+		int mostLater = everywhere ? jobs.most() : jobs.roomForSpares();
 		var later = new ArrayList<Section>();
 		boolean isBuilt = camera.equals(builtFrom) && picture.equals(builtPicture);
 		long end = budget.copyEnd();
@@ -628,7 +536,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 		long spareEnd = everywhere ? end : budget.spareEnd();
 		for (var section : later) {
 			build(section, !everywhere);
-			if (everywhere ? hasEnough(end) : System.nanoTime() > spareEnd) {
+			if (everywhere ? jobs.hasEnough(end) : System.nanoTime() > spareEnd) {
 				return;
 			}
 		}
@@ -651,7 +559,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 					build(section(slot), false);
 				}
 				isWaitedFor |= dirty[slot];
-				return !hasEnough(end);
+				return !jobs.hasEnough(end);
 			}
 			if (!isBuilding(slot) && later.size() < mostLater) {
 				later.add(section(slot));
@@ -668,36 +576,10 @@ abstract class Landscape implements TranslucentSorter.Store {
 		return isComplete;
 	}
 
-	private boolean hasEnough(long end) {
-		return jobs >= mostJobs || jobs >= LEAST_JOBS && System.nanoTime() > end;
-	}
-
-	private void build(Section section, boolean spare) {
+	private void build(Section section, boolean isSpare) {
 		var region = copy(section);
-		if (region == null) {
-			return;
-		}
-		section.building = true;
-		section.spare = spare;
-		if (spare) {
-			spareJobs++;
-		} else {
-			jobs++;
-		}
-		int build = section.build;
-		var from = camera;
-		Workers.Job job = mesher -> {
-			if (!closed) {
-				(spare ? builtSpare : built).add(new Built(section, build, mesh(mesher, region, section, from), from));
-				if (closed) {
-					freeLate();
-				}
-			}
-		};
-		if (spare) {
-			Workers.submitSpare(job);
-		} else {
-			Workers.submit(job);
+		if (region != null) {
+			jobs.start(section, region, camera, isSpare);
 		}
 	}
 
@@ -727,18 +609,8 @@ abstract class Landscape implements TranslucentSorter.Store {
 				}
 			}
 		}
-		if (chosen.isEmpty()) {
-			return;
-		}
-		if (ownMesher == null) {
-			ownMesher = Workers.mesher.get();
-		}
-		var from = camera;
-		var meshes = new Mesh[chosen.size()];
-		Workers.runNow(meshes.length, ownMesher, (mesher, i) -> meshes[i] = mesh(mesher, regions.get(i), chosen.get(i), from));
-		for (int i = 0; i < meshes.length; i++) {
-			install(chosen.get(i), meshes[i], from);
-			meshes[i].free();
+		if (!chosen.isEmpty()) {
+			jobs.buildNow(chosen, regions, camera);
 		}
 	}
 
@@ -767,7 +639,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 		if (!isBuildable(chunks, first) || !isLit(section)) {
 			return null;
 		}
-		abandonBuild(section);
+		jobs.abandon(section);
 		dirty[slot] = false;
 		beforeCopy(section);
 		// If something was there, it stays until the workers have what was behind it
@@ -793,16 +665,6 @@ abstract class Landscape implements TranslucentSorter.Store {
 			filled[i] = here && foliage.isFilled(x + i % 3 - 1, z + i / 3 - 1);
 		}
 		return filled;
-	}
-
-	/** A failed section stays empty. Without any result it would count as unfinished forever, so this is for errors as well. */
-	private static Mesh mesh(Mesher mesher, Region region, Section section, Vec3 from) {
-		try {
-			return mesher.build(region, section.x, section.y, section.z, from);
-		} catch (Throwable failure) {
-			LoggerFactory.getLogger("Damascium").error("Cannot build section {} {} {}", section.x, section.y, section.z, failure);
-			return new Mesh();
-		}
 	}
 
 	// Questions from Minecraft
@@ -882,7 +744,7 @@ abstract class Landscape implements TranslucentSorter.Store {
 
 	/** @return whether nothing is left to do anywhere */
 	public boolean isIdle() {
-		return scout.isIdle() && search.isDone() && !workLeft && jobs + spareJobs + sorter.running() == 0 && borders.isEmpty();
+		return scout.isIdle() && search.isDone() && !workLeft && jobs.running() + sorter.running() == 0 && borders.isEmpty();
 	}
 
 	public int slots() {
@@ -891,6 +753,6 @@ abstract class Landscape implements TranslucentSorter.Store {
 
 	/** @return a line for the debug screen */
 	String progress() {
-		return String.format("D: %d, %s, jobs %d, %d built", grid.distance, isIdle() ? "idle" : "busy", jobs + spareJobs, builds);
+		return String.format("D: %d, %s, jobs %d, %d built", grid.distance, isIdle() ? "idle" : "busy", jobs.running(), builds);
 	}
 }

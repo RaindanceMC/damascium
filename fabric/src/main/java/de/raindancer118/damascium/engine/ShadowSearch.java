@@ -252,9 +252,9 @@ final class ShadowSearch {
 			int slotZ = grid.z(slot);
 			for (int sides = light.sidesUp; sides != 0; sides &= sides - 1) {
 				int side = Integer.numberOfTrailingZeros(sides);
-				int nextX = slotX + Reach.DX[side];
-				int nextZ = slotZ + Reach.DZ[side];
-				int nextLevel = slot % grid.height + Reach.DY[side];
+				int nextX = slotX + Grid.DX[side];
+				int nextZ = slotZ + Grid.DZ[side];
+				int nextLevel = slot % grid.height + Grid.DY[side];
 				if (nextLevel < 0 || nextLevel >= clear || !light.isOnTheWay(nextX - x, nextLevel - level, nextZ - z)) {
 					continue;
 				}
@@ -286,8 +286,8 @@ final class ShadowSearch {
 		if (side < 2) {
 			return true;
 		}
-		int nextX = x + Reach.DX[side];
-		int nextZ = z + Reach.DZ[side];
+		int nextX = x + Grid.DX[side];
+		int nextZ = z + Grid.DZ[side];
 		return grid.place(grid.beside(column, side)) == Grid.column(nextX, nextZ) && inView.test(nextX, nextZ);
 	}
 
@@ -329,9 +329,9 @@ final class ShadowSearch {
 		int slotZ = grid.z(slot);
 		for (; sides != 0; sides &= sides - 1) {
 			int side = Integer.numberOfTrailingZeros(sides);
-			int nextX = slotX + Reach.DX[side];
-			int nextZ = slotZ + Reach.DZ[side];
-			int nextLevel = slot % grid.height + Reach.DY[side];
+			int nextX = slotX + Grid.DX[side];
+			int nextZ = slotZ + Grid.DZ[side];
+			int nextLevel = slot % grid.height + Grid.DY[side];
 			if (!light.isOnTheWay(nextX - x, nextLevel - level, nextZ - z)) {
 				continue;
 			}
@@ -370,7 +370,7 @@ final class ShadowSearch {
 			int column = slot / grid.height;
 			for (int sides = exits(slot) & light.sidesDown; sides != 0; sides &= sides - 1) {
 				int side = Integer.numberOfTrailingZeros(sides);
-				int nextLevel = slot % grid.height + Reach.DY[side];
+				int nextLevel = slot % grid.height + Grid.DY[side];
 				if (nextLevel >= 0 && nextLevel < open && isInside(column, side, grid.x(slot), grid.z(slot))) {
 					walk.enter(beside(column, side, nextLevel), 1 << (side ^ 1));
 				}
@@ -392,7 +392,7 @@ final class ShadowSearch {
 			int side = Integer.numberOfTrailingZeros(sides);
 			boolean isEdge = !isInside(column, side, x, z);
 			for (int level = 0; level < open; level++) {
-				if (isEdge || isMissing(side, x, level, z, x + Reach.DX[side], level + Reach.DY[side], z + Reach.DZ[side])) {
+				if (isEdge || isMissing(side, x, level, z, x + Grid.DX[side], level + Grid.DY[side], z + Grid.DZ[side])) {
 					walk.enter(first + level, 1 << side);
 				}
 			}
@@ -425,9 +425,9 @@ final class ShadowSearch {
 			int slotZ = grid.z(slot);
 			for (int sides = light.sidesDown; sides != 0; sides &= sides - 1) {
 				int side = Integer.numberOfTrailingZeros(sides);
-				int nextLevel = slot % grid.height + Reach.DY[side];
+				int nextLevel = slot % grid.height + Grid.DY[side];
 				if (nextLevel < 0 || nextLevel >= grid.height
-						|| !light.isOnTheWay(x - slotX - Reach.DX[side], level - nextLevel, z - slotZ - Reach.DZ[side])) {
+						|| !light.isOnTheWay(x - slotX - Grid.DX[side], level - nextLevel, z - slotZ - Grid.DZ[side])) {
 					continue;
 				}
 				if (!isInside(column, side, slotX, slotZ)) {

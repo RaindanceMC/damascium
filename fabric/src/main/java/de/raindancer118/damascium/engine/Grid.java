@@ -19,6 +19,10 @@ final class Grid {
 	static final byte HAS_TRANSLUCENT = 2;
 	/** Some faces reach into another section. */
 	static final byte LEANS_OUT = 4;
+	/** Steps to the next section by side, as in Direction. */
+	static final int[] DX = {0, 0, 0, 0, -1, 1};
+	static final int[] DY = {-1, 1, 0, 0, 0, 0};
+	static final int[] DZ = {0, 0, -1, 1, 0, 0};
 	private static final long NOWHERE = Long.MIN_VALUE;
 
 	final int distance;

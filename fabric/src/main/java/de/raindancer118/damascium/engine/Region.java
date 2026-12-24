@@ -41,7 +41,7 @@ final class Region extends View {
 	/** Those of {@link BlockTraits#plain}. */
 	static final int PLAIN = 42;
 	/** The most kinds of blocks in one section that get numbers all at once. */
-	private static final int LARGEST = 256;
+	private static final int MOST_KINDS = 256;
 	/** The blocks of a row that belong to the section itself. */
 	private static final long ROW = 0xFFFF << BORDER;
 	private static final long KNOWN_ROW = 1L << 63;
@@ -169,7 +169,7 @@ final class Region extends View {
 		if (section == null || section.only != null) {
 			only = add(section == null ? NOTHING : section.only, filled);
 			row = cache.lanes[only] * ((1L << count) - 1);
-		} else if (section.kinds() <= LARGEST) {
+		} else if (section.kinds() <= MOST_KINDS) {
 			few = true;
 			for (int number = 0; number < section.kinds(); number++) {
 				add(section.state(number), filled);
@@ -218,7 +218,13 @@ final class Region extends View {
 		return known++;
 	}
 
-	int index(BlockPos pos) {
+	/** @return the index of a block of the section itself */
+	static int index(int x, int y, int z) {
+		return ((y + BORDER) * SIZE + z + BORDER) * SIZE + x + BORDER;
+	}
+
+	/** @return -1 if the block is not in here */
+	private int index(BlockPos pos) {
 		int x = pos.getX() - minX;
 		int y = pos.getY() - minY;
 		int z = pos.getZ() - minZ;

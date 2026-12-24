@@ -281,7 +281,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	}
 
 	@Override
-	void list(Reach.Result reach, byte[] content, Section[] all) {
+	void list(Reachable reach, byte[] content, Section[] all) {
 		int[] before = opaque;
 		super.list(reach, content, all);
 		unlistMissing(before);

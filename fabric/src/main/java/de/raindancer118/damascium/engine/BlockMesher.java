@@ -15,6 +15,8 @@ import net.minecraft.world.phys.Vec3;
  */
 final class BlockMesher {
 	private static final int NO_TINT = Integer.MIN_VALUE;
+	/** Of the light, if every quad has to look for its own. */
+	private static final int NO_COLOR = -1;
 	private static final int[] STEP = {-Region.SIZE * Region.SIZE, Region.SIZE * Region.SIZE, -Region.SIZE, Region.SIZE, -1, 1};
 
 	private final MeshSink sink;
@@ -60,11 +62,12 @@ final class BlockMesher {
 		}
 		var model = traits.model;
 		var faces = traits.faces();
-		boolean asks = faces == StateQuads.UNKNOWN;
-		boolean smooth = traits.emission == 0 && Minecraft.useAmbientOcclusion() && (asks ? model.useAmbientOcclusion() : faces.smooth);
-		long seed = asks || faces.isRandom() ? state.getSeed(pos) : 0;
-		int parts = asks ? 1 : faces.parts();
-		if (asks) {
+		boolean isAsked = faces == StateQuads.UNKNOWN;
+		boolean isSmooth = traits.emission == 0 && Minecraft.useAmbientOcclusion()
+				&& (isAsked ? model.useAmbientOcclusion() : faces.smooth);
+		long seed = isAsked || faces.isRandom() ? state.getSeed(pos) : 0;
+		int parts = isAsked ? 1 : faces.parts();
+		if (isAsked) {
 			looks[0] = asked;
 		} else {
 			if (looks.length < parts) {
@@ -80,29 +83,36 @@ final class BlockMesher {
 				}
 				continue;
 			}
-			var direction = covers ? PackedQuad.DIRECTIONS[side] : null;
-			if (asks) {
+			if (isAsked) {
 				random.setSeed(seed);
-				asked.set(side, model.getQuads(state, direction, random));
+				asked.set(side, model.getQuads(state, covers ? PackedQuad.DIRECTIONS[side] : null, random));
 			}
-			int whole = 0;
-			for (int part = 0; part < parts; part++) {
-				var look = looks[part];
-				whole |= look.whole;
-				var quads = look.quads[side];
-				if (quads.length == 0) {
-					continue;
-				}
-				if (smooth) {
-					smooth(index, quads);
-				} else {
-					flat(quads, covers ? LevelRenderer.getLightColor(region, state, near.setWithOffset(pos, direction)) : -1);
-				}
-			}
+			int whole = draw(index, side, parts, isSmooth);
 			if (covers && traits.solid && (whole >> side & 1) == 0) {
 				sink.leak();
 			}
 		}
+	}
+
+	/** @return one bit for each side of the block that its quads cover completely */
+	private int draw(int index, int side, int parts, boolean isSmooth) {
+		int whole = 0;
+		for (int part = 0; part < parts; part++) {
+			var look = looks[part];
+			whole |= look.whole;
+			var quads = look.quads[side];
+			if (quads.length == 0) {
+				continue;
+			}
+			if (isSmooth) {
+				smooth(index, quads);
+			} else if (side < StateQuads.ALWAYS) {
+				flat(quads, LevelRenderer.getLightColor(region, state, near.setWithOffset(pos, PackedQuad.DIRECTIONS[side])));
+			} else {
+				flat(quads, NO_COLOR);
+			}
+		}
+		return whole;
 	}
 
 	private boolean shows(int index, int side) {
@@ -122,10 +132,10 @@ final class BlockMesher {
 		}
 	}
 
-	/** @param color of the light, -1 to look for it */
+	/** @param color of the light, or {@link #NO_COLOR} */
 	private void flat(PackedQuad quad, int color) {
 		int here = color;
-		if (color == -1) {
+		if (color == NO_COLOR) {
 			here = LevelRenderer.getLightColor(region, state,
 					lightFromOutside(quad) ? near.setWithOffset(pos, PackedQuad.DIRECTIONS[quad.direction]) : pos);
 		}
@@ -150,7 +160,7 @@ final class BlockMesher {
 	private void smooth(int index, PackedQuad[] quads) {
 		for (var quad : quads) {
 			if (quad.flat) {
-				flat(quad, -1);
+				flat(quad, NO_COLOR);
 				continue;
 			}
 			boolean outside = lightFromOutside(quad);

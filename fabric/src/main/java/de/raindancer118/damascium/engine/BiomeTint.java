@@ -34,18 +34,21 @@ final class BiomeTint {
 	private final Biome[][] colored = new Biome[RESOLVERS][WIDEST * WIDEST];
 	private final int[][] raw = new int[RESOLVERS][WIDEST * WIDEST];
 	private final int[] lastLayer = new int[RESOLVERS];
-	private int biomesOf;
+	private int biomeLayer;
 	private final long[] sums = new long[WIDEST * 16];
 	private final int[] nearest = new int[16];
 	private ClientLevel level;
+	/** The first block of the section, and how many blocks around each one are blended. */
 	private int startX;
 	private int startY;
 	private int startZ;
 	private int radius;
+	/** The first of the cells, which are read on first use. */
 	private int cellX;
 	private int cellY;
 	private int cellZ;
-	private boolean cellsKnown;
+	private boolean areCellsKnown;
+	/** The biome of all cells, null if there are several. */
 	private Holder<Biome> only;
 	private boolean isPlain;
 
@@ -56,8 +59,8 @@ final class BiomeTint {
 		this.startZ = startZ;
 		this.radius = Math.min(radius, MOST_RADIUS);
 		isPlain = !Settings.get().biomeColors;
-		cellsKnown = false;
-		biomesOf = -1;
+		areCellsKnown = false;
+		biomeLayer = -1;
 		Arrays.fill(lastLayer, -1);
 		Arrays.fill(resolvers, null);
 		Arrays.fill(done, 0);
@@ -92,40 +95,26 @@ final class BiomeTint {
 	}
 
 	private void layer(ColorResolver resolver, int index, int y) {
-		if (!cellsKnown) {
-			cellsKnown = true;
+		if (!areCellsKnown) {
+			areCellsKnown = true;
 			readCells();
 		}
 		int width = 16 + 2 * radius;
-		if (biomesOf < 0 || only == null && biomesOf != y) {
+		if (biomeLayer < 0 || only == null && biomeLayer != y) {
 			readBiomes(y, width);
 		}
-		int[] raw = this.raw[index];
-		var colored = this.colored[index];
 		int last = lastLayer[index];
-		boolean changed = last < 0;
-		if (changed || only == null) {
-			for (int i = 0; i < width * width; i++) {
-				var biome = biomes[i];
-				if (last < 0 || biome != colored[i]) {
-					colored[i] = biome;
-					raw[i] = resolver.getColor(biome, startX - radius + i % width, startZ - radius + i / width);
-					changed = true;
-				}
-			}
-		}
 		lastLayer[index] = y;
 		int[] to = colors[index];
 		int first = y << 8;
-		if (!changed) {
+		boolean isFirst = last < 0;
+		boolean isChanged = (isFirst || only == null) && colorBiomes(resolver, index, width, isFirst);
+		if (!isChanged) {
 			System.arraycopy(to, last << 8, to, first, 256);
 			return;
 		}
-		boolean same = true;
-		for (int i = 1; same && i < width * width; i++) {
-			same = (raw[i] ^ raw[0]) << 8 == 0;
-		}
-		if (same || radius == 0) {
+		int[] raw = this.raw[index];
+		if (radius == 0 || isEven(raw, width * width)) {
 			for (int i = 0; i < 256; i++) {
 				// Blending drops the highest byte, a radius of 0 keeps it
 				to[first + i] = radius == 0 ? raw[i] : raw[0] & 0xFFFFFF;
@@ -135,9 +124,38 @@ final class BiomeTint {
 		blend(raw, radius, to, first, sums);
 	}
 
+	/**
+	 * Asks for the colours of all blocks around, or only where the biome is another one than in the layer before.
+	 *
+	 * @return whether there was anything to ask for
+	 */
+	private boolean colorBiomes(ColorResolver resolver, int index, int width, boolean isFirst) {
+		int[] raw = this.raw[index];
+		var colored = this.colored[index];
+		boolean isChanged = false;
+		for (int i = 0; i < width * width; i++) {
+			var biome = biomes[i];
+			if (isFirst || biome != colored[i]) {
+				colored[i] = biome;
+				raw[i] = resolver.getColor(biome, startX - radius + i % width, startZ - radius + i / width);
+				isChanged = true;
+			}
+		}
+		return isChanged;
+	}
+
+	private static boolean isEven(int[] colors, int count) {
+		for (int i = 1; i < count; i++) {
+			if ((colors[i] ^ colors[0]) << 8 != 0) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	private void readBiomes(int y, int width) {
-		int before = biomesOf;
-		biomesOf = y;
+		int before = biomeLayer;
+		biomeLayer = y;
 		if (only != null) {
 			Arrays.fill(biomes, 0, width * width, only.value());
 			return;

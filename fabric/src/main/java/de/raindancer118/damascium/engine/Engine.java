@@ -242,7 +242,7 @@ public final class Engine extends Landscape {
 	}
 
 	@Override
-	void list(Reach.Result reach, byte[] content) {
+	void list(Reachable reach, byte[] content) {
 		terrain.list(reach, content, sections);
 	}
 

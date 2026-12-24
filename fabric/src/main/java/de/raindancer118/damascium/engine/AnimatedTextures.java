@@ -42,12 +42,12 @@ public final class AnimatedTextures {
 	private static RingBuffer ring;
 	/** The atlas that gets its next pictures right now, or 0. */
 	private static int atlas;
-	private static boolean written;
-	private static boolean smaller;
+	private static boolean isWritten;
+	private static boolean hasMipmaps;
 	/**
 	 * Whether the shader still holds an atlas. With NVIDIA every little picture that Minecraft itself sends to it takes a millisecond then.
 	 */
-	private static boolean held;
+	private static boolean isHeld;
 
 	private AnimatedTextures() {}
 
@@ -73,8 +73,8 @@ public final class AnimatedTextures {
 
 	public static void begin(int texture) {
 		atlas = on && isSupported() && Settings.get().renderer && REACHED.getOrDefault(texture, true) ? texture : 0;
-		if (atlas == 0 && held) {
-			held = false;
+		if (atlas == 0 && isHeld) {
+			isHeld = false;
 			for (int level = 0; level < LEVELS; level++) {
 				GL42C.glBindImageTexture(level, 0, 0, false, 0, GL15C.GL_WRITE_ONLY, GL11C.GL_RGBA8);
 			}
@@ -82,14 +82,14 @@ public final class AnimatedTextures {
 	}
 
 	public static void end() {
-		if (atlas != 0 && written) {
+		if (atlas != 0 && isWritten) {
 			send();
-			GL45C.glTextureParameteri(atlas, GL11C.GL_TEXTURE_MIN_FILTER, smaller ? GL11C.GL_NEAREST_MIPMAP_LINEAR : GL11C.GL_NEAREST);
+			GL45C.glTextureParameteri(atlas, GL11C.GL_TEXTURE_MIN_FILTER, hasMipmaps ? GL11C.GL_NEAREST_MIPMAP_LINEAR : GL11C.GL_NEAREST);
 			GL45C.glTextureParameteri(atlas, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
 			CutoutTextures.uploaded(atlas, 0, 0, 0, 0);
 		}
 		atlas = 0;
-		written = false;
+		isWritten = false;
 	}
 
 	/**
@@ -104,7 +104,7 @@ public final class AnimatedTextures {
 		for (int row = 0; row < height; row++) {
 			MemoryUtil.memCopy(pixel(image, fromX, fromY + row), to + 4L * row * width, 4L * width);
 		}
-		smaller = mipmap;
+		hasMipmaps = mipmap;
 		return true;
 	}
 
@@ -147,7 +147,7 @@ public final class AnimatedTextures {
 						pixel(images[level], nextX >> level, (nextY >> level) + row), to + 4L * row * rowLength, rowLength);
 			}
 		}
-		smaller = images.length > 1;
+		hasMipmaps = images.length > 1;
 		if (SpriteOpacity.hasHoles(contents)) {
 			Engine.texturesChanged();
 		}
@@ -167,7 +167,7 @@ public final class AnimatedTextures {
 		if (!PATCHES.isFree(level, x, y) || PATCHES.count() + TexturePatches.tiles(width, height) > MOST) {
 			send();
 		}
-		written = true;
+		isWritten = true;
 		return PATCHES.add(level, x, y, width, height);
 	}
 
@@ -202,10 +202,10 @@ public final class AnimatedTextures {
 		MemoryUtil.memCopy(PATCHES.pixels(), ring.address(at + pixelsAt), pixelBytes);
 
 		Program.compute("moving").use();
-		for (int level = 0; level < (smaller ? LEVELS : 1); level++) {
+		for (int level = 0; level < (hasMipmaps ? LEVELS : 1); level++) {
 			GL42C.glBindImageTexture(level, atlas, level, false, 0, GL15C.GL_WRITE_ONLY, GL11C.GL_RGBA8);
 		}
-		held = true;
+		isHeld = true;
 		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 0, ring.id(), at, tileBytes);
 		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 1, ring.id(), at + pixelsAt, pixelBytes);
 		// Everything drawn so far still reads the last pictures

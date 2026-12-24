@@ -42,30 +42,13 @@ record TextureStreaks(Vector4f[] streaks, int count) {
 	static TextureStreaks of(boolean[] visible, int width, int height) {
 		int cellWidth = Math.max(1, width / COLUMNS);
 		int cellHeight = Math.max(1, height / ROWS);
-		var boxes = new ArrayList<Box>();
 		int columns = (width + cellWidth - 1) / cellWidth;
 		int rows = (height + cellHeight - 1) / cellHeight;
 		var cells = new boolean[columns * rows];
 		for (int i = 0; i < visible.length; i++) {
 			cells[i / width / cellHeight * columns + i % width / cellWidth] |= visible[i];
 		}
-		for (int row = 0; row < rows; row++) {
-			for (int column = 0; column < columns; column++) {
-				if (cells[row * columns + column]) {
-					int first = row;
-					while (first > 0 && cells[(first - 1) * columns + column]) {
-						first--;
-					}
-					if (first == row) {
-						int end = row + 1;
-						while (end < rows && cells[end * columns + column]) {
-							end++;
-						}
-						boxes.add(new Box(column, row, column + 1, end));
-					}
-				}
-			}
-		}
+		var boxes = uninterrupted(cells, columns, rows);
 		if (boxes.size() > 8 * MOST) {
 			return null;
 		}
@@ -83,6 +66,25 @@ record TextureStreaks(Vector4f[] streaks, int count) {
 			streaks[i] = i < boxes.size() ? scaled(boxes.get(i), cellWidth, cellHeight, width, height) : new Vector4f();
 		}
 		return new TextureStreaks(streaks, boxes.size());
+	}
+
+	/** @return the parts of each column that have no gap, from top to bottom and from left to right */
+	private static List<Box> uninterrupted(boolean[] cells, int columns, int rows) {
+		var boxes = new ArrayList<Box>();
+		for (int row = 0; row < rows; row++) {
+			for (int column = 0; column < columns; column++) {
+				boolean isStart = cells[row * columns + column] && (row == 0 || !cells[(row - 1) * columns + column]);
+				if (!isStart) {
+					continue;
+				}
+				int end = row + 1;
+				while (end < rows && cells[end * columns + column]) {
+					end++;
+				}
+				boxes.add(new Box(column, row, column + 1, end));
+			}
+		}
+		return boxes;
 	}
 
 	/** Those that touch have to become one, the others only if that is cheaper. */

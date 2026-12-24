@@ -30,7 +30,7 @@ class ReachTest {
 		return grid;
 	}
 
-	static Reach.Result find(Grid grid) {
+	static Reachable find(Grid grid) {
 		return new Reach(grid).find(100, 5, -50, true, false, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 	}
 

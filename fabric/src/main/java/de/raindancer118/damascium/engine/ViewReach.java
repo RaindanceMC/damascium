@@ -30,11 +30,11 @@ final class ViewReach {
 	}
 
 	/**
-	 * @param reach {@link Reach.Result#isIn around} the eye
+	 * @param reach {@link Reachable#isIn around} the eye
 	 * @param planes of the view, from the camera like the eye
 	 * @return false if there is no way to tell
 	 */
-	boolean look(Reach.Result reach, Vector4f[] planes, Vec3 camera, Vector3f eye) {
+	boolean look(Reachable reach, Vector4f[] planes, Vec3 camera, Vector3f eye) {
 		int start = grid.slot(reach.x(), reach.y(), reach.z());
 		if (reach.way() == null || start < 0) {
 			return false;
@@ -70,7 +70,7 @@ final class ViewReach {
 			for (exits &= 0b111100; exits != 0; exits &= exits - 1) {
 				int direction = Integer.numberOfTrailingZeros(exits);
 				int beside = grid.beside(column, direction);
-				if (grid.place(beside) == Grid.column(sectionX + Reach.DX[direction], sectionZ + Reach.DZ[direction])) {
+				if (grid.place(beside) == Grid.column(sectionX + Grid.DX[direction], sectionZ + Grid.DZ[direction])) {
 					entered[beside * grid.height + level] |= (byte) (1 << (direction ^ 1));
 				}
 			}

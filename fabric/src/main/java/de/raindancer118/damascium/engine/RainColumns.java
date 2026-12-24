@@ -19,6 +19,7 @@ final class RainColumns {
 
 	private static final Vector4f[] PLANES = {new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(),
 		new Vector4f()};
+	private static final Curtain CURTAIN = new Curtain();
 
 	private RainColumns() {}
 
@@ -61,31 +62,61 @@ final class RainColumns {
 			if (isNowhere(at)) {
 				continue;
 			}
-			if (!isUpright(at)) {
+			if (!isUpright(at) || !CURTAIN.read(at)) {
 				return -1;
 			}
-			float left = f(at, 12);
-			float right = f(at + CORNER, 12);
-			float upper = f(at, 16);
-			float lower = f(at + 3 * CORNER, 16);
+			if (CURTAIN.isInView()) {
+				count += CURTAIN.write(to + (long) count * BYTES);
+			}
+		}
+		return count;
+	}
+
+	/** One of the rectangles. */
+	private static final class Curtain {
+		/** Two opposite corners in the world. */
+		private float x0;
+		private float z0;
+		private float x1;
+		private float z1;
+		private float top;
+		private float bottom;
+		/** The same corners in the picture, which begins somewhere in the first tile. */
+		private float left;
+		private float right;
+		private float upper;
+		private float lower;
+		/** What of it can be in view. */
+		private float highest;
+		private float lowest;
+		/** Colour and light. */
+		private long painted;
+
+		/** @return false if this is none of Minecraft's */
+		boolean read(long at) {
+			long rightTop = at + CORNER;
+			long leftBottom = at + 3 * CORNER;
 			// Where the picture repeats does not matter
-			float across = (float) Math.floor(left);
-			float down = (float) Math.floor(upper);
-			left -= across;
-			right -= across;
-			upper -= down;
-			lower -= down;
-			if (!(left < right && right <= MOST_ACROSS && upper < lower && lower <= MOST_DOWN)) {
-				return -1;
-			}
-			float x0 = f(at, 0);
-			float z0 = f(at, 8);
-			float x1 = f(at + CORNER, 0);
-			float z1 = f(at + CORNER, 8);
-			float top = f(at, 4);
-			float bottom = f(at + 3 * CORNER, 4);
-			float highest = top;
-			float lowest = bottom;
+			float across = (float) Math.floor(f(at, 12));
+			float down = (float) Math.floor(f(at, 16));
+			left = f(at, 12) - across;
+			right = f(rightTop, 12) - across;
+			upper = f(at, 16) - down;
+			lower = f(leftBottom, 16) - down;
+			x0 = f(at, 0);
+			z0 = f(at, 8);
+			x1 = f(rightTop, 0);
+			z1 = f(rightTop, 8);
+			top = f(at, 4);
+			bottom = f(leftBottom, 4);
+			painted = MemoryUtil.memGetLong(at + 20);
+			return left < right && right <= MOST_ACROSS && upper < lower && lower <= MOST_DOWN;
+		}
+
+		/** Finds out how much of its height can be in view. */
+		boolean isInView() {
+			highest = top;
+			lowest = bottom;
 			for (var plane : PLANES) {
 				float inside = Math.max(plane.x * x0 + plane.z * z0, plane.x * x1 + plane.z * z1) + plane.w + SLACK;
 				if (plane.y > 0) {
@@ -93,28 +124,31 @@ final class RainColumns {
 				} else if (plane.y < 0) {
 					highest = Math.min(highest, -inside / plane.y);
 				} else if (inside < 0) {
-					highest = Float.NEGATIVE_INFINITY;
+					return false;
 				}
 			}
-			if (!(lowest < highest)) {
-				continue;
-			}
+			return lowest < highest;
+		}
+
+		/** @return how many entries it took */
+		int write(long to) {
 			float perBlock = (lower - upper) / (top - bottom);
 			int firstDown = Math.max(0, (int) Math.floor(upper + (top - highest) * perBlock - SLACK));
 			int endDown = Math.min((int) Math.ceil(lower), (int) Math.ceil(upper + (top - lowest) * perBlock + SLACK));
 			int endAcross = (int) Math.ceil(right);
+			int count = 0;
 			for (int tileDown = firstDown; tileDown < endDown; tileDown++) {
 				for (int tileAcross = 0; tileAcross < endAcross; tileAcross++) {
 					put(to, x0, top, z0, upper);
 					put(to + 16, x1, bottom, z1, lower);
 					put(to + 32, left, right, tileAcross, tileDown);
-					MemoryUtil.memPutLong(to + 48, MemoryUtil.memGetLong(at + 20));
+					MemoryUtil.memPutLong(to + 48, painted);
 					to += BYTES;
 					count++;
 				}
 			}
+			return count;
 		}
-		return count;
 	}
 
 	/** Minecraft divides 0 by 0 for the column around the camera, and the card draws nothing there. */

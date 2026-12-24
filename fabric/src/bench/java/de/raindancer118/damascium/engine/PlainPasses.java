@@ -60,7 +60,7 @@ public final class PlainPasses implements TerrainPasses {
 	}
 
 	public static void pairs(boolean on) {
-		MeshSink.pairing = on;
+		QuadStore.pairing = on;
 		// Nothing else about the engine changes, so it would keep its meshes
 		Minecraft.getInstance().levelRenderer.allChanged();
 	}

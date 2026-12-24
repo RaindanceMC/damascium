@@ -311,7 +311,7 @@ public final class Proof {
 	}
 
 	/** Slots of sections from which every line of light goes through or close by something in sight */
-	private static void shading(Reach.Result reach, Vector3f light) {
+	private static void shading(Reachable reach, Vector3f light) {
 		SHADING.clear();
 		var seen = SECTIONS.values().stream().filter(section -> reach.isVisible(section.slot)).toList();
 		for (var section : SECTIONS.values()) {
