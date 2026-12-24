@@ -14,6 +14,8 @@ final class Measurement {
 	private static final double PAUSE_AFTER_FLIGHT = 8;
 	/** Other threads count from this share of a core on. */
 	private static final double WORTH_TELLING = 0.05;
+	/** From this share on the server does not wait for the next tick, it goes round in circles. */
+	private static final double NEVER_ASLEEP = 0.95;
 
 	private static boolean isRunning;
 	private static long started;
@@ -159,17 +161,26 @@ final class Measurement {
 				Quantile.of(TICKS, .5), animationNanos / 1e6 / Math.max(1, TICKS.size())));
 		GpuTimer.perFrame().forEach((label, ms) -> text.append(String.format(" %s %.3f;", label, ms)));
 		text.append(" ").append(GpuTimer.between()).append(";");
-		// Whatever else ran at the same time took power and memory from the frames
+		text.append(otherThreads(seconds));
+		GpuTimer.cpuTotals().forEach((label, ns) -> text.append(String.format(" cpu:%s %.3f;", label, ns / 1e6 / FRAMES.size())));
+		if (Duel.PROOF) {
+			text.append("\nDUEL ").append(key).append(' ').append(Proof.result());
+		}
+		return text.toString();
+	}
+
+	/** Whatever else ran at the same time took power and memory from the frames. */
+	private static String otherThreads(double seconds) {
+		var text = new StringBuilder();
 		Costs.threads().forEach((name, spent) -> {
 			double more = spent - threads.getOrDefault(name, 0D);
 			if (more > WORTH_TELLING * seconds) {
 				text.append(String.format(" thread:%s %.2f s;", name, more));
 			}
+			if (more > NEVER_ASLEEP * seconds && name.equals("Server thread")) {
+				text.append(" the server never sleeps;");
+			}
 		});
-		GpuTimer.cpuTotals().forEach((label, ns) -> text.append(String.format(" cpu:%s %.3f;", label, ns / 1e6 / FRAMES.size())));
-		if (Duel.PROOF) {
-			text.append("\nDUEL ").append(key).append(' ').append(Proof.result());
-		}
 		return text.toString();
 	}
 
