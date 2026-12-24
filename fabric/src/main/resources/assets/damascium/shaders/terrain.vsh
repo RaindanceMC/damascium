@@ -33,8 +33,12 @@ uniform vec4 ColorModulator;
 
 // Different programs draw the same face: it has to lie at the same place, and to have its holes there too
 invariant gl_Position;
+#ifdef CLEAR
+invariant out vec3 vertexColor;
+#else
 invariant out float vertexDistance;
 invariant out vec4 vertexColor;
+#endif
 invariant out vec2 texCoord0;
 
 // In steps of 1/2048 blocks, from 8 blocks before the section
@@ -76,9 +80,13 @@ void main() {
 #ifdef CHANGED
 	if (((visible[quad >> 5] >> (quad & 31u)) & 1u) == 0u) {
 		gl_Position = vec4(0.0, 0.0, 0.0, 1.0);
+		texCoord0 = vec2(0.0);
+#ifdef CLEAR
+		vertexColor = vec3(0.0);
+#else
 		vertexDistance = 0.0;
 		vertexColor = vec4(0.0);
-		texCoord0 = vec2(0.0);
+#endif
 		return;
 	}
 #endif
@@ -102,8 +110,13 @@ void main() {
 	if (DepthOf.y < 0.0) {
 		gl_Position.z = DepthOf.x * gl_Position.w + DepthOf.y;
 	}
-	vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
 	vec2 light = vec2((corner.y >> 16) & 0xFFu, corner.y >> 24) / 256.0;
-	vertexColor = colour(corner.z) * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
+	vec4 color = colour(corner.z) * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
 	texCoord0 = vec2(corner.w & 0xFFFFu, corner.w >> 16) / 65536.0;
+#ifdef CLEAR
+	vertexColor = color.rgb;
+#else
+	vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
+	vertexColor = color;
+#endif
 }

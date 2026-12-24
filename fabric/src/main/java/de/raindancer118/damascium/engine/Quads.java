@@ -61,6 +61,11 @@ final class Quads {
 		return quad[corner + 1] & 0xFFFF;
 	}
 
+	/** @return whether some corner has less than full alpha */
+	static boolean isSheer(int[] quad) {
+		return (quad[2] & quad[6] & quad[10] & quad[14]) >>> 24 != 0xFF;
+	}
+
 	/** The side a quad can only be seen from, or ANY if it is not parallel to one. */
 	static int side(int[] quad, int at) {
 		int b = at + CORNER_INTS;

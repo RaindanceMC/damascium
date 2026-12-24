@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +31,21 @@ class QuadsTest {
 		assertEquals(240, quad[1] >>> 24);
 		assertEquals(0x11223344, quad[2]);
 		assertEquals(0x4000_8000, quad[3]);
+	}
+
+	@Test
+	void oneCornerWithLessAlphaIsEnough() {
+		assertFalse(Quads.isSheer(quad(0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0)));
+		for (int corner = 0; corner < 4; corner++) {
+			for (int bit = 24; bit < 32; bit++) {
+				int[] quad = quad(0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0);
+				quad[corner * Quads.CORNER_INTS + 2] = ~(1 << bit);
+				assertTrue(Quads.isSheer(quad));
+			}
+			int[] dark = quad(0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0);
+			dark[corner * Quads.CORNER_INTS + 2] = 0xFF000000;
+			assertFalse(Quads.isSheer(dark));
+		}
 	}
 
 	@Test

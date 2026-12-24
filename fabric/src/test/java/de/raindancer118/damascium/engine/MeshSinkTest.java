@@ -161,6 +161,34 @@ class MeshSinkTest {
 		}
 	}
 
+	/** Only blended things may have less than full alpha without anybody asking. See docs/PROOF.md, lemma 39 */
+	@Test
+	void tellsWhenAlphaMatters() {
+		var sink = new MeshSink();
+		sink.start(Style.MINECRAFT);
+		for (int layer = 0; layer < Layer.COUNT; layer++) {
+			for (int alpha : new int[]{255, 254, 0, 255}) {
+				for (int corner = 0; corner < 4; corner++) {
+					sink.begin(layer);
+					for (int i = 0; i < 4; i++) {
+						sink.addVertex(i >> 1, 1, i + 1 >> 1 & 1).setColor(10, 20, 30, i == corner ? alpha : 255).setUv(0, 0).setLight(0);
+					}
+					var mesh = new Mesh();
+					sink.finish(mesh, 0, 0, 0);
+					mesh.free();
+					assertEquals(layer != Layer.TRANSLUCENT && alpha != 255, mesh.sheer);
+				}
+			}
+			sink.begin(layer);
+			sink.quad(top(), 3, 4, 5, SHADE, LIGHT);
+			sink.quad(top(), 3F, 4F, 5F, SHADE, LIGHT);
+			var mesh = new Mesh();
+			sink.finish(mesh, 0, 0, 0);
+			mesh.free();
+			assertFalse(mesh.sheer);
+		}
+	}
+
 	@Test
 	void copiesLookLikeDrawnThere() {
 		var random = new Random(118);

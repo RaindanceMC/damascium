@@ -11,12 +11,20 @@ uniform sampler2D HullEnd;
 
 #ifdef OLD
 // Until GLSL 4.20 both sides have to say it
+#ifdef CLEAR
+invariant in vec3 vertexColor;
+#else
 invariant in float vertexDistance;
 invariant in vec4 vertexColor;
+#endif
 invariant in vec2 texCoord0;
+#else
+#ifdef CLEAR
+in vec3 vertexColor;
 #else
 in float vertexDistance;
 in vec4 vertexColor;
+#endif
 in vec2 texCoord0;
 #endif
 
@@ -29,11 +37,19 @@ void main() {
 		discard;
 	}
 #endif
+#ifdef CLEAR
+	vec4 color = texture(Sampler0, texCoord0) * vec4(vertexColor, 1.0);
+#else
 	vec4 color = texture(Sampler0, texCoord0) * vertexColor;
+#endif
 #ifdef ALPHA_TEST
 	if (color.a < ALPHA_TEST) {
 		discard;
 	}
 #endif
+#ifdef CLEAR
+	fragColor = color;
+#else
 	fragColor = vec4(fogged(color.rgb, vertexDistance), color.a);
+#endif
 }

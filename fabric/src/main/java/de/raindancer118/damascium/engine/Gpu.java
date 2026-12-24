@@ -68,9 +68,12 @@ final class Gpu extends Card {
 	private final Program tally = Program.compute("tally");
 	private final Program shrink = Program.compute("pyramid");
 	private final Program shrinkFurther = Program.compute("pyramid", "CONTINUED");
-	private final Program[] opaque = new Program[Layer.OPAQUE];
+	private final Program[] opaque;
 	/** For the list of the last frame if some of its quads are gone since. */
-	private final Program[] changedOpaque = new Program[Layer.OPAQUE];
+	private final Program[] changedOpaque;
+	/** The same two for frames in which everything is in front of the fog. */
+	private final Program[] clearOpaque;
+	private final Program[] clearChangedOpaque;
 	/** null as long as there is no shader pack. Those bring their own programs in place of the last ones. */
 	private final PackPainter pack;
 	private PackPainter.Step step = PackPainter.Step.BOTH;
@@ -101,6 +104,8 @@ final class Gpu extends Card {
 	/** By home the last list that had it. */
 	private int[] listOf = {};
 	private int lists;
+	/** Around everything opaque that may be drawn. */
+	private final Extent extent = new Extent();
 	/** Its list may even contain quads that are gone. */
 	private boolean removed;
 	/** Something waits for {@link #drawLeftovers}, and whether quads of it were gone. */
@@ -136,10 +141,10 @@ final class Gpu extends Card {
 		counted = GL.getCapabilities().GL_ARB_indirect_parameters;
 		cullShadow = pack == null ? null : Program.compute("cull", "SHADOW", counted ? "COUNTED" : "UNCOUNTED");
 		pick = Program.compute("pick", loose);
-		for (int layer = 0; layer < Layer.OPAQUE && pack == null; layer++) {
-			opaque[layer] = terrain(pages, "LISTED", pairs(layer), ALPHA_TEST[layer]);
-			changedOpaque[layer] = terrain(pages, "LISTED", "CHANGED", pairs(layer), ALPHA_TEST[layer]);
-		}
+		opaque = pack == null ? opaque(pages, "LISTED") : null;
+		changedOpaque = pack == null ? opaque(pages, "LISTED", "CHANGED") : null;
+		clearOpaque = pack == null ? opaque(pages, "LISTED", "CLEAR") : null;
+		clearChangedOpaque = pack == null ? opaque(pages, "LISTED", "CHANGED", "CLEAR") : null;
 		draws = pack == null ? new Ring(1 << 18) : null;
 		stopwatch = pack == null ? new Stopwatch(trial::took) : null;
 		sections = new Buffer(1 << 16);
@@ -280,8 +285,13 @@ final class Gpu extends Card {
 		if (listOf.length < homes.most()) {
 			listOf = Arrays.copyOf(listOf, homes.most() + homes.most() / 2);
 		}
+		extent.clear();
 		for (int home : listed) {
 			listOf[home] = lists;
+			var section = homes.at(home);
+			if (section != null) {
+				extent.add(section.x << 4, section.y << 4, section.z << 4);
+			}
 		}
 		for (int home : before) {
 			var section = homes.at(home);
@@ -451,15 +461,15 @@ final class Gpu extends Card {
 		int at = draws.take(lookAround(camera) * COMMAND_BYTES, 4);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			drawsOf[layer] = at;
-			drawCounts[layer] = sight(layer).write(layer, draws.address(at));
+			write(layer, draws.address(at), 0);
 			at += drawCounts[layer] * COMMAND_BYTES;
 		}
 	}
 
 	@Override
-	void drawRuns(int layer) {
+	void drawRuns(int layer, int from, int to) {
 		GL15C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, draws.id());
-		drawLayer(layer, drawsOf[layer], drawCounts[layer]);
+		drawLayer(layer, drawsOf[layer] + (long) from * COMMAND_BYTES, to - from);
 	}
 
 	/** First step: which sections could be seen? */
@@ -530,20 +540,22 @@ final class Gpu extends Card {
 	/** Everything an earlier frame found. */
 	private void drawKnown(Found found, boolean removed, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (found.chunks > 0 || pack != null) {
-			drawList(found, removed ? changedOpaque : opaque, 0, 2 * found.chunks, from, to, view, projection, camera);
+			drawList(found, removed, 0, 2 * found.chunks, from, to, view, projection, camera);
 		}
 	}
 
 	private void drawNew(Found found, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
-		drawList(found, opaque, found.chunks, found.chunks, from, to, view, projection, camera);
+		drawList(found, false, found.chunks, found.chunks, from, to, view, projection, camera);
 	}
 
-	private void drawList(Found found, Program[] programs, int firstDraw, int draws, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	private void drawList(Found found, boolean removed, int firstDraw, int draws, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (pack != null) {
-			drawPacked(found, programs == changedOpaque, firstDraw, draws, view, projection, camera);
+			drawPacked(found, removed, firstDraw, draws, view, projection, camera);
 			return;
 		}
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
+		boolean isClear = extent.farthest(camera) < clearTo();
+		var programs = isClear ? removed ? clearChangedOpaque : clearOpaque : removed ? changedOpaque : opaque;
 		for (int layer = from; layer < to; layer++) {
 			types[layer].setupRenderState();
 			prepare(programs[layer], view, projection, camera);
@@ -710,7 +722,7 @@ final class Gpu extends Card {
 		type.setupRenderState();
 		prepareBlended(layer, view, projection, camera);
 		if (direct) {
-			drawRuns(layer);
+			drawRuns(layer, 0, drawCounts[layer]);
 		} else {
 			drawBlended(layer);
 		}

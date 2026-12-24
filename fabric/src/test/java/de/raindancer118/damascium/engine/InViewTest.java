@@ -63,6 +63,7 @@ class InViewTest {
 		int[] order = random.ints(0, SLOTS).distinct().limit(SLOTS).toArray();
 		var planes = new Vector4f[6];
 		int leftOut = 0;
+		int clear = 0;
 		for (int look = 0; look < 40; look++) {
 			var camera = new Vec3(random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30);
 			var matrix = new Matrix4f().perspective(1.2F, 1.78F, 0.05F, 600).rotateX(random.nextFloat() * 3 - 1.5F).rotateY(random.nextFloat() * 6.3F);
@@ -70,7 +71,8 @@ class InViewTest {
 				planes[i] = matrix.frustumPlane(i, new Vector4f());
 			}
 			var eye = new Vector3f(random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F);
-			sight.look(order, SLOTS, planes, camera, eye, null);
+			float clearTo = look % 4 == 0 ? 0 : look % 4 == 1 ? Float.MAX_VALUE : random.nextFloat() * 200;
+			sight.look(order, SLOTS, planes, camera, eye, null, clearTo);
 			for (int layer = 0; layer < Layer.COUNT; layer++) {
 				int most = sight.most(layer);
 				long memory = MemoryUtil.nmemAlloc(Math.max(1, (long) most * InView.COMMAND_BYTES));
@@ -84,6 +86,9 @@ class InViewTest {
 				}
 				int endBefore = 0;
 				for (int draw = 0; draw < draws; draw++) {
+					if (draw == sight.clearDraws) {
+						before = -1;
+					}
 					long at = memory + (long) draw * InView.COMMAND_BYTES;
 					int quads = MemoryUtil.memGetInt(at) / 6;
 					int first = MemoryUtil.memGetInt(at + 12) / 4;
@@ -93,6 +98,8 @@ class InViewTest {
 					assertTrue(ranks[slot] >= before, "the order of the sections changed");
 					assertTrue(ranks[slot] > before || first >= endBefore, "the order of the runs changed");
 					before = ranks[slot];
+					assertEquals(draw < sight.clearDraws, farthest(slot, camera) < clearTo);
+					clear += draw < sight.clearDraws ? 1 : 0;
 					endBefore = first + quads;
 					int total = 0;
 					for (int count : counts[slot]) {
@@ -109,6 +116,20 @@ class InViewTest {
 			}
 		}
 		assertTrue(leftOut > 100_000, "it leaves out next to nothing: " + leftOut);
+		assertTrue(clear > 1000, "next to nothing is clear: " + clear);
+	}
+
+	/** Lemma 39 of docs/PROOF.md */
+	private double farthest(int slot, Vec3 camera) {
+		double farthest = 0;
+		for (int corner = 0; corner < 8; corner++) {
+			double[] at = new double[3];
+			for (int axis = 0; axis < 3; axis++) {
+				at[axis] = places[slot][axis] + ((corner >> axis & 1) == 0 ? lows : highs)[slot][axis] / 4.0 - 8;
+			}
+			farthest = Math.max(farthest, camera.distanceTo(new Vec3(at[0], at[1], at[2])));
+		}
+		return farthest;
 	}
 
 	/** @return how many quads were left out, all of them for a reason */
@@ -156,7 +177,7 @@ class InViewTest {
 		for (int i = 0; i < 6; i++) {
 			planes[i] = matrix.frustumPlane(i, new Vector4f());
 		}
-		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, new Vec3(5, 3, -9), new Vector3f(), null);
+		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, new Vec3(5, 3, -9), new Vector3f(), null, 0);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			int most = sight.most(layer);
 			long commands = MemoryUtil.nmemAlloc((long) most * InView.COMMAND_BYTES);
@@ -185,7 +206,7 @@ class InViewTest {
 		for (int slot = 0; slot < SLOTS; slot++) {
 			inView.forget(slot);
 		}
-		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, Vec3.ZERO, new Vector3f(), null);
+		sight.look(random.ints(0, SLOTS).distinct().limit(SLOTS).toArray(), SLOTS, planes, Vec3.ZERO, new Vector3f(), null, 0);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			assertEquals(0, sight.write(layer, MemoryUtil.NULL));
 		}

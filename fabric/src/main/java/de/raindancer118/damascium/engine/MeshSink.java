@@ -31,6 +31,8 @@ final class MeshSink implements VertexConsumer {
 	/** See {@link Mesh#leaks}. */
 	private int leaks;
 	private boolean closed;
+	/** See {@link Mesh#sheer}. */
+	private boolean sheer;
 	private final Packer packer = new Packer();
 	private int layer;
 	private int corners;
@@ -301,6 +303,7 @@ final class MeshSink implements VertexConsumer {
 		int layer = baked == null ? this.layer : layerOf(baked);
 		int group = group(layer, layer < Layer.OPAQUE ? Quads.side(quad, 0) : 0);
 		note(group, baked);
+		sheer |= group != Mesh.TRANSLUCENT && Quads.isSheer(quad);
 		int at = add(group, Quads.low(quad, 0), Quads.high(quad, 0));
 		if (at >= 0) {
 			System.arraycopy(quad, 0, groups[group], at, Quads.INTS);
@@ -330,6 +333,8 @@ final class MeshSink implements VertexConsumer {
 		System.arraycopy(counts, 0, mesh.counts, 0, counts.length);
 		mesh.leaks = leaks;
 		leaks = 0;
+		mesh.sheer = sheer;
+		sheer = false;
 		if (total == 0) {
 			return;
 		}

@@ -75,14 +75,25 @@ final class InView {
 		/** One bit per side that faces the camera. */
 		private byte[] sides = new byte[256];
 		private int found;
+		/** How many of them are clear, those come first. */
+		private int clear;
+		/** How many of the draws written last are theirs. */
+		int clearDraws;
 
-		/** Finds the sections in view, in the given order. @param eye from the camera, see {@link Lens#eye}. @param glance at the same view, or null */
-		void look(int[] homes, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, Glance glance) {
+		/**
+		 * Finds the sections in view, in the given order but for the clear ones, which come first.
+		 *
+		 * @param eye     from the camera, see {@link Lens#eye}
+		 * @param glance  at the same view, or null
+		 * @param clearTo sections count as clear if no point of them is further away from the camera
+		 */
+		void look(int[] homes, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, Glance glance, float clearTo) {
 			if (seen.length < count) {
 				seen = new int[count + count / 2];
 				sides = new byte[seen.length];
 			}
-			found = 0;
+			clear = 0;
+			int others = seen.length;
 			for (int i = 0; i < count; i++) {
 				int home = homes[i];
 				int place = home * NUMBERS;
@@ -101,11 +112,25 @@ final class InView {
 				float highY = y + (high >> 8 & 0xFF) / 4F;
 				float highZ = z + (high >> 16 & 0xFF) / 4F;
 				if (isInView(planes, planes.length, lowX, lowY, lowZ, highX, highY, highZ)) {
-					seen[found] = home;
-					sides[found++] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
+					boolean isClear = square(farther(lowX, highX)) + square(farther(lowY, highY)) + square(farther(lowZ, highZ)) < clearTo * clearTo;
+					int at = isClear ? clear++ : --others;
+					seen[at] = home;
+					sides[at] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
 						| (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0) | (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0));
 				}
 			}
+			// The others were written from the end on
+			for (int first = others, last = seen.length - 1; first < last; first++, last--) {
+				int home = seen[first];
+				seen[first] = seen[last];
+				seen[last] = home;
+				byte side = sides[first];
+				sides[first] = sides[last];
+				sides[last] = side;
+			}
+			found = clear + seen.length - others;
+			System.arraycopy(seen, others, seen, clear, found - clear);
+			System.arraycopy(sides, others, sides, clear, found - clear);
 		}
 
 		/** @return room for how many draws {@link #write} needs */
@@ -121,7 +146,11 @@ final class InView {
 		/** @param firsts where the first vertices go, counted from the lengths in bytes. 0 for whole commands */
 		int write(int layer, long to, long firsts) {
 			long at = to;
+			int size = firsts == 0 ? COMMAND_BYTES : 4;
 			for (int i = 0; i < found; i++) {
+				if (i == clear) {
+					clearDraws = (int) ((at - to) / size);
+				}
 				int home = seen[i];
 				if (totals[home * Layer.COUNT + layer] == 0) {
 					continue;
@@ -153,8 +182,20 @@ final class InView {
 					at = put(at, first - run, run, home, firsts);
 				}
 			}
-			return (int) ((at - to) / (firsts == 0 ? COMMAND_BYTES : 4));
+			int draws = (int) ((at - to) / size);
+			if (clear == found) {
+				clearDraws = draws;
+			}
+			return draws;
 		}
+	}
+
+	private static float farther(float low, float high) {
+		return Math.max(-low, high);
+	}
+
+	private static float square(float value) {
+		return value * value;
 	}
 
 	/** @param count how many of the planes matter */

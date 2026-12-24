@@ -26,7 +26,9 @@ class TerrainShaderTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"SINGLE,OPAQUE", "FLOWERS,ALPHA_TEST 0.5", "FLOWERS,ALPHA_TEST 0.1", "LISTED,SINGLE,OPAQUE", "LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "WATER",
-		"WATER,HULLS", "PAGES 4,PAGE 134213632u,LISTED,SINGLE,OPAQUE", "PAGES 8,PAGE 134213632u,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "PAGES 8,PAGE 134213632u,WATER,HULLS", "OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER", "OLD,TEXELS,WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
+		"CLEAR,SINGLE,OPAQUE", "LISTED,CHANGED,CLEAR,FLOWERS,ALPHA_TEST 0.5", "OLD,TEXELS,CLEAR,FLOWERS,ALPHA_TEST 0.1", "WATER,HULLS", "PAGES 4,PAGE 134213632u,LISTED,SINGLE,OPAQUE",
+		"PAGES 8,PAGE 134213632u,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "PAGES 8,PAGE 134213632u,WATER,HULLS", "OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER",
+		"OLD,TEXELS,WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
 	void everyVariantCompiles(String defines, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = defines.split(",");
@@ -61,9 +63,11 @@ class TerrainShaderTest {
 	@Test
 	void oldCardsHearOfInvariantValuesOnBothSides(@TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
-		var out = invariant("out", Glslang.preprocess(folder, "vert", text("terrain.vsh", "OLD", "TEXELS", "WATER")));
-		assertEquals(3, out.size());
-		assertEquals(out, invariant("in", Glslang.preprocess(folder, "frag", text("terrain.fsh", "OLD", "TEXELS", "WATER"))));
+		for (var defines : new String[][]{{"OLD", "TEXELS", "WATER"}, {"OLD", "TEXELS", "CLEAR", "SINGLE", "OPAQUE"}}) {
+			var out = invariant("out", Glslang.preprocess(folder, "vert", text("terrain.vsh", defines)));
+			assertEquals(List.of(defines).contains("CLEAR") ? 2 : 3, out.size());
+			assertEquals(out, invariant("in", Glslang.preprocess(folder, "frag", text("terrain.fsh", defines))));
+		}
 	}
 
 	private static Set<String> invariant(String side, String text) {

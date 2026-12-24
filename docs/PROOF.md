@@ -747,3 +747,23 @@ So with a pack the sections in reach are those of lemma 3, and these. For the pa
 
 `RaysTest.everyRayMeetsTheSameFace` sends lines up from places in sight through random worlds, with the light up to three degrees off and the camera anywhere next door. With `-Dduel.proof=shadow` the game builds everything, also what nobody needs, and counts the pixels of the
 map in which anything that was left out would be nearer to the light.
+
+## Lemma 39: in front of the fog
+
+Fog begins at a distance `F` from the camera, with Minecraft's own numbers at nine tenths of the render distance. Up to there `fogged` hands back the color it got. So whatever is closer can be drawn by a program that has never heard of fog (`CLEAR`): it neither works out a distance nor hands it
+on to the pixels, nor an alpha that is 1 anyway. On the Quadro that is 3 to 5 % of the time for the terrain.
+
+*Which sections* (`InView.Sight.look`). All corners of the faces of a section are in its box, and so is every point between them. The point of a box that is farthest from the camera is a corner, so its distance `D` is the root of the three squares of the longer way along each axis. The shader works out one
+distance per corner, either the length or, with fog shaped like a cylinder, the longer one of the way along the ground and the way up, which is never more than the length. What a pixel gets lies between those of its three corners. So with `D < F - 0.05` every pixel has a distance of at most `F`, the 0.05 being
+far more than what is lost by rounding to 24 bits below 2048 blocks (a few 2^-13). Beyond that no fog begins, except where there is none, and then `F` is larger than anything by far.
+
+*When there is a list* (`Gpu.drawList`), the processor does not know what is on it. All of it is clear if the box around all sections in reach is (`Extent`): in caves, with the fog switched off, and with Distant Horizons, which brings its own.
+
+*Alpha.* It is the product of three: what is stored with the corner, the light, and `ColorModulator`. The texture of the light has full alpha everywhere (`LightTexture` writes `0xFF000000 | ...`). The other two are looked at: a quad of the opaque layers counts as sheer if one of its corners has less than full
+alpha (`Quads.isSheer`, `MeshSink.store`). From the first one on, and as long as the modulator has less, nothing counts as clear (`Card.clearTo`). Minecraft has no such block, a mod may have. Quads that only get moved into place (`MeshSink.quad` with whole numbers) have the alpha that `color` gives them, which is 255.
+
+*When the fog moves.* What is clear is decided together with what is in view. If the fog is closer when a layer gets drawn, all of it is drawn with the program for everything.
+
+*The order.* Clear sections come first now. Faces on top of each other belong to the same run, as in lemma 14, and runs stay whole. Layers that blend keep their order. ∎
+
+`-Dduel.proof` draws everything with the program that knows of the fog, and compares every pixel.

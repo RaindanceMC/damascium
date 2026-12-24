@@ -27,6 +27,8 @@ final class Mesh {
 	int leaks;
 	long sight = Grid.OPEN;
 	boolean leaves;
+	/** Some quad outside of the translucent layer has a corner with less than full alpha. */
+	boolean sheer;
 	BlockEntity[] blockEntities = NO_BLOCK_ENTITIES;
 	BlockEntity[] globalBlockEntities = NO_BLOCK_ENTITIES;
 	/** How many of the translucent quads face up, those come first and all others face down. -1 if it is not like that. */

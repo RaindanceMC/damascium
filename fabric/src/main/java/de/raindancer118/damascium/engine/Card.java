@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import de.raindancer118.damascium.mixin.ShaderInstanceAccessor;
 import de.raindancer118.damascium.platform.Platform;
+import java.util.Arrays;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -27,6 +28,8 @@ abstract class Card {
 	/** Where a block of quads is, as four numbers. */
 	static final int BLOCK_BYTES = 16;
 	static final String[] ALPHA_TEST = {"OPAQUE", "ALPHA_TEST 0.5", "ALPHA_TEST 0.1"};
+	/** More than what rounding can do to a distance. */
+	private static final float HAZE = 0.05F;
 	/** Distant Horizons blends what is there before the last opaque layer into its own picture, so with it that layer waits for its turn. */
 	static final int AT_ONCE = Platform.isLoaded("distanthorizons") ? Layer.CUTOUT : Layer.OPAQUE;
 	/** Beyond the texture units Minecraft keeps track of. */
@@ -53,12 +56,20 @@ abstract class Card {
 	final int vertexArray;
 	/** Whole runs of quads, one program per layer. null with shader packs, like all sights. */
 	private final Program[] plain;
+	/** The same for sections in front of the fog. See docs/PROOF.md, lemma 39 */
+	private final Program[] clear;
+	/** Whether the opaque layers have something with less than full alpha, which Minecraft does not. */
+	private boolean sheer;
+	/** How far away sections may be to count as clear in the draws at hand. */
+	private float clearTo;
 	final InView inView;
 	private final Glance glance;
 	private final Pause glancePause;
 	private final InView.Sight opaqueInView;
 	private final InView.Sight blendedInView;
 	final int[] drawCounts = new int[Layer.COUNT];
+	/** How many of them are clear, those come first. */
+	private final int[] clearCounts = new int[Layer.COUNT];
 
 	final Homes homes = new Homes();
 	Reach.Result reach;
@@ -101,6 +112,7 @@ abstract class Card {
 		corners = new Corners(arena.capacity(), this.most, pages);
 		blocks = new Buffer((long) arena.capacity() / Quads.BLOCK * BLOCK_BYTES);
 		plain = looks ? programs(pages) : null;
+		clear = looks ? opaque(pages, "CLEAR") : null;
 		inView = looks ? new InView() : null;
 		glance = looks ? new Glance(grid) : null;
 		glancePause = new Pause(GLANCE_NANOS * slots);
@@ -111,18 +123,29 @@ abstract class Card {
 		}
 	}
 
-	static Program[] programs(int pages) {
-		var programs = new Program[Layer.COUNT];
-		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			programs[layer] = terrain(pages, pairs(layer), ALPHA_TEST[layer]);
-		}
+	private static Program[] programs(int pages) {
+		var programs = Arrays.copyOf(opaque(pages), Layer.COUNT);
 		programs[Layer.TRANSLUCENT] = terrain(pages, "WATER");
 		programs[Layer.TRIPWIRE] = programs[Layer.CUTOUT];
 		return programs;
 	}
 
+	static Program[] opaque(int pages, String... defines) {
+		var programs = new Program[Layer.OPAQUE];
+		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
+			programs[layer] = terrain(pages, Stream.concat(Stream.of(defines), Stream.of(pairs(layer), ALPHA_TEST[layer])).toArray(String[]::new));
+		}
+		return programs;
+	}
+
+	/** Compiles everything a card needs at least. */
+	static void tryPrograms() {
+		programs(1);
+		opaque(1, "CLEAR");
+	}
+
 	/** Which quads of a layer may stand for both sides of a plane. */
-	static String pairs(int layer) {
+	private static String pairs(int layer) {
 		return layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
 	}
 
@@ -188,6 +211,7 @@ abstract class Card {
 		if (mesh.total > indexedQuads) {
 			index(Math.max(mesh.total, 2 * indexedQuads));
 		}
+		sheer |= mesh.sheer;
 		section.base = start;
 		corners.buffer.write((long) start * Quads.BYTES, mesh.quads);
 		changed |= isInView(section);
@@ -321,15 +345,21 @@ abstract class Card {
 
 	abstract void drawBlended(RenderType type, int layer, Matrix4f view, Matrix4f projection, Vec3 camera);
 
-	/** Draws what {@link #lookAround} found for one layer. */
-	abstract void drawRuns(int layer);
+	/** Draws what {@link #lookAround} found for one layer. @param from and to which of the draws */
+	abstract void drawRuns(int layer, int from, int to);
+
+	/** @return how far away everything is in front of the fog, 0 if nothing may be drawn without looking at that */
+	final float clearTo() {
+		return sheer || RenderSystem.getShaderColor()[3] != 1 ? 0 : Math.max(0, RenderSystem.getShaderFogStart() - HAZE);
+	}
 
 	/** Lemma 14: all quads in view, hidden or not. @return how many draws that may take, see {@link #sight} */
 	final int lookAround(Vec3 camera) {
 		int[] blended = near ? nearBlended : listedBlended;
 		var glance = near && !Ahead.isCardWaiting() && glancePause.isOver() && glance(camera) ? this.glance : null;
-		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye, glance);
-		blendedInView.look(blended, blended.length, planes, camera, eye, glance);
+		clearTo = clearTo();
+		opaqueInView.look(listed, near ? nearCount : listed.length, planes, camera, eye, glance, clearTo);
+		blendedInView.look(blended, blended.length, planes, camera, eye, glance, 0);
 		int most = 0;
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			most += sight(layer).most(layer);
@@ -348,6 +378,12 @@ abstract class Card {
 		return layer < Layer.OPAQUE ? opaqueInView : blendedInView;
 	}
 
+	/** @param to and firsts as in {@link InView.Sight#write} */
+	final void write(int layer, long to, long firsts) {
+		drawCounts[layer] = sight(layer).write(layer, to, firsts);
+		clearCounts[layer] = sight(layer).clearDraws;
+	}
+
 	final void drawInView(int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
 		for (int layer = from; layer < to; layer++) {
@@ -355,10 +391,19 @@ abstract class Card {
 				continue;
 			}
 			types[layer].setupRenderState();
-			prepare(plain[layer], view, projection, camera);
-			bindVertexArray(vertexArray);
-			drawRuns(layer);
+			// The fog may have come closer since they were counted
+			int near = clearTo <= clearTo() ? clearCounts[layer] : 0;
+			drawInView(clear[layer], layer, 0, near, view, projection, camera);
+			drawInView(plain[layer], layer, near, drawCounts[layer], view, projection, camera);
 			types[layer].clearRenderState();
+		}
+	}
+
+	private void drawInView(Program program, int layer, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
+		if (from < to) {
+			prepare(program, view, projection, camera);
+			bindVertexArray(vertexArray);
+			drawRuns(layer, from, to);
 		}
 	}
 

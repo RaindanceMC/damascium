@@ -39,7 +39,7 @@ final class OldCard extends Card {
 			return false;
 		}
 		try {
-			programs(1);
+			tryPrograms();
 			return true;
 		} catch (IllegalStateException unknown) {
 			LoggerFactory.getLogger("Damascium").warn("Minecraft draws the terrain, this graphics card does not take the shaders for it", unknown);
@@ -88,7 +88,7 @@ final class OldCard extends Card {
 		int at = 0;
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			drawsOf[layer] = at;
-			drawCounts[layer] = sight(layer).write(layer, draws + 4L * at, 4L * room);
+			write(layer, draws + 4L * at, 4L * room);
 			at += drawCounts[layer];
 		}
 	}
@@ -109,15 +109,15 @@ final class OldCard extends Card {
 		}
 		type.setupRenderState();
 		prepareBlended(layer, view, projection, camera);
-		drawRuns(layer);
+		drawRuns(layer, 0, drawCounts[layer]);
 		release();
 		type.clearRenderState();
 	}
 
 	@Override
-	void drawRuns(int layer) {
-		long lengths = draws + 4L * drawsOf[layer];
-		GL32C.nglMultiDrawElementsBaseVertex(GL11C.GL_TRIANGLES, lengths, GL11C.GL_UNSIGNED_INT, draws + 8L * room, drawCounts[layer], lengths + 4L * room);
+	void drawRuns(int layer, int from, int to) {
+		long lengths = draws + 4L * (drawsOf[layer] + from);
+		GL32C.nglMultiDrawElementsBaseVertex(GL11C.GL_TRIANGLES, lengths, GL11C.GL_UNSIGNED_INT, draws + 8L * room, to - from, lengths + 4L * room);
 	}
 
 	@Override
