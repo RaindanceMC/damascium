@@ -751,7 +751,8 @@ map in which anything that was left out would be nearer to the light.
 ## Lemma 39: in front of the fog
 
 Fog begins at a distance `F` from the camera, with Minecraft's own numbers at nine tenths of the render distance. Up to there `fogged` hands back the color it got. So whatever is closer can be drawn by a program that has never heard of fog (`CLEAR`): it neither works out a distance nor hands it
-on to the pixels, nor an alpha that is 1 anyway. On the Quadro that is 3 to 5 % of the time for the terrain.
+on to the pixels, nor an alpha that is 1 anyway. On the Quadro the terrain takes 3 to 5 % less where all of it
+lies in front of the fog. In a frame that is 1 to 2 % while looking around at a coast or a cliff.
 
 *Which sections* (`InView.Sight.look`). All corners of the faces of a section are in its box, and so is every point between them. The point of a box that is farthest from the camera is a corner, so its distance `D` is the root of the three squares of the longer way along each axis. The shader works out one
 distance per corner, either the length or, with fog shaped like a cylinder, the longer one of the way along the ground and the way up, which is never more than the length. What a pixel gets lies between those of its three corners. So with `D < F - 0.05` every pixel has a distance of at most `F`, the 0.05 being
