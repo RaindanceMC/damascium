@@ -22,7 +22,9 @@ abstract class SkyMixin {
 		SkyProbe.mark("start", "");
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V"))
+	@WrapOperation(
+			method = "renderLevel",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V"))
 	private void duel$mark(ProfilerFiller profiler, String step, Operation<Void> next) {
 		SkyProbe.mark("before", step);
 		next.call(profiler, step);
@@ -48,8 +50,12 @@ abstract class SkyMixin {
 		SkyProbe.mark("end", "");
 	}
 
-	@WrapOperation(method = "renderSky", at = @At(value = "INVOKE", ordinal = 0,
-		target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/renderer/ShaderInstance;)V"))
+	@WrapOperation(
+			method = "renderSky",
+			at = @At(
+					value = "INVOKE",
+					ordinal = 0,
+					target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;drawWithShader(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/client/renderer/ShaderInstance;)V"))
 	private void duel$probe(VertexBuffer disc, Matrix4f view, Matrix4f projection, ShaderInstance shader, Operation<Void> draw) {
 		if (SkyProbe.due()) {
 			SkyProbe.report(shader, ((VertexBufferAccessor) disc).duel$array());

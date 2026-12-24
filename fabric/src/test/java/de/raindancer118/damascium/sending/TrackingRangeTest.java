@@ -29,7 +29,8 @@ class TrackingRangeTest {
 				default -> far;
 			};
 			double angle = random.nextInt(3) * Math.PI / 4;
-			var way = random.nextBoolean() ? new Vec3(far, random.nextGaussian() * 100, 0) : new Vec3(far * Math.cos(angle), 0, -far * Math.sin(angle));
+			var way = random.nextBoolean() ? new Vec3(far, random.nextGaussian() * 100, 0)
+					: new Vec3(far * Math.cos(angle), 0, -far * Math.sin(angle));
 			boolean isTooFar = TrackingRange.isTooFar(way, chunks);
 			assertEquals(isSeen(way, range, chunks), isSeen(way, isTooFar ? 0 : range, chunks), way + " " + range + " " + chunks);
 			skipped += isTooFar ? 1 : 0;

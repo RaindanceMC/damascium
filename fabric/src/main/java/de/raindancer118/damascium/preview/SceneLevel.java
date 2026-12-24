@@ -65,8 +65,7 @@ public final class SceneLevel extends ClientLevel {
 		}
 
 		@Override
-		public void onLightUpdate(LightLayer layer, SectionPos pos) {
-		}
+		public void onLightUpdate(LightLayer layer, SectionPos pos) {}
 
 		@Override
 		public int getLoadedChunksCount() {
@@ -84,12 +83,14 @@ public final class SceneLevel extends ClientLevel {
 	@SuppressWarnings("unchecked")
 	SceneLevel(SceneConnection connection, Scene scene, LevelRenderer renderer) {
 		super(connection, new ClientLevelData(Difficulty.PEACEFUL, false, false), Level.OVERWORLD,
-			connection.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD), 2, 2,
-			Minecraft.getInstance()::getProfiler, renderer, false, 0);
+				connection.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD), 2,
+				2,
+				Minecraft.getInstance()::getProfiler, renderer, false, 0);
 		this.scene = scene;
 		chunks = new Chunks();
 		var known = registries();
-		biomes = new Holder[] {known.getHolderOrThrow(Biomes.PLAINS), known.getHolderOrThrow(Biomes.FOREST), known.getHolderOrThrow(Biomes.SNOWY_SLOPES)};
+		biomes = new Holder[] {known.getHolderOrThrow(Biomes.PLAINS), known.getHolderOrThrow(Biomes.FOREST),
+			known.getHolderOrThrow(Biomes.SNOWY_SLOPES)};
 		solid = new LevelChunkSection(states(Blocks.STONE.defaultBlockState()), biomes(biomes[0]));
 		air = new LevelChunkSection(states(Blocks.AIR.defaultBlockState()), biomes(biomes[0]));
 	}
@@ -113,9 +114,11 @@ public final class SceneLevel extends ClientLevel {
 		var tiles = new ArrayList<BlockPos>();
 		for (int i = 0; i < sections.length; i++) {
 			var blocks = column.blocks(i);
-			sections[i] = blocks == null ? air : column.isSolid(i) ? solid : section(column, blocks, SectionPos.of(x, getMinSection() + i, z), tiles);
+			sections[i] = blocks == null ? air
+					: column.isSolid(i) ? solid : section(column, blocks, SectionPos.of(x, getMinSection() + i, z), tiles);
 		}
-		var chunk = new LevelChunk(this, new ChunkPos(x, z), UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0, sections, null, null);
+		var chunk = new LevelChunk(this, new ChunkPos(x, z), UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0,
+				sections, null, null);
 		if (Math.max(Math.abs(x), Math.abs(z)) <= KNOWN || !tiles.isEmpty()) {
 			Heightmap.primeHeightmaps(chunk, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.WORLD_SURFACE));
 		}
@@ -181,18 +184,17 @@ public final class SceneLevel extends ClientLevel {
 	}
 
 	@Override
-	public void playSeededSound(Player player, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed) {
-	}
+	public void playSeededSound(Player player, double x, double y, double z, Holder<SoundEvent> sound, SoundSource source, float volume,
+			float pitch, long seed) {}
 
 	@Override
-	public void playSeededSound(Player player, Entity entity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch, long seed) {
-	}
+	public void playSeededSound(Player player, Entity entity, Holder<SoundEvent> sound, SoundSource source, float volume, float pitch,
+			long seed) {}
 
 	@Override
-	public void playLocalSound(Entity entity, SoundEvent sound, SoundSource source, float volume, float pitch) {
-	}
+	public void playLocalSound(Entity entity, SoundEvent sound, SoundSource source, float volume, float pitch) {}
 
 	@Override
-	public void playLocalSound(double x, double y, double z, SoundEvent sound, SoundSource source, float volume, float pitch, boolean delayed) {
-	}
+	public void playLocalSound(double x, double y, double z, SoundEvent sound, SoundSource source, float volume, float pitch,
+			boolean delayed) {}
 }

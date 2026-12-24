@@ -100,56 +100,62 @@ public final class PlainPasses implements TerrainPasses {
 		var programs = lit ? light : colorless ? depth : picture;
 		if (programs[layer] == null) {
 			var fragment = (lit ? """
-				uniform sampler2D Sampler0;
-				in vec2 texCoord0;
-				in vec4 vertexColor;
-				void main() {
-					if (texture(Sampler0, texCoord0).a * vertexColor.a <= ALPHA_TEST) discard;
-				}
-				""" : ShaderTexts.read("terrain.fsh").replace("	fragColor = color;", """
-				#ifdef SHADOWED
-					vec3 at = lightPlace * 0.5 + 0.5;
-					if (at.z - 0.002 > texture(Map, at.xy).r) color.rgb *= 0.4;
-				#endif
-					fragColor = color;
-				""").replace("in float vertexDistance;", "in float vertexDistance;\nin vec3 lightPlace;\nuniform sampler2D Map;"));
+					uniform sampler2D Sampler0;
+					in vec2 texCoord0;
+					in vec4 vertexColor;
+					void main() {
+						if (texture(Sampler0, texCoord0).a * vertexColor.a <= ALPHA_TEST) discard;
+					}
+					""" : ShaderTexts.read("terrain.fsh").replace("	fragColor = color;", """
+					#ifdef SHADOWED
+						vec3 at = lightPlace * 0.5 + 0.5;
+						if (at.z - 0.002 > texture(Map, at.xy).r) color.rgb *= 0.4;
+					#endif
+						fragColor = color;
+					""").replace("in float vertexDistance;", "in float vertexDistance;\nin vec3 lightPlace;\nuniform sampler2D Map;"));
 			if (colorless) {
 				fragment = fragment.replace("out vec4 fragColor;", "vec4 fragColor;");
 			}
-			programs[layer] = Program.link("plain", Program.compile(GL20C.GL_VERTEX_SHADER, head(layer) + BlockMark.DECODE + PackPainter.inputs(layer, lit) + """
-				uniform mat4 ModelViewMat;
-				uniform mat4 ProjMat;
-				uniform mat4 Light;
-				uniform int FogShape;
-				uniform sampler2D Sampler2;
-				uniform vec4 ColorModulator;
-				out float vertexDistance;
-				out vec4 vertexColor;
-				out vec2 texCoord0;
-				out vec3 lightPlace;
-				void main() {
-					damascium_inputs();
-					vec3 pos = iris_Position;
-				#ifdef SWAYS
-					vec3 way = fract((iris_Position + damascium_CameraOffset + vec3(damascium_CameraBlock & 1023)) * 0.13);
-					pos += 0.2 * sin(6.28 * way.yzx);
-				#endif
-					gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
-					vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
-					vec2 light = vec2(iris_UV2) / 256.0;
-					vertexColor = iris_Color * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
-					texCoord0 = iris_UV0;
-					lightPlace = (Light * vec4(pos, 1.0)).xyz;
-					damascium_outputs();
-				}
-				"""), Program.compile(GL20C.GL_FRAGMENT_SHADER, head(layer) + fragment));
+			programs[layer] = Program.link("plain",
+					Program.compile(GL20C.GL_VERTEX_SHADER,
+							head(layer) + BlockMark.DECODE + PackPainter.inputs(layer, lit)
+									+ """
+											uniform mat4 ModelViewMat;
+											uniform mat4 ProjMat;
+											uniform mat4 Light;
+											uniform int FogShape;
+											uniform sampler2D Sampler2;
+											uniform vec4 ColorModulator;
+											out float vertexDistance;
+											out vec4 vertexColor;
+											out vec2 texCoord0;
+											out vec3 lightPlace;
+											void main() {
+												damascium_inputs();
+												vec3 pos = iris_Position;
+											#ifdef SWAYS
+												vec3 way = fract((iris_Position + damascium_CameraOffset + vec3(damascium_CameraBlock & 1023)) * 0.13);
+												pos += 0.2 * sin(6.28 * way.yzx);
+											#endif
+												gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+												vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
+												vec2 light = vec2(iris_UV2) / 256.0;
+												vertexColor = iris_Color * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
+												texCoord0 = iris_UV0;
+												lightPlace = (Light * vec4(pos, 1.0)).xyz;
+												damascium_outputs();
+											}
+											"""),
+					Program.compile(GL20C.GL_FRAGMENT_SHADER, head(layer) + fragment));
 		}
 		return programs[layer];
 	}
 
 	private String head(int layer) {
-		return "#version 430 core\n#pragma STDGL invariant(all)\n" + (layer == Layer.SOLID || layer == Layer.TRANSLUCENT ? lit ? "#define ALPHA_TEST 0.0\n" : "" : "#define ALPHA_TEST " + ALPHA_TEST[layer] + "\n")
-			+ (shadows ? "#define SHADOWED\n" : "") + (sways ? "#define SWAYS\n" : "");
+		return "#version 430 core\n#pragma STDGL invariant(all)\n"
+				+ (layer == Layer.SOLID || layer == Layer.TRANSLUCENT ? lit ? "#define ALPHA_TEST 0.0\n" : ""
+						: "#define ALPHA_TEST " + ALPHA_TEST[layer] + "\n")
+				+ (shadows ? "#define SHADOWED\n" : "") + (sways ? "#define SWAYS\n" : "");
 	}
 
 	/** Before the picture, while the engine knows what is around. */
@@ -168,8 +174,8 @@ public final class PlainPasses implements TerrainPasses {
 		}
 		minecraftsBuffer = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
 		lit = true;
-		GL45C.glClearNamedFramebufferfv(mapBuffer, GL11C.GL_DEPTH, 0, new float[]{1});
-		for (var type : new RenderType[]{RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()}) {
+		GL45C.glClearNamedFramebufferfv(mapBuffer, GL11C.GL_DEPTH, 0, new float[] {1});
+		for (var type : new RenderType[] {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()}) {
 			Minecraft.getInstance().levelRenderer.renderSectionLayer(type, camera.x, camera.y, camera.z, lightView, lightProjection);
 		}
 		lit = false;
@@ -195,7 +201,7 @@ public final class PlainPasses implements TerrainPasses {
 		program.set("Sampler0", 0);
 		program.set("Sampler2", 2);
 		program.set("Map", MAP_UNIT);
-		for (int unit : new int[]{2, 0}) {
+		for (int unit : new int[] {2, 0}) {
 			RenderSystem.activeTexture(GL30C.GL_TEXTURE0 + unit);
 			RenderSystem.bindTexture(RenderSystem.getShaderTexture(unit));
 		}

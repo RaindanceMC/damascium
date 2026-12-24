@@ -89,7 +89,8 @@ class HiddenLiquidsTest {
 	/** Without textures loaded, Minecraft's renderer fails as soon as it draws any side. */
 	private static boolean minecraftDrawsNothing(Place place) {
 		try {
-			new LiquidBlockRenderer().tesselate(place, MIDDLE, (VertexConsumer) null, place.getBlockState(MIDDLE), place.getFluidState(MIDDLE));
+			new LiquidBlockRenderer().tesselate(place, MIDDLE, (VertexConsumer) null, place.getBlockState(MIDDLE),
+					place.getFluidState(MIDDLE));
 			return true;
 		} catch (NullPointerException draws) {
 			return false;
@@ -107,11 +108,16 @@ class HiddenLiquidsTest {
 	@Test
 	void hiddenLiquidsDrawNothingInMinecraftEither() {
 		var water = Blocks.WATER.defaultBlockState();
-		var pool = List.of(water, water, water, water, water.setValue(LiquidBlock.LEVEL, 3), water.setValue(LiquidBlock.LEVEL, 8), Blocks.LAVA.defaultBlockState(), Blocks.STONE.defaultBlockState(),
-			Blocks.STONE.defaultBlockState(), Blocks.SAND.defaultBlockState(), Blocks.KELP_PLANT.defaultBlockState(), Blocks.SEAGRASS.defaultBlockState(), Blocks.GLASS.defaultBlockState(),
-			Blocks.ICE.defaultBlockState(), Blocks.OAK_LEAVES.defaultBlockState(), Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), Blocks.AIR.defaultBlockState(),
-			Blocks.STONE_SLAB.defaultBlockState(), Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP).setValue(BlockStateProperties.WATERLOGGED, true),
-			Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE), Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+		var pool = List.of(water, water, water, water, water.setValue(LiquidBlock.LEVEL, 3), water.setValue(LiquidBlock.LEVEL, 8),
+				Blocks.LAVA.defaultBlockState(), Blocks.STONE.defaultBlockState(), Blocks.STONE.defaultBlockState(),
+				Blocks.SAND.defaultBlockState(), Blocks.KELP_PLANT.defaultBlockState(), Blocks.SEAGRASS.defaultBlockState(),
+				Blocks.GLASS.defaultBlockState(), Blocks.ICE.defaultBlockState(), Blocks.OAK_LEAVES.defaultBlockState(),
+				Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true), Blocks.AIR.defaultBlockState(),
+				Blocks.STONE_SLAB.defaultBlockState(),
+				Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP).setValue(BlockStateProperties.WATERLOGGED,
+						true),
+				Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.DOUBLE),
+				Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
 		var liquids = pool.stream().filter(state -> !state.getFluidState().isEmpty()).toList();
 		var random = new Random(118);
 		int hidden = 0;
@@ -127,8 +133,8 @@ class HiddenLiquidsTest {
 			}
 			blocks.put(MIDDLE, liquids.get(random.nextInt(liquids.size())));
 			var place = new Place(blocks);
-			boolean ours = HiddenLiquids.hidden(kind(place.getBlockState(MIDDLE)), kind(place, Direction.DOWN), kind(place, Direction.UP), kind(place, Direction.NORTH),
-				kind(place, Direction.SOUTH), kind(place, Direction.WEST), kind(place, Direction.EAST));
+			boolean ours = HiddenLiquids.hidden(kind(place.getBlockState(MIDDLE)), kind(place, Direction.DOWN), kind(place, Direction.UP),
+					kind(place, Direction.NORTH), kind(place, Direction.SOUTH), kind(place, Direction.WEST), kind(place, Direction.EAST));
 			boolean minecrafts = minecraftDrawsNothing(place);
 			assertTrue(!ours || minecrafts, () -> "left out although it shows: " + blocks);
 			hidden += ours ? 1 : 0;
@@ -171,14 +177,15 @@ class HiddenLiquidsTest {
 			for (int row = 0; row < 5; row++) {
 				for (int x = 0; x < 20; x++) {
 					// Water, lava, full, full with water in it, nothing
-					rows[row][x] = new byte[]{1, 4, 2, 5, 0, 6}[random.nextInt(8) == 0 ? random.nextInt(6) : random.nextInt(kinds)];
+					rows[row][x] = new byte[] {1, 4, 2, 5, 0, 6}[random.nextInt(8) == 0 ? random.nextInt(6) : random.nextInt(kinds)];
 					lanes[row] |= HiddenLiquids.lanes(rows[row][x]) << x;
 				}
 				lanes[row] |= 1L << 63;
 			}
 			long found = HiddenLiquids.hidden(lanes[0], lanes[1], lanes[2], lanes[3], lanes[4]);
 			for (int x = 1; x < 19; x++) {
-				boolean expected = HiddenLiquids.hidden(rows[0][x], rows[1][x], rows[2][x], rows[3][x], rows[4][x], rows[0][x - 1], rows[0][x + 1]);
+				boolean expected = HiddenLiquids.hidden(rows[0][x], rows[1][x], rows[2][x], rows[3][x], rows[4][x], rows[0][x - 1],
+						rows[0][x + 1]);
 				assertEquals(expected, (found >>> x & 1) != 0);
 				hidden += expected ? 1 : 0;
 			}

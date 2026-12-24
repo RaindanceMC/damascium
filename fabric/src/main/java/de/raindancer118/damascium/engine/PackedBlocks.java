@@ -64,7 +64,9 @@ final class PackedBlocks {
 	/** Stays as it is while the world changes. Not for sections that change at the same time. */
 	@SuppressWarnings("unchecked")
 	static PackedBlocks copy(PalettedContainer<BlockState> section) {
-		return section instanceof SharedContainer<?> shared ? new PackedBlocks(((SharedContainer<BlockState>) shared).damascium$share(), false) : new PackedBlocks(section.data, true);
+		return section instanceof SharedContainer<?> shared
+				? new PackedBlocks(((SharedContainer<BlockState>) shared).damascium$share(), false)
+				: new PackedBlocks(section.data, true);
 	}
 
 	/** For looking at a section that may change meanwhile. New blocks may have numbers beyond {@link #kinds} then. */

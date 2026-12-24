@@ -57,8 +57,12 @@ public final class VillagerRoutine<B extends BehaviorControl<?>> {
 		}
 	}
 
-	/** Goes on with everything that runs, one after the other. @return whether something still does */
-	public static <E extends LivingEntity> boolean goOn(Iterable<BehaviorControl<? super E>> behaviors, ServerLevel level, E entity, long time) {
+	/**
+	 * Goes on with everything that runs, one after the other.
+	 * @return whether something still does
+	 */
+	public static <E extends LivingEntity> boolean goOn(Iterable<BehaviorControl<? super E>> behaviors, ServerLevel level, E entity,
+			long time) {
 		for (var behavior : behaviors) {
 			if (behavior.getStatus() == Behavior.Status.RUNNING) {
 				behavior.tickOrStop(level, entity, time);

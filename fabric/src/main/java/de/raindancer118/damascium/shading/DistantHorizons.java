@@ -57,15 +57,15 @@ final class DistantHorizons {
 	private static int terrainVertices;
 	private static int boxVertices;
 
-	private DistantHorizons() {
-	}
+	private DistantHorizons() {}
 
 	static boolean isKnown() {
 		return DhApi.getApiMajorVersion() == API && DhApi.getApiMinorVersion() >= API_MINOR;
 	}
 
 	static boolean isDrawing() {
-		if (DhApi.Delayed.configs == null || DhApi.Delayed.renderProxy == null || !DhApi.Delayed.configs.graphics().renderingEnabled().getValue()) {
+		if (DhApi.Delayed.configs == null || DhApi.Delayed.renderProxy == null
+				|| !DhApi.Delayed.configs.graphics().renderingEnabled().getValue()) {
 			return false;
 		}
 		var own = own();
@@ -143,7 +143,8 @@ final class DistantHorizons {
 			@Override
 			public void beforeRender(DhApiEventParam<DhApiRenderParam> event) {
 				if (part != null) {
-					// Iris asks for back faces here, but Distant Horizons overrules it: whoever draws them pays for the reflections below the water
+					// Iris asks for back faces here, but Distant Horizons overrules it: whoever draws them pays for the reflections below
+					// the water
 					use(part);
 				}
 			}
@@ -151,7 +152,8 @@ final class DistantHorizons {
 		DhApi.events.bind(DhApiBeforeGenericObjectRenderEvent.class, new DhApiBeforeGenericObjectRenderEvent() {
 			@Override
 			public void beforeRender(DhApiCancelableEventParam<EventParam> event) {
-				cancel(event, current != null && (part == null || current.isShadow() || "clouds".equalsIgnoreCase(event.value.resourceLocationPath) && !current.hasClouds()));
+				cancel(event, current != null && (part == null || current.isShadow()
+						|| "clouds".equalsIgnoreCase(event.value.resourceLocationPath) && !current.hasClouds()));
 			}
 		});
 		DhApi.events.bind(DhApiBeforeApplyShaderRenderEvent.class, new DhApiBeforeApplyShaderRenderEvent() {
@@ -211,7 +213,8 @@ final class DistantHorizons {
 		var wrapper = level.get();
 		if (wrapper != null && wrapper.getWrappedMcObject() == Minecraft.getInstance().level) {
 			var world = current.pipeline.world;
-			DhApi.Delayed.renderProxy.renderLodPass(matrix(world.shadowView), matrix(world.shadowProjection), world.partialTick, wrapper, translucent);
+			DhApi.Delayed.renderProxy.renderLodPass(matrix(world.shadowView), matrix(world.shadowProjection), world.partialTick, wrapper,
+					translucent);
 		}
 	}
 
@@ -378,7 +381,8 @@ final class DistantHorizons {
 		}
 
 		@Override
-		public void fillIndirectUniformData(DhApiRenderParam values, DhApiRenderableBoxGroupShading shading, IDhApiRenderableBoxGroup group, DhApiVec3d camera) {
+		public void fillIndirectUniformData(DhApiRenderParam values, DhApiRenderableBoxGroupShading shading, IDhApiRenderableBoxGroup group,
+				DhApiVec3d camera) {
 			var boxes = current.boxes;
 			var origin = group.getOriginBlockPos();
 			split(boxes, 0, origin.x, origin.y, origin.z);
@@ -392,16 +396,19 @@ final class DistantHorizons {
 			int chunkY = Mth.floor(y / 16);
 			int chunkZ = Mth.floor(z / 16);
 			glProgramUniform3i(boxes.id(), boxes.place(uniform), chunkX, chunkY, chunkZ);
-			glProgramUniform3f(boxes.id(), boxes.place(uniform + 1), (float) (x - chunkX * 16.0), (float) (y - chunkY * 16.0), (float) (z - chunkZ * 16.0));
+			glProgramUniform3f(boxes.id(), boxes.place(uniform + 1), (float) (x - chunkX * 16.0), (float) (y - chunkY * 16.0),
+					(float) (z - chunkZ * 16.0));
 		}
 
 		@Override
-		public void fillSharedDirectUniformData(DhApiRenderParam values, DhApiRenderableBoxGroupShading shading, IDhApiRenderableBoxGroup group, DhApiVec3d camera) {
+		public void fillSharedDirectUniformData(DhApiRenderParam values, DhApiRenderableBoxGroupShading shading,
+				IDhApiRenderableBoxGroup group, DhApiVec3d camera) {
 			throw new IllegalStateException("Only for graphics cards without instances, which no pack runs on");
 		}
 
 		@Override
-		public void fillDirectUniformData(DhApiRenderParam values, IDhApiRenderableBoxGroup group, DhApiRenderableBox box, DhApiVec3d camera) {
+		public void fillDirectUniformData(DhApiRenderParam values, IDhApiRenderableBoxGroup group, DhApiRenderableBox box,
+				DhApiVec3d camera) {
 			throw new IllegalStateException("Only for graphics cards without instances, which no pack runs on");
 		}
 
@@ -436,27 +443,27 @@ final class DistantHorizons {
 
 		@Override
 		public IDhApiSsaoRenderer getSsaoRenderer() {
-			return values -> { };
+			return values -> {};
 		}
 
 		@Override
 		public IDhApiFogRenderer getFogRenderer() {
-			return (values, fog) -> { };
+			return (values, fog) -> {};
 		}
 
 		@Override
 		public IDhApiFarFadeRenderer getFarFadeRenderer() {
-			return values -> { };
+			return values -> {};
 		}
 
 		@Override
 		public IDhApiAntiAliasRenderer getAntiAliasRenderer() {
-			return values -> { };
+			return values -> {};
 		}
 
 		@Override
 		public IDhApiVanillaFadeRenderer getVanillaFadeRenderer() {
-			return values -> { };
+			return values -> {};
 		}
 
 		@Override

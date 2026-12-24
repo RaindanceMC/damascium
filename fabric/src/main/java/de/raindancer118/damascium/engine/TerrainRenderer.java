@@ -30,7 +30,9 @@ abstract class TerrainRenderer {
 	static final String[] ALPHA_TEST = {"OPAQUE", "ALPHA_TEST 0.5", "ALPHA_TEST 0.1"};
 	/** More than what rounding can do to a distance. */
 	private static final float HAZE = 0.05F;
-	/** Distant Horizons blends what is there before the last opaque layer into its own picture, so with it that layer waits for its turn. */
+	/**
+	 * Distant Horizons blends what is there before the last opaque layer into its own picture, so with it that layer waits for its turn.
+	 */
 	static final int AT_ONCE = Platform.isLoaded("distanthorizons") ? Layer.CUTOUT : Layer.OPAQUE;
 	/** Beyond the texture units Minecraft keeps track of. */
 	private static final int HULL_BEGIN_UNIT = 12;
@@ -95,7 +97,10 @@ abstract class TerrainRenderer {
 	private int lastWidth;
 	private int lastHeight;
 
-	/** @param most how many quads the shaders can reach. @param looks whether it ever draws without asking the graphics card what is visible */
+	/**
+	 * @param most how many quads the shaders can reach.
+	 * @param looks whether it ever draws without asking the graphics card what is visible
+	 */
 	TerrainRenderer(Grid grid, long most, int vertexArray, boolean looks) {
 		slots = grid.slots();
 		// Shader packs bring programs of their own, which know one page
@@ -133,7 +138,8 @@ abstract class TerrainRenderer {
 	static Program[] opaque(int pages, String... defines) {
 		var programs = new Program[Layer.OPAQUE];
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			programs[layer] = terrain(pages, Stream.concat(Stream.of(defines), Stream.of(pairs(layer), ALPHA_TEST[layer])).toArray(String[]::new));
+			programs[layer] = terrain(pages,
+					Stream.concat(Stream.of(defines), Stream.of(pairs(layer), ALPHA_TEST[layer])).toArray(String[]::new));
 		}
 		return programs;
 	}
@@ -251,7 +257,8 @@ abstract class TerrainRenderer {
 
 	void describe(Section section, Mesh mesh) {
 		if (inView != null) {
-			inView.describe(section.home, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base, mesh.counts);
+			inView.describe(section.home, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base,
+					mesh.counts);
 		}
 	}
 
@@ -263,8 +270,7 @@ abstract class TerrainRenderer {
 		}
 	}
 
-	void vacate(int home) {
-	}
+	void vacate(int home) {}
 
 	void free(Section section) {
 		if (inView != null) {
@@ -345,7 +351,10 @@ abstract class TerrainRenderer {
 
 	abstract void drawBlended(RenderType type, int layer, Matrix4f view, Matrix4f projection, Vec3 camera);
 
-	/** Draws what {@link #lookAround} found for one layer. @param from and to which of the draws */
+	/**
+	 * Draws what {@link #lookAround} found for one layer.
+	 * @param from and to which of the draws
+	 */
 	abstract void drawRuns(int layer, int from, int to);
 
 	/** @return how far away everything is in front of the fog, 0 if nothing may be drawn without looking at that */
@@ -353,7 +362,10 @@ abstract class TerrainRenderer {
 		return sheer || RenderSystem.getShaderColor()[3] != 1 ? 0 : Math.max(0, RenderSystem.getShaderFogStart() - HAZE);
 	}
 
-	/** Lemma 14: all quads in view, hidden or not. @return how many draws that may take, see {@link #sight} */
+	/**
+	 * Lemma 14: all quads in view, hidden or not.
+	 * @return how many draws that may take, see {@link #sight}
+	 */
 	final int lookAround(Vec3 camera) {
 		int[] blended = near ? nearBlended : listedBlended;
 		var glance = near && !FramePacing.isCardWaiting() && glancePause.isOver() && glance(camera) ? this.glance : null;
@@ -447,7 +459,7 @@ abstract class TerrainRenderer {
 		corners.bind(program, 0, "Corners");
 		program.set("Sampler0", 0);
 		program.set("Sampler2", 2);
-		for (int unit : new int[]{2, 0}) {
+		for (int unit : new int[] {2, 0}) {
 			RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit);
 			RenderSystem.bindTexture(RenderSystem.getShaderTexture(unit));
 		}

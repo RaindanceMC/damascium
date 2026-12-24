@@ -23,7 +23,7 @@ class QuadListsTest {
 	private boolean[] fill(int[] quads, double known, int[] totals) {
 		var filled = new boolean[listing.length()];
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			for (int left = quads[layer]; left > 0; ) {
+			for (int left = quads[layer]; left > 0;) {
 				int count = Math.min(left, 1 + random.nextInt(32));
 				left -= count;
 				boolean fresh = random.nextDouble() >= known;
@@ -79,7 +79,7 @@ class QuadListsTest {
 
 	@Test
 	void everyPlaceIsDrawn() {
-		for (int most : new int[]{3, 100, 40_000}) {
+		for (int most : new int[] {3, 100, 40_000}) {
 			var all = new int[Layer.OPAQUE];
 			for (int i = 0; i < 12; i++) {
 				var section = section(most);
@@ -89,7 +89,7 @@ class QuadListsTest {
 				if (frame == null) {
 					continue;
 				}
-				for (double known : new double[]{0, 0.5, 1}) {
+				for (double known : new double[] {0, 0.5, 1}) {
 					var totals = new int[6];
 					var places = fill(all, known, totals);
 					var draws = frame.clone();

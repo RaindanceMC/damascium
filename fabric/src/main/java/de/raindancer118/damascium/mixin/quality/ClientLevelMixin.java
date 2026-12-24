@@ -14,8 +14,11 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClientLevel.class)
 abstract class ClientLevelMixin {
-	@ModifyExpressionValue(method = "getSkyColor", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
+	@ModifyExpressionValue(
+			method = "getSkyColor",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 damascium$skyColor(Vec3 ofBiomes) {
 		return Settings.get().skyColors ? ofBiomes : Vec3.fromRGB24(Details.SKY);
 	}

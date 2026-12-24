@@ -11,8 +11,7 @@ public final class ScreenQuad {
 	/** The framebuffer that is bound, -1 if somebody else may have changed it */
 	private static int bound = -1;
 
-	private ScreenQuad() {
-	}
+	private ScreenQuad() {}
 
 	static void start() {
 		if (vertices == 0) {

@@ -138,7 +138,8 @@ public final class CollisionSweep {
 
 	/** @param pos where the cursor stands */
 	BlockState state(BlockPos pos) {
-		return part.section == null ? part.chunk.getBlockState(pos) : part.section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
+		return part.section == null ? part.chunk.getBlockState(pos)
+				: part.section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15);
 	}
 
 	private Part part(int x, int y, int z) {

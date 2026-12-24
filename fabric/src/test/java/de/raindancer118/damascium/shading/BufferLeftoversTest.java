@@ -15,8 +15,7 @@ class BufferLeftoversTest {
 	private static final int BUFFERS = 5;
 	private static final int CLEARED = 7;
 
-	private record Step(int reads, boolean[] read, int[] drawn, boolean[] written, boolean covers) {
-	}
+	private record Step(int reads, boolean[] read, int[] drawn, boolean[] written, boolean covers) {}
 
 	/** What is in the textures, as numbers that stand for everything that led to them */
 	private static final class Textures {
@@ -104,7 +103,7 @@ class BufferLeftoversTest {
 
 	/** Programs for the whole screen */
 	private static void pass(Random random, boolean[] second, List<Step> steps) {
-		var sides = new BufferSides(second, any -> { });
+		var sides = new BufferSides(second, any -> {});
 		for (int i = random.nextInt(5); i > 0; i--) {
 			var drawn = drawn(random);
 			steps.add(new Step(random.nextInt(1 << BUFFERS), sides.read(), drawn, sides.written(drawn), random.nextInt(4) > 0));

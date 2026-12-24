@@ -5,17 +5,18 @@ import org.lwjgl.system.Library;
 import org.lwjgl.system.Platform;
 
 /**
- * Keeps the game from hanging at its end. When a program ends, NVIDIA's driver for Linux waits for its own thread. Once that has reported a mistake of
+ * Keeps the game from hanging at its end. When a program ends, NVIDIA's driver for Linux waits for its own thread. Once that has reported a
+ * mistake of
  * any mod, Java knows the thread, and it wants to sign off there first. But Java has stopped before, so both wait forever.
  */
 public final class ProcessExit {
-	private ProcessExit() {
-	}
+	private ProcessExit() {}
 
 	/** The last thing before Java stops. */
 	public static void prepare() {
 		if (Platform.get() == Platform.LINUX
-			&& Thread.getAllStackTraces().entrySet().stream().anyMatch(entry -> isFromDriver(entry.getKey().getName(), entry.getKey().isDaemon(), entry.getValue()))) {
+				&& Thread.getAllStackTraces().entrySet().stream()
+						.anyMatch(entry -> isFromDriver(entry.getKey().getName(), entry.getKey().isDaemon(), entry.getValue()))) {
 			skipDriver();
 		}
 	}
@@ -25,7 +26,10 @@ public final class ProcessExit {
 		return isDaemon && running.length == 0 && name.startsWith("Thread-");
 	}
 
-	/** What is registered last comes first when the program ends, and _exit leaves nothing for the others. All that Java does at the end is done by then. */
+	/**
+	 * What is registered last comes first when the program ends, and _exit leaves nothing for the others. All that Java does at the end is
+	 * done by then.
+	 */
 	static void skipDriver() {
 		try {
 			var c = Library.loadNative(ProcessExit.class, "", "libc.so.6");

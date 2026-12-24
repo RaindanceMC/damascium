@@ -17,10 +17,11 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(ChunkStatusTasks.class)
 abstract class ChunkStatusTasksMixin {
 	@WrapMethod(method = {"generateSurface", "generateCarvers"})
-	private static CompletableFuture<ChunkAccess> damascium$aside(WorldGenContext world, ChunkStep step, StaticCache2D<GenerationChunkHolder> around, ChunkAccess chunk,
-		Operation<CompletableFuture<ChunkAccess>> original) {
+	private static CompletableFuture<ChunkAccess> damascium$aside(WorldGenContext world, ChunkStep step,
+			StaticCache2D<GenerationChunkHolder> around, ChunkAccess chunk, Operation<CompletableFuture<ChunkAccess>> original) {
 		return ParallelSurface.isPossible(world, chunk)
-			? CompletableFuture.supplyAsync(() -> original.call(world, step, around, chunk), Util.backgroundExecutor()).thenCompose(Function.identity())
-			: original.call(world, step, around, chunk);
+				? CompletableFuture.supplyAsync(() -> original.call(world, step, around, chunk), Util.backgroundExecutor())
+						.thenCompose(Function.identity())
+				: original.call(world, step, around, chunk);
 	}
 }

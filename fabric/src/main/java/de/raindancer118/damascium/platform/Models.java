@@ -30,8 +30,7 @@ public final class Models {
 		}
 	}
 
-	private Models() {
-	}
+	private Models() {}
 
 	/** Mods can take part through the Fabric API. There is no question for whether one does, only the lists of those who told it. */
 	public static boolean areUntouched() {

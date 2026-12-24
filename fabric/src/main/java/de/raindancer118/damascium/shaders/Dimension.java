@@ -9,8 +9,7 @@ import java.util.Map;
 /** Everything that a pack draws in one dimension, after the preprocessor */
 public final class Dimension {
 	/** One number of a {@link Pass}. The compute shaders run first, the program may be null. */
-	public record Step(int index, List<Compute> computes, Program program) {
-	}
+	public record Step(int index, List<Compute> computes, Program program) {}
 
 	/** Where the files come from, e.g. "/world0". Dimensions with the same folder have the same programs. */
 	public final String folder;

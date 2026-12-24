@@ -20,7 +20,9 @@ abstract class LandscapeMixin {
 	private boolean[] dirty;
 
 	/** The proof wants to know what is in the sections nobody can see. */
-	@ModifyExpressionValue(method = "schedule", at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/Reach$Result;all()[I"))
+	@ModifyExpressionValue(
+			method = "schedule",
+			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/Reach$Result;all()[I"))
 	private int[] duel$buildEverything(int[] all) {
 		return Proof.SHADOW ? IntStream.range(0, dirty.length).toArray() : all;
 	}

@@ -13,8 +13,7 @@ final class Layer {
 	/** Layers drawn front to back, with depth writes and without blending. */
 	static final int OPAQUE = 3;
 
-	private Layer() {
-	}
+	private Layer() {}
 
 	static int of(RenderType type) {
 		if (type == RenderType.solid()) {

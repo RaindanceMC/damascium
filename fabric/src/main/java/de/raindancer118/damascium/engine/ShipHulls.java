@@ -22,18 +22,17 @@ final class ShipHulls {
 	private static final MethodHandle TELL = Platform.isLoaded("sable") ? find() : null;
 
 	/** Two textures. Water between them is not there. */
-	record Depths(int begin, int end) {
-	}
+	record Depths(int begin, int end) {}
 
-	private ShipHulls() {
-	}
+	private ShipHulls() {}
 
 	private static MethodHandle find() {
 		try {
 			var lookup = MethodHandles.publicLookup();
 			var type = Class.forName("dev.ryanhcode.sable.render.water_occlusion.WaterOcclusionRenderer");
 			var renderer = Class.forName("dev.ryanhcode.sable.SableClient").getField("WATER_OCCLUSION_RENDERER").get(null);
-			return lookup.findVirtual(type, "setupTranslucentShader", MethodType.methodType(void.class, ShaderInstance.class)).bindTo(renderer);
+			return lookup.findVirtual(type, "setupTranslucentShader", MethodType.methodType(void.class, ShaderInstance.class))
+					.bindTo(renderer);
 		} catch (ReflectiveOperationException | NullPointerException other) {
 			LoggerFactory.getLogger("Damascium").warn("This Sable is unknown, there may be water inside of ships", other);
 			return null;
@@ -60,6 +59,8 @@ final class ShipHulls {
 		// Without ships it says nothing at all, what is there would be from before
 		samplers.put(BEGIN, null);
 		tell.run();
-		return samplers.get(BEGIN) instanceof AbstractTexture begin && samplers.get(END) instanceof AbstractTexture end ? new Depths(begin.getId(), end.getId()) : null;
+		return samplers.get(BEGIN) instanceof AbstractTexture begin && samplers.get(END) instanceof AbstractTexture end
+				? new Depths(begin.getId(), end.getId())
+				: null;
 	}
 }

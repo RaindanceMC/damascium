@@ -23,7 +23,8 @@ class BlockRowsTest {
 		var air = Blocks.AIR.defaultBlockState();
 		var stone = Blocks.STONE.defaultBlockState();
 		var other = Blocks.DEEPSLATE.defaultBlockState();
-		var section = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, air, PalettedContainer.Strategy.SECTION_STATES), null);
+		var section = new LevelChunkSection(
+				new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, air, PalettedContainer.Strategy.SECTION_STATES), null);
 		BlockRows.set(section, 0, 0, 0, 16, stone);
 		var early = section.getStates().copy();
 		BlockRows.set(section, 0, 5, 0, 16, stone);

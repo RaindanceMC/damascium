@@ -74,14 +74,18 @@ public final class Rain {
 
 	private static boolean isOurs() {
 		var shader = RenderSystem.getShader();
-		return on && GpuFeatures.INSTANCES && Settings.get().renderer && !Shading.isOn() && !ReplacedShaders.rain() && shader != null && shader == GameRenderer.getParticleShader() && RenderSystem.getShaderColor()[3] <= 1;
+		return on && GpuFeatures.INSTANCES && Settings.get().renderer && !Shading.isOn() && !ReplacedShaders.rain() && shader != null
+				&& shader == GameRenderer.getParticleShader() && RenderSystem.getShaderColor()[3] <= 1;
 	}
 
 	private static Matrix4f view() {
 		return RenderSystem.getProjectionMatrix().mul(RenderSystem.getModelViewMatrix(), VIEW);
 	}
 
-	/** Minecraft is about to go through the columns around the player. @return whether {@link #isInView} knows which ones it can leave out */
+	/**
+	 * Minecraft is about to go through the columns around the player.
+	 * @return whether {@link #isInView} knows which ones it can leave out
+	 */
 	public static boolean begin() {
 		if (!isOurs()) {
 			return false;
@@ -90,10 +94,14 @@ public final class Rain {
 		return true;
 	}
 
-	/** @param reach how many blocks up and down Minecraft lets it rain. @return false if nobody can see the rain in this column of blocks */
+	/**
+	 * @param reach how many blocks up and down Minecraft lets it rain.
+	 * @return false if nobody can see the rain in this column of blocks
+	 */
 	public static boolean isInView(int x, int z, double cameraX, double cameraY, double cameraZ, int reach) {
 		int middle = Mth.floor(cameraY);
-		return RainColumns.isInView((float) (x + 0.5 - cameraX), (float) (z + 0.5 - cameraZ), (float) (middle - reach - cameraY), (float) (middle + reach - cameraY));
+		return RainColumns.isInView((float) (x + 0.5 - cameraX), (float) (z + 0.5 - cameraZ), (float) (middle - reach - cameraY),
+				(float) (middle + reach - cameraY));
 	}
 
 	/** @return false if Minecraft has to do it */
@@ -126,7 +134,8 @@ public final class Rain {
 		}
 		// Gives every texture the place that Minecraft's own shader would read it from
 		var shader = RenderSystem.getShader();
-		shader.setDefaultUniforms(VertexFormat.Mode.QUADS, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+		shader.setDefaultUniforms(VertexFormat.Mode.QUADS, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(),
+				Minecraft.getInstance().getWindow());
 		shader.apply();
 		program.use();
 		program.set("Sampler0", 0);
@@ -155,8 +164,9 @@ public final class Rain {
 		RenderSystem.bindTexture(texture);
 		int width = GlStateManager._getTexLevelParameter(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_WIDTH);
 		int height = GlStateManager._getTexLevelParameter(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_HEIGHT);
-		if (width <= 0 || height <= 0 || width * height > LARGEST || !is(GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST) || !is(GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST)
-			|| !is(GL11C.GL_TEXTURE_WRAP_S, GL11C.GL_REPEAT) || !is(GL11C.GL_TEXTURE_WRAP_T, GL11C.GL_REPEAT)) {
+		if (width <= 0 || height <= 0 || width * height > LARGEST || !is(GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST)
+				|| !is(GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST)
+				|| !is(GL11C.GL_TEXTURE_WRAP_S, GL11C.GL_REPEAT) || !is(GL11C.GL_TEXTURE_WRAP_T, GL11C.GL_REPEAT)) {
 			return Optional.empty();
 		}
 		try (var picture = new NativeImage(width, height, false)) {

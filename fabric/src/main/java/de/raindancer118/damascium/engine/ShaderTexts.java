@@ -9,8 +9,7 @@ import java.util.regex.Pattern;
 final class ShaderTexts {
 	private static final Pattern INCLUDE = Pattern.compile("#include \"(.+)\"");
 
-	private ShaderTexts() {
-	}
+	private ShaderTexts() {}
 
 	static String read(String file) {
 		try (var stream = ShaderTexts.class.getResourceAsStream("/assets/damascium/shaders/" + file)) {

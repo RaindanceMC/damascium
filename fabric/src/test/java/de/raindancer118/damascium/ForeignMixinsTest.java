@@ -23,11 +23,9 @@ import org.spongepowered.asm.mixin.transformer.ext.Extensions;
 
 class ForeignMixinsTest {
 	private static class Changed {
-		private void handler$light(int level) {
-		}
+		private void handler$light(int level) {}
 
-		public void own() {
-		}
+		public void own() {}
 	}
 
 	@Test
@@ -41,8 +39,9 @@ class ForeignMixinsTest {
 
 	@Test
 	void doesNotMindTheFamiliarOnes() throws IOException {
-		assertFalse(ForeignMixins.isIn(Merged.of(Changed.class, "de.raindancer118.damascium.mixin.LevelRendererMixin", node -> { })));
-		assertFalse(ForeignMixins.isIn(Merged.of(Changed.class, "net.fabricmc.fabric.mixin.client.rendering.WorldRendererMixin", node -> { })));
+		assertFalse(ForeignMixins.isIn(Merged.of(Changed.class, "de.raindancer118.damascium.mixin.LevelRendererMixin", node -> {})));
+		assertFalse(
+				ForeignMixins.isIn(Merged.of(Changed.class, "net.fabricmc.fabric.mixin.client.rendering.WorldRendererMixin", node -> {})));
 	}
 
 	/** Remembers what a class asks for that it did not have yet. */
@@ -85,7 +84,8 @@ class ForeignMixinsTest {
 			foreign.getMethod("await", ClassNode.class).invoke(null, type);
 			extensions.getExtensions().getFirst().export(null, type.name, false, type);
 		}
-		assertEquals(List.of(), loader.names.stream().filter(name -> Stream.of("java.", "org.objectweb.asm.", "org.spongepowered.asm.").noneMatch(name::startsWith)).toList());
+		assertEquals(List.of(), loader.names.stream()
+				.filter(name -> Stream.of("java.", "org.objectweb.asm.", "org.spongepowered.asm.").noneMatch(name::startsWith)).toList());
 	}
 
 	private static class Target {
@@ -107,8 +107,7 @@ class ForeignMixinsTest {
 			more();
 		}
 
-		private void more() {
-		}
+		private void more() {}
 	}
 
 	/** The way a class looks once MixinExtras is done with it. A record has more in it that is asked for by name. */
@@ -155,13 +154,15 @@ class ForeignMixinsTest {
 	/** Whoever calls a changed method is not changed itself, unless what it calls is a piece of it. */
 	@Test
 	void findsWhatIsOnlyInAPieceOfAMethod() throws IOException {
-		assertEquals(List.of("bridged", "handedOver", "inside"), changed(Merged.node(Pieces.class, "other.StateMixin"), "bridged", "handedOver", "inside", "caller", "size", "toString"));
+		assertEquals(List.of("bridged", "handedOver", "inside"),
+				changed(Merged.node(Pieces.class, "other.StateMixin"), "bridged", "handedOver", "inside", "caller", "size", "toString"));
 	}
 
 	/** Compatibility with a mod that is not there. Nobody could look at the methods then. */
 	@Test
 	void suspectsWhatItCannotRead() throws IOException {
-		var incomplete = Merged.of(Changed.class, "other.StateMixin", node -> node.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "missing", "(Lnot/There;)V", null, null).visitEnd());
+		var incomplete = Merged.of(Changed.class, "other.StateMixin",
+				node -> node.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "missing", "(Lnot/There;)V", null, null).visitEnd());
 		assertTrue(ForeignMixins.isIn(incomplete, method -> false));
 	}
 
@@ -178,7 +179,8 @@ class ForeignMixinsTest {
 				for (var method : type.methods) {
 					ours.add(method.name);
 					for (var instruction : method.instructions) {
-						if (instruction instanceof MethodInsnNode call && call.name.equals("isChanged") && call.owner.equals(ForeignMixins.class.getName().replace('.', '/'))) {
+						if (instruction instanceof MethodInsnNode call && call.name.equals("isChanged")
+								&& call.owner.equals(ForeignMixins.class.getName().replace('.', '/'))) {
 							calls++;
 							if (call.getPrevious() instanceof LdcInsnNode name) {
 								asked.add((String) name.cst);

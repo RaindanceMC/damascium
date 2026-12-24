@@ -25,7 +25,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
-/** What drawing places for mobs and for growing blocks costs in many chunks: -Dchunks.time=true. Drawing all of the latter at once gained nothing. */
+/**
+ * What drawing places for mobs and for growing blocks costs in many chunks: -Dchunks.time=true. Drawing all of the latter at once gained
+ * nothing.
+ */
 @EnabledIfSystemProperty(named = "chunks.time", matches = "true")
 class ChunkTimeTest {
 	private static final int KINDS = 4;
@@ -56,7 +59,8 @@ class ChunkTimeTest {
 				times[tick] = System.nanoTime() - start;
 			}
 			Arrays.sort(times);
-			System.out.println(String.format(Locale.ROOT, "CHUNKS %s: %.0f ns per chunk, fastest tenth %.0f", way, times[50] / 3000.0, times[10] / 3000.0));
+			System.out.println(String.format(Locale.ROOT, "CHUNKS %s: %.0f ns per chunk, fastest tenth %.0f", way, times[50] / 3000.0,
+					times[10] / 3000.0));
 		}
 		System.out.println("CHUNKS " + sink);
 	}
@@ -71,7 +75,8 @@ class ChunkTimeTest {
 		}
 		int size = 56;
 		for (int cells : new int[] {16, 64, 256}) {
-			BiomeManager.NoiseBiomeSource source = (x, y, z) -> ids.byId(Math.floorMod(Math.floorDiv(x, cells) * 7 + Math.floorDiv(z, cells) * 13, 50));
+			BiomeManager.NoiseBiomeSource source = (x, y, z) -> ids
+					.byId(Math.floorMod(Math.floorDiv(x, cells) * 7 + Math.floorDiv(z, cells) * 13, 50));
 			var chunks = new Long2ObjectLinkedOpenHashMap<ChunkAccess>();
 			var places = new ArrayList<BlockPos>();
 			for (int i = 0; i < size * size; i++) {
@@ -89,13 +94,15 @@ class ChunkTimeTest {
 					Collections.shuffle(places, random);
 					long start = System.nanoTime();
 					for (var pos : places) {
-						var only = ours ? SingleBiome.find((x, z) -> chunks.get(ChunkPos.asLong(x, z)), pos.getX(), pos.getY(), pos.getZ()) : null;
+						var only = ours ? SingleBiome.find((x, z) -> chunks.get(ChunkPos.asLong(x, z)), pos.getX(), pos.getY(), pos.getZ())
+								: null;
 						sink += System.identityHashCode(only == null ? minecraft.getBiome(pos) : only);
 					}
 					times[tick] = System.nanoTime() - start;
 				}
 				Arrays.sort(times);
-				System.out.println(String.format(Locale.ROOT, "BIOMES of %d blocks, %s: %.0f ns, fastest tenth %.0f", cells * 4, ours ? "ours" : "minecraft", (double) times[100] / places.size(), (double) times[20] / places.size()));
+				System.out.println(String.format(Locale.ROOT, "BIOMES of %d blocks, %s: %.0f ns, fastest tenth %.0f", cells * 4,
+						ours ? "ours" : "minecraft", (double) times[100] / places.size(), (double) times[20] / places.size()));
 			}
 		}
 	}
@@ -107,10 +114,12 @@ class ChunkTimeTest {
 		var ores = List.of(Blocks.COAL_ORE, Blocks.DEEPSLATE, Blocks.DIORITE, Blocks.IRON_ORE, Blocks.AIR, Blocks.GRAVEL);
 		for (int i = 0; i < sections.length; i++) {
 			for (int k = 0; k < 600; k++) {
-				sections[i].setBlockState(random.nextInt(16), random.nextInt(16), random.nextInt(16), ores.get(random.nextInt(ores.size())).defaultBlockState());
+				sections[i].setBlockState(random.nextInt(16), random.nextInt(16), random.nextInt(16),
+						ores.get(random.nextInt(ores.size())).defaultBlockState());
 			}
 			for (int k = random.nextInt(60) - 20; k > 0; k--) {
-				sections[i].setBlockState(random.nextInt(16), random.nextInt(16), random.nextInt(16), (i > 3 ? Blocks.GRASS_BLOCK : Blocks.LAVA).defaultBlockState());
+				sections[i].setBlockState(random.nextInt(16), random.nextInt(16), random.nextInt(16),
+						(i > 3 ? Blocks.GRASS_BLOCK : Blocks.LAVA).defaultBlockState());
 			}
 		}
 		chunk.getHeight(Heightmap.Types.WORLD_SURFACE, 0, 0);
@@ -133,7 +142,8 @@ class ChunkTimeTest {
 			for (int i = 0; i < KINDS; i++) {
 				if (!ours || !draws.skip(chunk, random)) {
 					int x = random.nextInt(16), z = random.nextInt(16);
-					var pos = new BlockPos(x, Mth.randomBetweenInclusive(random, Chunks.bottom(chunk), chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 1), z);
+					var pos = new BlockPos(x, Mth.randomBetweenInclusive(random, Chunks.bottom(chunk),
+							chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 1), z);
 					sink += chunk.getBlockState(pos).isRedstoneConductor(chunk, pos) ? 1 : 2;
 				}
 			}

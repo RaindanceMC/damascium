@@ -65,13 +65,15 @@ final class Program {
 	}
 
 	static Program compute(String name, String... defines) {
-		return OWN.computeIfAbsent("compute " + name + Arrays.toString(defines), key -> link(name, compile(430, GL43C.GL_COMPUTE_SHADER, name + ".csh", defines)));
+		return OWN.computeIfAbsent("compute " + name + Arrays.toString(defines),
+				key -> link(name, compile(430, GL43C.GL_COMPUTE_SHADER, name + ".csh", defines)));
 	}
 
 	static Program draw(String name, String... defines) {
 		int version = GpuFeatures.OLD ? 330 : 430;
 		return OWN.computeIfAbsent("draw " + name + Arrays.toString(defines),
-			key -> link(name, compile(version, GL20C.GL_VERTEX_SHADER, name + ".vsh", defines), compile(version, GL20C.GL_FRAGMENT_SHADER, name + ".fsh", defines)));
+				key -> link(name, compile(version, GL20C.GL_VERTEX_SHADER, name + ".vsh", defines),
+						compile(version, GL20C.GL_FRAGMENT_SHADER, name + ".fsh", defines)));
 	}
 
 	/** Fills a rectangle. Runs on every graphics card Minecraft runs on. */

@@ -103,16 +103,22 @@ class RaysTest {
 	}
 
 	private Vector3f someLight() {
-		return new Vector3f(random.nextFloat() - 0.5F, random.nextInt(4) == 0 ? random.nextFloat() * 0.1F : random.nextFloat(), random.nextFloat() - 0.5F).normalize();
+		return new Vector3f(random.nextFloat() - 0.5F, random.nextInt(4) == 0 ? random.nextFloat() * 0.1F : random.nextFloat(),
+				random.nextFloat() - 0.5F).normalize();
 	}
 
-	/** Goes from a place in sight up to the light, in all directions that it may have until the next search, and from wherever the camera may be then. */
+	/**
+	 * Goes from a place in sight up to the light, in all directions that it may have until the next search, and from wherever the camera
+	 * may be then.
+	 */
 	@Test
 	void everyRayMeetsTheSameFace() {
 		for (int world = 0; world < 600; world++) {
 			var grid = landscape();
-			var light = new Light(someLight(), world % 3 == 0 ? ENDLESS : 10 + random.nextInt(110), world % 5 < 2 ? ENDLESS : 20 + random.nextInt(100));
-			int[] visible = random.ints(1 + random.nextInt(40), 0, grid.slots()).filter(slot -> IN_VIEW.test(grid.x(slot), grid.z(slot))).toArray();
+			var light = new Light(someLight(), world % 3 == 0 ? ENDLESS : 10 + random.nextInt(110),
+					world % 5 < 2 ? ENDLESS : 20 + random.nextInt(100));
+			int[] visible = random.ints(1 + random.nextInt(40), 0, grid.slots()).filter(slot -> IN_VIEW.test(grid.x(slot), grid.z(slot)))
+					.toArray();
 			if (visible.length == 0) {
 				continue;
 			}
@@ -129,8 +135,7 @@ class RaysTest {
 		assertTrue(left > 200_000, "only " + left);
 	}
 
-	private record Step(int[] at, int enters, int leaves, double way) {
-	}
+	private record Step(int[] at, int enters, int leaves, double way) {}
 
 	private void follow(Grid grid, Light light, Found found, int visible) {
 		var camera = new double[3];
@@ -186,7 +191,8 @@ class RaysTest {
 	}
 
 	private static boolean isAir(Grid grid, int slot) {
-		return grid.state[slot] == Grid.UNKNOWN || grid.state[slot] == Grid.READY && grid.content[slot] == 0 && grid.sight[slot] == Grid.OPEN;
+		return grid.state[slot] == Grid.UNKNOWN
+				|| grid.state[slot] == Grid.READY && grid.content[slot] == 0 && grid.sight[slot] == Grid.OPEN;
 	}
 
 	/** Like cull.csh */
@@ -226,7 +232,8 @@ class RaysTest {
 	/** By at most three degrees */
 	private Vector3f turned(Vector3f towards) {
 		var axis = new Vector3f(random.nextFloat() - 0.5F, random.nextFloat() - 0.5F, random.nextFloat() - 0.5F).cross(towards).normalize();
-		return new Vector3f(towards).rotate(new Quaternionf().rotationAxis((float) Math.toRadians(3) * random.nextFloat(), axis)).normalize();
+		return new Vector3f(towards).rotate(new Quaternionf().rotationAxis((float) Math.toRadians(3) * random.nextFloat(), axis))
+				.normalize();
 	}
 
 	/** What is found for those far away is never less. */
@@ -319,7 +326,7 @@ class RaysTest {
 		}
 		int cave = grid.slot(100, 5, -50);
 		assertFalse(find(grid, light(NOON), only(grid, cave)).has(cave));
-		for (var light : new Light[]{new Light(NOON, ENDLESS, 60), new Light(NOON, 40, ENDLESS)}) {
+		for (var light : new Light[] {new Light(NOON, ENDLESS, 60), new Light(NOON, 40, ENDLESS)}) {
 			var found = find(grid, light, only(grid, cave));
 			assertTrue(found.isWhole(cave));
 			assertTrue(found.isWhole(grid.slot(100, 6, -50)));

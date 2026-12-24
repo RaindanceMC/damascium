@@ -25,9 +25,14 @@ abstract class StructureManagerMixin {
 	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(StructureManager.class, "damascium$firstTheWhole");
 
 	/** What a finished chunk knows of structures is the same before every step. docs/proof/world.md, theorem 22. */
-	@WrapOperation(method = {"getAllStructuresAt", "fillStartsForStructure"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/LevelAccessor;getChunk(IILnet/minecraft/world/level/chunk/status/ChunkStatus;)Lnet/minecraft/world/level/chunk/ChunkAccess;"))
+	@WrapOperation(
+			method = {"getAllStructuresAt", "fillStartsForStructure"},
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/LevelAccessor;getChunk(IILnet/minecraft/world/level/chunk/status/ChunkStatus;)Lnet/minecraft/world/level/chunk/ChunkAccess;"))
 	private ChunkAccess damascium$atHand(LevelAccessor level, int x, int z, ChunkStatus status, Operation<ChunkAccess> find) {
-		if (level instanceof ServerLevel world && world.getServer().isSameThread() && world.getChunkSource() instanceof RecentChunks.Keeper keeper) {
+		if (level instanceof ServerLevel world && world.getServer().isSameThread()
+				&& world.getChunkSource() instanceof RecentChunks.Keeper keeper) {
 			var chunk = keeper.damascium$atHand(ChunkPos.asLong(x, z));
 			if (chunk != null) {
 				return chunk;

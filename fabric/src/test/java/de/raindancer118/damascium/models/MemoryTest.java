@@ -21,7 +21,8 @@ class MemoryTest {
 
 	@Test
 	void someVariablesAreForAll() {
-		var toy = Toy.moving("\"global_var.n\": \"global_var.n + 1\", \"global_varb.odd\": \"!global_varb.odd\", \"head.sx\": \"global_var.n\", \"head.visible\": \"global_varb.odd\"");
+		var toy = Toy.moving(
+				"\"global_var.n\": \"global_var.n + 1\", \"global_varb.odd\": \"!global_varb.odd\", \"head.sx\": \"global_var.n\", \"head.visible\": \"global_varb.odd\"");
 		toy.move(toy.remembers()).move(toy.remembers());
 		assertEquals(2, toy.head().xScale);
 		assertFalse(toy.head().visible);
@@ -75,7 +76,8 @@ class MemoryTest {
 
 	@Test
 	void piecesOfThePackRemember() {
-		var toy = Toy.moving("\"nose.tx\": \"nose.tx + 1\", \"head.sx\": \"nose.tx\", \"head.sy\": \"nose.ty\", \"nose.sz\": \"nose.sz * 2\", \"head.sz\": \"nose.sz\"");
+		var toy = Toy.moving(
+				"\"nose.tx\": \"nose.tx + 1\", \"head.sx\": \"nose.tx\", \"head.sy\": \"nose.ty\", \"nose.sz\": \"nose.sz * 2\", \"head.sz\": \"nose.sz\"");
 		var one = toy.remembers();
 		toy.move(one).move(one);
 		assertEquals(3, toy.head().xScale);

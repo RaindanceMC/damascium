@@ -23,8 +23,7 @@ public final class Sections {
 	/** Water keeps away twice as far from the sides of its block. */
 	private static final float INSIDE = 0.0005F;
 
-	private Sections() {
-	}
+	private Sections() {}
 
 	/** To be called where the section was built. Without a pack nobody reads the marks. */
 	public static void mark(SectionCompiler.Results results, SectionPos at, BlockAndTintGetter level) {
@@ -36,7 +35,8 @@ public final class Sections {
 			var vertices = mesh.vertexBuffer();
 			for (int quad = mesh.drawState().vertexCount() / 4 - 1; quad >= 0; quad--) {
 				var block = block(vertices, quad);
-				put(vertices, quad, BlockMark.at(mark(pipeline.names, type, level, at.origin().offset(block)), block.getX(), block.getY(), block.getZ()));
+				put(vertices, quad, BlockMark.at(mark(pipeline.names, type, level, at.origin().offset(block)), block.getX(), block.getY(),
+						block.getZ()));
 			}
 		});
 	}
@@ -46,7 +46,8 @@ public final class Sections {
 		var fluid = state.getFluidState();
 		var liquid = fluid.createLegacyBlock();
 		// A plant in the water is in another layer than the water
-		if (!fluid.isEmpty() && ItemBlockRenderTypes.getRenderLayer(fluid) == type && (state == liquid || ItemBlockRenderTypes.getChunkRenderType(state) != type)) {
+		if (!fluid.isEmpty() && ItemBlockRenderTypes.getRenderLayer(fluid) == type
+				&& (state == liquid || ItemBlockRenderTypes.getChunkRenderType(state) != type)) {
 			return BlockMark.of(names.block(liquid), true, state.getLightEmission());
 		}
 		return state.isAir() ? 0 : BlockMark.of(names.block(state), false, state.getLightEmission());

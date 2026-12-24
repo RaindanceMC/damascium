@@ -47,7 +47,7 @@ class ConnectionTest {
 	private record Line(Connection connection, Channel channel, List<Object> written) {
 		/** @return the packets and flushes in the order in which they came, once everything until now is through */
 		List<Object> settled() throws InterruptedException {
-			channel.eventLoop().submit(() -> { }).sync();
+			channel.eventLoop().submit(() -> {}).sync();
 			return List.copyOf(written);
 		}
 	}
@@ -56,8 +56,7 @@ class ConnectionTest {
 		var address = new LocalAddress(name);
 		new ServerBootstrap().group(LOOPS).channel(LocalServerChannel.class).childHandler(new ChannelInitializer<>() {
 			@Override
-			protected void initChannel(Channel channel) {
-			}
+			protected void initChannel(Channel channel) {}
 		}).bind(address).sync();
 		var written = Collections.synchronizedList(new ArrayList<>());
 		var connection = new AtomicReference<Connection>();
@@ -79,7 +78,7 @@ class ConnectionTest {
 				}).addLast("packet_handler", connection.get());
 			}
 		}).connect(address).sync().channel();
-		channel.eventLoop().submit(() -> { }).sync();
+		channel.eventLoop().submit(() -> {}).sync();
 		return new Line(connection.get(), channel, written);
 	}
 

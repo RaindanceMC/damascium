@@ -53,18 +53,31 @@ abstract class ClientLevelMixin implements BiomeAmbience.Holding, SkyColors.Hold
 		return damascium$haze;
 	}
 
-	@WrapOperation(method = "getSkyColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
+	@WrapOperation(
+			method = "getSkyColor",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 damascium$mixOnce(Vec3 at, CubicSampler.Vec3Fetcher color, Operation<Vec3> original) {
-		return RenderSystem.isOnRenderThread() ? damascium$haze().mix(at, color, ((ClientLevel) (Object) this).getBiomeManager()) : original.call(at, color);
+		return RenderSystem.isOnRenderThread() ? damascium$haze().mix(at, color, ((ClientLevel) (Object) this).getBiomeManager())
+				: original.call(at, color);
 	}
 
 	/** In full blocks nothing floats, so Minecraft does not ask for the biome there. */
-	@WrapOperation(method = "doAnimateTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;isCollisionShapeFullBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z"))
+	@WrapOperation(
+			method = "doAnimateTick",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/block/state/BlockState;isCollisionShapeFullBlock(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Z"))
 	private boolean damascium$nothingFloats(BlockState state, BlockGetter level, BlockPos pos, Operation<Boolean> original) {
 		return damascium$hears() && !damascium$ambience().mayFloat() || original.call(state, level, pos);
 	}
 
-	@WrapOperation(method = "doAnimateTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"))
+	@WrapOperation(
+			method = "doAnimateTick",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/multiplayer/ClientLevel;getFluidState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/material/FluidState;"))
 	private FluidState damascium$fluidOfBlock(ClientLevel level, BlockPos pos, Operation<FluidState> original, @Local BlockState state) {
 		return level.isDebug() ? original.call(level, pos) : state.getFluidState();
 	}

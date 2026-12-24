@@ -12,7 +12,7 @@ class VignetteTest {
 		float strength = 1;
 		int ticks = 0;
 		// How Minecraft lets it fade in full light
-		while (Vignette.isSeen(new float[]{strength, strength, strength})) {
+		while (Vignette.isSeen(new float[] {strength, strength, strength})) {
 			strength -= strength * 0.01F;
 			ticks++;
 		}
@@ -25,8 +25,8 @@ class VignetteTest {
 
 	@Test
 	void theBorderOfTheWorldStaysVisible() {
-		assertTrue(Vignette.isSeen(new float[]{0, 0.01F, 0.01F, 1}));
-		assertTrue(Vignette.isSeen(new float[]{0.002F, 0, 0, 1}));
-		assertFalse(Vignette.isSeen(new float[]{0, 0, 0, 1}));
+		assertTrue(Vignette.isSeen(new float[] {0, 0.01F, 0.01F, 1}));
+		assertTrue(Vignette.isSeen(new float[] {0.002F, 0, 0, 1}));
+		assertFalse(Vignette.isSeen(new float[] {0, 0, 0, 1}));
 	}
 }

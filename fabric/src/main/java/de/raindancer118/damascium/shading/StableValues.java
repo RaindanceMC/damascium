@@ -2,7 +2,9 @@ package de.raindancer118.damascium.shading;
 
 import java.util.Arrays;
 
-/** Decides when numbers have been standing still for long enough to be written into programs, and whether they still are the ones in there. */
+/**
+ * Decides when numbers have been standing still for long enough to be written into programs, and whether they still are the ones in there.
+ */
 final class StableValues {
 	/** In nanoseconds. A shower or a potion takes a few seconds to set in. */
 	static final long LONG_ENOUGH = 5_000_000_000L;

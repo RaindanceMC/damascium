@@ -11,7 +11,11 @@ import org.spongepowered.asm.mixin.injection.At;
 /** Other mods would take the preview for a world the player is in now. */
 @Mixin(ClientLevel.class)
 abstract class ArrivalMixin {
-	@WrapWithCondition(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/neoforged/bus/api/IEventBus;post(Lnet/neoforged/bus/api/Event;)Lnet/neoforged/bus/api/Event;"))
+	@WrapWithCondition(
+			method = "<init>",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/neoforged/bus/api/IEventBus;post(Lnet/neoforged/bus/api/Event;)Lnet/neoforged/bus/api/Event;"))
 	private boolean damascium$isReal(IEventBus bus, Event event) {
 		return !((Object) this instanceof SceneLevel);
 	}

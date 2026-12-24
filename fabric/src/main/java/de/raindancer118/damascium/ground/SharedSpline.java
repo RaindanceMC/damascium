@@ -13,8 +13,7 @@ final class SharedSpline implements DensityFunction {
 	private static final int MOST = Long.SIZE;
 
 	/** A spline, or a number if it has no parts. */
-	private record Shape(int coordinate, float[] locations, float[] slopes, Shape[] parts, float value) {
-	}
+	private record Shape(int coordinate, float[] locations, float[] slopes, Shape[] parts, float value) {}
 
 	/** What stays when the chunk is gone. */
 	record Plan(Shape shape, double low, double high) {
@@ -44,13 +43,16 @@ final class SharedSpline implements DensityFunction {
 		return shape == null || coordinates.size() > MOST ? null : new Plan(shape, spline.minValue(), spline.maxValue());
 	}
 
-	private static Shape shape(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline, List<DensityFunction> coordinates) {
+	private static Shape shape(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline,
+			List<DensityFunction> coordinates) {
 		return switch (spline) {
-			case CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> constant -> new Shape(0, null, null, null, constant.value());
+			case CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> constant ->
+				new Shape(0, null, null, null, constant.value());
 			case CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> points -> {
 				int coordinate = index(points.coordinate().function().value(), coordinates);
 				var parts = points.values().stream().map(part -> shape(part, coordinates)).toArray(Shape[]::new);
-				yield Arrays.asList(parts).contains(null) ? null : new Shape(coordinate, points.locations(), points.derivatives(), parts, 0);
+				yield Arrays.asList(parts).contains(null) ? null
+						: new Shape(coordinate, points.locations(), points.derivatives(), parts, 0);
 			}
 			default -> null;
 		};
@@ -125,7 +127,8 @@ final class SharedSpline implements DensityFunction {
 
 	@Override
 	public DensityFunction mapAll(Visitor visitor) {
-		return visitor.apply(plan.with(Arrays.stream(coordinates).map(coordinate -> coordinate.mapAll(visitor)).toArray(DensityFunction[]::new)));
+		return visitor
+				.apply(plan.with(Arrays.stream(coordinates).map(coordinate -> coordinate.mapAll(visitor)).toArray(DensityFunction[]::new)));
 	}
 
 	@Override

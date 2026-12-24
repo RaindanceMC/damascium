@@ -20,8 +20,7 @@ final class GpuGuard {
 		Thread.ofPlatform().daemon().name("gpu guard").start(GpuGuard::watch);
 	}
 
-	private GpuGuard() {
-	}
+	private GpuGuard() {}
 
 	/** Whether to hold the next measurement back. Slows the client down meanwhile, so the other program gets the GPU. */
 	static boolean busy() {
@@ -77,7 +76,8 @@ final class GpuGuard {
 	/** Clock and temperature right after a measurement. A GPU that throttles makes any comparison worthless. */
 	static String state() {
 		try {
-			var process = new ProcessBuilder("nvidia-smi", "--query-gpu=clocks.gr,temperature.gpu", "--format=csv,noheader").redirectErrorStream(true).start();
+			var process = new ProcessBuilder("nvidia-smi", "--query-gpu=clocks.gr,temperature.gpu", "--format=csv,noheader")
+					.redirectErrorStream(true).start();
 			return new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip().replace(", ", " ") + "C";
 		} catch (IOException failure) {
 			return "?";
@@ -87,6 +87,6 @@ final class GpuGuard {
 	/** Columns: card, process, kind, load of the cores in percent, ..., program. */
 	private static boolean foreign(String[] part) {
 		return part.length > 4 && part[3].matches("[0-9]+") && Integer.parseInt(part[3]) >= LOAD && !part[1].equals(Long.toString(OWN))
-			&& !part[part.length - 1].matches("vela.*|gamescope.*");
+				&& !part[part.length - 1].matches("vela.*|gamescope.*");
 	}
 }

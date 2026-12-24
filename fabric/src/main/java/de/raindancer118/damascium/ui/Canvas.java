@@ -72,7 +72,8 @@ final class Canvas {
 		settle();
 		float left = snap(x);
 		float top = snap(y);
-		InterfacePainter.box(left, top, snap(x + w) - left, snap(y + h) - top, radius * unit, fill, edge, edgeWidth == 0 ? 0 : Math.max(1, Math.round(edgeWidth * unit)));
+		InterfacePainter.box(left, top, snap(x + w) - left, snap(y + h) - top, radius * unit, fill, edge,
+				edgeWidth == 0 ? 0 : Math.max(1, Math.round(edgeWidth * unit)));
 	}
 
 	void steel(SteelForge forge, float opacity) {
@@ -94,7 +95,8 @@ final class Canvas {
 	void glass(float left) {
 		settle();
 		var window = Minecraft.getInstance().getWindow();
-		var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace("block/glass"));
+		var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
+				.apply(ResourceLocation.withDefaultNamespace("block/glass"));
 		int size = sprite.contents().width();
 		int corner = size * 7 / 16;
 		int middle = size - 2 * corner;
@@ -115,7 +117,8 @@ final class Canvas {
 		for (int row = 0; row < 3; row++) {
 			for (int column = 0; column < 3; column++) {
 				graphics.blit(InventoryMenu.BLOCK_ATLAS, x[column], y[row], x[column + 1] - x[column], y[row + 1] - y[row],
-					sprite.getU0() * atlasWidth + part[column], sprite.getV0() * atlasHeight + part[row], length[column], length[row], atlasWidth, atlasHeight);
+						sprite.getU0() * atlasWidth + part[column], sprite.getV0() * atlasHeight + part[row], length[column], length[row],
+						atlasWidth, atlasHeight);
 			}
 		}
 		pose.popPose();
@@ -134,8 +137,8 @@ final class Canvas {
 		pose.translate(snap(x) / guiScale, snap(baseline) / guiScale, 0);
 		pose.scale(scale, scale, 1);
 		// Minecraft puts the baseline 7 below the given position
-		(covered ? cut.font() : Minecraft.getInstance().font).drawInBatch(text, 0, -7, color, false, pose.last().pose(), graphics.bufferSource(),
-			Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+		(covered ? cut.font() : Minecraft.getInstance().font).drawInBatch(text, 0, -7, color, false, pose.last().pose(),
+				graphics.bufferSource(), Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
 		pose.popPose();
 		textWaiting = true;
 		return length;
@@ -204,7 +207,8 @@ final class Canvas {
 		int top = (int) snap(y);
 		int right = (int) snap(x + w);
 		int bottom = (int) snap(y + h);
-		RenderSystem.enableScissor(left, Minecraft.getInstance().getWindow().getHeight() - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
+		RenderSystem.enableScissor(left, Minecraft.getInstance().getWindow().getHeight() - bottom, Math.max(0, right - left),
+				Math.max(0, bottom - top));
 		content.run();
 		settle();
 		RenderSystem.disableScissor();

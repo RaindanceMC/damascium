@@ -61,8 +61,10 @@ final class ColumnOctave {
 		}
 		double upper = lower - 1;
 		return Mth.lerp3(weightX, Mth.smoothstep(inside), weightZ,
-			alongX[0] + rises[0] * lower + alongZ[0], alongX[1] + rises[1] * lower + alongZ[1], alongX[2] + rises[2] * upper + alongZ[2], alongX[3] + rises[3] * upper + alongZ[3],
-			alongX[4] + rises[4] * lower + alongZ[4], alongX[5] + rises[5] * lower + alongZ[5], alongX[6] + rises[6] * upper + alongZ[6], alongX[7] + rises[7] * upper + alongZ[7]);
+				alongX[0] + rises[0] * lower + alongZ[0], alongX[1] + rises[1] * lower + alongZ[1],
+				alongX[2] + rises[2] * upper + alongZ[2], alongX[3] + rises[3] * upper + alongZ[3],
+				alongX[4] + rises[4] * lower + alongZ[4], alongX[5] + rises[5] * lower + alongZ[5],
+				alongX[6] + rises[6] * upper + alongZ[6], alongX[7] + rises[7] * upper + alongZ[7]);
 	}
 
 	private int look(int index) {

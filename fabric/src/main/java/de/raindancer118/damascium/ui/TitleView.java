@@ -37,7 +37,8 @@ public final class TitleView {
 	public TitleView(TitleScreen screen) {
 		this.screen = screen;
 		goBack = LastPlace.name() == null ? null
-			: Button.builder(Component.literal(Words.of("title.continue") + ": " + LastPlace.name()), button -> LastPlace.goBack(screen)).build();
+				: Button.builder(Component.literal(Words.of("title.continue") + ": " + LastPlace.name()),
+						button -> LastPlace.goBack(screen)).build();
 	}
 
 	/** @return an extra button for the screen, or null */
@@ -53,7 +54,8 @@ public final class TitleView {
 	private void sort(List<AbstractWidget> widgets) {
 		rows.clear();
 		small.clear();
-		for (var widget : widgets.stream().sorted(Comparator.comparingInt(AbstractWidget::getY).thenComparingInt(AbstractWidget::getX)).toList()) {
+		for (var widget : widgets.stream().sorted(Comparator.comparingInt(AbstractWidget::getY).thenComparingInt(AbstractWidget::getX))
+				.toList()) {
 			switch (key(widget)) {
 				case "title.credits" -> credits = widget;
 				case "menu.quit" -> quit = widget;
@@ -76,7 +78,8 @@ public final class TitleView {
 	}
 
 	public void draw(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		var widgets = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast).filter(widget -> widget.visible).toList();
+		var widgets = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+				.filter(widget -> widget.visible).toList();
 		if (!arranged.equals(new HashSet<>(widgets))) {
 			sort(widgets);
 		}
@@ -122,7 +125,8 @@ public final class TitleView {
 			canvas.box(MARGIN - 16, y + height / 2 - 10, 3, 20, 1.5F, Palette.STEEL);
 		}
 		int color = !widget.active ? Palette.LINE_STRONG : over ? Palette.TEXT : Palette.TEXT_SOFT;
-		canvas.text(canvas.fit(Words.label(widget.getMessage().getString()), ROOM, 17, FontRaster.TEXT), MARGIN, y + height / 2 + 6, 17, FontRaster.TEXT, color);
+		canvas.text(canvas.fit(Words.label(widget.getMessage().getString()), ROOM, 17, FontRaster.TEXT), MARGIN, y + height / 2 + 6, 17,
+				FontRaster.TEXT, color);
 	}
 
 	private void tools(Canvas canvas, int mouseX, int mouseY, float partialTick) {
@@ -156,12 +160,12 @@ public final class TitleView {
 			canvas.rightAligned(text, SHEET - MARGIN, y + 15, 15, FontRaster.TEXT, color);
 		}
 		var versions = "Minecraft " + SharedConstants.getCurrentVersion().getName() + " · Damascium "
-			+ Platform.version();
+				+ Platform.version();
 		canvas.text(versions, MARGIN, canvas.height - 36, 12, FontRaster.TEXT, Palette.TEXT_FAINT);
 		if (credits != null) {
 			put(credits, MARGIN, canvas.height - 32, ROOM, 18);
-			canvas.text(canvas.fit(credits.getMessage().getString(), ROOM, 12, FontRaster.TEXT), MARGIN, canvas.height - 18, 12, FontRaster.TEXT,
-				credits.isMouseOver(mouseX, mouseY) ? Palette.TEXT : Palette.TEXT_FAINT);
+			canvas.text(canvas.fit(credits.getMessage().getString(), ROOM, 12, FontRaster.TEXT), MARGIN, canvas.height - 18, 12,
+					FontRaster.TEXT, credits.isMouseOver(mouseX, mouseY) ? Palette.TEXT : Palette.TEXT_FAINT);
 		}
 	}
 

@@ -12,8 +12,7 @@ public final class SectionPacking {
 	/** Larger numbers are those of the whole game. */
 	private static final int LARGEST = 256;
 
-	private SectionPacking() {
-	}
+	private SectionPacking() {}
 
 	/** Gives every number a new one, and asks only once for each. */
 	public static void renumber(int[] numbers, IntUnaryOperator renumbering) {

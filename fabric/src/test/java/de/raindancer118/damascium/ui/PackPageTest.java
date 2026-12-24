@@ -41,8 +41,7 @@ class PackPageTest {
 		}
 
 		@Override
-		public void select(String name) {
-		}
+		public void select(String name) {}
 
 		@Override
 		public ShaderPack open(String name) throws IOException {
@@ -55,8 +54,7 @@ class PackPageTest {
 		}
 
 		@Override
-		public void apply() {
-		}
+		public void apply() {}
 
 		@Override
 		public boolean isPrepared(String name) {
@@ -64,12 +62,10 @@ class PackPageTest {
 		}
 
 		@Override
-		public void prepare(String name, boolean on) {
-		}
+		public void prepare(String name, boolean on) {}
 
 		@Override
-		public void reload() {
-		}
+		public void reload() {}
 
 		@Override
 		public String problem() {
@@ -80,34 +76,34 @@ class PackPageTest {
 	@BeforeEach
 	void pack() throws IOException {
 		write("final.fsh", """
-			#version 120
-			#define FOG //Mist over the fields
-			//#define BLOOM
-			#define SHADOWS 2 //[0 1 2 3 4]
-			#define STYLE 1 //[1 2]
-			#ifdef FOG
-			#endif
-			#ifdef BLOOM
-			#endif
-			void main() {}
-			""");
+				#version 120
+				#define FOG //Mist over the fields
+				//#define BLOOM
+				#define SHADOWS 2 //[0 1 2 3 4]
+				#define STYLE 1 //[1 2]
+				#ifdef FOG
+				#endif
+				#ifdef BLOOM
+				#endif
+				void main() {}
+				""");
 		write("shaders.properties", """
-			profile.LOW=SHADOWS=0 !FOG
-			profile.HIGH=SHADOWS=4 FOG
-			screen=<profile> <empty> [LIGHT] STYLE
-			screen.LIGHT=FOG BLOOM SHADOWS
-			sliders=SHADOWS
-			""");
+				profile.LOW=SHADOWS=0 !FOG
+				profile.HIGH=SHADOWS=4 FOG
+				screen=<profile> <empty> [LIGHT] STYLE
+				screen.LIGHT=FOG BLOOM SHADOWS
+				sliders=SHADOWS
+				""");
 		write("lang/en_US.lang", """
-			screen.LIGHT=§eLight§r
-			option.FOG=Fog
-			option.STYLE=Style
-			option.STYLE.comment=How it looks
-			value.STYLE.1=Calm
-			value.STYLE.2=Wild
-			suffix.SHADOWS=§r chunks
-			profile.LOW=Low
-			""");
+				screen.LIGHT=§eLight§r
+				option.FOG=Fog
+				option.STYLE=Style
+				option.STYLE.comment=How it looks
+				value.STYLE.1=Calm
+				value.STYLE.2=Wild
+				suffix.SHADOWS=§r chunks
+				profile.LOW=Low
+				""");
 		write("lang/de_DE.lang", "value.STYLE.1=Ruhig\n");
 	}
 
@@ -133,8 +129,10 @@ class PackPageTest {
 	void standsWhereThePackWantsIt() throws IOException {
 		var main = screen(page(), "");
 		assertEquals("Pack", main.name());
-		assertEquals(List.of(List.of("option.preset"), List.of("Light", "Style"), List.of("option.resetPack", "option.savePack", "option.loadPack")),
-			main.groups().stream().map(group -> group.stream().map(Option::name).toList()).toList());
+		assertEquals(
+				List.of(List.of("option.preset"), List.of("Light", "Style"),
+						List.of("option.resetPack", "option.savePack", "option.loadPack")),
+				main.groups().stream().map(group -> group.stream().map(Option::name).toList()).toList());
 		((Option.Action) find(main, "Light")).change(true);
 		assertEquals(List.of("LIGHT"), entered);
 	}

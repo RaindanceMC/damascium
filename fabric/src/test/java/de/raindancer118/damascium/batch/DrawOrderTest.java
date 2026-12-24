@@ -10,8 +10,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class DrawOrderTest {
-	private record Draw(int thing, String type) {
-	}
+	private record Draw(int thing, String type) {}
 
 	/** Puts what was drawn into the batches like {@link Batches} does. */
 	private static final class Drawing {
@@ -76,10 +75,12 @@ class DrawOrderTest {
 			drawing.types();
 			var drawn = drawing.batches.stream().flatMap(List::stream).toList();
 			assertEquals(original.size(), drawn.size());
-			assertEquals(original.stream().filter(draw -> blends(draw.type)).toList(), drawn.stream().filter(draw -> blends(draw.type)).toList(), "something see-through changed places");
+			assertEquals(original.stream().filter(draw -> blends(draw.type)).toList(),
+					drawn.stream().filter(draw -> blends(draw.type)).toList(), "something see-through changed places");
 			for (int thing = 1; thing <= drawing.thing; thing++) {
 				int at = thing;
-				assertEquals(original.stream().filter(draw -> draw.thing == at).toList(), drawn.stream().filter(draw -> draw.thing == at).toList(), "layers of one thing changed places");
+				assertEquals(original.stream().filter(draw -> draw.thing == at).toList(),
+						drawn.stream().filter(draw -> draw.thing == at).toList(), "layers of one thing changed places");
 			}
 		}
 	}
@@ -111,7 +112,8 @@ class DrawOrderTest {
 
 	@Test
 	void differentClothesFindTheirPlaceInBetween() {
-		assertEquals("villager snow desert farmer", new Drawing().thing("villager", "desert", "farmer").thing("villager", "snow", "farmer").types());
+		assertEquals("villager snow desert farmer",
+				new Drawing().thing("villager", "desert", "farmer").thing("villager", "snow", "farmer").types());
 	}
 
 	@Test

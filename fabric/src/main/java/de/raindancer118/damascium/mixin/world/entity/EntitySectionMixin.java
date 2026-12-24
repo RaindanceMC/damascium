@@ -40,8 +40,9 @@ abstract class EntitySectionMixin<T extends EntityAccess> implements NearbyEntit
 	}
 
 	/** The list itself instead of three wrappers around it. Nobody but this loop gets to see the iterator. */
-	@WrapOperation(method = "getEntities(Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)Lnet/minecraft/util/AbortableIterationConsumer$Continuation;",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ClassInstanceMultiMap;iterator()Ljava/util/Iterator;"))
+	@WrapOperation(
+			method = "getEntities(Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)Lnet/minecraft/util/AbortableIterationConsumer$Continuation;",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/util/ClassInstanceMultiMap;iterator()Ljava/util/Iterator;"))
 	private Iterator<T> damascium$all(ClassInstanceMultiMap<T> entities, Operation<Iterator<T>> original) {
 		return entities.allInstances.iterator();
 	}

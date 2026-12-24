@@ -7,8 +7,7 @@ import org.lwjgl.opengl.GL30C;
 public final class DrawTarget {
 	private static int bound;
 
-	private DrawTarget() {
-	}
+	private DrawTarget() {}
 
 	public static void bound(int target, int framebuffer) {
 		if (target != GL30C.GL_READ_FRAMEBUFFER) {

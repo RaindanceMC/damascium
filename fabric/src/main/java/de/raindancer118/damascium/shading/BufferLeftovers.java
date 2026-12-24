@@ -73,10 +73,11 @@ final class BufferLeftovers {
 		String vertex = shader.sources.get(Stage.VERTEX);
 		var position = POSITION.matcher(vertex);
 		boolean fills = position.find() && position.group(2).equals(WHOLE_SCREEN) && !BRANCH.matcher(position.group(1)).find()
-			&& vertex.indexOf("gl_Position") == vertex.lastIndexOf("gl_Position");
+				&& vertex.indexOf("gl_Position") == vertex.lastIndexOf("gl_Position");
 		boolean writesAll = shader.outputs.size() == program.drawBuffers.length;
 		var view = program.viewport;
 		return fills && writesAll && !shader.sources.containsKey(Stage.GEOMETRY) && !shader.sources.get(Stage.FRAGMENT).contains("discard")
-			&& view.scale() == 1 && view.x() == 0 && view.y() == 0 && (program.blend == null || program.blend.equals(Blend.OFF)) && program.bufferBlends.isEmpty();
+				&& view.scale() == 1 && view.x() == 0 && view.y() == 0 && (program.blend == null || program.blend.equals(Blend.OFF))
+				&& program.bufferBlends.isEmpty();
 	}
 }

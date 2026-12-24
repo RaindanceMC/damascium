@@ -25,7 +25,7 @@ final class ZipSource implements PackSource {
 		zip = new ZipFile(path.toFile());
 		var all = new HashMap<String, ZipEntry>();
 		String root = null;
-		for (var entries = zip.entries(); entries.hasMoreElements(); ) {
+		for (var entries = zip.entries(); entries.hasMoreElements();) {
 			var entry = entries.nextElement();
 			if (entry.isDirectory() || entry.getName().indexOf('\0') >= 0) {
 				continue;

@@ -25,7 +25,8 @@ abstract class CubeMixin {
 
 	@Inject(method = "compile", at = @At("HEAD"), cancellable = true)
 	private void damascium$write(PoseStack.Pose pose, VertexConsumer to, int light, int overlay, int color, CallbackInfo ci) {
-		if (Frame.isDrawing() && damascium$ALONE && to instanceof CubeWriter.Target target && target.damascium$write(polygons, pose, light, overlay, color)) {
+		if (Frame.isDrawing() && damascium$ALONE && to instanceof CubeWriter.Target target
+				&& target.damascium$write(polygons, pose, light, overlay, color)) {
 			ci.cancel();
 		}
 	}

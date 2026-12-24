@@ -16,8 +16,8 @@ final class Variant {
 	/** Moves nothing */
 	private static final Motion STILL = new Motion() {
 		@Override
-		public void run(net.minecraft.client.model.geom.ModelPart[] parts, float[] left, double[] memory, double[] shared, double[] around, double[] room) {
-		}
+		public void run(net.minecraft.client.model.geom.ModelPart[] parts, float[] left, double[] memory, double[] shared, double[] around,
+				double[] room) {}
 	};
 
 	final String name;
@@ -72,7 +72,10 @@ final class Variant {
 		}
 	}
 
-	/** @return whether a piece that is in no other needs a part of its own. Most only say where their boxes are, which can go right into Minecraft's part. */
+	/**
+	 * @return whether a piece that is in no other needs a part of its own. Most only say where their boxes are, which can go right into
+	 * Minecraft's part.
+	 */
 	static boolean isApart(Shape.Piece piece) {
 		return piece.isTurned() || piece.bone.isUsed || piece.texture != null;
 	}
@@ -85,7 +88,10 @@ final class Variant {
 		}
 	}
 
-	/** See the documentation about how to name a part in an expression: Minecraft's come before those of the pack, and colons lead further down. */
+	/**
+	 * See the documentation about how to name a part in an expression: Minecraft's come before those of the pack, and colons lead further
+	 * down.
+	 */
 	private Bone find(String name, Channel channel, Shape.Piece from) {
 		var words = name.split(":");
 		if (words.length == 0) {
@@ -126,7 +132,8 @@ final class Variant {
 
 	private Bone part(String name, Channel channel) {
 		var where = model.parts().get(name);
-		return where == null ? null : parts.computeIfAbsent(channel == Channel.RZ ? where.content() : where.path(), path -> new Bone(path, null));
+		return where == null ? null
+				: parts.computeIfAbsent(channel == Channel.RZ ? where.content() : where.path(), path -> new Bone(path, null));
 	}
 
 	/** Notes what this one wants to know from the frame before. */
@@ -138,7 +145,8 @@ final class Variant {
 				case PART -> {
 					if (program.results.containsKey(place)) {
 						// What Minecraft's parts have at first is up to Minecraft
-						memory.add(Weaver.Wiring.name(name, place), place.bone().piece == null ? Double.NaN : place.bone().piece.first(place.channel()));
+						memory.add(Weaver.Wiring.name(name, place),
+								place.bone().piece == null ? Double.NaN : place.bone().piece.first(place.channel()));
 					}
 				}
 				default -> {
@@ -172,7 +180,8 @@ final class Variant {
 	}
 
 	private static boolean isRestless(Term term) {
-		return term.kind == Term.Kind.INPUT || term.kind == Term.Kind.LOAD && ((Place) term.what).kind() != Place.Kind.PART || Terms.LIVELY.contains(term.what) || Arrays.stream(term.of).anyMatch(Variant::isRestless);
+		return term.kind == Term.Kind.INPUT || term.kind == Term.Kind.LOAD && ((Place) term.what).kind() != Place.Kind.PART
+				|| Terms.LIVELY.contains(term.what) || Arrays.stream(term.of).anyMatch(Variant::isRestless);
 	}
 
 	/** @return where Minecraft's parts are that give way to those of the pack */

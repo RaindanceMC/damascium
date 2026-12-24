@@ -23,7 +23,7 @@ abstract class SolidEntitiesMixin implements LevelAccessor {
 	@Override
 	public List<VoxelShape> getEntityCollisions(Entity entity, AABB box) {
 		if ((entity == null || !SolidEntities.chooses(entity)) && getEntities() instanceof LevelEntityGetterAdapter<Entity> known
-			&& !NearbyEntities.mayHaveSolids(known.sectionStorage.sections, box.inflate(1.0E-7))) {
+				&& !NearbyEntities.mayHaveSolids(known.sectionStorage.sections, box.inflate(1.0E-7))) {
 			return List.of();
 		}
 		return LevelAccessor.super.getEntityCollisions(entity, box);

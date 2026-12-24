@@ -10,7 +10,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 
 /**
- * Which chunks are close enough to a player to be loaded. Somebody is at the middle of each square, and when they move, only the edges are new.
+ * Which chunks are close enough to a player to be loaded. Somebody is at the middle of each square, and when they move, only the edges are
+ * new.
  * See docs/proof/world.md, theorem 29.
  */
 public final class PlayerReach {
@@ -44,8 +45,7 @@ public final class PlayerReach {
 		private int[] xs = new int[8], zs = new int[8], reaches = new int[8];
 		private int size;
 
-		Squares() {
-		}
+		Squares() {}
 
 		private Squares(Squares other) {
 			xs = Arrays.copyOf(other.xs, other.size);

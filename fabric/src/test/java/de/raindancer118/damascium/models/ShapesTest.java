@@ -42,7 +42,8 @@ class ShapesTest {
 	}
 
 	private static Family of(Map<ModelNames.Model, Family> all, String name) {
-		return all.entrySet().stream().filter(entry -> entry.getKey().names().contains(name)).map(Map.Entry::getValue).findFirst().orElse(null);
+		return all.entrySet().stream().filter(entry -> entry.getKey().names().contains(name)).map(Map.Entry::getValue).findFirst()
+				.orElse(null);
 	}
 
 	private static ModelPart pig() {
@@ -69,7 +70,8 @@ class ShapesTest {
 
 	@Test
 	void aBrokenFileLeavesMinecraftsModel() {
-		var found = read(new Files().with("optifine/cem/pig.jem", "{ nonsense").with("optifine/cem/cow.jem", BOX).with("optifine/cem/bat.jem", new byte[] { -1, 0, 3 }).with("optifine/cem/bee.jem", "[".repeat(50000)));
+		var found = read(new Files().with("optifine/cem/pig.jem", "{ nonsense").with("optifine/cem/cow.jem", BOX)
+				.with("optifine/cem/bat.jem", new byte[] {-1, 0, 3}).with("optifine/cem/bee.jem", "[".repeat(50000)));
 		assertEquals(3, complaints.size(), complaints::toString);
 		assertEquals(1, found.size());
 		assertTrue(complaints.stream().anyMatch(complaint -> complaint.contains("pig.jem")));
@@ -77,28 +79,32 @@ class ShapesTest {
 
 	@Test
 	void aBrokenLineIsLeftOut() {
-		var found = read(new Files().with("optifine/cem/pig.jem", "{\"textureSize\": [64, 64], \"models\": [{\"part\": \"body\", \"attach\": true, \"animations\": [{\"body.rx\": \"1\", \"body.ry\": \"1 +\", \"body.rz\": \"nobody.rx\", \"rubbish\": \"1\"}]}]}"));
+		var found = read(new Files().with("optifine/cem/pig.jem",
+				"{\"textureSize\": [64, 64], \"models\": [{\"part\": \"body\", \"attach\": true, \"animations\": [{\"body.rx\": \"1\", \"body.ry\": \"1 +\", \"body.rz\": \"nobody.rx\", \"rubbish\": \"1\"}]}]}"));
 		assertEquals(1, complaints.size());
 		assertEquals(1, of(found, "pig").variants.getFirst().program.results.size());
 	}
 
 	@Test
 	void numberedModelsAreVariants() {
-		var found = read(new Files().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX).with("optifine/cem/pig10.jem", BOX).with("optifine/cem/pig3.jem", "broken"));
+		var found = read(new Files().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX)
+				.with("optifine/cem/pig10.jem", BOX).with("optifine/cem/pig3.jem", "broken"));
 		assertEquals(3, of(found, "pig").variants.size());
 		assertEquals(1, complaints.size());
 	}
 
 	@Test
 	void aVariantAloneIsNextToMinecrafts() {
-		var pig = of(read(new Files().with("optifine/cem/pig2.jem", BOX).with("optifine/cem/pig.properties", "models.1=2\nmaxHeight.1=0")), "pig");
+		var pig = of(read(new Files().with("optifine/cem/pig2.jem", BOX).with("optifine/cem/pig.properties", "models.1=2\nmaxHeight.1=0")),
+				"pig");
 		assertEquals(2, pig.variants.size());
 		assertTrue(pig.variants.getFirst().shape.pieces().isEmpty());
 	}
 
 	@Test
 	void foldersOfTheirOwnAreFine() {
-		assertEquals(3, read(new Files().with("optifine/cem/pig/pig.jem", BOX).with("emf/cem/cow.jem", BOX).with("emf/cem/bat.jem", BOX).with("optifine/cem/other/bee.jem", BOX)).size());
+		assertEquals(3, read(new Files().with("optifine/cem/pig/pig.jem", BOX).with("emf/cem/cow.jem", BOX).with("emf/cem/bat.jem", BOX)
+				.with("optifine/cem/other/bee.jem", BOX)).size());
 	}
 
 	@Test
@@ -122,7 +128,8 @@ class ShapesTest {
 	/** A variant's boxes are only there for whoever has that variant. */
 	@Test
 	void onlyOneVariantIsVisible() {
-		var pig = of(read(new Files().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX.replace("1, 1, 1", "2, 2, 2"))), "pig");
+		var pig = of(read(new Files().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX.replace("1, 1, 1", "2, 2, 2"))),
+				"pig");
 		var rig = new Rig(pig(), pig);
 		var body = rig.root.getChild("body");
 		assertTrue(body.cubes.isEmpty());

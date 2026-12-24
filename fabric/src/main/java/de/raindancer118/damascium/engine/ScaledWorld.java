@@ -12,7 +12,8 @@ import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL14C;
 
 /**
- * Draws the world of a shader pack with fewer pixels than the window has and enlarges the finished picture, the interface keeps all of them.
+ * Draws the world of a shader pack with fewer pixels than the window has and enlarges the finished picture, the interface keeps all of
+ * them.
  * Without a pack most of the time does not depend on the number of pixels, half of them in each direction saved 5 %.
  */
 public final class ScaledWorld {
@@ -22,8 +23,7 @@ public final class ScaledWorld {
 	private static int sharpened;
 	private static float sharpenedBy;
 
-	private ScaledWorld() {
-	}
+	private ScaledWorld() {}
 
 	/** @return where the world is drawn right now, null for Minecraft's own target */
 	public static RenderTarget target() {

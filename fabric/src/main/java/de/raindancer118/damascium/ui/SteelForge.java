@@ -35,7 +35,7 @@ public final class SteelForge {
 				}
 				if (room > farthest) {
 					farthest = room;
-					places[i] = new float[]{x, y};
+					places[i] = new float[] {x, y};
 				}
 			}
 		}

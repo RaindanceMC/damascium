@@ -26,7 +26,8 @@ abstract class BlockCollisionsMixin {
 	private CollisionSweep damascium$sweep;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
-	private void damascium$prepare(CollisionGetter blocks, Entity entity, AABB box, boolean onlySuffocating, BiFunction<?, ?, ?> result, CallbackInfo ci) {
+	private void damascium$prepare(CollisionGetter blocks, Entity entity, AABB box, boolean onlySuffocating, BiFunction<?, ?, ?> result,
+			CallbackInfo ci) {
 		damascium$sweep = new CollisionSweep(blocks, cursor, box);
 	}
 

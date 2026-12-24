@@ -45,21 +45,26 @@ class FreshTest {
 		var random = new java.util.Random(1);
 		int[] count = new int[1];
 		families.forEach((model, family) -> {
-			var layer = LayerDefinitions.createRoots().entrySet().stream().filter(entry -> model.equals(ModelNames.of(entry.getKey(), false)) || model.equals(ModelNames.of(entry.getKey(), true))).findFirst().orElseThrow();
+			var layer = LayerDefinitions.createRoots().entrySet().stream().filter(
+					entry -> model.equals(ModelNames.of(entry.getKey(), false)) || model.equals(ModelNames.of(entry.getKey(), true)))
+					.findFirst().orElseThrow();
 			for (var variant : family.variants) {
 				var rig = new Rig(layer.getValue().bakeRoot(), new Family(List.of(variant), Map.of(), model, null, ""));
 				var memory = Shapes.firstMemory().clone();
 				var walk = new Walk(variant);
 				for (int frame = 0; frame < 20; frame++) {
 					EntityMoment.frame = frame;
-					EntityMoment.set(null, random.nextFloat() * 10, random.nextFloat(), frame + random.nextFloat(), random.nextFloat() * 90 - 45, random.nextFloat() * 90 - 45, frame > 10 ? random.nextFloat() : 0);
+					EntityMoment.set(null, random.nextFloat() * 10, random.nextFloat(), frame + random.nextFloat(),
+							random.nextFloat() * 90 - 45, random.nextFloat() * 90 - 45, frame > 10 ? random.nextFloat() : 0);
 					rig.root.getAllParts().forEach(ModelPart::resetPose);
 					var expected = walk.results(rig);
-					variant.motion().run(rig.parts(0), rig.left(0), memory, Shapes.shared(), new double[EntityOffsets.values().length], variant.room);
+					variant.motion().run(rig.parts(0), rig.left(0), memory, Shapes.shared(), new double[EntityOffsets.values().length],
+							variant.room);
 					expected.forEach((place, value) -> {
 						if (place.kind() == Place.Kind.PART) {
 							var part = rig.parts(0)[variant.bones.indexOf(place.bone())];
-							assertEquals((float) (value + place.bone().offset(place.channel())), place.channel().get(part), 1e-4f + Math.abs(value.floatValue()) * 1e-5f, () -> variant.name + " " + place);
+							assertEquals((float) (value + place.bone().offset(place.channel())), place.channel().get(part),
+									1e-4f + Math.abs(value.floatValue()) * 1e-5f, () -> variant.name + " " + place);
 							count[0]++;
 						}
 					});
@@ -89,7 +94,8 @@ class FreshTest {
 				count[0]++;
 			}
 			rig.root.getAllParts().forEach(part -> {
-				if (!Float.isFinite(part.x + part.y + part.z + part.xRot + part.yRot + part.zRot + part.xScale + part.yScale + part.zScale)) {
+				if (!Float
+						.isFinite(part.x + part.y + part.z + part.xRot + part.yRot + part.zRot + part.xScale + part.yScale + part.zScale)) {
 					wrong.put(layer.toString(), "no number");
 				}
 			});

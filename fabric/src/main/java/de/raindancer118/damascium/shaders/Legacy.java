@@ -12,23 +12,24 @@ final class Legacy {
 	/** Old texture functions with their new names */
 	private static final Map<String, String> FUNCTIONS = new HashMap<>();
 	/** Old packs may use these as names, by now they mean something. */
-	private static final Set<String> RESERVED = Set.of("sample", "buffer", "shared", "patch", "precise", "subroutine", "coherent", "volatile", "restrict",
-		"readonly", "writeonly", "resource", "common", "partition", "active", "filter", "smooth", "flat", "noperspective", "centroid", "input", "output",
-		"double", "half", "fixed", "superp", "texture");
+	private static final Set<String> RESERVED = Set.of("sample", "buffer", "shared", "patch", "precise", "subroutine", "coherent",
+			"volatile", "restrict", "readonly", "writeonly", "resource", "common", "partition", "active", "filter", "smooth", "flat",
+			"noperspective", "centroid", "input", "output", "double", "half", "fixed", "superp", "texture");
 	/** What a pack may define itself without knowing that it exists by now */
 	private static final Set<String> MODERN = new HashSet<>(List.of("texture", "texelFetch", "textureSize"));
 	/** Everything with gl_ that core profile still has */
-	private static final Set<String> BUILT_IN = Set.of("gl_Position", "gl_PointSize", "gl_ClipDistance", "gl_CullDistance", "gl_VertexID", "gl_InstanceID",
-		"gl_DrawID", "gl_DrawIDARB", "gl_BaseVertex", "gl_BaseVertexARB", "gl_BaseInstance", "gl_BaseInstanceARB", "gl_in", "gl_out", "gl_PerVertex",
-		"gl_PrimitiveID", "gl_PrimitiveIDIn", "gl_InvocationID", "gl_Layer", "gl_ViewportIndex", "gl_PatchVerticesIn", "gl_TessCoord", "gl_TessLevelOuter",
-		"gl_TessLevelInner", "gl_FragCoord", "gl_FrontFacing", "gl_PointCoord", "gl_SampleID", "gl_SamplePosition", "gl_SampleMask", "gl_SampleMaskIn",
-		"gl_HelperInvocation", "gl_FragDepth", "gl_NumWorkGroups", "gl_WorkGroupSize", "gl_WorkGroupID", "gl_LocalInvocationID", "gl_GlobalInvocationID",
-		"gl_LocalInvocationIndex", "gl_DepthRange", "gl_DepthRangeParameters", "gl_NumSamples");
+	private static final Set<String> BUILT_IN = Set.of("gl_Position", "gl_PointSize", "gl_ClipDistance", "gl_CullDistance", "gl_VertexID",
+			"gl_InstanceID", "gl_DrawID", "gl_DrawIDARB", "gl_BaseVertex", "gl_BaseVertexARB", "gl_BaseInstance", "gl_BaseInstanceARB",
+			"gl_in", "gl_out", "gl_PerVertex", "gl_PrimitiveID", "gl_PrimitiveIDIn", "gl_InvocationID", "gl_Layer", "gl_ViewportIndex",
+			"gl_PatchVerticesIn", "gl_TessCoord", "gl_TessLevelOuter", "gl_TessLevelInner", "gl_FragCoord", "gl_FrontFacing",
+			"gl_PointCoord", "gl_SampleID", "gl_SamplePosition", "gl_SampleMask", "gl_SampleMaskIn", "gl_HelperInvocation", "gl_FragDepth",
+			"gl_NumWorkGroups", "gl_WorkGroupSize", "gl_WorkGroupID", "gl_LocalInvocationID", "gl_GlobalInvocationID",
+			"gl_LocalInvocationIndex", "gl_DepthRange", "gl_DepthRangeParameters", "gl_NumSamples");
 
 	static {
 		for (String shape : List.of("1D", "2D", "3D", "Cube", "2DRect", "1DArray", "2DArray")) {
-			for (String ending : List.of("", "Proj", "Lod", "ProjLod", "Grad", "ProjGrad", "Offset", "ProjOffset", "LodOffset", "ProjLodOffset", "GradOffset",
-				"ProjGradOffset")) {
+			for (String ending : List.of("", "Proj", "Lod", "ProjLod", "Grad", "ProjGrad", "Offset", "ProjOffset", "LodOffset",
+					"ProjLodOffset", "GradOffset", "ProjGradOffset")) {
 				for (String maker : List.of("", "ARB", "EXT")) {
 					FUNCTIONS.put("texture" + shape + ending + maker, "texture" + ending);
 					FUNCTIONS.put("shadow" + shape + ending + maker, "texture" + ending);
@@ -43,8 +44,7 @@ final class Legacy {
 		FUNCTIONS.keySet().removeAll(MODERN);
 	}
 
-	private Legacy() {
-	}
+	private Legacy() {}
 
 	/** The new name of a texture function, or null */
 	static String function(String name) {

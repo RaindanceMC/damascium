@@ -24,14 +24,17 @@ abstract class StructureManagerCheck {
 	@WrapMethod(method = "structureHasPieceAt")
 	private boolean damascium_duel$pieces(BlockPos pos, StructureStart start, Operation<Boolean> has) {
 		boolean found = has.call(pos, start);
-		Checks.same("pieces of structures", found == start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().isInside(pos)), () -> pos + " in " + start.getBoundingBox());
+		Checks.same("pieces of structures", found == start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().isInside(pos)),
+				() -> pos + " in " + start.getBoundingBox());
 		return found;
 	}
 
 	@WrapMethod(method = "getAllStructuresAt")
 	private Map<Structure, LongSet> damascium_duel$references(BlockPos pos, Operation<Map<Structure, LongSet>> find) {
 		var found = find.call(pos);
-		Checks.same("structures", found.equals(level.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences()), pos::toString);
+		Checks.same("structures",
+				found.equals(level.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences()),
+				pos::toString);
 		return found;
 	}
 }

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(CapeLayer.class)
 abstract class CapeLayerMixin {
 	private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;"
-		+ "ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V";
+			+ "ILnet/minecraft/client/player/AbstractClientPlayer;FFFFFF)V";
 
 	@Inject(method = RENDER, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V"))
 	private void damascium$begin(CallbackInfo ci) {

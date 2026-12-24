@@ -33,12 +33,14 @@ class LazyTagTest {
 	@BeforeAll
 	static void minecraft() {
 		Chunks.HEIGHT.getHeight();
-		codec = PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
+		codec = PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES,
+				Blocks.AIR.defaultBlockState());
 	}
 
 	private static void change(PalettedContainer<BlockState> container, Random random, int times) {
 		for (int i = 0; i < times; i++) {
-			container.getAndSetUnchecked(random.nextInt(16), random.nextInt(16), random.nextInt(16), Block.BLOCK_STATE_REGISTRY.byId(random.nextInt(Block.BLOCK_STATE_REGISTRY.size())));
+			container.getAndSetUnchecked(random.nextInt(16), random.nextInt(16), random.nextInt(16),
+					Block.BLOCK_STATE_REGISTRY.byId(random.nextInt(Block.BLOCK_STATE_REGISTRY.size())));
 		}
 	}
 
@@ -58,7 +60,8 @@ class LazyTagTest {
 	void savesWhatWasThereAtThatMoment() throws IOException {
 		var random = new Random(15);
 		for (int round = 0; round < 300; round++) {
-			var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+			var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(),
+					PalettedContainer.Strategy.SECTION_STATES);
 			change(container, random, new int[] {0, 1, 30, 400}[round % 4]);
 			var expected = now(container);
 			var late = LazyTag.pack(container, LazyTagTest::now);
@@ -80,7 +83,8 @@ class LazyTagTest {
 
 	@Test
 	void packsOnceAndOnlyIfSomebodyLooks() throws Exception {
-		var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+		var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(),
+				PalettedContainer.Strategy.SECTION_STATES);
 		change(container, new Random(16), 300);
 		var expected = now(container);
 		var times = new AtomicInteger();
@@ -106,7 +110,8 @@ class LazyTagTest {
 
 	@Test
 	void failsWhereItIsLookedAt() {
-		var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+		var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(),
+				PalettedContainer.Strategy.SECTION_STATES);
 		var late = LazyTag.pack(container, copy -> {
 			throw new IllegalStateException("cannot be saved");
 		});

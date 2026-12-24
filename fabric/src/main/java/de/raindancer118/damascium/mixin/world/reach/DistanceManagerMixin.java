@@ -19,8 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DistanceManager.class)
 abstract class DistanceManagerMixin implements PlayerReach.Keeper {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isIn(DistanceManager.PlayerTicketTracker.class) && !ForeignMixins.isIn(DistanceManager.FixedPlayerDistanceChunkTracker.class)
-		&& !ForeignMixins.isIn(ChunkTaskPriorityQueue.class) && !ForeignMixins.isIn(ChunkTaskPriorityQueueSorter.class);
+	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isIn(DistanceManager.PlayerTicketTracker.class)
+			&& !ForeignMixins.isIn(DistanceManager.FixedPlayerDistanceChunkTracker.class)
+			&& !ForeignMixins.isIn(ChunkTaskPriorityQueue.class) && !ForeignMixins.isIn(ChunkTaskPriorityQueueSorter.class);
 	/** Null if another mod has a say in it. */
 	@Unique
 	private PlayerTickets damascium$tickets;
@@ -54,14 +55,19 @@ abstract class DistanceManagerMixin implements PlayerReach.Keeper {
 		}
 	}
 
-	@WrapOperation(method = {"addPlayer", "removePlayer"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;update(JIZ)V"))
-	private void damascium$noSteps(DistanceManager.PlayerTicketTracker tracker, long chunk, int level, boolean isCloser, Operation<Void> update) {
+	@WrapOperation(
+			method = {"addPlayer", "removePlayer"},
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;update(JIZ)V"))
+	private void damascium$noSteps(DistanceManager.PlayerTicketTracker tracker, long chunk, int level, boolean isCloser,
+			Operation<Void> update) {
 		if (damascium$tickets == null) {
 			update.call(tracker, chunk, level, isCloser);
 		}
 	}
 
-	@WrapOperation(method = "updatePlayerTickets", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;updateViewDistance(I)V"))
+	@WrapOperation(
+			method = "updatePlayerTickets",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;updateViewDistance(I)V"))
 	private void damascium$see(DistanceManager.PlayerTicketTracker tracker, int viewDistance, Operation<Void> update) {
 		if (damascium$tickets == null) {
 			update.call(tracker, viewDistance);
@@ -70,7 +76,9 @@ abstract class DistanceManagerMixin implements PlayerReach.Keeper {
 		}
 	}
 
-	@WrapOperation(method = "runAllUpdates", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;runAllUpdates()V"))
+	@WrapOperation(
+			method = "runAllUpdates",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager$PlayerTicketTracker;runAllUpdates()V"))
 	private void damascium$onlyEdges(DistanceManager.PlayerTicketTracker tracker, Operation<Void> run) {
 		if (damascium$tickets == null) {
 			run.call(tracker);

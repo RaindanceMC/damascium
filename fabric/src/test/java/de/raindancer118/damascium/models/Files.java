@@ -61,12 +61,14 @@ final class Files implements ResourceManager {
 
 	@Override
 	public Map<ResourceLocation, Resource> listResources(String folder, Predicate<ResourceLocation> filter) {
-		return all.entrySet().stream().filter(entry -> entry.getKey().getPath().startsWith(folder + "/") && filter.test(entry.getKey())).collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+		return all.entrySet().stream().filter(entry -> entry.getKey().getPath().startsWith(folder + "/") && filter.test(entry.getKey()))
+				.collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 	}
 
 	@Override
 	public Map<ResourceLocation, List<Resource>> listResourceStacks(String folder, Predicate<ResourceLocation> filter) {
-		return listResources(folder, filter).entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, entry -> List.of(entry.getValue())));
+		return listResources(folder, filter).entrySet().stream()
+				.collect(Collectors.toMap(Map.Entry::getKey, entry -> List.of(entry.getValue())));
 	}
 
 	@Override

@@ -33,7 +33,8 @@ class LongArraysTest {
 		buffers.put("fixed", () -> Unpooled.wrappedBuffer(new byte[ROOM]).clear());
 		buffers.put("in the middle", () -> Unpooled.wrappedBuffer(new byte[ROOM + 5], 5, ROOM).clear());
 		buffers.put("slice", () -> PooledByteBufAllocator.DEFAULT.directBuffer(ROOM + 5).slice(5, ROOM).clear());
-		buffers.put("composite", () -> Unpooled.compositeBuffer().addComponent(Unpooled.buffer(100, 100).writerIndex(100)).addComponent(Unpooled.buffer(ROOM, ROOM).writerIndex(ROOM)).clear());
+		buffers.put("composite", () -> Unpooled.compositeBuffer().addComponent(Unpooled.buffer(100, 100).writerIndex(100))
+				.addComponent(Unpooled.buffer(ROOM, ROOM).writerIndex(ROOM)).clear());
 		buffers.put("empty composite", Unpooled::compositeBuffer);
 		buffers.put("other order", () -> Unpooled.buffer(8).order(ByteOrder.LITTLE_ENDIAN));
 		buffers.put("other order, direct", () -> Unpooled.directBuffer(8).order(ByteOrder.LITTLE_ENDIAN));
@@ -92,7 +93,8 @@ class LongArraysTest {
 
 	@Test
 	void failsLikeMinecraft() {
-		assertThrows(IndexOutOfBoundsException.class, () -> new FriendlyByteBuf(Unpooled.wrappedBuffer(new byte[100]).clear()).writeLongArray(new long[256]));
+		assertThrows(IndexOutOfBoundsException.class,
+				() -> new FriendlyByteBuf(Unpooled.wrappedBuffer(new byte[100]).clear()).writeLongArray(new long[256]));
 		var cut = new FriendlyByteBuf(Unpooled.buffer()).writeLongArray(new long[256]);
 		cut.writerIndex(cut.writerIndex() - 1);
 		assertThrows(IndexOutOfBoundsException.class, () -> cut.readLongArray(new long[256]));

@@ -27,7 +27,11 @@ abstract class ChunkMapMixin implements TickingChunks.Keeper<ChunkHolder, Server
 		return damascium$roster;
 	}
 
-	@WrapOperation(method = "updateChunkScheduling", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;put(JLjava/lang/Object;)Ljava/lang/Object;"))
+	@WrapOperation(
+			method = "updateChunkScheduling",
+			at = @At(
+					value = "INVOKE",
+					target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;put(JLjava/lang/Object;)Ljava/lang/Object;"))
 	private Object damascium$number(Long2ObjectLinkedOpenHashMap<ChunkHolder> chunks, long name, Object holder, Operation<Object> put) {
 		((TickingChunks.Member) holder).damascium$number(damascium$count++);
 		return put.call(chunks, name, holder);

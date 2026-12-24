@@ -39,7 +39,8 @@ class BelowSurfaceTest {
 			case 0 -> SurfaceRules.hole();
 			case 1 -> SurfaceRules.steep();
 			case 2 -> SurfaceRules.isBiome(Biomes.PLAINS, Biomes.DESERT);
-			case 3 -> SurfaceRules.stoneDepthCheck(random.nextInt(4), random.nextBoolean(), random.nextInt(2) * 6, random.nextBoolean() ? CaveSurface.FLOOR : CaveSurface.CEILING);
+			case 3 -> SurfaceRules.stoneDepthCheck(random.nextInt(4), random.nextBoolean(), random.nextInt(2) * 6,
+					random.nextBoolean() ? CaveSurface.FLOOR : CaveSurface.CEILING);
 			case 4 -> SurfaceRules.waterBlockCheck(random.nextInt(4) - 2, random.nextInt(3) - 1);
 			case 5 -> SurfaceRules.noiseCondition(Noises.SURFACE, -0.1);
 			case 6 -> SurfaceRules.yStartCheck(anchor(), random.nextInt(3) - 1);
@@ -56,7 +57,8 @@ class BelowSurfaceTest {
 			return SurfaceRules.bandlands();
 		}
 		if (kind < 6) {
-			return SurfaceRules.state(List.of(Blocks.DEEPSLATE, Blocks.BEDROCK, Blocks.STONE, Blocks.WATER, Blocks.GRASS_BLOCK).get(random.nextInt(5)).defaultBlockState());
+			return SurfaceRules.state(List.of(Blocks.DEEPSLATE, Blocks.BEDROCK, Blocks.STONE, Blocks.WATER, Blocks.GRASS_BLOCK)
+					.get(random.nextInt(5)).defaultBlockState());
 		}
 		if (kind < 14) {
 			return SurfaceRules.ifTrue(condition(), rule(depth - 1));
@@ -84,7 +86,8 @@ class BelowSurfaceTest {
 		for (int round = 0; round < 6000; round++) {
 			var rules = rule(4);
 			var beneath = new BelowSurface(rules, world, stone, BOTTOM, TOP);
-			var context = new SurfaceRules.Context(planet.random.surfaceSystem(), planet.random, chunk, chunk.noiseChunk, place -> biomes.get(random.nextInt(3)), planet.biomes(), world);
+			var context = new SurfaceRules.Context(planet.random.surfaceSystem(), planet.random, chunk, chunk.noiseChunk,
+					place -> biomes.get(random.nextInt(3)), planet.biomes(), world);
 			var rule = rules.apply(context);
 			for (int column = 0; column < 4 && beneath.end > BOTTOM; column++) {
 				int x = chunk.getPos().getMinBlockX() + random.nextInt(16);
@@ -115,7 +118,8 @@ class BelowSurfaceTest {
 	}
 
 	private BlockState ask(SurfaceRules.Context context, SurfaceRules.SurfaceRule rule, int x, int y, int z) {
-		context.updateY(random.nextInt(12), random.nextInt(12), random.nextBoolean() ? Integer.MIN_VALUE : y + random.nextInt(20) - 4, x, y, z);
+		context.updateY(random.nextInt(12), random.nextInt(12), random.nextBoolean() ? Integer.MIN_VALUE : y + random.nextInt(20) - 4, x, y,
+				z);
 		return rule.tryApply(x, y, z);
 	}
 
@@ -124,11 +128,13 @@ class BelowSurfaceTest {
 	void knowsTheOverworld() {
 		var planet = Planet.overworld(118);
 		var settings = planet.generator.generatorSettings().value();
-		var beneath = new BelowSurface(settings.surfaceRule(), new WorldGenerationContext(planet.generator, planet.height), settings.defaultBlock(), BOTTOM, TOP);
+		var beneath = new BelowSurface(settings.surfaceRule(), new WorldGenerationContext(planet.generator, planet.height),
+				settings.defaultBlock(), BOTTOM, TOP);
 		assertEquals(TOP, beneath.end);
 		assertTrue(beneath.hasSurface);
 		for (int y = BOTTOM; y < TOP; y++) {
-			assertSame(y == BOTTOM ? Blocks.BEDROCK.defaultBlockState() : y >= BOTTOM + 5 && y <= 0 ? Blocks.DEEPSLATE.defaultBlockState() : null, beneath.becomes(y));
+			assertSame(y == BOTTOM ? Blocks.BEDROCK.defaultBlockState()
+					: y >= BOTTOM + 5 && y <= 0 ? Blocks.DEEPSLATE.defaultBlockState() : null, beneath.becomes(y));
 			assertEquals(y > BOTTOM && y < BOTTOM + 5 || y > 0 && y < 8, beneath.varies(y));
 		}
 	}

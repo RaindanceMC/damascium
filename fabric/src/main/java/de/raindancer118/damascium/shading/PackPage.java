@@ -8,8 +8,7 @@ import java.util.Map;
 
 /** Lets the settings screen choose a pack. */
 public final class PackPage implements ShaderPacks {
-	private PackPage() {
-	}
+	private PackPage() {}
 
 	public static void open() {
 		ShaderPacks.connect(new PackPage());

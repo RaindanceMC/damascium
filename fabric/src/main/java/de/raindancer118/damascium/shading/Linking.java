@@ -7,8 +7,7 @@ import org.lwjgl.opengl.GL20C;
 
 /** Gets programs from the disk or from the driver, bit by bit so that the window goes on in the meantime. */
 final class Linking {
-	private record Work(int index, Linker.Begun program) {
-	}
+	private record Work(int index, Linker.Begun program) {}
 
 	private final Linker linker;
 	final List<Linker.Job> jobs;
@@ -61,7 +60,7 @@ final class Linking {
 
 	private boolean finish(long until) {
 		int before = done;
-		for (var each = begun.iterator(); each.hasNext() && System.nanoTime() < until; ) {
+		for (var each = begun.iterator(); each.hasNext() && System.nanoTime() < until;) {
 			var work = each.next();
 			if (linker.tellsProgress() && !work.program.isReady()) {
 				continue;

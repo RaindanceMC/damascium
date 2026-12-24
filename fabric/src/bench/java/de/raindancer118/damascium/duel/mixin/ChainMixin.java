@@ -20,7 +20,9 @@ abstract class ChainMixin {
 		use.call(program, picture);
 	}
 
-	@Inject(method = "run(II)V", at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/shading/Screen;draw()V", shift = At.Shift.AFTER))
+	@Inject(
+			method = "run(II)V",
+			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/shading/Screen;draw()V", shift = At.Shift.AFTER))
 	private void duel$end(CallbackInfo ci) {
 		GpuTimer.endPass();
 	}

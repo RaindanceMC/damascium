@@ -49,7 +49,8 @@ abstract class ServerChunkCacheMixin implements RecentChunks.Keeper {
 			return known;
 		}
 		var holder = getVisibleChunkIfPresent(name);
-		if (holder == null || holder.getTicketLevel() > damascium$TICKS || !(holder.getChunkIfPresent(ChunkStatus.FULL) instanceof LevelChunk chunk)) {
+		if (holder == null || holder.getTicketLevel() > damascium$TICKS
+				|| !(holder.getChunkIfPresent(ChunkStatus.FULL) instanceof LevelChunk chunk)) {
 			return null;
 		}
 		damascium$recent.put(name, chunk, distanceManager.ticketTickCounter);
@@ -87,8 +88,13 @@ abstract class ServerChunkCacheMixin implements RecentChunks.Keeper {
 	}
 
 	/** Only what has just got its ticket for this tick, see the theorem. */
-	@WrapOperation(method = "getChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerChunkCache;storeInCache(JLnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/chunk/status/ChunkStatus;)V"))
-	private void damascium$learn(ServerChunkCache self, long name, ChunkAccess chunk, ChunkStatus status, Operation<Void> store, @Local(argsOnly = true) boolean create) {
+	@WrapOperation(
+			method = "getChunk",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/server/level/ServerChunkCache;storeInCache(JLnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/chunk/status/ChunkStatus;)V"))
+	private void damascium$learn(ServerChunkCache self, long name, ChunkAccess chunk, ChunkStatus status, Operation<Void> store,
+			@Local(argsOnly = true) boolean create) {
 		store.call(self, name, chunk, status);
 		if (create && status == ChunkStatus.FULL && chunk instanceof LevelChunk full) {
 			damascium$recent.put(name, full, distanceManager.ticketTickCounter);

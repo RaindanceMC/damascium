@@ -16,8 +16,7 @@ import net.minecraft.world.level.chunk.PalettedContainer;
 
 /** How containers are made, which differs from version to version. */
 final class Containers {
-	private Containers() {
-	}
+	private Containers() {}
 
 	static PalettedContainer<BlockState> of(BlockState state) {
 		return of(Block.BLOCK_STATE_REGISTRY, state);
@@ -33,7 +32,8 @@ final class Containers {
 	}
 
 	static Codec<PalettedContainer<BlockState>> saved() {
-		return PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES, Blocks.AIR.defaultBlockState());
+		return PalettedContainer.codecRW(Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES,
+				Blocks.AIR.defaultBlockState());
 	}
 
 	static Supplier<LevelChunkSection> sections(Registry<Biome> biomes) {

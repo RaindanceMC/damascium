@@ -89,7 +89,8 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			canvas.box(left - 12, top + 2, right - left + 24, height() - 4, 6, Palette.BLANK, Palette.STEEL, 2);
 		}
 		float room = control(canvas, mouseX, mouseY);
-		canvas.text(canvas.fit(option.name(), room - left - 16, 15, FontRaster.TEXT), left, top + HEIGHT / 2 + 5, 15, FontRaster.TEXT, Palette.TEXT);
+		canvas.text(canvas.fit(option.name(), room - left - 16, 15, FontRaster.TEXT), left, top + HEIGHT / 2 + 5, 15, FontRaster.TEXT,
+				Palette.TEXT);
 	}
 
 	/** @return the left edge of the text, or that of the control if there is none */
@@ -122,8 +123,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-	}
+	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
 	abstract String valueText();
 
@@ -297,7 +297,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 					canvas.box(edges[i], y + 2, edges[i + 1] - edges[i], 28, 4, Palette.STEEL);
 				}
 				canvas.centered(option.label().apply(choices.get(i)), (edges[i] + edges[i + 1]) / 2, y + 21, 14, FontRaster.TEXT,
-					chosen ? Palette.ON_STEEL : over ? Palette.TEXT : Palette.TEXT_SOFT);
+						chosen ? Palette.ON_STEEL : over ? Palette.TEXT : Palette.TEXT_SOFT);
 			}
 			return x;
 		}

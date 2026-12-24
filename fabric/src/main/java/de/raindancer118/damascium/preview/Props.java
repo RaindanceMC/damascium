@@ -43,7 +43,8 @@ final class Props {
 		frame(new BlockPos(Scene.HUT_X + 2, y + 1, Scene.HUT_Z + 2), Direction.NORTH, Items.DIAMOND_PICKAXE);
 		frame(new BlockPos(Scene.HUT_X - 2, y + 1, Scene.HUT_Z + 1), Direction.EAST, Items.COMPASS);
 		var picture = level.registryAccess().registryOrThrow(Registries.PAINTING_VARIANT).getHolder(PaintingVariants.PLANT);
-		picture.ifPresent(variant -> still(new Painting(level, new BlockPos(Scene.HUT_X - 2, y + 1, Scene.HUT_Z - 1), Direction.EAST, variant)));
+		picture.ifPresent(
+				variant -> still(new Painting(level, new BlockPos(Scene.HUT_X - 2, y + 1, Scene.HUT_Z - 1), Direction.EAST, variant)));
 	}
 
 	private void animal(EntityType<? extends LivingEntity> type, double ahead, double right, float yaw) {

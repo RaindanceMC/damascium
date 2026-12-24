@@ -8,8 +8,7 @@ import jdk.jfr.Recording;
 
 /** Writes down what the threads are doing, with -Dduel.profile=true. tools/hot.py reads it. */
 final class Profile {
-	private Profile() {
-	}
+	private Profile() {}
 
 	/** @return null if nobody asked for it */
 	static Recording start() {

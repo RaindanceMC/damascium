@@ -19,8 +19,7 @@ import java.util.UUID;
 final class Prepared {
 	private static final String DIMENSION = "> ";
 
-	private Prepared() {
-	}
+	private Prepared() {}
 
 	/** Packs may have names that are longer than a file with something added to them can have. */
 	static String list(String pack) {

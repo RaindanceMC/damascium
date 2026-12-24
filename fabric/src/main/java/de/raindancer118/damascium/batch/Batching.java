@@ -8,12 +8,10 @@ public interface Batching {
 	/** For buffers that nobody taught to collect, because this part of the mod is off or another mod does it. */
 	Batching NOTHING = new Batching() {
 		@Override
-		public void damascium$begin() {
-		}
+		public void damascium$begin() {}
 
 		@Override
-		public void damascium$next() {
-		}
+		public void damascium$next() {}
 
 		@Override
 		public boolean damascium$collects() {
@@ -26,8 +24,7 @@ public interface Batching {
 		}
 
 		@Override
-		public void damascium$end() {
-		}
+		public void damascium$end() {}
 	};
 
 	static Batching of(MultiBufferSource buffers) {

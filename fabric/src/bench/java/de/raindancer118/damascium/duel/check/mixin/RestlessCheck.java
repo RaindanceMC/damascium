@@ -18,6 +18,7 @@ abstract class RestlessCheck {
 
 	@Inject(method = "has", at = @At("RETURN"))
 	private void damascium_duel$askTheSection(int section, CallbackInfoReturnable<Boolean> cir) {
-		Checks.same("sections with random ticks", cir.getReturnValue() == sections[section].isRandomlyTicking(), () -> "section " + section);
+		Checks.same("sections with random ticks", cir.getReturnValue() == sections[section].isRandomlyTicking(),
+				() -> "section " + section);
 	}
 }

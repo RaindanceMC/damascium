@@ -8,8 +8,7 @@ final class Hull {
 	private static final int SEA = 62;
 	private static final int REACH = 6;
 
-	private Hull() {
-	}
+	private Hull() {}
 
 	/** Where somebody at this place sees the sea in the middle of the picture. */
 	static void launch(double x, double y, double z, float yaw, float pitch) {
@@ -19,7 +18,8 @@ final class Hull {
 			var renderer = Class.forName("dev.ryanhcode.sable.SableClient").getField("WATER_OCCLUSION_RENDERER").get(null);
 			renderer.getClass().getMethod("setIsEnabled", boolean.class).invoke(null, true);
 			renderer.getClass().getMethod("addRegion", Collection.class).invoke(renderer,
-				BlockPos.betweenClosedStream(middle.offset(-REACH, -REACH, -REACH), middle.offset(REACH, 2, REACH)).map(BlockPos::immutable).toList());
+					BlockPos.betweenClosedStream(middle.offset(-REACH, -REACH, -REACH), middle.offset(REACH, 2, REACH))
+							.map(BlockPos::immutable).toList());
 		} catch (ReflectiveOperationException failure) {
 			throw new IllegalStateException("There is no Sable to keep the sea out", failure);
 		}

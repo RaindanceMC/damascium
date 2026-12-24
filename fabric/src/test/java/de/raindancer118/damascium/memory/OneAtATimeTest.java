@@ -67,7 +67,8 @@ class OneAtATimeTest {
 		assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
 			var list = new List();
 			OneAtATime.acquire(list);
-			var other = CompletableFuture.runAsync(() -> OneAtATime.acquire(list), task -> Thread.ofPlatform().name("the other one").start(task));
+			var other = CompletableFuture.runAsync(() -> OneAtATime.acquire(list),
+					task -> Thread.ofPlatform().name("the other one").start(task));
 			while (list.detector == null || !waits("the other one")) {
 				Thread.onSpinWait();
 			}
@@ -80,7 +81,8 @@ class OneAtATimeTest {
 	}
 
 	private static boolean waits(String name) {
-		return Thread.getAllStackTraces().keySet().stream().anyMatch(thread -> thread.getName().equals(name) && thread.getState() == Thread.State.WAITING);
+		return Thread.getAllStackTraces().keySet().stream()
+				.anyMatch(thread -> thread.getName().equals(name) && thread.getState() == Thread.State.WAITING);
 	}
 
 	/** Never both inside at once without a crash, whatever the timing. */

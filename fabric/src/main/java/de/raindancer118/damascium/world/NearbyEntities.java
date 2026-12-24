@@ -21,17 +21,20 @@ public final class NearbyEntities {
 		int damascium$solids();
 	}
 
-	private NearbyEntities() {
-	}
+	private NearbyEntities() {}
 
 	private static boolean isSmall(int fromX, int fromY, int fromZ, int toX, int toY, int toZ) {
-		return toX - fromX < 32 && toY - fromY < 32 && toZ - fromZ < 32 && Math.max(0, toX - fromX + 1) * Math.max(0, toY - fromY + 1) * Math.max(0, toZ - fromZ + 1) <= MOST;
+		return toX - fromX < 32 && toY - fromY < 32 && toZ - fromZ < 32
+				&& Math.max(0, toX - fromX + 1) * Math.max(0, toY - fromY + 1) * Math.max(0, toZ - fromZ + 1) <= MOST;
 	}
 
 	/** @return false if the box is too large, then nothing has happened yet */
-	public static <T extends EntityAccess> boolean visit(Long2ObjectMap<EntitySection<T>> sections, AABB box, AbortableIterationConsumer<EntitySection<T>> visitor) {
-		int fromX = SectionPos.posToSectionCoord(box.minX - 2), fromY = SectionPos.posToSectionCoord(box.minY - 4), fromZ = SectionPos.posToSectionCoord(box.minZ - 2);
-		int toX = SectionPos.posToSectionCoord(box.maxX + 2), toY = SectionPos.posToSectionCoord(box.maxY), toZ = SectionPos.posToSectionCoord(box.maxZ + 2);
+	public static <T extends EntityAccess> boolean visit(Long2ObjectMap<EntitySection<T>> sections, AABB box,
+			AbortableIterationConsumer<EntitySection<T>> visitor) {
+		int fromX = SectionPos.posToSectionCoord(box.minX - 2), fromY = SectionPos.posToSectionCoord(box.minY - 4),
+				fromZ = SectionPos.posToSectionCoord(box.minZ - 2);
+		int toX = SectionPos.posToSectionCoord(box.maxX + 2), toY = SectionPos.posToSectionCoord(box.maxY),
+				toZ = SectionPos.posToSectionCoord(box.maxZ + 2);
 		if (!isSmall(fromX, fromY, fromZ, toX, toY, toZ)) {
 			return false;
 		}
@@ -40,7 +43,8 @@ public final class NearbyEntities {
 			for (int turn = 0; turn < 2; turn++) {
 				int lastZ = turn == 0 ? toZ : Math.min(toZ, -1);
 				for (int z = turn == 0 ? Math.max(fromZ, 0) : fromZ; z <= lastZ; z++) {
-					if (!visitColumn(sections, x, z, Math.max(fromY, 0), toY, visitor) || !visitColumn(sections, x, z, fromY, Math.min(toY, -1), visitor)) {
+					if (!visitColumn(sections, x, z, Math.max(fromY, 0), toY, visitor)
+							|| !visitColumn(sections, x, z, fromY, Math.min(toY, -1), visitor)) {
 						return true;
 					}
 				}
@@ -49,7 +53,8 @@ public final class NearbyEntities {
 		return true;
 	}
 
-	private static <T extends EntityAccess> boolean visitColumn(Long2ObjectMap<EntitySection<T>> sections, int x, int z, int fromY, int toY, AbortableIterationConsumer<EntitySection<T>> visitor) {
+	private static <T extends EntityAccess> boolean visitColumn(Long2ObjectMap<EntitySection<T>> sections, int x, int z, int fromY, int toY,
+			AbortableIterationConsumer<EntitySection<T>> visitor) {
 		for (int y = fromY; y <= toY; y++) {
 			var section = sections.get(SectionPos.asLong(x, y, z));
 			if (section != null && !section.isEmpty() && section.getStatus().isAccessible() && visitor.accept(section).shouldAbort()) {
@@ -61,8 +66,10 @@ public final class NearbyEntities {
 
 	/** @return false if certainly nothing {@link SolidEntities solid} touches the box */
 	public static <T extends EntityAccess> boolean mayHaveSolids(Long2ObjectMap<EntitySection<T>> sections, AABB box) {
-		int fromX = SectionPos.posToSectionCoord(box.minX - 2), fromY = SectionPos.posToSectionCoord(box.minY - 4), fromZ = SectionPos.posToSectionCoord(box.minZ - 2);
-		int toX = SectionPos.posToSectionCoord(box.maxX + 2), toY = SectionPos.posToSectionCoord(box.maxY), toZ = SectionPos.posToSectionCoord(box.maxZ + 2);
+		int fromX = SectionPos.posToSectionCoord(box.minX - 2), fromY = SectionPos.posToSectionCoord(box.minY - 4),
+				fromZ = SectionPos.posToSectionCoord(box.minZ - 2);
+		int toX = SectionPos.posToSectionCoord(box.maxX + 2), toY = SectionPos.posToSectionCoord(box.maxY),
+				toZ = SectionPos.posToSectionCoord(box.maxZ + 2);
 		if (!isSmall(fromX, fromY, fromZ, toX, toY, toZ)) {
 			return true;
 		}

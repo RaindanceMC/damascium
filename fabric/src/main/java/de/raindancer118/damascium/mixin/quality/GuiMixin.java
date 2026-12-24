@@ -16,10 +16,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 abstract class GuiMixin {
 	/** The red warning of the world border stays. */
-	@WrapWithCondition(method = "renderVignette",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIFFIIII)V"))
-	private boolean damascium$vignette(GuiGraphics graphics, ResourceLocation texture, int x, int y, int z, float u, float v, int width, int height, int textureWidth,
-		int textureHeight) {
+	@WrapWithCondition(
+			method = "renderVignette",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIFFIIII)V"))
+	private boolean damascium$vignette(GuiGraphics graphics, ResourceLocation texture, int x, int y, int z, float u, float v, int width,
+			int height, int textureWidth, int textureHeight) {
 		var color = RenderSystem.getShaderColor();
 		return Settings.get().vignette || color[0] < color[1];
 	}

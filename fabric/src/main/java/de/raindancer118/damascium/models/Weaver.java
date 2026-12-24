@@ -19,7 +19,8 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.commons.CodeSizeEvaluator;
 
 /**
- * Turns the expressions of a model into a class. Java compiles that like any other, so a mob with hundreds of expressions takes about as long as if
+ * Turns the expressions of a model into a class. Java compiles that like any other, so a mob with hundreds of expressions takes about as
+ * long as if
  * somebody had written its animation by hand. What several expressions have in common is worked out once.
  */
 final class Weaver implements Opcodes {
@@ -70,7 +71,8 @@ final class Weaver implements Opcodes {
 		this.program = program;
 		this.wiring = wiring;
 		results = new HashMap<>(program.results);
-		results.keySet().removeIf(place -> place.kind() == Place.Kind.MEMORY && wiring.memory.get(place.name()) == null || place.kind() == Place.Kind.SHARED && wiring.shared.get(place.name()) == null);
+		results.keySet().removeIf(place -> place.kind() == Place.Kind.MEMORY && wiring.memory.get(place.name()) == null
+				|| place.kind() == Place.Kind.SHARED && wiring.shared.get(place.name()) == null);
 		results.values().forEach(this::count);
 		program.loaded.stream().filter(place -> program.terms.load(place).uses > 0).forEach(loaded::add);
 	}
@@ -151,7 +153,8 @@ final class Weaver implements Opcodes {
 		run.visitEnd();
 		type.visitEnd();
 		try {
-			return (Motion) MethodHandles.lookup().defineHiddenClass(type.toByteArray(), true).lookupClass().getDeclaredConstructor().newInstance();
+			return (Motion) MethodHandles.lookup().defineHiddenClass(type.toByteArray(), true).lookupClass().getDeclaredConstructor()
+					.newInstance();
 		} catch (ReflectiveOperationException impossible) {
 			throw new IllegalStateException(impossible);
 		}
@@ -162,7 +165,9 @@ final class Weaver implements Opcodes {
 		return rooms.size();
 	}
 
-	/** Goes through everything twice: first to see what fits into a method and what the methods have to hand to each other, then for real. */
+	/**
+	 * Goes through everything twice: first to see what fits into a method and what the methods have to hand to each other, then for real.
+	 */
 	private void steps(ClassWriter type) {
 		known.clear();
 		int method = 0;
@@ -328,7 +333,8 @@ final class Weaver implements Opcodes {
 
 	private void work(Term term) {
 		switch (term.kind) {
-			case INPUT -> code.visitMethodInsn(INVOKESTATIC, Type.getInternalName(EntityMoment.class), (String) term.what, term.isTruth ? "()Z" : "()D", false);
+			case INPUT -> code.visitMethodInsn(INVOKESTATIC, Type.getInternalName(EntityMoment.class), (String) term.what,
+					term.isTruth ? "()Z" : "()D", false);
 			case LOAD -> load((Place) term.what);
 			case CHOICE -> {
 				var no = new Label();
@@ -369,7 +375,8 @@ final class Weaver implements Opcodes {
 			case "-" -> code.visitInsn(DSUB);
 			case "*" -> code.visitInsn(DMUL);
 			case "/" -> code.visitInsn(DDIV);
-			default -> code.visitMethodInsn(INVOKESTATIC, BUILT_IN.contains(what) ? "java/lang/Math" : FUNCTIONS, what, Type.getMethodDescriptor(Terms.FUNCTIONS.get(what)), false);
+			default -> code.visitMethodInsn(INVOKESTATIC, BUILT_IN.contains(what) ? "java/lang/Math" : FUNCTIONS, what,
+					Type.getMethodDescriptor(Terms.FUNCTIONS.get(what)), false);
 		}
 	}
 

@@ -39,7 +39,8 @@ abstract class NoiseBasedChunkGeneratorMixin {
 	private native NoiseChunk createNoiseChunk(ChunkAccess chunk, StructureManager structures, Blender blender, RandomState random);
 
 	@WrapMethod(method = "doFill")
-	private ChunkAccess damascium$fill(Blender blender, StructureManager structures, RandomState random, ChunkAccess chunk, int bottom, int cells, Operation<ChunkAccess> original) {
+	private ChunkAccess damascium$fill(Blender blender, StructureManager structures, RandomState random, ChunkAccess chunk, int bottom,
+			int cells, Operation<ChunkAccess> original) {
 		var noise = chunk.getOrCreateNoiseChunk(any -> createNoiseChunk(any, structures, blender, random));
 		if (!NoiseFill.isPossible(noise, chunk, settings.value())) {
 			return original.call(blender, structures, random, chunk, bottom, cells);
@@ -48,8 +49,11 @@ abstract class NoiseBasedChunkGeneratorMixin {
 		return chunk;
 	}
 
-	@WrapOperation(method = "doCreateBiomes", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/chunk/ChunkAccess;fillBiomesFromNoise(Lnet/minecraft/world/level/biome/BiomeResolver;Lnet/minecraft/world/level/biome/Climate$Sampler;)V"))
+	@WrapOperation(
+			method = "doCreateBiomes",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/chunk/ChunkAccess;fillBiomesFromNoise(Lnet/minecraft/world/level/biome/BiomeResolver;Lnet/minecraft/world/level/biome/Climate$Sampler;)V"))
 	private void damascium$byColumns(ChunkAccess chunk, BiomeResolver biomes, Climate.Sampler climate, Operation<Void> original) {
 		var columns = BiomeColumns.of(biomes, climate, chunk.getPos());
 		if (columns == null) {

@@ -10,7 +10,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.ThreadingDetector;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
 
-/** The chunks that live, in the order in which Minecraft comes to them after it has shuffled all that tick. See docs/proof/world.md, theorem 33. */
+/**
+ * The chunks that live, in the order in which Minecraft comes to them after it has shuffled all that tick. See docs/proof/world.md, theorem
+ * 33.
+ */
 public final class LivingChunks {
 	/** Minecraft's distance of 128 blocks. */
 	private static final int FAR = 128 >> 4;
@@ -28,7 +31,8 @@ public final class LivingChunks {
 
 	/** Whether nobody else has a say in how Minecraft shuffles, or does something with chunks that do not live. */
 	private static final class Theirs {
-		static final boolean MINECRAFTS = TickingRules.ARE_NEWS_KNOWN && !ForeignMixins.isIn(Util.class, method -> method.getParameterCount() > 0 && method.getParameterTypes()[0] == List.class);
+		static final boolean MINECRAFTS = TickingRules.ARE_NEWS_KNOWN
+				&& !ForeignMixins.isIn(Util.class, method -> method.getParameterCount() > 0 && method.getParameterTypes()[0] == List.class);
 	}
 
 	/** Negative for those that may be close enough. */
@@ -51,7 +55,10 @@ public final class LivingChunks {
 		return shuffle(all, random);
 	}
 
-	/** Finds all that are at most eight chunks away from any of these cells. The first loop has no branches, so the processor does eight at once. */
+	/**
+	 * Finds all that are at most eight chunks away from any of these cells. The first loop has no branches, so the processor does eight at
+	 * once.
+	 */
 	void look(int size, int[] xs, int[] zs, int[] cells) {
 		if (near.length < size) {
 			near = new int[Math.max(size, 2 * near.length)];

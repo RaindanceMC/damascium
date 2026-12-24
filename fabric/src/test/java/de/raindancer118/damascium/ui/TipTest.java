@@ -23,15 +23,16 @@ class TipTest {
 
 	@Test
 	void neverLeavesTheWindow() {
-		for (float width : new float[]{960, 1100, 1280, 1920}) {
-			for (float height : new float[]{540, 720, 1080}) {
+		for (float width : new float[] {960, 1100, 1280, 1920}) {
+			for (float height : new float[] {540, 720, 1080}) {
 				for (float row = 76; row + ROW <= height - 64; row += 7) {
 					for (int lines = 0; lines < 60; lines++) {
 						int bars = lines == 0 ? 2 : lines % 3;
 						var place = place(width, height, row, bars, lines);
 						assertTrue(place.lines() >= Math.min(1, lines) && place.lines() <= lines);
 						assertTrue(place.x() >= 0 && place.x() + Tip.WIDTH <= width, width + " " + place);
-						assertTrue(place.y() >= 0 && place.y() + Tip.height(bars, place.lines()) <= height, height + " " + row + " " + place);
+						assertTrue(place.y() >= 0 && place.y() + Tip.height(bars, place.lines()) <= height,
+								height + " " + row + " " + place);
 					}
 				}
 			}

@@ -29,7 +29,8 @@ abstract class SingleQuadParticleMixin extends Particle {
 		var engine = Engine.current();
 		// The corners are the square root of two times the size away
 		if (engine != null && camera == Minecraft.getInstance().gameRenderer.getMainCamera()
-			&& !engine.mayShow(Mth.lerp(partialTick, xo, x), Mth.lerp(partialTick, yo, y), Mth.lerp(partialTick, zo, z), 1.42F * Math.abs(getQuadSize(partialTick)))) {
+				&& !engine.mayShow(Mth.lerp(partialTick, xo, x), Mth.lerp(partialTick, yo, y), Mth.lerp(partialTick, zo, z),
+						1.42F * Math.abs(getQuadSize(partialTick)))) {
 			ci.cancel();
 		}
 	}

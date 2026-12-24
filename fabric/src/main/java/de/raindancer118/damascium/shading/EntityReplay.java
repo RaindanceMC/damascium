@@ -26,7 +26,7 @@ public final class EntityReplay {
 	private static final int START_SIZE = 1 << 20;
 	/** Create's drawing of these depends on nothing but the entity, the world and the time. */
 	private static final Set<String> CONTRAPTIONS = Set.of("com.simibubi.create.content.contraptions.render.ContraptionEntityRenderer",
-		"com.simibubi.create.content.contraptions.render.OrientedContraptionEntityRenderer");
+			"com.simibubi.create.content.contraptions.render.OrientedContraptionEntityRenderer");
 
 	/** A builder that can be read while it is written */
 	public interface Source {
@@ -43,7 +43,10 @@ public final class EntityReplay {
 
 		void damascium$add(long from, int count, List<VertexMarks.Run> runs);
 
-		/** Remembers a number. @return the one before */
+		/**
+		 * Remembers a number.
+		 * @return the one before
+		 */
 		int damascium$touch(int number);
 	}
 
@@ -127,7 +130,8 @@ public final class EntityReplay {
 	}
 
 	private static boolean isKnown(EntityRenderer<?> renderer) {
-		if (ForeignMixins.isIn(EntityRenderDispatcher.class) || ForeignMixins.isIn(ModelPart.class) || ForeignMixins.isIn(ModelPart.Cube.class)) {
+		if (ForeignMixins.isIn(EntityRenderDispatcher.class) || ForeignMixins.isIn(ModelPart.class)
+				|| ForeignMixins.isIn(ModelPart.Cube.class)) {
 			return false;
 		}
 		if (CONTRAPTIONS.contains(renderer.getClass().getName())) {
@@ -138,11 +142,12 @@ public final class EntityReplay {
 			return false;
 		}
 		return !(renderer instanceof LivingEntityRendererAccessor living) || isMinecrafts(living.damascium$model().getClass())
-			&& living.damascium$layers().stream().allMatch(layer -> isMinecrafts(layer.getClass()));
+				&& living.damascium$layers().stream().allMatch(layer -> isMinecrafts(layer.getClass()));
 	}
 
 	static boolean isMinecrafts(Class<?> type) {
-		return type == Object.class || (type.getName().startsWith("net.minecraft.") || CONTRAPTIONS.contains(type.getName())) && !ForeignMixins.isIn(type) && isMinecrafts(type.getSuperclass());
+		return type == Object.class || (type.getName().startsWith("net.minecraft.") || CONTRAPTIONS.contains(type.getName()))
+				&& !ForeignMixins.isIn(type) && isMinecrafts(type.getSuperclass());
 	}
 
 	/** @param source where both passes draw to */
@@ -195,7 +200,10 @@ public final class EntityReplay {
 		isSpoiled = true;
 	}
 
-	/** The thing is done. @return whether it can be repeated */
+	/**
+	 * The thing is done.
+	 * @return whether it can be repeated
+	 */
 	boolean keep() {
 		var last = kept.get(things);
 		int start = written;
@@ -248,7 +256,8 @@ public final class EntityReplay {
 			return false;
 		}
 		var same = kept.get(place);
-		if (same.x != x || same.y != y || same.z != z || same.yaw != yaw || same.partialTick != partialTick || same.light != light || same.stage != VertexMarks.stage) {
+		if (same.x != x || same.y != y || same.z != z || same.yaw != yaw || same.partialTick != partialTick || same.light != light
+				|| same.stage != VertexMarks.stage) {
 			return false;
 		}
 		for (int i = same.from; i < same.to; i++) {

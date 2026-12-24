@@ -10,5 +10,4 @@ import org.spongepowered.asm.mixin.Mixin;
 
 /** Changes nothing. Without a mixin of its own, Damascium would never see what others do in there. */
 @Mixin({BlockBehaviour.class, Block.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class, WallBlock.class})
-abstract class ShapedBlocksMixin {
-}
+abstract class ShapedBlocksMixin {}

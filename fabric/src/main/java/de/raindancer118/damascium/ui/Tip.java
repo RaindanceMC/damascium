@@ -30,8 +30,7 @@ final class Tip {
 	private static final double PATIENCE = 0.35;
 
 	/** @param lines that fit there */
-	record Place(float x, float y, int lines, boolean isBeside) {
-	}
+	record Place(float x, float y, int lines, boolean isBeside) {}
 
 	private Option<?> about;
 	private long since;
@@ -77,7 +76,8 @@ final class Tip {
 		long now = System.nanoTime();
 		int bars = effect == null ? 0 : effect.quality() == Effect.NONE ? 1 : 2;
 		var all = lines(canvas, text, MOST_LINES);
-		var place = place(canvas.width, canvas.height, sheet, row.left, Math.max(row.top, row.clipTop), Math.min(row.top + row.height(), row.clipBottom), bars, all.size());
+		var place = place(canvas.width, canvas.height, sheet, row.left, Math.max(row.top, row.clipTop),
+				Math.min(row.top + row.height(), row.clipBottom), bars, all.size());
 		if (about == null || !place.isBeside && row.option != about) {
 			since = now;
 		}
@@ -100,7 +100,8 @@ final class Tip {
 		for (var line : lines) {
 			room = Math.max(room, canvas.width(line, SIZE, FontRaster.TEXT));
 		}
-		canvas.box(place.x, place.y, (float) Math.ceil(room) + 2 * PADDING, height(bars, lines.size()), 6, Palette.fade(Palette.RAISED, opacity), Palette.fade(Palette.LINE_STRONG, opacity), 1);
+		canvas.box(place.x, place.y, (float) Math.ceil(room) + 2 * PADDING, height(bars, lines.size()), 6,
+				Palette.fade(Palette.RAISED, opacity), Palette.fade(Palette.LINE_STRONG, opacity), 1);
 		float left = place.x + PADDING;
 		float y = place.y + PADDING;
 		if (bars > 1) {
@@ -124,7 +125,8 @@ final class Tip {
 		for (int i = 0; i < Effect.MOST; i++) {
 			float height = LOWEST_BAR + i * BAR_GROWTH;
 			int lit = color == Palette.BLANK ? Palette.LOAD[i] : color;
-			canvas.box(x + i * BAR_STEP, baseline - height, BAR_WIDTH, height, 1, Palette.fade(i < level ? lit : Palette.LINE_STRONG, i < level ? opacity : opacity * 0.4F));
+			canvas.box(x + i * BAR_STEP, baseline - height, BAR_WIDTH, height, 1,
+					Palette.fade(i < level ? lit : Palette.LINE_STRONG, i < level ? opacity : opacity * 0.4F));
 		}
 	}
 }

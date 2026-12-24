@@ -13,8 +13,7 @@ import java.util.function.Function;
  */
 final class Preprocessor {
 	/** A program after the preprocessor */
-	record Result(String version, List<String> extensions, List<Token> tokens) {
-	}
+	record Result(String version, List<String> extensions, List<Token> tokens) {}
 
 	/** Far beyond any real pack, but reached within a second by one that wants to fill the memory. */
 	private static final int MOST_TOKENS = 1 << 22;
@@ -69,7 +68,7 @@ final class Preprocessor {
 		var run = new Preprocessor(null, macros, warnings);
 		run.unit = unit;
 		var text = new StringBuilder();
-		for (int i = 0; i < unit.parts.length; ) {
+		for (int i = 0; i < unit.parts.length;) {
 			var part = unit.parts[i];
 			run.row = part.row;
 			i = run.part(part, i);
@@ -103,7 +102,7 @@ final class Preprocessor {
 		open.addLast(file.path);
 		var outer = unit;
 		unit = file;
-		for (int i = 0; i < file.parts.length; ) {
+		for (int i = 0; i < file.parts.length;) {
 			var part = file.parts[i];
 			row = part.row;
 			step();

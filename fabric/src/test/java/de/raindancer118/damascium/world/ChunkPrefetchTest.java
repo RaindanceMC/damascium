@@ -36,7 +36,8 @@ class ChunkPrefetchTest {
 			var found = new ArrayList<ChunkAccess>();
 			ahead(chunks, chunk -> chunk, random).forEachRemaining(found::add);
 			assertEquals(chunks, found);
-			assertEquals(known, chunks.stream().map(chunk -> chunk.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE)).toList(), "it only reads");
+			assertEquals(known, chunks.stream().map(chunk -> chunk.hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE)).toList(),
+					"it only reads");
 		}
 	}
 
@@ -53,7 +54,8 @@ class ChunkPrefetchTest {
 			chunks.add(Chunks.random(random, i, 0, 0.5));
 		}
 		var turns = new ArrayList<ChunkAccess>();
-		var ahead = new ChunkPrefetch<ChunkAccess>(chunks, chunks.iterator(), chunk -> chunk, chunk -> chunk.getPos().x % 3 == 0, turns::add);
+		var ahead = new ChunkPrefetch<ChunkAccess>(chunks, chunks.iterator(), chunk -> chunk, chunk -> chunk.getPos().x % 3 == 0,
+				turns::add);
 		for (int i = 0; i < chunks.size(); i++) {
 			assertEquals((i + 2) / 3, turns.size());
 			ahead.next();

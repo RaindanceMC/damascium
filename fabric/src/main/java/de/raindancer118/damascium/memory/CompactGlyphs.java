@@ -8,7 +8,8 @@ import net.minecraft.client.gui.font.CodepointMap;
 import net.minecraft.client.gui.font.providers.UnihexProvider;
 
 /**
- * The letters of the Unicode font. Minecraft keeps three objects for each of more than 100,000, nearly all of which nobody ever looks at. Here they
+ * The letters of the Unicode font. Minecraft keeps three objects for each of more than 100,000, nearly all of which nobody ever looks at.
+ * Here they
  * are numbers in one long list, and a letter somebody asks for is put together from them. docs/proof/start.md, theorem 4.
  */
 public final class CompactGlyphs {
@@ -48,14 +49,15 @@ public final class CompactGlyphs {
 
 	/** Null if there is a letter that does not fit, because another mod has changed what letters can be. */
 	public static CompactGlyphs of(CodepointMap<UnihexProvider.Glyph> all) {
-		var fits = new boolean[]{true};
+		var fits = new boolean[] {true};
 		all.forEach((letter, glyph) -> fits[0] &= fits(glyph));
 		return fits[0] ? new CompactGlyphs(all) : null;
 	}
 
 	private static boolean fits(UnihexProvider.Glyph glyph) {
 		int bits = glyph.contents().bitWidth();
-		if (bits != 8 && bits != 16 && bits != 24 && bits != 32 || glyph.left() != (byte) glyph.left() || glyph.right() != (byte) glyph.right()) {
+		if (bits != 8 && bits != 16 && bits != 24 && bits != 32 || glyph.left() != (byte) glyph.left()
+				|| glyph.right() != (byte) glyph.right()) {
 			return false;
 		}
 		int beyond = bits < 32 ? -1 >>> bits : 0;

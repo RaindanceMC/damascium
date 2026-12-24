@@ -2,7 +2,10 @@ package de.raindancer118.damascium.engine;
 
 import java.util.Arrays;
 
-/** Divides the list of visible quads among the opaque layers, and into draws the shared index buffer is long enough for. See frame.glsl and tally.csh. */
+/**
+ * Divides the list of visible quads among the opaque layers, and into draws the shared index buffer is long enough for. See frame.glsl and
+ * tally.csh.
+ */
 final class QuadLists {
 	static final int COMMAND_BYTES = 20;
 	/** Quads per draw. */
@@ -39,7 +42,10 @@ final class QuadLists {
 		return HEAD_BYTES + 2L * layer * chunks * COMMAND_BYTES;
 	}
 
-	/** @param layers the quads of a section per layer. @param sign 1 if they came, -1 if they went */
+	/**
+	 * @param layers the quads of a section per layer.
+	 * @param sign 1 if they came, -1 if they went
+	 */
 	void account(int[] layers, int sign) {
 		int all = 0;
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {

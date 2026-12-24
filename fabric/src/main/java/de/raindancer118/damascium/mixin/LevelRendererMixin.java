@@ -157,7 +157,12 @@ abstract class LevelRendererMixin {
 	}
 
 	/** Without a level Minecraft does nothing, but still gets to the end, where other mods wait to start over as well. */
-	@ModifyExpressionValue(method = "allChanged", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;level:Lnet/minecraft/client/multiplayer/ClientLevel;", ordinal = 0))
+	@ModifyExpressionValue(
+			method = "allChanged",
+			at = @At(
+					value = "FIELD",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;level:Lnet/minecraft/client/multiplayer/ClientLevel;",
+					ordinal = 0))
 	private ClientLevel damascium$reload(ClientLevel level) {
 		damascium$close();
 		if (level == null) {
@@ -176,8 +181,8 @@ abstract class LevelRendererMixin {
 		level.clearTintCaches();
 		if (sectionRenderDispatcher == null) {
 			// Has nothing to do, but the profiler and other mods ask it for numbers
-			sectionRenderDispatcher = new SectionRenderDispatcher(level, (LevelRenderer) (Object) this, Util.backgroundExecutor(), renderBuffers,
-				minecraft.getBlockRenderer(), minecraft.getBlockEntityRenderDispatcher());
+			sectionRenderDispatcher = new SectionRenderDispatcher(level, (LevelRenderer) (Object) this, Util.backgroundExecutor(),
+					renderBuffers, minecraft.getBlockRenderer(), minecraft.getBlockEntityRenderDispatcher());
 		} else {
 			sectionRenderDispatcher.setLevel(level);
 		}
@@ -196,16 +201,20 @@ abstract class LevelRendererMixin {
 	}
 
 	@Inject(method = "renderLevel", at = @At("HEAD"))
-	private void damascium$look(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
+	private void damascium$look(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+			Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		if (damascium$engine != null) {
 			damascium$engine.look(view, projection);
 		}
 	}
 
 	/** A shader pack may leave out the sky behind the terrain, but only if it knows where that is. */
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", remap = false))
-	private void damascium$updateEarly(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci,
-		@Local Frustum frustum) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", remap = false))
+	private void damascium$updateEarly(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+			Matrix4f view, Matrix4f projection, CallbackInfo ci,
+			@Local Frustum frustum) {
 		if (damascium$engine != null && damascium$engine.wantsEarly() && !damascium$isOutdated()) {
 			damascium$engine.updateEarly(camera.getPosition(), frustum, damascium$prepareUpdate(camera, minecraft.player.isSpectator()));
 		}
@@ -219,13 +228,17 @@ abstract class LevelRendererMixin {
 	/** @return whether walls hide what is behind them */
 	@Unique
 	private boolean damascium$prepareUpdate(Camera camera, boolean spectator) {
-		Entity.setViewScale(Mth.clamp(minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5) * minecraft.options.entityDistanceScaling().get());
+		Entity.setViewScale(Mth.clamp(minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5)
+				* minecraft.options.entityDistanceScaling().get());
 		damascium$engine.hurry(minecraft.options.prioritizeChunkUpdates().get());
 		var pos = camera.getBlockPosition();
 		return minecraft.smartCull && !(spectator && level.getBlockState(pos).isSolidRender(level, pos));
 	}
 
-	/** Does not end the method, because Fabric API tells other mods at its end that the terrain can be drawn. What is left of it does nothing. */
+	/**
+	 * Does not end the method, because Fabric API tells other mods at its end that the terrain can be drawn. What is left of it does
+	 * nothing.
+	 */
 	@Inject(method = "setupRender", at = @At("HEAD"))
 	private void damascium$update(Camera camera, Frustum frustum, boolean captured, boolean spectator, CallbackInfo ci) {
 		if (damascium$engine == null ? Engine.isMissing() : damascium$isOutdated()) {
@@ -236,14 +249,21 @@ abstract class LevelRendererMixin {
 		}
 	}
 
-	@WrapWithCondition(method = "setupRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ViewArea;repositionCamera(DD)V"))
+	@WrapWithCondition(
+			method = "setupRender",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ViewArea;repositionCamera(DD)V"))
 	private boolean damascium$hasArea(ViewArea area, double x, double z) {
 		return damascium$engine == null;
 	}
 
 	/** With a captured frustum Minecraft does not search for visible sections. */
-	@ModifyVariable(method = "setupRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;setCamera(Lnet/minecraft/world/phys/Vec3;)V"),
-		argsOnly = true, ordinal = 0)
+	@ModifyVariable(
+			method = "setupRender",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/chunk/SectionRenderDispatcher;setCamera(Lnet/minecraft/world/phys/Vec3;)V"),
+			argsOnly = true,
+			ordinal = 0)
 	private boolean damascium$searches(boolean captured) {
 		return captured || damascium$engine != null;
 	}
@@ -272,30 +292,38 @@ abstract class LevelRendererMixin {
 				return;
 			}
 			Stages.drawn(type, (LevelRenderer) (Object) this, view, projection, ticks, minecraft.gameRenderer.getMainCamera());
-			// Minecraft does that even if there was nothing to draw. Distant Horizons draws right before, and leaves something else bound than Minecraft believes
+			// Minecraft does that even if there was nothing to draw. Distant Horizons draws right before, and leaves something else bound
+			// than Minecraft believes
 			BufferUploader.invalidate();
 			ci.cancel();
 		}
 	}
 
 	@Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
-	private void damascium$clouds(PoseStack pose, Matrix4f view, Matrix4f projection, float partialTick, double x, double y, double z, CallbackInfo ci) {
+	private void damascium$clouds(PoseStack pose, Matrix4f view, Matrix4f projection, float partialTick, double x, double y, double z,
+			CallbackInfo ci) {
 		float height = level.effects().getCloudHeight();
 		if (damascium$engine == null || Float.isNaN(height) || TerrainPasses.current() != null) {
 			return;
 		}
 		FogRenderer.levelFogColor();
-		if (damascium$engine.drawClouds(new Matrix4f(pose.last().pose()).mul(view), projection, new Vec3(x, y, z), height, (double) ticks + partialTick, level.getCloudColor(partialTick),
-			minecraft.options.getCloudsType())) {
+		if (damascium$engine.drawClouds(new Matrix4f(pose.last().pose()).mul(view), projection, new Vec3(x, y, z), height,
+				(double) ticks + partialTick, level.getCloudColor(partialTick), minecraft.options.getCloudsType())) {
 			ci.cancel();
 		}
 	}
 
 	/** Minecraft's own loop over the visible sections has nothing to iterate over, so this one runs before it. */
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=blockentities", shift = At.Shift.AFTER))
-	private void damascium$blockEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view,
-		Matrix4f projection, CallbackInfo ci, @Local PoseStack pose, @Local MultiBufferSource.BufferSource buffers, @Local Frustum frustum) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=blockentities",
+					shift = At.Shift.AFTER))
+	private void damascium$blockEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+			Matrix4f view, Matrix4f projection, CallbackInfo ci, @Local PoseStack pose, @Local MultiBufferSource.BufferSource buffers,
+			@Local Frustum frustum) {
 		if (damascium$engine == null) {
 			return;
 		}
@@ -328,7 +356,8 @@ abstract class LevelRendererMixin {
 			return buffers;
 		}
 		var cracks = new SheetedDecalTextureGenerator(
-			renderBuffers.crumblingBufferSource().getBuffer(ModelBakery.DESTROY_TYPES.get(progress.last().getProgress())), pose.last(), 1.0F);
+				renderBuffers.crumblingBufferSource().getBuffer(ModelBakery.DESTROY_TYPES.get(progress.last().getProgress())), pose.last(),
+				1.0F);
 		return type -> type.affectsCrumbling() ? VertexMultiConsumer.create(cracks, buffers.getBuffer(type)) : buffers.getBuffer(type);
 	}
 
@@ -387,19 +416,32 @@ abstract class LevelRendererMixin {
 		}
 	}
 
-	@Inject(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShader(Ljava/util/function/Supplier;)V", shift = At.Shift.AFTER, remap = false))
+	@Inject(
+			method = "renderSnowAndRain",
+			at = @At(
+					value = "INVOKE",
+					target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShader(Ljava/util/function/Supplier;)V",
+					shift = At.Shift.AFTER,
+					remap = false))
 	private void damascium$beginRain(CallbackInfo info) {
 		damascium$knowsView = Rain.begin();
 	}
 
 	/** The place is the column, and Minecraft goes on with the next one if it never rains there. */
-	@ModifyExpressionValue(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;hasPrecipitation()Z"))
-	private boolean damascium$rainInView(boolean rains, @Local(argsOnly = true, ordinal = 0) double x, @Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z,
-		@Local(ordinal = 3) int reach, @Local BlockPos.MutableBlockPos column) {
+	@ModifyExpressionValue(
+			method = "renderSnowAndRain",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;hasPrecipitation()Z"))
+	private boolean damascium$rainInView(boolean rains, @Local(argsOnly = true, ordinal = 0) double x,
+			@Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z,
+			@Local(ordinal = 3) int reach, @Local BlockPos.MutableBlockPos column) {
 		return rains && (!damascium$knowsView || Rain.isInView(column.getX(), column.getZ(), x, y, z, reach));
 	}
 
-	@WrapOperation(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
+	@WrapOperation(
+			method = "renderSnowAndRain",
+			at = @At(
+					value = "INVOKE",
+					target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
 	private void damascium$rain(MeshData mesh, Operation<Void> draw) {
 		if (Rain.draw(mesh)) {
 			mesh.close();

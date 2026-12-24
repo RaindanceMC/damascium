@@ -21,14 +21,13 @@ final class PackFolder {
 	static ShaderPacks packs;
 
 	/** Everything the page shows that can change without a click. */
-	record State(List<String> names, String selected, String problem, boolean prepares) {
-	}
+	record State(List<String> names, String selected, String problem, boolean prepares) {}
 
-	private PackFolder() {
-	}
+	private PackFolder() {}
 
 	static State state() {
-		return packs == null ? null : new State(List.copyOf(packs.packs()), packs.selected(), packs.problem(), Settings.get().prepareShaders);
+		return packs == null ? null
+				: new State(List.copyOf(packs.packs()), packs.selected(), packs.problem(), Settings.get().prepareShaders);
 	}
 
 	static String label(String pack) {
@@ -104,7 +103,7 @@ final class PackFolder {
 				var filter = stack.pointers(stack.UTF8("*.txt"));
 				var start = Shading.folder().resolve(name).toString();
 				chosen = save ? TinyFileDialogs.tinyfd_saveFileDialog(title, start, filter, null)
-					: TinyFileDialogs.tinyfd_openFileDialog(title, Shading.folder() + "/", filter, null, false);
+						: TinyFileDialogs.tinyfd_openFileDialog(title, Shading.folder() + "/", filter, null, false);
 			}
 			if (chosen != null) {
 				Minecraft.getInstance().execute(() -> then.accept(Path.of(chosen)));

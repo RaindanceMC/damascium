@@ -15,8 +15,7 @@ import org.slf4j.LoggerFactory;
  * {@link #create} holds up a frame. See docs/proof/shading.md, 14.
  */
 final class PendingPack {
-	private record Translated(ShaderPack pack, Pipeline pipeline, long nanos) {
-	}
+	private record Translated(ShaderPack pack, Pipeline pipeline, long nanos) {}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** The files of all programs that a pack used in a dimension, by both names */
@@ -65,7 +64,11 @@ final class PendingPack {
 		return linking == null ? 0 : linking.done();
 	}
 
-	/** Does a part of the work. @param until when to stop, some of {@link System#nanoTime}. @return whether {@link #create} may be called */
+	/**
+	 * Does a part of the work.
+	 * @param until when to stop, some of {@link System#nanoTime}.
+	 * @return whether {@link #create} may be called
+	 */
 	boolean advance(long until) throws IOException {
 		if (linking == null) {
 			if (!translation.isDone()) {
@@ -108,8 +111,10 @@ final class PendingPack {
 		var files = translated.pipeline.programs.jobs().stream().map(linker::file).toList();
 		USED.put(name + "/" + dimension, files);
 		linker.keep(files);
-		LOG.info("Shader pack {} is ready after {} ms: translated in {} ms, {} programs compiled and {} from the disk in {} ms, set up in {} ms", name, ms(System.nanoTime() - start),
-			ms(translated.nanos), linker.compiled, linker.kept, ms(linkedAt - start - translated.nanos), ms(System.nanoTime() - before));
+		LOG.info(
+				"Shader pack {} is ready after {} ms: translated in {} ms, {} programs compiled and {} from the disk in {} ms, set up in {} ms",
+				name, ms(System.nanoTime() - start), ms(translated.nanos), linker.compiled, linker.kept,
+				ms(linkedAt - start - translated.nanos), ms(System.nanoTime() - before));
 		return translated.pipeline;
 	}
 

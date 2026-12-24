@@ -9,7 +9,9 @@ import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Overlay;
 
-/** Stands in front of the game while it waits for shaders: at the first start of all, and when the player chooses another pack in a world. */
+/**
+ * Stands in front of the game while it waits for shaders: at the first start of all, and when the player chooses another pack in a world.
+ */
 public final class ShaderOverlay extends Overlay {
 	/** Whoever has very slow chunks sees them come in. */
 	private static final float MOST_SECONDS_FOR_CHUNKS = 3;
@@ -51,7 +53,10 @@ public final class ShaderOverlay extends Overlay {
 		}
 	}
 
-	/** Before each picture of the world. @return whether there is one, otherwise the pack is not there yet */
+	/**
+	 * Before each picture of the world.
+	 * @return whether there is one, otherwise the pack is not there yet
+	 */
 	public static boolean isWorldShown() {
 		Shading.update();
 		var game = Minecraft.getInstance();
@@ -97,7 +102,8 @@ public final class ShaderOverlay extends Overlay {
 		}
 		long now = System.nanoTime();
 		ready = ready == 0 ? now : ready;
-		if (shown == 0 && (game.level == null || game.levelRenderer.hasRenderedAllSections() || now - ready > MOST_SECONDS_FOR_CHUNKS * 1e9)) {
+		if (shown == 0
+				&& (game.level == null || game.levelRenderer.hasRenderedAllSections() || now - ready > MOST_SECONDS_FOR_CHUNKS * 1e9)) {
 			shown = now;
 		}
 		float faded = shown == 0 ? 0 : (now - shown) / 1e9F / LoadingView.FADE_SECONDS;

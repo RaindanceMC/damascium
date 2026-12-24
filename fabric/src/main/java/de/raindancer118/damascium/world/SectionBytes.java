@@ -113,7 +113,8 @@ public final class SectionBytes extends AbstractLong2ByteMap {
 			long name = entry.getLongKey();
 			for (int i = 0; i < 64; i++) {
 				if (entry.getValue().values[i] != 0) {
-					long section = SectionPos.asLong(SectionPos.x(name) << 2 | i & 3, SectionPos.y(name) << 2 | i >> 2 & 3, SectionPos.z(name) << 2 | i >> 4);
+					long section = SectionPos.asLong(SectionPos.x(name) << 2 | i & 3, SectionPos.y(name) << 2 | i >> 2 & 3,
+							SectionPos.z(name) << 2 | i >> 4);
 					entries.add(new BasicEntry(section, entry.getValue().values[i]));
 				}
 			}

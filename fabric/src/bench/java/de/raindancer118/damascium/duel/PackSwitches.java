@@ -15,8 +15,7 @@ import net.minecraft.client.Minecraft;
 final class PackSwitches {
 	private static String pack;
 
-	private PackSwitches() {
-	}
+	private PackSwitches() {}
 
 	private static void press(int key) {
 		KeyMapping.click(InputConstants.Type.KEYSYM.getOrCreate(key));
@@ -24,8 +23,9 @@ final class PackSwitches {
 
 	private static void say(String what) {
 		var screen = Minecraft.getInstance().screen;
-		System.out.println("SWITCH " + what + ": pack '" + Shading.selected() + "', draws " + Shading.isOn() + ", problem " + Shading.problem() + ", screen "
-			+ (screen == null ? "none" : screen.getClass().getSimpleName()));
+		System.out.println("SWITCH " + what + ": pack '" + Shading.selected() + "', draws " + Shading.isOn() + ", problem "
+				+ Shading.problem() + ", screen "
+				+ (screen == null ? "none" : screen.getClass().getSimpleName()));
 	}
 
 	static void plan(Minecraft game) {

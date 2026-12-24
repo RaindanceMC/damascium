@@ -14,7 +14,10 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-/** What models may ask about the section they are built for, besides Minecraft's own questions. Created on the render thread, read by a worker. */
+/**
+ * What models may ask about the section they are built for, besides Minecraft's own questions. Created on the render thread, read by a
+ * worker.
+ */
 public abstract class View implements BlockAndTintGetter {
 	/** Whether it is worth to {@link #ask}. */
 	public static final boolean ASKS = Platform.isLoaded("fabric-block-view-api-v2");
@@ -52,8 +55,7 @@ public abstract class View implements BlockAndTintGetter {
 	}
 
 	/** Draws what belongs to no block. */
-	public void drawExtras(Function<RenderType, VertexConsumer> layers) {
-	}
+	public void drawExtras(Function<RenderType, VertexConsumer> layers) {}
 
 	/** The API gives every view these three questions, and answers them badly where nobody else does. */
 	public Object getBlockEntityRenderData(BlockPos pos) {

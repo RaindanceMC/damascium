@@ -27,7 +27,8 @@ class FluidFlowTest {
 	/** Every block next to what fluids mostly meet, on every side */
 	@Test
 	void seesTheSameWallsAsMinecraft() {
-		var usual = List.of(Blocks.AIR, Blocks.WATER, Blocks.LAVA, Blocks.STONE, Blocks.OAK_SLAB, Blocks.OAK_STAIRS, Blocks.DIRT_PATH, Blocks.CHEST, Blocks.SHORT_GRASS, Blocks.PISTON);
+		var usual = List.of(Blocks.AIR, Blocks.WATER, Blocks.LAVA, Blocks.STONE, Blocks.OAK_SLAB, Blocks.OAK_STAIRS, Blocks.DIRT_PATH,
+				Blocks.CHEST, Blocks.SHORT_GRASS, Blocks.PISTON);
 		var states = StreamSupport.stream(Block.BLOCK_STATE_REGISTRY.spliterator(), false).toList();
 		for (var block : usual) {
 			for (var state : states) {
@@ -39,10 +40,12 @@ class FluidFlowTest {
 
 	@Test
 	void doesNotNeedMinecraftForWhatFillsTheWorld() {
-		var plain = List.of(Blocks.AIR, Blocks.CAVE_AIR, Blocks.WATER, Blocks.LAVA, Blocks.STONE, Blocks.DEEPSLATE, Blocks.DIRT, Blocks.GRAVEL, Blocks.SHORT_GRASS, Blocks.SEAGRASS, Blocks.OAK_LEAVES);
+		var plain = List.of(Blocks.AIR, Blocks.CAVE_AIR, Blocks.WATER, Blocks.LAVA, Blocks.STONE, Blocks.DEEPSLATE, Blocks.DIRT,
+				Blocks.GRAVEL, Blocks.SHORT_GRASS, Blocks.SEAGRASS, Blocks.OAK_LEAVES);
 		for (var one : plain) {
 			for (var other : plain) {
-				var way = FluidFlow.shapes(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, one.defaultBlockState(), BlockPos.ZERO.above(), other.defaultBlockState());
+				var way = FluidFlow.shapes(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, one.defaultBlockState(), BlockPos.ZERO.above(),
+						other.defaultBlockState());
 				assertNotEquals(FluidFlow.Way.UNKNOWN, way, () -> one + " and " + other);
 			}
 		}
@@ -56,7 +59,8 @@ class FluidFlowTest {
 			if (way == FluidFlow.Way.UNKNOWN) {
 				continue;
 			}
-			boolean wall = Shapes.mergedFaceOccludes(here.getCollisionShape(EmptyBlockGetter.INSTANCE, from), there.getCollisionShape(EmptyBlockGetter.INSTANCE, to), direction);
+			boolean wall = Shapes.mergedFaceOccludes(here.getCollisionShape(EmptyBlockGetter.INSTANCE, from),
+					there.getCollisionShape(EmptyBlockGetter.INSTANCE, to), direction);
 			assertEquals(wall ? FluidFlow.Way.WALL : FluidFlow.Way.OPEN, way, () -> here + " to " + there + " " + direction);
 		}
 	}

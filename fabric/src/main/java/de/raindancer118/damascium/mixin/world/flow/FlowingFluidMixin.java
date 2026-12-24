@@ -22,7 +22,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(FlowingFluid.class)
 abstract class FlowingFluidMixin {
 	@Shadow
-	private boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there) {
+	private boolean canPassThroughWall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to,
+			BlockState there) {
 		throw new AssertionError();
 	}
 
@@ -32,27 +33,39 @@ abstract class FlowingFluidMixin {
 	}
 
 	@Inject(method = "canPassThroughWall", at = @At("HEAD"), cancellable = true)
-	private void damascium$simpleWalls(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there, CallbackInfoReturnable<Boolean> cir) {
+	private void damascium$simpleWalls(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to,
+			BlockState there, CallbackInfoReturnable<Boolean> cir) {
 		var way = FluidFlow.between(level, from, here, to, there);
 		if (way != FluidFlow.Way.UNKNOWN) {
 			cir.setReturnValue(way == FluidFlow.Way.OPEN);
 		}
 	}
 
-	@WrapOperation(method = "getSpread", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FlowingFluid;"
-		+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
-	private FluidState damascium$toTheSide(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount, @Local(argsOnly = true) BlockPos from,
-		@Local(argsOnly = true) BlockState here, @Local Direction direction) {
-		if (FluidFlow.areKnown(self) && (isSourceBlockOfThisType(there.getFluidState()) || !canPassThroughWall(direction, level, from, here, to, there))) {
+	@WrapOperation(
+			method = "getSpread",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/material/FlowingFluid;"
+							+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
+	private FluidState damascium$toTheSide(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount,
+			@Local(argsOnly = true) BlockPos from,
+			@Local(argsOnly = true) BlockState here, @Local Direction direction) {
+		if (FluidFlow.areKnown(self)
+				&& (isSourceBlockOfThisType(there.getFluidState()) || !canPassThroughWall(direction, level, from, here, to, there))) {
 			return Fluids.EMPTY.defaultFluidState();
 		}
 		return amount.call(self, level, to, there);
 	}
 
-	@WrapOperation(method = "spread", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/FlowingFluid;"
-		+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
-	private FluidState damascium$down(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount, @Local(argsOnly = true) BlockPos from,
-		@Local(ordinal = 0) BlockState here) {
+	@WrapOperation(
+			method = "spread",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/material/FlowingFluid;"
+							+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
+	private FluidState damascium$down(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount,
+			@Local(argsOnly = true) BlockPos from,
+			@Local(ordinal = 0) BlockState here) {
 		if (FluidFlow.areKnown(self) && !canPassThroughWall(Direction.DOWN, level, from, here, to, there)) {
 			return Fluids.EMPTY.defaultFluidState();
 		}

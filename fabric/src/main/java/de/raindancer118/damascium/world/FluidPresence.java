@@ -7,8 +7,7 @@ import net.minecraft.world.phys.AABB;
 
 /** Whether there is any fluid around, by whole sections. */
 public final class FluidPresence {
-	private FluidPresence() {
-	}
+	private FluidPresence() {}
 
 	/** @return true if no block that Entity.updateFluidHeightAndDoFluidPushing looks at has a fluid */
 	public static boolean areFarFrom(Level level, AABB bounds) {

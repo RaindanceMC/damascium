@@ -17,7 +17,8 @@ class SectionBytesTest {
 			var expected = new Long2ByteOpenHashMap();
 			int spread = 2 + random.nextInt(12), far = random.nextInt(3) * 1_800_000 - 1_800_000;
 			for (int i = 0; i < 20_000; i++) {
-				long section = SectionPos.asLong(far + random.nextInt(spread) - spread / 2, random.nextInt(28) - 6, random.nextInt(spread) - spread / 2 - far);
+				long section = SectionPos.asLong(far + random.nextInt(spread) - spread / 2, random.nextInt(28) - 6,
+						random.nextInt(spread) - spread / 2 - far);
 				switch (random.nextInt(5)) {
 					case 0, 1 -> {
 						byte value = (byte) (1 + random.nextInt(58));

@@ -12,7 +12,10 @@ import net.minecraft.world.level.chunk.Palette;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-/** Goes through the chunks of a tick like Minecraft does, but reads what the next ones consist of before it is their turn. See docs/proof/world.md, reading ahead. */
+/**
+ * Goes through the chunks of a tick like Minecraft does, but reads what the next ones consist of before it is their turn. See
+ * docs/proof/world.md, reading ahead.
+ */
 public final class ChunkPrefetch<T> implements Iterator<T> {
 	/** More would push the first ones out of the cache again. */
 	private static final int GROUP = 16;
@@ -43,7 +46,8 @@ public final class ChunkPrefetch<T> implements Iterator<T> {
 	 * @param ticks a guess whether Minecraft does anything with this chunk
 	 * @param turn hears of each of those right before it is its turn
 	 */
-	public ChunkPrefetch(List<T> list, Iterator<T> chunks, Function<T, ChunkAccess> chunk, Predicate<ChunkAccess> ticks, Consumer<ChunkAccess> turn) {
+	public ChunkPrefetch(List<T> list, Iterator<T> chunks, Function<T, ChunkAccess> chunk, Predicate<ChunkAccess> ticks,
+			Consumer<ChunkAccess> turn) {
 		this.list = list;
 		this.chunks = chunks;
 		this.chunk = chunk;
@@ -81,7 +85,9 @@ public final class ChunkPrefetch<T> implements Iterator<T> {
 		}
 		for (int i = 0; i < count; i++) {
 			sections[i] = group[i].getSections();
-			heights[i] = group[i].hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE) ? group[i].getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE).getRawData() : new long[0];
+			heights[i] = group[i].hasPrimedHeightmap(Heightmap.Types.WORLD_SURFACE)
+					? group[i].getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE).getRawData()
+					: new long[0];
 		}
 		long sum = 0;
 		for (int i = 0; i < count; i++) {

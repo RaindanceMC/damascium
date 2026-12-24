@@ -60,7 +60,7 @@ class OutboxTest {
 		var outbox = new Outbox();
 		var loop = new Loop();
 		for (int i = 0; i < 50; i++) {
-			outbox.add(loop, () -> { }, false);
+			outbox.add(loop, () -> {}, false);
 		}
 		assertEquals(0, loop.given.size());
 		outbox.submit(loop);
@@ -74,7 +74,7 @@ class OutboxTest {
 		var outbox = new Outbox();
 		var loop = new Loop();
 		for (int i = 0; i < 64; i++) {
-			outbox.add(loop, () -> { }, false);
+			outbox.add(loop, () -> {}, false);
 		}
 		assertEquals(1, loop.given.size());
 	}

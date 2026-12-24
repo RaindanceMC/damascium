@@ -35,7 +35,8 @@ class ChunkParcelTest {
 	/** Client and server have lists of their own. */
 	private static Registry<Biome> biomes() {
 		var all = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
-		Containers.registries().lookupOrThrow(Registries.BIOME).listElements().forEach(biome -> all.register(biome.key(), biome.value(), RegistrationInfo.BUILT_IN));
+		Containers.registries().lookupOrThrow(Registries.BIOME).listElements()
+				.forEach(biome -> all.register(biome.key(), biome.value(), RegistrationInfo.BUILT_IN));
 		return all.freeze();
 	}
 
@@ -57,7 +58,8 @@ class ChunkParcelTest {
 	private static void change(Random random, LevelChunkSection section, int times) {
 		int kinds = new int[] {3, 12, 100, 20_000}[random.nextInt(4)];
 		for (int i = 0; i < times; i++) {
-			section.setBlockState(random.nextInt(16), random.nextInt(16), random.nextInt(16), Block.BLOCK_STATE_REGISTRY.byId(random.nextInt(kinds)));
+			section.setBlockState(random.nextInt(16), random.nextInt(16), random.nextInt(16),
+					Block.BLOCK_STATE_REGISTRY.byId(random.nextInt(kinds)));
 		}
 	}
 

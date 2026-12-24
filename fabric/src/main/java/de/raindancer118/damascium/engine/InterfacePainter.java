@@ -25,8 +25,7 @@ public final class InterfacePainter {
 	private static DynamicTexture markTexture;
 	private static int vertexArray;
 
-	private InterfacePainter() {
-	}
+	private InterfacePainter() {}
 
 	private static void begin(Program program, float x, float y, float w, float h) {
 		if (vertexArray == 0) {
@@ -38,7 +37,7 @@ public final class InterfacePainter {
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 		program.use();
-		program.set("Box", new float[]{x, y, w, h});
+		program.set("Box", new float[] {x, y, w, h});
 		program.set("Screen", window.getWidth(), (float) window.getHeight());
 		GlStateManager._glBindVertexArray(vertexArray);
 	}
@@ -54,7 +53,7 @@ public final class InterfacePainter {
 	}
 
 	private static float[] split(int color) {
-		return new float[]{(color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, (color >>> 24) / 255F};
+		return new float[] {(color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, (color >>> 24) / 255F};
 	}
 
 	public static void box(float x, float y, float w, float h, float radius, int fill, int edge, float edgeWidth) {
@@ -98,7 +97,9 @@ public final class InterfacePainter {
 	/**
 	 * Rewrites the bound target in place. Each pixel is read by nobody but the one that writes it, which is allowed behind a barrier.
 	 *
-	 * @param picture the texture of the bound target, @param rows mix light of sRGB into other colors, @param curve see recolor.fsh
+	 * @param picture the texture of the bound target
+	 * @param rows mix light of sRGB into other colors
+	 * @param curve see recolor.fsh
 	 */
 	public static void recolor(int picture, Vector4f[] rows, float curve) {
 		if (recolor == null) {
@@ -135,7 +136,10 @@ public final class InterfacePainter {
 		end();
 	}
 
-	/** @param pixel window pixels per unit, @param blows see steel.fsh */
+	/**
+	 * @param pixel window pixels per unit
+	 * @param blows see steel.fsh
+	 */
 	public static void steel(float pixel, Vector4f[] blows, float opacity) {
 		if (steel == null) {
 			steel = Program.interfacePart("steel");

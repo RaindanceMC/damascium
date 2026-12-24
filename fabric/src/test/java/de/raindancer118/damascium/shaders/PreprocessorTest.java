@@ -46,20 +46,20 @@ class PreprocessorTest {
 	@Test
 	void takesOneBranchOfACondition() {
 		String source = """
-			#if A == 1
-			one
-			#elif A == 2
-				#ifdef B
-				two and b
+				#if A == 1
+				one
+				#elif A == 2
+					#ifdef B
+					two and b
+					#else
+					two
+					#endif
+				#elif 1
+				three
 				#else
-				two
+				four
 				#endif
-			#elif 1
-			three
-			#else
-			four
-			#endif
-			end""";
+				end""";
 		assertEquals("three\nend", text(source));
 		macros.define("A", "1");
 		assertEquals("one\nend", text(source));
@@ -77,8 +77,9 @@ class PreprocessorTest {
 
 	@Test
 	void definedWorksInEverySpelling() {
-		assertEquals("a b c", text("#define X\n#define HAS defined(X)\n#if defined X && !defined(Y)\na\n#endif\n#if HAS\nb\n#endif\n#undef X\n#if !HAS\nc\n#endif")
-			.replace('\n', ' '));
+		assertEquals("a b c", text(
+				"#define X\n#define HAS defined(X)\n#if defined X && !defined(Y)\na\n#endif\n#if HAS\nb\n#endif\n#undef X\n#if !HAS\nc\n#endif")
+				.replace('\n', ' '));
 	}
 
 	@Test
@@ -113,16 +114,16 @@ class PreprocessorTest {
 	void commentsVanishButDirectivesInThemStay() {
 		var hints = new ArrayList<String>();
 		var result = run("""
-			a // DRAWBUFFERS:1
-			/*
-			const int colortex0Format = RGB16F;
-			  const bool colortex1Clear = false; */ b
-			/* DRAWBUFFERS:02 */
-			//* c
-			/* RENDERTARGETS: 0,3 */ d""");
+				a // DRAWBUFFERS:1
+				/*
+				const int colortex0Format = RGB16F;
+				  const bool colortex1Clear = false; */ b
+				/* DRAWBUFFERS:02 */
+				//* c
+				/* RENDERTARGETS: 0,3 */ d""");
 		result.tokens().stream().filter(token -> token.kind() == Token.HINT).forEach(token -> hints.add(token.text()));
 		assertEquals(List.of("DRAWBUFFERS:!", "const int colortex0Format = RGB16F;", "const bool colortex1Clear = false;", "DRAWBUFFERS:02",
-			"RENDERTARGETS:0,3"), hints);
+				"RENDERTARGETS:0,3"), hints);
 		assertEquals("a b d", Token.print(result.tokens()).trim().replaceAll("\\s+", " "));
 	}
 
@@ -133,7 +134,8 @@ class PreprocessorTest {
 
 	@Test
 	void versionAndExtensionsAreCollected() {
-		var result = run("#ifdef NO\n#version 430\n#endif\n#version 130 // old\nint x;\n#extension GL_ARB_a : enable\n#extension GL_ARB_a : enable\n__VERSION__");
+		var result = run(
+				"#ifdef NO\n#version 430\n#endif\n#version 130 // old\nint x;\n#extension GL_ARB_a : enable\n#extension GL_ARB_a : enable\n__VERSION__");
 		assertEquals("130", result.version());
 		assertEquals(List.of("GL_ARB_a : enable"), result.extensions());
 		assertEquals("int x;\n130", Token.print(result.tokens()).trim());
@@ -203,24 +205,24 @@ class PreprocessorTest {
 		macros.define("MC_VERSION", "12101");
 		assertEquals("""
 
-			texture.noise=lib/textures/cloud-water.png
-			size.buffer.colortex1 = 0.5 0.5
+				texture.noise=lib/textures/cloud-water.png
+				size.buffer.colortex1 = 0.5 0.5
 
-			block.10001=minecraft:oak_log:axis=x \\
-			tnt
+				block.10001=minecraft:oak_log:axis=x \\
+				tnt
 
-			end=//1
-			""", properties("""
-			# a comment that isn't one #define
-			texture.noise=lib/textures/cloud-water.png
-			   size.buffer.colortex1 = SIZE SIZE
+				end=//1
+				""", properties("""
+				# a comment that isn't one #define
+				texture.noise=lib/textures/cloud-water.png
+				   size.buffer.colortex1 = SIZE SIZE
 
-			#if MC_VERSION >= 11300
-			block.10001=minecraft:oak_log:axis=x \\
-			  tnt #
-			#endif
-			end=//1
-			"""));
+				#if MC_VERSION >= 11300
+				block.10001=minecraft:oak_log:axis=x \\
+				  tnt #
+				#endif
+				end=//1
+				"""));
 	}
 
 	/** The compiler of the machine is the judge: random macros and conditions have to come out the same way. */
@@ -242,7 +244,8 @@ class PreprocessorTest {
 		var input = folder.resolve("input.c");
 		var output = folder.resolve("output.c");
 		Files.writeString(input, all);
-		int exit = new ProcessBuilder("/usr/bin/cpp", "-P", "-w", "-undef", input.toString(), output.toString()).inheritIO().start().waitFor();
+		int exit = new ProcessBuilder("/usr/bin/cpp", "-P", "-w", "-undef", input.toString(), output.toString()).inheritIO().start()
+				.waitFor();
 		assertEquals(0, exit);
 		var expected = Files.readString(output).split("NEXT");
 		for (int i = 0; i < sources.size(); i++) {
@@ -271,14 +274,17 @@ class PreprocessorTest {
 						text.append("#undef M").append(name).append('\n');
 					}
 					known[name] = true;
-					text.append("#define M").append(name).append(name < 6 ? " " : "(a, b) ").append(randomTokens(random, name, name >= 6)).append('\n');
+					text.append("#define M").append(name).append(name < 6 ? " " : "(a, b) ").append(randomTokens(random, name, name >= 6))
+							.append('\n');
 				}
 				case 2 -> {
-					text.append(random.nextBoolean() ? "#ifdef M" : "#ifndef M").append(name).append("\nif").append(line).append("\n#else\nelse").append(line)
-						.append("\n#endif\n");
+					text.append(random.nextBoolean() ? "#ifdef M" : "#ifndef M").append(name).append("\nif").append(line)
+							.append("\n#else\nelse").append(line)
+							.append("\n#endif\n");
 				}
 				case 3 -> text.append("#if defined(M").append(name).append(") && ").append(random.nextInt(3)).append(" > 1 || !defined M")
-					.append(random.nextInt(12)).append("\nif").append(line).append("\n#elif ").append(random.nextInt(2)).append("\nelif\n#endif\n");
+						.append(random.nextInt(12)).append("\nif").append(line).append("\n#elif ").append(random.nextInt(2))
+						.append("\nelif\n#endif\n");
 				default -> text.append(randomTokens(random, 12, false)).append('\n');
 			}
 		}
@@ -298,7 +304,7 @@ class PreprocessorTest {
 						text.append(" y");
 					} else if (name >= 6) {
 						text.append(" M").append(name).append('(').append(randomTokens(random, Math.min(name, 5), parameters)).append(", ")
-							.append(randomTokens(random, name, parameters)).append(')');
+								.append(randomTokens(random, name, parameters)).append(')');
 					} else {
 						text.append(" M").append(name);
 					}

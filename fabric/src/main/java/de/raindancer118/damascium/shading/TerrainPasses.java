@@ -84,8 +84,7 @@ public interface TerrainPasses {
 	}
 
 	/** @param terrain null if there is none any more */
-	default void setEarly(Early terrain) {
-	}
+	default void setEarly(Early terrain) {}
 
 	/** The depth texture that is drawn into, from the first begin of the picture to its last end */
 	int depthTexture();
@@ -101,15 +100,17 @@ public interface TerrainPasses {
 	/** How far from the camera something can throw a shadow, in blocks. Negative means without a limit, 0 that there are none. */
 	float shadowReach();
 
-	/** How many blocks something may be closer to the light than the camera and still be on its map for certain, if the pack does not squeeze that */
+	/**
+	 * How many blocks something may be closer to the light than the camera and still be on its map for certain, if the pack does not
+	 * squeeze that
+	 */
 	float shadowDepth();
 
 	/** Whether the pack wants everything around the camera in the map of the light, even what throws no shadow into the picture */
 	boolean everyShadow();
 
 	/** To be called with the first layer of the map of the light, if nothing translucent of the terrain is going to be on it. */
-	default void noBlendedShadow() {
-	}
+	default void noBlendedShadow() {}
 
 	/** Where the light stands, from the camera, with the length 1 */
 	Vector3f lightDirection();

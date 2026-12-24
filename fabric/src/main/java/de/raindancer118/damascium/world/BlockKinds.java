@@ -56,22 +56,28 @@ public final class BlockKinds {
 	private static final Class<?>[] SHAPE = {BlockState.class, BlockGetter.class, BlockPos.class, CollisionContext.class};
 
 	/** Damascium has a mixin for each of them, so it knows everything others do in there. */
-	private static final Set<Class<?>> WATCHED = Set.of(BlockBehaviour.BlockStateBase.class, BlockBehaviour.class, Block.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class,
-		WallBlock.class);
+	private static final Set<Class<?>> WATCHED = Set.of(BlockBehaviour.BlockStateBase.class, BlockBehaviour.class, Block.class,
+			CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class, WallBlock.class);
 
 	/** Mods that let players walk through walls do it there, and then no shape is known before somebody asks. */
-	private static final boolean CHANGED = Stream.of(BlockState.class, BlockBehaviour.BlockStateBase.class, BlockBehaviour.class, Block.class).anyMatch(BlockKinds::isChanged);
+	private static final boolean CHANGED = Stream
+			.of(BlockState.class, BlockBehaviour.BlockStateBase.class, BlockBehaviour.class, Block.class).anyMatch(BlockKinds::isChanged);
 
 	/** Their collision shape only depends on the state. */
-	private static final Set<Class<?>> STEADY = Set.of(Block.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class, WallBlock.class);
+	private static final Set<Class<?>> STEADY = Set.of(Block.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class,
+			WallBlock.class);
 
-	/** Whether neither the place nor the entity matters for how a block collides. Found by the signature, the names differ between development and game. */
+	/**
+	 * Whether neither the place nor the entity matters for how a block collides. Found by the signature, the names differ between
+	 * development and game.
+	 */
 	private static final ClassValue<Boolean> IS_STEADY = new ClassValue<>() {
 		@Override
 		protected Boolean computeValue(Class<?> block) {
 			try {
 				for (var type = block; type != BlockBehaviour.class; type = type.getSuperclass()) {
-					if (isChanged(type) || !STEADY.contains(type) && Arrays.stream(type.getDeclaredMethods()).anyMatch(BlockKinds::isShape)) {
+					if (isChanged(type)
+							|| !STEADY.contains(type) && Arrays.stream(type.getDeclaredMethods()).anyMatch(BlockKinds::isShape)) {
 						return false;
 					}
 				}
@@ -104,8 +110,7 @@ public final class BlockKinds {
 		void damascium$seen(Seen seen);
 	}
 
-	private BlockKinds() {
-	}
+	private BlockKinds() {}
 
 	static int of(BlockState state) {
 		if ((Object) state instanceof Holder holder) {
@@ -124,7 +129,9 @@ public final class BlockKinds {
 		return look(section, section.getStates().data.palette()).kinds;
 	}
 
-	/** @return true if nothing happens when a random tick hits the block at this place in the section. See docs/proof/world.md, theorem 23 */
+	/**
+	 * @return true if nothing happens when a random tick hits the block at this place in the section. See docs/proof/world.md, theorem 23
+	 */
 	public static boolean isCalm(LevelChunkSection section, int x, int y, int z) {
 		var data = section.getStates().data;
 		var each = look(section, data.palette()).each;
@@ -165,7 +172,8 @@ public final class BlockKinds {
 	/** @return true if a mixin of somebody else may have a say in the shape for a certain place or entity */
 	static boolean isChanged(Class<?> type) {
 		return ForeignMixins.isIn(type, BlockKinds::isAboutShapes)
-			|| WATCHED.contains(type) && Arrays.stream(type.getDeclaredMethods()).anyMatch(method -> method.getReturnType() == VoxelShape.class && ForeignMixins.isChanged(type, method.getName()));
+				|| WATCHED.contains(type) && Arrays.stream(type.getDeclaredMethods())
+						.anyMatch(method -> method.getReturnType() == VoxelShape.class && ForeignMixins.isChanged(type, method.getName()));
 	}
 
 	private static boolean isShape(Method method) {
@@ -175,8 +183,9 @@ public final class BlockKinds {
 	private static boolean isAboutShapes(Method handler) {
 		var parameters = Arrays.asList(handler.getGenericParameterTypes());
 		// Without its type nobody knows what a handler returns
-		return handler.getReturnType() == VoxelShape.class || parameters.contains(CollisionContext.class) || parameters.contains(CallbackInfoReturnable.class)
-			|| handler.toGenericString().contains(CallbackInfoReturnable.class.getName() + "<" + VoxelShape.class.getName() + ">");
+		return handler.getReturnType() == VoxelShape.class || parameters.contains(CollisionContext.class)
+				|| parameters.contains(CallbackInfoReturnable.class)
+				|| handler.toGenericString().contains(CallbackInfoReturnable.class.getName() + "<" + VoxelShape.class.getName() + ">");
 	}
 
 	/** @param changed whether another mod may give any block another shape, even air */
@@ -186,7 +195,8 @@ public final class BlockKinds {
 		if (!changed && IS_STEADY.get(block.getClass())) {
 			var shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
 			if (!shape.isEmpty()) {
-				kinds |= shape == Shapes.block() ? HARD | CUBE : state.hasLargeCollisionShape() ? HARD | (staysInColumn(shape) ? TALL : LARGE) : HARD;
+				kinds |= shape == Shapes.block() ? HARD | CUBE
+						: state.hasLargeCollisionShape() ? HARD | (staysInColumn(shape) ? TALL : LARGE) : HARD;
 			}
 		} else {
 			kinds |= (changed || block.getClass() != AirBlock.class ? HARD : 0) | (state.hasLargeCollisionShape() ? LARGE : 0);
@@ -204,7 +214,8 @@ public final class BlockKinds {
 	}
 
 	private static boolean staysInColumn(VoxelShape shape) {
-		return shape.min(Direction.Axis.X) >= 0.0 && shape.max(Direction.Axis.X) <= 1.0 && shape.min(Direction.Axis.Z) >= 0.0 && shape.max(Direction.Axis.Z) <= 1.0
-			&& shape.min(Direction.Axis.Y) >= 0.0;
+		return shape.min(Direction.Axis.X) >= 0.0 && shape.max(Direction.Axis.X) <= 1.0 && shape.min(Direction.Axis.Z) >= 0.0
+				&& shape.max(Direction.Axis.Z) <= 1.0
+				&& shape.min(Direction.Axis.Y) >= 0.0;
 	}
 }

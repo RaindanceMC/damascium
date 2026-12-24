@@ -17,8 +17,7 @@ public final class Menu {
 		static final Entry EMPTY = new Entry(Kind.EMPTY, "");
 	}
 
-	public record Screen(int columns, List<Entry> entries) {
-	}
+	public record Screen(int columns, List<Entry> entries) {}
 
 	/** By name, the main screen has an empty one. */
 	public final Map<String, Screen> screens;

@@ -25,7 +25,8 @@ public final class UniformSections {
 		@Override
 		public int idFor(T wanted) {
 			if (wanted != value) {
-				throw new IllegalStateException("Somebody writes into a section without Damascium noticing. Please report it, and switch off Damascium's memory option");
+				throw new IllegalStateException(
+						"Somebody writes into a section without Damascium noticing. Please report it, and switch off Damascium's memory option");
 			}
 			return 0;
 		}
@@ -34,8 +35,7 @@ public final class UniformSections {
 	/** By what they consist of, for as long as any section does. */
 	private static final ConcurrentMap<Object, PalettedContainer.Data<?>> ALL = new MapMaker().weakKeys().weakValues().makeMap();
 
-	private UniformSections() {
-	}
+	private UniformSections() {}
 
 	/** @return what everybody has who has the same, or null if there is more than one thing in it */
 	@SuppressWarnings("unchecked")
@@ -51,7 +51,8 @@ public final class UniformSections {
 			known = faster == null ? known : faster;
 		}
 		boolean fits = known == data
-			|| ((One<T>) known.palette()).id == ids.getId(value) && known.storage().getSize() == data.storage().getSize() && known.configuration().equals(data.configuration());
+				|| ((One<T>) known.palette()).id == ids.getId(value) && known.storage().getSize() == data.storage().getSize()
+						&& known.configuration().equals(data.configuration());
 		return fits ? known : null;
 	}
 }

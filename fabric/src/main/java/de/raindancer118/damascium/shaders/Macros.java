@@ -42,7 +42,7 @@ public final class Macros {
 	/** All names with their values, sorted */
 	String list() {
 		return Arrays.stream(slots).filter(Objects::nonNull).map(macro -> macro.name + " " + Token.print(List.of(macro.body))).sorted()
-			.collect(Collectors.joining("\n"));
+				.collect(Collectors.joining("\n"));
 	}
 
 	public void define(String name, String value) {

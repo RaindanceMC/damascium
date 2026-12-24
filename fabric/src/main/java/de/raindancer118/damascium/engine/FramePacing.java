@@ -42,8 +42,7 @@ public final class FramePacing {
 	private static boolean isMarked;
 	private static long begun = System.nanoTime();
 
-	private FramePacing() {
-	}
+	private FramePacing() {}
 
 	/** Between two parts of a picture that may take the card long. */
 	public static void mark() {
@@ -73,7 +72,8 @@ public final class FramePacing {
 
 	private static void write(int where, int number) {
 		try (var stack = MemoryStack.stackPush()) {
-			GL45C.glClearNamedBufferSubData(buffer, GL30C.GL_R32UI, where, Integer.BYTES, GL30C.GL_RED_INTEGER, GL30C.GL_UNSIGNED_INT, stack.ints(number));
+			GL45C.glClearNamedBufferSubData(buffer, GL30C.GL_R32UI, where, Integer.BYTES, GL30C.GL_RED_INTEGER, GL30C.GL_UNSIGNED_INT,
+					stack.ints(number));
 		}
 	}
 
@@ -123,7 +123,11 @@ public final class FramePacing {
 		}
 	}
 
-	/** @param handed the last frame handed over, @param finished the last one the card is done with, @param waiting how many others may wait */
+	/**
+	 * @param handed the last frame handed over
+	 * @param finished the last one the card is done with
+	 * @param waiting how many others may wait
+	 */
 	static boolean mayStart(int handed, int finished, int waiting) {
 		return handed - finished <= waiting;
 	}

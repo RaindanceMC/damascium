@@ -162,8 +162,8 @@ final class MeshSink implements VertexConsumer {
 
 	/** Same arithmetic as the default method, without the detour over byte buffers and single corners. */
 	@Override
-	public void putBulkData(PoseStack.Pose pose, BakedQuad baked, float[] brightness, float red, float green, float blue, float alpha, int[] lights,
-		int overlay, boolean tinted) {
+	public void putBulkData(PoseStack.Pose pose, BakedQuad baked, float[] brightness, float red, float green, float blue, float alpha,
+			int[] lights, int overlay, boolean tinted) {
 		finishCorner();
 		corners = 0;
 		int[] data = baked.getVertices();
@@ -194,11 +194,12 @@ final class MeshSink implements VertexConsumer {
 				b *= 255.0F;
 			}
 			Quads.corner(quad, i * Quads.CORNER_INTS,
-				matrix.m00() * px + matrix.m10() * py + matrix.m20() * pz + matrix.m30(),
-				matrix.m01() * px + matrix.m11() * py + matrix.m21() * pz + matrix.m31(),
-				matrix.m02() * px + matrix.m12() * py + matrix.m22() * pz + matrix.m32(),
-				(int) r & 255 | ((int) g & 255) << 8 | ((int) b & 255) << 16 | (style.occlusionInAlpha() ? (int) (brightness[i] * 255.0F) : cornerAlpha) << 24,
-				Float.intBitsToFloat(data[at + 4]), Float.intBitsToFloat(data[at + 5]), Additions.light(lights[i], data[at + 6]));
+					matrix.m00() * px + matrix.m10() * py + matrix.m20() * pz + matrix.m30(),
+					matrix.m01() * px + matrix.m11() * py + matrix.m21() * pz + matrix.m31(),
+					matrix.m02() * px + matrix.m12() * py + matrix.m22() * pz + matrix.m32(),
+					(int) r & 255 | ((int) g & 255) << 8 | ((int) b & 255) << 16
+							| (style.occlusionInAlpha() ? (int) (brightness[i] * 255.0F) : cornerAlpha) << 24,
+					Float.intBitsToFloat(data[at + 4]), Float.intBitsToFloat(data[at + 5]), Additions.light(lights[i], data[at + 6]));
 		}
 		store(PackedQuad.of(baked));
 	}
@@ -210,7 +211,10 @@ final class MeshSink implements VertexConsumer {
 		blue = (color & 255) / 255.0F;
 	}
 
-	/** Somewhere between the blocks. @param shade and light one value per corner */
+	/**
+	 * Somewhere between the blocks.
+	 * @param shade and light one value per corner
+	 */
 	void quad(PackedQuad baked, float x, float y, float z, float[] shade, int[] light) {
 		int[] data = baked.quad.getVertices();
 		int[] from = baked.corners;
@@ -219,7 +223,8 @@ final class MeshSink implements VertexConsumer {
 			int corner = i * Quads.CORNER_INTS;
 			int stored = data[at + 3];
 			int here = baked.plain ? light[i] : Additions.light(light[i], data[at + 6]);
-			quad[corner] = Quads.position(x + Float.intBitsToFloat(data[at])) | Quads.position(y + Float.intBitsToFloat(data[at + 1])) << 16;
+			quad[corner] = Quads.position(x + Float.intBitsToFloat(data[at]))
+					| Quads.position(y + Float.intBitsToFloat(data[at + 1])) << 16;
 			quad[corner + 1] = Quads.position(z + Float.intBitsToFloat(data[at + 2])) | (here & 0xFF) << 16 | (here >> 16 & 0xFF) << 24;
 			int color = color(stored, shade[i]);
 			quad[corner + 2] = baked.plain || style.occlusionInAlpha() ? color : color & 0xFFFFFF | Additions.alpha(1, stored) << 24;
@@ -271,7 +276,10 @@ final class MeshSink implements VertexConsumer {
 		return layer < Layer.OPAQUE ? layer * Quads.SIDES + side : layer == Layer.TRANSLUCENT ? Mesh.TRANSLUCENT : Mesh.TRIPWIRE;
 	}
 
-	/** Makes room for one more. @return where, or -1 if there are too many */
+	/**
+	 * Makes room for one more.
+	 * @return where, or -1 if there are too many
+	 */
 	private int add(int group, int low, int high) {
 		int count = counts[group];
 		if (count == QuadPacker.MOST) {
@@ -346,7 +354,7 @@ final class MeshSink implements VertexConsumer {
 				mesh.sortableMarks = Arrays.copyOf(marks[Mesh.TRANSLUCENT], translucent);
 				System.arraycopy(TranslucentOrder.sort(mesh.sortableMarks, order), 0, marks[Mesh.TRANSLUCENT], 0, translucent);
 			}
-			} else if (translucent > 0 && marks != null) {
+		} else if (translucent > 0 && marks != null) {
 			mesh.up = TranslucentOrder.upFirst(groups[Mesh.TRANSLUCENT], marks[Mesh.TRANSLUCENT], translucent);
 		}
 		packer.start(total, marks != null);

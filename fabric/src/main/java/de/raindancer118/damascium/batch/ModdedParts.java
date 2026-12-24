@@ -5,6 +5,5 @@ public final class ModdedParts {
 	/** Models are also made by the threads that load them. */
 	public static volatile boolean present;
 
-	private ModdedParts() {
-	}
+	private ModdedParts() {}
 }

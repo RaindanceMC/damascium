@@ -13,8 +13,7 @@ public final class Outlines {
 	/** The framebuffer of the layer as long as nobody has touched it since it was cleared. */
 	private static int empty = NONE;
 
-	private Outlines() {
-	}
+	private Outlines() {}
 
 	/** Minecraft is done clearing the layer. */
 	public static void cleared(int framebuffer) {

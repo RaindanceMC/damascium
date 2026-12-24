@@ -8,8 +8,8 @@ import java.util.Map;
 /** Splits text into tokens. Comments disappear, except for the lines in them that talk to the loader. */
 final class Lexer {
 	private static final String[] SYMBOLS = new String[128];
-	private static final String[] PAIRS = {"<<=", ">>=", "##", "&&", "||", "^^", "==", "!=", "<=", ">=", "<<", ">>", "++", "--", "+=", "-=", "*=",
-		"/=", "%=", "&=", "|=", "^="};
+	private static final String[] PAIRS = {"<<=", ">>=", "##", "&&", "||", "^^", "==", "!=", "<=", ">=", "<<", ">>", "++", "--", "+=", "-=",
+		"*=", "/=", "%=", "&=", "|=", "^="};
 	private static final String[] DIRECTIVES = {"DRAWBUFFERS:", "RENDERTARGETS:"};
 
 	static {
@@ -161,7 +161,10 @@ final class Lexer {
 		return i;
 	}
 
-	/** @param start where the comment begins on this line, @return where the line goes on */
+	/**
+	 * @param start where the comment begins on this line
+	 * @return where the line goes on
+	 */
 	private int comment(String line, int start, int from) {
 		int close = line.indexOf("*/", from);
 		int end = close < 0 ? line.length() : close + 2;

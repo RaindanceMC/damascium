@@ -24,8 +24,7 @@ final class FaceOcclusion {
 	private static final int HIDES = 1 << 9;
 	private static final Direction[] DIRECTIONS = Direction.values();
 
-	private FaceOcclusion() {
-	}
+	private FaceOcclusion() {}
 
 	static int of(BlockState state) {
 		if (state.getBlock().hasDynamicShape()) {
@@ -52,7 +51,8 @@ final class FaceOcclusion {
 	}
 
 	/** @param next is moved to the neighbour if its shape has to be looked at */
-	static boolean shows(BlockState state, int cover, BlockState neighbour, int neighbours, int side, BlockGetter level, BlockPos pos, BlockPos.MutableBlockPos next) {
+	static boolean shows(BlockState state, int cover, BlockState neighbour, int neighbours, int side, BlockGetter level, BlockPos pos,
+			BlockPos.MutableBlockPos next) {
 		var direction = DIRECTIONS[side];
 		if (((cover | neighbours) & DYNAMIC | neighbours & HIDES) == 0) {
 			if (state.skipRendering(neighbour, direction)) {

@@ -59,8 +59,10 @@ class SceneTest {
 							if (state.is(Blocks.OAK_LOG) && at(columns, fromX, fromZ, x, y + 1, z).is(Blocks.OAK_LEAVES)) {
 								trunks++;
 								for (int side = 0; side < 4; side++) {
-									assertTrue(at(columns, fromX, fromZ, x + (side == 0 ? 1 : side == 1 ? -1 : 0), y, z + (side == 2 ? 1 : side == 3 ? -1 : 0)).is(Blocks.OAK_LEAVES),
-										"an oak at " + x + " " + y + " " + z + " lacks leaves");
+									assertTrue(
+											at(columns, fromX, fromZ, x + (side == 0 ? 1 : side == 1 ? -1 : 0), y,
+													z + (side == 2 ? 1 : side == 3 ? -1 : 0)).is(Blocks.OAK_LEAVES),
+											"an oak at " + x + " " + y + " " + z + " lacks leaves");
 								}
 							}
 						}
@@ -88,7 +90,8 @@ class SceneTest {
 			double last = 0;
 			double highest = 0;
 			for (double ahead = 20; ahead < after; ahead += 4) {
-				double height = Math.max(scene.ground(Scene.x(ahead, ahead * aside), Scene.z(ahead, ahead * aside)), Scene.SEA) + 1 - Scene.CAMERA_Y;
+				double height = Math.max(scene.ground(Scene.x(ahead, ahead * aside), Scene.z(ahead, ahead * aside)), Scene.SEA) + 1
+						- Scene.CAMERA_Y;
 				double slope = height / ahead;
 				if (ahead < before) {
 					last = Math.max(last, slope);

@@ -20,9 +20,11 @@ class VertexPullingTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"rendertype_entity_solid", "rendertype_entity_cutout", "rendertype_entity_cutout_no_cull", "rendertype_entity_cutout_no_cull_z_offset",
-		"rendertype_armor_cutout_no_cull", "rendertype_entity_smooth_cutout", "rendertype_entity_decal", "rendertype_entity_no_outline", "rendertype_eyes",
-		"rendertype_energy_swirl", "rendertype_entity_translucent", "rendertype_entity_translucent_emissive", "rendertype_entity_alpha"})
+	@ValueSource(
+			strings = {"rendertype_entity_solid", "rendertype_entity_cutout", "rendertype_entity_cutout_no_cull",
+				"rendertype_entity_cutout_no_cull_z_offset", "rendertype_armor_cutout_no_cull", "rendertype_entity_smooth_cutout",
+				"rendertype_entity_decal", "rendertype_entity_no_outline", "rendertype_eyes", "rendertype_energy_swirl",
+				"rendertype_entity_translucent", "rendertype_entity_translucent_emissive", "rendertype_entity_alpha"})
 	void everyEntityShaderOfMinecraftFetchesItsVertices(String name) throws IOException {
 		var source = minecrafts(name);
 		var text = VertexPulling.rewrite(source, false);
@@ -32,22 +34,27 @@ class VertexPullingTest {
 		assertTrue(text.contains("Position = damascium_place();"));
 		assertTrue(text.startsWith("#version 430"));
 		// Whatever it hands on and reads otherwise is still there
-		source.lines().map(String::strip).filter(line -> line.startsWith("out ") || line.startsWith("uniform ") || line.startsWith("#moj_import"))
-			.forEach(line -> assertTrue(text.contains(line), line));
+		source.lines().map(String::strip)
+				.filter(line -> line.startsWith("out ") || line.startsWith("uniform ") || line.startsWith("#moj_import"))
+				.forEach(line -> assertTrue(text.contains(line), line));
 	}
 
 	@Test
 	void strangersAreLeftAlone() {
-		assertNull(VertexPulling.rewrite("#version 150\nin vec2 Extra;\nvoid main() { gl_Position = Extra.xyxy; }", false), "unknown input");
-		assertNull(VertexPulling.rewrite("#version 150\nin vec4 Position;\nvoid main() { gl_Position = Position; }", false), "another type");
-		assertNull(VertexPulling.rewrite("#version 150\nlayout(location = 0) in vec3 Position;\nvoid main() {}", false), "a form it does not know");
+		assertNull(VertexPulling.rewrite("#version 150\nin vec2 Extra;\nvoid main() { gl_Position = Extra.xyxy; }", false),
+				"unknown input");
+		assertNull(VertexPulling.rewrite("#version 150\nin vec4 Position;\nvoid main() { gl_Position = Position; }", false),
+				"another type");
+		assertNull(VertexPulling.rewrite("#version 150\nlayout(location = 0) in vec3 Position;\nvoid main() {}", false),
+				"a form it does not know");
 		assertNull(VertexPulling.rewrite("#version 150\nin vec3 Position;", false), "nothing to run");
 		assertNull(VertexPulling.rewrite("in vec3 Position;\nvoid main() {}", false), "no version");
 	}
 
 	@Test
 	void onlyWhatIsReadIsSet() {
-		var text = VertexPulling.rewrite("#version 150\nin vec3 Position;\nin vec2 UV1;\nvoid main() { gl_Position = vec4(Position, 1.0); }", true);
+		var text = VertexPulling
+				.rewrite("#version 150\nin vec3 Position;\nin vec2 UV1;\nvoid main() { gl_Position = vec4(Position, 1.0); }", true);
 		assertTrue(text.contains("Position = damascium_place();"));
 		assertFalse(text.contains("Normal = "));
 		assertFalse(text.contains("UV1 = "));
@@ -56,6 +63,7 @@ class VertexPullingTest {
 
 	@Test
 	void functionsWithInParametersAreNoInputs() {
-		assertNotNull(VertexPulling.rewrite("#version 150\nin vec3 Position;\nfloat twice(in float a) { return 2.0 * a; }\nvoid main() {}", false));
+		assertNotNull(VertexPulling.rewrite("#version 150\nin vec3 Position;\nfloat twice(in float a) { return 2.0 * a; }\nvoid main() {}",
+				false));
 	}
 }

@@ -12,13 +12,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SaddleLayer.class)
 abstract class SaddleLayerMixin {
-	@ModifyReceiver(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
-	private EntityModel<?> damascium$note(EntityModel<?> model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
+	@ModifyReceiver(
+			method = "render",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
+	private EntityModel<?> damascium$note(EntityModel<?> model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw,
+			float headPitch) {
 		Shapes.note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
 		return model;
 	}
 
-	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER))
+	@Inject(
+			method = "render",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V",
+					shift = At.Shift.AFTER))
 	private void damascium$move(CallbackInfo ci) {
 		Shapes.moveNoted();
 	}

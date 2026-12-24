@@ -54,7 +54,7 @@ class RulesTest {
 
 	@Test
 	void withoutAFileAllAreEquallyLikely() {
-		var count = count(Rules.any(new int[] { 1, 2, 5 }));
+		var count = count(Rules.any(new int[] {1, 2, 5}));
 		assertEquals(1000, count[1], 120);
 		assertEquals(1000, count[2], 120);
 		assertEquals(1000, count[5], 120);
@@ -70,7 +70,7 @@ class RulesTest {
 
 	@Test
 	void anEntityKeepsItsModel() {
-		var rules = Rules.any(new int[] { 1, 2, 3, 4 });
+		var rules = Rules.any(new int[] {1, 2, 3, 4});
 		var entity = entity(7);
 		var first = new Memory(new Slots(), BlockPos.ZERO);
 		var second = new Memory(new Slots(), BlockPos.ZERO);
@@ -99,10 +99,10 @@ class RulesTest {
 	@Test
 	void rangesMayBeBelowZero() {
 		var range = Rules.ranges("1-3 6 (-10)-(-5)");
-		for (int i : new int[] { 1, 3, 6, -10, -5 }) {
+		for (int i : new int[] {1, 3, 6, -10, -5}) {
 			assertTrue(range.test(i));
 		}
-		for (int i : new int[] { 0, 4, 5, 7, -4, -11 }) {
+		for (int i : new int[] {0, 4, 5, 7, -4, -11}) {
 			assertFalse(range.test(i));
 		}
 		assertThrows(Broken.class, () -> Rules.ranges("some"));

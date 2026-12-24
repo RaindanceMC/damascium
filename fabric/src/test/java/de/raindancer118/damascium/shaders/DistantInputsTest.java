@@ -16,26 +16,26 @@ import org.junit.jupiter.api.io.TempDir;
 
 class DistantInputsTest {
 	private static final String VERTEX = """
-		#version 130
-		flat out int material; out vec2 light; out vec4 color; out vec3 normal;
-		void main() {
-			gl_Position = ftransform();
-			gl_Position = gl_ProjectionMatrix * gl_ModelViewMatrix * gl_Vertex;
-			material = dhMaterialId;
-			light = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy + (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
-			color = gl_Color;
-			normal = normalize(gl_NormalMatrix * gl_Normal);
-		}
-		""";
+			#version 130
+			flat out int material; out vec2 light; out vec4 color; out vec3 normal;
+			void main() {
+				gl_Position = ftransform();
+				gl_Position = gl_ProjectionMatrix * gl_ModelViewMatrix * gl_Vertex;
+				material = dhMaterialId;
+				light = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy + (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+				color = gl_Color;
+				normal = normalize(gl_NormalMatrix * gl_Normal);
+			}
+			""";
 	private static final String FRAGMENT = """
-		#version 130
-		flat in int material; in vec2 light; in vec4 color; in vec3 normal;
-		uniform sampler2D dhDepthTex0; uniform float dhFarPlane; uniform mat4 dhProjectionInverse;
-		void main() {
-			if (texelFetch(dhDepthTex0, ivec2(gl_FragCoord.xy), 0).r < 1.0 && material == DH_BLOCK_WATER) discard;
-			gl_FragData[0] = color * vec4(normal, light.x) * dhFarPlane + dhProjectionInverse[3];
-		}
-		""";
+			#version 130
+			flat in int material; in vec2 light; in vec4 color; in vec3 normal;
+			uniform sampler2D dhDepthTex0; uniform float dhFarPlane; uniform mat4 dhProjectionInverse;
+			void main() {
+				if (texelFetch(dhDepthTex0, ivec2(gl_FragCoord.xy), 0).r < 1.0 && material == DH_BLOCK_WATER) discard;
+				gl_FragData[0] = color * vec4(normal, light.x) * dhFarPlane + dhProjectionInverse[3];
+			}
+			""";
 
 	@TempDir
 	Path folder;
@@ -87,7 +87,8 @@ class DistantInputsTest {
 					assertEquals(id.file, program.name);
 					assertNull(Glslang.check(folder, program.translate(DistantInputs.terrain(), AlphaTest.OFF)));
 				}
-				assertNull(Glslang.check(folder, pack.dimension(dimension).program(ProgramId.DH_GENERIC).translate(DistantInputs.boxes(), AlphaTest.OFF)));
+				assertNull(Glslang.check(folder,
+						pack.dimension(dimension).program(ProgramId.DH_GENERIC).translate(DistantInputs.boxes(), AlphaTest.OFF)));
 			}
 		}
 	}

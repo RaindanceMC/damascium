@@ -16,8 +16,7 @@ public final class CutoutTextures {
 		UPLOADS.defaultReturnValue(SPOILED);
 	}
 
-	private CutoutTextures() {
-	}
+	private CutoutTextures() {}
 
 	static boolean is(int texture) {
 		return UPLOADS.get(texture) > 0;

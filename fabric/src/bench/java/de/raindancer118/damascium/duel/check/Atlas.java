@@ -14,13 +14,11 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Plays every tick of the moving textures twice, together and one by one, and compares the whole atlas in all sizes. Lemma 18. */
 public final class Atlas {
-	private record Before(SpriteContents.Ticker ticker, int frame, int subFrame) {
-	}
+	private record Before(SpriteContents.Ticker ticker, int frame, int subFrame) {}
 
 	private static final List<Before> TICKED = new ArrayList<>();
 
-	private Atlas() {
-	}
+	private Atlas() {}
 
 	public static void ticks(SpriteContents.Ticker ticker) {
 		TICKED.add(new Before(ticker, ticker.frame, ticker.subFrame));
@@ -58,7 +56,8 @@ public final class Atlas {
 				moved += single[level][i] == before[level][i] ? 0 : 1;
 			}
 			long wrong = different;
-			Checks.same("moving textures" + (moved > 0 ? "" : ", nothing moved"), different == 0, () -> wrong + " pixels of size " + size + " in " + atlas.location());
+			Checks.same("moving textures" + (moved > 0 ? "" : ", nothing moved"), different == 0,
+					() -> wrong + " pixels of size " + size + " in " + atlas.location());
 		}
 	}
 

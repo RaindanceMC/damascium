@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** A torch in the hand of a player lights the blocks around, if a mod for that is there. */
 class ExtraLightTest {
 	private static class Adds {
-		private static void handler$dynamicLight(BlockAndTintGetter level, BlockState state, BlockPos pos, CallbackInfoReturnable<Integer> cir) {
-		}
+		private static void handler$dynamicLight(BlockAndTintGetter level, BlockState state, BlockPos pos,
+				CallbackInfoReturnable<Integer> cir) {}
 	}
 
 	private static class Replaces {
@@ -28,8 +28,7 @@ class ExtraLightTest {
 	}
 
 	private static class Harmless {
-		private void handler$weather(CallbackInfo ci) {
-		}
+		private void handler$weather(CallbackInfo ci) {}
 	}
 
 	@Test

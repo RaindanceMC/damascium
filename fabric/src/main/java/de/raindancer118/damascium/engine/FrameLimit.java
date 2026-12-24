@@ -4,13 +4,14 @@ import de.raindancer118.damascium.Settings;
 import java.util.ArrayDeque;
 import org.lwjgl.opengl.GL32C;
 
-/** Lets the processor get only as many pictures ahead of the graphics card as the player chose. {@link FramePacing} finds it out by itself. */
+/**
+ * Lets the processor get only as many pictures ahead of the graphics card as the player chose. {@link FramePacing} finds it out by itself.
+ */
 final class FrameLimit {
 	private static final long LONGEST = 1_000_000_000;
 	private static final ArrayDeque<Long> FENCES = new ArrayDeque<>();
 
-	private FrameLimit() {
-	}
+	private FrameLimit() {}
 
 	/** After a picture went to the window */
 	static void next() {

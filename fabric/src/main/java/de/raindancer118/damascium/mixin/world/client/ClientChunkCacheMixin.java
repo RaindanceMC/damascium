@@ -31,8 +31,8 @@ abstract class ClientChunkCacheMixin {
 	public abstract LevelChunk getChunk(int x, int z, ChunkStatus status, boolean orEmpty);
 
 	@Inject(method = "replaceWithPacketData", at = @At("RETURN"))
-	private void damascium$arrived(int x, int z, FriendlyByteBuf buffer, CompoundTag heightmaps, Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities,
-		CallbackInfoReturnable<LevelChunk> cir) {
+	private void damascium$arrived(int x, int z, FriendlyByteBuf buffer, CompoundTag heightmaps,
+			Consumer<ClientboundLevelChunkPacketData.BlockEntityTagOutput> blockEntities, CallbackInfoReturnable<LevelChunk> cir) {
 		damascium$listen(x, z, cir.getReturnValue());
 	}
 

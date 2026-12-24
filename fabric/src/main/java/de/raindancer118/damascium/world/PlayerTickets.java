@@ -53,7 +53,8 @@ public final class PlayerTickets implements PlayerReach.Turn {
 		int most = PlayerReach.NOBODY;
 		if (players != null) {
 			for (var player : players) {
-				most = Math.max(most, Mth.clamp(player.requestedViewDistance(), Math.min(PlayerReach.MINECRAFTS, viewDistance), viewDistance));
+				most = Math.max(most,
+						Mth.clamp(player.requestedViewDistance(), Math.min(PlayerReach.MINECRAFTS, viewDistance), viewDistance));
 			}
 		}
 		return most;
@@ -75,7 +76,8 @@ public final class PlayerTickets implements PlayerReach.Turn {
 
 	@Override
 	public void leave(long chunk) {
-		manager.ticketThrottlerReleaser.tell(ChunkTaskPriorityQueueSorter.release(() -> manager.mainThreadExecutor.execute(() -> manager.removeTicket(chunk, ticket(chunk))), chunk, true));
+		manager.ticketThrottlerReleaser.tell(ChunkTaskPriorityQueueSorter
+				.release(() -> manager.mainThreadExecutor.execute(() -> manager.removeTicket(chunk, ticket(chunk))), chunk, true));
 	}
 
 	@Override

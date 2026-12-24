@@ -25,7 +25,7 @@ class PresetTest {
 	@Test
 	void everyPresetSetsAllItKnows() {
 		var settings = fresh();
-		for (var preset : new Preset[]{Preset.BALANCED, Preset.FASTEST, Preset.MINECRAFT}) {
+		for (var preset : new Preset[] {Preset.BALANCED, Preset.FASTEST, Preset.MINECRAFT}) {
 			preset.apply(settings);
 			assertEquals(preset, Preset.of(settings));
 		}

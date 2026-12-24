@@ -38,7 +38,11 @@ abstract class StateHolderMixin implements IndexedState {
 		values = states.slim(values);
 	}
 
-	@WrapOperation(method = {"setValue", "trySetValue"}, at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Table;get(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
+	@WrapOperation(
+			method = {"setValue", "trySetValue"},
+			at = @At(
+					value = "INVOKE",
+					target = "Lcom/google/common/collect/Table;get(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"))
 	private Object damascium$neighbour(Table<?, ?, ?> table, Object property, Object value, Operation<Object> original) {
 		return damascium$states != null ? damascium$states.with(damascium$index, property, value) : original.call(table, property, value);
 	}

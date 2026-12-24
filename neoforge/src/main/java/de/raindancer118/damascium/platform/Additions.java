@@ -29,16 +29,24 @@ import net.neoforged.neoforge.common.NeoForgeConfig;
 
 /** What the mod loader adds to blocks, models, liquids and biomes, and where its light differs from Minecraft's. */
 public final class Additions {
-	/** Whether smooth light looks at the blocks beside a side, not one further out, and takes the right one of them for all corners (MC-43968). */
+	/**
+	 * Whether smooth light looks at the blocks beside a side, not one further out, and takes the right one of them for all corners
+	 * (MC-43968).
+	 */
 	public static final boolean FIXED_CORNERS = true;
-	private static final ClassValue<Boolean> HIDES = overrides("hidesNeighborFace", BlockGetter.class, BlockPos.class, BlockState.class, BlockState.class, Direction.class);
-	private static final ClassValue<Boolean> HIDES_LIQUIDS = overrides("shouldHideAdjacentFluidFace", BlockState.class, Direction.class, FluidState.class);
-	private static final ClassValue<Boolean> DRAWS_LIQUID = overrides("renderFluid", FluidState.class, BlockAndTintGetter.class, BlockPos.class, VertexConsumer.class, BlockState.class);
+	private static final ClassValue<Boolean> HIDES = overrides("hidesNeighborFace", BlockGetter.class, BlockPos.class, BlockState.class,
+			BlockState.class, Direction.class);
+	private static final ClassValue<Boolean> HIDES_LIQUIDS = overrides("shouldHideAdjacentFluidFace", BlockState.class, Direction.class,
+			FluidState.class);
+	private static final ClassValue<Boolean> DRAWS_LIQUID = overrides("renderFluid", FluidState.class, BlockAndTintGetter.class,
+			BlockPos.class, VertexConsumer.class, BlockState.class);
 
-	private Additions() {
-	}
+	private Additions() {}
 
-	/** Whether a class does something else than the interface it got the method from. Where NeoForge is too old to have that method, none does. */
+	/**
+	 * Whether a class does something else than the interface it got the method from. Where NeoForge is too old to have that method, none
+	 * does.
+	 */
 	static ClassValue<Boolean> overrides(String method, Class<?>... parameters) {
 		return new ClassValue<>() {
 			@Override
@@ -97,8 +105,12 @@ public final class Additions {
 		return state.hasDynamicLightEmission();
 	}
 
-	/** Draws a model that draws itself. @param pose at the block */
-	public static void draw(BlockRenderDispatcher blocks, BlockState state, BakedModel model, BlockPos pos, View region, PoseStack pose, RandomSource random, Function<RenderType, VertexConsumer> layers) {
+	/**
+	 * Draws a model that draws itself.
+	 * @param pose at the block
+	 */
+	public static void draw(BlockRenderDispatcher blocks, BlockState state, BakedModel model, BlockPos pos, View region, PoseStack pose,
+			RandomSource random, Function<RenderType, VertexConsumer> layers) {
 		var data = model.getModelData(region, pos, state, region.getModelData(pos));
 		random.setSeed(state.getSeed(pos));
 		for (var layer : model.getRenderTypes(state, random, data)) {
@@ -124,7 +136,10 @@ public final class Additions {
 		return !quad.hasAmbientOcclusion();
 	}
 
-	/** @param color as stored in the quad, @return how opaque it gets, up to 255 */
+	/**
+	 * @param color as stored in the quad
+	 * @return how opaque it gets, up to 255
+	 */
 	public static int alpha(float alpha, int color) {
 		return (int) (alpha * (color >>> 24) / 255.0F * 255);
 	}

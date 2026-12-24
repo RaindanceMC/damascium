@@ -34,8 +34,13 @@ abstract class ChunkSavingMixin implements IdleSaving.Saving {
 		throw new AssertionError();
 	}
 
-	@ModifyExpressionValue(method = "processUnloads", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;values()Lit/unimi/dsi/fastutil/objects/ObjectCollection;"))
-	private ObjectCollection<ChunkHolder> damascium$searchLater(ObjectCollection<ChunkHolder> chunks, @Local(argsOnly = true) BooleanSupplier hasTime) {
+	@ModifyExpressionValue(
+			method = "processUnloads",
+			at = @At(
+					value = "INVOKE",
+					target = "Lit/unimi/dsi/fastutil/longs/Long2ObjectLinkedOpenHashMap;values()Lit/unimi/dsi/fastutil/objects/ObjectCollection;"))
+	private ObjectCollection<ChunkHolder> damascium$searchLater(ObjectCollection<ChunkHolder> chunks,
+			@Local(argsOnly = true) BooleanSupplier hasTime) {
 		if (!damascium$MINECRAFTS) {
 			return chunks;
 		}

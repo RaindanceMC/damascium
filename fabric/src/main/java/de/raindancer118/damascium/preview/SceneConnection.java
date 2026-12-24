@@ -76,6 +76,5 @@ final class SceneConnection extends ClientPacketListener {
 	}
 
 	@Override
-	public void send(Packet<?> packet) {
-	}
+	public void send(Packet<?> packet) {}
 }

@@ -23,12 +23,10 @@ class TickingRulesTest {
 		}
 
 		@Override
-		public void storeEntities(ChunkEntities<EntityAccess> entities) {
-		}
+		public void storeEntities(ChunkEntities<EntityAccess> entities) {}
 
 		@Override
-		public void flush(boolean wait) {
-		}
+		public void flush(boolean wait) {}
 	}
 
 	private static int far(Random random) {

@@ -9,8 +9,7 @@ public final class LongArrays {
 	private static final int LEAST = 16;
 	private static final int MOST = 1 << 20;
 
-	private LongArrays() {
-	}
+	private LongArrays() {}
 
 	/** @return false if nothing was written */
 	public static boolean write(ByteBuf buffer, long[] numbers) {
@@ -29,7 +28,10 @@ public final class LongArrays {
 		return true;
 	}
 
-	/** Reads how many there are, and then all of them. @return false if nothing was read */
+	/**
+	 * Reads how many there are, and then all of them.
+	 * @return false if nothing was read
+	 */
 	public static boolean read(ByteBuf buffer, long[] numbers, int count) {
 		int bytes = count * Long.BYTES;
 		if (count != numbers.length || count < LEAST || count > MOST || buffer.readableBytes() < bytes) {

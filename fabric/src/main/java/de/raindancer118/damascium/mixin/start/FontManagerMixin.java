@@ -28,15 +28,19 @@ abstract class FontManagerMixin {
 	}
 
 	/** Minecraft asks for each letter once so that slow providers have it ready. Tables have nothing to get ready. */
-	@WrapOperation(method = "finalizeProviderLoading", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/ints/IntSet;addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z"))
-	private boolean damascium$onlySlowOnes(IntSet letters, IntCollection more, Operation<Boolean> original, List<GlyphProvider.Conditional> providers) {
+	@WrapOperation(
+			method = "finalizeProviderLoading",
+			at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/ints/IntSet;addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z"))
+	private boolean damascium$onlySlowOnes(IntSet letters, IntCollection more, Operation<Boolean> original,
+			List<GlyphProvider.Conditional> providers) {
 		return !FontSelection.areTables(providers) && original.call(letters, more);
 	}
 
 	/** Runs on the threads that load, once all letters of this font are there. */
 	@Inject(method = "finalizeProviderLoading", at = @At("RETURN"))
 	private void damascium$selectAhead(List<GlyphProvider.Conditional> providers, GlyphProvider.Conditional fallback, CallbackInfo ci) {
-		FontSelection.prepare((FontSelection.Selector) new FontSet(null, FontManager.MISSING_FONT), Lists.reverse(providers), getFontOptions(Minecraft.getInstance().options));
+		FontSelection.prepare((FontSelection.Selector) new FontSet(null, FontManager.MISSING_FONT), Lists.reverse(providers),
+				getFontOptions(Minecraft.getInstance().options));
 	}
 
 	@Inject(method = "apply", at = @At("RETURN"))

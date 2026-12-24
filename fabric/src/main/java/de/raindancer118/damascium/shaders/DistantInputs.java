@@ -13,55 +13,58 @@ public final class DistantInputs {
 	/** The attributes of {@link #terrain} by their number: place and light, color, material and side */
 	public static final List<String> TERRAIN = List.of("iris_Place", "iris_Color", "iris_Extra");
 	/** The attributes of {@link #boxes} by their number, all but the first count per box */
-	public static final List<String> BOXES = List.of("iris_Corner", "iris_Color", "iris_Scale", "iris_Chunk", "iris_InChunk", "iris_Material");
+	public static final List<String> BOXES = List.of("iris_Corner", "iris_Color", "iris_Scale", "iris_Chunk", "iris_InChunk",
+			"iris_Material");
 
 	private static final String MATRICES = "uniform mat4 iris_ModelViewMat; uniform mat4 iris_ProjMat; uniform mat3 iris_NormalMat;\n";
 	/** The bits above the light push a corner a bit to the side, so that neighbours do not flicker: 0 stays, 1 forward, 3 back */
-	private static final String PLACE = MATRICES + """
-		in uvec4 iris_Place; in vec4 iris_Color; in uvec4 iris_Extra;
-		uniform vec3 iris_ModelOffset;
-		const vec3 iris_sides[6] = vec3[6](vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(1, 0, 0));
-		float iris_push(uint bits) { return (bits & 1u) == 0u ? 0.0 : (bits & 2u) == 0u ? 0.01 : -0.01; }
-		vec4 iris_vertex() {
-			return vec4(vec3(iris_Place.xyz) + vec3(iris_push(iris_Place.w >> 8), 0, iris_push(iris_Place.w >> 12)) + iris_ModelOffset, 1);
-		}
-		""";
+	private static final String PLACE = MATRICES
+			+ """
+					in uvec4 iris_Place; in vec4 iris_Color; in uvec4 iris_Extra;
+					uniform vec3 iris_ModelOffset;
+					const vec3 iris_sides[6] = vec3[6](vec3(0, -1, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(1, 0, 0));
+					float iris_push(uint bits) { return (bits & 1u) == 0u ? 0.0 : (bits & 2u) == 0u ? 0.01 : -0.01; }
+					vec4 iris_vertex() {
+						return vec4(vec3(iris_Place.xyz) + vec3(iris_push(iris_Place.w >> 8), 0, iris_push(iris_Place.w >> 12)) + iris_ModelOffset, 1);
+					}
+					""";
 	private static final String BOX = MATRICES + """
-		in vec3 iris_Corner; in vec4 iris_Color; in vec3 iris_Scale; in ivec3 iris_Chunk; in vec3 iris_InChunk; in int iris_Material;
-		uniform ivec3 iris_GroupChunk; uniform vec3 iris_GroupInChunk; uniform ivec3 iris_CameraChunk; uniform vec3 iris_CameraInChunk;
-		uniform vec2 iris_BoxLight;
-		const vec3 iris_sides[6] = vec3[6](vec3(0, 0, -1), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(1, 0, 0), vec3(0, -1, 0), vec3(0, 1, 0));
-		vec4 iris_vertex() {
-			return vec4(iris_Corner * iris_Scale + vec3((iris_Chunk + iris_GroupChunk - iris_CameraChunk) * 16)
-				+ (iris_InChunk + iris_GroupInChunk - iris_CameraInChunk), 1);
-		}
-		""";
+			in vec3 iris_Corner; in vec4 iris_Color; in vec3 iris_Scale; in ivec3 iris_Chunk; in vec3 iris_InChunk; in int iris_Material;
+			uniform ivec3 iris_GroupChunk; uniform vec3 iris_GroupInChunk; uniform ivec3 iris_CameraChunk; uniform vec3 iris_CameraInChunk;
+			uniform vec2 iris_BoxLight;
+			const vec3 iris_sides[6] = vec3[6](vec3(0, 0, -1), vec3(0, 0, 1), vec3(-1, 0, 0), vec3(1, 0, 0), vec3(0, -1, 0), vec3(0, 1, 0));
+			vec4 iris_vertex() {
+				return vec4(iris_Corner * iris_Scale + vec3((iris_Chunk + iris_GroupChunk - iris_CameraChunk) * 16)
+					+ (iris_InChunk + iris_GroupInChunk - iris_CameraInChunk), 1);
+			}
+			""";
 
-	private DistantInputs() {
-	}
+	private DistantInputs() {}
 
 	/** For dh_terrain, dh_water and dh_shadow. vec3 iris_ModelOffset is where the section stands, seen from the camera. */
 	public static Inputs terrain() {
 		return common(new Inputs(330, PLACE))
-			.vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
-			.vertex("gl_MultiTexCoord1", "vec2", "(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) + 0.5) / 16.0")
-			.vertex("dhMaterialId", "int", "int(iris_Extra.x)");
+				.vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
+				.vertex("gl_MultiTexCoord1", "vec2", "(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) + 0.5) / 16.0")
+				.vertex("dhMaterialId", "int", "int(iris_Extra.x)");
 	}
 
-	/** For dh_generic, which draws boxes like clouds and beacon beams. Places are split into chunk and rest, iris_BoxLight is block and sky. */
+	/**
+	 * For dh_generic, which draws boxes like clouds and beacon beams. Places are split into chunk and rest, iris_BoxLight is block and sky.
+	 */
 	public static Inputs boxes() {
 		return common(new Inputs(330, BOX))
-			.vertex("gl_Normal", "vec3", "iris_sides[gl_VertexID / 4]")
-			.vertex("gl_MultiTexCoord1", "vec2", "(iris_BoxLight + 0.5) / 16.0")
-			.vertex("dhMaterialId", "int", "iris_Material");
+				.vertex("gl_Normal", "vec3", "iris_sides[gl_VertexID / 4]")
+				.vertex("gl_MultiTexCoord1", "vec2", "(iris_BoxLight + 0.5) / 16.0")
+				.vertex("dhMaterialId", "int", "iris_Material");
 	}
 
 	private static Inputs common(Inputs inputs) {
 		return inputs.vertex("gl_Vertex", "vec4", "iris_vertex()")
-			.vertex("gl_Color", "vec4", "iris_Color")
-			.vertex("gl_MultiTexCoord0", "vec4", "vec4(0, 0, 0, 1)")
-			.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelViewMat")
-			.everywhere("gl_ProjectionMatrix", "mat4", "iris_ProjMat")
-			.everywhere("gl_NormalMatrix", "mat3", "iris_NormalMat");
+				.vertex("gl_Color", "vec4", "iris_Color")
+				.vertex("gl_MultiTexCoord0", "vec4", "vec4(0, 0, 0, 1)")
+				.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelViewMat")
+				.everywhere("gl_ProjectionMatrix", "mat4", "iris_ProjMat")
+				.everywhere("gl_NormalMatrix", "mat3", "iris_NormalMat");
 	}
 }

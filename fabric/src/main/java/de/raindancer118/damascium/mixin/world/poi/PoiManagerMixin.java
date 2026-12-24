@@ -19,10 +19,12 @@ import org.spongepowered.asm.mixin.Mixin;
 abstract class PoiManagerMixin {
 	@SuppressWarnings("unchecked")
 	@WrapMethod(method = "getInChunk")
-	private Stream<PoiRecord> damascium$skipEmptySections(Predicate<Holder<PoiType>> type, ChunkPos pos, PoiManager.Occupancy occupancy, Operation<Stream<PoiRecord>> original) {
+	private Stream<PoiRecord> damascium$skipEmptySections(Predicate<Holder<PoiType>> type, ChunkPos pos, PoiManager.Occupancy occupancy,
+			Operation<Stream<PoiRecord>> original) {
 		var storage = (SectionStorage<PoiSection>) (Object) this;
 		var sections = new ArrayList<PoiSection>(0);
-		if (!((PoiColumns.Holder) this).damascium$columns().visit(pos.x, pos.z, section -> storage.getOrLoad(section).ifPresent(sections::add))) {
+		if (!((PoiColumns.Holder) this).damascium$columns().visit(pos.x, pos.z,
+				section -> storage.getOrLoad(section).ifPresent(sections::add))) {
 			return original.call(type, pos, occupancy);
 		}
 		return sections.isEmpty() ? Stream.empty() : sections.stream().flatMap(section -> section.getRecords(type, occupancy));

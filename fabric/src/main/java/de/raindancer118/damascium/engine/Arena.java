@@ -49,7 +49,10 @@ final class Arena {
 		return Math.max(quads / 32, STEP);
 	}
 
-	/** @return the capacity that is enough for now: an eighth of a step behind the last range, or the present one if that would hardly save anything */
+	/**
+	 * @return the capacity that is enough for now: an eighth of a step behind the last range, or the present one if that would hardly save
+	 * anything
+	 */
 	int enough() {
 		var last = byStart.lastEntry();
 		if (last == null || last.getKey() + last.getValue() < capacity) {

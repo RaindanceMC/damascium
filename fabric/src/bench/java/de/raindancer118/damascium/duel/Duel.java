@@ -65,8 +65,7 @@ public final class Duel {
 	private static final boolean SHOW = Boolean.getBoolean("duel.show");
 
 	/** name x z heightAboveGround|=height yaw pitch [flight speed in blocks/s] */
-	private record Spot(String name, double x, double z, String height, float yaw, float pitch, double speed) {
-	}
+	private record Spot(String name, double x, double z, String height, float yaw, float pitch, double speed) {}
 
 	private static final Deque<Runnable> STEPS = new ArrayDeque<>();
 	private static final List<Double> FRAMES = new ArrayList<>();
@@ -122,8 +121,7 @@ public final class Duel {
 	/** The server takes a few frames to stop */
 	private static boolean leaving;
 
-	private Duel() {
-	}
+	private Duel() {}
 
 	public static void clientTick(long nanos) {
 		Causes.TICK.happened();
@@ -266,7 +264,8 @@ public final class Duel {
 
 	private static void clickThrough(Screen screen) {
 		boolean confirm = screen instanceof BackupConfirmScreen || screen instanceof ConfirmScreen;
-		if (confirm || screen instanceof AccessibilityOnboardingScreen || screen instanceof WarningScreen || screen instanceof ErrorScreen) {
+		if (confirm || screen instanceof AccessibilityOnboardingScreen || screen instanceof WarningScreen
+				|| screen instanceof ErrorScreen) {
 			var buttons = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
 			int pick = screen instanceof BackupConfirmScreen ? Math.min(1, buttons.size() - 1) : 0;
 			if (!buttons.isEmpty()) {
@@ -280,8 +279,10 @@ public final class Duel {
 			game.createWorldOpenFlows().openWorld(WORLD, () -> System.out.println("DUEL open cancelled"));
 			return;
 		}
-		var settings = new LevelSettings(WORLD, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
-		game.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(SEED, true, false), WorldPresets::createNormalWorldDimensions, game.screen);
+		var settings = new LevelSettings(WORLD, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true, new GameRules(),
+				WorldDataConfiguration.DEFAULT);
+		game.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(SEED, true, false),
+				WorldPresets::createNormalWorldDimensions, game.screen);
 	}
 
 	static void command(String command) {
@@ -296,9 +297,10 @@ public final class Duel {
 	private static List<Spot> spots() {
 		try {
 			return Files.readAllLines(Path.of(System.getProperty("duel.spots"))).stream().map(String::strip)
-				.filter(line -> !line.isEmpty() && !line.startsWith("#")).map(line -> line.split("\\s+"))
-				.map(p -> new Spot(p[0], Double.parseDouble(p[1]), Double.parseDouble(p[2]), p[3], Float.parseFloat(p[4]), Float.parseFloat(p[5]), p.length > 6 ? Double.parseDouble(p[6]) : 0))
-				.toList();
+					.filter(line -> !line.isEmpty() && !line.startsWith("#")).map(line -> line.split("\\s+"))
+					.map(p -> new Spot(p[0], Double.parseDouble(p[1]), Double.parseDouble(p[2]), p[3], Float.parseFloat(p[4]),
+							Float.parseFloat(p[5]), p.length > 6 ? Double.parseDouble(p[6]) : 0))
+					.toList();
 		} catch (IOException failure) {
 			throw new IllegalStateException(failure);
 		}
@@ -307,10 +309,10 @@ public final class Duel {
 	/** A duel against the wrong opponent would go unnoticed otherwise. */
 	private static void checkFighter() {
 		var fighter = System.getProperty("duel.mod", "damascium");
-		var expected = Map.of("damascium", List.of("damascium"), "vanilla", List.<String>of(), "lean", List.of("ferritecore"), "sodium", List.of("sodium"),
-			"sodiumextra", List.of("sodium", "sodium-extra"), "iris", List.of("sodium", "iris"),
-			"stack", List.of("sodium", "lithium", "ferritecore"), "stackiris", List.of("sodium", "lithium", "ferritecore", "iris"),
-			"nvidium", List.of("sodium", "nvidium"), "vulkanmod", List.of("vulkanmod")).get(fighter);
+		var expected = Map.of("damascium", List.of("damascium"), "vanilla", List.<String>of(), "lean", List.of("ferritecore"), "sodium",
+				List.of("sodium"), "sodiumextra", List.of("sodium", "sodium-extra"), "iris", List.of("sodium", "iris"), "stack",
+				List.of("sodium", "lithium", "ferritecore"), "stackiris", List.of("sodium", "lithium", "ferritecore", "iris"), "nvidium",
+				List.of("sodium", "nvidium"), "vulkanmod", List.of("vulkanmod")).get(fighter);
 		for (var mod : List.of("damascium", "sodium", "sodium-extra", "iris", "lithium", "ferritecore", "nvidium", "vulkanmod")) {
 			// Whoever plays with -Dduel.with wants others beside the fighter
 			if (Loader.isLoaded(mod) != expected.contains(mod) && !(Loader.isLoaded(mod) && System.getProperty("duel.with") != null)) {
@@ -327,8 +329,10 @@ public final class Duel {
 			game.options.pauseOnLostFocus = false;
 			game.options.framerateLimit().set(260);
 			game.options.enableVsync().set(false);
-			for (var line : List.of("gamemode spectator @a", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false",
-				"gamerule randomTickSpeed 0", "gamerule sendCommandFeedback false", "gamerule doFireTick false", "weather clear", "time set " + Integer.getInteger("duel.time", 6000), "kill @e[type=!player]")) {
+			for (var line : List.of("gamemode spectator @a", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
+					"gamerule doMobSpawning false", "gamerule randomTickSpeed 0", "gamerule sendCommandFeedback false",
+					"gamerule doFireTick false", "weather clear", "time set " + Integer.getInteger("duel.time", 6000),
+					"kill @e[type=!player]")) {
 				command(line);
 			}
 			if (Boolean.getBoolean("duel.meshes")) {
@@ -336,7 +340,7 @@ public final class Duel {
 			}
 			seconds(2);
 		});
-		for (var distance : PREPARE ? new String[]{"32"} : DISTANCES) {
+		for (var distance : PREPARE ? new String[] {"32"} : DISTANCES) {
 			for (var spot : spots()) {
 				play(game, spot, Integer.parseInt(distance));
 			}
@@ -501,7 +505,8 @@ public final class Duel {
 					if (!first) {
 						var before = Set.copyOf(MESHES);
 						var changed = meshes.stream().filter(mesh -> !before.contains(mesh)).toList();
-						System.out.printf("DUEL %-22s %d of %d meshes came out differently than last time %s%n", key, changed.size(), meshes.size(), changed.stream().limit(3).toList());
+						System.out.printf("DUEL %-22s %d of %d meshes came out differently than last time %s%n", key, changed.size(),
+								meshes.size(), changed.stream().limit(3).toList());
 					}
 					MESHES.clear();
 					MESHES.addAll(meshes);
@@ -514,7 +519,8 @@ public final class Duel {
 				behindToo = true;
 				calmFrames = 0;
 			});
-			// Nobody stands there and waits until everything is done, but whoever measures the frames after it must not start earlier than others
+			// Nobody stands there and waits until everything is done, but whoever measures the frames after it must not start earlier than
+			// others
 			STEPS.add(() -> {
 				rebuilding = false;
 				System.out.printf("DUEL %-22s behind the player %.2f s |%s%n", key, EVERYTHING.seconds(), rebuildFrames("until then"));
@@ -624,7 +630,8 @@ public final class Duel {
 				if (Boolean.getBoolean("duel.listings")) {
 					Listings.save(OUT.resolve(spot.name + "-listings"));
 				}
-				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt")) + ", " + Minecraft.getInstance().levelRenderer.getSectionStatistics());
+				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt")) + ", "
+						+ Minecraft.getInstance().levelRenderer.getSectionStatistics());
 				if (!stage.isEmpty()) {
 					clearStage();
 				}
@@ -636,14 +643,16 @@ public final class Duel {
 		var spent = new TreeMap<String, Double>();
 		cpuTimes().forEach((thread, ns) -> spent.merge(thread.name, (ns - cpuTimes.getOrDefault(thread, 0L)) / 1e9, Double::sum));
 		var text = new StringBuilder(String.format("%.2f s | cpu seconds", IN_VIEW.seconds()));
-		spent.entrySet().stream().filter(entry -> entry.getValue() > 0.02).forEach(entry -> text.append(String.format(" %s %.2f;", entry.getKey(), entry.getValue())));
+		spent.entrySet().stream().filter(entry -> entry.getValue() > 0.02)
+				.forEach(entry -> text.append(String.format(" %s %.2f;", entry.getKey(), entry.getValue())));
 		return text.toString();
 	}
 
 	private static String rebuildFrames(String when) {
 		var sorted = REBUILDING.stream().sorted().toList();
 		REBUILDING.clear();
-		return String.format(" frames %s p99 %.2f ms, worst %.2f ms, %.0f fps;", when, at(sorted, .99), at(sorted, 1), 1000 * sorted.size() / sorted.stream().mapToDouble(d -> d).sum());
+		return String.format(" frames %s p99 %.2f ms, worst %.2f ms, %.0f fps;", when, at(sorted, .99), at(sorted, 1),
+				1000 * sorted.size() / sorted.stream().mapToDouble(d -> d).sum());
 	}
 
 	private static void twin(boolean on) {
@@ -693,15 +702,14 @@ public final class Duel {
 				}
 				double ms = (System.nanoTime() - worldStart) / 1e6;
 				double cpu = cpuTimes().entrySet().stream().filter(entry -> entry.getKey().name.equals("Server thread"))
-					.mapToLong(entry -> entry.getValue() - cpuTimes.getOrDefault(entry.getKey(), 0L)).sum() / 1e6;
+						.mapToLong(entry -> entry.getValue() - cpuTimes.getOrDefault(entry.getKey(), 0L)).sum() / 1e6;
 				stopProfile(key);
 				System.out.printf("DUEL %-22s tick %.3f ms  cpu %.3f ms%n", key, ms / ticks, cpu / ticks);
 			}
 		});
 	}
 
-	private record Runner(long id, String name) {
-	}
+	private record Runner(long id, String name) {}
 
 	/** CPU time per thread. Unlike the clock it hardly depends on what else the computer does. */
 	private static Map<Runner, Long> cpuTimes() {
@@ -709,7 +717,8 @@ public final class Duel {
 		var times = new HashMap<Runner, Long>();
 		for (var info : bean.getThreadInfo(bean.getAllThreadIds())) {
 			if (info != null) {
-				times.put(new Runner(info.getThreadId(), info.getThreadName().replaceAll("[0-9]+", "#")), Math.max(0, bean.getThreadCpuTime(info.getThreadId())));
+				times.put(new Runner(info.getThreadId(), info.getThreadName().replaceAll("[0-9]+", "#")),
+						Math.max(0, bean.getThreadCpuTime(info.getThreadId())));
 			}
 		}
 		return times;
@@ -762,7 +771,8 @@ public final class Duel {
 		for (var dimension : List.of("the_nether", "overworld", "the_end", "overworld")) {
 			STEPS.add(() -> {
 				command("execute in minecraft:" + dimension + " run tp @a 20 100 20 45 20");
-				await(() -> Minecraft.getInstance().level.dimension().location().getPath().equals(dimension) && Shading.isOn() && !Shading.isLoading());
+				await(() -> Minecraft.getInstance().level.dimension().location().getPath().equals(dimension) && Shading.isOn()
+						&& !Shading.isLoading());
 			});
 			STEPS.add(() -> System.out.printf("DUEL travel to %s %s%n", dimension, awaited()));
 			STEPS.add(() -> seconds(2));
@@ -845,14 +855,15 @@ public final class Duel {
 		var frames = FRAMES.stream().sorted().toList();
 		var cpu = CPU.stream().sorted().toList();
 		double mean = FRAMES.stream().mapToDouble(d -> d).average().orElse(0);
-		var text = new StringBuilder(String.format("DUEL %-22s frame %.3f ms  fps %.0f  p99 %.2f ms  cpu %.3f ms  gpu %.3f ms  %s |", key, mean, 1000 / mean, at(frames, .99), at(cpu, .5), at(gpu, .5),
-			GpuGuard.state()));
+		var text = new StringBuilder(String.format("DUEL %-22s frame %.3f ms  fps %.0f  p99 %.2f ms  cpu %.3f ms  gpu %.3f ms  %s |", key,
+				mean, 1000 / mean, at(frames, .99), at(cpu, .5), at(gpu, .5), GpuGuard.state()));
 		text.append(String.format(" input delay %.3f ms;", at(GpuTimer.delays().stream().map(n -> n / 1e6).sorted().toList(), .5)));
 		text.append(" ").append(Causes.of(FRAMES, WHY));
 		if (Parts.WANTED) {
 			text.append(Parts.of(FRAMES, PARTS));
 		}
-		text.append(String.format(" with a tick %.2f; tick %.2f; its textures %.2f;", at(TICK_FRAMES.stream().sorted().toList(), .5), at(TICKS.stream().sorted().toList(), .5), animating / 1e6 / Math.max(1, TICKS.size())));
+		text.append(String.format(" with a tick %.2f; tick %.2f; its textures %.2f;", at(TICK_FRAMES.stream().sorted().toList(), .5),
+				at(TICKS.stream().sorted().toList(), .5), animating / 1e6 / Math.max(1, TICKS.size())));
 		GpuTimer.perFrame().forEach((label, ms) -> text.append(String.format(" %s %.3f;", label, ms)));
 		text.append(" ").append(GpuTimer.between()).append(";");
 		// Whatever else ran at the same time took power and memory from the frames

@@ -73,7 +73,8 @@ class ItemFramesTest {
 		for (var side : Direction.values()) {
 			sides.put(side, List.of(quad(-1), quad(random.nextInt(3) - 1)));
 		}
-		return new SimpleBakedModel(new ArrayList<>(List.of(quad(0), quad(-1), quad(1))), sides, true, true, false, null, ItemTransforms.NO_TRANSFORMS, ItemOverrides.EMPTY);
+		return new SimpleBakedModel(new ArrayList<>(List.of(quad(0), quad(-1), quad(1))), sides, true, true, false, null,
+				ItemTransforms.NO_TRANSFORMS, ItemOverrides.EMPTY);
 	}
 
 	private PoseStack hung(int turn) {
@@ -92,7 +93,8 @@ class ItemFramesTest {
 		for (int side = 0; side < 7; side++) {
 			for (var quad : model.getQuads(null, side == 6 ? null : Direction.from3DDataValue(side), RandomSource.create(42))) {
 				int color = quad.isTinted() ? colors.applyAsInt(quad.getTintIndex()) : -1;
-				buffers.getBuffer(type).putBulkData(pose.last(), quad, (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, 1, LIGHT, 0);
+				buffers.getBuffer(type).putBulkData(pose.last(), quad, (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F,
+						(color & 255) / 255F, 1, LIGHT, 0);
 			}
 		}
 		pose.popPose();
@@ -102,11 +104,13 @@ class ItemFramesTest {
 	private boolean isWritten(BakedModel model, Object kind, long light, IntUnaryOperator colors, PoseStack pose) {
 		drawn = 0;
 		ours.next();
-		assertTrue(ItemFrames.repeat(() -> tapes, 0, model, kind, light, colors, pose.last(), new StaticBlockEntitiesTest.Collecting(ours), (here, buffers) -> write(model, colors, here, buffers)));
+		assertTrue(ItemFrames.repeat(() -> tapes, 0, model, kind, light, colors, pose.last(), new StaticBlockEntitiesTest.Collecting(ours),
+				(here, buffers) -> write(model, colors, here, buffers)));
 		boolean isWritten = drawn > 0;
 		theirs.next();
 		write(model, colors, pose, theirs::get);
-		try (var repeated = ((BufferBuilder) ours.get(type)).buildOrThrow(); var written = ((BufferBuilder) theirs.get(type)).buildOrThrow()) {
+		try (var repeated = ((BufferBuilder) ours.get(type)).buildOrThrow();
+				var written = ((BufferBuilder) theirs.get(type)).buildOrThrow()) {
 			assertEquals(written.drawState(), repeated.drawState());
 			var expected = MemoryUtil.memAddress(written.vertexBuffer());
 			var actual = MemoryUtil.memAddress(repeated.vertexBuffer());
@@ -158,7 +162,8 @@ class ItemFramesTest {
 	@Test
 	void leavesOtherModelsAlone() {
 		var strange = new net.minecraft.client.resources.model.BuiltInModel(ItemTransforms.NO_TRANSFORMS, ItemOverrides.EMPTY, null, true);
-		assertFalse(ItemFrames.repeat(() -> tapes, 0, strange, null, LIGHT, null, hung(0).last(), new StaticBlockEntitiesTest.Collecting(ours), (here, buffers) -> drawn++));
+		assertFalse(ItemFrames.repeat(() -> tapes, 0, strange, null, LIGHT, null, hung(0).last(),
+				new StaticBlockEntitiesTest.Collecting(ours), (here, buffers) -> drawn++));
 		assertEquals(0, drawn);
 	}
 }

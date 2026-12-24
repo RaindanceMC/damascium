@@ -23,7 +23,8 @@ abstract class ParticleEngineMixin {
 	}
 
 	@Inject(method = "createParticle", at = @At("HEAD"), cancellable = true)
-	private void damascium$hidden(ParticleOptions options, double x, double y, double z, double speedX, double speedY, double speedZ, CallbackInfoReturnable<Particle> cir) {
+	private void damascium$hidden(ParticleOptions options, double x, double y, double z, double speedX, double speedY, double speedZ,
+			CallbackInfoReturnable<Particle> cir) {
 		if (Details.hasHiddenParticles()) {
 			var kind = BuiltInRegistries.PARTICLE_TYPE.getKey(options.getType());
 			if (kind != null && Details.isHidden(kind.toString())) {

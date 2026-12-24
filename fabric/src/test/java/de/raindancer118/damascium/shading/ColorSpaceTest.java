@@ -30,7 +30,8 @@ class ColorSpaceTest {
 	@Test
 	void agreesWithTheStandards() {
 		assertMatrix(new double[][] {{0.8225, 0.1775, 0}, {0.0332, 0.9668, 0}, {0.0171, 0.0724, 0.9105}}, ColorSpace.DISPLAY_P3, 2e-4);
-		assertMatrix(new double[][] {{0.6274, 0.3293, 0.0433}, {0.0691, 0.9195, 0.0114}, {0.0164, 0.0880, 0.8956}}, ColorSpace.REC2020, 2e-4);
+		assertMatrix(new double[][] {{0.6274, 0.3293, 0.0433}, {0.0691, 0.9195, 0.0114}, {0.0164, 0.0880, 0.8956}}, ColorSpace.REC2020,
+				2e-4);
 		assertMatrix(new double[][] {{0.7152, 0.2848, 0}, {0, 1, 0}, {0, 0.0412, 0.9588}}, ColorSpace.ADOBE_RGB, 2e-4);
 	}
 

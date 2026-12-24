@@ -67,7 +67,8 @@ public final class ClassList {
 	}
 
 	List<Thread> fetch(int helpers) {
-		return IntStream.range(0, helpers).mapToObj(i -> Thread.ofPlatform().name("Damascium classes " + i).daemon().start(this::work)).toList();
+		return IntStream.range(0, helpers).mapToObj(i -> Thread.ofPlatform().name("Damascium classes " + i).daemon().start(this::work))
+				.toList();
 	}
 
 	private void work() {

@@ -33,8 +33,7 @@ public final class SharedCompression {
 	private static volatile boolean areSeveral;
 	private static volatile long severalAt;
 
-	private SharedCompression() {
-	}
+	private SharedCompression() {}
 
 	/** A packet and what it becomes. */
 	private static final class Packed {

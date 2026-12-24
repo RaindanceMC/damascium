@@ -20,8 +20,8 @@ public record AlphaTest(String operator, float limit) {
 	public static final AlphaTest VERTEX = new AlphaTest(">", Float.NaN);
 
 	private static final Map<String, AlphaTest> FUNCTIONS = Map.of("NEVER", new AlphaTest("", 0), "ALWAYS", OFF, "GL_ALWAYS", OFF);
-	private static final Map<String, String> OPERATORS = Map.of("LESS", "<", "EQUAL", "==", "LEQUAL", "<=", "GREATER", ">", "NOTEQUAL", "!=",
-		"GEQUAL", ">=");
+	private static final Map<String, String> OPERATORS = Map.of("LESS", "<", "EQUAL", "==", "LEQUAL", "<=", "GREATER", ">", "NOTEQUAL",
+			"!=", "GEQUAL", ">=");
 
 	/** "off", "false" or something like "GREATER 0.1", null for anything else */
 	static AlphaTest of(String text) {

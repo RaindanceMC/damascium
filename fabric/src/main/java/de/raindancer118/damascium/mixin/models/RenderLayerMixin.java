@@ -16,18 +16,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Clothes and collars with a model of their own */
 @Mixin(RenderLayer.class)
 abstract class RenderLayerMixin {
-	@ModifyReceiver(method = "coloredCutoutModelCopyLayerRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
-	private static EntityModel<?> damascium$note(EntityModel<?> model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
+	@ModifyReceiver(
+			method = "coloredCutoutModelCopyLayerRender",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V"))
+	private static EntityModel<?> damascium$note(EntityModel<?> model, Entity entity, float limbSwing, float limbSpeed, float age,
+			float headYaw, float headPitch) {
 		Shapes.note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
 		return model;
 	}
 
-	@Inject(method = "coloredCutoutModelCopyLayerRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V", shift = At.Shift.AFTER))
+	@Inject(
+			method = "coloredCutoutModelCopyLayerRender",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/model/EntityModel;setupAnim(Lnet/minecraft/world/entity/Entity;FFFFF)V",
+					shift = At.Shift.AFTER))
 	private static void damascium$move(CallbackInfo ci) {
 		Shapes.moveNoted();
 	}
 
-	@ModifyArg(method = "coloredCutoutModelCopyLayerRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;renderColoredCutoutModel(Lnet/minecraft/client/model/EntityModel;Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;I)V"))
+	@ModifyArg(
+			method = "coloredCutoutModelCopyLayerRender",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;renderColoredCutoutModel(Lnet/minecraft/client/model/EntityModel;Lnet/minecraft/resources/ResourceLocation;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;I)V"))
 	private static ResourceLocation damascium$texture(ResourceLocation usual, @Local(argsOnly = true, ordinal = 1) EntityModel<?> model) {
 		return Shapes.texture(model, usual);
 	}

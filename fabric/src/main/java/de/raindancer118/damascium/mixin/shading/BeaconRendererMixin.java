@@ -13,9 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Light throws no shadow. */
 @Mixin(BeaconRenderer.class)
 abstract class BeaconRendererMixin {
-	@Inject(method = "render(Lnet/minecraft/world/level/block/entity/BeaconBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
-		at = @At("HEAD"), cancellable = true)
-	private void damascium$noBeam(BeaconBlockEntity beacon, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay, CallbackInfo ci) {
+	@Inject(
+			method = "render(Lnet/minecraft/world/level/block/entity/BeaconBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+			at = @At("HEAD"),
+			cancellable = true)
+	private void damascium$noBeam(BeaconBlockEntity beacon, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
+			int overlay, CallbackInfo ci) {
 		if (Frame.isShadow()) {
 			ci.cancel();
 		}

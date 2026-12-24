@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(HorseArmorLayer.class)
 abstract class HorseArmorLayerMixin {
 	private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;"
-		+ "ILnet/minecraft/world/entity/animal/horse/Horse;FFFFFF)V";
+			+ "ILnet/minecraft/world/entity/animal/horse/Horse;FFFFFF)V";
 
 	@Inject(method = RENDER, at = @At("HEAD"))
 	private void damascium$begin(CallbackInfo ci, @Local(argsOnly = true) Horse horse) {

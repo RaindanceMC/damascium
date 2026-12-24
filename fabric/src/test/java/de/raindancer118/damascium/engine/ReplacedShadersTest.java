@@ -37,7 +37,8 @@ class ReplacedShadersTest {
 
 	@BeforeEach
 	void fill() {
-		Stream.of(ReplacedShaders.TERRAIN, ReplacedShaders.RAIN).flatMap(List::stream).forEach(file -> minecrafts.put(file, "text of\n" + file));
+		Stream.of(ReplacedShaders.TERRAIN, ReplacedShaders.RAIN).flatMap(List::stream)
+				.forEach(file -> minecrafts.put(file, "text of\n" + file));
 		now.putAll(minecrafts);
 	}
 
@@ -51,9 +52,10 @@ class ReplacedShadersTest {
 	}
 
 	private boolean look(Map<ResourceLocation, String> resources) {
-		var pack = (PackResources) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{PackResources.class},
-			(self, method, values) -> method.getName().equals("packId") ? "a pack" : null);
-		ReplacedShaders.look(file -> Optional.ofNullable(open(resources.get(file))).map(text -> new Resource(pack, text)), file -> open(minecrafts.get(file)));
+		var pack = (PackResources) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {PackResources.class},
+				(self, method, values) -> method.getName().equals("packId") ? "a pack" : null);
+		ReplacedShaders.look(file -> Optional.ofNullable(open(resources.get(file))).map(text -> new Resource(pack, text)),
+				file -> open(minecrafts.get(file)));
 		return ReplacedShaders.terrain();
 	}
 
@@ -102,11 +104,12 @@ class ReplacedShadersTest {
 				assertNotNull(stream, file::toString);
 				text = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
 			}
-			for (var match = includes.matcher(text); match.find(); ) {
+			for (var match = includes.matcher(text); match.find();) {
 				used.add(ResourceLocation.withDefaultNamespace("shaders/include/" + match.group(1)));
 			}
-			for (var match = programs.matcher(text); match.find(); ) {
-				used.add(ResourceLocation.withDefaultNamespace("shaders/core/" + match.group(2) + (match.group(1).equals("vertex") ? ".vsh" : ".fsh")));
+			for (var match = programs.matcher(text); match.find();) {
+				used.add(ResourceLocation
+						.withDefaultNamespace("shaders/core/" + match.group(2) + (match.group(1).equals("vertex") ? ".vsh" : ".fsh")));
 			}
 			if (file.getPath().endsWith(".json")) {
 				used.add(file);

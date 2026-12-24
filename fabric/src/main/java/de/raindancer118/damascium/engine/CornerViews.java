@@ -17,7 +17,9 @@ final class CornerViews {
 	/** How many quads the shaders can reach in one page. */
 	private static final int PAGE = page();
 	private static final int MOST_PAGES = 8;
-	private static final int MOST_BLOCKS = TEXELS ? 0 : Math.min(GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS), GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS));
+	private static final int MOST_BLOCKS = TEXELS ? 0
+			: Math.min(GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS),
+					GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS));
 	/** After the bindings of terrain.vsh */
 	private static final int SECOND_PAGE = 4;
 	/** In high mountains and deep caves. */
@@ -63,14 +65,18 @@ final class CornerViews {
 
 	/** The defines for the shaders. */
 	static String[] defines(int pages) {
-		return GpuFeatures.OLD ? new String[]{"OLD", "TEXELS"} : TEXELS ? new String[]{"TEXELS"} : pages > 1 ? new String[]{"PAGES " + pages, "PAGE " + 4 * PAGE + "u"} : new String[0];
+		return GpuFeatures.OLD ? new String[] {"OLD", "TEXELS"}
+				: TEXELS ? new String[] {"TEXELS"} : pages > 1 ? new String[] {"PAGES " + pages, "PAGE " + 4 * PAGE + "u"} : new String[0];
 	}
 
 	static boolean isTexture() {
 		return TEXELS;
 	}
 
-	/** @param binding where the shader has the storage buffer, @param name what it calls the texture */
+	/**
+	 * @param binding where the shader has the storage buffer
+	 * @param name what it calls the texture
+	 */
 	void bind(Program program, int binding, String name) {
 		if (texels != null) {
 			texels.bind(program, name, buffer);

@@ -43,8 +43,7 @@ class SharedLightTest {
 	}
 
 	/** Bytes somebody took along, and what they have to be from then on. */
-	private record Taken(byte[] bytes, byte[] expected) {
-	}
+	private record Taken(byte[] bytes, byte[] expected) {}
 
 	@Test
 	void everybodyKeepsTheirLight() {

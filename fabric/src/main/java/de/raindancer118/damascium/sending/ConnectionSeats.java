@@ -24,8 +24,7 @@ public final class ConnectionSeats {
 	/** Goes up whenever a seat changes hands: until then the bit of a seat means the same connection everywhere */
 	static volatile int changes;
 
-	private ConnectionSeats() {
-	}
+	private ConnectionSeats() {}
 
 	static int of(Object connection) {
 		if (!(connection instanceof Seated guest)) {

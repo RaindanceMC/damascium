@@ -10,7 +10,10 @@ import java.util.stream.Stream;
 import net.minecraft.server.level.ChunkTaskPriorityQueue;
 import net.minecraft.world.level.ChunkPos;
 
-/** Minecraft's queue of chunks by distance, for more distances, and it knows where each chunk is instead of looking for it at every distance. See docs/proof/world.md, theorem 29. */
+/**
+ * Minecraft's queue of chunks by distance, for more distances, and it knows where each chunk is instead of looking for it at every
+ * distance. See docs/proof/world.md, theorem 29.
+ */
 public final class DistanceQueue<T> extends ChunkTaskPriorityQueue<T> {
 	private static final int COUNT = PlayerReach.MOST + 1;
 
@@ -102,7 +105,8 @@ public final class DistanceQueue<T> extends ChunkTaskPriorityQueue<T> {
 		var tasks = ring.removeFirst();
 		levels.remove(chunk);
 		skipEmpty();
-		return tasks.stream().map(task -> task.<Either<T, Runnable>>map(Either::left).orElseGet(() -> Either.right(() -> acquired.add(chunk))));
+		return tasks.stream()
+				.map(task -> task.<Either<T, Runnable>>map(Either::left).orElseGet(() -> Either.right(() -> acquired.add(chunk))));
 	}
 
 	@Override

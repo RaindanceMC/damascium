@@ -15,9 +15,16 @@ import org.spongepowered.asm.mixin.injection.At;
 /** The server thread copies the blocks of a chunk, and the thread that writes the file packs them. */
 @Mixin(ChunkSerializer.class)
 abstract class ChunkSerializerMixin {
-	@WrapOperation(method = "write", at = @At(value = "INVOKE", remap = false,
-		target = "Lcom/mojang/serialization/Codec;encodeStart(Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;"))
-	private static DataResult<Tag> damascium$packLater(Codec<?> codec, DynamicOps<Tag> tags, Object value, Operation<DataResult<Tag>> encode) {
-		return value instanceof PalettedContainer<?> container ? DataResult.success(LazyTag.pack(container, copy -> encode.call(codec, tags, copy).getOrThrow())) : encode.call(codec, tags, value);
+	@WrapOperation(
+			method = "write",
+			at = @At(
+					value = "INVOKE",
+					remap = false,
+					target = "Lcom/mojang/serialization/Codec;encodeStart(Lcom/mojang/serialization/DynamicOps;Ljava/lang/Object;)Lcom/mojang/serialization/DataResult;"))
+	private static DataResult<Tag> damascium$packLater(Codec<?> codec, DynamicOps<Tag> tags, Object value,
+			Operation<DataResult<Tag>> encode) {
+		return value instanceof PalettedContainer<?> container
+				? DataResult.success(LazyTag.pack(container, copy -> encode.call(codec, tags, copy).getOrThrow()))
+				: encode.call(codec, tags, value);
 	}
 }

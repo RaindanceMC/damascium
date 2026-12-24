@@ -4,7 +4,10 @@ import java.util.Arrays;
 import java.util.concurrent.Executor;
 import org.slf4j.LoggerFactory;
 
-/** What a connection still has to hand to its event loop. Handing over many tasks at once wakes the loop only once: docs/proof/sending.md, theorem 1. */
+/**
+ * What a connection still has to hand to its event loop. Handing over many tasks at once wakes the loop only once: docs/proof/sending.md,
+ * theorem 1.
+ */
 public final class Outbox {
 	private static final int MOST = 64;
 	private static final int FEW = 16;

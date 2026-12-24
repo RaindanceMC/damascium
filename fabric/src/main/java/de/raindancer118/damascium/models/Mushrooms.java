@@ -21,8 +21,7 @@ public final class Mushrooms {
 	private static boolean isRedEmpty;
 	private static boolean isBrownEmpty;
 
-	private Mushrooms() {
-	}
+	private Mushrooms() {}
 
 	static void load(ResourceManager resources) {
 		red = find("red", resources);
@@ -73,7 +72,8 @@ public final class Mushrooms {
 			for (int corner = 0; corner < 4; corner++) {
 				boolean isFar = corner == 1 || corner == 2;
 				boolean isUp = corner >= 2;
-				to.addVertex(place, isFar ? 1 - EDGE : EDGE, isUp ? 1 : 0, isFar ? 1 - near : near).setColor(-1).setUv(isFar ? 1 : 0, isUp ? 0 : 1).setOverlay(overlay).setLight(light).setNormal(place, 0, 1, 0);
+				to.addVertex(place, isFar ? 1 - EDGE : EDGE, isUp ? 1 : 0, isFar ? 1 - near : near).setColor(-1)
+						.setUv(isFar ? 1 : 0, isUp ? 0 : 1).setOverlay(overlay).setLight(light).setNormal(place, 0, 1, 0);
 			}
 		}
 	}

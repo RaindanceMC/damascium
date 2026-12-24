@@ -19,26 +19,34 @@ final class Parade {
 	private static final String GEAR = "ArmorItems:[{id:\"iron_boots\",count:1},{id:\"golden_leggings\",count:1},{id:\"diamond_chestplate\",count:1},{id:\"leather_helmet\",count:1}],HandItems:[{id:\"diamond_sword\",count:1},{id:\"shield\",count:1}]";
 	private static final String SADDLE = "SaddleItem:{id:\"saddle\",count:1},Tame:1b";
 	private static final List<List<String>> ROWS = List.of(
-		List.of("cow", "mooshroom", "mooshroom{Type:\"brown\"", "pig{Saddle:1b", "sheep{Color:14b", "sheep{Sheared:1b", "chicken", "goat"),
-		List.of("cow{Age:-9999", "pig{Age:-9999", "sheep{Age:-9999", "chicken{Age:-9999", "goat{Age:-9999", "wolf{Age:-9999", "horse{Age:-9999", "villager{Age:-9999"),
-		List.of("horse{" + SADDLE + ",body_armor_item:{id:\"diamond_horse_armor\",count:1}", "donkey{ChestedHorse:1b," + SADDLE, "skeleton_horse", "llama{ChestedHorse:1b,body_armor_item:{id:\"red_carpet\",count:1}", "trader_llama",
-			"camel{" + SADDLE, "strider{Saddle:1b"),
-		List.of("wolf{Owner:[I;1,2,3,4],CollarColor:11b", "wolf{Owner:[I;1,2,3,4],Sitting:1b,body_armor_item:{id:\"wolf_armor\",count:1}", "cat{Owner:[I;1,2,3,4],CollarColor:4b", "ocelot", "fox{HandItems:[{id:\"sweet_berries\",count:1},{}]", "parrot", "bee",
-			"rabbit"),
-		List.of("zombie{" + GEAR, "husk", "drowned{HandItems:[{id:\"trident\",count:1},{}]", "zombie_villager", "skeleton{HandItems:[{id:\"bow\",count:1},{}]", "stray", "bogged", "wither_skeleton{" + GEAR),
-		List.of("zombie{IsBaby:1b," + GEAR, "piglin{IsImmuneToZombification:1b," + GEAR, "piglin_brute{IsImmuneToZombification:1b", "zombified_piglin{HandItems:[{id:\"golden_sword\",count:1},{}]", "hoglin{IsImmuneToZombification:1b", "zoglin", "creeper",
-			"creeper{powered:1b"),
-		List.of("villager{VillagerData:{profession:\"librarian\",level:3,type:\"taiga\"}", "wandering_trader", "witch{HandItems:[{id:\"potion\",count:1},{}]", "evoker", "vindicator{HandItems:[{id:\"iron_axe\",count:1},{}]",
-			"pillager{HandItems:[{id:\"crossbow\",count:1},{}]", "illusioner", "iron_golem"),
-		List.of("spider", "cave_spider", "enderman{carriedBlockState:{Name:\"grass_block\"}", "slime{Size:2", "magma_cube{Size:2", "silverfish", "endermite", "snow_golem"),
-		List.of("squid", "glow_squid", "guardian", "cod", "salmon", "pufferfish{PuffState:2", "dolphin", "turtle"),
-		List.of("axolotl", "frog", "tadpole", "tropical_fish", "bat", "allay{HandItems:[{id:\"diamond\",count:1},{}]", "vex{HandItems:[{id:\"iron_sword\",count:1},{}]", "blaze"),
-		List.of("panda", "polar_bear", "ravager", "sniffer", "shulker{Color:1b", "phantom", "breeze", "armadillo"));
+			List.of("cow", "mooshroom", "mooshroom{Type:\"brown\"", "pig{Saddle:1b", "sheep{Color:14b", "sheep{Sheared:1b", "chicken",
+					"goat"),
+			List.of("cow{Age:-9999", "pig{Age:-9999", "sheep{Age:-9999", "chicken{Age:-9999", "goat{Age:-9999", "wolf{Age:-9999",
+					"horse{Age:-9999", "villager{Age:-9999"),
+			List.of("horse{" + SADDLE + ",body_armor_item:{id:\"diamond_horse_armor\",count:1}", "donkey{ChestedHorse:1b," + SADDLE,
+					"skeleton_horse", "llama{ChestedHorse:1b,body_armor_item:{id:\"red_carpet\",count:1}", "trader_llama",
+					"camel{" + SADDLE, "strider{Saddle:1b"),
+			List.of("wolf{Owner:[I;1,2,3,4],CollarColor:11b",
+					"wolf{Owner:[I;1,2,3,4],Sitting:1b,body_armor_item:{id:\"wolf_armor\",count:1}", "cat{Owner:[I;1,2,3,4],CollarColor:4b",
+					"ocelot", "fox{HandItems:[{id:\"sweet_berries\",count:1},{}]", "parrot", "bee", "rabbit"),
+			List.of("zombie{" + GEAR, "husk", "drowned{HandItems:[{id:\"trident\",count:1},{}]", "zombie_villager",
+					"skeleton{HandItems:[{id:\"bow\",count:1},{}]", "stray", "bogged", "wither_skeleton{" + GEAR),
+			List.of("zombie{IsBaby:1b," + GEAR, "piglin{IsImmuneToZombification:1b," + GEAR, "piglin_brute{IsImmuneToZombification:1b",
+					"zombified_piglin{HandItems:[{id:\"golden_sword\",count:1},{}]", "hoglin{IsImmuneToZombification:1b", "zoglin",
+					"creeper", "creeper{powered:1b"),
+			List.of("villager{VillagerData:{profession:\"librarian\",level:3,type:\"taiga\"}", "wandering_trader",
+					"witch{HandItems:[{id:\"potion\",count:1},{}]", "evoker", "vindicator{HandItems:[{id:\"iron_axe\",count:1},{}]",
+					"pillager{HandItems:[{id:\"crossbow\",count:1},{}]", "illusioner", "iron_golem"),
+			List.of("spider", "cave_spider", "enderman{carriedBlockState:{Name:\"grass_block\"}", "slime{Size:2", "magma_cube{Size:2",
+					"silverfish", "endermite", "snow_golem"),
+			List.of("squid", "glow_squid", "guardian", "cod", "salmon", "pufferfish{PuffState:2", "dolphin", "turtle"),
+			List.of("axolotl", "frog", "tadpole", "tropical_fish", "bat", "allay{HandItems:[{id:\"diamond\",count:1},{}]",
+					"vex{HandItems:[{id:\"iron_sword\",count:1},{}]", "blaze"),
+			List.of("panda", "polar_bear", "ravager", "sniffer", "shulker{Color:1b", "phantom", "breeze", "armadillo"));
 
 	private static NativeImage first;
 
-	private Parade() {
-	}
+	private Parade() {}
 
 	private static void command(String command) {
 		Duel.command(FIELD + command);
@@ -53,8 +61,9 @@ final class Parade {
 
 	private static String summon(String mob, double x, double z, boolean moves) {
 		int data = mob.indexOf('{');
-		return "summon " + (data < 0 ? mob : mob.substring(0, data)) + " ~" + x + " ~1 ~" + z + (data < 0 ? " {" : " " + mob.substring(data) + ",")
-			+ (moves ? "" : "NoAI:1b,") + "Silent:1b,PersistenceRequired:1b,Rotation:[" + (moves ? 90 : 150) + "f,0f]}";
+		return "summon " + (data < 0 ? mob : mob.substring(0, data)) + " ~" + x + " ~1 ~" + z
+				+ (data < 0 ? " {" : " " + mob.substring(data) + ",")
+				+ (moves ? "" : "NoAI:1b,") + "Silent:1b,PersistenceRequired:1b,Rotation:[" + (moves ? 90 : 150) + "f,0f]}";
 	}
 
 	private static void clear() {
@@ -124,7 +133,8 @@ final class Parade {
 	private static void heads() {
 		Show.step(1, () -> {
 			command("tick unfreeze");
-			var heads = List.of("skeleton_skull", "wither_skeleton_skull", "zombie_head", "creeper_head", "piglin_head", "dragon_head", "player_head");
+			var heads = List.of("skeleton_skull", "wither_skeleton_skull", "zombie_head", "creeper_head", "piglin_head", "dragon_head",
+					"player_head");
 			for (int i = 0; i < heads.size(); i++) {
 				command("setblock ~" + (i - 3) + " ~1 ~2 " + heads.get(i) + "[rotation=8]");
 			}
@@ -166,7 +176,8 @@ final class Parade {
 			command("fill ~-9 ~1 ~-9 ~9 ~2 ~3 glass hollow");
 			command("fill ~-8 ~1 ~-8 ~8 ~2 ~2 air");
 			var mobs = new ArrayList<String>();
-			for (var mob : List.of("cow", "pig", "sheep", "chicken", "wolf", "cat", "fox", "horse{Tame:1b", "llama", "villager", "zombie", "iron_golem")) {
+			for (var mob : List.of("cow", "pig", "sheep", "chicken", "wolf", "cat", "fox", "horse{Tame:1b", "llama", "villager", "zombie",
+					"iron_golem")) {
 				mobs.add(mob);
 			}
 			for (int i = 0; i < mobs.size(); i++) {

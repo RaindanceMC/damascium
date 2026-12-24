@@ -12,8 +12,7 @@ public final class Profiles {
 	 * @param values of the options that belong to it
 	 * @param disabled programs that do not run with it, named like "world0/composite"
 	 */
-	public record Profile(String name, Map<String, String> values, List<String> disabled) {
-	}
+	public record Profile(String name, Map<String, String> values, List<String> disabled) {}
 
 	private final List<Profile> profiles = new ArrayList<>();
 
@@ -28,7 +27,7 @@ public final class Profiles {
 	}
 
 	private static void read(String name, Map<String, List<String>> words, Options options, Warnings warnings, List<String> open,
-							 Map<String, String> values, List<String> disabled) {
+			Map<String, String> values, List<String> disabled) {
 		if (open.contains(name)) {
 			throw new PackException("The profiles include each other in a circle: " + String.join(" -> ", open) + " -> " + name);
 		}
@@ -64,7 +63,8 @@ public final class Profiles {
 
 	/** The one with the most settings of all that fit to the options, or null if the player went his own way */
 	public Profile current(Options options) {
-		return profiles.stream().filter(profile -> fits(profile, options)).max(Comparator.comparingInt(profile -> profile.values.size())).orElse(null);
+		return profiles.stream().filter(profile -> fits(profile, options)).max(Comparator.comparingInt(profile -> profile.values.size()))
+				.orElse(null);
 	}
 
 	private static boolean fits(Profile profile, Options options) {

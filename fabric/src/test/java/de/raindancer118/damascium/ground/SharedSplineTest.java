@@ -17,7 +17,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class SharedSplineTest {
-	private static final float[] SPECIAL = {0, -0F, 1, -1, 0.5F, Float.MIN_VALUE, Float.MAX_VALUE, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN};
+	private static final float[] SPECIAL = {0, -0F, 1, -1, 0.5F, Float.MIN_VALUE, Float.MAX_VALUE, Float.POSITIVE_INFINITY,
+		Float.NEGATIVE_INFINITY, Float.NaN};
 
 	@BeforeAll
 	static void prepare() {
@@ -30,7 +31,8 @@ class SharedSplineTest {
 		private int asked;
 
 		Table(Random random) {
-			values = IntStream.range(0, 64).mapToDouble(i -> random.nextInt(6) == 0 ? SPECIAL[random.nextInt(SPECIAL.length)] : random.nextInt(3) == 0 ? random.nextInt(9) / 4F - 1 : random.nextGaussian()).toArray();
+			values = IntStream.range(0, 64).mapToDouble(i -> random.nextInt(6) == 0 ? SPECIAL[random.nextInt(SPECIAL.length)]
+					: random.nextInt(3) == 0 ? random.nextInt(9) / 4F - 1 : random.nextGaussian()).toArray();
 		}
 
 		@Override
@@ -55,9 +57,11 @@ class SharedSplineTest {
 		}
 	}
 
-	private static CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline(Random random, List<Table> tables, int depth) {
+	private static CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline(Random random, List<Table> tables,
+			int depth) {
 		if (depth == 0 || random.nextInt(4) == 0) {
-			return new CubicSpline.Constant<>(random.nextInt(20) == 0 ? SPECIAL[random.nextInt(SPECIAL.length)] : (float) random.nextGaussian());
+			return new CubicSpline.Constant<>(
+					random.nextInt(20) == 0 ? SPECIAL[random.nextInt(SPECIAL.length)] : (float) random.nextGaussian());
 		}
 		int count = 1 + random.nextInt(6);
 		var locations = new float[count];
@@ -93,7 +97,8 @@ class SharedSplineTest {
 				double expected = spline.compute(place);
 				int before = tables.stream().mapToInt(table -> table.asked).sum();
 				tables.forEach(table -> table.asked = 0);
-				assertEquals(Double.doubleToLongBits(expected), Double.doubleToLongBits(curve.compute(place)), "round " + round + " at " + x);
+				assertEquals(Double.doubleToLongBits(expected), Double.doubleToLongBits(curve.compute(place)),
+						"round " + round + " at " + x);
 				assertTrue(tables.stream().allMatch(table -> table.asked <= 1));
 				saved += before - tables.stream().mapToInt(table -> table.asked).sum();
 			}
@@ -108,9 +113,11 @@ class SharedSplineTest {
 		var locations = new float[65];
 		for (int i = 0; i < 65; i++) {
 			locations[i] = i;
-			parts.add(new CubicSpline.Multipoint<>(new DensityFunctions.Spline.Coordinate(Holder.direct(new Table(random))), new float[1], List.of(new CubicSpline.Constant<>(1)), new float[1], 0, 1));
+			parts.add(new CubicSpline.Multipoint<>(new DensityFunctions.Spline.Coordinate(Holder.direct(new Table(random))), new float[1],
+					List.of(new CubicSpline.Constant<>(1)), new float[1], 0, 1));
 		}
-		var spline = new CubicSpline.Multipoint<>(new DensityFunctions.Spline.Coordinate(Holder.direct(new Table(random))), locations, parts, new float[65], 0, 1);
+		var spline = new CubicSpline.Multipoint<>(new DensityFunctions.Spline.Coordinate(Holder.direct(new Table(random))), locations,
+				parts, new float[65], 0, 1);
 		assertNull(SharedSpline.plan(new DensityFunctions.Spline(spline), new ArrayList<>()));
 	}
 }

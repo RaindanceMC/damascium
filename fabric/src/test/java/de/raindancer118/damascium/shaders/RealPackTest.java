@@ -37,7 +37,7 @@ class RealPackTest {
 
 	private static Macros macros(boolean distantHorizons) {
 		var macros = StandardMacros.of("1.21.1", "1.8.8", "LINUX", "4.6.0 NVIDIA 595.80", "4.60 NVIDIA", "NVIDIA Corporation",
-			"NVIDIA GeForce RTX 4070/PCIe/SSE2", List.of("GL_ARB_shader_image_load_store"));
+				"NVIDIA GeForce RTX 4070/PCIe/SSE2", List.of("GL_ARB_shader_image_load_store"));
 		macros.define("MC_MIPMAP_LEVEL", "4");
 		if (distantHorizons) {
 			macros.define("DISTANT_HORIZONS", "");
@@ -70,28 +70,28 @@ class RealPackTest {
 	/** Like the engine reads its own vertices: out of a buffer, with values per object that the fragment shader needs too */
 	static Inputs pulled() {
 		return new Inputs(460, """
-			layout(std430, binding = 3) readonly buffer iris_Vertices { uvec4 iris_vertices[]; };
-			uniform mat4 iris_ModelView; uniform mat4 iris_Projection;
-			uvec4 iris_raw = iris_vertices[gl_VertexID];
-			vec3 iris_unpack(uint bits) { return vec3(bits & 1023u, bits >> 10 & 1023u, bits >> 20 & 1023u) / 1023.0; }
-			""")
-			.vertex("gl_Vertex", "vec3", "iris_unpack(iris_raw.x)")
-			.vertex("gl_Color", "vec4", "unpackUnorm4x8(iris_raw.y)")
-			.vertex("gl_Normal", "vec3", "iris_unpack(iris_raw.z)")
-			.vertex("gl_MultiTexCoord0", "vec2", "unpackUnorm2x16(iris_raw.w)")
-			.vertex("gl_MultiTexCoord1", "ivec2", "ivec2(iris_raw.xy >> 8 & 255u)")
-			.vertex("mc_Entity", "int", "int(iris_raw.w >> 16)")
-			.vertex("mc_midTexCoord", "vec2", "unpackUnorm2x16(iris_raw.w)")
-			.vertex("at_tangent", "vec4", "vec4(iris_unpack(iris_raw.z), 1)")
-			.vertex("at_midBlock", "vec3", "iris_unpack(iris_raw.z)")
-			.vertex("dhMaterialId", "int", "int(iris_raw.w & 15u)")
-			.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelView")
-			.everywhere("gl_ProjectionMatrix", "mat4", "iris_Projection")
-			.pass("entityId", "int", "int(iris_raw.x)")
-			.pass("blockEntityId", "int", "int(iris_raw.x)")
-			.pass("currentRenderedItemId", "int", "int(iris_raw.x)")
-			.pass("entityColor", "vec4", "unpackUnorm4x8(iris_raw.y)")
-			.pass(AlphaTest.VERTEX_ALPHA, "float", "0.5");
+				layout(std430, binding = 3) readonly buffer iris_Vertices { uvec4 iris_vertices[]; };
+				uniform mat4 iris_ModelView; uniform mat4 iris_Projection;
+				uvec4 iris_raw = iris_vertices[gl_VertexID];
+				vec3 iris_unpack(uint bits) { return vec3(bits & 1023u, bits >> 10 & 1023u, bits >> 20 & 1023u) / 1023.0; }
+				""")
+				.vertex("gl_Vertex", "vec3", "iris_unpack(iris_raw.x)")
+				.vertex("gl_Color", "vec4", "unpackUnorm4x8(iris_raw.y)")
+				.vertex("gl_Normal", "vec3", "iris_unpack(iris_raw.z)")
+				.vertex("gl_MultiTexCoord0", "vec2", "unpackUnorm2x16(iris_raw.w)")
+				.vertex("gl_MultiTexCoord1", "ivec2", "ivec2(iris_raw.xy >> 8 & 255u)")
+				.vertex("mc_Entity", "int", "int(iris_raw.w >> 16)")
+				.vertex("mc_midTexCoord", "vec2", "unpackUnorm2x16(iris_raw.w)")
+				.vertex("at_tangent", "vec4", "vec4(iris_unpack(iris_raw.z), 1)")
+				.vertex("at_midBlock", "vec3", "iris_unpack(iris_raw.z)")
+				.vertex("dhMaterialId", "int", "int(iris_raw.w & 15u)")
+				.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelView")
+				.everywhere("gl_ProjectionMatrix", "mat4", "iris_Projection")
+				.pass("entityId", "int", "int(iris_raw.x)")
+				.pass("blockEntityId", "int", "int(iris_raw.x)")
+				.pass("currentRenderedItemId", "int", "int(iris_raw.x)")
+				.pass("entityColor", "vec4", "unpackUnorm4x8(iris_raw.y)")
+				.pass(AlphaTest.VERTEX_ALPHA, "float", "0.5");
 	}
 
 	/** Everything that a dimension draws, translated */
@@ -146,7 +146,8 @@ class RealPackTest {
 		int count = 0;
 		for (float number : new float[] {0, 1}) {
 			var constants = new HashMap<String, Float>();
-			for (var name : List.of("isEyeInWater", "rainStrength", "wetness", "blindness", "darknessFactor", "nightVision", "viewWidth", "viewHeight", "far", "near", "hideGUI")) {
+			for (var name : List.of("isEyeInWater", "rainStrength", "wetness", "blindness", "darknessFactor", "nightVision", "viewWidth",
+					"viewHeight", "far", "near", "hideGUI")) {
 				constants.put(name, number);
 			}
 			try (var pack = open(saved(), false)) {
@@ -184,7 +185,8 @@ class RealPackTest {
 						}
 					}
 				}
-				System.out.println(path.getFileName() + ": " + checked.size() + " programs, " + (failures.size() - broken) + " broken, warnings " + pack.warnings());
+				System.out.println(path.getFileName() + ": " + checked.size() + " programs, " + (failures.size() - broken)
+						+ " broken, warnings " + pack.warnings());
 			} catch (RuntimeException | StackOverflowError wrong) {
 				var trace = Stream.of(wrong.getStackTrace()).limit(6).toList();
 				failures.add(path.getFileName() + ": " + wrong + " " + trace);
@@ -205,9 +207,11 @@ class RealPackTest {
 			boolean distantHorizons = i % 2 == 0;
 			String dimension = DIMENSIONS.get(i % 3);
 			try (var pack = open(Map.of(), distantHorizons)) {
-				pack.menu().screens.values().stream().flatMap(screen -> screen.entries().stream()).filter(entry -> entry.kind() == Menu.Kind.OPTION)
-					.map(entry -> pack.options().get(entry.name())).sorted(Comparator.comparing(Option::name)).filter(option -> random.nextInt(3) == 0)
-					.forEach(option -> saved.put(option.name(), option.values().get(random.nextInt(option.values().size()))));
+				pack.menu().screens.values().stream().flatMap(screen -> screen.entries().stream())
+						.filter(entry -> entry.kind() == Menu.Kind.OPTION)
+						.map(entry -> pack.options().get(entry.name())).sorted(Comparator.comparing(Option::name))
+						.filter(option -> random.nextInt(3) == 0)
+						.forEach(option -> saved.put(option.name(), option.values().get(random.nextInt(option.values().size()))));
 			}
 			try (var pack = open(saved, distantHorizons)) {
 				for (var entry : translate(pack.dimension(dimension), pulled(), distantHorizons).entrySet()) {

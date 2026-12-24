@@ -13,13 +13,15 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 
-/** Pictures of the window next to the settings and how long it takes to show each: tools/duel.sh preview damascium -Dduel.show=true -Dduel.preview=true, with -Dduel.brief=true only where it is switched */
+/**
+ * Pictures of the window next to the settings and how long it takes to show each: tools/duel.sh preview damascium -Dduel.show=true
+ * -Dduel.preview=true, with -Dduel.brief=true only where it is switched
+ */
 final class Previews {
 	private static long since;
 	private static int frames;
 
-	private Previews() {
-	}
+	private Previews() {}
 
 	private static void look(String name, Runnable change) {
 		Show.step(0, () -> {
@@ -32,8 +34,8 @@ final class Previews {
 			frames++;
 			return Preview.isFinished();
 		});
-		Show.step(0.1, () -> System.out.printf(Locale.ROOT, "PREVIEW %s: %.0f ms, %d frames, %d MB%n", name, (System.nanoTime() - since) / 1e6, frames,
-			Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() >> 20));
+		Show.step(0.1, () -> System.out.printf(Locale.ROOT, "PREVIEW %s: %.0f ms, %d frames, %d MB%n", name,
+				(System.nanoTime() - since) / 1e6, frames, Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory() >> 20));
 		Show.step(0, () -> Show.shoot("preview-" + name));
 	}
 
@@ -41,7 +43,8 @@ final class Previews {
 	private static void choose(boolean isInWorld) {
 		Show.step(1, () -> Show.clickPage(7));
 		for (var side : isInWorld ? List.of("landscape", "real", "landscape") : List.of("real", "landscape")) {
-			look((isInWorld ? "world-" : "") + "choose-" + side, () -> Show.click(706 * Show.unit(), (76 + 22 + 44 * 9 + 28) * Show.unit()));
+			look((isInWorld ? "world-" : "") + "choose-" + side,
+					() -> Show.click(706 * Show.unit(), (76 + 22 + 44 * 9 + 28) * Show.unit()));
 		}
 	}
 
@@ -60,7 +63,7 @@ final class Previews {
 			Show.step(1, () -> game.screen.onClose());
 			return;
 		}
-		look(place + "start", () -> { });
+		look(place + "start", () -> {});
 		for (int distance : isInWorld ? new int[] {8} : new int[] {8, 16, 32, 64, 128}) {
 			look(place + distance, () -> options.renderDistance().set(distance));
 		}

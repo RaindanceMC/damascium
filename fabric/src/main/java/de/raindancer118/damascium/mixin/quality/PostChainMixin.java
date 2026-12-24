@@ -27,12 +27,16 @@ abstract class PostChainMixin {
 		return height;
 	}
 
-	@ModifyExpressionValue(method = "updateOrthoMatrix", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;width:I"))
+	@ModifyExpressionValue(
+			method = "updateOrthoMatrix",
+			at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;width:I"))
 	private int damascium$width(int window) {
 		return screenWidth;
 	}
 
-	@ModifyExpressionValue(method = "updateOrthoMatrix", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;height:I"))
+	@ModifyExpressionValue(
+			method = "updateOrthoMatrix",
+			at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;height:I"))
 	private int damascium$height(int window) {
 		return screenHeight;
 	}

@@ -16,8 +16,11 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(StateDefinition.class)
 abstract class StateDefinitionMixin {
 	/** Called for every state in turn, in the order of the map. */
-	@WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/StateHolder;populateNeighbours(Ljava/util/Map;)V"))
-	private void damascium$join(StateHolder<?, ?> state, Map<?, ?> all, Operation<Void> original, @Share("states") LocalRef<StateTable> states, @Share("index") LocalIntRef index) {
+	@WrapOperation(
+			method = "<init>",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/StateHolder;populateNeighbours(Ljava/util/Map;)V"))
+	private void damascium$join(StateHolder<?, ?> state, Map<?, ?> all, Operation<Void> original,
+			@Share("states") LocalRef<StateTable> states, @Share("index") LocalIntRef index) {
 		if (index.get() == 0) {
 			states.set(StateTable.of(all.values(), all.values().stream().map(each -> ((IndexedState) each).damascium$values()).toList()));
 		}

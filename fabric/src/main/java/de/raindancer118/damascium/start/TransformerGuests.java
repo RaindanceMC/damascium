@@ -13,7 +13,8 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 
 /**
- * Finds mods that run code of their own while Mixin changes a class. If that loads a class one of the helpers of {@link ClassList} is just loading,
+ * Finds mods that run code of their own while Mixin changes a class. If that loads a class one of the helpers of {@link ClassList} is just
+ * loading,
  * both wait for each other forever. docs/proof/start.md, theorem 3.
  */
 public final class TransformerGuests {
@@ -24,8 +25,7 @@ public final class TransformerGuests {
 	private static final String OWN = "de.raindancer118.damascium.mixin.Choice";
 	private static final String WHILE_APPLYING = "(Ljava/lang/String;Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Lorg/spongepowered/asm/mixin/extensibility/IMixinInfo;)V";
 
-	private TransformerGuests() {
-	}
+	private TransformerGuests() {}
 
 	/** The files of a mod. */
 	public interface Files {
@@ -70,8 +70,9 @@ public final class TransformerGuests {
 		for (var method : type.methods) {
 			if (method.name.equals(name) && method.desc.equals(WHILE_APPLYING)) {
 				// Labels have no code
-				var codes = Arrays.stream(method.instructions.toArray()).mapToInt(AbstractInsnNode::getOpcode).filter(code -> code >= 0).toArray();
-				return Arrays.equals(codes, new int[]{Opcodes.RETURN});
+				var codes = Arrays.stream(method.instructions.toArray()).mapToInt(AbstractInsnNode::getOpcode).filter(code -> code >= 0)
+						.toArray();
+				return Arrays.equals(codes, new int[] {Opcodes.RETURN});
 			}
 		}
 		return false;

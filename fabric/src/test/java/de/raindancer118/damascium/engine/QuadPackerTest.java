@@ -41,7 +41,7 @@ class QuadPackerTest {
 		int[] sorted = order.mapToInt(i -> i).toArray();
 		var places = IntStream.builder();
 		int length = before;
-		for (int i = 0; i < sorted.length; ) {
+		for (int i = 0; i < sorted.length;) {
 			int size = 1;
 			while (i + size < sorted.length && Quads.samePlace(group.quads, sorted[i] * Quads.INTS, sorted[i + size] * Quads.INTS, side)) {
 				size++;
@@ -72,7 +72,9 @@ class QuadPackerTest {
 			int at = (before + i) * Quads.INTS;
 			int[] quad = Arrays.copyOfRange(packer.quads, at, at + Quads.INTS);
 			int from = expected[i];
-			assertArrayEquals(from == GAP ? new int[Quads.INTS] : Arrays.copyOfRange(group.quads, from * Quads.INTS, (from + 1) * Quads.INTS), quad, "quad " + i);
+			assertArrayEquals(
+					from == GAP ? new int[Quads.INTS] : Arrays.copyOfRange(group.quads, from * Quads.INTS, (from + 1) * Quads.INTS), quad,
+					"quad " + i);
 			assertEquals(from == GAP ? 1 : group.boxes[2 * from], packer.boxes[2 * (before + i)]);
 			assertEquals(from == GAP ? 0 : group.boxes[2 * from + 1], packer.boxes[2 * (before + i) + 1]);
 			if (from != GAP) {
@@ -87,9 +89,9 @@ class QuadPackerTest {
 		var group = Group.of(flat(0, 3, 0), flat(1, 7, 0), flat(2, 3, 0), flat(3, 5, 0));
 		var packer = new QuadPacker();
 		packer.start(12, true);
-		assertArrayEquals(new int[]{1, 3, 0, 2}, check(packer, group, Quads.UP));
-		assertArrayEquals(new int[]{0, 2, 3, 1}, check(packer, group, Quads.DOWN));
-		assertArrayEquals(new int[]{0, 1, 2, 3}, check(packer, group, Quads.ANY));
+		assertArrayEquals(new int[] {1, 3, 0, 2}, check(packer, group, Quads.UP));
+		assertArrayEquals(new int[] {0, 2, 3, 1}, check(packer, group, Quads.DOWN));
+		assertArrayEquals(new int[] {0, 1, 2, 3}, check(packer, group, Quads.ANY));
 	}
 
 	@Test
@@ -130,8 +132,10 @@ class QuadPackerTest {
 					float height = random.nextInt(planes) / 16F;
 					float z = random.nextInt(16);
 					quads[k] = switch (sides[i]) {
-						case Quads.WEST, Quads.EAST -> QuadsTest.quad(height, x, z, height, x, z + 1, height, x + 1, z + 1, height, x + 1, z);
-						case Quads.NORTH, Quads.SOUTH -> QuadsTest.quad(x, z, height, x, z + 1, height, x + 1, z + 1, height, x + 1, z, height);
+						case Quads.WEST, Quads.EAST ->
+							QuadsTest.quad(height, x, z, height, x, z + 1, height, x + 1, z + 1, height, x + 1, z);
+						case Quads.NORTH, Quads.SOUTH ->
+							QuadsTest.quad(x, z, height, x, z + 1, height, x + 1, z + 1, height, x + 1, z, height);
 						default -> flat(x, height, z);
 					};
 				}

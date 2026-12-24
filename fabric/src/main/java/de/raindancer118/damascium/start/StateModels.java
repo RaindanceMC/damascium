@@ -31,19 +31,18 @@ public final class StateModels {
 		int damascium$nextGroup();
 	}
 
-	private record Part(Loader loader, List<Pair<ModelResourceLocation, UnbakedModel>> models) {
-	}
+	private record Part(Loader loader, List<Pair<ModelResourceLocation, UnbakedModel>> models) {}
 
-	private StateModels() {
-	}
+	private StateModels() {}
 
 	/**
 	 * @param more definitions that belong to no block, they come first
 	 * @param loader makes one that hands its models to what it is given
 	 * @return the number of the next group
 	 */
-	public static int load(Map<ResourceLocation, StateDefinition<Block, BlockState>> more, Function<BiConsumer<ModelResourceLocation, UnbakedModel>, BlockStateModelLoader> loader,
-		BiConsumer<ModelResourceLocation, UnbakedModel> models, Object2IntMap<BlockState> groups, int nextGroup) {
+	public static int load(Map<ResourceLocation, StateDefinition<Block, BlockState>> more,
+			Function<BiConsumer<ModelResourceLocation, UnbakedModel>, BlockStateModelLoader> loader,
+			BiConsumer<ModelResourceLocation, UnbakedModel> models, Object2IntMap<BlockState> groups, int nextGroup) {
 		var blocks = new ArrayList<>(more.entrySet());
 		for (var block : BuiltInRegistries.BLOCK) {
 			blocks.add(Map.entry(block.builtInRegistryHolder().key().location(), block.getStateDefinition()));
@@ -52,7 +51,8 @@ public final class StateModels {
 			var found = new ArrayList<Pair<ModelResourceLocation, UnbakedModel>>();
 			var own = (Loader) loader.apply((name, model) -> found.add(Pair.of(name, model)));
 			int start = number * BLOCKS_AT_ONCE;
-			blocks.subList(start, Math.min(start + BLOCKS_AT_ONCE, blocks.size())).forEach(block -> own.damascium$load(block.getKey(), block.getValue()));
+			blocks.subList(start, Math.min(start + BLOCKS_AT_ONCE, blocks.size()))
+					.forEach(block -> own.damascium$load(block.getKey(), block.getValue()));
 			return new Part(own, found);
 		}).toList();
 		for (var part : parts) {

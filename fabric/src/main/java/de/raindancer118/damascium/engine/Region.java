@@ -26,7 +26,10 @@ final class Region extends View {
 	/** Blocks around the section that lighting and fluids look at. */
 	static final int BORDER = 2;
 	static final int SIZE = 16 + 2 * BORDER;
-	/** What {@link #cell} tells: light as Minecraft packs it, whether the block lets light pass its corners, and in the upper half {@link #shade}. */
+	/**
+	 * What {@link #cell} tells: light as Minecraft packs it, whether the block lets light pass its corners, and in the upper half
+	 * {@link #shade}.
+	 */
 	static final int LIGHT = 0xFF00FF;
 	static final int LETS_LIGHT_BY = 1 << 28;
 	/** What glowing blocks get, whatever light there is. */
@@ -121,7 +124,8 @@ final class Region extends View {
 				if (section.hasOnlyAir()) {
 					continue;
 				}
-				sections[column * 3 + offset + 1] = copies.of(SectionPos.asLong(chunk.getPos().x, y + offset, chunk.getPos().z), section.getStates());
+				sections[column * 3 + offset + 1] = copies.of(SectionPos.asLong(chunk.getPos().x, y + offset, chunk.getPos().z),
+						section.getStates());
 			}
 		}
 	}
@@ -143,12 +147,16 @@ final class Region extends View {
 		}
 		for (int column = 0; column < 9; column++) {
 			for (int offset = 0; offset < 3; offset++) {
-				unpack(sections[column * 3 + offset], (column % 3 - 1) * 16 + BORDER, (offset - 1) * 16 + BORDER, (column / 3 - 1) * 16 + BORDER, filled[column]);
+				unpack(sections[column * 3 + offset], (column % 3 - 1) * 16 + BORDER, (offset - 1) * 16 + BORDER,
+						(column / 3 - 1) * 16 + BORDER, filled[column]);
 			}
 		}
 	}
 
-	/** Reads the part of a section that lies in here. @param startX and the others where it begins */
+	/**
+	 * Reads the part of a section that lies in here.
+	 * @param startX and the others where it begins
+	 */
 	private void unpack(PackedBlocks section, int startX, int startY, int startZ, boolean filled) {
 		int firstX = Math.max(0, startX);
 		int count = Math.min(SIZE, startX + 16) - firstX;
@@ -174,7 +182,8 @@ final class Region extends View {
 					Arrays.fill(blocks, first, first + count, (char) only);
 				} else {
 					int there = (y - startY << 4 | z - startZ) << 4 | firstX - startX;
-					row = few ? section.read(there, count, base, cache.lanes, blocks, first) : readMany(section, there, count, first, filled);
+					row = few ? section.read(there, count, base, cache.lanes, blocks, first)
+							: readMany(section, there, count, first, filled);
 				}
 				cache.rows[y * SIZE + z] |= row << firstX;
 			}
@@ -267,7 +276,8 @@ final class Region extends View {
 
 	/** Like Minecraft's own builders: what the engine publishes is never changed again, only replaced. */
 	private byte[] light(LightLayer layer, int section) {
-		var position = SectionPos.of((minX + BORDER >> 4) + section / 3 % 3 - 1, (minY + BORDER >> 4) + section % 3 - 1, (minZ + BORDER >> 4) + section / 9 - 1);
+		var position = SectionPos.of((minX + BORDER >> 4) + section / 3 % 3 - 1, (minY + BORDER >> 4) + section % 3 - 1,
+				(minZ + BORDER >> 4) + section / 9 - 1);
 		var data = level.getLightEngine().getLayerListener(layer).getDataLayerData(position);
 		return data == null ? MISSING : data.isDefinitelyHomogenous() ? SharedLight.EVEN[data.get(0, 0, 0)] : SharedLight.read(data);
 	}
@@ -300,7 +310,8 @@ final class Region extends View {
 		if (cell == 0 || LIT_BY_OTHERS) {
 			var state = block.state;
 			var pos = cache.pos.set(minX + index % SIZE, minY + index / (SIZE * SIZE), minZ + index / SIZE % SIZE);
-			cell = KNOWN | LevelRenderer.getLightColor(this, state, pos) & LIGHT | shaded(block.air ? 1 : state.getShadeBrightness(this, pos));
+			cell = KNOWN | LevelRenderer.getLightColor(this, state, pos) & LIGHT
+					| shaded(block.air ? 1 : state.getShadeBrightness(this, pos));
 			if (block.air || !state.isViewBlocking(this, pos) || state.getLightBlock(this, pos) == 0) {
 				cell |= LETS_LIGHT_BY;
 			}
@@ -347,13 +358,14 @@ final class Region extends View {
 
 	/** @return true if six solid neighbours hide the block completely */
 	boolean isBuried(int index) {
-		return traits(index - SIZE * SIZE).solid && traits(index + SIZE * SIZE).solid && traits(index - 1).solid && traits(index + 1).solid && traits(index - SIZE).solid && traits(index + SIZE).solid;
+		return traits(index - SIZE * SIZE).solid && traits(index + SIZE * SIZE).solid && traits(index - 1).solid && traits(index + 1).solid
+				&& traits(index - SIZE).solid && traits(index + SIZE).solid;
 	}
 
 	/** @return true if no side of the liquid in this block shows */
 	boolean isSubmerged(int index) {
-		return HiddenLiquids.hidden(traits(index).liquid, traits(index - SIZE * SIZE).liquid, traits(index + SIZE * SIZE).liquid, traits(index - SIZE).liquid, traits(index + SIZE).liquid, traits(index - 1).liquid,
-			traits(index + 1).liquid);
+		return HiddenLiquids.hidden(traits(index).liquid, traits(index - SIZE * SIZE).liquid, traits(index + SIZE * SIZE).liquid,
+				traits(index - SIZE).liquid, traits(index + SIZE).liquid, traits(index - 1).liquid, traits(index + 1).liquid);
 	}
 
 	@Override

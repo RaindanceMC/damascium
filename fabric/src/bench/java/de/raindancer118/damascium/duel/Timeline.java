@@ -14,19 +14,16 @@ final class Timeline {
 	static final boolean WANTED = Boolean.getBoolean("duel.timeline");
 	private static final long PIECE_MILLIS = 100;
 
-	private record Piece(double from, double to, Map<String, Double> threads, double busy, double megahertz) {
-	}
+	private record Piece(double from, double to, Map<String, Double> threads, double busy, double megahertz) {}
 
-	private record Frame(double at, double ms) {
-	}
+	private record Frame(double at, double ms) {}
 
 	private static final List<Piece> PIECES = new ArrayList<>();
 	private static final List<Frame> FRAMES = new ArrayList<>();
 	private static long start;
 	private static Thread watcher;
 
-	private Timeline() {
-	}
+	private Timeline() {}
 
 	static void start() {
 		stop("");
@@ -57,17 +54,21 @@ final class Timeline {
 		watcher = null;
 		System.out.println("DUEL " + key + " " + summary());
 		for (var piece : PIECES) {
-			var frames = FRAMES.stream().filter(frame -> frame.at >= piece.from && frame.at < piece.to).mapToDouble(Frame::ms).summaryStatistics();
-			System.out.printf("TIME %s %.1f s: %d frames, %.2f ms, worst %.1f | %.0f MHz, all cores %.1f | %s%n", key, piece.from, frames.getCount(), frames.getAverage(), frames.getCount() == 0 ? 0 : frames.getMax(),
-				piece.megahertz, piece.busy, piece.threads.entrySet().stream().map(entry -> String.format("%s %.2f", entry.getKey(), entry.getValue())).collect(Collectors.joining("; ")));
+			var frames = FRAMES.stream().filter(frame -> frame.at >= piece.from && frame.at < piece.to).mapToDouble(Frame::ms)
+					.summaryStatistics();
+			System.out.printf("TIME %s %.1f s: %d frames, %.2f ms, worst %.1f | %.0f MHz, all cores %.1f | %s%n", key, piece.from,
+					frames.getCount(), frames.getAverage(), frames.getCount() == 0 ? 0 : frames.getMax(), piece.megahertz, piece.busy,
+					piece.threads.entrySet().stream().map(entry -> String.format("%s %.2f", entry.getKey(), entry.getValue()))
+							.collect(Collectors.joining("; ")));
 		}
 	}
 
 	/** Slow ones count, however fast the others are. */
 	private static String summary() {
 		var sorted = FRAMES.stream().map(Frame::ms).sorted().toList();
-		return String.format("%d frames, p99 %.1f ms, worst %.1f ms, over 16.7 ms %d, over 33 ms %d, together %.0f ms too late", sorted.size(), Duel.at(sorted, .99), Duel.at(sorted, 1),
-			sorted.stream().filter(ms -> ms > 16.7).count(), sorted.stream().filter(ms -> ms > 33).count(), sorted.stream().mapToDouble(ms -> Math.max(0, ms - 16.7)).sum());
+		return String.format("%d frames, p99 %.1f ms, worst %.1f ms, over 16.7 ms %d, over 33 ms %d, together %.0f ms too late",
+				sorted.size(), Duel.at(sorted, .99), Duel.at(sorted, 1), sorted.stream().filter(ms -> ms > 16.7).count(),
+				sorted.stream().filter(ms -> ms > 33).count(), sorted.stream().mapToDouble(ms -> Math.max(0, ms - 16.7)).sum());
 	}
 
 	private static void watch() {
@@ -120,6 +121,7 @@ final class Timeline {
 	/** Seconds of all cores together, for everything on this computer. */
 	private static double busy() throws IOException {
 		var fields = Files.readAllLines(Path.of("/proc/stat")).get(0).trim().split(" +");
-		return (Long.parseLong(fields[1]) + Long.parseLong(fields[2]) + Long.parseLong(fields[3]) + Long.parseLong(fields[6]) + Long.parseLong(fields[7])) / 100D;
+		return (Long.parseLong(fields[1]) + Long.parseLong(fields[2]) + Long.parseLong(fields[3]) + Long.parseLong(fields[6])
+				+ Long.parseLong(fields[7])) / 100D;
 	}
 }

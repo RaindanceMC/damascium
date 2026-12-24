@@ -44,8 +44,10 @@ final class Terrain implements TerrainPasses {
 	}
 
 	static RenderStage stage(RenderType type) {
-		return type == RenderType.solid() ? RenderStage.TERRAIN_SOLID : type == RenderType.cutoutMipped() ? RenderStage.TERRAIN_CUTOUT_MIPPED
-			: type == RenderType.cutout() ? RenderStage.TERRAIN_CUTOUT : type == RenderType.tripwire() ? RenderStage.TRIPWIRE : RenderStage.TERRAIN_TRANSLUCENT;
+		return type == RenderType.solid() ? RenderStage.TERRAIN_SOLID
+				: type == RenderType.cutoutMipped() ? RenderStage.TERRAIN_CUTOUT_MIPPED
+						: type == RenderType.cutout() ? RenderStage.TERRAIN_CUTOUT
+								: type == RenderType.tripwire() ? RenderStage.TRIPWIRE : RenderStage.TERRAIN_TRANSLUCENT;
 	}
 
 	/** Asks for the programs. Without {@link TerrainPasses#provide} nobody could draw with them. */
@@ -54,10 +56,11 @@ final class Terrain implements TerrainPasses {
 		for (int layer = 0; layer < STAGES.length && inputs != null; layer++) {
 			boolean water = layer >= WATER;
 			if (shadow) {
-				light[layer] = variant(water ? ProgramId.SHADOW_WATER : ProgramId.SHADOW_CUTOUT, AlphaTest.CUTOUT, inputs.text(layer, true), true);
+				light[layer] = variant(water ? ProgramId.SHADOW_WATER : ProgramId.SHADOW_CUTOUT, AlphaTest.CUTOUT, inputs.text(layer, true),
+						true);
 			} else {
 				picture[layer] = variant(water ? ProgramId.WATER : layer == 0 ? ProgramId.TERRAIN_SOLID : ProgramId.TERRAIN_CUTOUT,
-					water || layer == 0 ? AlphaTest.OFF : AlphaTest.CUTOUT, inputs.text(layer, false), false);
+						water || layer == 0 ? AlphaTest.OFF : AlphaTest.CUTOUT, inputs.text(layer, false), false);
 			}
 		}
 	}
@@ -71,8 +74,9 @@ final class Terrain implements TerrainPasses {
 			if (shader == null) {
 				return;
 			}
-			var handle = layer > 1 && colored == picture[layer - 1] ? all[layer - 1].handle() : pipeline.programs.add(colored.program().name + " for the depth",
-				() -> shader, List.of(), any -> pipeline.units(any, true, true));
+			var handle = layer > 1 && colored == picture[layer - 1] ? all[layer - 1].handle()
+					: pipeline.programs.add(colored.program().name + " for the depth", () -> shader, List.of(),
+							any -> pipeline.units(any, true, true));
 			all[layer] = new ProgramVariant(colored.program(), handle, colored.before(), colored.after());
 		}
 		depth = all;
@@ -90,17 +94,20 @@ final class Terrain implements TerrainPasses {
 
 	private static int covered(ProgramVariant variant) {
 		var program = variant.program();
-		if (program.blend != null && !program.blend.equals(Blend.OFF) || variant.handle().shader.outputs.size() != program.drawBuffers.length) {
+		if (program.blend != null && !program.blend.equals(Blend.OFF)
+				|| variant.handle().shader.outputs.size() != program.drawBuffers.length) {
 			return 0;
 		}
-		return SkyBehindTerrain.bits(Arrays.stream(program.drawBuffers).filter(buffer -> program.bufferBlends.getOrDefault(buffer, Blend.OFF).equals(Blend.OFF)).toArray());
+		return SkyBehindTerrain.bits(Arrays.stream(program.drawBuffers)
+				.filter(buffer -> program.bufferBlends.getOrDefault(buffer, Blend.OFF).equals(Blend.OFF)).toArray());
 	}
 
 	/** Whether the depth can be drawn first, and before the sky it is the same as behind it */
 	boolean hasSteadyDepth() {
 		return depth != null && Stream.of(depth).allMatch(variant -> {
 			var linked = variant.handle().linked;
-			return !linked.asksForFog && !linked.usesImages && !Pipeline.hasOwnStage(variant.handle().shader) && linked.units.stream().allMatch(TextureUnits::isSteady);
+			return !linked.asksForFog && !linked.usesImages && !Pipeline.hasOwnStage(variant.handle().shader)
+					&& linked.units.stream().allMatch(TextureUnits::isSteady);
 		});
 	}
 
@@ -202,7 +209,8 @@ final class Terrain implements TerrainPasses {
 			return 0;
 		}
 		var directives = pipeline.directives;
-		float ofPack = directives.shadowDistanceRenderMul < 0 ? Float.MAX_VALUE : directives.shadowDistance * directives.shadowDistanceRenderMul;
+		float ofPack = directives.shadowDistanceRenderMul < 0 ? Float.MAX_VALUE
+				: directives.shadowDistance * directives.shadowDistanceRenderMul;
 		float nearest = Math.min(ofPack, Shadow.reach());
 		return nearest == Float.MAX_VALUE ? -1 : nearest;
 	}
@@ -219,7 +227,7 @@ final class Terrain implements TerrainPasses {
 			String culling = pipeline.properties.shadowCulling();
 			// With an angle of view the light does not come from the same direction everywhere
 			everything = "false".equals(culling) || "reversed".equals(culling) || pipeline.directives.shadowFov > 0
-				|| Stream.of(light).anyMatch(variant -> variant != null && Pipeline.doesMore(variant.handle().shader));
+					|| Stream.of(light).anyMatch(variant -> variant != null && Pipeline.doesMore(variant.handle().shader));
 		}
 		return everything;
 	}

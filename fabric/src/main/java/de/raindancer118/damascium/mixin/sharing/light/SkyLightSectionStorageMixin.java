@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(SkyLightSectionStorage.class)
 abstract class SkyLightSectionStorageMixin {
-	@WrapOperation(method = "repeatFirstLayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/DataLayer;getData()[B"))
+	@WrapOperation(
+			method = "repeatFirstLayer",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/DataLayer;getData()[B"))
 	private static byte[] damascium$onlyRead(DataLayer layer, Operation<byte[]> original) {
 		return SharedLight.read(layer);
 	}

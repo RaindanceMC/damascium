@@ -33,13 +33,21 @@ abstract class LevelChunkTicksMixin<T> implements DueTicks.Source {
 	@Mutable
 	private Set<ScheduledTick<?>> ticksPerPosition;
 
-	@WrapOperation(method = "<init>*", at = @At(value = "NEW", target = "(Lit/unimi/dsi/fastutil/Hash$Strategy;)Lit/unimi/dsi/fastutil/objects/ObjectOpenCustomHashSet;"))
-	private ObjectOpenCustomHashSet<ScheduledTick<?>> damascium$noSetYet(Hash.Strategy<ScheduledTick<?>> strategy, Operation<ObjectOpenCustomHashSet<ScheduledTick<?>>> original) {
+	@WrapOperation(
+			method = "<init>*",
+			at = @At(
+					value = "NEW",
+					target = "(Lit/unimi/dsi/fastutil/Hash$Strategy;)Lit/unimi/dsi/fastutil/objects/ObjectOpenCustomHashSet;"))
+	private ObjectOpenCustomHashSet<ScheduledTick<?>> damascium$noSetYet(Hash.Strategy<ScheduledTick<?>> strategy,
+			Operation<ObjectOpenCustomHashSet<ScheduledTick<?>>> original) {
 		return null;
 	}
 
-	@WrapOperation(method = "<init>(Ljava/util/List;)V", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/ticks/ScheduledTick;probe(Ljava/lang/Object;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/ticks/ScheduledTick;"))
+	@WrapOperation(
+			method = "<init>(Ljava/util/List;)V",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/ticks/ScheduledTick;probe(Ljava/lang/Object;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/ticks/ScheduledTick;"))
 	private ScheduledTick<T> damascium$nothingToAdd(T type, BlockPos pos, Operation<ScheduledTick<T>> original) {
 		return null;
 	}

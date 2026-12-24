@@ -45,13 +45,13 @@ final class StateQuads {
 
 	private record Part(Look[] looks, int[] weights, int total) {
 		static Part fixed(Look look) {
-			return new Part(new Look[]{look}, null, 1);
+			return new Part(new Look[] {look}, null, 1);
 		}
 
 		/** @param number may be negative like Minecraft's, the first one wins then */
 		Look pick(int number) {
 			int left = number % total;
-			for (int i = 0; ; i++) {
+			for (int i = 0;; i++) {
 				left -= weights[i];
 				if (left < 0) {
 					return looks[i];
@@ -82,7 +82,10 @@ final class StateQuads {
 		return only == null;
 	}
 
-	/** @param seed only matters if it {@link #isRandom}. @param to gets one look per part */
+	/**
+	 * @param seed only matters if it {@link #isRandom}.
+	 * @param to gets one look per part
+	 */
 	void choose(long seed, RandomSource random, Look[] to) {
 		if (only != null) {
 			to[0] = only;
@@ -109,7 +112,7 @@ final class StateQuads {
 	private static StateQuads take(BlockState state, BakedModel model) {
 		if (model.getClass() != MultiPartBakedModel.class) {
 			var part = part(state, model);
-			return part == null ? null : new StateQuads(new Part[]{part}, false, model.useAmbientOcclusion());
+			return part == null ? null : new StateQuads(new Part[] {part}, false, model.useAmbientOcclusion());
 		}
 		var parts = new ArrayList<Part>();
 		boolean random = false;
@@ -123,7 +126,8 @@ final class StateQuads {
 				random |= part.weights != null;
 			}
 		}
-		return new StateQuads(random ? parts.toArray(Part[]::new) : new Part[]{Part.fixed(together(parts))}, random, model.useAmbientOcclusion());
+		return new StateQuads(random ? parts.toArray(Part[]::new) : new Part[] {Part.fixed(together(parts))}, random,
+				model.useAmbientOcclusion());
 	}
 
 	private static Look together(List<Part> parts) {

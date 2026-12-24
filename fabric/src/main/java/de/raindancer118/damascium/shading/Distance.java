@@ -51,7 +51,10 @@ final class Distance {
 		return isUsable;
 	}
 
-	/** The pack goes on without the far terrain, it is loaded again for that. @return false if that cannot be what is broken */
+	/**
+	 * The pack goes on without the far terrain, it is loaded again for that.
+	 * @return false if that cannot be what is broken
+	 */
 	static boolean giveUp(Exception broken) {
 		if (!isDrawn()) {
 			return false;

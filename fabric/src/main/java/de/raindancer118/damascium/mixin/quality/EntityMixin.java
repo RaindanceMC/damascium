@@ -13,11 +13,13 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(Entity.class)
 abstract class EntityMixin {
 	/** Pretends that everything is farther away. Players are not, or whoever wants more speed would see them later than others do. */
-	@ModifyArg(method = "shouldRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;shouldRenderAtSqrDistance(D)Z"))
+	@ModifyArg(
+			method = "shouldRender",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;shouldRenderAtSqrDistance(D)Z"))
 	private double damascium$nearby(double distance) {
 		var settings = Settings.get();
 		if (!settings.itemFrames && (Object) this instanceof ItemFrame || !settings.paintings && (Object) this instanceof Painting
-			|| !settings.armorStands && (Object) this instanceof ArmorStand) {
+				|| !settings.armorStands && (Object) this instanceof ArmorStand) {
 			return Double.POSITIVE_INFINITY;
 		}
 		int share = settings.nearbyThings;

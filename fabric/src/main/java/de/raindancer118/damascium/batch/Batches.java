@@ -32,8 +32,7 @@ public final class Batches {
 	 *
 	 * @param patterns what the order knows them as when they lie on something solid. null if the type could not
 	 */
-	private record Kind(boolean blends, CutoutConsumer choosing, Object patterns) {
-	}
+	private record Kind(boolean blends, CutoutConsumer choosing, Object patterns) {}
 
 	/** One buffer, and what was drawn to it. */
 	private record Batch(RenderType type, boolean solid, BufferBuilder builder, ByteBufferBuilder room) {
@@ -79,7 +78,8 @@ public final class Batches {
 	}
 
 	private Kind kind(RenderType type) {
-		return kinds.computeIfAbsent(type, known -> new Kind(blends(known), CutoutConsumer.couldBeSolid(known) ? new CutoutConsumer(this, known) : null, isPattern(known) ? new Object() : null));
+		return kinds.computeIfAbsent(type, known -> new Kind(blends(known),
+				CutoutConsumer.couldBeSolid(known) ? new CutoutConsumer(this, known) : null, isPattern(known) ? new Object() : null));
 	}
 
 	/** @see Batching#damascium$sink */
@@ -113,10 +113,12 @@ public final class Batches {
 						var mode = mesh.drawState().mode();
 						repeatable &= mode == VertexFormat.Mode.QUADS || mode == VertexFormat.Mode.TRIANGLES;
 						count = mesh.drawState().vertexCount();
-						vertices = PartBatch.copy(MemoryUtil.memAddress(mesh.vertexBuffer()), count * mesh.drawState().format().getVertexSize() / 4);
+						vertices = PartBatch.copy(MemoryUtil.memAddress(mesh.vertexBuffer()),
+								count * mesh.drawState().format().getVertexSize() / 4);
 					}
 				}
-				strips[i] = new Recording.Strip(batch.type, batch.solid, parts == null ? new int[0] : parts.copyParts(), parts == null ? new int[0] : parts.copyFaces(), vertices, count);
+				strips[i] = new Recording.Strip(batch.type, batch.solid, parts == null ? new int[0] : parts.copyParts(),
+						parts == null ? new int[0] : parts.copyFaces(), vertices, count);
 				if (parts != null) {
 					parts.putBack();
 				}
@@ -144,7 +146,10 @@ public final class Batches {
 		return pick(type, type, true).builder;
 	}
 
-	/** Where its opaque parts go. @param key what the order knows them as */
+	/**
+	 * Where its opaque parts go.
+	 * @param key what the order knows them as
+	 */
 	PartSink solid(RenderType type, Object key) {
 		return (last == key ? batch : pick(type, key, false)).parts();
 	}
@@ -175,7 +180,8 @@ public final class Batches {
 		}
 		var state = known.state();
 		return state.transparencyState != RenderStateShard.NO_TRANSPARENCY || state.depthTestState != RenderStateShard.LEQUAL_DEPTH_TEST
-			|| state.writeMaskState != RenderStateShard.COLOR_DEPTH_WRITE || state.colorLogicState != RenderStateShard.NO_COLOR_LOGIC || known.sortOnUpload();
+				|| state.writeMaskState != RenderStateShard.COLOR_DEPTH_WRITE || state.colorLogicState != RenderStateShard.NO_COLOR_LOGIC
+				|| known.sortOnUpload();
 	}
 
 	/** Colours what is there and leaves the depth alone. */
@@ -184,8 +190,9 @@ public final class Batches {
 			return false;
 		}
 		var state = known.state();
-		return state.transparencyState == RenderStateShard.TRANSLUCENT_TRANSPARENCY && state.depthTestState == RenderStateShard.LEQUAL_DEPTH_TEST
-			&& state.writeMaskState == RenderStateShard.COLOR_WRITE && state.colorLogicState == RenderStateShard.NO_COLOR_LOGIC;
+		return state.transparencyState == RenderStateShard.TRANSLUCENT_TRANSPARENCY
+				&& state.depthTestState == RenderStateShard.LEQUAL_DEPTH_TEST
+				&& state.writeMaskState == RenderStateShard.COLOR_WRITE && state.colorLogicState == RenderStateShard.NO_COLOR_LOGIC;
 	}
 
 	public boolean isEmpty() {

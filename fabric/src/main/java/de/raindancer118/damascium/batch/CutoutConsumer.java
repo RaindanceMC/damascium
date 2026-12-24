@@ -39,21 +39,28 @@ final class CutoutConsumer implements VertexConsumer, PartSink {
 
 	/** Without looking at the texture or the shader, which may be others later. */
 	static boolean couldBeSolid(RenderType type) {
-		if (!(type instanceof RenderType.CompositeRenderType known) || type.format() != DefaultVertexFormat.NEW_ENTITY || texture(type) == null) {
+		if (!(type instanceof RenderType.CompositeRenderType known) || type.format() != DefaultVertexFormat.NEW_ENTITY
+				|| texture(type) == null) {
 			return false;
 		}
 		var state = known.state();
-		return state.transparencyState == RenderStateShard.TRANSLUCENT_TRANSPARENCY && state.depthTestState == RenderStateShard.LEQUAL_DEPTH_TEST
-			&& state.writeMaskState == RenderStateShard.COLOR_DEPTH_WRITE && state.colorLogicState == RenderStateShard.NO_COLOR_LOGIC;
+		return state.transparencyState == RenderStateShard.TRANSLUCENT_TRANSPARENCY
+				&& state.depthTestState == RenderStateShard.LEQUAL_DEPTH_TEST
+				&& state.writeMaskState == RenderStateShard.COLOR_DEPTH_WRITE && state.colorLogicState == RenderStateShard.NO_COLOR_LOGIC;
 	}
 
 	/** @return null unless it is a single one whose pixels are never mixed */
 	private static ResourceLocation texture(RenderType type) {
-		return type instanceof RenderType.CompositeRenderType known && known.state().textureState instanceof RenderStateShard.TextureStateShard single && !single.blur && !single.mipmap
-			? single.texture.orElse(null) : null;
+		return type instanceof RenderType.CompositeRenderType known
+				&& known.state().textureState instanceof RenderStateShard.TextureStateShard single && !single.blur && !single.mipmap
+						? single.texture.orElse(null)
+						: null;
 	}
 
-	/** Somebody wants to draw. @return false if the texture or the shader does not allow anything solid at the moment */
+	/**
+	 * Somebody wants to draw.
+	 * @return false if the texture or the shader does not allow anything solid at the moment
+	 */
 	boolean begin() {
 		vertices = null;
 		// Everything is drawn together in the end, so what counts is the same for all of it
@@ -66,8 +73,9 @@ final class CutoutConsumer implements VertexConsumer, PartSink {
 
 	private boolean isSharp() {
 		var shader = ((RenderType.CompositeRenderType) type).state().shaderState.shader;
-		return RenderSystem.getShaderColor()[3] == 1.0F && shader.isPresent() && shader.get().get() instanceof ShaderInstance current && SHADERS.contains(current.getName()) && PartShaders.isMinecrafts(current)
-			&& CutoutTextures.is(Minecraft.getInstance().getTextureManager().getTexture(texture).getId());
+		return RenderSystem.getShaderColor()[3] == 1.0F && shader.isPresent() && shader.get().get() instanceof ShaderInstance current
+				&& SHADERS.contains(current.getName()) && PartShaders.isMinecrafts(current)
+				&& CutoutTextures.is(Minecraft.getInstance().getTextureManager().getTexture(texture).getId());
 	}
 
 	@Override
@@ -92,7 +100,8 @@ final class CutoutConsumer implements VertexConsumer, PartSink {
 	}
 
 	@Override
-	public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float normalX, float normalY, float normalZ) {
+	public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light, float normalX, float normalY,
+			float normalZ) {
 		vertices().addVertex(x, y, z, color, u, v, overlay, light, normalX, normalY, normalZ);
 	}
 
@@ -122,12 +131,10 @@ final class CutoutConsumer implements VertexConsumer, PartSink {
 	}
 
 	@Override
-	public void damascium$accept(RenderType type, boolean strict, boolean solid) {
-	}
+	public void damascium$accept(RenderType type, boolean strict, boolean solid) {}
 
 	@Override
-	public void damascium$enter(int thing) {
-	}
+	public void damascium$enter(int thing) {}
 
 	@Override
 	public boolean damascium$takesParts() {
@@ -145,6 +152,5 @@ final class CutoutConsumer implements VertexConsumer, PartSink {
 	}
 
 	@Override
-	public void damascium$drawParts() {
-	}
+	public void damascium$drawParts() {}
 }

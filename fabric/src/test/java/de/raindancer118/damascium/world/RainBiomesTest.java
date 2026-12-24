@@ -20,7 +20,8 @@ class RainBiomesTest {
 	@Test
 	void findsTheBiomeMinecraftFinds() {
 		Chunks.HEIGHT.getHeight();
-		List<Holder<Biome>> kinds = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME).listElements().<Holder<Biome>>map(biome -> biome).toList();
+		List<Holder<Biome>> kinds = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME).listElements()
+				.<Holder<Biome>>map(biome -> biome).toList();
 		var random = new Random(14);
 		for (int round = 0; round < 30; round++) {
 			Map<Long, Integer> chunks = new HashMap<>();

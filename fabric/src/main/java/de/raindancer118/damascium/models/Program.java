@@ -15,8 +15,10 @@ import java.util.stream.Collectors;
 /** The expressions of one model in the order they are worked out, each with the results of those before instead of their names. */
 final class Program {
 	/** What can be asked about the entity, by the name in packs */
-	private static final Map<String, Method> INPUTS = Arrays.stream(EntityMoment.class.getDeclaredMethods()).filter(method -> Modifier.isPublic(method.getModifiers()))
-		.collect(Collectors.toUnmodifiableMap(method -> method.getName().replaceAll("([A-Z])", "_$1").toLowerCase(Locale.ROOT), method -> method));
+	private static final Map<String, Method> INPUTS = Arrays.stream(EntityMoment.class.getDeclaredMethods())
+			.filter(method -> Modifier.isPublic(method.getModifiers()))
+			.collect(Collectors.toUnmodifiableMap(method -> method.getName().replaceAll("([A-Z])", "_$1").toLowerCase(Locale.ROOT),
+					method -> method));
 
 	interface Bones {
 		/**
@@ -27,8 +29,7 @@ final class Program {
 		Bone find(String name, Channel channel, Shape.Piece from);
 	}
 
-	record Step(Place place, Term term) {
-	}
+	record Step(Place place, Term term) {}
 
 	final Terms terms = new Terms();
 	/** Everything that was given a value, and the last one it was given */

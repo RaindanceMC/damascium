@@ -10,8 +10,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /** Does for the toy what Damascium's plugin does for classes of the game. */
 public final class Awaiting implements IMixinConfigPlugin {
 	@Override
-	public void onLoad(String mixinPackage) {
-	}
+	public void onLoad(String mixinPackage) {}
 
 	@Override
 	public String getRefMapperConfig() {
@@ -24,8 +23,7 @@ public final class Awaiting implements IMixinConfigPlugin {
 	}
 
 	@Override
-	public void acceptTargets(Set<String> own, Set<String> others) {
-	}
+	public void acceptTargets(Set<String> own, Set<String> others) {}
 
 	@Override
 	public List<String> getMixins() {
@@ -33,8 +31,7 @@ public final class Awaiting implements IMixinConfigPlugin {
 	}
 
 	@Override
-	public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-	}
+	public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {}
 
 	@Override
 	public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {

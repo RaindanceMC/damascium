@@ -9,7 +9,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EnchantTableRenderer.class)
 abstract class EnchantTableRendererMixin {
-	@Inject(method = "render(Lnet/minecraft/world/level/block/entity/EnchantingTableBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V", at = @At("HEAD"), cancellable = true)
+	@Inject(
+			method = "render(Lnet/minecraft/world/level/block/entity/EnchantingTableBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+			at = @At("HEAD"),
+			cancellable = true)
 	private void damascium$leaveOut(CallbackInfo ci) {
 		if (!Settings.get().enchantingBooks) {
 			ci.cancel();

@@ -19,8 +19,7 @@ public final class Shader {
 	 * @param size 1 without an array, 0 if the size is an expression
 	 * @param layout like "layout(rgba16f, binding = 2)", or an empty text
 	 */
-	public record Uniform(String type, String name, int size, String layout) {
-	}
+	public record Uniform(String type, String name, int size, String layout) {}
 
 	/** By stage, core profile GLSL */
 	public final Map<Stage, String> sources = new EnumMap<>(Stage.class);
@@ -77,7 +76,8 @@ public final class Shader {
 		var settled = copy();
 		settled.sources.replaceAll((stage, source) -> NUMBER.matcher(source).replaceAll(uniform -> {
 			var number = numbers.get(uniform.group(2));
-			return number == null || !Float.isFinite(number) ? uniform.group() : "const " + uniform.group(1) + " " + uniform.group(2) + " = " + write(uniform.group(1), number) + ";";
+			return number == null || !Float.isFinite(number) ? uniform.group()
+					: "const " + uniform.group(1) + " " + uniform.group(2) + " = " + write(uniform.group(1), number) + ";";
 		}));
 		return settled.sources.equals(sources) ? null : settled;
 	}
@@ -102,8 +102,8 @@ public final class Shader {
 	}
 
 	void add(Uniform uniform) {
-		var list = uniform.type.equals("uniform") || uniform.type.equals("buffer") ? blocks : uniform.type.contains("sampler") ? samplers :
-			uniform.type.contains("image") ? images : uniforms;
+		var list = uniform.type.equals("uniform") || uniform.type.equals("buffer") ? blocks
+				: uniform.type.contains("sampler") ? samplers : uniform.type.contains("image") ? images : uniforms;
 		// The stages of a program share their uniforms
 		if (list.stream().noneMatch(other -> other.name.equals(uniform.name))) {
 			list.add(uniform);

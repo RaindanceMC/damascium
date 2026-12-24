@@ -13,7 +13,11 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
-	@WrapOperation(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
+	@WrapOperation(
+			method = "renderSnowAndRain",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
 	private Holder<Biome> damascium$searchOnce(Level level, BlockPos pos, Operation<Holder<Biome>> original) {
 		var rainfall = ((SkyColors.Holding) level).damascium$haze().rainfall();
 		if (rainfall == null) {

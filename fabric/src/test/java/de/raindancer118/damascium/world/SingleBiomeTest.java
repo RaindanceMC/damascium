@@ -35,7 +35,8 @@ class SingleBiomeTest {
 			int size = 1 << round % 7;
 			long salt = random.nextLong();
 			BiomeManager.NoiseBiomeSource source = (x, y, z) -> {
-				long place = (Math.floorDiv(x, size) * 73856093L ^ Math.floorDiv(y, size) * 19349663L ^ Math.floorDiv(z, size) * 83492791L) * 0x9E3779B97F4A7C15L + salt;
+				long place = (Math.floorDiv(x, size) * 73856093L ^ Math.floorDiv(y, size) * 19349663L ^ Math.floorDiv(z, size) * 83492791L)
+						* 0x9E3779B97F4A7C15L + salt;
 				return biomes.get((int) Long.remainderUnsigned(place ^ place >>> 31, biomes.size()));
 			};
 			int west = random.nextInt(2001) - 1000, north = random.nextInt(2001) - 1000;
@@ -56,7 +57,9 @@ class SingleBiomeTest {
 					found++;
 				}
 				if (x >> 4 == missingX && z >> 4 == missingZ) {
-					assertNull(SingleBiome.find((chunkX, chunkZ) -> chunkX == missingX && chunkZ == missingZ ? null : chunks.get(List.of(chunkX, chunkZ)), x, pos.getY(), z), "nobody knows this chunk");
+					assertNull(SingleBiome.find(
+							(chunkX, chunkZ) -> chunkX == missingX && chunkZ == missingZ ? null : chunks.get(List.of(chunkX, chunkZ)), x,
+							pos.getY(), z), "nobody knows this chunk");
 				}
 			}
 			if (size >= 64) {
@@ -90,7 +93,8 @@ class SingleBiomeTest {
 			var before = filled.pack(ids, PalettedContainer.Strategy.SECTION_BIOMES);
 			var after = kept.pack(ids, PalettedContainer.Strategy.SECTION_BIOMES);
 			assertEquals(before.paletteEntries(), after.paletteEntries());
-			assertArrayEquals(before.storage().map(LongStream::toArray).orElse(null), after.storage().map(LongStream::toArray).orElse(null));
+			assertArrayEquals(before.storage().map(LongStream::toArray).orElse(null),
+					after.storage().map(LongStream::toArray).orElse(null));
 		}
 	}
 }

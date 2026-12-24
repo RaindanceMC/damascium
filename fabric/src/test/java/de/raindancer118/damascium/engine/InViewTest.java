@@ -44,7 +44,8 @@ class InViewTest {
 			for (int count : counts[slot]) {
 				base += count;
 			}
-			inView.describe(slot, 7 * slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]), bases[slot], counts[slot]);
+			inView.describe(slot, 7 * slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]),
+					bases[slot], counts[slot]);
 		}
 	}
 
@@ -66,7 +67,8 @@ class InViewTest {
 		int clear = 0;
 		for (int look = 0; look < 40; look++) {
 			var camera = new Vec3(random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30, random.nextDouble() * 60 - 30);
-			var matrix = new Matrix4f().perspective(1.2F, 1.78F, 0.05F, 600).rotateX(random.nextFloat() * 3 - 1.5F).rotateY(random.nextFloat() * 6.3F);
+			var matrix = new Matrix4f().perspective(1.2F, 1.78F, 0.05F, 600).rotateX(random.nextFloat() * 3 - 1.5F)
+					.rotateY(random.nextFloat() * 6.3F);
 			for (int i = 0; i < 6; i++) {
 				planes[i] = matrix.frustumPlane(i, new Vector4f());
 			}

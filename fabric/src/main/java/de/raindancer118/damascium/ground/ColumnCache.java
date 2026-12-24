@@ -12,10 +12,14 @@ import net.minecraft.world.level.levelgen.synth.NormalNoise;
 import net.minecraft.world.level.levelgen.synth.PerlinNoise;
 import net.minecraft.world.level.levelgen.synth.SimplexNoise;
 
-/** Takes the place of a noise in a single chunk, and knows that most questions come from one column. See docs/proof/ground.md, theorem 8. */
+/**
+ * Takes the place of a noise in a single chunk, and knows that most questions come from one column. See docs/proof/ground.md, theorem 8.
+ */
 public abstract class ColumnCache implements DensityFunction {
-	private static final boolean MINECRAFTS = Stream.of(BlendedNoise.class, ImprovedNoise.class, NormalNoise.class, PerlinNoise.class, SimplexNoise.class, Mth.class, DensityFunctions.Noise.class,
-		DensityFunctions.WeirdScaledSampler.class, DensityFunction.NoiseHolder.class).noneMatch(ForeignMixins::isIn);
+	private static final boolean MINECRAFTS = Stream
+			.of(BlendedNoise.class, ImprovedNoise.class, NormalNoise.class, PerlinNoise.class, SimplexNoise.class, Mth.class,
+					DensityFunctions.Noise.class, DensityFunctions.WeirdScaledSampler.class, DensityFunction.NoiseHolder.class)
+			.noneMatch(ForeignMixins::isIn);
 
 	private final DensityFunction original;
 
@@ -167,7 +171,8 @@ public abstract class ColumnCache implements DensityFunction {
 			double y = place.blockY() * noise.yMultiplier;
 			double step = noise.yMultiplier * noise.smearScaleMultiplier;
 			double between = (sum(main, y / noise.yFactor, step / noise.yFactor) / 10 + 1) / 2;
-			return Mth.clampedLerp((between >= 1 ? 0 : sum(lower, y, step)) / 512, (between <= 0 ? 0 : sum(upper, y, step)) / 512, between) / 128;
+			return Mth.clampedLerp((between >= 1 ? 0 : sum(lower, y, step)) / 512, (between <= 0 ? 0 : sum(upper, y, step)) / 512, between)
+					/ 128;
 		}
 
 		private static void moveTo(ColumnOctave[] octaves, double x, double z) {

@@ -8,15 +8,15 @@ public final class Functions {
 	private static final double RADIANS = Math.PI / 180;
 	private static final double DEGREES = 180 / Math.PI;
 
-	private Functions() {
-	}
+	private Functions() {}
 
 	/** Right to nine digits, and several times as fast as Math.sin. */
 	public static double sin(double x) {
 		double half = Math.rint(x * TURNS_HALF);
 		double r = x - half * Math.PI;
 		double s = r * r;
-		double y = r * (1 + s * (-1 / 6.0 + s * (1 / 120.0 + s * (-1 / 5040.0 + s * (1 / 362880.0 + s * (-1 / 39916800.0 + s * (1 / 6227020800.0)))))));
+		double y = r * (1 + s
+				* (-1 / 6.0 + s * (1 / 120.0 + s * (-1 / 5040.0 + s * (1 / 362880.0 + s * (-1 / 39916800.0 + s * (1 / 6227020800.0)))))));
 		return ((long) half & 1) == 0 ? y : -y;
 	}
 

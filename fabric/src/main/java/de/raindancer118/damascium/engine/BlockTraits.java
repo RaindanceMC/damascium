@@ -76,7 +76,9 @@ public final class BlockTraits {
 		var block = state.getBlock();
 		air = state.isAir();
 		boolean dynamic = block.hasDynamicShape();
-		model = state.getRenderShape() == RenderShape.MODEL ? Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getBlockModel(state) : null;
+		model = state.getRenderShape() == RenderShape.MODEL
+				? Minecraft.getInstance().getBlockRenderer().getBlockModelShaper().getBlockModel(state)
+				: null;
 		drawsItself = model != null && Additions.drawsItself(state, model);
 		int real = FaceOcclusion.of(state);
 		cover = filled ? FaceOcclusion.WHOLE : real;
@@ -89,11 +91,15 @@ public final class BlockTraits {
 		int usual = filled || type == null ? Layer.SOLID : Layer.of(type);
 		layer = passes == null || filled ? usual : passes.layer(state, usual);
 		mark = passes == null ? 0 : BlockMark.of(passes.id(state), false, state.getLightEmission());
-		liquidMark = passes == null || !fluid ? 0 : BlockMark.of(passes.id(state.getFluidState().createLegacyBlock()), true, state.getLightEmission());
-		this.filled = !filled && block instanceof LeavesBlock && !drawsItself && coversAllSides(state, model) ? new BlockTraits(state, generation, true) : this;
+		liquidMark = passes == null || !fluid ? 0
+				: BlockMark.of(passes.id(state.getFluidState().createLegacyBlock()), true, state.getLightEmission());
+		this.filled = !filled && block instanceof LeavesBlock && !drawsItself && coversAllSides(state, model)
+				? new BlockTraits(state, generation, true)
+				: this;
 		leaves = filled || this.filled != this;
 		// Other mods may decide by the place, there is no way to tell
-		boolean fixed = !dynamic && !Additions.glowsByPlace(state) && isMinecrafts(state.isViewBlocking.getClass()) && isMinecrafts(state.emissiveRendering.getClass()) && SHADES_LIKE_MINECRAFT.get(block.getClass());
+		boolean fixed = !dynamic && !Additions.glowsByPlace(state) && isMinecrafts(state.isViewBlocking.getClass())
+				&& isMinecrafts(state.emissiveRendering.getClass()) && SHADES_LIKE_MINECRAFT.get(block.getClass());
 		emissive = fixed && state.emissiveRendering(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 		cell = fixed ? cell(state, emissive) : 0;
 		emission = state.getLightEmission();
@@ -105,7 +111,8 @@ public final class BlockTraits {
 
 	private static long cell(BlockState state, boolean emissive) {
 		boolean air = state.isAir();
-		boolean letsLightBy = air || !state.isViewBlocking(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) || state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) == 0;
+		boolean letsLightBy = air || !state.isViewBlocking(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
+				|| state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) == 0;
 		float shade = air ? 1 : state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 		return Region.KNOWN | (letsLightBy ? Region.LETS_LIGHT_BY : 0) | (emissive ? Region.FULL_LIGHT : 0) | Region.shaded(shade);
 	}
@@ -156,7 +163,8 @@ public final class BlockTraits {
 		for (var type = block; type != BlockBehaviour.class; type = type.getSuperclass()) {
 			for (var method : type.getDeclaredMethods()) {
 				var parameters = method.getParameterTypes();
-				if (method.getReturnType() == float.class && parameters.length == 3 && parameters[0] == BlockState.class && parameters[1] == BlockGetter.class && parameters[2] == BlockPos.class) {
+				if (method.getReturnType() == float.class && parameters.length == 3 && parameters[0] == BlockState.class
+						&& parameters[1] == BlockGetter.class && parameters[2] == BlockPos.class) {
 					return type;
 				}
 			}

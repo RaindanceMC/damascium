@@ -12,8 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** A parrot on a shoulder is no entity of its own. */
 @Mixin(ParrotModel.class)
 abstract class ParrotModelMixin {
-	@Inject(method = "renderOnShoulder", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ParrotModel;setupAnim(Lnet/minecraft/client/model/ParrotModel$State;IFFFFF)V", shift = At.Shift.AFTER))
-	private void damascium$move(PoseStack pose, VertexConsumer to, int light, int overlay, float limbSwing, float limbSpeed, float headYaw, float headPitch, int age, CallbackInfo ci) {
+	@Inject(
+			method = "renderOnShoulder",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/model/ParrotModel;setupAnim(Lnet/minecraft/client/model/ParrotModel$State;IFFFFF)V",
+					shift = At.Shift.AFTER))
+	private void damascium$move(PoseStack pose, VertexConsumer to, int light, int overlay, float limbSwing, float limbSpeed, float headYaw,
+			float headPitch, int age, CallbackInfo ci) {
 		Shapes.moveOnShoulder((ParrotModel) (Object) this, limbSwing, limbSpeed, age, headYaw, headPitch);
 	}
 }

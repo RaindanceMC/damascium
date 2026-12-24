@@ -60,7 +60,8 @@ class ShapePoolTest {
 		assertNotSame(one, two);
 		assertSame(ShapePool.intern(one), ShapePool.intern(two));
 		assertNotSame(ShapePool.intern(one), ShapePool.intern(Block.box(1, 2, 3, 4, 5, 7)));
-		assertSame(ShapePool.intern(Block.box(0, 0, 0, 16, 8, 16).getFaceShape(Direction.DOWN)), ShapePool.intern(Block.box(0, 0, 0, 16, 8, 16).getFaceShape(Direction.DOWN)));
+		assertSame(ShapePool.intern(Block.box(0, 0, 0, 16, 8, 16).getFaceShape(Direction.DOWN)),
+				ShapePool.intern(Block.box(0, 0, 0, 16, 8, 16).getFaceShape(Direction.DOWN)));
 	}
 
 	/** Whatever another mod adds to a shape, nobody here knows it. */
@@ -68,8 +69,7 @@ class ShapePoolTest {
 	void shapesOfOthersStay() {
 		var shape = Block.box(1, 2, 3, 4, 5, 6);
 		var own = ShapePool.intern(new SliceShape(shape, Direction.Axis.Y, 0));
-		var other = new SliceShape(shape, Direction.Axis.Y, 0) {
-		};
+		var other = new SliceShape(shape, Direction.Axis.Y, 0) {};
 		assertSame(other, ShapePool.intern(other));
 		assertSame(own, ShapePool.intern(own));
 	}

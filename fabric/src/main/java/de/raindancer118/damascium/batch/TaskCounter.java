@@ -4,6 +4,5 @@ package de.raindancer118.damascium.batch;
 public final class TaskCounter {
 	public static int count;
 
-	private TaskCounter() {
-	}
+	private TaskCounter() {}
 }

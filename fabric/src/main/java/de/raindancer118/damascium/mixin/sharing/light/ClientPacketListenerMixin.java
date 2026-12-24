@@ -32,9 +32,13 @@ abstract class ClientPacketListenerMixin {
 		return SharedLight.layer(bytes);
 	}
 
-	@WrapOperation(method = "readSectionList", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/lighting/LevelLightEngine;queueSectionData(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/DataLayer;)V"))
-	private void damascium$collect(LevelLightEngine engine, LightLayer which, SectionPos section, DataLayer layer, Operation<Void> original) {
+	@WrapOperation(
+			method = "readSectionList",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/lighting/LevelLightEngine;queueSectionData(Lnet/minecraft/world/level/LightLayer;Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/DataLayer;)V"))
+	private void damascium$collect(LevelLightEngine engine, LightLayer which, SectionPos section, DataLayer layer,
+			Operation<Void> original) {
 		original.call(engine, which, section, layer);
 		if (!layer.isDefinitelyHomogenous()) {
 			SharedChunks.collect(which, section, SharedLight.read(layer));

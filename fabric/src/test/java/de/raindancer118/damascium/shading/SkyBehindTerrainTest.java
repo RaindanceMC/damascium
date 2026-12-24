@@ -23,7 +23,10 @@ class SkyBehindTerrainTest {
 			Arrays.fill(depth, FAR);
 		}
 
-		/** @param reads one bit for each buffer @return what a program makes of its number and all it looks at, also of the pixel beside it */
+		/**
+		 * @param reads one bit for each buffer
+		 * @return what a program makes of its number and all it looks at, also of the pixel beside it
+		 */
 		int look(int program, int pixel, int reads, boolean readsDepth) {
 			int seen = Objects.hash(program, pixel);
 			for (int at : new int[] {pixel, (pixel + 1) % PIXELS}) {
@@ -44,7 +47,8 @@ class SkyBehindTerrainTest {
 		}
 	}
 
-	private record Pack(int sky, int[] terrain, int skyReads, int otherReads, boolean skyReadsDepth, boolean otherReadsDepth, int[][] faces) {
+	private record Pack(int sky, int[] terrain, int skyReads, int otherReads, boolean skyReadsDepth, boolean otherReadsDepth,
+			int[][] faces) {
 		static Pack random(Random random) {
 			var terrain = new int[LAYERS];
 			Arrays.setAll(terrain, layer -> bits(random, 5) | 1);
@@ -52,7 +56,8 @@ class SkyBehindTerrainTest {
 			for (var layer : faces) {
 				Arrays.setAll(layer, pixel -> random.nextInt(3) == 0 ? FAR : random.nextInt(5));
 			}
-			return new Pack(bits(random, 2) | 1, terrain, bits(random, 1), bits(random, 1), random.nextInt(4) == 0, random.nextInt(4) == 0, faces);
+			return new Pack(bits(random, 2) | 1, terrain, bits(random, 1), bits(random, 1), random.nextInt(4) == 0, random.nextInt(4) == 0,
+					faces);
 		}
 
 		private static int bits(Random random, int often) {
@@ -67,7 +72,10 @@ class SkyBehindTerrainTest {
 			return Arrays.stream(terrain).reduce(-1, (one, other) -> one & other);
 		}
 
-		/** The depth before the sky or behind it, then the colors of all that is nearest. Another program looks at everything after each step. */
+		/**
+		 * The depth before the sky or behind it, then the colors of all that is nearest. Another program looks at everything after each
+		 * step.
+		 */
 		Picture draw(boolean early) {
 			var picture = new Picture();
 			int others = 0;
@@ -115,7 +123,8 @@ class SkyBehindTerrainTest {
 			var pack = Pack.random(random);
 			var usual = pack.draw(false);
 			var early = pack.draw(true);
-			if (SkyBehindTerrain.isSafe(pack.sky, pack.coveredByAll(), pack.skyReads | pack.otherReads, pack.skyReadsDepth || pack.otherReadsDepth)) {
+			if (SkyBehindTerrain.isSafe(pack.sky, pack.coveredByAll(), pack.skyReads | pack.otherReads,
+					pack.skyReadsDepth || pack.otherReadsDepth)) {
 				allowed++;
 				assertArrayEquals(usual.depth, early.depth);
 				assertArrayEquals(usual.colors, early.colors);

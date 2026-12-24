@@ -73,8 +73,7 @@ final class Scene {
 	 *
 	 * @param ahead in blocks from the camera, just as the size
 	 */
-	private record Mountain(double ahead, double right, double top, double wide, double deep) {
-	}
+	private record Mountain(double ahead, double right, double top, double wide, double deep) {}
 
 	private static final Mountain[] MOUNTAINS = {
 		new Mountain(185, -98, 118, 80, 62),
@@ -137,7 +136,8 @@ final class Scene {
 
 		boolean isInCamp(int section) {
 			int y = BOTTOM + (section << 4);
-			return y < LIT_Y + LIT && y + 16 > LIT_Y && (x << 4) < LIT_X + LIT && (x + 1 << 4) > LIT_X && (z << 4) < LIT_Z + LIT && (z + 1 << 4) > LIT_Z;
+			return y < LIT_Y + LIT && y + 16 > LIT_Y && (x << 4) < LIT_X + LIT && (x + 1 << 4) > LIT_X && (z << 4) < LIT_Z + LIT
+					&& (z + 1 << 4) > LIT_Z;
 		}
 
 		Kind kind(int x, int z) {
@@ -174,7 +174,9 @@ final class Scene {
 				var light = sky[section] = new byte[4096];
 				for (int i = 4095; i >= 0; i--) {
 					var state = blocks[section] == null ? AIR : blocks[section][i];
-					levels[i & 255] = state.isAir() ? levels[i & 255] : blocksLight(state) ? 0 : Math.max(0, levels[i & 255] - state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+					levels[i & 255] = state.isAir() ? levels[i & 255]
+							: blocksLight(state) ? 0
+									: Math.max(0, levels[i & 255] - state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
 					light[i] = (byte) levels[i & 255];
 				}
 			}
@@ -222,7 +224,8 @@ final class Scene {
 
 	/** From the hut to the fire, and out of the picture. */
 	private boolean isPath(int x, int z) {
-		double way = Math.min(fromLine(x, z, HUT_X + 4, HUT_Z, FIRE.getX(), FIRE.getZ()), fromLine(x, z, HUT_X + 6, HUT_Z, x(9, 8), z(9, 8)));
+		double way = Math.min(fromLine(x, z, HUT_X + 4, HUT_Z, FIRE.getX(), FIRE.getZ()),
+				fromLine(x, z, HUT_X + 6, HUT_Z, x(9, 8), z(9, 8)));
 		return way + 0.5 * noise(x, z, 3) < 1.1 && x > HUT_X + 3;
 	}
 
@@ -235,7 +238,8 @@ final class Scene {
 		double far = Math.hypot(x, z);
 		double ahead = ahead(x, z);
 		double right = right(x, z);
-		double height = 66.7 + 1.8 * noise(x, z, 61) + 0.8 * noise(x + 700, z, 19) + 5 * smooth((far - 130) / 200) * noise(x + 50, z + 50, 140);
+		double height = 66.7 + 1.8 * noise(x, z, 61) + 0.8 * noise(x + 700, z, 19)
+				+ 5 * smooth((far - 130) / 200) * noise(x + 50, z + 50, 140);
 		double up = 0;
 		for (var mountain : MOUNTAINS) {
 			up = Math.max(up, height(mountain, x, z, ahead, right));
@@ -295,7 +299,8 @@ final class Scene {
 			for (int x = 0; x < 16; x++) {
 				int at = (z + 1) * 18 + x + 1;
 				int height = heights[at];
-				boolean isSteep = height > 84 && Math.max(Math.abs(heights[at - 1] - heights[at + 1]), Math.abs(heights[at - 18] - heights[at + 18])) > 3;
+				boolean isSteep = height > 84
+						&& Math.max(Math.abs(heights[at - 1] - heights[at + 1]), Math.abs(heights[at - 18] - heights[at + 18])) > 3;
 				land(column, fromX + x, fromZ + z, BOTTOM + (firm << 4), height, isSteep, grows);
 			}
 		}
@@ -316,7 +321,8 @@ final class Scene {
 		int hash = hash(x, z);
 		boolean isSnowy = height > snowLine(x, z);
 		boolean isBare = isSteep || !isSnowy && height > 126 && (hash & 7) < height - 126;
-		var top = isBare ? (hash >> 4 & 7) == 0 ? Blocks.ANDESITE : Blocks.STONE : isSnowy ? Blocks.SNOW_BLOCK : height <= 56 ? Blocks.GRAVEL : height <= SEA + 1 ? Blocks.SAND : Blocks.GRASS_BLOCK;
+		var top = isBare ? (hash >> 4 & 7) == 0 ? Blocks.ANDESITE : Blocks.STONE
+				: isSnowy ? Blocks.SNOW_BLOCK : height <= 56 ? Blocks.GRAVEL : height <= SEA + 1 ? Blocks.SAND : Blocks.GRASS_BLOCK;
 		var below = isBare ? Blocks.STONE : isSnowy ? Blocks.SNOW_BLOCK : height <= SEA + 1 ? Blocks.SAND : Blocks.DIRT;
 		for (int y = from; y <= height; y++) {
 			column.put(x, y, z, y == height ? top.defaultBlockState() : y > height - 4 ? below.defaultBlockState() : STONE, true);
@@ -431,7 +437,8 @@ final class Scene {
 				boolean isPost = Math.abs(dx) == 3 && Math.abs(dz) == 3;
 				boolean isWall = dx == -3 || dz == 3;
 				for (int up = 1; up <= 3; up++) {
-					var wall = up == 2 && (dz == 0 || dx == 0) ? Blocks.GLASS_PANE.defaultBlockState() : up == 1 ? Blocks.COBBLESTONE.defaultBlockState() : planks;
+					var wall = up == 2 && (dz == 0 || dx == 0) ? Blocks.GLASS_PANE.defaultBlockState()
+							: up == 1 ? Blocks.COBBLESTONE.defaultBlockState() : planks;
 					if (isPost) {
 						column.put(HUT_X + dx, y + up, HUT_Z + dz, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), true);
 					} else if (isWall) {
@@ -451,7 +458,8 @@ final class Scene {
 		column.put(HUT_X + 1, y + 1, HUT_Z + 2, Blocks.CRAFTING_TABLE.defaultBlockState(), true);
 
 		column.put(FIRE.getX(), FIRE.getY() - 1, FIRE.getZ(), Blocks.HAY_BLOCK.defaultBlockState(), true);
-		column.put(FIRE.getX(), FIRE.getY(), FIRE.getZ(), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, true), true);
+		column.put(FIRE.getX(), FIRE.getY(), FIRE.getZ(), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.SIGNAL_FIRE, true),
+				true);
 		var log = Blocks.STRIPPED_OAK_LOG.defaultBlockState();
 		column.put(FIRE.getX() + 1, y + 1, FIRE.getZ() + 3, log.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X), true);
 		column.put(FIRE.getX(), y + 1, FIRE.getZ() + 3, log.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X), true);
@@ -476,8 +484,10 @@ final class Scene {
 		if (!state.is(Blocks.GLASS_PANE)) {
 			return state;
 		}
-		var first = alongX ? net.minecraft.world.level.block.CrossCollisionBlock.EAST : net.minecraft.world.level.block.CrossCollisionBlock.NORTH;
-		var second = alongX ? net.minecraft.world.level.block.CrossCollisionBlock.WEST : net.minecraft.world.level.block.CrossCollisionBlock.SOUTH;
+		var first = alongX ? net.minecraft.world.level.block.CrossCollisionBlock.EAST
+				: net.minecraft.world.level.block.CrossCollisionBlock.NORTH;
+		var second = alongX ? net.minecraft.world.level.block.CrossCollisionBlock.WEST
+				: net.minecraft.world.level.block.CrossCollisionBlock.SOUTH;
 		return state.setValue(first, true).setValue(second, true);
 	}
 
@@ -490,9 +500,11 @@ final class Scene {
 				var shape = !isCorner ? StairsShape.STRAIGHT : null;
 				// Facing up to the middle
 				column.put(HUT_X + d, y + step, HUT_Z - radius, stairs.setValue(StairBlock.FACING, Direction.SOUTH)
-					.setValue(StairBlock.SHAPE, shape != null ? shape : d < 0 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT), true);
+						.setValue(StairBlock.SHAPE, shape != null ? shape : d < 0 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT),
+						true);
 				column.put(HUT_X + d, y + step, HUT_Z + radius, stairs.setValue(StairBlock.FACING, Direction.NORTH)
-					.setValue(StairBlock.SHAPE, shape != null ? shape : d > 0 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT), true);
+						.setValue(StairBlock.SHAPE, shape != null ? shape : d > 0 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT),
+						true);
 				if (!isCorner) {
 					column.put(HUT_X - radius, y + step, HUT_Z + d, stairs.setValue(StairBlock.FACING, Direction.EAST), true);
 					column.put(HUT_X + radius, y + step, HUT_Z + d, stairs.setValue(StairBlock.FACING, Direction.WEST), true);
@@ -532,14 +544,18 @@ final class Scene {
 			int petalZ = z + (hash >> 3 & 7) - 4;
 			int petalY = ground(petalX, petalZ) + 1;
 			if (petalY > SEA + 2) {
-				column.put(petalX, petalY, petalZ, Blocks.PINK_PETALS.defaultBlockState().setValue(net.minecraft.world.level.block.PinkPetalsBlock.AMOUNT, 1 + (hash >> 6 & 3))
-					.setValue(net.minecraft.world.level.block.PinkPetalsBlock.FACING, Direction.from2DDataValue(hash >> 8 & 3)), false);
+				column.put(petalX, petalY, petalZ,
+						Blocks.PINK_PETALS.defaultBlockState()
+								.setValue(net.minecraft.world.level.block.PinkPetalsBlock.AMOUNT, 1 + (hash >> 6 & 3))
+								.setValue(net.minecraft.world.level.block.PinkPetalsBlock.FACING, Direction.from2DDataValue(hash >> 8 & 3)),
+						false);
 			}
 		}
 	}
 
 	private static boolean blocksLight(BlockState state) {
-		return state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock || state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) >= 15;
+		return state.getBlock() instanceof StairBlock || state.getBlock() instanceof SlabBlock
+				|| state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) >= 15;
 	}
 
 	private static boolean isLitLikeInTheGame(int x, int y, int z) {

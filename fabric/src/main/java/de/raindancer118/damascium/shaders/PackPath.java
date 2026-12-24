@@ -5,8 +5,7 @@ import java.util.List;
 
 /** Paths inside a pack start at its "shaders" folder, with "/" and without "." or "..". They can never leave it. */
 final class PackPath {
-	private PackPath() {
-	}
+	private PackPath() {}
 
 	/** Cuts "..", "." and empty segments. A ".." at the root stays at the root, like in Iris. */
 	static String normalize(String path) {

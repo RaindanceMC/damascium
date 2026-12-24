@@ -13,8 +13,7 @@ public final class GpuTimer {
 	/** With Vulkan there is no OpenGL to ask, only the clock of the processor is left. */
 	private static final boolean WORKS = !Loader.isLoaded("vulkanmod");
 
-	private record Span(String label, int begin, int end) {
-	}
+	private record Span(String label, int begin, int end) {}
 
 	private static final class Frame {
 		final List<Span> spans = new ArrayList<>();
@@ -51,8 +50,7 @@ public final class GpuTimer {
 		}
 	}
 
-	private GpuTimer() {
-	}
+	private GpuTimer() {}
 
 	private static int stamp() {
 		int query = FREE.isEmpty() ? GL33C.glGenQueries() : FREE.remove(FREE.size() - 1);
@@ -131,7 +129,7 @@ public final class GpuTimer {
 	public static String between() {
 		long frames = Math.max(1, BETWEEN[2]);
 		return String.format("to the swap %.3f; to the next frame %.3f; mean %.3f", BETWEEN[1] / 1e6 / frames, BETWEEN[0] / 1e6 / frames,
-			FRAME_NS.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6);
+				FRAME_NS.stream().mapToLong(Long::longValue).average().orElse(0) / 1e6);
 	}
 
 	public static void endFrame() {

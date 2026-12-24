@@ -52,8 +52,7 @@ public final class ShapePool {
 	private static final Map<VoxelShape, Integer> NUMBERS = new ConcurrentHashMap<>();
 	private static final AtomicInteger NEXT = new AtomicInteger();
 
-	private ShapePool() {
-	}
+	private ShapePool() {}
 
 	public static VoxelShape intern(VoxelShape shape) {
 		// Minecraft asks for these two by identity, so nothing takes their place and they take nobody's
@@ -66,7 +65,8 @@ public final class ShapePool {
 			var part = (SubShape) shape.shape;
 			var whole = intern(slice.delegate);
 			int at = slice.axis.choose(part.startX, part.startY, part.startZ);
-			return SHAPES.computeIfAbsent(new Slice(whole, slice.axis, at), key -> whole == slice.delegate ? slice : new SliceShape(whole, slice.axis, at));
+			return SHAPES.computeIfAbsent(new Slice(whole, slice.axis, at),
+					key -> whole == slice.delegate ? slice : new SliceShape(whole, slice.axis, at));
 		}
 		if ((kind == ArrayVoxelShape.class || kind == CubeVoxelShape.class) && shape.shape.getClass() == BitSetDiscreteVoxelShape.class) {
 			return SHAPES.computeIfAbsent(new Content(kind, numbers(shape, (BitSetDiscreteVoxelShape) shape.shape)), key -> shape);
@@ -78,7 +78,8 @@ public final class ShapePool {
 		var words = bits.storage.toLongArray();
 		var all = new long[9 + bits.getXSize() + bits.getYSize() + bits.getZSize() + 3 + words.length];
 		int at = 0;
-		for (int bound : new int[]{bits.getXSize(), bits.getYSize(), bits.getZSize(), bits.xMin, bits.yMin, bits.zMin, bits.xMax, bits.yMax, bits.zMax}) {
+		for (int bound : new int[] {bits.getXSize(), bits.getYSize(), bits.getZSize(), bits.xMin, bits.yMin, bits.zMin, bits.xMax,
+			bits.yMax, bits.zMax}) {
 			all[at++] = bound;
 		}
 		for (var axis : Direction.Axis.VALUES) {

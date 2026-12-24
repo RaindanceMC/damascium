@@ -13,8 +13,9 @@ class IdleSavingTest {
 	private static final long[] CHUNKS = LongStream.range(0, 50).toArray();
 
 	/**
-	 * @param all for each tick: y if the search has the time to see everything, n if only a few, o if the time is up once the tick is over, - if it already was
-	 *            in the middle of it
+	 * @param all for each tick: y if the search has the time to see everything, n if only a few, o if the time is up once the tick is over,
+	 * - if it already was
+	 * in the middle of it
 	 */
 	private static String run(IdleSaving pause, String all) {
 		var ran = new StringBuilder();

@@ -34,7 +34,8 @@ public final class LoadingView {
 
 	/** @param total 0 as long as it is not known */
 	void drawShaders(GuiGraphics graphics, int done, int total) {
-		draw(graphics, total == 0 ? 0 : done / (float) total, total == 0 ? Words.of("loading.shaders") : Words.of("loading.shaderCount", done, total), 1);
+		draw(graphics, total == 0 ? 0 : done / (float) total,
+				total == 0 ? Words.of("loading.shaders") : Words.of("loading.shaderCount", done, total), 1);
 	}
 
 	private void draw(GuiGraphics graphics, float progress, String label, float opacity) {
@@ -46,7 +47,8 @@ public final class LoadingView {
 		canvas.mark(middle - MARK / 2, top, MARK, Palette.fade(0xFFFFFFFF, opacity));
 		float y = top + MARK + 40;
 		canvas.box(middle - BAR / 2, y, BAR, 3, 1.5F, Palette.fade(Palette.LINE, opacity));
-		canvas.box(middle - BAR / 2, y, Math.max(3, BAR * progress), 3, 1.5F, Palette.fade(progress < 1 ? Palette.EMBER : Palette.STEEL, opacity));
+		canvas.box(middle - BAR / 2, y, Math.max(3, BAR * progress), 3, 1.5F,
+				Palette.fade(progress < 1 ? Palette.EMBER : Palette.STEEL, opacity));
 		if (!label.isEmpty()) {
 			// The pattern behind it would run through the letters
 			float room = canvas.width(label, 14, FontRaster.TEXT) + 24;

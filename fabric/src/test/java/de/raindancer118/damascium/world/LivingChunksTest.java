@@ -17,7 +17,8 @@ import org.junit.jupiter.api.Test;
 /** Against Minecraft's own way: shuffle all of them, then ask each one whether somebody is close. */
 class LivingChunksTest {
 	private static boolean isNear(ChunkPos chunk, int[] cells) {
-		return IntStream.range(0, cells.length / 2).anyMatch(i -> Math.max(Math.abs(chunk.x - cells[2 * i]), Math.abs(chunk.z - cells[2 * i + 1])) <= 8);
+		return IntStream.range(0, cells.length / 2)
+				.anyMatch(i -> Math.max(Math.abs(chunk.x - cells[2 * i]), Math.abs(chunk.z - cells[2 * i + 1])) <= 8);
 	}
 
 	@Test
@@ -105,7 +106,8 @@ class LivingChunksTest {
 					took[1] += System.nanoTime() - half;
 				}
 			}
-			System.out.printf("REACH turns %3d chunks far: %.1f us, all of them %.1f us%n", far, took[0] / 1e3 / rounds, took[1] / 1e3 / rounds);
+			System.out.printf("REACH turns %3d chunks far: %.1f us, all of them %.1f us%n", far, took[0] / 1e3 / rounds,
+					took[1] / 1e3 / rounds);
 		}
 	}
 }

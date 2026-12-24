@@ -17,10 +17,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockEntityRenderDispatcher.class)
 abstract class BlockEntityRenderDispatcherMixin {
-	@WrapOperation(method = "setupAndRender", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V"))
-	private static void damascium$repeat(BlockEntityRenderer<BlockEntity> renderer, BlockEntity block, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay, Operation<Void> render) {
-		if (!(buffers instanceof Batching batching) || !batching.damascium$collects() || block.getLevel() == null || !StaticBlockEntities.draw(renderer, block, partialTick, pose, batching, light, overlay)) {
+	@WrapOperation(
+			method = "setupAndRender",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V"))
+	private static void damascium$repeat(BlockEntityRenderer<BlockEntity> renderer, BlockEntity block, float partialTick, PoseStack pose,
+			MultiBufferSource buffers, int light, int overlay, Operation<Void> render) {
+		if (!(buffers instanceof Batching batching) || !batching.damascium$collects() || block.getLevel() == null
+				|| !StaticBlockEntities.draw(renderer, block, partialTick, pose, batching, light, overlay)) {
 			render.call(renderer, block, partialTick, pose, buffers, light, overlay);
 		}
 	}

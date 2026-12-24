@@ -21,8 +21,7 @@ public final class SkyProbe {
 	private static int frames;
 	private static boolean probed;
 
-	private SkyProbe() {
-	}
+	private SkyProbe() {}
 
 	public static void beginFrame() {
 		probed = ON && frames++ % 500 == 0;
@@ -40,7 +39,8 @@ public final class SkyProbe {
 		int target = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
 		int source = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING);
 		var window = Minecraft.getInstance().getWindow();
-		var text = new StringBuilder("DUEL sky step ").append(step).append(' ').append(what.toString().split(":")[0]).append(" target ").append(target);
+		var text = new StringBuilder("DUEL sky step ").append(step).append(' ').append(what.toString().split(":")[0]).append(" target ")
+				.append(target);
 		GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, target);
 		var color = new int[1];
 		var depth = new float[1];
@@ -49,7 +49,8 @@ public final class SkyProbe {
 			int y = window.getHeight() * (1000 - place[1]) / 1000;
 			GL11C.glReadPixels(x, y, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, color);
 			GL11C.glReadPixels(x, y, 1, 1, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);
-			text.append(String.format(" | %d %d %d %d at %.6f", color[0] & 0xFF, color[0] >> 8 & 0xFF, color[0] >> 16 & 0xFF, color[0] >>> 24, depth[0]));
+			text.append(String.format(" | %d %d %d %d at %.6f", color[0] & 0xFF, color[0] >> 8 & 0xFF, color[0] >> 16 & 0xFF,
+					color[0] >>> 24, depth[0]));
 		}
 		GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, source);
 		System.out.println(text.append(" error ").append(GL11C.glGetError()));
@@ -58,13 +59,15 @@ public final class SkyProbe {
 	/** Between the bind and the draw. */
 	public static void report(ShaderInstance shader, int own) {
 		int array = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
-		var text = new StringBuilder("DUEL sky frame " + frames + " array " + array + " should be " + own + " shader " + shader.getName() + " program " + shader.getId());
+		var text = new StringBuilder("DUEL sky frame " + frames + " array " + array + " should be " + own + " shader " + shader.getName()
+				+ " program " + shader.getId());
 		if (array != 0) {
 			for (int i = 0; i < 6; i++) {
 				if (GL20C.glGetVertexAttribi(i, GL20C.GL_VERTEX_ATTRIB_ARRAY_ENABLED) != 0) {
-					text.append("\n  attribute ").append(i).append(" buffer ").append(GL20C.glGetVertexAttribi(i, GL15C.GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING))
-						.append(" size ").append(GL20C.glGetVertexAttribi(i, GL20C.GL_VERTEX_ATTRIB_ARRAY_SIZE))
-						.append(" stride ").append(GL20C.glGetVertexAttribi(i, GL20C.GL_VERTEX_ATTRIB_ARRAY_STRIDE));
+					text.append("\n  attribute ").append(i).append(" buffer ")
+							.append(GL20C.glGetVertexAttribi(i, GL15C.GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING))
+							.append(" size ").append(GL20C.glGetVertexAttribi(i, GL20C.GL_VERTEX_ATTRIB_ARRAY_SIZE))
+							.append(" stride ").append(GL20C.glGetVertexAttribi(i, GL20C.GL_VERTEX_ATTRIB_ARRAY_STRIDE));
 				}
 			}
 			int buffer = GL20C.glGetVertexAttribi(0, GL15C.GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING);
@@ -99,8 +102,10 @@ public final class SkyProbe {
 			text.append("\n  ").append(name).append(' ').append(at).append(' ').append(Arrays.toString(value));
 		}
 		text.append("\n  on");
-		for (int ability : new int[]{GL11C.GL_CULL_FACE, GL11C.GL_DEPTH_TEST, GL11C.GL_STENCIL_TEST, GL11C.GL_SCISSOR_TEST, GL11C.GL_BLEND, GL11C.GL_COLOR_LOGIC_OP, GL30C.GL_RASTERIZER_DISCARD,
-			GL32C.GL_DEPTH_CLAMP, GL30C.GL_CLIP_DISTANCE0, GL30C.GL_CLIP_DISTANCE0 + 1, GL30C.GL_CLIP_DISTANCE0 + 2, GL30C.GL_CLIP_DISTANCE0 + 3, GL30C.GL_CLIP_DISTANCE0 + 4, GL30C.GL_CLIP_DISTANCE0 + 5}) {
+		for (int ability : new int[] {GL11C.GL_CULL_FACE, GL11C.GL_DEPTH_TEST, GL11C.GL_STENCIL_TEST, GL11C.GL_SCISSOR_TEST, GL11C.GL_BLEND,
+			GL11C.GL_COLOR_LOGIC_OP, GL30C.GL_RASTERIZER_DISCARD, GL32C.GL_DEPTH_CLAMP, GL30C.GL_CLIP_DISTANCE0,
+			GL30C.GL_CLIP_DISTANCE0 + 1, GL30C.GL_CLIP_DISTANCE0 + 2, GL30C.GL_CLIP_DISTANCE0 + 3, GL30C.GL_CLIP_DISTANCE0 + 4,
+			GL30C.GL_CLIP_DISTANCE0 + 5}) {
 			if (GL11C.glIsEnabled(ability)) {
 				text.append(' ').append(Integer.toHexString(ability));
 			}
@@ -110,10 +115,14 @@ public final class SkyProbe {
 		text.append(" viewport ").append(Arrays.toString(four));
 		GL11C.glGetIntegerv(GL11C.GL_COLOR_WRITEMASK, four);
 		text.append(" mask ").append(Arrays.toString(four));
-		text.append("\n  color ").append(Arrays.toString(RenderSystem.getShaderColor())).append(" fog ").append(RenderSystem.getShaderFogStart()).append(' ')
-			.append(RenderSystem.getShaderFogEnd()).append(' ').append(RenderSystem.getShaderFogShape()).append(' ').append(Arrays.toString(RenderSystem.getShaderFogColor()));
-		text.append("\n  cull ").append(GL11C.glIsEnabled(GL11C.GL_CULL_FACE)).append(" depth ").append(GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST)).append(' ')
-			.append(GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC)).append(" blend ").append(GL11C.glIsEnabled(GL11C.GL_BLEND)).append(" error ").append(GL11C.glGetError());
+		text.append("\n  color ").append(Arrays.toString(RenderSystem.getShaderColor())).append(" fog ")
+				.append(RenderSystem.getShaderFogStart()).append(' ')
+				.append(RenderSystem.getShaderFogEnd()).append(' ').append(RenderSystem.getShaderFogShape()).append(' ')
+				.append(Arrays.toString(RenderSystem.getShaderFogColor()));
+		text.append("\n  cull ").append(GL11C.glIsEnabled(GL11C.GL_CULL_FACE)).append(" depth ")
+				.append(GL11C.glIsEnabled(GL11C.GL_DEPTH_TEST)).append(' ')
+				.append(GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC)).append(" blend ").append(GL11C.glIsEnabled(GL11C.GL_BLEND))
+				.append(" error ").append(GL11C.glGetError());
 		System.out.println(text);
 	}
 }

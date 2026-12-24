@@ -10,12 +10,18 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClientboundLightUpdatePacketData.class)
 abstract class ClientboundLightUpdatePacketDataMixin {
-	@WrapOperation(method = "prepareSectionData", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/DataLayer;copy()Lnet/minecraft/world/level/chunk/DataLayer;"))
+	@WrapOperation(
+			method = "prepareSectionData",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/chunk/DataLayer;copy()Lnet/minecraft/world/level/chunk/DataLayer;"))
 	private DataLayer damascium$same(DataLayer layer, Operation<DataLayer> original) {
 		return layer;
 	}
 
-	@WrapOperation(method = "prepareSectionData", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/DataLayer;getData()[B"))
+	@WrapOperation(
+			method = "prepareSectionData",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/DataLayer;getData()[B"))
 	private byte[] damascium$share(DataLayer layer, Operation<byte[]> original) {
 		return SharedLight.read(layer);
 	}

@@ -47,8 +47,7 @@ class StaticBlockEntitiesTest {
 	/** What the level's buffers do between the first and the last block entity */
 	record Collecting(Batches batches) implements Batching {
 		@Override
-		public void damascium$begin() {
-		}
+		public void damascium$begin() {}
 
 		@Override
 		public void damascium$next() {
@@ -66,8 +65,7 @@ class StaticBlockEntitiesTest {
 		}
 
 		@Override
-		public void damascium$end() {
-		}
+		public void damascium$end() {}
 	}
 
 	@BeforeAll
@@ -203,7 +201,8 @@ class StaticBlockEntitiesTest {
 	private static void stranger() throws ReflectiveOperationException {
 		var parent = Type.getInternalName(ModelPart.class);
 		var writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-		writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, Type.getInternalName(StaticBlockEntitiesTest.class) + "$Stranger", null, parent, null);
+		writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC, Type.getInternalName(StaticBlockEntitiesTest.class) + "$Stranger", null, parent,
+				null);
 		var made = writer.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Ljava/util/List;Ljava/util/Map;)V", null, null);
 		for (int i = 0; i < 3; i++) {
 			made.visitVarInsn(Opcodes.ALOAD, i);

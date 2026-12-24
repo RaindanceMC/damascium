@@ -17,7 +17,10 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.slf4j.LoggerFactory;
 
-/** Renders the terrain of one world instead of Minecraft: {@link Landscape} has the sections built, {@link TerrainRenderer} keeps them and decides what to draw. */
+/**
+ * Renders the terrain of one world instead of Minecraft: {@link Landscape} has the sections built, {@link TerrainRenderer} keeps them and
+ * decides what to draw.
+ */
 public final class Engine extends Landscape {
 	private static Boolean supported;
 	private static Engine current;
@@ -46,7 +49,8 @@ public final class Engine extends Landscape {
 
 	private Engine(ClientLevel level, LevelRenderer renderer, int distance, TerrainPasses passes) {
 		// Some packs want to have everything on the map of their light
-		super(level, new Grid(distance, level.getMinSection(), level.getSectionsCount()), MeshStyle.of(passes), passes != null && passes.everyShadow());
+		super(level, new Grid(distance, level.getMinSection(), level.getSectionsCount()), MeshStyle.of(passes),
+				passes != null && passes.everyShadow());
 		this.renderer = renderer;
 		this.passes = passes;
 		passesVersion = passes == null ? 0 : passes.version();
@@ -167,7 +171,10 @@ public final class Engine extends Landscape {
 		}
 	}
 
-	/** There is more terrain than the shaders can reach. From the next frame on some of it is left out, or if that was little already, Minecraft draws it. */
+	/**
+	 * There is more terrain than the shaders can reach. From the next frame on some of it is left out, or if that was little already,
+	 * Minecraft draws it.
+	 */
 	private void giveUp() {
 		if (full) {
 			return;
@@ -176,12 +183,15 @@ public final class Engine extends Landscape {
 		if (grid.distance > VideoMemory.ENOUGH) {
 			int fewer = VideoMemory.fewer(grid.distance, card.homes.radius(grid.height));
 			farthest(fewer);
-			LoggerFactory.getLogger("Damascium").warn("This graphics card cannot take more than {} faces, so this world is shown up to {} chunks away", String.format("%,d", card.quads()), fewer);
+			LoggerFactory.getLogger("Damascium").warn(
+					"This graphics card cannot take more than {} faces, so this world is shown up to {} chunks away",
+					String.format("%,d", card.quads()), fewer);
 			return;
 		}
 		supported = false;
-		LoggerFactory.getLogger("Damascium").error("This graphics card cannot take more than {} faces, Minecraft draws the terrain until the next start. A lower render distance helps",
-			String.format("%,d", card.quads()));
+		LoggerFactory.getLogger("Damascium").error(
+				"This graphics card cannot take more than {} faces, Minecraft draws the terrain until the next start. A lower render distance helps",
+				String.format("%,d", card.quads()));
 		if (passes != null) {
 			TerrainPasses.withdraw();
 		}
@@ -335,6 +345,7 @@ public final class Engine extends Landscape {
 	}
 
 	public String statistics() {
-		return String.format("Damascium C: %d/%d %s, %,d quads, %d MB", drawnSections(), slots(), progress(), card.quads(), card.bytes() >> 20);
+		return String.format("Damascium C: %d/%d %s, %,d quads, %d MB", drawnSections(), slots(), progress(), card.quads(),
+				card.bytes() >> 20);
 	}
 }

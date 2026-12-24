@@ -4,7 +4,10 @@ import java.util.function.BooleanSupplier;
 import java.util.function.LongPredicate;
 import java.util.function.Supplier;
 
-/** Saves what has changed once the tick is over, a few chunks at a time, and rests for a few ticks when it has seen everything. See docs/proof/world.md, theorems 17 and 28. */
+/**
+ * Saves what has changed once the tick is over, a few chunks at a time, and rests for a few ticks when it has seen everything. See
+ * docs/proof/world.md, theorems 17 and 28.
+ */
 public final class IdleSaving {
 	static final int TICKS = 4;
 	static final int EACH_TICK = 1000;
@@ -20,7 +23,10 @@ public final class IdleSaving {
 	private long[] names;
 	private int next;
 
-	/** Once in every tick. @param hasTime whether Minecraft would search now, in the middle of it */
+	/**
+	 * Once in every tick.
+	 * @param hasTime whether Minecraft would search now, in the middle of it
+	 */
 	public void tick(boolean hasTime) {
 		isDue = left == 0 && hasTime;
 		if (left > 0) {

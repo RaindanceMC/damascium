@@ -21,8 +21,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 
 /**
- * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true -Dduel.prices=true,
- * with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one. The values take turns, so a card that gets warmer or slower does the same to all of them.
+ * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
+ * -Dduel.prices=true,
+ * with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one. The values take
+ * turns, so a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
 	private static final String GARDEN = "execute positioned 1300 200 1000 run ";
@@ -35,10 +37,9 @@ final class Prices {
 	private static boolean sampling;
 	private static boolean building;
 	private static long last;
-	private static Runnable everyFrame = () -> { };
+	private static Runnable everyFrame = () -> {};
 
-	private Prices() {
-	}
+	private Prices() {}
 
 	static void frame(long now) {
 		if (sampling) {
@@ -74,7 +75,7 @@ final class Prices {
 				});
 				if (rebuild) {
 					Show.await(() -> game.levelRenderer.hasRenderedAllSections());
-					Show.step(0.5, () -> { });
+					Show.step(0.5, () -> {});
 				}
 				Show.step(0, Breath::start);
 				Show.await(Breath::isCaught);
@@ -86,9 +87,10 @@ final class Prices {
 					sampling = false;
 					building = false;
 					var sorted = TIMES.stream().sorted().toList();
-					System.out.printf(Locale.ROOT, "PRICE %s %s: mean %.3f ms, middle %.3f ms, worst hundredth %.2f ms, tick %.2f ms%s%n", name, value,
-						TIMES.stream().mapToDouble(d -> d).average().orElse(0), Duel.at(sorted, .5), Duel.at(sorted, .99),
-						game.getSingleplayerServer().getAverageTickTimeNanos() / 1e6, rebuild ? String.format(Locale.ROOT, ", built in %.3f s", BUILDING.seconds()) : "");
+					System.out.printf(Locale.ROOT, "PRICE %s %s: mean %.3f ms, middle %.3f ms, worst hundredth %.2f ms, tick %.2f ms%s%n",
+							name, value, TIMES.stream().mapToDouble(d -> d).average().orElse(0), Duel.at(sorted, .5), Duel.at(sorted, .99),
+							game.getSingleplayerServer().getAverageTickTimeNanos() / 1e6,
+							rebuild ? String.format(Locale.ROOT, ", built in %.3f s", BUILDING.seconds()) : "");
 				});
 			}
 		}
@@ -114,7 +116,7 @@ final class Prices {
 			options.pauseOnLostFocus = false;
 			options.renderDistance().set(12);
 		});
-		Show.step(12, () -> { });
+		Show.step(12, () -> {});
 		Show.step(0, () -> Show.shoot("prices-landscape"));
 		if (System.getProperty("duel.prices").equals("again")) {
 			planAgain(game);
@@ -144,7 +146,8 @@ final class Prices {
 			game.levelRenderer.allChanged();
 		});
 		compare("clouds", false, value -> options.cloudStatus().set(value), CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY);
-		compare("graphics", true, value -> options.graphicsMode().set(value), GraphicsStatus.FAST, GraphicsStatus.FANCY, GraphicsStatus.FABULOUS);
+		compare("graphics", true, value -> options.graphicsMode().set(value), GraphicsStatus.FAST, GraphicsStatus.FANCY,
+				GraphicsStatus.FABULOUS);
 		Show.step(1, () -> options.graphicsMode().set(GraphicsStatus.FANCY));
 		compare("leaves", true, value -> own.leaves = value, 1, 2);
 		Show.step(0, () -> own.leaves = 0);
@@ -158,8 +161,9 @@ final class Prices {
 		toggle("vignette", false, value -> own.vignette = value);
 		toggle("skyColors", false, value -> own.skyColors = value);
 		toggle("animations", false, value -> own.animations = value);
-		for (var kind : List.<Consumer<Boolean>>of(value -> own.movingWater = value, value -> own.movingLava = value, value -> own.movingFire = value, value -> own.movingPortals = value,
-			value -> own.movingSculk = value, value -> own.movingBlocks = value)) {
+		for (var kind : List.<Consumer<Boolean>>of(value -> own.movingWater = value, value -> own.movingLava = value,
+				value -> own.movingFire = value, value -> own.movingPortals = value, value -> own.movingSculk = value,
+				value -> own.movingBlocks = value)) {
 			Show.step(0, () -> kind.accept(false));
 		}
 		compare("movingWater", false, value -> own.movingWater = value, false, true);
@@ -188,7 +192,7 @@ final class Prices {
 			int number = round;
 			Show.step(0.2, () -> game.levelRenderer.allChanged());
 			Show.await(() -> game.levelRenderer.hasRenderedAllSections());
-			Show.step(1, () -> { });
+			Show.step(1, () -> {});
 			Show.step(SECONDS, () -> {
 				TIMES.clear();
 				sampling = true;
@@ -200,7 +204,8 @@ final class Prices {
 			Show.step(0, () -> {
 				sampling = false;
 				var sorted = TIMES.stream().sorted().toList();
-				System.out.printf(Locale.ROOT, "AGAIN %d: middle %.3f ms, worst hundredth %.2f ms, %s, %s%n", number, Duel.at(sorted, .5), Duel.at(sorted, .99), game.levelRenderer.getSectionStatistics(), collections());
+				System.out.printf(Locale.ROOT, "AGAIN %d: middle %.3f ms, worst hundredth %.2f ms, %s, %s%n", number, Duel.at(sorted, .5),
+						Duel.at(sorted, .99), game.levelRenderer.getSectionStatistics(), collections());
 				var busy = new TreeMap<Long, String>(Comparator.reverseOrder());
 				for (long id : threads.getAllThreadIds()) {
 					var info = threads.getThreadInfo(id);
@@ -208,15 +213,18 @@ final class Prices {
 						busy.put(threads.getThreadCpuTime(id) - before.getOrDefault(id, 0L), info.getThreadName());
 					}
 				}
-				busy.entrySet().stream().limit(7).forEach(one -> System.out.printf(Locale.ROOT, "AGAIN %d   %6.0f ms %s%n", number, one.getKey() / 1e6, one.getValue()));
+				busy.entrySet().stream().limit(7).forEach(
+						one -> System.out.printf(Locale.ROOT, "AGAIN %d   %6.0f ms %s%n", number, one.getKey() / 1e6, one.getValue()));
 			});
 		}
 	}
 
 	private static String collections() {
-		var all = new StringBuilder(String.format(Locale.ROOT, "process %.0f ms", ((com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean()).getProcessCpuTime() / 1e6));
+		var all = new StringBuilder(String.format(Locale.ROOT, "process %.0f ms",
+				((com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean()).getProcessCpuTime() / 1e6));
 		for (var collector : ManagementFactory.getGarbageCollectorMXBeans()) {
-			all.append(", ").append(collector.getName()).append(' ').append(collector.getCollectionCount()).append(' ').append(collector.getCollectionTime()).append(" ms");
+			all.append(", ").append(collector.getName()).append(' ').append(collector.getCollectionCount()).append(' ')
+					.append(collector.getCollectionTime()).append(" ms");
 		}
 		return all.toString();
 	}
@@ -276,12 +284,13 @@ final class Prices {
 			command("fill ~-12 ~ ~-3 ~-12 ~12 ~26 minecraft:white_concrete");
 			command("fill ~12 ~ ~-3 ~12 ~12 ~26 minecraft:white_concrete");
 			for (int i = 0; i < 100; i++) {
-				command("summon minecraft:item_frame ~%d ~%d ~25 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:%s\",count:1}}".formatted(i % 20 - 10, i / 20, i % 2 == 0 ? "diamond" : "oak_stairs"));
+				command("summon minecraft:item_frame ~%d ~%d ~25 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:%s\",count:1}}"
+						.formatted(i % 20 - 10, i / 20, i % 2 == 0 ? "diamond" : "oak_stairs"));
 			}
 			for (int i = 0; i < 40; i++) {
 				command("summon minecraft:painting ~%d ~%d ~25 {facing:2b,variant:\"minecraft:kebab\"}".formatted(i % 20 - 10, 6 + i / 20));
 				command("summon minecraft:armor_stand ~%d ~ ~%d {NoGravity:1b,ArmorItems:[{},{},{id:\"minecraft:diamond_chestplate\",count:1},{id:\"minecraft:diamond_helmet\",count:1}]}"
-					.formatted(i % 20 - 10, 20 + i / 20 * 2));
+						.formatted(i % 20 - 10, 20 + i / 20 * 2));
 				command("setblock ~%d ~ ~%d minecraft:enchanting_table".formatted(i % 20 - 10, 16 + i / 20 * 2));
 				command("summon minecraft:pig ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 8 + i / 20 * 3));
 				command("summon minecraft:chicken ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 9 + i / 20 * 3));
@@ -291,10 +300,10 @@ final class Prices {
 				command("setblock ~%d ~-2 ~30 minecraft:beacon".formatted(4 * i - 11));
 			}
 		});
-		Show.step(12, () -> { });
+		Show.step(12, () -> {});
 		Show.step(0, () -> Show.shoot("prices-crowd"));
 		// Only chosen at the start, so the other one is another run with -Dduel.prices=crowd
-		compare("batching", false, value -> { }, own.batching);
+		compare("batching", false, value -> {}, own.batching);
 		if (isShort) {
 			return;
 		}
@@ -323,7 +332,8 @@ final class Prices {
 			}
 		});
 		Show.step(0, () -> Show.shoot("prices-particles"));
-		compare("particles", false, value -> options.particles().set(value), ParticleStatus.MINIMAL, ParticleStatus.DECREASED, ParticleStatus.ALL);
+		compare("particles", false, value -> options.particles().set(value), ParticleStatus.MINIMAL, ParticleStatus.DECREASED,
+				ParticleStatus.ALL);
 		toggle("anyParticles", false, value -> {
 			own.anyParticles = value;
 			game.particleEngine.setLevel(game.level);
@@ -337,6 +347,6 @@ final class Prices {
 			}
 		});
 		toggle("brokenBlocks", false, value -> own.brokenBlocks = value);
-		Show.step(0, () -> everyFrame = () -> { });
+		Show.step(0, () -> everyFrame = () -> {});
 	}
 }

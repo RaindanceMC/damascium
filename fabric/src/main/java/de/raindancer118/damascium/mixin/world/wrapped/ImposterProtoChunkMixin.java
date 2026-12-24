@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ImposterProtoChunk.class)
 abstract class ImposterProtoChunkMixin extends ProtoChunk {
-	private ImposterProtoChunkMixin(ChunkPos pos, UpgradeData upgrade, LevelHeightAccessor height, Registry<Biome> biomes, BlendingData blending) {
+	private ImposterProtoChunkMixin(ChunkPos pos, UpgradeData upgrade, LevelHeightAccessor height, Registry<Biome> biomes,
+			BlendingData blending) {
 		super(pos, upgrade, height, biomes, blending);
 	}
 

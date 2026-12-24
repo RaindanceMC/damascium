@@ -12,8 +12,7 @@ final class BorderColumns {
 		void open(int x, int z);
 	}
 
-	private record Edge(int x, int z, long since) {
-	}
+	private record Edge(int x, int z, long since) {}
 
 	private static final long PATIENCE_NANOS = 2_000_000_000;
 

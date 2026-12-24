@@ -55,7 +55,8 @@ abstract class ChunkHolderMixin implements TickingChunks.Member {
 
 	@Inject(method = {"blockChanged", "sectionLightChanged"}, at = @At("RETURN"))
 	private void damascium$tell(CallbackInfo ci) {
-		if (damascium$isCalled && !damascium$isNew && TickingRules.ARE_NEWS_KNOWN && (hasChangedSections || !skyChangedLightSectionFilter.isEmpty() || !blockChangedLightSectionFilter.isEmpty())) {
+		if (damascium$isCalled && !damascium$isNew && TickingRules.ARE_NEWS_KNOWN
+				&& (hasChangedSections || !skyChangedLightSectionFilter.isEmpty() || !blockChangedLightSectionFilter.isEmpty())) {
 			damascium$isNew = true;
 			((TickingChunks.Keeper<?, ?>) playerProvider).damascium$roster().tell(damascium$number);
 		}

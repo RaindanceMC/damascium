@@ -5,7 +5,8 @@ import de.raindancer118.damascium.engine.InterfacePainter;
 import org.joml.Vector4f;
 
 /**
- * What the numbers of a picture mean to the monitor. Packs paint for sRGB, a monitor that takes them for something else shows too much color.
+ * What the numbers of a picture mean to the monitor. Packs paint for sRGB, a monitor that takes them for something else shows too much
+ * color.
  *
  * <p>Same order as the macros a pack gets for them. The theorem behind the numbers is docs/proof/shading.md, 11.
  */

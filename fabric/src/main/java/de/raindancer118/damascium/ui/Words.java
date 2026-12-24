@@ -17,10 +17,10 @@ final class Words {
 	/** VSync and FPS stay as they are. */
 	private static final Pattern CAPITAL = Pattern.compile("(?<= )[A-Z](?=[a-z])");
 	/** play.example.net or 192.0.2.7, while 1.21.1 is only a version. */
-	private static final Pattern ADDRESS = Pattern.compile("(?i)[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}\\b|\\b\\d{1,3}(\\.\\d{1,3}){3}\\b|\\[?[0-9a-f]*:[0-9a-f:]+:[0-9a-f]*");
+	private static final Pattern ADDRESS = Pattern
+			.compile("(?i)[a-z0-9-]+(\\.[a-z0-9-]+)*\\.[a-z]{2,}\\b|\\b\\d{1,3}(\\.\\d{1,3}){3}\\b|\\[?[0-9a-f]*:[0-9a-f:]+:[0-9a-f]*");
 
-	private Words() {
-	}
+	private Words() {}
 
 	/** Of the game, like de_de. */
 	static String language() {
@@ -64,7 +64,8 @@ final class Words {
 		return LANGUAGES.computeIfAbsent(code, missing -> {
 			try (var stream = Words.class.getResourceAsStream("/assets/damascium/lang/" + code + ".json")) {
 				return stream == null ? Map.of()
-					: new Gson().fromJson(new InputStreamReader(stream, StandardCharsets.UTF_8), new TypeToken<Map<String, String>>() { }.getType());
+						: new Gson().fromJson(new InputStreamReader(stream, StandardCharsets.UTF_8),
+								new TypeToken<Map<String, String>>() {}.getType());
 			} catch (IOException failure) {
 				throw new IllegalStateException(failure);
 			}

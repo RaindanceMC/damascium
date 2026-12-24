@@ -61,7 +61,8 @@ class LayeredTest {
 			switch (method.getName()) {
 				case "pushTransform" -> transforms.push((RenderContext.QuadTransform) arguments[0]);
 				case "popTransform" -> transforms.pop();
-				default -> { }
+				default -> {
+				}
 			}
 			return method.getName().equals("getEmitter") ? emitter : null;
 		});
@@ -79,7 +80,8 @@ class LayeredTest {
 		}
 
 		@Override
-		public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) {
+		public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random,
+				RenderContext context) {
 			for (var quad : quads) {
 				if (quad == null) {
 					throw new IllegalStateException("Broken model");
@@ -92,9 +94,12 @@ class LayeredTest {
 
 	@Test
 	void everyQuadArrivesOnceInItsLayer() {
-		var model = new Model(BlendMode.DEFAULT, BlendMode.CUTOUT, BlendMode.DEFAULT, BlendMode.TRANSLUCENT, BlendMode.SOLID, BlendMode.CUTOUT_MIPPED);
+		var model = new Model(BlendMode.DEFAULT, BlendMode.CUTOUT, BlendMode.DEFAULT, BlendMode.TRANSLUCENT, BlendMode.SOLID,
+				BlendMode.CUTOUT_MIPPED);
 		new Layered(model, layers).emitBlockQuads(null, null, BlockPos.ZERO, RandomSource::create, renderer());
-		assertEquals(Arrays.asList(null, RenderType.cutout(), null, RenderType.translucent(), RenderType.solid(), RenderType.cutoutMipped()), arrived);
+		assertEquals(
+				Arrays.asList(null, RenderType.cutout(), null, RenderType.translucent(), RenderType.solid(), RenderType.cutoutMipped()),
+				arrived);
 	}
 
 	/** What a model changes about its quads itself comes first, only then it is clear which layer they want. */
@@ -102,7 +107,8 @@ class LayeredTest {
 	void theLastWordCounts() {
 		var model = new Model(BlendMode.DEFAULT) {
 			@Override
-			public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) {
+			public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random,
+					RenderContext context) {
 				context.pushTransform(quad -> {
 					wanted = BlendMode.CUTOUT;
 					return true;

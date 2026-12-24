@@ -27,13 +27,11 @@ class BlockKindsTest {
 
 	/** What Mixin leaves behind in a class when a mod lets players walk through walls. */
 	private static class Asks {
-		private void handler$phase(BlockGetter level, BlockPos pos, CollisionContext who, CallbackInfoReturnable<VoxelShape> cir) {
-		}
+		private void handler$phase(BlockGetter level, BlockPos pos, CollisionContext who, CallbackInfoReturnable<VoxelShape> cir) {}
 	}
 
 	private static class AsksNobody {
-		private void handler$phase(CallbackInfoReturnable<VoxelShape> cir) {
-		}
+		private void handler$phase(CallbackInfoReturnable<VoxelShape> cir) {}
 	}
 
 	private static class Replaces {
@@ -45,8 +43,7 @@ class BlockKindsTest {
 	/** Handlers do not have to say what they return. */
 	@SuppressWarnings("rawtypes")
 	private static class SaysNothing {
-		private void handler$phase(CallbackInfoReturnable cir) {
-		}
+		private void handler$phase(CallbackInfoReturnable cir) {}
 	}
 
 	private static class Wraps {
@@ -56,11 +53,9 @@ class BlockKindsTest {
 	}
 
 	private static class Harmless {
-		private void handler$cache(CallbackInfo ci) {
-		}
+		private void handler$cache(CallbackInfo ci) {}
 
-		private void handler$light(CallbackInfoReturnable<Boolean> cir) {
-		}
+		private void handler$light(CallbackInfoReturnable<Boolean> cir) {}
 
 		public VoxelShape getShape(BlockGetter level, BlockPos pos, CollisionContext who) {
 			return null;
@@ -77,7 +72,8 @@ class BlockKindsTest {
 		assertTrue(BlockKinds.isChanged(Merged.of(Wraps.class)));
 		assertFalse(BlockKinds.isChanged(Merged.of(Harmless.class)));
 		assertFalse(BlockKinds.isChanged(BlockBehaviour.BlockStateBase.class));
-		for (var type : new Class<?>[] {Block.class, BlockBehaviour.class, BlockState.class, CrossCollisionBlock.class, FenceBlock.class, FenceGateBlock.class, WallBlock.class}) {
+		for (var type : new Class<?>[] {Block.class, BlockBehaviour.class, BlockState.class, CrossCollisionBlock.class, FenceBlock.class,
+			FenceGateBlock.class, WallBlock.class}) {
 			assertFalse(BlockKinds.isChanged(type), type.getName());
 		}
 	}
@@ -87,7 +83,8 @@ class BlockKindsTest {
 	void asksForEveryShapeThen() {
 		for (var state : Chunks.ALL) {
 			int asked = BlockKinds.find(state, true);
-			assertEquals(state.hasLargeCollisionShape() ? BlockKinds.HARD | BlockKinds.LARGE : BlockKinds.HARD, asked & SHAPE, state.toString());
+			assertEquals(state.hasLargeCollisionShape() ? BlockKinds.HARD | BlockKinds.LARGE : BlockKinds.HARD, asked & SHAPE,
+					state.toString());
 			assertEquals(BlockKinds.find(state, false) & ~SHAPE, asked & ~SHAPE, state.toString());
 		}
 	}

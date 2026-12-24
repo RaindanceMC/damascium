@@ -14,10 +14,13 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(DefendVillageTargetGoal.class)
 abstract class DefendVillageTargetGoalMixin {
 	/** Every golem wants to know what every villager around thinks of every player around. Without players nobody has to be asked. */
-	@WrapOperation(method = "canUse", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/Level;getNearbyEntities(Ljava/lang/Class;Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"))
-	private <T extends LivingEntity> List<T> damascium$askOnlyAboutSomebody(Level level, Class<T> kind, TargetingConditions conditions, LivingEntity golem, AABB box,
-		Operation<List<T>> original) {
+	@WrapOperation(
+			method = "canUse",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/Level;getNearbyEntities(Ljava/lang/Class;Lnet/minecraft/world/entity/ai/targeting/TargetingConditions;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"))
+	private <T extends LivingEntity> List<T> damascium$askOnlyAboutSomebody(Level level, Class<T> kind, TargetingConditions conditions,
+			LivingEntity golem, AABB box, Operation<List<T>> original) {
 		for (var player : level.players()) {
 			if (box.contains(player.getX(), player.getY(), player.getZ())) {
 				return original.call(level, kind, conditions, golem, box);

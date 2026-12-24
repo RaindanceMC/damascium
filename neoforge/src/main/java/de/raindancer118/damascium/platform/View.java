@@ -24,7 +24,10 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.common.world.AuxiliaryLightManager;
 import org.slf4j.LoggerFactory;
 
-/** What models may ask about the section they are built for, besides Minecraft's own questions. Created on the render thread, read by a worker. */
+/**
+ * What models may ask about the section they are built for, besides Minecraft's own questions. Created on the render thread, read by a
+ * worker.
+ */
 public abstract class View implements BlockAndTintGetter {
 	/** Whether it is worth to {@link #ask}. NeoForge has {@link ModelData} for that. */
 	public static final boolean ASKS = false;

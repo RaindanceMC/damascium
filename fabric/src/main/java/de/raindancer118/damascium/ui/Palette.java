@@ -17,8 +17,7 @@ final class Palette {
 	static final int[] LOAD = {0xFF6BB26E, 0xFFA5B955, 0xFFE0B843, 0xFFE28B3D, 0xFFDC4A3A};
 	static final int BLANK = 0;
 
-	private Palette() {
-	}
+	private Palette() {}
 
 	static int mix(int from, int to, float share) {
 		float t = Math.clamp(share, 0, 1);

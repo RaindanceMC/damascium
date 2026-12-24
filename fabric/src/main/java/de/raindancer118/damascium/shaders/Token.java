@@ -46,7 +46,8 @@ record Token(int kind, String text, int gap) {
 			}
 			if (token.gap == LINE) {
 				out.append('\n');
-			} else if (token.gap == SPACE || !out.isEmpty() && !(name && token.is(".")) && sticks(out.charAt(out.length() - 1), token.text.charAt(0))) {
+			} else if (token.gap == SPACE
+					|| !out.isEmpty() && !(name && token.is(".")) && sticks(out.charAt(out.length() - 1), token.text.charAt(0))) {
 				out.append(' ');
 			}
 			out.append(token.text);

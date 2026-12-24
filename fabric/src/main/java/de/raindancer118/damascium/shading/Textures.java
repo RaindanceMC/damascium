@@ -25,11 +25,9 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Textures, images and storage buffers that do not depend on what is drawn: the ones that a pack brings along or asks for */
 final class Textures {
-	private record Image(PackProperties.Image wish, int[] texture) {
-	}
+	private record Image(PackProperties.Image wish, int[] texture) {}
 
-	private record Storage(int index, PackProperties.Storage wish, int[] buffer) {
-	}
+	private record Storage(int index, PackProperties.Storage wish, int[] buffer) {}
 
 	private final ShaderPack pack;
 	private final TextureUnits units;
@@ -45,9 +43,11 @@ final class Textures {
 	private final List<Upload> uploads = new ArrayList<>();
 	private int nextUnit = TextureUnits.CUSTOM;
 
-	/** Pixels on their way to the graphics card. @param data lets go of them */
-	private record Upload(int unit, IntSupplier texture, Runnable data) {
-	}
+	/**
+	 * Pixels on their way to the graphics card.
+	 * @param data lets go of them
+	 */
+	private record Upload(int unit, IntSupplier texture, Runnable data) {}
 
 	/** Reads everything, {@link #upload} brings it to the graphics card. */
 	Textures(ShaderPack pack, TextureUnits units, int noiseResolution) throws IOException {
@@ -153,7 +153,7 @@ final class Textures {
 			glTextureStorage2D(texture, 1, GL_RGBA8, 1, 1);
 			glTextureSubImage2D(texture, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, new int[] {color});
 			return texture;
-		}, () -> { }));
+		}, () -> {}));
 	}
 
 	/** The same pixels as in Iris (NativeImageBackedNoiseTexture, LGPL-3.0), because the clouds of some packs follow from them */
@@ -196,7 +196,8 @@ final class Textures {
 				int texture = own(texture(GL_TEXTURE_2D, filter.blur(), filter.clamp()));
 				glTextureStorage2D(texture, 1, GL_RGBA8, image.getWidth(), image.getHeight());
 				unpackTightly();
-				glTextureSubImage2D(texture, 0, 0, 0, image.getWidth(), image.getHeight(), GL_RGBA, GL_UNSIGNED_BYTE, image.getPixelsRGBA());
+				glTextureSubImage2D(texture, 0, 0, 0, image.getWidth(), image.getHeight(), GL_RGBA, GL_UNSIGNED_BYTE,
+						image.getPixelsRGBA());
 				return texture;
 			}, image::close));
 			return;
@@ -211,7 +212,9 @@ final class Textures {
 			default -> GL_TEXTURE_2D;
 		};
 		var data = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
-		uploads.add(new Upload(unit, () -> upload(target, texture(target, filter.blur() && !raw.format().integer, filter.clamp()), raw, data), () -> MemoryUtil.memFree(data)));
+		uploads.add(
+				new Upload(unit, () -> upload(target, texture(target, filter.blur() && !raw.format().integer, filter.clamp()), raw, data),
+						() -> MemoryUtil.memFree(data)));
 	}
 
 	private int upload(int target, int texture, TextureSource.Raw raw, ByteBuffer data) {
@@ -225,7 +228,8 @@ final class Textures {
 			}
 			case GL_TEXTURE_3D -> {
 				glTextureStorage3D(texture, 1, format, raw.width(), raw.height(), raw.depth());
-				glTextureSubImage3D(texture, 0, 0, 0, 0, raw.width(), raw.height(), raw.depth(), raw.pixels().format(), raw.pixels().type(), data);
+				glTextureSubImage3D(texture, 0, 0, 0, 0, raw.width(), raw.height(), raw.depth(), raw.pixels().format(), raw.pixels().type(),
+						data);
 			}
 			default -> {
 				glTextureStorage2D(texture, 1, format, raw.width(), raw.height());
@@ -274,12 +278,14 @@ final class Textures {
 			if (storage.buffer[0] == 0 || wish.relative()) {
 				glDeleteBuffers(storage.buffer[0]);
 				int buffer = storage.buffer[0] = glCreateBuffers();
-				long bytes = wish.relative() ? wish.bytes() * (long) (width * wish.scaleX()) * (long) (height * wish.scaleY()) : wish.bytes();
+				long bytes = wish.relative() ? wish.bytes() * (long) (width * wish.scaleX()) * (long) (height * wish.scaleY())
+						: wish.bytes();
 				glNamedBufferStorage(buffer, Math.max(bytes, 4), GL_DYNAMIC_STORAGE_BIT);
 				glClearNamedBufferData(buffer, GL_R8UI, GL_RED_INTEGER, GL_UNSIGNED_BYTE, new int[1]);
 				if (wish.file() != null) {
 					byte[] start = pack.file(wish.file());
-					var data = MemoryUtil.memAlloc((int) Math.min(start.length, bytes)).put(start, 0, (int) Math.min(start.length, bytes)).flip();
+					var data = MemoryUtil.memAlloc((int) Math.min(start.length, bytes)).put(start, 0, (int) Math.min(start.length, bytes))
+							.flip();
 					glNamedBufferSubData(buffer, 0, data);
 					MemoryUtil.memFree(data);
 				}
@@ -289,7 +295,8 @@ final class Textures {
 
 	private static void clear(Image image) {
 		var format = image.wish.format();
-		glClearTexImage(image.texture[0], 0, format.integer ? GL_RED_INTEGER : GL_RED, format.integer ? GL_UNSIGNED_INT : GL_FLOAT, (int[]) null);
+		glClearTexImage(image.texture[0], 0, format.integer ? GL_RED_INTEGER : GL_RED, format.integer ? GL_UNSIGNED_INT : GL_FLOAT,
+				(int[]) null);
 	}
 
 	/** At the start of each picture */
@@ -319,7 +326,7 @@ final class Textures {
 
 	int storage(int index) {
 		return storages.stream().filter(storage -> storage.index == index).findFirst().map(storage -> storage.buffer[0])
-			.orElseThrow(() -> new PackException("There is no bufferObject." + index));
+				.orElseThrow(() -> new PackException("There is no bufferObject." + index));
 	}
 
 	void delete() {

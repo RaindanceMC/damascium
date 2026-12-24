@@ -33,8 +33,7 @@ class TransformerGuestsTest {
 		}
 
 		@Override
-		public void acceptTargets(Set<String> own, Set<String> others) {
-		}
+		public void acceptTargets(Set<String> own, Set<String> others) {}
 
 		@Override
 		public List<String> getMixins() {
@@ -42,12 +41,10 @@ class TransformerGuestsTest {
 		}
 
 		@Override
-		public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-		}
+		public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {}
 
 		@Override
-		public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-		}
+		public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {}
 	}
 
 	static final class BusyBefore extends Idle {
@@ -57,14 +54,12 @@ class TransformerGuestsTest {
 		}
 
 		@Override
-		public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-		}
+		public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {}
 	}
 
 	static final class BusyAfter extends Idle {
 		@Override
-		public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-		}
+		public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {}
 
 		@Override
 		public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {
@@ -72,8 +67,7 @@ class TransformerGuestsTest {
 		}
 	}
 
-	static final class Inherits extends Idle {
-	}
+	static final class Inherits extends Idle {}
 
 	private static byte[] code(Class<?> type) throws IOException {
 		try (var in = type.getResourceAsStream(type.getName().substring(type.getPackageName().length() + 1) + ".class")) {
@@ -97,7 +91,8 @@ class TransformerGuestsTest {
 	@Test
 	void withoutPluginNobodyRunsAnything() {
 		assertFalse(TransformerGuests.mayLoadClasses(List.of(), path -> new byte[0]));
-		assertFalse(mayLoadClasses("{\"package\": \"a.mixin\", \"client\": [\"SomeMixin\"], \"injectors\": {\"defaultRequire\": 1}}", null));
+		assertFalse(
+				mayLoadClasses("{\"package\": \"a.mixin\", \"client\": [\"SomeMixin\"], \"injectors\": {\"defaultRequire\": 1}}", null));
 	}
 
 	@Test
@@ -120,8 +115,8 @@ class TransformerGuestsTest {
 
 	@Test
 	void otherWaysIntoMixinCount() {
-		for (var config : List.of("{\"refmapWrapper\": \"a.Names\"}", "{\"parent\": \"other.mixins.json\"}", "{\"injectors\": {\"injectionPoints\": [\"a.Point\"]}}",
-			"{\"injectors\": {\"dynamicSelectors\": [\"a.Selector\"]}}")) {
+		for (var config : List.of("{\"refmapWrapper\": \"a.Names\"}", "{\"parent\": \"other.mixins.json\"}",
+				"{\"injectors\": {\"injectionPoints\": [\"a.Point\"]}}", "{\"injectors\": {\"dynamicSelectors\": [\"a.Selector\"]}}")) {
 			assertTrue(mayLoadClasses(config, null), config);
 		}
 	}
@@ -129,7 +124,7 @@ class TransformerGuestsTest {
 	@Test
 	void whatCannotBeReadCounts() throws IOException {
 		var good = code(Idle.class);
-		assertTrue(mayLoadClasses("{\"plugin\": \"a.Plugin\"}", new byte[]{1, 2, 3}));
+		assertTrue(mayLoadClasses("{\"plugin\": \"a.Plugin\"}", new byte[] {1, 2, 3}));
 		assertTrue(mayLoadClasses("{\"plugin\": \"a.Plugin\"}", Arrays.copyOf(good, good.length / 2)));
 		assertTrue(mayLoadClasses("{\"plugin\": \"a.Missing\"}", good));
 		assertTrue(mayLoadClasses("{\"plugin\": 5, ", good));

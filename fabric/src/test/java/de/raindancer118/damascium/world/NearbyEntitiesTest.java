@@ -48,8 +48,7 @@ class NearbyEntitiesTest {
 		}
 
 		@Override
-		public void setLevelCallback(EntityInLevelCallback callback) {
-		}
+		public void setLevelCallback(EntityInLevelCallback callback) {}
 
 		@Override
 		public Stream<? extends EntityAccess> getSelfAndPassengers() {
@@ -62,8 +61,7 @@ class NearbyEntitiesTest {
 		}
 
 		@Override
-		public void setRemoved(Entity.RemovalReason reason) {
-		}
+		public void setRemoved(Entity.RemovalReason reason) {}
 
 		@Override
 		public boolean shouldBeSaved() {
@@ -88,9 +86,11 @@ class NearbyEntitiesTest {
 		var random = new Random(3);
 		int visited = 0;
 		for (int round = 0; round < 200; round++) {
-			var storage = new EntitySectionStorage<>(EntityAccess.class, chunk -> (chunk & 3) == 0 ? Visibility.HIDDEN : Visibility.TICKING);
+			var storage = new EntitySectionStorage<>(EntityAccess.class,
+					chunk -> (chunk & 3) == 0 ? Visibility.HIDDEN : Visibility.TICKING);
 			for (int i = 0; i < 400; i++) {
-				var section = storage.getOrCreateSection(SectionPos.asLong(random.nextInt(8) - 4, random.nextInt(8) - 4, random.nextInt(8) - 4));
+				var section = storage
+						.getOrCreateSection(SectionPos.asLong(random.nextInt(8) - 4, random.nextInt(8) - 4, random.nextInt(8) - 4));
 				if (random.nextInt(4) > 0) {
 					section.add(new Dot(i));
 				}

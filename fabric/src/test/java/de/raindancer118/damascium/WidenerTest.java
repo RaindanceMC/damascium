@@ -50,7 +50,8 @@ class WidenerTest {
 	}
 
 	private static boolean isInherited(ClassNode type, String name, String descriptor) {
-		return type.methods.stream().anyMatch(method -> method.name.equals(name) && method.desc.equals(descriptor) && (method.access & CLOSED) == 0);
+		return type.methods.stream()
+				.anyMatch(method -> method.name.equals(name) && method.desc.equals(descriptor) && (method.access & CLOSED) == 0);
 	}
 
 	private static HashMap<String, ClassNode> minecraft() throws IOException {

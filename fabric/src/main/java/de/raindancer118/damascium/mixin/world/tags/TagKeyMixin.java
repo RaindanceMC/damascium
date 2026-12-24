@@ -27,7 +27,8 @@ abstract class TagKeyMixin implements TagBits.Numbered {
 	}
 
 	@Inject(method = "create", at = @At("RETURN"))
-	private static <T> void damascium$count(ResourceKey<? extends Registry<T>> registry, ResourceLocation name, CallbackInfoReturnable<TagKey<T>> cir) {
+	private static <T> void damascium$count(ResourceKey<? extends Registry<T>> registry, ResourceLocation name,
+			CallbackInfoReturnable<TagKey<T>> cir) {
 		var tag = (TagBits.Numbered) (Object) cir.getReturnValue();
 		if (tag.damascium$number() == 0) {
 			TagBits.count(tag);

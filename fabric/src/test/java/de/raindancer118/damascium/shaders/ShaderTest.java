@@ -19,10 +19,13 @@ class ShaderTest {
 
 	@Test
 	void numbersBecomeConstantsInEveryStage() {
-		var before = shader("uniform float rain;\nvoid main() {}", "uniform highp float rain;\nuniform  int  water ;\nuniform bool roof;\nuniform float rainy;\nvoid main() { float a = rain; }");
+		var before = shader("uniform float rain;\nvoid main() {}",
+				"uniform highp float rain;\nuniform  int  water ;\nuniform bool roof;\nuniform float rainy;\nvoid main() { float a = rain; }");
 		var after = before.settled(Map.of("rain", 1.7777778F, "water", 2F, "roof", 1F));
 		assertEquals("const float rain = 1.7777778;\nvoid main() {}", after.sources.get(Stage.VERTEX));
-		assertEquals("const float rain = 1.7777778;\nconst int water = 2;\nconst bool roof = true;\nuniform float rainy;\nvoid main() { float a = rain; }", after.sources.get(Stage.FRAGMENT));
+		assertEquals(
+				"const float rain = 1.7777778;\nconst int water = 2;\nconst bool roof = true;\nuniform float rainy;\nvoid main() { float a = rain; }",
+				after.sources.get(Stage.FRAGMENT));
 		assertEquals(before.samplers, after.samplers);
 		assertNotEquals(before.hash(), after.hash());
 	}
@@ -32,7 +35,8 @@ class ShaderTest {
 	void noNumberIsRounded() {
 		for (float number : new float[] {0, -0F, 0.05F, 1F / 3, Float.MIN_VALUE, Float.MAX_VALUE, -12.5F, 1E10F}) {
 			var source = shader("", "uniform float x;").settled(Map.of("x", number)).sources.get(Stage.FRAGMENT);
-			assertEquals(Float.floatToIntBits(number), Float.floatToIntBits(Float.parseFloat(source.substring("const float x = ".length(), source.length() - 1))));
+			assertEquals(Float.floatToIntBits(number),
+					Float.floatToIntBits(Float.parseFloat(source.substring("const float x = ".length(), source.length() - 1))));
 		}
 	}
 

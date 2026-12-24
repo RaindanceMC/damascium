@@ -77,8 +77,9 @@ class MixinsTest {
 			if (annotation.desc.endsWith("/Mixin;")) {
 				values(annotation, "value").forEach(type -> targets.add(((Type) type).getClassName()));
 				// Classes of other mods, which are not here
-				values(annotation, "targets").stream().map(String.class::cast).filter(name -> LOADER.getResource(name.replace('.', '/') + ".class") != null)
-					.forEach(name -> targets.add(name.replace('/', '.')));
+				values(annotation, "targets").stream().map(String.class::cast)
+						.filter(name -> LOADER.getResource(name.replace('.', '/') + ".class") != null)
+						.forEach(name -> targets.add(name.replace('/', '.')));
 			}
 		}
 		return targets;

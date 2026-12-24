@@ -7,8 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class SurroundingBlocksTest {
 	/** What the end of Entity.move leaves behind. */
-	private record Left(int ticks, boolean hisses) {
-	}
+	private record Left(int ticks, boolean hisses) {}
 
 	private static Left end(boolean nothingBurns, boolean wasOnFire, int ticks, int best, boolean wet) {
 		if (!nothingBurns) {

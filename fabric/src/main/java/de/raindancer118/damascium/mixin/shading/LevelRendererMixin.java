@@ -35,9 +35,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Tells the shader pack where in the picture Minecraft is. */
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", shift = At.Shift.AFTER, remap = false))
-	private void damascium$begin(DeltaTracker delta, boolean outline, Camera camera, GameRenderer game, LightTexture light, Matrix4f view, Matrix4f projection,
-		CallbackInfo ci) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V",
+					shift = At.Shift.AFTER,
+					remap = false))
+	private void damascium$begin(DeltaTracker delta, boolean outline, Camera camera, GameRenderer game, LightTexture light, Matrix4f view,
+			Matrix4f projection, CallbackInfo ci) {
 		Frame.begin(delta.getGameTimeDeltaPartialTick(true), camera, view, projection);
 		Frame.stage(RenderStage.CUSTOM_SKY);
 	}
@@ -47,28 +53,45 @@ abstract class LevelRendererMixin {
 		Frame.stage(RenderStage.SKY);
 	}
 
-	@Inject(method = "renderSky", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
+	@Inject(
+			method = "renderSky",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
 	private void damascium$sunset(CallbackInfo ci) {
 		Frame.stage(RenderStage.SUNSET);
 	}
 
-	@Inject(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/ResourceLocation;"))
+	@Inject(
+			method = "renderSky",
+			at = @At(
+					value = "FIELD",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;SUN_LOCATION:Lnet/minecraft/resources/ResourceLocation;"))
 	private void damascium$sun(CallbackInfo ci) {
 		Frame.stage(RenderStage.SUN);
 	}
 
-	@Inject(method = "renderSky", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/LevelRenderer;MOON_LOCATION:Lnet/minecraft/resources/ResourceLocation;"))
+	@Inject(
+			method = "renderSky",
+			at = @At(
+					value = "FIELD",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;MOON_LOCATION:Lnet/minecraft/resources/ResourceLocation;"))
 	private void damascium$moon(CallbackInfo ci) {
 		Frame.stage(RenderStage.MOON);
 	}
 
-	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getStarBrightness(F)F"))
+	@Inject(
+			method = "renderSky",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getStarBrightness(F)F"))
 	private void damascium$stars(CallbackInfo ci) {
 		Frame.stage(RenderStage.STARS);
 	}
 
-	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getEyePosition(F)Lnet/minecraft/world/phys/Vec3;"))
+	@Inject(
+			method = "renderSky",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/player/LocalPlayer;getEyePosition(F)Lnet/minecraft/world/phys/Vec3;"))
 	private void damascium$void(CallbackInfo ci) {
 		Frame.stage(RenderStage.VOID);
 	}
@@ -79,15 +102,25 @@ abstract class LevelRendererMixin {
 		return foggy && !Frame.isDrawing();
 	}
 
-	@ModifyExpressionValue(method = "renderSky", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
+	@ModifyExpressionValue(
+			method = "renderSky",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
 	private float[] damascium$noSunsetInWater(float[] color) {
 		return Frame.isInFluid() ? null : color;
 	}
 
 	/** The path of the sun is tilted in packs, but only what turns with it. */
-	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V", ordinal = 0,
-		shift = At.Shift.AFTER), slice = @Slice(from = @At(value = "FIELD", target = "Lcom/mojang/math/Axis;YP:Lcom/mojang/math/Axis;", opcode = Opcodes.GETSTATIC)))
+	@Inject(
+			method = "renderSky",
+			at = @At(
+					value = "INVOKE",
+					target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V",
+					ordinal = 0,
+					shift = At.Shift.AFTER),
+			slice = @Slice(
+					from = @At(value = "FIELD", target = "Lcom/mojang/math/Axis;YP:Lcom/mojang/math/Axis;", opcode = Opcodes.GETSTATIC)))
 	private void damascium$tilt(CallbackInfo ci, @Local PoseStack pose) {
 		float angle = Frame.sunPathRotation();
 		if (angle != 0) {
@@ -95,98 +128,157 @@ abstract class LevelRendererMixin {
 		}
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=fog"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=fog"))
 	private void damascium$afterSky(CallbackInfo ci) {
 		Frame.stage(RenderStage.NONE);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=terrain"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=terrain"))
 	private void damascium$terrain(CallbackInfo ci) {
 		Frame.beforeTerrain();
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=entities"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=entities"))
 	private void damascium$entities(CallbackInfo ci) {
 		Frame.stage(RenderStage.ENTITIES);
 	}
 
 	/** The shadow map has just been filled with the same. */
-	@WrapWithCondition(method = "renderEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;"
-		+ "render(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
-	private boolean damascium$repeat(EntityRenderDispatcher dispatcher, Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack pose,
-		MultiBufferSource buffers, int light) {
+	@WrapWithCondition(
+			method = "renderEntity",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;"
+							+ "render(Lnet/minecraft/world/entity/Entity;DDDFFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"))
+	private boolean damascium$repeat(EntityRenderDispatcher dispatcher, Entity entity, double x, double y, double z, float yaw,
+			float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
 		return !Frame.repeat(entity, x, y, z, yaw, partialTick, pose, buffers, light);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=blockentities"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=blockentities"))
 	private void damascium$blockEntities(CallbackInfo ci) {
 		Frame.stage(RenderStage.BLOCK_ENTITIES);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=destroyProgress"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=destroyProgress"))
 	private void damascium$cracks(CallbackInfo ci) {
 		Frame.stage(RenderStage.DESTROY);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=outline"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=outline"))
 	private void damascium$outline(CallbackInfo ci) {
 		Frame.stage(RenderStage.OUTLINE);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/debug/DebugRenderer;"
-		+ "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;DDD)V"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/debug/DebugRenderer;"
+							+ "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;DDD)V"))
 	private void damascium$debug(CallbackInfo ci) {
 		Frame.stage(RenderStage.DEBUG);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=translucent"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=translucent"))
 	private void damascium$translucent(CallbackInfo ci) {
 		Frame.beforeTranslucent();
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=particles"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=particles"))
 	private void damascium$particles(CallbackInfo ci) {
 		Frame.stage(RenderStage.PARTICLES);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=clouds"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=clouds"))
 	private void damascium$clouds(CallbackInfo ci) {
 		Frame.stage(RenderStage.CLOUDS);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=weather"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=weather"))
 	private void damascium$weather(CallbackInfo ci) {
 		Frame.stage(RenderStage.RAIN_SNOW);
 	}
 
-	@ModifyArg(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;depthMask(Z)V", ordinal = 0, remap = false))
+	@ModifyArg(
+			method = "renderSnowAndRain",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;depthMask(Z)V", ordinal = 0, remap = false))
 	private boolean damascium$rainDepth(boolean isWritten) {
 		return isWritten || Frame.hasDeepRain();
 	}
 
 	/** With the setting for few particles Minecraft leaves out exactly the drops, the sound stays. */
-	@ModifyExpressionValue(method = "tickRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;", ordinal = 1))
+	@ModifyExpressionValue(
+			method = "tickRain",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;", ordinal = 1))
 	private Object damascium$drops(Object particles) {
 		return Frame.hidesDrops() ? ParticleStatus.MINIMAL : particles;
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderWorldBorder(Lnet/minecraft/client/Camera;)V"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderWorldBorder(Lnet/minecraft/client/Camera;)V"))
 	private void damascium$border(CallbackInfo ci) {
 		Frame.stage(RenderStage.WORLD_BORDER);
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"))
-	private void damascium$earlyParticles(DeltaTracker delta, boolean outline, Camera camera, GameRenderer game, LightTexture light, Matrix4f view,
-		Matrix4f projection, CallbackInfo ci) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;entitiesForRendering()Ljava/lang/Iterable;"))
+	private void damascium$earlyParticles(DeltaTracker delta, boolean outline, Camera camera, GameRenderer game, LightTexture light,
+			Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		Frame.earlyParticles(light);
 	}
 
@@ -203,12 +295,18 @@ abstract class LevelRendererMixin {
 		return !Frame.isDrawing();
 	}
 
-	@WrapWithCondition(method = "renderSectionLayer", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;draw()V"))
-	private boolean damascium$section(VertexBuffer buffer, @Local(argsOnly = true) RenderType type, @Local(argsOnly = true, ordinal = 0) double x,
-		@Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z, @Local(argsOnly = true, ordinal = 0) Matrix4f view,
-		@Local(argsOnly = true, ordinal = 1) Matrix4f projection, @Local SectionRenderDispatcher.RenderSection section, @Local ShaderInstance shader) {
+	@WrapWithCondition(
+			method = "renderSectionLayer",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexBuffer;draw()V"))
+	private boolean damascium$section(VertexBuffer buffer, @Local(argsOnly = true) RenderType type,
+			@Local(argsOnly = true, ordinal = 0) double x,
+			@Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z,
+			@Local(argsOnly = true, ordinal = 0) Matrix4f view,
+			@Local(argsOnly = true, ordinal = 1) Matrix4f projection, @Local SectionRenderDispatcher.RenderSection section,
+			@Local ShaderInstance shader) {
 		BlockPos origin = section.getOrigin();
-		if (Frame.section(buffer, type, (float) (origin.getX() - x), (float) (origin.getY() - y), (float) (origin.getZ() - z), view, projection, shader)) {
+		if (Frame.section(buffer, type, (float) (origin.getX() - x), (float) (origin.getY() - y), (float) (origin.getZ() - z), view,
+				projection, shader)) {
 			return false;
 		}
 		if (Frame.isDrawing() && shader.CHUNK_OFFSET != null) {

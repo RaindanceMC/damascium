@@ -10,8 +10,7 @@ public final class Distance {
 	/** The last place on the slider. */
 	public static final int LAST = placeOf(MOST);
 
-	private Distance() {
-	}
+	private Distance() {}
 
 	/** Beyond Minecraft's distances a single chunk makes no difference: steps of four up to 64, then of eight. */
 	public static int at(int place) {

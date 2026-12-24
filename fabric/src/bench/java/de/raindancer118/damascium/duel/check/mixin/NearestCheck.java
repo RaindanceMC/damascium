@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = NearestPlayers.class, remap = false)
 abstract class NearestCheck {
 	@Inject(method = "find", at = @At("RETURN"))
-	private void damascium_duel$askEverybody(Iterable<? extends Entity> all, Predicate<? super Entity> counts, double x, double y, double z, CallbackInfoReturnable<Entity> cir) {
+	private void damascium_duel$askEverybody(Iterable<? extends Entity> all, Predicate<? super Entity> counts, double x, double y, double z,
+			CallbackInfoReturnable<Entity> cir) {
 		Entity nearest = null;
 		for (var one : all) {
 			if (counts.test(one) && (nearest == null || one.distanceToSqr(x, y, z) < nearest.distanceToSqr(x, y, z))) {

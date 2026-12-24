@@ -11,14 +11,19 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.PalettedContainer;
 
-/** What the workers read instead of the world. A section belongs to 27 of their jobs, one copy serves all of them. See docs/PROOF.md, lemma 19 */
+/**
+ * What the workers read instead of the world. A section belongs to 27 of their jobs, one copy serves all of them. See docs/PROOF.md, lemma
+ * 19
+ */
 final class SectionCopies {
-	/** Enough for everything around the sections that come next, up to a distance of 32 chunks. Under 1 MB as long as the world has not changed since, and at most about 12. */
+	/**
+	 * Enough for everything around the sections that come next, up to a distance of 32 chunks. Under 1 MB as long as the world has not
+	 * changed since, and at most about 12.
+	 */
 	static final int MOST = 4096;
 
 	/** @param changes how many the section had seen when it was copied */
-	private record Kept(PalettedContainer<BlockState> of, int changes, PackedBlocks copy) {
-	}
+	private record Kept(PalettedContainer<BlockState> of, int changes, PackedBlocks copy) {}
 
 	private final Long2ObjectLinkedOpenHashMap<Kept> blocks = new Long2ObjectLinkedOpenHashMap<>();
 	/** Only for one frame, nothing says when they change. */

@@ -12,7 +12,8 @@ abstract class CloseCheck {
 	@WrapMethod(method = "anyPlayerCloseEnoughForSpawning")
 	private boolean damascium_duel$anybody(ChunkPos chunk, Operation<Boolean> isAnybody) {
 		boolean found = isAnybody.call(chunk);
-		Checks.same("chunks with somebody close", found == !((ChunkMap) (Object) this).getPlayersCloseForSpawning(chunk).isEmpty(), chunk::toString);
+		Checks.same("chunks with somebody close", found == !((ChunkMap) (Object) this).getPlayersCloseForSpawning(chunk).isEmpty(),
+				chunk::toString);
 		return found;
 	}
 }

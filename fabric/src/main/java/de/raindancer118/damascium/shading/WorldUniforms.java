@@ -62,12 +62,14 @@ final class WorldUniforms {
 	private static final double WALK_RANGE = 30000;
 	private static final double JUMP_RANGE = 1000;
 	/** In the order of the CAT_ macros, the first that fits */
-	private static final List<Map.Entry<TagKey<Biome>, Integer>> CATEGORIES = List.of(Map.entry(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, 0),
-		Map.entry(BiomeTags.HAS_VILLAGE_SNOWY, 7), Map.entry(BiomeTags.IS_HILL, 2), Map.entry(BiomeTags.IS_TAIGA, 1), Map.entry(BiomeTags.IS_OCEAN, 11),
-		Map.entry(BiomeTags.IS_JUNGLE, 3), Map.entry(BiomeTags.IS_FOREST, 10), Map.entry(BiomeTags.IS_BADLANDS, 4), Map.entry(BiomeTags.IS_NETHER, 16),
-		Map.entry(BiomeTags.IS_END, 8), Map.entry(BiomeTags.IS_BEACH, 9), Map.entry(BiomeTags.HAS_DESERT_PYRAMID, 12), Map.entry(BiomeTags.IS_RIVER, 13),
-		Map.entry(BiomeTags.HAS_CLOSER_WATER_FOG, 14), Map.entry(BiomeTags.PLAYS_UNDERWATER_MUSIC, 18), Map.entry(BiomeTags.WITHOUT_ZOMBIE_SIEGES, 15),
-		Map.entry(BiomeTags.IS_MOUNTAIN, 17));
+	private static final List<Map.Entry<TagKey<Biome>, Integer>> CATEGORIES = List.of(
+			Map.entry(BiomeTags.WITHOUT_WANDERING_TRADER_SPAWNS, 0), Map.entry(BiomeTags.HAS_VILLAGE_SNOWY, 7),
+			Map.entry(BiomeTags.IS_HILL, 2), Map.entry(BiomeTags.IS_TAIGA, 1), Map.entry(BiomeTags.IS_OCEAN, 11),
+			Map.entry(BiomeTags.IS_JUNGLE, 3), Map.entry(BiomeTags.IS_FOREST, 10), Map.entry(BiomeTags.IS_BADLANDS, 4),
+			Map.entry(BiomeTags.IS_NETHER, 16), Map.entry(BiomeTags.IS_END, 8), Map.entry(BiomeTags.IS_BEACH, 9),
+			Map.entry(BiomeTags.HAS_DESERT_PYRAMID, 12), Map.entry(BiomeTags.IS_RIVER, 13), Map.entry(BiomeTags.HAS_CLOSER_WATER_FOG, 14),
+			Map.entry(BiomeTags.PLAYS_UNDERWATER_MUSIC, 18), Map.entry(BiomeTags.WITHOUT_ZOMBIE_SIEGES, 15),
+			Map.entry(BiomeTags.IS_MOUNTAIN, 17));
 	private static final int PLAINS = 5;
 	private static final Map<ResourceKey<?>, Integer> BIOMES = biomes();
 
@@ -271,7 +273,8 @@ final class WorldUniforms {
 		flag("firstPersonCamera", () -> GAME.options.getCameraType().isFirstPerson());
 		place("eyePosition", WorldUniforms::eyes);
 		place("relativeEyePosition", () -> camera.subtract(eyes()));
-		place("playerLookVector", () -> GAME.getCameraEntity() instanceof LivingEntity living ? living.getViewVector(partialTick) : Vec3.ZERO);
+		place("playerLookVector",
+				() -> GAME.getCameraEntity() instanceof LivingEntity living ? living.getViewVector(partialTick) : Vec3.ZERO);
 		place("playerBodyVector", () -> GAME.getCameraEntity().getForward());
 		number("dhNearPlane", () -> distance.near);
 		number("dhFarPlane", () -> distance.far);
@@ -314,7 +317,8 @@ final class WorldUniforms {
 		matrix("shadowProjectionInverse", false, () -> shadowProjection.invert(new Matrix4f()));
 		direction("sunPosition", () -> LightView.place(view, directives.sunPathRotation, skyAngle(), 100));
 		direction("moonPosition", () -> LightView.place(view, directives.sunPathRotation, skyAngle(), -100));
-		direction("shadowLightPosition", () -> LightView.place(view, directives.sunPathRotation, skyAngle(), sunAngle() <= 0.5F ? 100 : -100));
+		direction("shadowLightPosition",
+				() -> LightView.place(view, directives.sunPathRotation, skyAngle(), sunAngle() <= 0.5F ? 100 : -100));
 		direction("upPosition", () -> view.transformDirection(new Vector3f(0, 100, 0)));
 	}
 
@@ -382,8 +386,10 @@ final class WorldUniforms {
 		flag("is_on_ground", () -> player(Entity::onGround));
 		whole("isEyeInWater", WorldUniforms::fluid);
 		number("blindness", WorldUniforms::blindness);
-		number("darknessFactor", () -> GAME.getCameraEntity() instanceof LivingEntity living && living.getEffect(MobEffects.DARKNESS) != null
-			? living.getEffect(MobEffects.DARKNESS).getBlendFactor(living, partialTick) : 0);
+		number("darknessFactor",
+				() -> GAME.getCameraEntity() instanceof LivingEntity living && living.getEffect(MobEffects.DARKNESS) != null
+						? living.getEffect(MobEffects.DARKNESS).getBlendFactor(living, partialTick)
+						: 0);
 		number("darknessLightFactor", () -> darkness);
 		number("nightVision", this::nightVision);
 		number("playerMood", () -> GAME.getCameraEntity() instanceof LocalPlayer player ? Math.clamp(player.getCurrentMood(), 0, 1) : 0);
@@ -405,7 +411,9 @@ final class WorldUniforms {
 
 	private static BlockPos selected() {
 		return GAME.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK && !GAME.options.hideGui
-			&& !level().getBlockState(hit.getBlockPos()).isAir() && level().getWorldBorder().isWithinBounds(hit.getBlockPos()) ? hit.getBlockPos() : null;
+				&& !level().getBlockState(hit.getBlockPos()).isAir() && level().getWorldBorder().isWithinBounds(hit.getBlockPos())
+						? hit.getBlockPos()
+						: null;
 	}
 
 	private void held(String end, InteractionHand hand) {
@@ -419,7 +427,9 @@ final class WorldUniforms {
 	}
 
 	private static int glow(InteractionHand hand) {
-		return GAME.player != null && GAME.player.getItemInHand(hand).getItem() instanceof BlockItem item ? item.getBlock().defaultBlockState().getLightEmission() : 0;
+		return GAME.player != null && GAME.player.getItemInHand(hand).getItem() instanceof BlockItem item
+				? item.getBlock().defaultBlockState().getLightEmission()
+				: 0;
 	}
 
 	private static int fluid() {
@@ -458,7 +468,8 @@ final class WorldUniforms {
 
 	private void biome() {
 		whole("biome", () -> at(biome -> BIOMES.getOrDefault(biome.unwrapKey().orElse(null), 0)));
-		whole("biome_category", () -> at(biome -> CATEGORIES.stream().filter(entry -> biome.is(entry.getKey())).findFirst().map(Map.Entry::getValue).orElse(PLAINS)));
+		whole("biome_category", () -> at(biome -> CATEGORIES.stream().filter(entry -> biome.is(entry.getKey())).findFirst()
+				.map(Map.Entry::getValue).orElse(PLAINS)));
 		whole("biome_precipitation", () -> at(WorldUniforms::precipitation));
 		number("rainfall", () -> biome == null ? 0 : Additions.climate(biome.value()).downfall());
 		number("temperature", () -> biome == null ? 0 : biome.value().getBaseTemperature());
@@ -540,12 +551,14 @@ final class WorldUniforms {
 		});
 		var moved = new SmoothedValue();
 		smooth("starter", 20, 20, () -> {
-			double way = Math.abs(place[0] - previousPlace[0]) + Math.abs(place[1] - previousPlace[1]) + Math.abs(place[2] - previousPlace[2]);
+			double way = Math.abs(place[0] - previousPlace[0]) + Math.abs(place[1] - previousPlace[1])
+					+ Math.abs(place[2] - previousPlace[2]);
 			return moved.follow(way > 0 && way < 1 ? 1 : 0, 0, 31536000, frameTime);
 		});
 		number("velocity", this::velocity);
 		var speed = new SmoothedValue();
-		number("effectStrength", () -> 1 - Math.exp(-speed.follow(frameTime == 0 ? 0 : velocity() / frameTime, 1, 1.5F, frameTime) * 0.003906F));
+		number("effectStrength",
+				() -> 1 - Math.exp(-speed.follow(frameTime == 0 ? 0 : velocity() / frameTime, 1, 1.5F, frameTime) * 0.003906F));
 		number("BiomeTemp", () -> biome == null ? 0 : biome.value().getBaseTemperature());
 		number("timeAngle", () -> dayTime(true) / 24000F);
 		number("timeBrightness", () -> Math.max(Math.sin(dayTime(true) / 24000F * Math.PI * 2), 0));
@@ -638,6 +651,7 @@ final class WorldUniforms {
 			return 0.05F;
 		}
 		float vision = player.getWaterVision();
-		return 0.05F - vision * vision * 0.03F + (player.level().getBiome(player.blockPosition()).is(BiomeTags.HAS_CLOSER_WATER_FOG) ? 0.005F : 0);
+		return 0.05F - vision * vision * 0.03F
+				+ (player.level().getBiome(player.blockPosition()).is(BiomeTags.HAS_CLOSER_WATER_FOG) ? 0.005F : 0);
 	}
 }

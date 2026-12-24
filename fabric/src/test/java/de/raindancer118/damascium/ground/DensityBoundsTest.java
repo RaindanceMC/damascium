@@ -14,7 +14,8 @@ import org.junit.jupiter.api.Test;
 /** docs/proof/ground.md, theorem 1. */
 class DensityBoundsTest {
 	private static final int CORNERS = 6;
-	private static final double[] ODD = {0, -0.0, Double.MIN_VALUE, -Double.MIN_VALUE, Double.MIN_NORMAL, 1, -1, 64, 1e6, -1e6, 0.4F, 1e-300};
+	private static final double[] ODD = {0, -0.0, Double.MIN_VALUE, -Double.MIN_VALUE, Double.MIN_NORMAL, 1, -1, 64, 1e6, -1e6, 0.4F,
+		1e-300};
 
 	/** Claims more than it can keep, as functions of data packs might. */
 	private record Boasting(double minValue, double maxValue) implements DensityFunction.SimpleFunction {
@@ -57,7 +58,8 @@ class DensityBoundsTest {
 			case 7 -> a.squeeze();
 			case 8 -> a.clamp(-random.nextDouble(), random.nextDouble());
 			case 9 -> DensityFunctions.add(a, DensityFunctions.constant(number(random)));
-			case 10 -> DensityFunctions.rangeChoice(leaves.get(random.nextInt(leaves.size())), -1 - random.nextDouble(), random.nextGaussian(), a, b);
+			case 10 -> DensityFunctions.rangeChoice(leaves.get(random.nextInt(leaves.size())), -1 - random.nextDouble(),
+					random.nextGaussian(), a, b);
 			case 11, 12 -> DensityFunctions.min(a, b);
 			default -> DensityFunctions.max(a, b);
 		};
@@ -91,7 +93,9 @@ class DensityBoundsTest {
 				boolean isOneSided = random.nextInt(4) == 0;
 				for (int i = 0; i < 8; i++) {
 					double value = random.nextInt(12) == 0 ? number(random) : base + random.nextGaussian() * scale;
-					((i & 4) == 0 ? interpolator.slice0 : interpolator.slice1)[z + (i >> 1 & 1)][y + (i & 1)] = isOneSided ? -Math.abs(value) : value;
+					((i & 4) == 0 ? interpolator.slice0 : interpolator.slice1)[z + (i >> 1 & 1)][y + (i & 1)] = isOneSided
+							? -Math.abs(value)
+							: value;
 				}
 			}
 			var function = function(random, interpolators, random.nextInt(5));
@@ -118,6 +122,7 @@ class DensityBoundsTest {
 
 	private static void check(DensityBounds bounds, double value, DensityFunction function) {
 		// Written so that it is also right if the bounds are not numbers: then nobody relies on them
-		assertTrue(!(value < bounds.low) && !(value > bounds.high), () -> value + " is not between " + bounds.low + " and " + bounds.high + " in " + function);
+		assertTrue(!(value < bounds.low) && !(value > bounds.high),
+				() -> value + " is not between " + bounds.low + " and " + bounds.high + " in " + function);
 	}
 }

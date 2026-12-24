@@ -46,7 +46,10 @@ public final class PoiColumns {
 		}
 	}
 
-	/** Names the marked sections from bottom to top. @return false if nothing is known about this chunk */
+	/**
+	 * Names the marked sections from bottom to top.
+	 * @return false if nothing is known about this chunk
+	 */
 	public boolean visit(int x, int z, LongConsumer visitor) {
 		long mark = marks.get(chunk(x, z));
 		if ((mark & READ) == 0) {

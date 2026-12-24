@@ -14,8 +14,7 @@ public final class WindowCopy {
 	private static Boolean usable;
 	private static boolean covered;
 
-	private WindowCopy() {
-	}
+	private WindowCopy() {}
 
 	/** @return false if the picture has to be stretched or the driver lacks the copy, then nothing happened */
 	public static boolean show(RenderTarget picture, int width, int height) {
@@ -29,7 +28,8 @@ public final class WindowCopy {
 		if (!covered) {
 			return false;
 		}
-		GL45C.glBlitNamedFramebuffer(picture.frameBufferId, 0, 0, 0, width, height, 0, 0, width, height, GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);
+		GL45C.glBlitNamedFramebuffer(picture.frameBufferId, 0, 0, 0, width, height, 0, 0, width, height, GL11C.GL_COLOR_BUFFER_BIT,
+				GL11C.GL_NEAREST);
 		// What the next frame finds after Minecraft's own way
 		GlStateManager._disableDepthTest();
 		GlStateManager._disableBlend();

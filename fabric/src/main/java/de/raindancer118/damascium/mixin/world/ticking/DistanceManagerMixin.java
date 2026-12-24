@@ -21,7 +21,11 @@ abstract class DistanceManagerMixin implements LivingChunks.Forcing {
 	}
 
 	/** Only NeoForge has this, for chunks that shall tick even if nobody is there. */
-	@Inject(method = "addRegionTicket(Lnet/minecraft/server/level/TicketType;Lnet/minecraft/world/level/ChunkPos;ILjava/lang/Object;Z)V", at = @At("HEAD"), require = 0, remap = false)
+	@Inject(
+			method = "addRegionTicket(Lnet/minecraft/server/level/TicketType;Lnet/minecraft/world/level/ChunkPos;ILjava/lang/Object;Z)V",
+			at = @At("HEAD"),
+			require = 0,
+			remap = false)
 	private void damascium$force(TicketType<?> type, ChunkPos chunk, int distance, Object what, boolean isForced, CallbackInfo ci) {
 		damascium$forces |= isForced;
 	}

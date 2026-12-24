@@ -10,8 +10,7 @@ final class BlockRows {
 	private static final int BITS = 4;
 	private static final long EACH = 0x1111111111111111L;
 
-	private BlockRows() {
-	}
+	private BlockRows() {}
 
 	/**
 	 * Only where there was nothing before.

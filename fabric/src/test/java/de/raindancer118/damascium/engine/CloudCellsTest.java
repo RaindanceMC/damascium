@@ -32,25 +32,27 @@ class CloudCellsTest {
 
 	@Test
 	void onlySidesTowardsTheCameraExist() {
-		assertArrayEquals(new int[]{face(5, -3, CloudCells.BOTTOM), face(5, -3, CloudCells.WEST), face(5, -3, CloudCells.SOUTH)},
-			faces(new CloudCells(sky(5, -3)).build(0, 0, true, true)));
-		assertArrayEquals(new int[]{face(0, 2, CloudCells.TOP), face(0, 2, CloudCells.NORTH)}, faces(new CloudCells(sky(0, 2)).build(0, 0, false, true)));
+		assertArrayEquals(new int[] {face(5, -3, CloudCells.BOTTOM), face(5, -3, CloudCells.WEST), face(5, -3, CloudCells.SOUTH)},
+				faces(new CloudCells(sky(5, -3)).build(0, 0, true, true)));
+		assertArrayEquals(new int[] {face(0, 2, CloudCells.TOP), face(0, 2, CloudCells.NORTH)},
+				faces(new CloudCells(sky(0, 2)).build(0, 0, false, true)));
 	}
 
 	@Test
 	void nothingBetweenTwoCloudsThatTouch() {
-		assertArrayEquals(new int[]{face(1, 0, CloudCells.BOTTOM), face(2, 0, CloudCells.BOTTOM), face(1, 0, CloudCells.WEST)},
-			faces(new CloudCells(sky(1, 0, 2, 0)).build(0, 0, true, true)));
+		assertArrayEquals(new int[] {face(1, 0, CloudCells.BOTTOM), face(2, 0, CloudCells.BOTTOM), face(1, 0, CloudCells.WEST)},
+				faces(new CloudCells(sky(1, 0, 2, 0)).build(0, 0, true, true)));
 	}
 
 	@Test
 	void flatCloudsHaveNoSides() {
-		assertArrayEquals(new int[]{face(5, -3, CloudCells.BOTTOM)}, faces(new CloudCells(sky(5, -3)).build(0, 0, true, false)));
+		assertArrayEquals(new int[] {face(5, -3, CloudCells.BOTTOM)}, faces(new CloudCells(sky(5, -3)).build(0, 0, true, false)));
 	}
 
 	@Test
 	void theTextureRepeats() {
-		assertArrayEquals(new int[]{face(3, 0, CloudCells.BOTTOM), face(3, 0, CloudCells.WEST)}, faces(new CloudCells(sky(1, 0)).build(254, 0, true, true)));
+		assertArrayEquals(new int[] {face(3, 0, CloudCells.BOTTOM), face(3, 0, CloudCells.WEST)},
+				faces(new CloudCells(sky(1, 0)).build(254, 0, true, true)));
 	}
 
 	@Test

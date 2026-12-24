@@ -16,8 +16,7 @@ final class QuadPairs {
 	/** The normal has to fit an int. */
 	private static final int LONGEST = 1 << 14;
 
-	private QuadPairs() {
-	}
+	private QuadPairs() {}
 
 	static int kind(int group) {
 		if (group == Mesh.TRANSLUCENT) {
@@ -39,8 +38,9 @@ final class QuadPairs {
 			int place = first + (kind == FLOWER ? 3 - i : 4 - i & 3) * Quads.CORNER_INTS;
 			int look = kind == FLOWER ? first + i * Quads.CORNER_INTS : place;
 			int color = quads[look + 2];
-			if (quads[back] != quads[place] || (quads[back + 1] & PLACE) != (quads[place + 1] & PLACE) || quads[back + 1] >>> 16 != quads[look + 1] >>> 16
-				|| quads[back + 2] != color || quads[back + 3] != quads[look + 3] || (color & OPAQUE) != OPAQUE || color == OPAQUE) {
+			if (quads[back] != quads[place] || (quads[back + 1] & PLACE) != (quads[place + 1] & PLACE)
+					|| quads[back + 1] >>> 16 != quads[look + 1] >>> 16
+					|| quads[back + 2] != color || quads[back + 3] != quads[look + 3] || (color & OPAQUE) != OPAQUE || color == OPAQUE) {
 				return false;
 			}
 		}
@@ -81,6 +81,6 @@ final class QuadPairs {
 			}
 		}
 		return (long) (edges[1] * edges[5] - edges[2] * edges[4]) * edges[6] + (long) (edges[2] * edges[3] - edges[0] * edges[5]) * edges[7]
-			+ (long) (edges[0] * edges[4] - edges[1] * edges[3]) * edges[8] == 0;
+				+ (long) (edges[0] * edges[4] - edges[1] * edges[3]) * edges[8] == 0;
 	}
 }

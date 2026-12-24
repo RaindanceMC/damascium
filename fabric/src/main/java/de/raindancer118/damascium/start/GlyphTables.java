@@ -11,10 +11,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Tables of 60,000 letters that are read once, and not again with every resource pack that has none of its own. See docs/proof/start.md, theorem 12. */
+/**
+ * Tables of 60,000 letters that are read once, and not again with every resource pack that has none of its own. See docs/proof/start.md,
+ * theorem 12.
+ */
 public final class GlyphTables {
-	private record Key(ByteBuffer hash, List<?> widths) {
-	}
+	private record Key(ByteBuffer hash, List<?> widths) {}
 
 	/** Whoever draws with a table also holds it. */
 	private static final Map<Key, WeakReference<Object>> TABLES = new ConcurrentHashMap<>();
@@ -23,8 +25,7 @@ public final class GlyphTables {
 		T read(InputStream file) throws IOException;
 	}
 
-	private GlyphTables() {
-	}
+	private GlyphTables() {}
 
 	/** @param widths what else decides about the table */
 	@SuppressWarnings("unchecked")

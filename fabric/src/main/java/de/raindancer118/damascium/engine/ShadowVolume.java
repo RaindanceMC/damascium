@@ -6,15 +6,19 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-/** Where things have to be to throw a shadow onto something in view: in view, or from there towards the light. See docs/PROOF.md, lemma 6. */
+/**
+ * Where things have to be to throw a shadow onto something in view: in view, or from there towards the light. See docs/PROOF.md, lemma 6.
+ */
 final class ShadowVolume {
 	/** Six of the view, and one for each pair of a kept and a dropped one. */
 	static final int MOST = 15;
 
-	private ShadowVolume() {
-	}
+	private ShadowVolume() {}
 
-	/** @param light from anything to the light, @return planes with their inner side positive */
+	/**
+	 * @param light from anything to the light
+	 * @return planes with their inner side positive
+	 */
 	static Vector4f[] planes(Matrix4f viewProjection, Vector3f light) {
 		List<Vector4f> kept = new ArrayList<>();
 		List<Vector4f> dropped = new ArrayList<>();
@@ -42,7 +46,7 @@ final class ShadowVolume {
 		for (int axis = 0; axis < 3; axis++) {
 			// Those that are lit from the edge count as well, rounding could go either way
 			lit |= along[axis] < 1E-3F ? 1 << axis : 0;
-			lit |= along[axis] > -1E-3F ? 1 << new int[]{Quads.UP, Quads.EAST, Quads.SOUTH}[axis] : 0;
+			lit |= along[axis] > -1E-3F ? 1 << new int[] {Quads.UP, Quads.EAST, Quads.SOUTH}[axis] : 0;
 		}
 		return lit;
 	}

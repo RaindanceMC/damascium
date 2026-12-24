@@ -15,9 +15,9 @@ final class Backlog {
 	}
 
 	/**
-	 * @param all      everything in reach, near first
+	 * @param all everything in reach, near first
 	 * @param isWaiting asked before a visit and after it
-	 * @param visitor  returns whether to go on
+	 * @param visitor returns whether to go on
 	 * @return whether all of them had a visit
 	 */
 	boolean each(int[] all, IntPredicate isWaiting, IntPredicate visitor) {

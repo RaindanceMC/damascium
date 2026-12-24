@@ -25,7 +25,10 @@ class DistanceTest {
 		assertEquals(Distance.placeOf(40), Distance.placeOf(41));
 	}
 
-	/** The packet has one signed byte for it. Whatever a server reads there must not be smaller than what the player wants, unless it cannot be sent. */
+	/**
+	 * The packet has one signed byte for it. Whatever a server reads there must not be smaller than what the player wants, unless it cannot
+	 * be sent.
+	 */
 	@Test
 	void everyDistanceArrives() {
 		for (int distance = 2; distance <= Distance.MOST; distance++) {

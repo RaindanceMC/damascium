@@ -17,10 +17,10 @@ import org.slf4j.LoggerFactory;
  */
 public final class ConstantUniforms {
 	/** What changes because of the weather, a potion or a setting, and never all the time */
-	static final List<String> NAMES = List.of("isEyeInWater", "rainStrength", "wetness", "thunderStrength", "blindness", "blindFactor", "darknessFactor",
-		"darknessLightFactor", "nightVision", "screenBrightness", "viewWidth", "viewHeight", "aspectRatio", "near", "far", "dhNearPlane", "dhFarPlane",
-		"dhRenderDistance", "hasSkylight", "hasCeiling", "ambientLight", "bedrockLevel", "heightLimit", "logicalHeightLimit", "cloudHeight",
-		"currentColorSpace", "hideGUI", "isSpectator");
+	static final List<String> NAMES = List.of("isEyeInWater", "rainStrength", "wetness", "thunderStrength", "blindness", "blindFactor",
+			"darknessFactor", "darknessLightFactor", "nightVision", "screenBrightness", "viewWidth", "viewHeight", "aspectRatio", "near",
+			"far", "dhNearPlane", "dhFarPlane", "dhRenderDistance", "hasSkylight", "hasCeiling", "ambientLight", "bedrockLevel",
+			"heightLimit", "logicalHeightLimit", "cloudHeight", "currentColorSpace", "hideGUI", "isSpectator");
 
 	/** Only the benchmark turns it off. */
 	public static boolean on = true;
@@ -28,8 +28,7 @@ public final class ConstantUniforms {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 
 	/** One program that the driver is busy with */
-	private record Work(PipelinePrograms.Handle handle, Shader shader, Linker.Begun program) {
-	}
+	private record Work(PipelinePrograms.Handle handle, Shader shader, Linker.Begun program) {}
 
 	private final Linker linker;
 	private final PipelinePrograms programs;
@@ -47,7 +46,9 @@ public final class ConstantUniforms {
 		this.programs = programs;
 		// Without the answer whether a program is ready, waiting for one would be seen
 		this.handles = linker.tellsProgress() ? handles.stream().filter(handle -> asks(handle.shader, NAMES)).toList() : List.of();
-		names = NAMES.stream().filter(name -> values.containsKey(name) && this.handles.stream().anyMatch(handle -> asks(handle.shader, List.of(name)))).toList();
+		names = NAMES.stream()
+				.filter(name -> values.containsKey(name) && this.handles.stream().anyMatch(handle -> asks(handle.shader, List.of(name))))
+				.toList();
 		this.values = names.stream().map(values::get).toList();
 		numbers = new float[names.size()];
 		calm = new StableValues(numbers.length);

@@ -53,9 +53,13 @@ abstract class LevelRendererMixin {
 		Reveal.afterWorld();
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
-	private void duel$clouds(LevelRenderer self, PoseStack pose, Matrix4f view, Matrix4f projection, float partialTick, double x, double y, double z, Operation<Void> draw) {
+	@WrapOperation(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderClouds(Lcom/mojang/blaze3d/vertex/PoseStack;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FDDD)V"))
+	private void duel$clouds(LevelRenderer self, PoseStack pose, Matrix4f view, Matrix4f projection, float partialTick, double x, double y,
+			double z, Operation<Void> draw) {
 		if (Reveal.bare) {
 			return;
 		}
@@ -64,9 +68,13 @@ abstract class LevelRendererMixin {
 		GpuTimer.endPass();
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V"))
-	private void duel$sky(LevelRenderer self, Matrix4f view, Matrix4f projection, float partialTick, Camera camera, boolean foggy, Runnable fog, Operation<Void> draw) {
+	@WrapOperation(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V"))
+	private void duel$sky(LevelRenderer self, Matrix4f view, Matrix4f projection, float partialTick, Camera camera, boolean foggy,
+			Runnable fog, Operation<Void> draw) {
 		if (Reveal.bare) {
 			return;
 		}
@@ -75,9 +83,13 @@ abstract class LevelRendererMixin {
 		GpuTimer.endPass();
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSectionLayer(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
-	private void duel$layer(LevelRenderer self, RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection, Operation<Void> draw) {
+	@WrapOperation(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSectionLayer(Lnet/minecraft/client/renderer/RenderType;DDDLorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
+	private void duel$layer(LevelRenderer self, RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection,
+			Operation<Void> draw) {
 		GpuTimer.beginPass("terrain " + type.toString().replaceAll("RenderType\\[(\\w+):.*", "$1"));
 		if (duel$FLAT) {
 			GL11C.glEnable(GL30C.GL_RASTERIZER_DISCARD);
@@ -91,9 +103,13 @@ abstract class LevelRendererMixin {
 		GpuTimer.endPass();
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/LevelRenderer;setupRender(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZZ)V"))
-	private void duel$setup(LevelRenderer self, Camera camera, Frustum frustum, boolean captured, boolean spectator, Operation<Void> setup) {
+	@WrapOperation(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;setupRender(Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/culling/Frustum;ZZ)V"))
+	private void duel$setup(LevelRenderer self, Camera camera, Frustum frustum, boolean captured, boolean spectator,
+			Operation<Void> setup) {
 		GpuTimer.beginPass("setup");
 		long start = System.nanoTime();
 		setup.call(self, camera, frustum, captured, spectator);

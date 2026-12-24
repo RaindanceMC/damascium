@@ -20,7 +20,9 @@ abstract class RosterCheck {
 	@Final
 	public ChunkMap chunkMap;
 
-	@Inject(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager;getNaturalSpawnChunkCount()I"))
+	@Inject(
+			method = "tickChunks",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager;getNaturalSpawnChunkCount()I"))
 	private void damascium_duel$walkThroughAll(CallbackInfo ci, @Local List<ServerChunkCache.ChunkAndHolder> called) {
 		var all = new ArrayList<ServerChunkCache.ChunkAndHolder>();
 		for (var holder : chunkMap.getChunks()) {

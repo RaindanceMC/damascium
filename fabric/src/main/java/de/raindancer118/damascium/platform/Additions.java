@@ -19,13 +19,15 @@ import net.minecraft.world.level.material.Fluid;
 
 /** What the mod loader adds to blocks, models, liquids and biomes, and where its light differs from Minecraft's. */
 public final class Additions {
-	/** Whether smooth light looks at the blocks beside a side, not one further out, and takes the right one of them for all corners (MC-43968). */
+	/**
+	 * Whether smooth light looks at the blocks beside a side, not one further out, and takes the right one of them for all corners
+	 * (MC-43968).
+	 */
 	public static final boolean FIXED_CORNERS = false;
 	private static final boolean RENDERING_API = Platform.isLoaded("fabric-renderer-api-v1");
 	private static final boolean FLUID_API = Platform.isLoaded("fabric-rendering-fluids-v1");
 
-	private Additions() {
-	}
+	private Additions() {}
 
 	/** @return true if only {@link #draw} knows how the model looks, for example because it depends on the place */
 	public static boolean drawsItself(BlockState state, BakedModel model) {
@@ -58,9 +60,11 @@ public final class Additions {
 	 * @param pose at the block
 	 * @param layers opens a layer, or the usual one of the block for null. It is always the same consumer
 	 */
-	public static void draw(BlockRenderDispatcher blocks, BlockState state, BakedModel model, BlockPos pos, View region, PoseStack pose, RandomSource random, Function<RenderType, VertexConsumer> layers) {
+	public static void draw(BlockRenderDispatcher blocks, BlockState state, BakedModel model, BlockPos pos, View region, PoseStack pose,
+			RandomSource random, Function<RenderType, VertexConsumer> layers) {
 		var sorted = RENDERING_API ? Rendering.sorted(model, layers) : model;
-		blocks.getModelRenderer().tesselateBlock(region, sorted, state, pos, pose, layers.apply(null), true, random, state.getSeed(pos), OverlayTexture.NO_OVERLAY);
+		blocks.getModelRenderer().tesselateBlock(region, sorted, state, pos, pose, layers.apply(null), true, random, state.getSeed(pos),
+				OverlayTexture.NO_OVERLAY);
 	}
 
 	/** @return true if the quad has light or transparency of its own */
@@ -73,7 +77,10 @@ public final class Additions {
 		return false;
 	}
 
-	/** @param color as stored in the quad, @return how opaque it gets, up to 255 */
+	/**
+	 * @param color as stored in the quad
+	 * @return how opaque it gets, up to 255
+	 */
 	public static int alpha(float alpha, int color) {
 		return (int) (alpha * 255.0F);
 	}

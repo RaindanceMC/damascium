@@ -3,8 +3,10 @@ package de.raindancer118.damascium.memory;
 import net.minecraft.util.ThreadingDetector;
 
 /**
- * Minecraft guards each of the 80,000 lists of blocks and biomes with a semaphore and a lock, 190 bytes that only ever matter when two threads
- * collide. Here a number in the list itself says whether somebody is at it. Only if that is not as expected, Minecraft's own detector takes over,
+ * Minecraft guards each of the 80,000 lists of blocks and biomes with a semaphore and a lock, 190 bytes that only ever matter when two
+ * threads
+ * collide. Here a number in the list itself says whether somebody is at it. Only if that is not as expected, Minecraft's own detector takes
+ * over,
  * in the state it would be in by now. The idea is FerriteCore's (MIT). docs/proof/start.md, theorem 8.
  */
 public final class OneAtATime {
@@ -12,8 +14,7 @@ public final class OneAtATime {
 	public static final int TAKEN = 1;
 	public static final int ASK_DETECTOR = 2;
 
-	private OneAtATime() {
-	}
+	private OneAtATime() {}
 
 	/** Something only one thread may use at a time. */
 	public interface Guarded {

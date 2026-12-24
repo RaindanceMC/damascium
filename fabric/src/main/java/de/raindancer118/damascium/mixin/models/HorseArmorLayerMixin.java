@@ -12,13 +12,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HorseArmorLayer.class)
 abstract class HorseArmorLayerMixin {
-	@ModifyReceiver(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/HorseModel;setupAnim(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;FFFFF)V"))
-	private HorseModel<?> damascium$note(HorseModel<?> model, AbstractHorse entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
+	@ModifyReceiver(
+			method = "render",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/model/HorseModel;setupAnim(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;FFFFF)V"))
+	private HorseModel<?> damascium$note(HorseModel<?> model, AbstractHorse entity, float limbSwing, float limbSpeed, float age,
+			float headYaw, float headPitch) {
 		Shapes.note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
 		return model;
 	}
 
-	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/HorseModel;setupAnim(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;FFFFF)V", shift = At.Shift.AFTER))
+	@Inject(
+			method = "render",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/model/HorseModel;setupAnim(Lnet/minecraft/world/entity/animal/horse/AbstractHorse;FFFFF)V",
+					shift = At.Shift.AFTER))
 	private void damascium$move(CallbackInfo ci) {
 		Shapes.moveNoted();
 	}

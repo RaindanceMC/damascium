@@ -14,7 +14,7 @@ class PoiColumnsTest {
 	@Test
 	void namesExactlyTheMarkedSectionsFromBottomToTop() {
 		var random = new Random(5);
-		for (int count : new int[]{1, 16, 24, 63}) {
+		for (int count : new int[] {1, 16, 24, 63}) {
 			int bottom = random.nextInt(20) - 10;
 			var columns = new PoiColumns(bottom, count);
 			var marked = new HashSet<Long>();
@@ -25,7 +25,7 @@ class PoiColumnsTest {
 			}
 			for (int x = -5; x <= 5; x++) {
 				for (int z = -5; z <= 5; z++) {
-					assertFalse(columns.visit(x, z, section -> { }), "not read yet");
+					assertFalse(columns.visit(x, z, section -> {}), "not read yet");
 					columns.read(x, z);
 					var expected = new ArrayList<Long>();
 					for (int y = bottom; y < bottom + count; y++) {
@@ -46,6 +46,6 @@ class PoiColumnsTest {
 		var columns = new PoiColumns(0, 64);
 		columns.read(0, 0);
 		columns.mark(0);
-		assertFalse(columns.visit(0, 0, section -> { }));
+		assertFalse(columns.visit(0, 0, section -> {}));
 	}
 }

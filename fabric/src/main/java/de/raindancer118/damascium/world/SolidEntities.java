@@ -12,11 +12,9 @@ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
  * Entity.canBeCollidedWith themselves. After Lithium's entity class groups (LGPL-3.0, CaffeineMC).
  */
 public final class SolidEntities {
-	private interface Asked extends Predicate<Entity>, Serializable {
-	}
+	private interface Asked extends Predicate<Entity>, Serializable {}
 
-	private interface Asking extends BiPredicate<Entity, Entity>, Serializable {
-	}
+	private interface Asking extends BiPredicate<Entity, Entity>, Serializable {}
 
 	private static final String IS_SOLID = ForeignMixins.name((Asked) Entity::canBeCollidedWith);
 	private static final String MEETS_SOLID = ForeignMixins.name((Asking) Entity::canCollideWith);
@@ -38,8 +36,7 @@ public final class SolidEntities {
 		}
 	};
 
-	private SolidEntities() {
-	}
+	private SolidEntities() {}
 
 	/** @return true if others may collide with this entity */
 	public static boolean isSolid(Object entity) {

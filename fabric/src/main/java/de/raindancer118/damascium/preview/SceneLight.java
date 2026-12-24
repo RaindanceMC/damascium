@@ -33,8 +33,7 @@ final class SceneLight extends LevelLightEngine {
 		}
 
 		@Override
-		public void checkBlock(BlockPos pos) {
-		}
+		public void checkBlock(BlockPos pos) {}
 
 		@Override
 		public boolean hasLightWork() {
@@ -47,16 +46,13 @@ final class SceneLight extends LevelLightEngine {
 		}
 
 		@Override
-		public void updateSectionStatus(SectionPos pos, boolean isEmpty) {
-		}
+		public void updateSectionStatus(SectionPos pos, boolean isEmpty) {}
 
 		@Override
-		public void setLightEnabled(ChunkPos pos, boolean isEnabled) {
-		}
+		public void setLightEnabled(ChunkPos pos, boolean isEnabled) {}
 
 		@Override
-		public void propagateLightSources(ChunkPos pos) {
-		}
+		public void propagateLightSources(ChunkPos pos) {}
 	}
 
 	private interface Asked {

@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class SectionCompilerMixin {
 	/** NeoForge has a second one, and the first only calls it. The same marks twice do no harm. */
 	@ModifyReturnValue(method = "compile*", at = @At("RETURN"))
-	private SectionCompiler.Results damascium$mark(SectionCompiler.Results results, @Local(argsOnly = true) SectionPos at, @Local(argsOnly = true) RenderChunkRegion region) {
+	private SectionCompiler.Results damascium$mark(SectionCompiler.Results results, @Local(argsOnly = true) SectionPos at,
+			@Local(argsOnly = true) RenderChunkRegion region) {
 		Sections.mark(results, at, region);
 		return results;
 	}

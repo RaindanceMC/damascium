@@ -109,6 +109,6 @@ class TextureStreaksTest {
 		var visible = new boolean[WIDTH * HEIGHT];
 		visible[0] = true;
 		var streak = TextureStreaks.of(visible, WIDTH, HEIGHT).streaks()[0];
-		assertArrayEquals(new float[]{0, 0, 17 / 16F / WIDTH, 17 / 16F / HEIGHT}, new float[]{streak.x, streak.y, streak.z, streak.w});
+		assertArrayEquals(new float[] {0, 0, 17 / 16F / WIDTH, 17 / 16F / HEIGHT}, new float[] {streak.x, streak.y, streak.z, streak.w});
 	}
 }

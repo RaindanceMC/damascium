@@ -27,8 +27,7 @@ public final class UnpackedChunk {
 	/** What the packet the render thread is working on brought along. */
 	private static LevelChunk current;
 
-	private UnpackedChunk() {
-	}
+	private UnpackedChunk() {}
 
 	/** On the thread of the network. The level may be the one before, if the render thread is behind. {@link #take} finds out. */
 	public static void unpack(ClientboundLevelChunkPacketData data, Level level, ChunkPos pos) {

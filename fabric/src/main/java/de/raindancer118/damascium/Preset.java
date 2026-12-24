@@ -13,7 +13,8 @@ public record Preset(int shaderResolution, int leafDistance, int nearbyThings, i
 	public static final Preset FASTEST = new Preset(65, 0, 50, 4, false, false);
 
 	public static Preset of(Settings settings) {
-		return new Preset(settings.shaderResolution, settings.leafDistance, settings.nearbyThings, settings.shadowDistance, settings.rain, settings.anyParticles);
+		return new Preset(settings.shaderResolution, settings.leafDistance, settings.nearbyThings, settings.shadowDistance, settings.rain,
+				settings.anyParticles);
 	}
 
 	public void apply(Settings settings) {

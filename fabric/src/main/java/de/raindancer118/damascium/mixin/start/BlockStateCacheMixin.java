@@ -16,9 +16,13 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(BlockBehaviour.BlockStateBase.Cache.class)
 abstract class BlockStateCacheMixin {
-	@WrapOperation(method = "<init>", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/block/SupportType;isSupporting(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z"))
-	private boolean damascium$askOnce(SupportType type, BlockState state, BlockGetter level, BlockPos pos, Direction side, Operation<Boolean> original, @Share("answers") LocalRef<Integer> answers) {
+	@WrapOperation(
+			method = "<init>",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/block/SupportType;isSupporting(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z"))
+	private boolean damascium$askOnce(SupportType type, BlockState state, BlockGetter level, BlockPos pos, Direction side,
+			Operation<Boolean> original, @Share("answers") LocalRef<Integer> answers) {
 		if (answers.get() == null) {
 			answers.set(SturdyFaces.of(state, level, pos));
 		}

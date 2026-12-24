@@ -19,7 +19,8 @@ sealed interface Option<T> {
 	void change(T value);
 
 	/** @param state something to know about it besides its value, may be empty */
-	record Toggle(String name, About about, Supplier<String> state, Supplier<Boolean> get, Consumer<Boolean> set) implements Option<Boolean> {
+	record Toggle(String name, About about, Supplier<String> state, Supplier<Boolean> get, Consumer<Boolean> set)
+			implements Option<Boolean> {
 		Toggle(String name, About about, Supplier<Boolean> get, Consumer<Boolean> set) {
 			this(name, about, () -> "", get, set);
 		}
@@ -36,8 +37,9 @@ sealed interface Option<T> {
 	}
 
 	/** @param late true if changing it is so much work that it waits until the slider is let go */
-	record Range(String name, About about, int least, int most, int step, boolean late, Function<Integer, String> label, Supplier<Integer> get, Consumer<Integer> set)
-		implements Option<Integer> {
+	record Range(String name, About about, int least, int most, int step, boolean late, Function<Integer, String> label,
+			Supplier<Integer> get, Consumer<Integer> set)
+			implements Option<Integer> {
 		@Override
 		public Integer value() {
 			return get.get();
@@ -49,7 +51,8 @@ sealed interface Option<T> {
 		}
 	}
 
-	record Pick<T>(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set) implements Option<T> {
+	record Pick<T>(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set)
+			implements Option<T> {
 		@Override
 		public T value() {
 			return get.get();
@@ -62,7 +65,8 @@ sealed interface Option<T> {
 	}
 
 	/** One of several rows of which exactly one is chosen. */
-	record Entry(String name, About about, Supplier<String> state, String id, Supplier<String> get, Consumer<String> set) implements Option<String> {
+	record Entry(String name, About about, Supplier<String> state, String id, Supplier<String> get, Consumer<String> set)
+			implements Option<String> {
 		@Override
 		public String value() {
 			return get.get();
@@ -95,7 +99,8 @@ sealed interface Option<T> {
 		return new Toggle(name(option), About.of(key), option::get, option::set);
 	}
 
-	static Range range(String key, OptionInstance<Integer> option, int least, int most, int step, boolean late, Function<Integer, String> label) {
+	static Range range(String key, OptionInstance<Integer> option, int least, int most, int step, boolean late,
+			Function<Integer, String> label) {
 		return new Range(name(option), About.of(key), least, most, step, late, label, option::get, option::set);
 	}
 

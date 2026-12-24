@@ -49,11 +49,13 @@ class ViewReachTest {
 			var glance = new ViewReach(grid);
 			for (int view = 0; view < 20; view++) {
 				// Right at the border now and then
-				double[] in = random.doubles(3, 0, 16).map(place -> random.nextInt(4) == 0 ? Math.round(place / 16) * 15.999 + 0.0005 : place).toArray();
+				double[] in = random.doubles(3, 0, 16)
+						.map(place -> random.nextInt(4) == 0 ? Math.round(place / 16) * 15.999 + 0.0005 : place).toArray();
 				var eye = new Vector3f(random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F, random.nextFloat() / 5 - 0.1F);
 				var camera = new Vec3(X + in[0] - eye.x, Y + in[1] - eye.y, Z + in[2] - eye.z);
-				var matrix = new Matrix4f().perspective((float) Math.toRadians(20 + random.nextInt(100)), 0.5F + 2 * random.nextFloat(), 0.05F, 1000)
-					.rotateX(random.nextFloat() * 3 - 1.5F).rotateY(random.nextFloat() * 6.3F).translate(-eye.x, -eye.y, -eye.z);
+				var matrix = new Matrix4f()
+						.perspective((float) Math.toRadians(20 + random.nextInt(100)), 0.5F + 2 * random.nextFloat(), 0.05F, 1000)
+						.rotateX(random.nextFloat() * 3 - 1.5F).rotateY(random.nextFloat() * 6.3F).translate(-eye.x, -eye.y, -eye.z);
 				var planes = planes(matrix);
 				assertTrue(reach.isIn(camera.x + eye.x, camera.y + eye.y, camera.z + eye.z));
 				assertTrue(glance.look(reach, planes, camera, eye));
@@ -69,7 +71,7 @@ class ViewReachTest {
 					for (int axis = 0; axis < 3; axis++) {
 						next[axis] = (towards[axis] > 0 ? 16 - in[axis] : in[axis]) / 16 / Math.abs(towards[axis]);
 					}
-					sections += ReachTest.follow(grid, glance::meets, new int[]{X >> 4, Y >> 4, Z >> 4}, towards, next);
+					sections += ReachTest.follow(grid, glance::meets, new int[] {X >> 4, Y >> 4, Z >> 4}, towards, next);
 				}
 				for (int slot = 0; slot < grid.slots(); slot++) {
 					reached += reach.isNear(slot) ? 1 : 0;

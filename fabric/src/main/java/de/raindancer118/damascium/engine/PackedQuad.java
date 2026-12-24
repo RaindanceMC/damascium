@@ -70,8 +70,9 @@ public final class PackedQuad {
 				float position = Float.intBitsToFloat(data[at + axis]);
 				fits &= position >= -8 && position < FURTHEST;
 			}
-			Quads.corner(corners, i * Quads.CORNER_INTS, Float.intBitsToFloat(data[at]), Float.intBitsToFloat(data[at + 1]), Float.intBitsToFloat(data[at + 2]),
-				data[at + 3], Float.intBitsToFloat(data[at + 4]), Float.intBitsToFloat(data[at + 5]), 0);
+			Quads.corner(corners, i * Quads.CORNER_INTS, Float.intBitsToFloat(data[at]), Float.intBitsToFloat(data[at + 1]),
+					Float.intBitsToFloat(data[at + 2]), data[at + 3], Float.intBitsToFloat(data[at + 4]),
+					Float.intBitsToFloat(data[at + 5]), 0);
 			float toA = towards(data, at, along[0]);
 			float toC = towards(data, at, along[2]);
 			weights[at / 2] = toA * toC;
@@ -88,10 +89,12 @@ public final class PackedQuad {
 		high = Quads.high(corners, 0);
 		int axis = quad.getDirection().getAxis().ordinal();
 		float depth = Float.intBitsToFloat(data[axis]);
-		level = depth == Float.intBitsToFloat(data[8 + axis]) && depth == Float.intBitsToFloat(data[16 + axis]) && depth == Float.intBitsToFloat(data[24 + axis]);
+		level = depth == Float.intBitsToFloat(data[8 + axis]) && depth == Float.intBitsToFloat(data[16 + axis])
+				&& depth == Float.intBitsToFloat(data[24 + axis]);
 		onSide = level && ((direction & 1) == 0 ? depth < EDGE : depth > 1 - EDGE);
 		opaque = SpriteOpacity.isOpaque(quad.getSprite());
-		whole = opaque && onSide && exact && (1 << corner[0] | 1 << corner[1] | 1 << corner[2] | 1 << corner[3]) == 15 && side == SIDES[direction];
+		whole = opaque && onSide && exact && (1 << corner[0] | 1 << corner[1] | 1 << corner[2] | 1 << corner[3]) == 15
+				&& side == SIDES[direction];
 	}
 
 	static PackedQuad of(BakedQuad quad) {

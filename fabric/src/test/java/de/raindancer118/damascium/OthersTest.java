@@ -8,7 +8,9 @@ import java.lang.reflect.Modifier;
 import org.junit.jupiter.api.Test;
 import other.Toy;
 
-/** With the real Mixin and MixinExtras: whatever another mod builds into a method, ForeignMixins knows about it, and suspects no other one. */
+/**
+ * With the real Mixin and MixinExtras: whatever another mod builds into a method, ForeignMixins knows about it, and suspects no other one.
+ */
 class OthersTest {
 	@Test
 	void knowsWhatOthersChange() throws ReflectiveOperationException {

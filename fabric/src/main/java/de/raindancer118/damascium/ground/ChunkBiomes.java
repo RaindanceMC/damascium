@@ -51,7 +51,8 @@ final class ChunkBiomes extends BiomeManager {
 		if (biome == null) {
 			cells[cell] = biome = only(x, y, z);
 		}
-		@SuppressWarnings("unchecked") var only = biome == SEVERAL ? super.getBiome(pos) : (Holder<Biome>) biome;
+		@SuppressWarnings("unchecked")
+		var only = biome == SEVERAL ? super.getBiome(pos) : (Holder<Biome>) biome;
 		return only;
 	}
 

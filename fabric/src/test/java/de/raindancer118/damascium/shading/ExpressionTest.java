@@ -12,7 +12,8 @@ class ExpressionTest {
 	private static final float SECONDS = 0.1F;
 	private static final float[] MATRIX = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
 	private int asked;
-	private final Map<String, Expression.Node> names = Map.of("place", () -> new float[] {1, 2, 3}, "matrix", () -> MATRIX, "steps", () -> new float[] {++asked});
+	private final Map<String, Expression.Node> names = Map.of("place", () -> new float[] {1, 2, 3}, "matrix", () -> MATRIX, "steps",
+			() -> new float[] {++asked});
 
 	private Expression.Node read(String text) {
 		return Expression.read(text, names::get, () -> SECONDS);

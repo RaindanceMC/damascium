@@ -20,22 +20,19 @@ final class ModelNames {
 	 * @param content the part that carries the cubes, usually the same
 	 * @param others what else belongs to it and is not below it
 	 */
-	record Where(String path, String content, List<String> others) {
-	}
+	record Where(String path, String content, List<String> others) {}
 
 	/**
 	 * @param names of the model, the first one that a pack has counts
 	 * @param parts by their name in packs
 	 */
-	record Model(List<String> names, Map<String, Where> parts) {
-	}
+	record Model(List<String> names, Map<String, Where> parts) {}
 
 	private static final class All {
 		private static final Map<String, Model> MODELS = read();
 	}
 
-	private ModelNames() {
-	}
+	private ModelNames() {}
 
 	static Map<String, Model> all() {
 		return All.MODELS;
@@ -57,7 +54,8 @@ final class ModelNames {
 	private static Map<String, Model> read() {
 		var lists = new HashMap<String, String>();
 		var models = new LinkedHashMap<String, Model>();
-		try (var reader = new BufferedReader(new InputStreamReader(ModelNames.class.getResourceAsStream("/damascium/models.txt"), StandardCharsets.UTF_8))) {
+		try (var reader = new BufferedReader(
+				new InputStreamReader(ModelNames.class.getResourceAsStream("/damascium/models.txt"), StandardCharsets.UTF_8))) {
 			for (var line : reader.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).toList()) {
 				if (line.startsWith("@")) {
 					int space = line.indexOf(' ');
@@ -87,7 +85,8 @@ final class ModelNames {
 			int equals = word.indexOf('=');
 			var others = new ArrayList<>(List.of(word.substring(equals + 1).split("\\+")));
 			var path = others.removeFirst().split(">");
-			parts.put(equals < 0 ? word : word.substring(0, equals), new Where(path[0], path.length > 1 ? path[0] + "/" + path[1] : path[0], List.copyOf(others)));
+			parts.put(equals < 0 ? word : word.substring(0, equals),
+					new Where(path[0], path.length > 1 ? path[0] + "/" + path[1] : path[0], List.copyOf(others)));
 		}
 	}
 }

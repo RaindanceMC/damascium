@@ -45,7 +45,7 @@ class PackedBlocksTest {
 	@Test
 	void readsWhatMinecraftReads() {
 		var random = new Random(3);
-		for (int kinds : new int[]{1, 2, 3, 16, 17, 32, 33, 60, 100, 129, 256, 257, 2000}) {
+		for (int kinds : new int[] {1, 2, 3, 16, 17, 32, 33, 60, 100, 129, 256, 257, 2000}) {
 			var section = section(random, kinds);
 			var packed = PackedBlocks.copy(section);
 			assertEquals(kinds == 1, packed.only != null);
@@ -58,7 +58,7 @@ class PackedBlocksTest {
 	@Test
 	void readsRowsLikeSingleBlocks() {
 		var random = new Random(4);
-		for (int kinds : new int[]{2, 14, 30, 50, 120, 250}) {
+		for (int kinds : new int[] {2, 14, 30, 50, 120, 250}) {
 			var packed = PackedBlocks.copy(section(random, kinds));
 			long[] lanes = new long[BASE + 512];
 			for (int i = 0; i < lanes.length; i++) {
@@ -86,7 +86,8 @@ class PackedBlocksTest {
 		var section = section(random, 10);
 		var before = at(section, 77);
 		var copy = PackedBlocks.copy(section);
-		section.set(77 & 15, 77 >> 8, 77 >> 4 & 15, before == Blocks.TNT.defaultBlockState() ? Blocks.STONE.defaultBlockState() : Blocks.TNT.defaultBlockState());
+		section.set(77 & 15, 77 >> 8, 77 >> 4 & 15,
+				before == Blocks.TNT.defaultBlockState() ? Blocks.STONE.defaultBlockState() : Blocks.TNT.defaultBlockState());
 		assertSame(before, copy.at(77));
 	}
 }

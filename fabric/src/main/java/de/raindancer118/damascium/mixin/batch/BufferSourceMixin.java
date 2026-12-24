@@ -105,9 +105,13 @@ abstract class BufferSourceMixin implements Batching {
 		((PartSink) builder).damascium$drawParts();
 	}
 
-	@WrapOperation(method = "endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V", at = @At(value = "INVOKE",
-		target = "Lcom/mojang/blaze3d/vertex/MeshData;sortQuads(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/vertex/VertexSorting;)Lcom/mojang/blaze3d/vertex/MeshData$SortState;"))
-	private MeshData.SortState damascium$sort(MeshData mesh, ByteBufferBuilder room, VertexSorting sorting, Operation<MeshData.SortState> minecrafts) {
+	@WrapOperation(
+			method = "endBatch(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/BufferBuilder;)V",
+			at = @At(
+					value = "INVOKE",
+					target = "Lcom/mojang/blaze3d/vertex/MeshData;sortQuads(Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;Lcom/mojang/blaze3d/vertex/VertexSorting;)Lcom/mojang/blaze3d/vertex/MeshData$SortState;"))
+	private MeshData.SortState damascium$sort(MeshData mesh, ByteBufferBuilder room, VertexSorting sorting,
+			Operation<MeshData.SortState> minecrafts) {
 		return BackToFront.sort(mesh, room, sorting) ? null : minecrafts.call(mesh, room, sorting);
 	}
 

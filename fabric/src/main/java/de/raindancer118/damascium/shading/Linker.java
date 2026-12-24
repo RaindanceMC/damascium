@@ -38,12 +38,11 @@ import org.slf4j.LoggerFactory;
  */
 final class Linker {
 	/** @param attributes the names of the vertex attributes by their number, null for one that is not wanted */
-	record Job(String name, Shader shader, List<String> attributes) {
-	}
+	record Job(String name, Shader shader, List<String> attributes) {}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	private static final int[] STAGES = {GL_VERTEX_SHADER, GL_TESS_CONTROL_SHADER, GL_TESS_EVALUATION_SHADER, GL_GEOMETRY_SHADER, GL_FRAGMENT_SHADER,
-		GL_COMPUTE_SHADER};
+	private static final int[] STAGES = {GL_VERTEX_SHADER, GL_TESS_CONTROL_SHADER, GL_TESS_EVALUATION_SHADER, GL_GEOMETRY_SHADER,
+		GL_FRAGMENT_SHADER, GL_COMPUTE_SHADER};
 	private static final Pattern LINE = Pattern.compile("^\\d+[(:](\\d+)", Pattern.MULTILINE);
 	private static final long UNUSED = 30L * 24 * 60 * 60 * 1000;
 	private static final int LONGEST_LOG = 2000;
@@ -139,12 +138,18 @@ final class Linker {
 		}
 	}
 
-	/** While nobody knows yet what is needed, these may already come from the disk. @param files as {@link #file} calls them */
+	/**
+	 * While nobody knows yet what is needed, these may already come from the disk.
+	 * @param files as {@link #file} calls them
+	 */
 	void guess(Collection<String> files) {
 		guesses.addAll(files);
 	}
 
-	/** Loads what was guessed. @param until when to stop, some of {@link System#nanoTime} */
+	/**
+	 * Loads what was guessed.
+	 * @param until when to stop, some of {@link System#nanoTime}
+	 */
 	void loadGuesses(long until) {
 		while (!guesses.isEmpty() && System.nanoTime() < until) {
 			var file = guesses.poll();
@@ -220,10 +225,12 @@ final class Linker {
 		for (int i = 0; i < shaders.length; i++) {
 			if (glGetShaderi(shaders[i], GL_COMPILE_STATUS) != GL_TRUE) {
 				String log = glGetShaderInfoLog(shaders[i], LONGEST_LOG).trim();
-				why.append(stages.get(i).name().toLowerCase(Locale.ROOT)).append(" shader:\n").append(log).append(line(log, job.shader.sources.get(stages.get(i))));
+				why.append(stages.get(i).name().toLowerCase(Locale.ROOT)).append(" shader:\n").append(log)
+						.append(line(log, job.shader.sources.get(stages.get(i))));
 			}
 		}
-		throw new PackException("The driver does not take " + job.name + "\n" + (why.isEmpty() ? glGetProgramInfoLog(program, LONGEST_LOG).trim() : why));
+		throw new PackException(
+				"The driver does not take " + job.name + "\n" + (why.isEmpty() ? glGetProgramInfoLog(program, LONGEST_LOG).trim() : why));
 	}
 
 	/** The line that the first error is about */
@@ -236,7 +243,8 @@ final class Linker {
 
 	private String key(Job job) {
 		try {
-			var hash = MessageDigest.getInstance("SHA-256").digest((driver + job.attributes + job.shader.hash()).getBytes(StandardCharsets.UTF_8));
+			var hash = MessageDigest.getInstance("SHA-256")
+					.digest((driver + job.attributes + job.shader.hash()).getBytes(StandardCharsets.UTF_8));
 			return HexFormat.of().formatHex(hash);
 		} catch (NoSuchAlgorithmException impossible) {
 			throw new IllegalStateException(impossible);

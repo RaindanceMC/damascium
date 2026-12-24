@@ -18,7 +18,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.MovingPistonBlock;
 
 /**
- * Flips every switch of the settings in a small garden and counts the pixels that change: tools/duel.sh switches damascium -Dduel.show=true -Dduel.switches=true.
+ * Flips every switch of the settings in a small garden and counts the pixels that change: tools/duel.sh switches damascium -Dduel.show=true
+ * -Dduel.switches=true.
  * Each line says how many differ without touching anything, with the switch flipped, and after it is back.
  */
 final class Switches {
@@ -31,8 +32,7 @@ final class Switches {
 	private static int changed;
 	private static Object usual;
 
-	private Switches() {
-	}
+	private Switches() {}
 
 	private static void command(String command) {
 		Duel.command(GARDEN + command);
@@ -97,7 +97,8 @@ final class Switches {
 			}
 		});
 		Show.step(0, () -> {
-			System.out.printf("SWITCH %-16s to %-14s %8d by itself %8d changed %8d afterwards%n", name, value, noise, changed, differentFrom(before));
+			System.out.printf("SWITCH %-16s to %-14s %8d by itself %8d changed %8d afterwards%n", name, value, noise, changed,
+					differentFrom(before));
 			before.close();
 		});
 	}
@@ -190,12 +191,14 @@ final class Switches {
 		Show.step(1, () -> {
 			var block = Blocks.MOVING_PISTON.defaultBlockState();
 			game.level.setBlock(STONE, block, 0);
-			game.level.setBlockEntity(MovingPistonBlock.newMovingBlockEntity(STONE, block, Blocks.GOLD_BLOCK.defaultBlockState(), Direction.DOWN, true, false));
+			game.level.setBlockEntity(MovingPistonBlock.newMovingBlockEntity(STONE, block, Blocks.GOLD_BLOCK.defaultBlockState(),
+					Direction.DOWN, true, false));
 			// Usually the block that was pushed away does that
 			game.levelRenderer.setBlocksDirty(STONE.getX(), STONE.getY(), STONE.getZ(), STONE.getX(), STONE.getY(), STONE.getZ());
 		});
 		Show.step(0.5, () -> Show.shoot("switches-garden"));
-		for (var name : new String[] {"itemFrames", "paintings", "armorStands", "beaconBeams", "enchantingBooks", "movingPistons", "playerNames", "hiddenMobs"}) {
+		for (var name : new String[] {"itemFrames", "paintings", "armorStands", "beaconBeams", "enchantingBooks", "movingPistons",
+			"playerNames", "hiddenMobs"}) {
 			check(name, false);
 		}
 		check("biomeColors", false, true);
@@ -245,14 +248,15 @@ final class Switches {
 		}, Switches::particles);
 		count("brokenBlocks", false, () -> game.particleEngine.destroy(STONE, Blocks.STONE.defaultBlockState()), Switches::particles);
 		Show.step(8, () -> command("weather rain"));
-		count("rainSplashes", false, () -> { }, Switches::particles);
+		count("rainSplashes", false, () -> {}, Switches::particles);
 		view(1, 0, -5);
 		check("rain", false);
 		check("rainReach", 1);
 		Show.step(8, () -> command("weather clear"));
 		count("systemNotes", false, () -> {
 			game.getToasts().clear();
-			SystemToast.add(game.getToasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal("Switches"), Component.literal("Note"));
+			SystemToast.add(game.getToasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal("Switches"),
+					Component.literal("Note"));
 		}, () -> game.getToasts().getToast(SystemToast.class, SystemToast.SystemToastId.PERIODIC_NOTIFICATION) == null ? 0 : 1);
 		Show.step(0.5, () -> game.getToasts().clear());
 		for (boolean atOnce : new boolean[] {false, true}) {
@@ -261,7 +265,8 @@ final class Switches {
 				game.options.keyShift.setDown(true);
 			});
 			Show.step(0.5, () -> {
-				System.out.printf("SWITCH instantSneak %s, 130 ms after the key the eye is %.3f blocks up%n", atOnce, game.gameRenderer.getMainCamera().getPosition().y - game.player.getY());
+				System.out.printf("SWITCH instantSneak %s, 130 ms after the key the eye is %.3f blocks up%n", atOnce,
+						game.gameRenderer.getMainCamera().getPosition().y - game.player.getY());
 				game.options.keyShift.setDown(false);
 			});
 		}

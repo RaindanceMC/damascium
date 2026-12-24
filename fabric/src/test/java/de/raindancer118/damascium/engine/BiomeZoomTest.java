@@ -33,10 +33,12 @@ class BiomeZoomTest {
 				int height = random.nextInt(4);
 				zoom.square((cellY * 10 + cellZ) * 10 + cellX, height, found);
 				for (int block = 0; block < 16; block++) {
-					var pos = new BlockPos(((x - 2 >> 2) + cellX << 2) + 2 + (block & 3), ((y - 2 >> 2) + cellY << 2) + 2 + height, ((z - 2 >> 2) + cellZ << 2) + 2 + (block >> 2));
+					var pos = new BlockPos(((x - 2 >> 2) + cellX << 2) + 2 + (block & 3), ((y - 2 >> 2) + cellY << 2) + 2 + height,
+							((z - 2 >> 2) + cellZ << 2) + 2 + (block >> 2));
 					minecraft.getBiome(pos);
 					int cell = found[block];
-					assertArrayEquals(asked, new int[]{(x - 2 >> 2) + cell % 10, (y - 2 >> 2) + cell / 100, (z - 2 >> 2) + cell / 10 % 10}, pos::toShortString);
+					assertArrayEquals(asked, new int[] {(x - 2 >> 2) + cell % 10, (y - 2 >> 2) + cell / 100, (z - 2 >> 2) + cell / 10 % 10},
+							pos::toShortString);
 				}
 			}
 		}

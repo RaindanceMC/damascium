@@ -45,8 +45,7 @@ public record Recording(BlockEntityRenderer<?> renderer, Look look, Strip[] stri
 	 *
 	 * @param solid whether these are parts of a type that blends which count as solid
 	 */
-	public record Strip(RenderType type, boolean solid, int[] parts, int[] faces, int[] vertices, int vertexCount) {
-	}
+	public record Strip(RenderType type, boolean solid, int[] parts, int[] faces, int[] vertices, int vertexCount) {}
 
 	/** Whatever can remember one */
 	public interface Holder {

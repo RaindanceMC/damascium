@@ -20,7 +20,8 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 /**
- * Minecraft asks for OpenGL 3.2 and gets just that from many drivers. LWJGL then only finds a newer function if an extension has one with the very
+ * Minecraft asks for OpenGL 3.2 and gets just that from many drivers. LWJGL then only finds a newer function if an extension has one with
+ * the very
  * same name, and calling one it did not find ends the game without a word to the player.
  */
 class NewerCallsTest {
@@ -31,11 +32,13 @@ class NewerCallsTest {
 	private static Set<String> reachable() throws IOException, URISyntaxException, ClassNotFoundException {
 		var names = new TreeSet<String>();
 		try (var jar = new JarFile(Path.of(GL.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toFile())) {
-			for (var entry : (Iterable<java.util.jar.JarEntry>) jar.stream().filter(file -> file.getName().matches("org/lwjgl/opengl/(ARB\\w+|GL(1\\d|2\\d|3[0-2])C)\\.class"))::iterator) {
+			for (var entry : (Iterable<java.util.jar.JarEntry>) jar.stream()
+					.filter(file -> file.getName().matches("org/lwjgl/opengl/(ARB\\w+|GL(1\\d|2\\d|3[0-2])C)\\.class"))::iterator) {
 				try (var stream = jar.getInputStream(entry)) {
 					new ClassReader(stream).accept(new ClassVisitor(Opcodes.ASM9) {
 						@Override
-						public MethodVisitor visitMethod(int access, String name, String descriptor, String signature, String[] exceptions) {
+						public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
+								String[] exceptions) {
 							names.add(plain(name));
 							return null;
 						}
@@ -59,7 +62,9 @@ class NewerCallsTest {
 		var folder = Path.of(Rain.class.getProtectionDomain().getCodeSource().getLocation().toURI());
 		try (var files = Files.walk(folder)) {
 			return files.filter(file -> file.toString().endsWith(".class"))
-				.filter(file -> Files.exists(Path.of("src/main/java").resolve(folder.relativize(file).toString().replaceAll("(\\$.*)?\\.class$", ".java")))).toList();
+					.filter(file -> Files.exists(
+							Path.of("src/main/java").resolve(folder.relativize(file).toString().replaceAll("(\\$.*)?\\.class$", ".java"))))
+					.toList();
 		}
 	}
 
@@ -83,9 +88,11 @@ class NewerCallsTest {
 						}
 
 						@Override
-						public void visitInvokeDynamicInsn(String method, String type, org.objectweb.asm.Handle bootstrap, Object... values) {
-							Arrays.stream(values).filter(org.objectweb.asm.Handle.class::isInstance).map(org.objectweb.asm.Handle.class::cast)
-								.forEach(handle -> look(handle.getOwner(), handle.getName()));
+						public void visitInvokeDynamicInsn(String method, String type, org.objectweb.asm.Handle bootstrap,
+								Object... values) {
+							Arrays.stream(values).filter(org.objectweb.asm.Handle.class::isInstance)
+									.map(org.objectweb.asm.Handle.class::cast)
+									.forEach(handle -> look(handle.getOwner(), handle.getName()));
 						}
 
 						private void look(String owner, String method) {

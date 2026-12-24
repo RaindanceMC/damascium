@@ -9,7 +9,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PistonHeadRenderer.class)
 abstract class PistonHeadRendererMixin {
-	@Inject(method = "render(Lnet/minecraft/world/level/block/piston/PistonMovingBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V", at = @At("HEAD"), cancellable = true)
+	@Inject(
+			method = "render(Lnet/minecraft/world/level/block/piston/PistonMovingBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+			at = @At("HEAD"),
+			cancellable = true)
 	private void damascium$leaveOut(CallbackInfo ci) {
 		if (!Settings.get().movingPistons) {
 			ci.cancel();

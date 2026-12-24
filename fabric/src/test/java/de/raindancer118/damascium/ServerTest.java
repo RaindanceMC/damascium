@@ -30,7 +30,9 @@ import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 import org.objectweb.asm.tree.ClassNode;
 
-/** A dedicated server has no window, no graphics card and none of the classes for them. The first one that somebody asks for would stop it. */
+/**
+ * A dedicated server has no window, no graphics card and none of the classes for them. The first one that somebody asks for would stop it.
+ */
 class ServerTest {
 	private static final Path RESOURCES = Path.of("src/main/resources");
 	private static final String OWN = "de/raindancer118/damascium/";
@@ -91,8 +93,7 @@ class ServerTest {
 	private static Set<String> used(String name) throws IOException {
 		var used = new HashSet<String>();
 		try (var stream = open(name)) {
-			new ClassReader(stream).accept(new ClassRemapper(new ClassVisitor(Opcodes.ASM9) {
-			}, new Remapper(Opcodes.ASM9) {
+			new ClassReader(stream).accept(new ClassRemapper(new ClassVisitor(Opcodes.ASM9) {}, new Remapper(Opcodes.ASM9) {
 				@Override
 				public String map(String type) {
 					used.add(type);
@@ -104,7 +105,8 @@ class ServerTest {
 	}
 
 	private boolean isClients(String name) {
-		return NEVER_THERE.stream().anyMatch(name::startsWith) || name.startsWith("net/minecraft/") && clients.computeIfAbsent(name, ServerTest::isMarked);
+		return NEVER_THERE.stream().anyMatch(name::startsWith)
+				|| name.startsWith("net/minecraft/") && clients.computeIfAbsent(name, ServerTest::isMarked);
 	}
 
 	private static boolean isMarked(String name) {
@@ -115,7 +117,8 @@ class ServerTest {
 			throw new AssertionError(name, unreadable);
 		}
 		return type.visibleAnnotations != null && type.visibleAnnotations.stream()
-			.anyMatch(mark -> mark.desc.equals(Type.getDescriptor(Environment.class)) && ((String[]) mark.values.get(1))[1].equals(EnvType.CLIENT.name()));
+				.anyMatch(mark -> mark.desc.equals(Type.getDescriptor(Environment.class))
+						&& ((String[]) mark.values.get(1))[1].equals(EnvType.CLIENT.name()));
 	}
 
 	private static InputStream open(String name) throws IOException {

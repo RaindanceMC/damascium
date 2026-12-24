@@ -13,10 +13,12 @@ class FrameStartTest {
 	/** By how much a nap may be too long */
 	private static final double NAP = 0.14;
 
-	private record Result(double frame, double delay) {
-	}
+	private record Result(double frame, double delay) {}
 
-	/** @param parts how long the card takes from one mark to the next. @param finer false leaves it at one waiting frame */
+	/**
+	 * @param parts how long the card takes from one mark to the next.
+	 * @param finer false leaves it at one waiting frame
+	 */
 	private static Result play(IntToDoubleFunction processor, double[] parts, boolean finer) {
 		int frames = 4000;
 		double card = 0;

@@ -32,7 +32,8 @@ class AirHeightsTest {
 		var cache = Aquifer.NoiseBasedAquifer.class.getDeclaredField("aquiferCache");
 		cache.setAccessible(true);
 		var levels = (Aquifer.FluidStatus[]) cache.get(aquifer);
-		Aquifer.FluidPicker fluids = (x, y, z) -> new Aquifer.FluidStatus(y < -54 ? -54 : SEA, (y < -54 ? Blocks.LAVA : Blocks.WATER).defaultBlockState());
+		Aquifer.FluidPicker fluids = (x, y, z) -> new Aquifer.FluidStatus(y < -54 ? -54 : SEA,
+				(y < -54 ? Blocks.LAVA : Blocks.WATER).defaultBlockState());
 		int layers = levels.length / 9;
 		int air = 0;
 		int nearly = 0;
@@ -50,7 +51,8 @@ class AirHeightsTest {
 					int gridZ = 8 + i / 3;
 					int gridY = layer + Math.floorDiv(-64, 12) - 1;
 					assertEquals(layer * 9 + i, aquifer.getIndex(gridX, gridY, gridZ));
-					aquifer.aquiferLocationCache[layer * 9 + i] = BlockPos.asLong(gridX * 16 + random.nextInt(10), gridY * 12 + random.nextInt(9), gridZ * 16 + random.nextInt(10));
+					aquifer.aquiferLocationCache[layer * 9 + i] = BlockPos.asLong(gridX * 16 + random.nextInt(10),
+							gridY * 12 + random.nextInt(9), gridZ * 16 + random.nextInt(10));
 				}
 			}
 			var rule = new AirHeights(aquifer, fluids, -64, 144, -64, 384);

@@ -58,8 +58,10 @@ class FaceOcclusionTest {
 		var pair = new Pair(here, there);
 		boolean any = false;
 		for (var side : Direction.values()) {
-			boolean ours = FaceOcclusion.shows(here, FaceOcclusion.of(here), there, FaceOcclusion.of(there), side.ordinal(), pair, HERE, new BlockPos.MutableBlockPos());
-			assertEquals(Block.shouldRenderFace(here, pair, HERE, side, HERE.relative(side)), ours, () -> here + " with " + there + " to the " + side);
+			boolean ours = FaceOcclusion.shows(here, FaceOcclusion.of(here), there, FaceOcclusion.of(there), side.ordinal(), pair, HERE,
+					new BlockPos.MutableBlockPos());
+			assertEquals(Block.shouldRenderFace(here, pair, HERE, side, HERE.relative(side)), ours,
+					() -> here + " with " + there + " to the " + side);
 			any |= ours;
 		}
 		return any;
@@ -80,8 +82,9 @@ class FaceOcclusionTest {
 	/** Every state next to what the world is made of, and next to itself. */
 	@Test
 	void agreesWithMinecraftForCommonNeighbours() {
-		var common = new Block[] {Blocks.AIR, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.WATER, Blocks.OAK_LEAVES, Blocks.GLASS, Blocks.STONE_SLAB, Blocks.OAK_STAIRS, Blocks.SNOW, Blocks.SHORT_GRASS,
-			Blocks.FARMLAND, Blocks.DIRT_PATH, Blocks.ICE, Blocks.POWDER_SNOW, Blocks.SHULKER_BOX, Blocks.MOVING_PISTON};
+		var common = new Block[] {Blocks.AIR, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.WATER, Blocks.OAK_LEAVES, Blocks.GLASS,
+			Blocks.STONE_SLAB, Blocks.OAK_STAIRS, Blocks.SNOW, Blocks.SHORT_GRASS, Blocks.FARMLAND, Blocks.DIRT_PATH, Blocks.ICE,
+			Blocks.POWDER_SNOW, Blocks.SHULKER_BOX, Blocks.MOVING_PISTON};
 		for (var state : Block.BLOCK_STATE_REGISTRY) {
 			compare(state, state);
 			for (var block : common) {

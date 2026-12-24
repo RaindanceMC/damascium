@@ -47,7 +47,8 @@ final class DistantTerrain {
 
 	private static final List<String> OFFSET = List.of("iris_ModelOffset");
 	/** In the order of {@link DistantHorizons} */
-	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk", "iris_BoxLight");
+	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk",
+			"iris_BoxLight");
 
 	final Pipeline pipeline;
 	/** All of these are null if the pack does not know Distant Horizons, nothing of it is visible then */
@@ -72,7 +73,8 @@ final class DistantTerrain {
 	}
 
 	void prepareShadow() {
-		if (terrain != null && pipeline.dimension.program(ProgramId.DH_SHADOW) != null && pipeline.properties.flag("dhShadow.enabled", true)) {
+		if (terrain != null && pipeline.dimension.program(ProgramId.DH_SHADOW) != null
+				&& pipeline.properties.flag("dhShadow.enabled", true)) {
 			shadow = part(ProgramId.DH_SHADOW, DistantInputs.terrain(), DistantInputs.TERRAIN, OFFSET, true);
 		}
 	}
@@ -92,9 +94,11 @@ final class DistantTerrain {
 
 	private Part part(ProgramId id, Inputs inputs, List<String> attributes, List<String> uniforms, boolean isShadow) {
 		var program = pipeline.dimension.program(id);
-		var handle = pipeline.programs.add(program.name, () -> program.translate(inputs, AlphaTest.OFF), attributes, shader -> pipeline.units(shader, false, true));
-		var before = isShadow ? pipeline.shadowColors.surface(program.drawBuffers, new boolean[pipeline.shadowColors.count()], pipeline::shadowDepth)
-			: pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, () -> depths[0]);
+		var handle = pipeline.programs.add(program.name, () -> program.translate(inputs, AlphaTest.OFF), attributes,
+				shader -> pipeline.units(shader, false, true));
+		var before = isShadow
+				? pipeline.shadowColors.surface(program.drawBuffers, new boolean[pipeline.shadowColors.count()], pipeline::shadowDepth)
+				: pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, () -> depths[0]);
 		var after = isShadow ? before : pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, () -> depths[0]);
 		return new Part(new ProgramVariant(program, handle, before, after), uniforms);
 	}
@@ -132,7 +136,8 @@ final class DistantTerrain {
 
 	void beforeTranslucent() {
 		if (isDirty) {
-			glCopyImageSubData(depths[0], GL_TEXTURE_2D, 0, 0, 0, 0, depths[1], GL_TEXTURE_2D, 0, 0, 0, 0, pipeline.width(), pipeline.height(), 1);
+			glCopyImageSubData(depths[0], GL_TEXTURE_2D, 0, 0, 0, 0, depths[1], GL_TEXTURE_2D, 0, 0, 0, 0, pipeline.width(),
+					pipeline.height(), 1);
 		}
 	}
 

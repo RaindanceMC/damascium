@@ -6,7 +6,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.world.level.biome.Climate;
 
-/** All biomes of a dimension by the range of depths they lie in. Within a column, one search per layer answers for every height. docs/proof/ground.md, theorem 5. */
+/**
+ * All biomes of a dimension by the range of depths they lie in. Within a column, one search per layer answers for every height.
+ * docs/proof/ground.md, theorem 5.
+ */
 public final class BiomeLayers<T> {
 	/** Climate values up to here cannot make a sum of squares overflow. */
 	private static final int LIMIT = 1 << 28;
@@ -28,8 +31,7 @@ public final class BiomeLayers<T> {
 	 * @param next where it goes on after a branch that is too far away
 	 * @param leaf or -1
 	 */
-	private record Branches(short[] boxes, int[] next, int[] leaf) {
-	}
+	private record Branches(short[] boxes, int[] next, int[] leaf) {}
 
 	private static final class Growing {
 		private final List<Climate.Parameter[]> boxes = new ArrayList<>();
@@ -49,7 +51,7 @@ public final class BiomeLayers<T> {
 	/** @return whether the numbers fit */
 	public static boolean isPossible(Climate.RTree<?> tree) {
 		return Arrays.stream(tree.root.parameterSpace).allMatch(range -> range.min() >= Short.MIN_VALUE && range.max() <= Short.MAX_VALUE)
-			&& leaves(tree.root).stream().map(leaf -> leaf.parameterSpace[DEPTH]).distinct().count() <= MOST;
+				&& leaves(tree.root).stream().map(leaf -> leaf.parameterSpace[DEPTH]).distinct().count() <= MOST;
 	}
 
 	public static <T> BiomeLayers<T> of(Climate.RTree<T> tree) {
@@ -167,7 +169,7 @@ public final class BiomeLayers<T> {
 			while (node < next.length) {
 				int box = node * BOX;
 				long distance = square(boxes, box, temperature) + square(boxes, box + 2, humidity) + square(boxes, box + 4, continentalness)
-					+ square(boxes, box + 6, erosion) + square(boxes, box + 8, weirdness) + square(boxes, box + 10, 0);
+						+ square(boxes, box + 6, erosion) + square(boxes, box + 8, weirdness) + square(boxes, box + 10, 0);
 				if (distance >= least) {
 					node = next[node];
 					continue;

@@ -88,8 +88,7 @@ final class Buffer {
 		return buffer;
 	}
 
-	private Buffer() {
-	}
+	private Buffer() {}
 
 	private static long pageSize() {
 		return GL.getCapabilities().GL_ARB_sparse_buffer ? GL11C.glGetInteger(ARBSparseBuffer.GL_SPARSE_BUFFER_PAGE_SIZE_ARB) : 0;

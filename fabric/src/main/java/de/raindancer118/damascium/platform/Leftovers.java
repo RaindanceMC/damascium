@@ -5,8 +5,7 @@ import net.fabricmc.loader.impl.launch.MappingConfiguration;
 
 /** What the start leaves behind in memory although nobody needs it any more. */
 public final class Leftovers {
-	private Leftovers() {
-	}
+	private Leftovers() {}
 
 	/**
 	 * The loader reads the names of everything in Minecraft, 42 MB of them, only to see whether there are any. It reads them again

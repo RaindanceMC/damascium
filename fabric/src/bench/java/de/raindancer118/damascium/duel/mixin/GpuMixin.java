@@ -63,7 +63,9 @@ abstract class GpuMixin {
 		}
 	}
 
-	@Inject(method = "drawBlended(Lnet/minecraft/client/renderer/RenderType;ILorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/world/phys/Vec3;)V", at = @At("RETURN"))
+	@Inject(
+			method = "drawBlended(Lnet/minecraft/client/renderer/RenderType;ILorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/world/phys/Vec3;)V",
+			at = @At("RETURN"))
 	private void duel$afterBlended(RenderType type, int layer, Matrix4f view, Matrix4f projection, Vec3 camera, CallbackInfo ci) {
 		if (PROOF && type == RenderType.translucent()) {
 			Proof.endBlended(this, view, projection, camera);
@@ -123,7 +125,11 @@ abstract class GpuMixin {
 	}
 
 	/** Lemma 7 is another question. */
-	@ModifyExpressionValue(method = "cullShadow", at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/ShadowVolume;planes(Lorg/joml/Matrix4f;Lorg/joml/Vector3f;)[Lorg/joml/Vector4f;"))
+	@ModifyExpressionValue(
+			method = "cullShadow",
+			at = @At(
+					value = "INVOKE",
+					target = "Lde/raindancer118/damascium/engine/ShadowVolume;planes(Lorg/joml/Matrix4f;Lorg/joml/Vector3f;)[Lorg/joml/Vector4f;"))
 	private Vector4f[] duel$wholeMap(Vector4f[] planes) {
 		return Proof.SHADOW ? new Vector4f[0] : planes;
 	}
@@ -133,7 +139,9 @@ abstract class GpuMixin {
 		GpuTimer.beginPass("pyramid");
 	}
 
-	@Inject(method = {"cullOpaque", "cullBlended", "pick", "drawKnown", "drawNew", "drawInView", "drawShadow", "buildPyramid"}, at = @At("RETURN"))
+	@Inject(
+			method = {"cullOpaque", "cullBlended", "pick", "drawKnown", "drawNew", "drawInView", "drawShadow", "buildPyramid"},
+			at = @At("RETURN"))
 	private void duel$done(CallbackInfo ci) {
 		GpuTimer.endPass();
 	}

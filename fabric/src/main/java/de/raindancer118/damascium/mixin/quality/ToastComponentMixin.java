@@ -18,7 +18,7 @@ abstract class ToastComponentMixin {
 	private void damascium$note(Toast toast, CallbackInfo ci) {
 		var settings = Settings.get();
 		if (!settings.advancementNotes && toast instanceof AdvancementToast || !settings.recipeNotes && toast instanceof RecipeToast
-			|| !settings.systemNotes && toast instanceof SystemToast || !settings.tutorialNotes && toast instanceof TutorialToast) {
+				|| !settings.systemNotes && toast instanceof SystemToast || !settings.tutorialNotes && toast instanceof TutorialToast) {
 			ci.cancel();
 		}
 	}

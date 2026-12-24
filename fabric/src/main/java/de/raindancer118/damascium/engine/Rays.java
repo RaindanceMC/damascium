@@ -157,7 +157,10 @@ final class Rays {
 		followed = new byte[grid.slots()];
 	}
 
-	/** @param x and y and z the camera's section. @param seen one bit for each slot that the camera may see something in */
+	/**
+	 * @param x and y and z the camera's section.
+	 * @param seen one bit for each slot that the camera may see something in
+	 */
 	Found find(int x, int y, int z, Light light, long[] seen, Reach.InView inView) {
 		this.inView = inView;
 		eyeX = x;
@@ -274,7 +277,8 @@ final class Rays {
 	}
 
 	/**
-	 * Something in the way of the light may be missing on the map, because it is too far away or because the terrain ends there. If the light
+	 * Something in the way of the light may be missing on the map, because it is too far away or because the terrain ends there. If the
+	 * light
 	 * comes in through the ground then, the first face it meets can be any.
 	 */
 	private boolean isCut(int slot) {
@@ -299,8 +303,10 @@ final class Rays {
 		int west = sections(-light[0], way);
 		int south = sections(light[2], way);
 		int north = sections(-light[2], way);
-		return isTooFar(x - eyeX, east) || isTooFar(eyeX - x, west) || isTooFar(z - eyeZ, south) || isTooFar(eyeZ - z, north) || isTooFar(level - eyeLevel, clear - 1 - level)
-			|| !inView.test(x + east, z + south) || !inView.test(x + east, z - north) || !inView.test(x - west, z + south) || !inView.test(x - west, z - north);
+		return isTooFar(x - eyeX, east) || isTooFar(eyeX - x, west) || isTooFar(z - eyeZ, south) || isTooFar(eyeZ - z, north)
+				|| isTooFar(level - eyeLevel, clear - 1 - level)
+				|| !inView.test(x + east, z + south) || !inView.test(x + east, z - north) || !inView.test(x - west, z + south)
+				|| !inView.test(x - west, z - north);
 	}
 
 	private boolean comesThroughGround(int start) {
@@ -308,7 +314,7 @@ final class Rays {
 		int z = grid.z(start);
 		int level = start % grid.height;
 		enter(start, 1);
-		for (int head = 0; head < tail; ) {
+		for (int head = 0; head < tail;) {
 			int slot = queue[head++];
 			int column = slot / grid.height;
 			int height = slot % grid.height;
@@ -382,13 +388,14 @@ final class Rays {
 			for (int side = 0; side < 6; side++) {
 				boolean isEdge = side >= 2 && !isInView(column, side, x, z);
 				for (int level = 0; level < open && (towards >> side & 1) != 0; level++) {
-					if (isEdge || isMissing(side, x, level, z, x + Reach.DX[side], level + (side == 0 ? -1 : side == 1 ? 1 : 0), z + Reach.DZ[side])) {
+					if (isEdge || isMissing(side, x, level, z, x + Reach.DX[side], level + (side == 0 ? -1 : side == 1 ? 1 : 0),
+							z + Reach.DZ[side])) {
 						enter(first + level, 1 << side);
 					}
 				}
 			}
 		}
-		for (int head = 0; head < tail || againCount > 0; ) {
+		for (int head = 0; head < tail || againCount > 0;) {
 			int slot = head < tail ? queue[head++] : again[--againCount];
 			followed[slot] = entered[slot];
 			int column = slot / grid.height;
@@ -464,7 +471,7 @@ final class Rays {
 		int level = start % grid.height;
 		// Whatever is on the sides of the section itself needs no way through it
 		boolean isOut = leave(start, towards, x, level, z);
-		for (int head = 0; !isOut && (head < tail || againCount > 0); ) {
+		for (int head = 0; !isOut && (head < tail || againCount > 0);) {
 			int slot = head < tail ? queue[head++] : again[--againCount];
 			followed[slot] = entered[slot];
 			isOut = leave(slot, exits(grid.sight(slot), entered[slot]) & towards, x, level, z);
@@ -472,7 +479,10 @@ final class Rays {
 		return isOut;
 	}
 
-	/** @param x and level and z where the way up began. @return whether it is out in the light now */
+	/**
+	 * @param x and level and z where the way up began.
+	 * @return whether it is out in the light now
+	 */
 	private boolean leave(int slot, int sides, int x, int level, int z) {
 		int column = slot / grid.height;
 		int height = slot % grid.height;
@@ -486,7 +496,8 @@ final class Rays {
 			if (!isOnTheWay(nextX - x, nextLevel - level, nextZ - z)) {
 				continue;
 			}
-			if (nextLevel < 0 || nextLevel >= open || isMissing(side, x, level, z, nextX, nextLevel, nextZ) || side >= 2 && !isInView(column, side, columnX, columnZ)) {
+			if (nextLevel < 0 || nextLevel >= open || isMissing(side, x, level, z, nextX, nextLevel, nextZ)
+					|| side >= 2 && !isInView(column, side, columnX, columnZ)) {
 				return true;
 			}
 			int next = (side < 2 ? column : grid.beside(column, side)) * grid.height + nextLevel;
@@ -514,7 +525,7 @@ final class Rays {
 		int z = grid.z(start);
 		int level = start % grid.height;
 		enter(start, 1);
-		for (int head = 0; head < tail; ) {
+		for (int head = 0; head < tail;) {
 			int slot = queue[head++];
 			int column = slot / grid.height;
 			int height = slot % grid.height;
@@ -523,7 +534,8 @@ final class Rays {
 			for (int sides = back; sides != 0; sides &= sides - 1) {
 				int side = Integer.numberOfTrailingZeros(sides);
 				int nextLevel = height + (side == 0 ? -1 : side == 1 ? 1 : 0);
-				if (nextLevel < 0 || nextLevel >= grid.height || !isOnTheWay(x - columnX - Reach.DX[side], level - nextLevel, z - columnZ - Reach.DZ[side])) {
+				if (nextLevel < 0 || nextLevel >= grid.height
+						|| !isOnTheWay(x - columnX - Reach.DX[side], level - nextLevel, z - columnZ - Reach.DZ[side])) {
 					continue;
 				}
 				if (side >= 2 && !isInView(column, side, columnX, columnZ)) {

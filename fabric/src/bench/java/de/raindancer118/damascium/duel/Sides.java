@@ -9,7 +9,9 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 
-/** Whether client and server of someone who plays alone have the same chunks, and how much of them is in memory only once: -Dduel.sides=true */
+/**
+ * Whether client and server of someone who plays alone have the same chunks, and how much of them is in memory only once: -Dduel.sides=true
+ */
 final class Sides {
 	static final boolean WANTED = Boolean.getBoolean("duel.sides");
 
@@ -47,8 +49,9 @@ final class Sides {
 				}
 			}
 		}
-		return String.format("%d chunks, %d of %d sections and %d of %d layers of light only once, different: %d blocks, %d biomes, %d lights", chunks, shared, sections, sharedLights, lights, otherBlocks,
-			otherBiomes, otherLights);
+		return String.format(
+				"%d chunks, %d of %d sections and %d of %d layers of light only once, different: %d blocks, %d biomes, %d lights", chunks,
+				shared, sections, sharedLights, lights, otherBlocks, otherBiomes, otherLights);
 	}
 
 	private void blocks(LevelChunk here, LevelChunk there) {
@@ -60,10 +63,13 @@ final class Sides {
 				shared += mine.getStates().data == theirs.getStates().data ? 1 : 0;
 			}
 			for (int at = 0; at < 4096; at++) {
-				otherBlocks += mine.getBlockState(at & 15, at >> 8, at >> 4 & 15) == theirs.getBlockState(at & 15, at >> 8, at >> 4 & 15) ? 0 : 1;
+				otherBlocks += mine.getBlockState(at & 15, at >> 8, at >> 4 & 15) == theirs.getBlockState(at & 15, at >> 8, at >> 4 & 15)
+						? 0
+						: 1;
 			}
 			for (int at = 0; at < 64; at++) {
-				otherBiomes += mine.getNoiseBiome(at & 3, at >> 4, at >> 2 & 3).is(theirs.getNoiseBiome(at & 3, at >> 4, at >> 2 & 3).unwrapKey().orElseThrow()) ? 0 : 1;
+				otherBiomes += mine.getNoiseBiome(at & 3, at >> 4, at >> 2 & 3)
+						.is(theirs.getNoiseBiome(at & 3, at >> 4, at >> 2 & 3).unwrapKey().orElseThrow()) ? 0 : 1;
 			}
 		}
 	}
@@ -75,7 +81,8 @@ final class Sides {
 	/** {@link DataLayer#getData} would make a copy for us. */
 	private static Object bytes(DataLayer layer) {
 		try {
-			var bytes = Arrays.stream(DataLayer.class.getDeclaredFields()).filter(field -> field.getType() == byte[].class && !field.getName().contains("$")).findFirst().orElseThrow();
+			var bytes = Arrays.stream(DataLayer.class.getDeclaredFields())
+					.filter(field -> field.getType() == byte[].class && !field.getName().contains("$")).findFirst().orElseThrow();
 			bytes.setAccessible(true);
 			return bytes.get(layer);
 		} catch (ReflectiveOperationException impossible) {

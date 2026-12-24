@@ -5,19 +5,21 @@ import static org.lwjgl.opengl.GL45C.*;
 import com.mojang.blaze3d.platform.GlStateManager;
 import org.lwjgl.opengl.EXTDepthBoundsTest;
 
-/** Paints the holes in the sky with a color that nobody draws, and counts how much of it the terrain leaves. See docs/proof/shading.md, 12. */
+/**
+ * Paints the holes in the sky with a color that nobody draws, and counts how much of it the terrain leaves. See docs/proof/shading.md, 12.
+ */
 public final class SkyProof {
 	private static final String VERTEX = "#version 450 core\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4 - 1, 0, 1); }";
 	private static final String COLOR = "#version 450 core\nconst vec4 HOLE = vec4(0.7137, 0.0431, 0.9098, 0.2392);\n";
 	private static final String PAINT = COLOR + "out vec4 color;\nvoid main() { color = HOLE; }";
 	/** Buffers without an alpha answer 1 for it. */
 	private static final String COUNT = COLOR + """
-		layout(binding = 10) uniform sampler2D Color;
-		void main() {
-			vec4 there = texelFetch(Color, ivec2(gl_FragCoord.xy), 0);
-			if (any(greaterThan(abs(there.rgb - HOLE.rgb), vec3(0.02))) || abs(there.a - HOLE.a) > 0.02 && there.a != 1) discard;
-		}
-		""";
+			layout(binding = 10) uniform sampler2D Color;
+			void main() {
+				vec4 there = texelFetch(Color, ivec2(gl_FragCoord.xy), 0);
+				if (any(greaterThan(abs(there.rgb - HOLE.rgb), vec3(0.02))) || abs(there.a - HOLE.a) > 0.02 && there.a != 1) discard;
+			}
+			""";
 	/** The largest depth that is not 1 */
 	private static final double NEAR = 1 - 0x1p-24;
 
@@ -30,8 +32,7 @@ public final class SkyProof {
 	private static long painted;
 	private static long left;
 
-	private SkyProof() {
-	}
+	private SkyProof() {}
 
 	private static int program(String fragment) {
 		int program = glCreateProgram();
@@ -106,7 +107,9 @@ public final class SkyProof {
 
 	/** @return nothing if no picture had a shader pack */
 	public static String result() {
-		String text = pictures == 0 ? "" : String.format(" | the sky was left out in %d of %d pictures, in %,d pixels each, %d without terrain", early, pictures, painted / Math.max(1, early), left);
+		String text = pictures == 0 ? ""
+				: String.format(" | the sky was left out in %d of %d pictures, in %,d pixels each, %d without terrain", early, pictures,
+						painted / Math.max(1, early), left);
 		pictures = 0;
 		early = 0;
 		painted = 0;

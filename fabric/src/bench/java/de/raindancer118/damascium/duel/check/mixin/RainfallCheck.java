@@ -13,7 +13,11 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = LevelRenderer.class, priority = 2000)
 abstract class RainfallCheck {
-	@WrapOperation(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
+	@WrapOperation(
+			method = "renderSnowAndRain",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/Level;getBiome(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/core/Holder;"))
 	private Holder<Biome> damascium_duel$rain(Level level, BlockPos pos, Operation<Holder<Biome>> original) {
 		var found = original.call(level, pos);
 		Compare.rain(level, pos, found);

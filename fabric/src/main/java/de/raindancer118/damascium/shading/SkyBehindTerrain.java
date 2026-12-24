@@ -45,20 +45,24 @@ final class SkyBehindTerrain {
 		for (var variant : paints) {
 			sky |= bits(variant.program().drawBuffers);
 		}
-		if (!GL.getCapabilities().GL_EXT_depth_bounds_test || !pipeline.isEmpty(Pass.PREPARE) || !pipeline.terrain.hasSteadyDepth() || paints.stream().anyMatch(SkyBehindTerrain::asksForShadow)) {
+		if (!GL.getCapabilities().GL_EXT_depth_bounds_test || !pipeline.isEmpty(Pass.PREPARE) || !pipeline.terrain.hasSteadyDepth()
+				|| paints.stream().anyMatch(SkyBehindTerrain::asksForShadow)) {
 			return;
 		}
-		var before = Stream.of(paints.stream(), pipeline.draws.variants(true), pipeline.terrain.opaque(), pipeline.distant.variants()).flatMap(all -> all)
-			.map(variant -> variant.handle().linked);
+		var before = Stream.of(paints.stream(), pipeline.draws.variants(true), pipeline.terrain.opaque(), pipeline.distant.variants())
+				.flatMap(all -> all)
+				.map(variant -> variant.handle().linked);
 		var readers = Stream.concat(before, pipeline.linked(Pass.SHADOWCOMP)).toList();
-		isSafe = isSafe(sky, pipeline.terrain.covered(), readers.stream().mapToInt(LinkedProgram::allColors).reduce(0, (one, other) -> one | other),
-			readers.stream().anyMatch(linked -> linked.units.get(TextureUnits.DEPTHS)));
+		isSafe = isSafe(sky, pipeline.terrain.covered(),
+				readers.stream().mapToInt(LinkedProgram::allColors).reduce(0, (one, other) -> one | other),
+				readers.stream().anyMatch(linked -> linked.units.get(TextureUnits.DEPTHS)));
 	}
 
 	/** Without {@link SkyBehindTerrain}, the shadow comes after the horizon. */
 	private static boolean asksForShadow(ProgramVariant variant) {
 		var linked = variant.handle().linked;
-		return linked.usesImages || Pipeline.hasOwnStage(variant.handle().shader) || linked.units.stream().anyMatch(TextureUnits::isOfShadow);
+		return linked.usesImages || Pipeline.hasOwnStage(variant.handle().shader)
+				|| linked.units.stream().anyMatch(TextureUnits::isOfShadow);
 	}
 
 	static int bits(int[] buffers) {
@@ -71,7 +75,8 @@ final class SkyBehindTerrain {
 
 	private boolean isSky(ProgramVariant variant) {
 		var dimension = pipeline.dimension;
-		return variant.program() == dimension.program(ProgramId.SKY_BASIC) || variant.program() == dimension.program(ProgramId.SKY_TEXTURED);
+		return variant.program() == dimension.program(ProgramId.SKY_BASIC)
+				|| variant.program() == dimension.program(ProgramId.SKY_TEXTURED);
 	}
 
 	int sky() {
@@ -95,7 +100,10 @@ final class SkyBehindTerrain {
 		isEarly = false;
 	}
 
-	/** For everything that is drawn but the terrain and the shadow. @return whether {@link #stop} has to follow */
+	/**
+	 * For everything that is drawn but the terrain and the shadow.
+	 * @return whether {@link #stop} has to follow
+	 */
 	boolean start(ProgramVariant variant, RenderStage stage) {
 		if (!isBeforeTerrain) {
 			return false;

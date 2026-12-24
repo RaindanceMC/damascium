@@ -69,8 +69,7 @@ public final class Shading {
 	/** The dimension of the last picture */
 	private static ResourceKey<Level> place;
 
-	private Shading() {
-	}
+	private Shading() {}
 
 	// What a screen needs
 
@@ -80,8 +79,9 @@ public final class Shading {
 			return List.of();
 		}
 		try (var files = Files.list(folder())) {
-			return files.filter(file -> file.toString().endsWith(".zip") || Files.isDirectory(file.resolve("shaders"))).map(file -> file.getFileName().toString())
-				.sorted(String.CASE_INSENSITIVE_ORDER).toList();
+			return files.filter(file -> file.toString().endsWith(".zip") || Files.isDirectory(file.resolve("shaders")))
+					.map(file -> file.getFileName().toString())
+					.sorted(String.CASE_INSENSITIVE_ORDER).toList();
 		} catch (IOException broken) {
 			LOG.warn("Cannot look into {}", folder(), broken);
 			return List.of();
@@ -131,7 +131,7 @@ public final class Shading {
 	/** Asks the graphics card and the game for everything that the pack wants to know. */
 	static Opening opening(String name) {
 		var macros = StandardMacros.of(SharedConstants.getCurrentVersion().getName(), IRIS, system(), glGetString(GL_VERSION),
-			glGetString(GL_SHADING_LANGUAGE_VERSION), glGetString(GL_VENDOR), glGetString(GL_RENDERER), extensions());
+				glGetString(GL_SHADING_LANGUAGE_VERSION), glGetString(GL_VENDOR), glGetString(GL_RENDERER), extensions());
 		WorldUniforms.biomeMacros().forEach(macros::define);
 		macros.define("MC_MIPMAP_LEVEL", String.valueOf(Minecraft.getInstance().options.mipmapLevels().get()));
 		if (Distance.isDrawn()) {
@@ -182,7 +182,10 @@ public final class Shading {
 		}
 	}
 
-	/** Between two worlds: gets the chosen pack ready for the next one, so that nobody has to wait for it there. @param until when to stop */
+	/**
+	 * Between two worlds: gets the chosen pack ready for the next one, so that nobody has to wait for it there.
+	 * @param until when to stop
+	 */
 	public static void getReady(long until) {
 		if (isOutdated && pipeline != null) {
 			close();
@@ -310,12 +313,17 @@ public final class Shading {
 		}
 	}
 
-	/** Minecraft only asks for OpenGL 3.2, so the version says nothing about what the driver can do. Calling something that is missing ends the game. */
+	/**
+	 * Minecraft only asks for OpenGL 3.2, so the version says nothing about what the driver can do. Calling something that is missing ends
+	 * the game.
+	 */
 	static boolean canDraw() {
 		var can = GL.getCapabilities();
-		return can.GL_ARB_shader_storage_buffer_object && LongStream.of(can.glCreateTextures, can.glNamedBufferStorage, can.glClearNamedBufferData, can.glClearTexImage,
-			can.glCopyImageSubData, can.glBindImageTexture, can.glDispatchCompute, can.glProgramUniform1i, can.glBindSampler, can.glTextureStorage2D,
-			can.glProgramParameteri, can.glTextureBarrier, can.glBlendFuncSeparateiARB).noneMatch(function -> function == 0);
+		return can.GL_ARB_shader_storage_buffer_object && LongStream
+				.of(can.glCreateTextures, can.glNamedBufferStorage, can.glClearNamedBufferData, can.glClearTexImage, can.glCopyImageSubData,
+						can.glBindImageTexture, can.glDispatchCompute, can.glProgramUniform1i, can.glBindSampler, can.glTextureStorage2D,
+						can.glProgramParameteri, can.glTextureBarrier, can.glBlendFuncSeparateiARB)
+				.noneMatch(function -> function == 0);
 	}
 
 	private static String dimension() {

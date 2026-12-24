@@ -24,7 +24,8 @@ abstract class FlowsCheck {
 
 	/** Around everything, as an answer given at the start never comes to the end of the method */
 	@WrapMethod(method = "canPassThroughWall")
-	private boolean duel$wall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there, Operation<Boolean> answer) {
+	private boolean duel$wall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there,
+			Operation<Boolean> answer) {
 		boolean open = answer.call(direction, level, from, here, to, there);
 		Compare.wall(direction, level, from, here, to, there, !open);
 		return open;

@@ -27,7 +27,8 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every block, height, biome, cave and place where water has to flow of many chunks, compared with what Minecraft 1.21.1 makes without any mod.
+ * Every block, height, biome, cave and place where water has to flow of many chunks, compared with what Minecraft 1.21.1 makes without any
+ * mod.
  * {@code -Dground.write=true} writes the list down anew. Only ever do that without the mixins of {@code ground}.
  */
 class PlanetTest {
@@ -90,7 +91,8 @@ class PlanetTest {
 		for (long value : ((ProtoChunk) chunk).getOrCreateCarvingMask(GenerationStep.Carving.AIR).toArray()) {
 			caves = hash(caves, value);
 		}
-		return "%s %d %d %d: %s | %s | %s %016x".formatted(name, planet.seed, chunk.getPos().x, chunk.getPos().z, stone, surface, print(chunk), caves);
+		return "%s %d %d %d: %s | %s | %s %016x".formatted(name, planet.seed, chunk.getPos().x, chunk.getPos().z, stone, surface,
+				print(chunk), caves);
 	}
 
 	private static void forget(ChunkAccess chunk, boolean isForgetful) {
@@ -123,7 +125,8 @@ class PlanetTest {
 			planet.addBiomes(chunk);
 			chunks.put(chunk.getPos(), chunk);
 		});
-		return IntStream.range(0, size * size).parallel().mapToObj(i -> print(name, planet, chunks.get(new ChunkPos(i % size, i / size)), chunks)).toList();
+		return IntStream.range(0, size * size).parallel()
+				.mapToObj(i -> print(name, planet, chunks.get(new ChunkPos(i % size, i / size)), chunks)).toList();
 	}
 
 	@Test

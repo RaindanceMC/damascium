@@ -53,7 +53,8 @@ class PreparedTagTest {
 		var text = new StringBuilder();
 		var container = result.promotePartial(error -> text.append(error).append('\n')).result();
 		if (container.isPresent()) {
-			@SuppressWarnings("unchecked") var blocks = (PalettedContainer<BlockState>) container.get();
+			@SuppressWarnings("unchecked")
+			var blocks = (PalettedContainer<BlockState>) container.get();
 			for (int i = 0; i < 4096; i++) {
 				text.append(Block.BLOCK_STATE_REGISTRY.getId(blocks.get(i & 15, i >> 8, i >> 4 & 15))).append(' ');
 			}
@@ -78,7 +79,8 @@ class PreparedTagTest {
 					continue;
 				}
 				var tag = section.getCompound("block_states");
-				var expected = describe(ChunkSerializer.BLOCK_STATE_CODEC.parse(NbtOps.INSTANCE, before.getList("sections", 10).getCompound(i).getCompound("block_states")));
+				var expected = describe(ChunkSerializer.BLOCK_STATE_CODEC.parse(NbtOps.INSTANCE,
+						before.getList("sections", 10).getCompound(i).getCompound("block_states")));
 				var prepared = PreparedTag.take(tag);
 				assertNotNull(prepared);
 				assertEquals(expected, describe((DataResult<?>) prepared.orElseThrow()));
@@ -93,7 +95,8 @@ class PreparedTagTest {
 	@Test
 	void whoeverChangesTheTagGetsWhatIsInItNow() {
 		var section = new CompoundTag();
-		var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+		var container = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.STONE.defaultBlockState(),
+				PalettedContainer.Strategy.SECTION_STATES);
 		section.put("block_states", ChunkSerializer.BLOCK_STATE_CODEC.encodeStart(NbtOps.INSTANCE, container).getOrThrow());
 		var sections = new ListTag();
 		sections.add(section);

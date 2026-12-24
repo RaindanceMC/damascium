@@ -52,7 +52,10 @@ abstract class EntityMixin {
 	@Shadow
 	protected abstract int getFireImmuneTicks();
 
-	/** Without fluids nearby the height is zero and nothing pushes. Every tick begins without heights, so there is hardly ever one to take back. */
+	/**
+	 * Without fluids nearby the height is zero and nothing pushes. Every tick begins without heights, so there is hardly ever one to take
+	 * back.
+	 */
 	@Inject(method = "updateFluidHeightAndDoFluidPushing(Lnet/minecraft/tags/TagKey;D)Z", at = @At("HEAD"), cancellable = true)
 	private void damascium$stayDry(TagKey<Fluid> fluid, double strength, CallbackInfoReturnable<Boolean> cir) {
 		if (FluidPresence.areFarFrom(level(), getBoundingBox())) {
@@ -64,20 +67,30 @@ abstract class EntityMixin {
 	}
 
 	@Inject(method = "collectColliders", at = @At("HEAD"), cancellable = true)
-	private static void damascium$collect(Entity entity, Level level, List<VoxelShape> others, AABB box, CallbackInfoReturnable<List<VoxelShape>> cir) {
+	private static void damascium$collect(Entity entity, Level level, List<VoxelShape> others, AABB box,
+			CallbackInfoReturnable<List<VoxelShape>> cir) {
 		if (damascium$COLLECTS) {
 			cir.setReturnValue(BlockColliders.around(level, entity, box, others));
 		}
 	}
 
 	/** Hardly anything has touched fire lately. Without blocks, nothing burns. */
-	@WrapOperation(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockStatesIfLoaded(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
+	@WrapOperation(
+			method = "move",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/Level;getBlockStatesIfLoaded(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
 	private Stream<BlockState> damascium$askForFire(Level level, AABB box, Operation<Stream<BlockState>> original) {
-		return SurroundingBlocks.asksForFire(wasOnFire, remainingFireTicks, getFireImmuneTicks()) ? original.call(level, box) : Stream.empty();
+		return SurroundingBlocks.asksForFire(wasOnFire, remainingFireTicks, getFireImmuneTicks()) ? original.call(level, box)
+				: Stream.empty();
 	}
 
 	/** Asks the blocks first and only starts a stream if there is something to find. */
-	@WrapOperation(method = "isInWall", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;betweenClosedStream(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
+	@WrapOperation(
+			method = "isInWall",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/core/BlockPos;betweenClosedStream(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
 	private Stream<BlockPos> damascium$blocksAroundEyes(AABB box, Operation<Stream<BlockPos>> original) {
 		var pos = new BlockPos.MutableBlockPos();
 		for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX); x++) {

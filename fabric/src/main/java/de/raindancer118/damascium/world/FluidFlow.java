@@ -17,18 +17,21 @@ import net.minecraft.world.phys.shapes.Shapes;
 
 /** Asks whether a fluid can go somewhere before Minecraft works out how much of it would. See docs/proof/world.md, theorem 13. */
 public final class FluidFlow {
-	private static final Set<Class<?>> KNOWN = Set.of(WaterFluid.Source.class, WaterFluid.Flowing.class, LavaFluid.Source.class, LavaFluid.Flowing.class);
+	private static final Set<Class<?>> KNOWN = Set.of(WaterFluid.Source.class, WaterFluid.Flowing.class, LavaFluid.Source.class,
+			LavaFluid.Flowing.class);
 
 	public enum Way {
 		OPEN, WALL, UNKNOWN
 	}
 
 	private interface Passing extends Serializable {
-		boolean ask(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState here, Direction direction, BlockPos to, BlockState there, FluidState wet);
+		boolean ask(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState here, Direction direction, BlockPos to,
+				BlockState there, FluidState wet);
 	}
 
 	private interface Spreading extends Serializable {
-		boolean ask(FlowingFluid self, BlockGetter level, BlockPos from, BlockState here, Direction direction, BlockPos to, BlockState there, FluidState wet, Fluid fluid);
+		boolean ask(FlowingFluid self, BlockGetter level, BlockPos from, BlockState here, Direction direction, BlockPos to,
+				BlockState there, FluidState wet, Fluid fluid);
 	}
 
 	private interface Falling extends Serializable {
@@ -38,12 +41,13 @@ public final class FluidFlow {
 	/** Whether nobody else has a say in where a fluid can go. */
 	private static final class Theirs {
 		static final boolean WALLS = !ForeignMixins.isChanged(FlowingFluid.class, "damascium$simpleWalls");
-		static final boolean WAYS = Stream.of("damascium$toTheSide", "damascium$down", ForeignMixins.name((Passing) FlowingFluid::canPassThrough),
-			ForeignMixins.name((Spreading) FlowingFluid::canSpreadTo), ForeignMixins.name((Falling) FlowingFluid::isWaterHole)).noneMatch(method -> ForeignMixins.isChanged(FlowingFluid.class, method));
+		static final boolean WAYS = Stream
+				.of("damascium$toTheSide", "damascium$down", ForeignMixins.name((Passing) FlowingFluid::canPassThrough),
+						ForeignMixins.name((Spreading) FlowingFluid::canSpreadTo), ForeignMixins.name((Falling) FlowingFluid::isWaterHole))
+				.noneMatch(method -> ForeignMixins.isChanged(FlowingFluid.class, method));
 	}
 
-	private FluidFlow() {
-	}
+	private FluidFlow() {}
 
 	public static boolean areKnown(FlowingFluid fluid) {
 		return Theirs.WAYS && KNOWN.contains(fluid.getClass());

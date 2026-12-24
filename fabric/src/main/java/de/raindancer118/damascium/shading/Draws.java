@@ -22,8 +22,7 @@ import org.joml.Matrix4f;
 
 /** Draws what Minecraft draws, but with the programs of a pack */
 final class Draws {
-	private record Key(Program program, AlphaTest test, String inputs, boolean shadow) {
-	}
+	private record Key(Program program, AlphaTest test, String inputs, boolean shadow) {}
 
 	/** What was found out about a shader of the game, so that no draw compares names again */
 	private static final class Known {
@@ -113,8 +112,8 @@ final class Draws {
 		boolean line = shader.getName().equals("rendertype_lines");
 		boolean textured = elements.contains("UV0");
 		var inputs = line ? Inputs.lines() : Sources.game(elements, format.getVertexSize() / 4, choice.bright());
-		return variant(program, inputs, choice.test(), Sources.attributes(elements), textured, choice.bright() || elements.contains("UV2"), shadow,
-			elements + " " + line + " " + choice.bright());
+		return variant(program, inputs, choice.test(), Sources.attributes(elements), textured, choice.bright() || elements.contains("UV2"),
+				shadow, elements + " " + line + " " + choice.bright());
 	}
 
 	/** From now on there are no new programs. Shaders of other mods that nobody could foresee stay as they are. */
@@ -126,16 +125,19 @@ final class Draws {
 	 * @param key what makes the inputs differ from others
 	 * @return null if it is too late for a new one
 	 */
-	ProgramVariant variant(Program program, Inputs inputs, AlphaTest test, List<String> attributes, boolean textured, boolean lit, boolean shadow, String key) {
+	ProgramVariant variant(Program program, Inputs inputs, AlphaTest test, List<String> attributes, boolean textured, boolean lit,
+			boolean shadow, String key) {
 		var full = new Key(program, test, key, shadow);
 		return isClosed ? variants.get(full) : variants.computeIfAbsent(full, any -> {
-			var handle = pipeline.programs.add(program.name, () -> program.translate(inputs, test), attributes, shader -> pipeline.units(shader, textured, lit));
+			var handle = pipeline.programs.add(program.name, () -> program.translate(inputs, test), attributes,
+					shader -> pipeline.units(shader, textured, lit));
 			if (shadow) {
-				var surface = pipeline.shadowColors.surface(program.drawBuffers, new boolean[pipeline.shadowColors.count()], pipeline::shadowDepth);
+				var surface = pipeline.shadowColors.surface(program.drawBuffers, new boolean[pipeline.shadowColors.count()],
+						pipeline::shadowDepth);
 				return new ProgramVariant(program, handle, surface, surface);
 			}
 			return new ProgramVariant(program, handle, pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, pipeline::depth),
-				pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, pipeline::depth));
+					pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, pipeline::depth));
 		});
 	}
 
@@ -219,7 +221,7 @@ final class Draws {
 			var variant = find(shader, known, run.stage(), shadow);
 			next = i + 1;
 			while (next < runs.size() && find(shader, known, runs.get(next).stage(), shadow) == variant
-				&& (variant == null || !variant.handle().linked.tellsApart(run, runs.get(next)))) {
+					&& (variant == null || !variant.handle().linked.tellsApart(run, runs.get(next)))) {
 				next++;
 			}
 			int count = (next < runs.size() ? runs.get(next).from() : buffer.indexCount) - run.from();

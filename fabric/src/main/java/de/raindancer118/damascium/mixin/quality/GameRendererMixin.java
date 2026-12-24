@@ -21,14 +21,22 @@ abstract class GameRendererMixin {
 	@Shadow
 	public abstract boolean isPanoramicMode();
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;Z"
-		+ "Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;Z"
+							+ "Lnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V"))
 	private void damascium$shrink(DeltaTracker delta, CallbackInfo ci) {
 		ScaledWorld.begin(minecraft.levelRenderer, isPanoramicMode());
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-		args = "ldc=hand"))
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=hand"))
 	private void damascium$enlarge(DeltaTracker delta, CallbackInfo ci) {
 		ScaledWorld.end();
 	}

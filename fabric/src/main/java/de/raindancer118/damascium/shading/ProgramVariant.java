@@ -10,7 +10,10 @@ import org.lwjgl.opengl.GL13C;
  * @param after the deferred programs, the same as before for the shadow
  */
 record ProgramVariant(Program program, PipelinePrograms.Handle handle, Buffers.Surface before, Buffers.Surface after) {
-	/** Binds everything. @return whether the blending has to be restored afterwards */
+	/**
+	 * Binds everything.
+	 * @return whether the blending has to be restored afterwards
+	 */
 	boolean use(Pipeline pipeline) {
 		ScreenQuad.bind(pipeline.translucent ? after : before);
 		for (int unit = TextureUnits.LIGHT; unit >= 0; unit--) {

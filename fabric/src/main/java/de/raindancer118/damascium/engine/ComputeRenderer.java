@@ -134,7 +134,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		next = new Found();
 		pack = passes == null ? null : new PackPainter(passes);
 		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4L * most);
-		String[] loose = pack == null ? new String[0] : new String[]{"LOOSE"};
+		String[] loose = pack == null ? new String[0] : new String[] {"LOOSE"};
 		cullOpaque = Program.compute("cull", with("OPAQUE", loose));
 		cullBlended = Program.compute("cull", with("BLENDED", loose));
 		// Minecraft asks for OpenGL 3.2 and gets exactly that number, whatever the driver can do
@@ -177,7 +177,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		// Asked every frame, and the driver would finish everything that is still queued before each answer
 		if (supportsPacks == null) {
 			supportsPacks = !GpuFeatures.OLD && GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) >= 6
-				&& GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) > TerrainPasses.FIRST_STORAGE + 5;
+					&& GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) > TerrainPasses.FIRST_STORAGE + 5;
 		}
 		return supportsPacks;
 	}
@@ -189,7 +189,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		if (marks != null) {
 			marks.ensure(4 * capacity, true);
 		}
-		for (var found : new Found[]{last, next}) {
+		for (var found : new Found[] {last, next}) {
 			long before = found.visible.size();
 			if (found.visible.ensure(capacity / Quads.BLOCK * 4, true)) {
 				found.visible.clear(before, found.visible.size() - before);
@@ -260,7 +260,8 @@ final class ComputeRenderer extends TerrainRenderer {
 		}
 		try (var stack = MemoryStack.stackPush()) {
 			var data = stack.calloc(SECTION_BYTES);
-			data.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(mesh.low).putInt(mesh.high).putInt(section.base);
+			data.putInt(section.x << 4).putInt(section.y << 4).putInt(section.z << 4).putInt(mesh.low).putInt(mesh.high)
+					.putInt(section.base);
 			for (int count : mesh.counts) {
 				data.putShort((short) count);
 			}
@@ -385,7 +386,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	/** The picture turned out to be another one. */
 	void forgetEarly() {
 		if (isChosen && step == PackPainter.Step.DEPTH) {
-			GL44C.glClearTexImage(pack.passes.depthTexture(), 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, new float[]{1});
+			GL44C.glClearTexImage(pack.passes.depthTexture(), 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, new float[] {1});
 		}
 		// Between the two some of what was found may have gone
 		removed = true;
@@ -548,7 +549,8 @@ final class ComputeRenderer extends TerrainRenderer {
 		drawList(found, false, found.chunks, found.chunks, from, to, view, projection, camera);
 	}
 
-	private void drawList(Found found, boolean removed, int firstDraw, int draws, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	private void drawList(Found found, boolean removed, int firstDraw, int draws, int from, int to, Matrix4f view, Matrix4f projection,
+			Vec3 camera) {
 		if (pack != null) {
 			drawPacked(found, removed, firstDraw, draws, view, projection, camera);
 			return;
@@ -608,7 +610,8 @@ final class ComputeRenderer extends TerrainRenderer {
 				long offset = (long) list * shadowCount * COMMAND_BYTES;
 				if (counted) {
 					shadowLengths.bind(ARBIndirectParameters.GL_PARAMETER_BUFFER_ARB);
-					ARBIndirectParameters.glMultiDrawElementsIndirectCountARB(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, (long) QuadLists.COUNTER_BYTES * list, count, COMMAND_BYTES);
+					ARBIndirectParameters.glMultiDrawElementsIndirectCountARB(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset,
+							(long) QuadLists.COUNTER_BYTES * list, count, COMMAND_BYTES);
 				} else {
 					GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, count, COMMAND_BYTES);
 				}
@@ -764,7 +767,8 @@ final class ComputeRenderer extends TerrainRenderer {
 				GL44C.glClearTexImage(pyramid, level, GL11C.GL_RED, GL11C.GL_FLOAT, (ByteBuffer) null);
 			}
 		}
-		GL45C.glBindTextureUnit(DEPTH_UNIT, pack == null ? Minecraft.getInstance().getMainRenderTarget().getDepthTextureId() : pack.passes.depthTexture());
+		GL45C.glBindTextureUnit(DEPTH_UNIT,
+				pack == null ? Minecraft.getInstance().getMainRenderTarget().getDepthTextureId() : pack.passes.depthTexture());
 		GL45C.glBindTextureUnit(PYRAMID_UNIT, pyramid);
 		reduce(shrink, DEPTH_UNIT, 0, fromWidth, fromHeight, width, height);
 		reduce(shrinkFurther, PYRAMID_UNIT, 2, width + 3 >> 2, height + 3 >> 2, width + 7 >> 3, height + 7 >> 3);
@@ -785,8 +789,11 @@ final class ComputeRenderer extends TerrainRenderer {
 
 	@Override
 	Stream<Buffer> buffers() {
-		return Stream.concat(super.buffers(), Stream.of(boxes, sections, marks, shadowCommands, shadowLengths, shadowOrder, opaqueOrder, translucentOrder, work, emptyFrame, blendedCommands, list, last.visible,
-			last.frame, next.visible, next.frame).filter(Objects::nonNull));
+		return Stream
+				.concat(super.buffers(),
+						Stream.of(boxes, sections, marks, shadowCommands, shadowLengths, shadowOrder, opaqueOrder, translucentOrder, work,
+								emptyFrame, blendedCommands, list, last.visible, last.frame, next.visible, next.frame)
+								.filter(Objects::nonNull));
 	}
 
 	@Override

@@ -26,7 +26,8 @@ final class GpuStopwatch {
 	void start(boolean second) {
 		while (read < started && GL15C.glGetQueryObjecti(queries[2 * (read % FRAMES) + 1], GL15C.GL_QUERY_RESULT_AVAILABLE) != 0) {
 			int at = read++ % FRAMES;
-			listener.took(ways[at], GL33C.glGetQueryObjecti64(queries[2 * at + 1], GL15C.GL_QUERY_RESULT) - GL33C.glGetQueryObjecti64(queries[2 * at], GL15C.GL_QUERY_RESULT));
+			listener.took(ways[at], GL33C.glGetQueryObjecti64(queries[2 * at + 1], GL15C.GL_QUERY_RESULT)
+					- GL33C.glGetQueryObjecti64(queries[2 * at], GL15C.GL_QUERY_RESULT));
 		}
 		running = started - read < FRAMES;
 		if (running) {

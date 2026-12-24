@@ -37,7 +37,10 @@ public final class RingBuffer {
 		at = 0;
 	}
 
-	/** @param align a divisor of the size of a turn. @return where to write in this buffer, see {@link #address}. Draw before taking more. */
+	/**
+	 * @param align a divisor of the size of a turn.
+	 * @return where to write in this buffer, see {@link #address}. Draw before taking more.
+	 */
 	public int take(int bytes, int align) {
 		int start = (at + align - 1) / align * align;
 		if (start + bytes > turnBytes) {

@@ -29,8 +29,7 @@ final class LinkedProgram {
 	}
 
 	/** An image is the texture that is the current one when the program runs. */
-	record Picture(IntSupplier texture, int format) {
-	}
+	record Picture(IntSupplier texture, int format) {}
 
 	private static final Set<String> RUN = Set.of("entityId", "blockEntityId", "currentRenderedItemId", "renderStage");
 	final int id;
@@ -63,7 +62,8 @@ final class LinkedProgram {
 	 * @param choice the texture unit for a sampler
 	 * @param images what stands behind an image uniform, null for unknown ones
 	 */
-	LinkedProgram(int id, String name, Shader shader, Map<String, UniformValue> values, ToIntFunction<Shader.Uniform> choice, Map<String, Picture> images) {
+	LinkedProgram(int id, String name, Shader shader, Map<String, UniformValue> values, ToIntFunction<Shader.Uniform> choice,
+			Map<String, Picture> images) {
 		this.id = id;
 		this.name = name;
 		var once = new ArrayList<Slot>();
@@ -152,7 +152,7 @@ final class LinkedProgram {
 	/** Whether the program can see that two parts of a mesh belong to different things. If not, one draw is enough for both. */
 	boolean tellsApart(VertexMarks.Run one, VertexMarks.Run other) {
 		return asksForEntity && one.entity() != other.entity() || asksForBlockEntity && one.blockEntity() != other.blockEntity()
-			|| asksForItem && one.item() != other.item() || asksForStage && one.stage() != other.stage();
+				|| asksForItem && one.item() != other.item() || asksForStage && one.stage() != other.stage();
 	}
 
 	/** The color buffers that it can look at in any way, one bit for each */
@@ -180,14 +180,16 @@ final class LinkedProgram {
 		switch (type) {
 			case GL_FLOAT -> glProgramUniform1f(id, at, value.number(0));
 			case GL_FLOAT_VEC2 -> glProgramUniform2f(id, at, value.number(0), value.number(Math.min(1, last)));
-			case GL_FLOAT_VEC3 -> glProgramUniform3f(id, at, value.number(0), value.number(Math.min(1, last)), value.number(Math.min(2, last)));
-			case GL_FLOAT_VEC4 -> glProgramUniform4f(id, at, value.number(0), value.number(Math.min(1, last)), value.number(Math.min(2, last)),
-				size > 3 ? value.number(3) : 1);
+			case GL_FLOAT_VEC3 ->
+				glProgramUniform3f(id, at, value.number(0), value.number(Math.min(1, last)), value.number(Math.min(2, last)));
+			case GL_FLOAT_VEC4 -> glProgramUniform4f(id, at, value.number(0), value.number(Math.min(1, last)),
+					value.number(Math.min(2, last)), size > 3 ? value.number(3) : 1);
 			case GL_INT, GL_BOOL -> glProgramUniform1i(id, at, value.whole(0));
 			case GL_INT_VEC2, GL_BOOL_VEC2 -> glProgramUniform2i(id, at, value.whole(0), value.whole(Math.min(1, last)));
-			case GL_INT_VEC3, GL_BOOL_VEC3 -> glProgramUniform3i(id, at, value.whole(0), value.whole(Math.min(1, last)), value.whole(Math.min(2, last)));
-			case GL_INT_VEC4, GL_BOOL_VEC4 -> glProgramUniform4i(id, at, value.whole(0), value.whole(Math.min(1, last)), value.whole(Math.min(2, last)),
-				size > 3 ? value.whole(3) : 1);
+			case GL_INT_VEC3, GL_BOOL_VEC3 ->
+				glProgramUniform3i(id, at, value.whole(0), value.whole(Math.min(1, last)), value.whole(Math.min(2, last)));
+			case GL_INT_VEC4, GL_BOOL_VEC4 -> glProgramUniform4i(id, at, value.whole(0), value.whole(Math.min(1, last)),
+					value.whole(Math.min(2, last)), size > 3 ? value.whole(3) : 1);
 			case GL_UNSIGNED_INT -> glProgramUniform1ui(id, at, value.whole(0));
 			case GL_FLOAT_MAT3 -> {
 				if (size == 9) {

@@ -19,7 +19,8 @@ import net.minecraft.client.gui.font.providers.UnihexProvider;
  */
 public record FontSelection(Set<FontOption> options, List<GlyphProvider> active, Int2ObjectMap<IntList> byWidth) {
 	/** Those that only look something up, so several threads can ask them at once. */
-	private static final Set<Class<?>> TABLES = Set.of(BitmapProvider.class, SpaceProvider.class, UnihexProvider.class, AllMissingGlyphProvider.class);
+	private static final Set<Class<?>> TABLES = Set.of(BitmapProvider.class, SpaceProvider.class, UnihexProvider.class,
+			AllMissingGlyphProvider.class);
 	/** By the providers to select from, which are equal only if they are the same ones. */
 	private static final Map<List<GlyphProvider.Conditional>, FontSelection> READY = new ConcurrentHashMap<>();
 

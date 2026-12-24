@@ -9,8 +9,7 @@ import org.lwjgl.opengl.ARBDrawBuffersBlend;
 
 /** How the colors of a program mix with what is there. Minecraft does not hear about it, so its own state stays true. */
 final class Blending {
-	private Blending() {
-	}
+	private Blending() {}
 
 	/** For programs that fill the screen: they replace what is there unless the pack says something else. */
 	static void replace(Program program) {
@@ -27,7 +26,8 @@ final class Blending {
 				glDisable(GL_BLEND);
 			} else {
 				glEnable(GL_BLEND);
-				glBlendFuncSeparate(program.blend.source(), program.blend.target(), program.blend.sourceAlpha(), program.blend.targetAlpha());
+				glBlendFuncSeparate(program.blend.source(), program.blend.target(), program.blend.sourceAlpha(),
+						program.blend.targetAlpha());
 			}
 		}
 		for (int i = 0; i < program.drawBuffers.length && !program.bufferBlends.isEmpty(); i++) {

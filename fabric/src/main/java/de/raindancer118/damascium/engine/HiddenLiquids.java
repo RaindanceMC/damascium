@@ -18,10 +18,12 @@ final class HiddenLiquids {
 	private static final int FULL_LANE = 42;
 	private static final long LANE = (1 << 21) - 1;
 
-	private HiddenLiquids() {
-	}
+	private HiddenLiquids() {}
 
-	/** What a block means for the liquid next to it. @param solid a full block that hides whatever is behind it */
+	/**
+	 * What a block means for the liquid next to it.
+	 * @param solid a full block that hides whatever is behind it
+	 */
 	static byte kind(BlockState state, boolean solid) {
 		int kind = solid ? FULL : 0;
 		var fluid = state.getFluidState().getType();
@@ -35,7 +37,8 @@ final class HiddenLiquids {
 
 	/** @return true if the liquid in the middle draws nothing. False if it may draw, or if it is none of Minecraft's */
 	static boolean hidden(byte middle, byte below, byte above, byte north, byte south, byte west, byte east) {
-		return (above & middle & (WATER | LAVA)) != 0 && closes(middle, below) && closes(middle, north) && closes(middle, south) && closes(middle, west) && closes(middle, east);
+		return (above & middle & (WATER | LAVA)) != 0 && closes(middle, below) && closes(middle, north) && closes(middle, south)
+				&& closes(middle, west) && closes(middle, east);
 	}
 
 	/** @return true if the liquid draws nothing towards this neighbour, unless that is above */
@@ -53,14 +56,18 @@ final class HiddenLiquids {
 		return kind & WATER | (long) (kind & LAVA) >> 1 << LAVA_LANE | (long) (kind & FULL) >> 2 << FULL_LANE;
 	}
 
-	/** The question above for a row of blocks along x. The lanes of each block are shifted by one more bit. @return one bit per block */
+	/**
+	 * The question above for a row of blocks along x. The lanes of each block are shifted by one more bit.
+	 * @return one bit per block
+	 */
 	static long hidden(long middle, long below, long above, long north, long south) {
 		return hidden(WATER_LANE, middle, below, above, north, south) | hidden(LAVA_LANE, middle, below, above, north, south);
 	}
 
 	private static long hidden(int lane, long middle, long below, long above, long north, long south) {
 		long closed = closed(lane, middle);
-		return middle >>> lane & above >>> lane & closed(lane, below) & closed(lane, north) & closed(lane, south) & closed << 1 & closed >>> 1 & LANE;
+		return middle >>> lane & above >>> lane & closed(lane, below) & closed(lane, north) & closed(lane, south) & closed << 1
+				& closed >>> 1 & LANE;
 	}
 
 	private static long closed(int lane, long row) {

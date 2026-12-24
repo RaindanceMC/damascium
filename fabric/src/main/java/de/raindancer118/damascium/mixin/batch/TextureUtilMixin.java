@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(TextureUtil.class)
 abstract class TextureUtilMixin {
 	@Inject(method = "prepareImage(Lcom/mojang/blaze3d/platform/NativeImage$InternalGlFormat;IIII)V", at = @At("TAIL"))
-	private static void damascium$prepared(NativeImage.InternalGlFormat format, int texture, int levels, int width, int height, CallbackInfo ci) {
+	private static void damascium$prepared(NativeImage.InternalGlFormat format, int texture, int levels, int width, int height,
+			CallbackInfo ci) {
 		CutoutTextures.prepared(texture);
 	}
 }

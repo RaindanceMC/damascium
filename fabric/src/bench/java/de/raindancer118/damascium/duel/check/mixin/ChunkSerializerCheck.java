@@ -14,13 +14,15 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(value = ChunkSerializer.class, priority = 2000)
 abstract class ChunkSerializerCheck {
 	@WrapMethod(method = "unpackStructureStart")
-	private static Map<Structure, StructureStart> damascium_duel$loadAgain(StructurePieceSerializationContext context, CompoundTag structures, long seed, Operation<Map<Structure, StructureStart>> unpack) {
+	private static Map<Structure, StructureStart> damascium_duel$loadAgain(StructurePieceSerializationContext context,
+			CompoundTag structures, long seed, Operation<Map<Structure, StructureStart>> unpack) {
 		var found = unpack.call(context, structures, seed);
 		// Nothing is prepared in a copy
 		var again = unpack.call(context, structures.copy(), seed);
 		Checks.same("loaded structures", found.keySet().equals(again.keySet()), () -> found.keySet() + " instead of " + again.keySet());
 		found.forEach((structure, start) -> Checks.same("starts of structures",
-			start.createTag(context, start.getChunkPos()).equals(again.get(structure).createTag(context, start.getChunkPos())), () -> structure + " at " + start.getChunkPos()));
+				start.createTag(context, start.getChunkPos()).equals(again.get(structure).createTag(context, start.getChunkPos())),
+				() -> structure + " at " + start.getChunkPos()));
 		return found;
 	}
 }

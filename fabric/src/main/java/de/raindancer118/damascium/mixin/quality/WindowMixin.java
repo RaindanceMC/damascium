@@ -13,7 +13,8 @@ abstract class WindowMixin {
 	/** Adaptive shows a late picture at once instead of waiting for the next turn of the monitor. */
 	@WrapOperation(method = "updateVsync", at = @At(value = "INVOKE", target = "Lorg/lwjgl/glfw/GLFW;glfwSwapInterval(I)V", remap = false))
 	private void damascium$adaptive(int interval, Operation<Void> set) {
-		boolean canAdapt = GLFW.glfwExtensionSupported("GLX_EXT_swap_control_tear") || GLFW.glfwExtensionSupported("WGL_EXT_swap_control_tear");
+		boolean canAdapt = GLFW.glfwExtensionSupported("GLX_EXT_swap_control_tear")
+				|| GLFW.glfwExtensionSupported("WGL_EXT_swap_control_tear");
 		set.call(interval == 1 && Settings.get().adaptiveSync && canAdapt ? -1 : interval);
 	}
 }

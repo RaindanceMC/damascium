@@ -8,16 +8,15 @@ import java.util.regex.Pattern;
 /** The macros that every pack expects. BIOME_ names, MC_MIPMAP_LEVEL and DISTANT_HORIZONS are left to the caller. */
 public final class StandardMacros {
 	private static final Pattern VERSION = Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
-	private static final String[] CATEGORIES = {"NONE", "TAIGA", "EXTREME_HILLS", "JUNGLE", "MESA", "PLAINS", "SAVANNA", "ICY", "THE_END", "BEACH", "FOREST",
-		"OCEAN", "DESERT", "RIVER", "SWAMP", "MUSHROOM", "NETHER", "MOUNTAIN", "UNDERGROUND"};
-	private static final String[] DISTANT_BLOCKS = {"UNKNOWN", "LEAVES", "STONE", "WOOD", "METAL", "DIRT", "LAVA", "DEEPSLATE", "SNOW", "SAND",
-		"TERRACOTTA", "NETHER_STONE", "WATER", "GRASS", "AIR", "ILLUMINATED"};
+	private static final String[] CATEGORIES = {"NONE", "TAIGA", "EXTREME_HILLS", "JUNGLE", "MESA", "PLAINS", "SAVANNA", "ICY", "THE_END",
+		"BEACH", "FOREST", "OCEAN", "DESERT", "RIVER", "SWAMP", "MUSHROOM", "NETHER", "MOUNTAIN", "UNDERGROUND"};
+	private static final String[] DISTANT_BLOCKS = {"UNKNOWN", "LEAVES", "STONE", "WOOD", "METAL", "DIRT", "LAVA", "DEEPSLATE", "SNOW",
+		"SAND", "TERRACOTTA", "NETHER_STONE", "WATER", "GRASS", "AIR", "ILLUMINATED"};
 	private static final String[] VENDORS = {"ati ATI", "intel INTEL", "nvidia NVIDIA", "amd AMD", "x.org XORG"};
-	private static final String[] RENDERERS = {"amd RADEON", "ati RADEON", "radeon RADEON", "gallium GALLIUM", "intel INTEL", "geforce GEFORCE",
-		"nvidia GEFORCE", "quadro QUADRO", "nvs QUADRO", "mesa MESA", "apple APPLE"};
+	private static final String[] RENDERERS = {"amd RADEON", "ati RADEON", "radeon RADEON", "gallium GALLIUM", "intel INTEL",
+		"geforce GEFORCE", "nvidia GEFORCE", "quadro QUADRO", "nvs QUADRO", "mesa MESA", "apple APPLE"};
 
-	private StandardMacros() {
-	}
+	private StandardMacros() {}
 
 	/**
 	 * @param minecraft like "1.21.1"
@@ -26,7 +25,7 @@ public final class StandardMacros {
 	 * @param gl what glGetString(GL_VERSION) says, the next three likewise
 	 */
 	public static Macros of(String minecraft, String iris, String system, String gl, String glsl, String vendor, String renderer,
-							Collection<String> extensions) {
+			Collection<String> extensions) {
 		var macros = new Macros();
 		macros.define("MC_VERSION", gameVersion(minecraft));
 		macros.define("IRIS_VERSION", gameVersion(iris));
@@ -67,8 +66,8 @@ public final class StandardMacros {
 		if (!match.find()) {
 			throw new IllegalArgumentException("No version: " + version);
 		}
-		return match.group(1) + (match.group(2).length() == 1 ? "0" : "") + match.group(2) + (match.group(3) == null ? "00" :
-			(match.group(3).length() == 1 ? "0" : "") + match.group(3));
+		return match.group(1) + (match.group(2).length() == 1 ? "0" : "") + match.group(2)
+				+ (match.group(3) == null ? "00" : (match.group(3).length() == 1 ? "0" : "") + match.group(3));
 	}
 
 	/** 460 for "4.6.0 NVIDIA 595.80" as well as for "4.60 NVIDIA" */

@@ -54,7 +54,8 @@ class SettingsTest {
 	@Test
 	void nothingIsLeftOutAtFirst() throws IllegalAccessException {
 		var settings = new Settings(folder.resolve("none.properties"));
-		var optional = java.util.Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync", "previewInWorld");
+		var optional = java.util.Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
+				"previewInWorld");
 		for (var field : Settings.class.getFields()) {
 			if (field.getType() == boolean.class) {
 				assertEquals(!optional.contains(field.getName()), field.getBoolean(settings), field.getName());

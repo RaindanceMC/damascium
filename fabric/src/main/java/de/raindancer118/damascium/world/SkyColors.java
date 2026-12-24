@@ -39,7 +39,10 @@ public final class SkyColors {
 		this.remembers = remembers;
 	}
 
-	/** Nobody needs it until it rains. @return null if it could be out of date */
+	/**
+	 * Nobody needs it until it rains.
+	 * @return null if it could be out of date
+	 */
 	public RainBiomes rainfall() {
 		if (rainfall == null && remembers) {
 			rainfall = new RainBiomes();

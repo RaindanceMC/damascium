@@ -20,8 +20,7 @@ public final class TagBits {
 	private static final int MOST = 1 << 13;
 	private static int last;
 
-	private TagBits() {
-	}
+	private TagBits() {}
 
 	/** Only for the one object that Minecraft keeps per tag. */
 	public static synchronized void count(Numbered tag) {

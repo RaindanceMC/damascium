@@ -33,18 +33,20 @@ final class Expression {
 	/** Packs come from anywhere, none of them may fill the stack. */
 	private static final int DEEPEST = 200;
 	private static final int LONGEST = 2000;
-	private static final String[][] LEVELS = {{"&&", "||"}, {"==", "!=", "\u2260", "<=", "\u2264", ">=", "\u2265", "<", ">"}, {"+", "-"}, {"*", "/", "%"}};
-	private static final Map<String, DoubleUnaryOperator> ONE = Map.ofEntries(Map.entry("torad", Math::toRadians), Map.entry("radians", Math::toRadians),
-		Map.entry("todeg", Math::toDegrees), Map.entry("degrees", Math::toDegrees), Map.entry("sin", Math::sin), Map.entry("cos", Math::cos),
-		Map.entry("tan", Math::tan), Map.entry("asin", Math::asin), Map.entry("acos", Math::acos), Map.entry("atan", Math::atan),
-		Map.entry("exp", Math::exp), Map.entry("log", Math::log), Map.entry("exp2", a -> Math.pow(2, a)),
-		Map.entry("log2", a -> Math.log(a) / Math.log(2)), Map.entry("log10", Math::log10), Map.entry("exp10", a -> Math.pow(10, a)),
-		Map.entry("sqrt", Math::sqrt), Map.entry("abs", Math::abs), Map.entry("sign", Math::signum), Map.entry("signum", Math::signum),
-		Map.entry("floor", Math::floor), Map.entry("ceil", Math::ceil), Map.entry("frac", a -> a - Math.floor(a)),
-		Map.entry("fract", a -> a - Math.floor(a)), Map.entry("round", a -> (double) Math.round(a)), Map.entry("toInt", a -> (double) (int) a),
-		Map.entry("toFloat", a -> a));
-	private static final Map<String, DoubleBinaryOperator> TWO = Map.of("edge", (edge, a) -> a < edge ? 0 : 1, "atan", Math::atan2, "atan2", Math::atan2, "pow", Math::pow,
-		"fmod", (a, b) -> a - b * Math.floor(a / b), "mod", (a, b) -> a - b * Math.floor(a / b), "log", (a, b) -> Math.log(b) / Math.log(a));
+	private static final String[][] LEVELS = {{"&&", "||"}, {"==", "!=", "\u2260", "<=", "\u2264", ">=", "\u2265", "<", ">"}, {"+", "-"},
+		{"*", "/", "%"}};
+	private static final Map<String, DoubleUnaryOperator> ONE = Map.ofEntries(Map.entry("torad", Math::toRadians),
+			Map.entry("radians", Math::toRadians), Map.entry("todeg", Math::toDegrees), Map.entry("degrees", Math::toDegrees),
+			Map.entry("sin", Math::sin), Map.entry("cos", Math::cos), Map.entry("tan", Math::tan), Map.entry("asin", Math::asin),
+			Map.entry("acos", Math::acos), Map.entry("atan", Math::atan), Map.entry("exp", Math::exp), Map.entry("log", Math::log),
+			Map.entry("exp2", a -> Math.pow(2, a)), Map.entry("log2", a -> Math.log(a) / Math.log(2)), Map.entry("log10", Math::log10),
+			Map.entry("exp10", a -> Math.pow(10, a)), Map.entry("sqrt", Math::sqrt), Map.entry("abs", Math::abs),
+			Map.entry("sign", Math::signum), Map.entry("signum", Math::signum), Map.entry("floor", Math::floor),
+			Map.entry("ceil", Math::ceil), Map.entry("frac", a -> a - Math.floor(a)), Map.entry("fract", a -> a - Math.floor(a)),
+			Map.entry("round", a -> (double) Math.round(a)), Map.entry("toInt", a -> (double) (int) a), Map.entry("toFloat", a -> a));
+	private static final Map<String, DoubleBinaryOperator> TWO = Map.of("edge", (edge, a) -> a < edge ? 0 : 1, "atan", Math::atan2, "atan2",
+			Math::atan2, "pow", Math::pow, "fmod", (a, b) -> a - b * Math.floor(a / b), "mod", (a, b) -> a - b * Math.floor(a / b), "log",
+			(a, b) -> Math.log(b) / Math.log(a));
 
 	private final String text;
 	private final Function<String, Node> names;
@@ -233,7 +235,7 @@ final class Expression {
 	private Node literal() {
 		int start = at;
 		while (at < text.length() && (Character.isLetterOrDigit(text.charAt(at)) || text.charAt(at) == '.'
-			|| (text.charAt(at) == '-' || text.charAt(at) == '+') && Character.toLowerCase(text.charAt(at - 1)) == 'e')) {
+				|| (text.charAt(at) == '-' || text.charAt(at) == '+') && Character.toLowerCase(text.charAt(at - 1)) == 'e')) {
 			at++;
 		}
 		try {

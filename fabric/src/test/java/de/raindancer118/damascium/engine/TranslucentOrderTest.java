@@ -31,14 +31,17 @@ class TranslucentOrderTest {
 		int[] to = new int[from.length];
 		TranslucentOrder.sort(from, to, 4, 0.5f, 10, 0.5f);
 		for (int i = 0; i < 4; i++) {
-			assertEquals(new float[]{1, 3, 5, 9}[i], Quads.position(Quads.y(to, i * Quads.INTS)));
+			assertEquals(new float[] {1, 3, 5, 9}[i], Quads.position(Quads.y(to, i * Quads.INTS)));
 		}
 		TranslucentOrder.sort(from, to, 4, 0.5f, 4.5f, 0.5f);
 		assertEquals(9, Quads.position(Quads.y(to, 0)));
 		assertEquals(5, Quads.position(Quads.y(to, 3 * Quads.INTS)));
 	}
 
-	/** The surface of a lake as Minecraft builds it: each block once from above and once from below. @param up what each quad faces, its number is its light */
+	/**
+	 * The surface of a lake as Minecraft builds it: each block once from above and once from below.
+	 * @param up what each quad faces, its number is its light
+	 */
 	private static int[] lake(float height, boolean... up) {
 		int[] quads = new int[up.length * Quads.INTS];
 		for (int i = 0; i < up.length; i++) {

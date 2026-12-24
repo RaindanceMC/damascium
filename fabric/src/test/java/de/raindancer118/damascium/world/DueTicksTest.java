@@ -17,8 +17,7 @@ import net.minecraft.world.ticks.TickPriority;
 import org.junit.jupiter.api.Test;
 
 class DueTicksTest {
-	private record Place(String type, BlockPos pos) {
-	}
+	private record Place(String type, BlockPos pos) {}
 
 	/** Minecraft's rules, written down again: a list for what comes, and a set of places that forgets one with every tick. */
 	private static final class Model {
@@ -116,7 +115,8 @@ class DueTicksTest {
 
 	@Test
 	void isUsed() throws ReflectiveOperationException {
-		var field = List.of(LevelChunkTicks.class.getDeclaredFields()).stream().filter(any -> any.getType() == Set.class).findFirst().orElseThrow();
+		var field = List.of(LevelChunkTicks.class.getDeclaredFields()).stream().filter(any -> any.getType() == Set.class).findFirst()
+				.orElseThrow();
 		field.setAccessible(true);
 		assertInstanceOf(DueTicks.class, field.get(new LevelChunkTicks<String>()));
 	}

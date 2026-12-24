@@ -44,11 +44,12 @@ public final class AnimatedTextures {
 	private static int atlas;
 	private static boolean written;
 	private static boolean smaller;
-	/** Whether the shader still holds an atlas. With NVIDIA every little picture that Minecraft itself sends to it takes a millisecond then. */
+	/**
+	 * Whether the shader still holds an atlas. With NVIDIA every little picture that Minecraft itself sends to it takes a millisecond then.
+	 */
 	private static boolean held;
 
-	private AnimatedTextures() {
-	}
+	private AnimatedTextures() {}
 
 	private static boolean isSupported() {
 		if (supported == null) {
@@ -64,7 +65,8 @@ public final class AnimatedTextures {
 	public static void create(int levels, int width, int height) {
 		if (isSupported()) {
 			for (int level = 0; level <= levels; level++) {
-				GlStateManager._texImage2D(GL11C.GL_TEXTURE_2D, level, GL11C.GL_RGBA8, width >> level, height >> level, 0, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, null);
+				GlStateManager._texImage2D(GL11C.GL_TEXTURE_2D, level, GL11C.GL_RGBA8, width >> level, height >> level, 0, GL11C.GL_RGBA,
+						GL11C.GL_UNSIGNED_BYTE, null);
 			}
 		}
 	}
@@ -90,7 +92,10 @@ public final class AnimatedTextures {
 		written = false;
 	}
 
-	/** @param mipmap whether the texture has smaller sizes. @return whether the pixels are taken care of */
+	/**
+	 * @param mipmap whether the texture has smaller sizes.
+	 * @return whether the pixels are taken care of
+	 */
 	public static boolean takes(NativeImage image, int level, int x, int y, int fromX, int fromY, int width, int height, boolean mipmap) {
 		if (atlas == 0 || level >= LEVELS || !isReadable(image, fromX, fromY, width, height)) {
 			return false;
@@ -103,7 +108,10 @@ public final class AnimatedTextures {
 		return true;
 	}
 
-	/** Does what InterpolationData.uploadInterpolatedFrame does. @return false if Minecraft has to */
+	/**
+	 * Does what InterpolationData.uploadInterpolatedFrame does.
+	 * @return false if Minecraft has to
+	 */
 	public static boolean blends(SpriteContents contents, SpriteContents.Ticker ticker, int x, int y) {
 		var images = contents.byMipLevel;
 		if (atlas == 0 || images.length > LEVELS) {
@@ -126,7 +134,7 @@ public final class AnimatedTextures {
 		for (; levels < images.length && width >> levels > 0 && height >> levels > 0; levels++) {
 			var image = images[levels];
 			if (!isReadable(image, nowX >> levels, nowY >> levels, width >> levels, height >> levels)
-				|| !isReadable(image, nextX >> levels, nextY >> levels, width >> levels, height >> levels)) {
+					|| !isReadable(image, nextX >> levels, nextY >> levels, width >> levels, height >> levels)) {
 				return false;
 			}
 		}
@@ -135,7 +143,8 @@ public final class AnimatedTextures {
 			int rowLength = width >> level;
 			long to = place(level, x >> level, y >> level, rowLength, height >> level);
 			for (int row = 0; row < height >> level; row++) {
-				BLEND.row(pixel(images[level], nowX >> level, (nowY >> level) + row), pixel(images[level], nextX >> level, (nextY >> level) + row), to + 4L * row * rowLength, rowLength);
+				BLEND.row(pixel(images[level], nowX >> level, (nowY >> level) + row),
+						pixel(images[level], nextX >> level, (nextY >> level) + row), to + 4L * row * rowLength, rowLength);
 			}
 		}
 		smaller = images.length > 1;
@@ -147,7 +156,7 @@ public final class AnimatedTextures {
 
 	private static boolean isReadable(NativeImage image, int x, int y, int width, int height) {
 		return image.format() == NativeImage.Format.RGBA && ((NativeImageAccessor) (Object) image).damascium$pixels() != 0
-			&& x + width <= image.getWidth() && y + height <= image.getHeight() && TexturePatches.tiles(width, height) <= MOST;
+				&& x + width <= image.getWidth() && y + height <= image.getHeight() && TexturePatches.tiles(width, height) <= MOST;
 	}
 
 	private static long pixel(NativeImage image, int x, int y) {
@@ -171,7 +180,8 @@ public final class AnimatedTextures {
 				boolean arrived = haveArrived();
 				REACHED.put(atlas, arrived);
 				if (!arrived) {
-					LoggerFactory.getLogger("Damascium").warn("This graphics driver does not let shaders write texture {}, its moving parts are sent one by one", atlas);
+					LoggerFactory.getLogger("Damascium").warn(
+							"This graphics driver does not let shaders write texture {}, its moving parts are sent one by one", atlas);
 					sendSingly();
 				}
 			}
@@ -212,8 +222,8 @@ public final class AnimatedTextures {
 		int[] tiles = PATCHES.tiles();
 		for (int at = 0; at < 4 * PATCHES.count(); at += 4) {
 			GlStateManager._pixelStore(GlConst.GL_UNPACK_ROW_LENGTH, tiles[at + 3]);
-			GL45C.nglTextureSubImage2D(atlas, tiles[at + 1] & 7, tiles[at] & 0xFFFF, tiles[at] >>> 16, tiles[at + 1] >> 8 & 15, tiles[at + 1] >> 12 & 15,
-				GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, PATCHES.pixels() + 4L * tiles[at + 2]);
+			GL45C.nglTextureSubImage2D(atlas, tiles[at + 1] & 7, tiles[at] & 0xFFFF, tiles[at] >>> 16, tiles[at + 1] >> 8 & 15,
+					tiles[at + 1] >> 12 & 15, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, PATCHES.pixels() + 4L * tiles[at + 2]);
 		}
 		GlStateManager._pixelStore(GlConst.GL_UNPACK_ROW_LENGTH, 0);
 	}
@@ -228,9 +238,11 @@ public final class AnimatedTextures {
 		for (int at = 0; at < 4 * Math.min(PATCHES.count(), CHECKED); at += 4) {
 			int width = tiles[at + 1] >> 8 & 15;
 			int height = tiles[at + 1] >> 12 & 15;
-			GL45C.nglGetTextureSubImage(atlas, tiles[at + 1] & 7, tiles[at] & 0xFFFF, tiles[at] >>> 16, 0, width, height, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, 4 * 64, read);
+			GL45C.nglGetTextureSubImage(atlas, tiles[at + 1] & 7, tiles[at] & 0xFFFF, tiles[at] >>> 16, 0, width, height, 1, GL11C.GL_RGBA,
+					GL11C.GL_UNSIGNED_BYTE, 4 * 64, read);
 			for (int i = 0; i < width * height; i++) {
-				same &= MemoryUtil.memGetInt(read + 4L * i) == MemoryUtil.memGetInt(PATCHES.pixels() + 4L * (tiles[at + 2] + i / width * tiles[at + 3] + i % width));
+				same &= MemoryUtil.memGetInt(read + 4L * i) == MemoryUtil
+						.memGetInt(PATCHES.pixels() + 4L * (tiles[at + 2] + i / width * tiles[at + 3] + i % width));
 			}
 		}
 		MemoryUtil.nmemFree(read);

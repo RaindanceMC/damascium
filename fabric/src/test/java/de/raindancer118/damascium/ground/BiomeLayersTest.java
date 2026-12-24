@@ -33,8 +33,10 @@ class BiomeLayersTest {
 		}
 		var list = new ArrayList<Pair<Climate.ParameterPoint, Integer>>();
 		for (int i = 0; i < count; i++) {
-			list.add(Pair.of(new Climate.ParameterPoint(range(random, size), range(random, size), range(random, size), range(random, size), depths.get(random.nextInt(layers)), range(random, size),
-				random.nextInt(3) == 0 ? random.nextInt(size) : 0), i));
+			list.add(Pair.of(
+					new Climate.ParameterPoint(range(random, size), range(random, size), range(random, size), range(random, size),
+							depths.get(random.nextInt(layers)), range(random, size), random.nextInt(3) == 0 ? random.nextInt(size) : 0),
+					i));
 		}
 		return Climate.RTree.create(list);
 	}
@@ -47,7 +49,9 @@ class BiomeLayersTest {
 		for (int round = 0; round < rounds; round++) {
 			var climates = new long[16][];
 			for (int i = 0; i < 16; i++) {
-				climates[i] = i > 0 && random.nextInt(3) == 0 ? climates[i - 1].clone() : new long[]{any.applyAsLong(0), any.applyAsLong(1), any.applyAsLong(2), any.applyAsLong(3), 0, any.applyAsLong(5), 0};
+				climates[i] = i > 0 && random.nextInt(3) == 0 ? climates[i - 1].clone()
+						: new long[] {any.applyAsLong(0), any.applyAsLong(1), any.applyAsLong(2), any.applyAsLong(3), 0, any.applyAsLong(5),
+							0};
 			}
 			var search = new BiomeLayers.Search<>(layers, climates, last);
 			for (int i = 0; i < 400; i++) {
@@ -67,7 +71,8 @@ class BiomeLayersTest {
 		for (int i = 0; i < 500; i++) {
 			// The smaller the numbers, the more entries are equally close
 			int size = i % 3 == 0 ? 2 : i % 3 == 1 ? 9 : 20_000;
-			compare(tree(random, 1 + random.nextInt(i % 10 == 0 ? 400 : 30), size, 1 + random.nextInt(6)), random, 4, any -> random.nextInt(3 * size) - size - size / 2);
+			compare(tree(random, 1 + random.nextInt(i % 10 == 0 ? 400 : 30), size, 1 + random.nextInt(6)), random, 4,
+					any -> random.nextInt(3 * size) - size - size / 2);
 		}
 	}
 
@@ -85,7 +90,9 @@ class BiomeLayersTest {
 		// Where the ranges touch
 		compare(tree, random, 300, any -> {
 			var entry = list.get(random.nextInt(list.size())).getFirst();
-			var ranges = List.of(entry.temperature(), entry.humidity(), entry.continentalness(), entry.erosion(), entry.depth(), entry.weirdness()).get(any);
+			var ranges = List
+					.of(entry.temperature(), entry.humidity(), entry.continentalness(), entry.erosion(), entry.depth(), entry.weirdness())
+					.get(any);
 			return random.nextBoolean() ? ranges.min() : ranges.max();
 		});
 	}
@@ -96,9 +103,11 @@ class BiomeLayersTest {
 		var tree = tree(random, 50, 20_000, 3);
 		compare(tree, random, 500, any -> random.nextInt(9) == 0 ? random.nextInt() : random.nextInt(20_000));
 		// What becomes of an infinite climate
-		compare(tree, random, 500, any -> random.nextInt(9) == 0 ? random.nextBoolean() ? Long.MIN_VALUE : Long.MAX_VALUE : random.nextInt(20_000));
+		compare(tree, random, 500,
+				any -> random.nextInt(9) == 0 ? random.nextBoolean() ? Long.MIN_VALUE : Long.MAX_VALUE : random.nextInt(20_000));
 		assertTrue(BiomeLayers.isPossible(tree));
-		var wide = new Climate.ParameterPoint(new Climate.Parameter(-40_000, 0), range(random, 5), range(random, 5), range(random, 5), range(random, 5), range(random, 5), 0);
+		var wide = new Climate.ParameterPoint(new Climate.Parameter(-40_000, 0), range(random, 5), range(random, 5), range(random, 5),
+				range(random, 5), range(random, 5), 0);
 		assertFalse(BiomeLayers.isPossible(Climate.RTree.create(List.of(Pair.of(wide, 1), Pair.of(wide, 2)))));
 	}
 }

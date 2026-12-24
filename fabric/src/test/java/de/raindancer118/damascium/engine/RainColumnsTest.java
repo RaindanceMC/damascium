@@ -13,7 +13,8 @@ import org.lwjgl.system.MemoryUtil;
 class RainColumnsTest {
 	private static final Matrix4f VIEW = new Matrix4f().setPerspective(1.2F, 16 / 9F, 0.05F, 512).rotateX(0.3F).rotateY(2.1F);
 
-	private record Curtain(float x0, float z0, float x1, float z1, float top, float bottom, float u, float vTop, float vBottom, int color, int light) {
+	private record Curtain(float x0, float z0, float x1, float z1, float top, float bottom, float u, float vTop, float vBottom, int color,
+			int light) {
 		void write(long at) {
 			corner(at, x0, top, z0, u, vTop);
 			corner(at + 28, x1, top, z1, u + 1, vTop);
@@ -41,8 +42,8 @@ class RainColumnsTest {
 		float bottom = random.nextInt(20) - 10 - random.nextFloat();
 		int height = 1 + random.nextInt(20);
 		float v = (random.nextInt(400) - 64) * 0.25F - random.nextFloat() * 32;
-		return new Curtain(x - sideX, z - sideZ, x + sideX, z + sideZ, bottom + height, bottom, snow ? random.nextFloat() * 300 - 100 : 0, v, v + height * 0.25F, random.nextInt(),
-			random.nextInt(16) << 4 | random.nextInt(16) << 20);
+		return new Curtain(x - sideX, z - sideZ, x + sideX, z + sideZ, bottom + height, bottom, snow ? random.nextFloat() * 300 - 100 : 0,
+				v, v + height * 0.25F, random.nextInt(), random.nextInt(16) << 4 | random.nextInt(16) << 20);
 	}
 
 	private static boolean isInView(float x, float y, float z) {

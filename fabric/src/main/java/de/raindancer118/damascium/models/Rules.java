@@ -47,19 +47,20 @@ final class Rules {
 	private static final int LATER = 20;
 	/** What is known without writing everything down */
 	private static final Map<String, Function<Entity, Tag>> KNOWN = Map.of(
-		"SleepingX", entity -> entity instanceof LivingEntity living ? living.getSleepingPos().map(pos -> IntTag.valueOf(pos.getX())).orElse(null) : null,
-		"Pumpkin", entity -> entity instanceof SnowGolem golem ? ByteTag.valueOf(golem.hasPumpkin()) : null,
-		"HasNectar", entity -> entity instanceof Bee bee ? ByteTag.valueOf(bee.hasNectar()) : null);
+			"SleepingX",
+			entity -> entity instanceof LivingEntity living ? living.getSleepingPos().map(pos -> IntTag.valueOf(pos.getX())).orElse(null)
+					: null,
+			"Pumpkin", entity -> entity instanceof SnowGolem golem ? ByteTag.valueOf(golem.hasPumpkin()) : null, "HasNectar",
+			entity -> entity instanceof Bee bee ? ByteTag.valueOf(bee.hasNectar()) : null);
 
 	/** @param weights added up, one for each model */
-	private record Rule(int number, List<BiPredicate<Entity, Memory>> conditions, int[] models, int[] weights, int seedOffset, boolean isLikeVehicle) {
-	}
+	private record Rule(int number, List<BiPredicate<Entity, Memory>> conditions, int[] models, int[] weights, int seedOffset,
+			boolean isLikeVehicle) {}
 
 	private final List<Rule> rules = new ArrayList<>();
 	private int wait = SOON;
 
-	private Rules() {
-	}
+	private Rules() {}
 
 	/** All models with the same chance, if there is no file. */
 	static Rules any(int[] models) {
@@ -114,11 +115,13 @@ final class Rules {
 			Arrays.parallelPrefix(weights, Integer::sum);
 		}
 		var offset = value(properties, number, "seedOffset");
-		return new Rule(number, conditions, numbers(models), weights, offset == null ? 0 : Integer.parseInt(offset), "vehicle".equals(value(properties, number, "seedSource")));
+		return new Rule(number, conditions, numbers(models), weights, offset == null ? 0 : Integer.parseInt(offset),
+				"vehicle".equals(value(properties, number, "seedSource")));
 	}
 
 	private static String value(Properties properties, int number, String... names) {
-		return Arrays.stream(names).map(name -> properties.getProperty(name + "." + number)).filter(value -> value != null).findFirst().map(String::strip).orElse(null);
+		return Arrays.stream(names).map(name -> properties.getProperty(name + "." + number)).filter(value -> value != null).findFirst()
+				.map(String::strip).orElse(null);
 	}
 
 	/** Finds out which model and which rule an entity has. Both are noted in what it remembers. */
@@ -166,7 +169,8 @@ final class Rules {
 			}
 			case "nbt" -> nbt(tag, value);
 			case "biomes" -> {
-				var biomes = Arrays.stream(value.split("\\s+")).map(biome -> ResourceLocation.parse(biome.toLowerCase(Locale.ROOT))).toList();
+				var biomes = Arrays.stream(value.split("\\s+")).map(biome -> ResourceLocation.parse(biome.toLowerCase(Locale.ROOT)))
+						.toList();
 				yield (entity, memory) -> biomes.stream().anyMatch(entity.level().getBiome(memory.met)::is);
 			}
 			case "heights" -> number(ranges(value), (entity, memory) -> memory.met.getY());
@@ -179,14 +183,17 @@ final class Rules {
 			case "baby" -> (entity, memory) -> entity instanceof LivingEntity living && living.isBaby() == Boolean.parseBoolean(value);
 			case "health" -> {
 				boolean isShare = value.contains("%");
-				yield number(ranges(value.replace("%", "")), (entity, memory) -> !(entity instanceof LivingEntity living) ? Double.NaN : isShare ? 100 * living.getHealth() / living.getMaxHealth() : living.getHealth());
+				yield number(ranges(value.replace("%", "")), (entity, memory) -> !(entity instanceof LivingEntity living) ? Double.NaN
+						: isShare ? 100 * living.getHealth() / living.getMaxHealth() : living.getHealth());
 			}
 			case "moonPhase" -> number(ranges(value), (entity, memory) -> entity.level().getMoonPhase());
 			case "dayTime" -> number(ranges(value), (entity, memory) -> entity.level().getDayTime() % 24000);
-			case "sizes" -> number(ranges(value), (entity, memory) -> entity instanceof Slime slime ? slime.getSize() - 1 : entity instanceof Phantom phantom ? phantom.getPhantomSize() : Double.NaN);
+			case "sizes" -> number(ranges(value), (entity, memory) -> entity instanceof Slime slime ? slime.getSize() - 1
+					: entity instanceof Phantom phantom ? phantom.getPhantomSize() : Double.NaN);
 			case "weather" -> {
 				var weathers = List.of(value.split("\\s+"));
-				yield (entity, memory) -> weathers.contains(entity.level().isThundering() ? "thunder" : entity.level().isRaining() ? "rain" : "clear");
+				yield (entity, memory) -> weathers
+						.contains(entity.level().isThundering() ? "thunder" : entity.level().isRaining() ? "rain" : "clear");
 			}
 			case "colors", "collarColors" -> {
 				var colors = List.of(value.split("\\s+"));
@@ -197,7 +204,8 @@ final class Rules {
 			}
 			case "professions" -> {
 				var professions = Arrays.stream(value.split("\\s+")).map(Rules::profession).toList();
-				yield (entity, memory) -> entity instanceof VillagerDataHolder villager && professions.stream().anyMatch(profession -> profession.test(villager));
+				yield (entity, memory) -> entity instanceof VillagerDataHolder villager
+						&& professions.stream().anyMatch(profession -> profession.test(villager));
 			}
 			default -> null;
 		};
@@ -233,7 +241,8 @@ final class Rules {
 		boolean hasLevels = words[words.length - 1].matches("[\\d,-]+");
 		var levels = hasLevels ? ranges(words[words.length - 1].replace(',', ' ')) : null;
 		var id = ResourceLocation.parse(hasLevels ? text.substring(0, text.lastIndexOf(':')) : text);
-		return villager -> BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().getProfession()).equals(id) && (levels == null || levels.test(villager.getVillagerData().getLevel()));
+		return villager -> BuiltInRegistries.VILLAGER_PROFESSION.getKey(villager.getVillagerData().getProfession()).equals(id)
+				&& (levels == null || levels.test(villager.getVillagerData().getLevel()));
 	}
 
 	/** @param text like oak_stairs:facing=east,west:half=bottom */
@@ -246,11 +255,13 @@ final class Rules {
 		// One that this version does not have yet, or no more, is never there
 		var block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(name)).orElse(null);
 		var properties = words.stream().map(word -> word.split("=", 2)).toList();
-		return state -> block != null && state.is(block) && properties.stream().allMatch(property -> has(state, property[0], List.of(property[1].split(","))));
+		return state -> block != null && state.is(block)
+				&& properties.stream().allMatch(property -> has(state, property[0], List.of(property[1].split(","))));
 	}
 
 	private static boolean has(BlockState state, String name, List<String> values) {
-		return state.getValues().entrySet().stream().anyMatch(entry -> entry.getKey().getName().equals(name) && values.contains(entry.getValue().toString().toLowerCase(Locale.ROOT)));
+		return state.getValues().entrySet().stream().anyMatch(
+				entry -> entry.getKey().getName().equals(name) && values.contains(entry.getValue().toString().toLowerCase(Locale.ROOT)));
 	}
 
 	private BiPredicate<Entity, Memory> nbt(String path, String value) {
@@ -280,11 +291,13 @@ final class Rules {
 		var rest = path.subList(1, path.size());
 		if (tag instanceof CompoundTag all) {
 			return path.getFirst().equals("*") ? all.getAllKeys().stream().flatMap(key -> find(all.get(key), rest).stream()).toList()
-				: all.contains(path.getFirst()) ? find(all.get(path.getFirst()), rest) : List.of();
+					: all.contains(path.getFirst()) ? find(all.get(path.getFirst()), rest) : List.of();
 		}
 		if (tag instanceof CollectionTag<?> all) {
 			return path.getFirst().equals("*") ? all.stream().flatMap(one -> find(one, rest).stream()).toList()
-				: path.getFirst().matches("\\d{1,6}") && Integer.parseInt(path.getFirst()) < all.size() ? find(all.get(Integer.parseInt(path.getFirst())), rest) : List.of();
+					: path.getFirst().matches("\\d{1,6}") && Integer.parseInt(path.getFirst()) < all.size()
+							? find(all.get(Integer.parseInt(path.getFirst())), rest)
+							: List.of();
 		}
 		return List.of();
 	}
@@ -300,7 +313,8 @@ final class Rules {
 		if (tag == null) {
 			return false;
 		}
-		return value.startsWith("raw:") ? text(value.substring(4)).test(tag.toString()) : text(value).test(tag instanceof NumericTag number ? number.getAsNumber().toString() : tag.getAsString());
+		return value.startsWith("raw:") ? text(value.substring(4)).test(tag.toString())
+				: text(value).test(tag instanceof NumericTag number ? number.getAsNumber().toString() : tag.getAsString());
 	}
 
 	/** @param wanted a text, or how to recognize it */
@@ -320,7 +334,8 @@ final class Rules {
 	}
 
 	private static Predicate<String> wildcards(String text, int flags) {
-		return Pattern.compile("\\Q" + text.replace("*", "\\E.*\\Q").replace("?", "\\E.\\Q") + "\\E", flags | Pattern.DOTALL).asMatchPredicate();
+		return Pattern.compile("\\Q" + text.replace("*", "\\E.*\\Q").replace("?", "\\E.\\Q") + "\\E", flags | Pattern.DOTALL)
+				.asMatchPredicate();
 	}
 
 	/** @param text like 1-3 6 (-10)-15 */
@@ -334,7 +349,7 @@ final class Rules {
 				throw new Broken("There is no range like " + word);
 			}
 			int from = Integer.parseInt(found.group(1));
-			all.add(new int[] { from, found.group(2) == null ? from : Integer.parseInt(found.group(2)) });
+			all.add(new int[] {from, found.group(2) == null ? from : Integer.parseInt(found.group(2))});
 		}
 		return value -> all.stream().anyMatch(one -> value >= one[0] && value <= one[1]);
 	}

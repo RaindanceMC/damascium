@@ -22,7 +22,8 @@ import java.util.zip.Inflater;
 
 /**
  * Players for {@link Host} that speak the protocol of Minecraft 1.21.1 and nothing else, like a client without any mods:
- * {@code java Bots.java <port> <count> <circle|fly> <blocks per tick> <view distance>}. A process of its own, so that nothing they need counts for the
+ * {@code java Bots.java <port> <count> <circle|fly> <blocks per tick> <view distance>}. A process of its own, so that nothing they need
+ * counts for the
  * server. Listens to "go" and "measure" and reports once its input ends.
  */
 public final class Bots {
@@ -113,9 +114,10 @@ public final class Bots {
 			}
 		}
 		Collections.sort(missing);
-		System.out.printf(Locale.ROOT, "%.1f chunks/s, %.2f MB/s | of %d chunks around each are missing %.1f, p99 %d | all there %.2f s after arriving%n",
-			chunks / seconds, bytes / seconds / 1e6, near(), missing.stream().mapToInt(Integer::intValue).average().orElse(0),
-			missing.isEmpty() ? 0 : missing.get((int) (.99 * (missing.size() - 1))), slowest);
+		System.out.printf(Locale.ROOT,
+				"%.1f chunks/s, %.2f MB/s | of %d chunks around each are missing %.1f, p99 %d | all there %.2f s after arriving%n",
+				chunks / seconds, bytes / seconds / 1e6, near(), missing.stream().mapToInt(Integer::intValue).average().orElse(0),
+				missing.isEmpty() ? 0 : missing.get((int) (.99 * (missing.size() - 1))), slowest);
 	}
 
 	/** Reads on until the server hangs up too. What nobody read would come back to it as an error. */
@@ -397,8 +399,7 @@ public final class Bots {
 		return new String(readable, StandardCharsets.UTF_8).replaceAll("[^ -~]+", " ").trim();
 	}
 
-	private record Body(ByteArrayOutputStream bytes, DataOutputStream data) {
-	}
+	private record Body(ByteArrayOutputStream bytes, DataOutputStream data) {}
 
 	private static Body body() {
 		var bytes = new ByteArrayOutputStream();
@@ -436,7 +437,7 @@ public final class Bots {
 
 	private static int readNumber(DataInputStream from) throws IOException {
 		int number = 0;
-		for (int shift = 0; ; shift += 7) {
+		for (int shift = 0;; shift += 7) {
 			int part = from.readByte();
 			number |= (part & 127) << shift;
 			if (part >= 0) {
@@ -447,7 +448,7 @@ public final class Bots {
 
 	private static int readNumber(ByteBuffer from) {
 		int number = 0;
-		for (int shift = 0; ; shift += 7) {
+		for (int shift = 0;; shift += 7) {
 			int part = from.get();
 			number |= (part & 127) << shift;
 			if (part >= 0) {

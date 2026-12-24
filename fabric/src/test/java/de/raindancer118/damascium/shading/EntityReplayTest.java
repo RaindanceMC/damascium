@@ -65,23 +65,24 @@ class EntityReplayTest {
 
 		private static void quad(Random random, VertexConsumer to) {
 			for (int i = 0; i < 4; i++) {
-				to.addVertex(random.nextFloat(), random.nextFloat(), random.nextFloat()).setColor(random.nextInt()).setUv(random.nextFloat(), 0).setOverlay(random.nextInt())
-					.setLight(random.nextInt()).setNormal(random.nextFloat(), 1, 0);
+				to.addVertex(random.nextFloat(), random.nextFloat(), random.nextFloat()).setColor(random.nextInt())
+						.setUv(random.nextFloat(), 0).setOverlay(random.nextInt())
+						.setLight(random.nextInt()).setNormal(random.nextFloat(), 1, 0);
 			}
 		}
 	}
 
 	/** One finished builder */
-	private record Drawn(RenderType type, byte[] vertices, List<VertexMarks.Run> runs) {
-	}
+	private record Drawn(RenderType type, byte[] vertices, List<VertexMarks.Run> runs) {}
 
 	@BeforeAll
 	static void start() {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		cow = CowModel.createBodyLayer().bakeRoot();
-		types = List.of(RenderType.entityCutoutNoCull(texture("a")), RenderType.entitySolid(texture("b")), RenderType.entityTranslucent(texture("c")), RenderType.text(texture("d")),
-			RenderType.leash(), RenderType.armorEntityGlint(), RenderType.eyes(texture("e")));
+		types = List.of(RenderType.entityCutoutNoCull(texture("a")), RenderType.entitySolid(texture("b")),
+				RenderType.entityTranslucent(texture("c")), RenderType.text(texture("d")), RenderType.leash(),
+				RenderType.armorEntityGlint(), RenderType.eyes(texture("e")));
 	}
 
 	private static ResourceLocation texture(String name) {
@@ -110,7 +111,10 @@ class EntityReplayTest {
 		return buffers;
 	}
 
-	/** Does everything but the drawing. @return what would be drawn, in its order */
+	/**
+	 * Does everything but the drawing.
+	 * @return what would be drawn, in its order
+	 */
 	private static List<Drawn> finish(MultiBufferSource.BufferSource buffers) {
 		var all = new ArrayList<Drawn>();
 		var batches = Reach.into(buffers, "damascium$batches");
@@ -220,7 +224,8 @@ class EntityReplayTest {
 		assertTrue(twice.repeat(animal, 0, 0, 0, 0, 0, 0, buffers));
 		Animal.quad(random, buffers.getBuffer(type));
 		var stage = VertexMarks.stage;
-		assertEquals(List.of(new VertexMarks.Run(0, 2, 0, 0, stage), new VertexMarks.Run(4, 1, 0, 0, stage), new VertexMarks.Run(8, 2, 0, 0, stage)), finish(buffers).getFirst().runs);
+		assertEquals(List.of(new VertexMarks.Run(0, 2, 0, 0, stage), new VertexMarks.Run(4, 1, 0, 0, stage),
+				new VertexMarks.Run(8, 2, 0, 0, stage)), finish(buffers).getFirst().runs);
 	}
 
 	@Test

@@ -24,13 +24,18 @@ abstract class ChunkMapMixin {
 	@Unique
 	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takePrepared");
 	@Unique
-	private static final boolean damascium$MINECRAFTS_STARTS = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takeStart") && !ForeignMixins.isIn(StructureStart.class);
+	private static final boolean damascium$MINECRAFTS_STARTS = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takeStart")
+			&& !ForeignMixins.isIn(StructureStart.class);
 	@Shadow
 	@Final
 	ServerLevel level;
 
 	/** Runs on the thread that has read the tag, right after that. */
-	@ModifyExpressionValue(method = "scheduleChunkLoad", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;readChunk(Lnet/minecraft/world/level/ChunkPos;)Ljava/util/concurrent/CompletableFuture;"))
+	@ModifyExpressionValue(
+			method = "scheduleChunkLoad",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/server/level/ChunkMap;readChunk(Lnet/minecraft/world/level/ChunkPos;)Ljava/util/concurrent/CompletableFuture;"))
 	private CompletableFuture<Optional<CompoundTag>> damascium$prepare(CompletableFuture<Optional<CompoundTag>> read) {
 		if (!damascium$MINECRAFTS) {
 			return read;
@@ -42,7 +47,8 @@ abstract class ChunkMapMixin {
 			chunk.ifPresent(tag -> {
 				PreparedTag.prepare(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes);
 				if (damascium$MINECRAFTS_STARTS) {
-					PreparedTag.prepareStructures(tag, name -> structures.containsKey(ResourceLocation.tryParse(name)), start -> StructureStart.loadStaticStart(context, start, level.getSeed()));
+					PreparedTag.prepareStructures(tag, name -> structures.containsKey(ResourceLocation.tryParse(name)),
+							start -> StructureStart.loadStaticStart(context, start, level.getSeed()));
 				}
 			});
 			return chunk;

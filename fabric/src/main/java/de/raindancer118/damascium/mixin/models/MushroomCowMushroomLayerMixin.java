@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MushroomCowMushroomLayer.class)
 abstract class MushroomCowMushroomLayerMixin {
 	@Inject(method = "renderMushroomBlock", at = @At("HEAD"), cancellable = true)
-	private void damascium$grow(PoseStack pose, MultiBufferSource buffers, int light, boolean isOutline, BlockState mushroom, int overlay, BakedModel usual, CallbackInfo ci) {
+	private void damascium$grow(PoseStack pose, MultiBufferSource buffers, int light, boolean isOutline, BlockState mushroom, int overlay,
+			BakedModel usual, CallbackInfo ci) {
 		if (Mushrooms.isChanged(mushroom)) {
 			Mushrooms.draw(pose, buffers, light, isOutline, mushroom, overlay);
 			ci.cancel();

@@ -20,19 +20,19 @@ import java.util.regex.Pattern;
  */
 final class Translator {
 	/** A value that a stage reads from the one before. For stages that see several vertices the array over them is left out. */
-	record Link(String name, String type, String array, List<Token> interpolation) {
-	}
+	record Link(String name, String type, String array, List<Token> interpolation) {}
 
 	private static final int DEEPEST = 100;
 	private static final int MOST_OUTPUTS = 16;
 	private static final Set<String> INTERPOLATIONS = Set.of("flat", "smooth", "noperspective", "centroid", "sample", "patch");
 	/** Their functions are part of the language by now, and strict drivers do not know the old names. */
-	private static final Set<String> OLD_EXTENSIONS = Set.of("GL_EXT_gpu_shader4", "GL_ARB_shader_texture_lod", "GL_EXT_shader_texture_lod");
+	private static final Set<String> OLD_EXTENSIONS = Set.of("GL_EXT_gpu_shader4", "GL_ARB_shader_texture_lod",
+			"GL_EXT_shader_texture_lod");
 	private static final String FOG = "uniform float iris_FogDensity; uniform float iris_FogStart; uniform float iris_FogEnd; uniform vec4 iris_FogColor;";
 	private static final String COLORS = "%1$s vec4 iris_FrontColor; %1$s vec4 iris_FrontSecondaryColor; %1$s float iris_FogFragCoord; %1$s vec4 iris_TexCoord[%2$d];";
 	private static final String BACK_COLORS = "vec4 iris_BackColor; vec4 iris_BackSecondaryColor; vec4 iris_ClipVertex;";
-	private static final String[] FOG_VALUES = {"color", "iris_FogColor", "density", "iris_FogDensity", "start", "iris_FogStart", "end", "iris_FogEnd",
-		"scale", "(1.0 / (iris_FogEnd - iris_FogStart))"};
+	private static final String[] FOG_VALUES = {"color", "iris_FogColor", "density", "iris_FogDensity", "start", "iris_FogStart", "end",
+		"iris_FogEnd", "scale", "(1.0 / (iris_FogEnd - iris_FogStart))"};
 	/** Color and depth textures, whose content is another one after the depth was drawn */
 	private static final Pattern DRAWN_TO = Pattern.compile("(color|depth)tex\\d+|gcolor|gdepth(tex)?|gnormal|composite|gaux[1-4]");
 	private static final Token OPEN = new Token(Token.SYMBOL, "(", Token.NONE);
@@ -42,12 +42,12 @@ final class Translator {
 	private static final Map<String, Inputs.Value> VERTEX_VALUES = new HashMap<>();
 	private static final Map<String, Inputs.Value> VALUES = new HashMap<>();
 	/** The types that packs expect behind the names of the game, declared or not */
-	private static final Map<String, String> TYPES = new HashMap<>(Map.of("vaPosition", "vec3", "vaColor", "vec4", "vaNormal", "vec3", "vaUV0", "vec2",
-		"vaUV1", "vec2", "vaUV2", "vec2"));
+	private static final Map<String, String> TYPES = new HashMap<>(
+			Map.of("vaPosition", "vec3", "vaColor", "vec4", "vaNormal", "vec3", "vaUV0", "vec2", "vaUV1", "vec2", "vaUV2", "vec2"));
 
 	/** Noble asks newer versions of Distant Horizons for textures */
 	private static final Map<String, List<Token>> FUNCTIONS = Map.of("dh_hasTexture", tokens("bool dh_hasTexture() { return false; }"),
-		"dh_sampleTexture", tokens("vec4 dh_sampleTexture() { return vec4(0); }"));
+			"dh_sampleTexture", tokens("vec4 dh_sampleTexture() { return vec4(0); }"));
 
 	static {
 		old(VERTEX_VALUES, "gl_Vertex", "vec4", "vec4(0, 0, 0, 1)");
@@ -116,8 +116,8 @@ final class Translator {
 	private final int last;
 
 	/** @param texCoords how many of gl_TexCoord the program uses in any stage */
-	private Translator(Stage stage, String place, Preprocessor.Result source, Inputs inputs, AlphaTest alphaTest, int texCoords, Warnings warnings,
-					   Map<String, Link> wanted, boolean invariant) {
+	private Translator(Stage stage, String place, Preprocessor.Result source, Inputs inputs, AlphaTest alphaTest, int texCoords,
+			Warnings warnings, Map<String, Link> wanted, boolean invariant) {
 		this.stage = stage;
 		this.place = place;
 		this.inputs = inputs;
@@ -133,7 +133,8 @@ final class Translator {
 			}
 			if (item.kind() == Item.Kind.FUNCTION || item.kind() == Item.Kind.PROTOTYPE) {
 				functions.add(item.name());
-			} else if (item.kind() == Item.Kind.VARIABLE && item.typeName().contains("sampler") && (item.name().equals("texture") || item.name().equals("gcolor"))) {
+			} else if (item.kind() == Item.Kind.VARIABLE && item.typeName().contains("sampler")
+					&& (item.name().equals("texture") || item.name().equals("gcolor"))) {
 				renames.put(item.name(), "gtexture");
 			}
 		}
@@ -168,7 +169,7 @@ final class Translator {
 			if (sources[i] != null) {
 				var stage = Stage.values()[i];
 				var translator = new Translator(stage, name + stage.ending, sources[i], inputs, alphaTest, texCoords, warnings, wanted,
-					shader.depthFragment != null);
+						shader.depthFragment != null);
 				shader.sources.put(stage, translator.write(wanted, sources[i].extensions(), shader));
 				wanted = translator.links();
 			}
@@ -312,7 +313,8 @@ final class Translator {
 			addOutput(item, wanted.get(name));
 		} else {
 			boolean flat = stage == Stage.FRAGMENT && Type.isFlat(item.typeName()) && !item.has("flat");
-			put(qualified(item, without(item.qualifiers(), Set.of("varying", "in", "invariant", flat ? "smooth" : "")), flat ? "flat in" : "in"));
+			put(qualified(item, without(item.qualifiers(), Set.of("varying", "in", "invariant", flat ? "smooth" : "")),
+					flat ? "flat in" : "in"));
 		}
 	}
 
@@ -406,7 +408,10 @@ final class Translator {
 		return "iris_pass" + reader.ordinal() + "_" + name;
 	}
 
-	/** Declares what the vertex shader calculated for this stage. @return how to read it */
+	/**
+	 * Declares what the vertex shader calculated for this stage.
+	 * @return how to read it
+	 */
 	private String handedOn(String name, String type) {
 		String link = passName(stage, name);
 		if (!declared.containsKey(link)) {
@@ -556,12 +561,14 @@ final class Translator {
 				continue;
 			}
 			if (item.kind() == Item.Kind.BLOCK && item.storage().equals("buffer") && !item.has("readonly")
-				|| item.kind() == Item.Kind.VARIABLE && item.storage().equals("uniform") && DRAWN_TO.matcher(item.name()).matches()) {
+					|| item.kind() == Item.Kind.VARIABLE && item.storage().equals("uniform") && DRAWN_TO.matcher(item.name()).matches()) {
 				return false;
 			}
 			for (var token : item.rest()) {
-				if (token.isName() && (token.text().startsWith("imageStore") || token.text().startsWith("imageAtomic") || token.text().startsWith("atomic"))
-					&& !functions.contains(token.text())) {
+				if (token.isName()
+						&& (token.text().startsWith("imageStore") || token.text().startsWith("imageAtomic")
+								|| token.text().startsWith("atomic"))
+						&& !functions.contains(token.text())) {
 					return false;
 				}
 			}
@@ -577,7 +584,8 @@ final class Translator {
 		if (alphaTest.operator() == null) {
 			return;
 		}
-		rewrite(spaced(alphaTest.operator().isEmpty() ? "discard;" : "if (!(iris_FragData0.a " + alphaTest.operator() + " " + limit() + ")) discard;"), out);
+		rewrite(spaced(alphaTest.operator().isEmpty() ? "discard;"
+				: "if (!(iris_FragData0.a " + alphaTest.operator() + " " + limit() + ")) discard;"), out);
 	}
 
 	/** Makes sure that the stage behind this one finds something where it looks. */
@@ -647,7 +655,8 @@ final class Translator {
 	private Map<String, Link> links() {
 		var links = new LinkedHashMap<String, Link>();
 		for (var item : written) {
-			if (item == null || item.kind() != Item.Kind.VARIABLE || !item.storage().equals("in") || isBuiltIn(item) || stage == Stage.VERTEX) {
+			if (item == null || item.kind() != Item.Kind.VARIABLE || !item.storage().equals("in") || isBuiltIn(item)
+					|| stage == Stage.VERTEX) {
 				continue;
 			}
 			var array = item.array();
@@ -655,7 +664,7 @@ final class Translator {
 				array = array.subList(Item.close(array, 0) + 1, array.size());
 			}
 			links.put(item.name(), new Link(item.name(), item.typeName(), Token.print(array),
-				item.qualifiers().stream().filter(token -> INTERPOLATIONS.contains(token.text())).toList()));
+					item.qualifiers().stream().filter(token -> INTERPOLATIONS.contains(token.text())).toList()));
 		}
 		return links;
 	}
@@ -820,9 +829,10 @@ final class Translator {
 			} else if (token.isName() && value && !in.get(i - 1).is(".")) {
 				boolean call = i + 1 < to && in.get(i + 1).is("(");
 				String name = token.text();
-				constant &= call ? !functions.contains(name) && Legacy.function(name) == null && !Legacy.isModernFunction(name) :
-					localConstants.contains(name) || constants.contains(name) || name.equals("true") || name.equals("false") || Type.of(name) != null
-						|| name.startsWith("gl_Max") || name.startsWith("mat");
+				constant &= call ? !functions.contains(name) && Legacy.function(name) == null && !Legacy.isModernFunction(name)
+						: localConstants.contains(name) || constants.contains(name) || name.equals("true") || name.equals("false")
+								|| Type.of(name) != null
+								|| name.startsWith("gl_Max") || name.startsWith("mat");
 			}
 		}
 		if (parameter) {
@@ -836,7 +846,10 @@ final class Translator {
 		return constant;
 	}
 
-	/** Replaces a name that begins with gl_. @return the last token that was used for it */
+	/**
+	 * Replaces a name that begins with gl_.
+	 * @return the last token that was used for it
+	 */
 	private int old(List<Token> in, int i, int to, List<Token> out, int depth) {
 		var token = in.get(i);
 		String name = token.text();
@@ -852,7 +865,8 @@ final class Translator {
 				name(fragmentArray ? "iris_FragData" : "iris_FragData" + number(in.get(i + 2).text()), token.gap(), out);
 				return fragmentArray ? i : i + 3;
 			}
-			case "gl_TexCoord", "gl_FrontColor", "gl_BackColor", "gl_FrontSecondaryColor", "gl_BackSecondaryColor", "gl_FogFragCoord", "gl_ClipVertex" -> {
+			case "gl_TexCoord", "gl_FrontColor", "gl_BackColor", "gl_FrontSecondaryColor", "gl_BackSecondaryColor", "gl_FogFragCoord",
+					"gl_ClipVertex" -> {
 				name("iris_" + name.substring(3), token.gap(), out);
 				return i;
 			}

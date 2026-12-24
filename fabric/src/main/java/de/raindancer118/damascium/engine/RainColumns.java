@@ -6,7 +6,10 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Reads what Minecraft wrote for rain and snow: one standing rectangle for every column of blocks. See docs/PROOF.md, lemma 35. */
 final class RainColumns {
-	/** Of an entry: left x, top, left z, picture at the top; right x, bottom, right z, picture at the bottom; picture at the left and right, and the tile; colour, light. */
+	/**
+	 * Of an entry: left x, top, left z, picture at the top; right x, bottom, right z, picture at the bottom; picture at the left and right,
+	 * and the tile; colour, light.
+	 */
 	static final int BYTES = 56;
 	private static final int CORNER = 28;
 	private static final int MOST_ACROSS = 3;
@@ -14,10 +17,10 @@ final class RainColumns {
 	/** In blocks. Far more than anything here is rounded by */
 	private static final float SLACK = 0.01F;
 
-	private static final Vector4f[] PLANES = {new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f()};
+	private static final Vector4f[] PLANES = {new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(), new Vector4f(),
+		new Vector4f()};
 
-	private RainColumns() {
-	}
+	private RainColumns() {}
 
 	/** @param view from around the camera to the screen */
 	static void look(Matrix4f view) {
@@ -26,7 +29,10 @@ final class RainColumns {
 		}
 	}
 
-	/** @param x and z the middle of a column of blocks, and everything seen from the camera. @return false if nothing between those heights can be in view, whichever way the curtain hangs */
+	/**
+	 * @param x and z the middle of a column of blocks, and everything seen from the camera.
+	 * @return false if nothing between those heights can be in view, whichever way the curtain hangs
+	 */
 	static boolean isInView(float x, float z, float lowest, float highest) {
 		for (var plane : PLANES) {
 			float reach = (float) Math.sqrt(plane.x * plane.x + plane.z * plane.z) / 2;
@@ -113,7 +119,8 @@ final class RainColumns {
 
 	/** Minecraft divides 0 by 0 for the column around the camera, and the card draws nothing there. */
 	private static boolean isNowhere(long at) {
-		return Float.isNaN(f(at, 0)) && Float.isNaN(f(at + CORNER, 0)) && Float.isNaN(f(at + 2 * CORNER, 0)) && Float.isNaN(f(at + 3 * CORNER, 0));
+		return Float.isNaN(f(at, 0)) && Float.isNaN(f(at + CORNER, 0)) && Float.isNaN(f(at + 2 * CORNER, 0))
+				&& Float.isNaN(f(at + 3 * CORNER, 0));
 	}
 
 	/** Left top, right top, right bottom, left bottom, with one colour and one light. */
@@ -122,10 +129,13 @@ final class RainColumns {
 		long rightBottom = at + 2 * CORNER;
 		long leftBottom = at + 3 * CORNER;
 		long painted = MemoryUtil.memGetLong(at + 20);
-		return f(at, 0) == f(leftBottom, 0) && f(at, 8) == f(leftBottom, 8) && f(rightTop, 0) == f(rightBottom, 0) && f(rightTop, 8) == f(rightBottom, 8)
-			&& f(at, 4) == f(rightTop, 4) && f(leftBottom, 4) == f(rightBottom, 4) && f(at, 4) > f(leftBottom, 4)
-			&& f(at, 12) == f(leftBottom, 12) && f(rightTop, 12) == f(rightBottom, 12) && f(at, 16) == f(rightTop, 16) && f(leftBottom, 16) == f(rightBottom, 16)
-			&& painted == MemoryUtil.memGetLong(rightTop + 20) && painted == MemoryUtil.memGetLong(rightBottom + 20) && painted == MemoryUtil.memGetLong(leftBottom + 20);
+		return f(at, 0) == f(leftBottom, 0) && f(at, 8) == f(leftBottom, 8) && f(rightTop, 0) == f(rightBottom, 0)
+				&& f(rightTop, 8) == f(rightBottom, 8)
+				&& f(at, 4) == f(rightTop, 4) && f(leftBottom, 4) == f(rightBottom, 4) && f(at, 4) > f(leftBottom, 4)
+				&& f(at, 12) == f(leftBottom, 12) && f(rightTop, 12) == f(rightBottom, 12) && f(at, 16) == f(rightTop, 16)
+				&& f(leftBottom, 16) == f(rightBottom, 16)
+				&& painted == MemoryUtil.memGetLong(rightTop + 20) && painted == MemoryUtil.memGetLong(rightBottom + 20)
+				&& painted == MemoryUtil.memGetLong(leftBottom + 20);
 	}
 
 	private static float f(long corner, int offset) {

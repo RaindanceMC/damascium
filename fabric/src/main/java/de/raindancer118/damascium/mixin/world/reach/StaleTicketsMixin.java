@@ -20,7 +20,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** In every tick Minecraft looks through the tickets of all chunks for those that end on their own. Those of players never do. See docs/proof/world.md, theorem 31. */
+/**
+ * In every tick Minecraft looks through the tickets of all chunks for those that end on their own. Those of players never do. See
+ * docs/proof/world.md, theorem 31.
+ */
 @Mixin(DistanceManager.class)
 abstract class StaleTicketsMixin {
 	@Unique
@@ -48,8 +51,13 @@ abstract class StaleTicketsMixin {
 		}
 	}
 
-	@ModifyExpressionValue(method = "purgeStaleTickets", at = @At(value = "FIELD", target = "Lnet/minecraft/server/level/DistanceManager;tickets:Lit/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap;"))
-	private Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> damascium$onlyFleeting(Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> all) {
+	@ModifyExpressionValue(
+			method = "purgeStaleTickets",
+			at = @At(
+					value = "FIELD",
+					target = "Lnet/minecraft/server/level/DistanceManager;tickets:Lit/unimi/dsi/fastutil/longs/Long2ObjectOpenHashMap;"))
+	private Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> damascium$onlyFleeting(
+			Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> all) {
 		if (!damascium$MINECRAFTS_TICKETS) {
 			return all;
 		}
@@ -67,8 +75,11 @@ abstract class StaleTicketsMixin {
 	}
 
 	/** Minecraft only takes it out of the map that it goes through. */
-	@WrapOperation(method = "purgeStaleTickets", at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectIterator;remove()V"))
-	private void damascium$removeFromAll(ObjectIterator<?> places, Operation<Void> remove, @Local Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> place) {
+	@WrapOperation(
+			method = "purgeStaleTickets",
+			at = @At(value = "INVOKE", target = "Lit/unimi/dsi/fastutil/objects/ObjectIterator;remove()V"))
+	private void damascium$removeFromAll(ObjectIterator<?> places, Operation<Void> remove,
+			@Local Long2ObjectMap.Entry<SortedArraySet<Ticket<?>>> place) {
 		if (damascium$MINECRAFTS_TICKETS) {
 			tickets.remove(place.getLongKey());
 		}

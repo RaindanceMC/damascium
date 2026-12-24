@@ -12,8 +12,7 @@ class FramePacingTest {
 	/** By how much a nap may be too long */
 	private static final double LATE = 0.14;
 
-	private record Result(double frame, double delay) {
-	}
+	private record Result(double frame, double delay) {}
 
 	/** @param waiting how many finished frames may pile up */
 	private static Result play(double processor, double card, int waiting) {

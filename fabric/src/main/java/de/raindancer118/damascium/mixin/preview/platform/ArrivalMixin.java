@@ -5,5 +5,4 @@ import org.spongepowered.asm.mixin.Mixin;
 
 /** Only NeoForge tells other mods about every new world. */
 @Mixin(ClientLevel.class)
-abstract class ArrivalMixin {
-}
+abstract class ArrivalMixin {}

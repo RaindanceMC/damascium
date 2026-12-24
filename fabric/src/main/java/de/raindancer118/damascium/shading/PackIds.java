@@ -75,8 +75,9 @@ public final class PackIds {
 			return List.of();
 		}
 		if (rule.tag()) {
-			return BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, id)).map(tag -> tag.stream().map(holder -> holder.value()).toList())
-				.orElse(List.of());
+			return BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, id))
+					.map(tag -> tag.stream().map(holder -> holder.value()).toList())
+					.orElse(List.of());
 		}
 		var block = find(BuiltInRegistries.BLOCK, rule.name());
 		return block == null ? List.of() : List.of(block);
@@ -130,7 +131,8 @@ public final class PackIds {
 		if (entity == camera && ids.entities.containsKey("minecraft:current_player")) {
 			return entity("minecraft:current_player");
 		}
-		if (entity instanceof ZombieVillager villager && villager.isConverting() && ids.entities.containsKey("minecraft:zombie_villager_converting")) {
+		if (entity instanceof ZombieVillager villager && villager.isConverting()
+				&& ids.entities.containsKey("minecraft:zombie_villager_converting")) {
 			return entity("minecraft:zombie_villager_converting");
 		}
 		return entity(entity.getType());

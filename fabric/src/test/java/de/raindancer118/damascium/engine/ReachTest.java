@@ -121,7 +121,8 @@ class ReachTest {
 		grid.sight[grid.slot(103, 6, -50)] = 1L << WEST * 6 + WEST;
 		int above = grid.slot(102, 7, -50);
 		assertFalse(find(grid).contains(above));
-		assertTrue(new Reach(grid).find(100, 5, -50, true, true, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6).contains(above));
+		assertTrue(new Reach(grid).find(100, 5, -50, true, true, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6)
+				.contains(above));
 	}
 
 	/** Lemma 3 of docs/PROOF.md, for the section of the search and everywhere the camera may be before the next one is done. */
@@ -138,7 +139,8 @@ class ReachTest {
 				}
 			}
 			int height = random.nextInt(28) - 6;
-			var result = new Reach(grid).find(100, height, -50, true, false, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+			var result = new Reach(grid).find(100, height, -50, true, false, null,
+					(x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 			var places = new int[grid.slots()];
 			for (int i = 0; i < result.all().length; i++) {
 				places[result.all()[i]] = i;
@@ -158,7 +160,8 @@ class ReachTest {
 	}
 
 	/** The same search in the plainest way: every neighbour gets looked up by its place. The order counts too, sections are drawn in it. */
-	private static int[] plain(Grid grid, int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, int room, Reach.InView inView) {
+	private static int[] plain(Grid grid, int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, int room,
+			Reach.InView inView) {
 		var queue = new ArrayList<Integer>();
 		var again = new ArrayDeque<Integer>();
 		var entered = new int[grid.slots()];
@@ -185,7 +188,7 @@ class ReachTest {
 			visit.at(cameraX + i % 3 - 1, cameraY + i / 3 % 3 - 1, cameraZ + i / 9 - 1, start);
 		}
 		int top = grid.bottom + grid.height - 1;
-		for (int layer : new int[]{grid.bottom, top}) {
+		for (int layer : new int[] {grid.bottom, top}) {
 			if (layer == grid.bottom && cameraY - room >= layer || layer == top && !around && cameraY + room <= layer) {
 				continue;
 			}
@@ -196,7 +199,7 @@ class ReachTest {
 				}
 			}
 		}
-		for (int head = 0; head < queue.size() || !again.isEmpty(); ) {
+		for (int head = 0; head < queue.size() || !again.isEmpty();) {
 			int slot = head < queue.size() ? queue.get(head++) : again.pop();
 			int[] at = {grid.x(slot), grid.y(slot), grid.z(slot)};
 			int[] away = {at[0] - cameraX, at[1] - cameraY, at[2] - cameraZ};
@@ -218,7 +221,10 @@ class ReachTest {
 				}
 			}
 		}
-		return queue.stream().sorted(Comparator.comparingInt(i -> Math.abs(grid.x(i) - cameraX) + Math.abs(grid.y(i) - cameraY) + Math.abs(grid.z(i) - cameraZ))).mapToInt(i -> i).toArray();
+		return queue.stream()
+				.sorted(Comparator
+						.comparingInt(i -> Math.abs(grid.x(i) - cameraX) + Math.abs(grid.y(i) - cameraY) + Math.abs(grid.z(i) - cameraZ)))
+				.mapToInt(i -> i).toArray();
 	}
 
 	@Test
@@ -268,7 +274,8 @@ class ReachTest {
 
 	/** @return how many sections the line went through before it hit a wall */
 	private static int follow(Grid grid, IntPredicate found, Random random, int height, int room) {
-		int[] at = {100 - room + random.nextInt(2 * room + 1), height - room + random.nextInt(2 * room + 1), -50 - room + random.nextInt(2 * room + 1)};
+		int[] at = {100 - room + random.nextInt(2 * room + 1), height - room + random.nextInt(2 * room + 1),
+			-50 - room + random.nextInt(2 * room + 1)};
 		double[] way = {random.nextGaussian(), random.nextGaussian(), random.nextGaussian()};
 		double[] next = new double[3];
 		for (int axis = 0; axis < 3; axis++) {
@@ -277,7 +284,10 @@ class ReachTest {
 		return follow(grid, found, at, way, next);
 	}
 
-	/** @param at the section where the line begins. @param next how far it is to the next section, for each axis */
+	/**
+	 * @param at the section where the line begins.
+	 * @param next how far it is to the next section, for each axis
+	 */
 	static int follow(Grid grid, IntPredicate found, int[] at, double[] way, double[] next) {
 		return follow(grid, found, at, way, next, -1);
 	}
@@ -285,7 +295,8 @@ class ReachTest {
 	/** @param entered the side that the line comes in through, -1 if it begins inside */
 	static int follow(Grid grid, IntPredicate found, int[] at, double[] way, double[] next, int entered) {
 		int sections = 0;
-		while (Math.abs(at[0] - 100) <= 6 && Math.abs(at[2] + 50) <= 6 && at[1] >= grid.bottom - 8 && at[1] < grid.bottom + grid.height + 8) {
+		while (Math.abs(at[0] - 100) <= 6 && Math.abs(at[2] + 50) <= 6 && at[1] >= grid.bottom - 8
+				&& at[1] < grid.bottom + grid.height + 8) {
 			int slot = grid.slot(at[0], at[1], at[2]);
 			if (slot >= 0) {
 				assertTrue(found.test(slot), () -> "misses " + Arrays.toString(at));
@@ -330,7 +341,7 @@ class ReachTest {
 		int behind = grid.slot(104, 5, -47);
 		int below = grid.slot(104, 5, -51);
 		int farther = grid.slot(106, 5, -47);
-		for (int slot : new int[]{behind, below, farther}) {
+		for (int slot : new int[] {behind, below, farther}) {
 			grid.content[slot] = Grid.HAS_OPAQUE;
 			assertFalse(find(grid).contains(slot));
 		}
@@ -345,7 +356,7 @@ class ReachTest {
 		assertFalse(result.isNear(behind));
 		assertFalse(result.isVisible(behind));
 		assertFalse(result.contains(below));
-		assertArrayEquals(new int[]{behind, farther}, result.opaque(grid.content));
+		assertArrayEquals(new int[] {behind, farther}, result.opaque(grid.content));
 		assertArrayEquals(find(grid).near(find(grid).all()), result.near(result.all()));
 	}
 
@@ -355,12 +366,12 @@ class ReachTest {
 		int near = grid.slot(100, 4, -50);
 		int middle = grid.slot(103, 5, -50);
 		int far = grid.slot(106, 9, -50);
-		for (int slot : new int[]{far, near, middle}) {
+		for (int slot : new int[] {far, near, middle}) {
 			grid.content[slot] = Grid.HAS_OPAQUE | Grid.HAS_TRANSLUCENT;
 		}
 		var result = find(grid);
-		assertArrayEquals(new int[]{near, middle, far}, result.opaque(grid.content));
-		assertArrayEquals(new int[]{far, middle, near}, result.translucent(grid.content));
+		assertArrayEquals(new int[] {near, middle, far}, result.opaque(grid.content));
+		assertArrayEquals(new int[] {far, middle, near}, result.translucent(grid.content));
 	}
 
 	@Test
@@ -381,9 +392,9 @@ class ReachTest {
 		assertFalse(result.isNear(level));
 		assertTrue(result.isNear(steep));
 		// Those that are always needed first
-		assertArrayEquals(new int[]{steep, level}, result.opaque(grid.content));
+		assertArrayEquals(new int[] {steep, level}, result.opaque(grid.content));
 		assertEquals(1, result.countNear(result.opaque(grid.content)));
-		assertArrayEquals(new int[]{steep}, result.near(result.translucent(grid.content)));
+		assertArrayEquals(new int[] {steep}, result.near(result.translucent(grid.content)));
 	}
 
 	@Test

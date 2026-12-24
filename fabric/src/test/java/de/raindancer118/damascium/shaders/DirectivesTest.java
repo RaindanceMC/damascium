@@ -28,19 +28,19 @@ class DirectivesTest {
 	@Test
 	void readsConstantsInAndOutsideOfComments() {
 		read("""
-			/*
-			const int colortex0Format = RGBA16F;
-			const int gaux4Format = R11F_G11F_B10F; // the sky
-			const bool colortex3Clear = false;
-			const vec4 colortex4ClearColor = vec4(0.5, 1.0, 0.0, 1.0);
-			*/
-			const int shadowMapResolution = 2048;
-			const float shadowDistance = 128.0f;
-			const float sunPathRotation = -40.0;
-			const bool shadowHardwareFiltering1 = true;
-			const bool shadowcolor0Nearest = true;
-			const int samples = 4 * 2;
-			""");
+				/*
+				const int colortex0Format = RGBA16F;
+				const int gaux4Format = R11F_G11F_B10F; // the sky
+				const bool colortex3Clear = false;
+				const vec4 colortex4ClearColor = vec4(0.5, 1.0, 0.0, 1.0);
+				*/
+				const int shadowMapResolution = 2048;
+				const float shadowDistance = 128.0f;
+				const float sunPathRotation = -40.0;
+				const bool shadowHardwareFiltering1 = true;
+				const bool shadowcolor0Nearest = true;
+				const int samples = 4 * 2;
+				""");
 		assertEquals(TextureFormat.RGBA16F, directives.colors[0].format);
 		assertEquals(TextureFormat.R11F_G11F_B10F, directives.colors[7].format);
 		assertFalse(directives.colors[3].clear);
@@ -82,12 +82,12 @@ class DirectivesTest {
 	@Test
 	void findsMipmaps() {
 		var constants = Directives.constants(tokens("""
-			const bool colortex5MipmapEnabled = true;
-			const bool gdepthMipmapEnabled = true;
-			const bool colortex1MipmapEnabled = false;
-			const bool colortex9MipmapEnabled = true;
-			const bool myMipmapEnabled = true;
-			"""));
+				const bool colortex5MipmapEnabled = true;
+				const bool gdepthMipmapEnabled = true;
+				const bool colortex1MipmapEnabled = false;
+				const bool colortex9MipmapEnabled = true;
+				const bool myMipmapEnabled = true;
+				"""));
 		assertArrayEquals(new int[] {5, 9}, Directives.mipmaps(constants));
 	}
 }

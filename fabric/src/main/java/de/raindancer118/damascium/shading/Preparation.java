@@ -27,8 +27,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class Preparation {
 	/** How far a pack is. The total is 0 while it is not known yet. */
-	public record Progress(Stage stage, int done, int total) {
-	}
+	public record Progress(Stage stage, int done, int total) {}
 
 	public enum Stage {
 		WAITING, WORKING, READY, BROKEN
@@ -61,7 +60,8 @@ public final class Preparation {
 		this.name = name;
 		opening = Shading.opening(name);
 		// Programs also depend on who translates them, on the driver and on whether the terrain takes part
-		var maker = String.join(" ", Platform.version(), String.valueOf(Shading.terrainInputs() != null), glGetString(GL_RENDERER), glGetString(GL_VERSION));
+		var maker = String.join(" ", Platform.version(), String.valueOf(Shading.terrainInputs() != null), glGetString(GL_RENDERER),
+				glGetString(GL_VERSION));
 		check = CompletableFuture.supplyAsync(() -> check(maker));
 	}
 
@@ -147,7 +147,8 @@ public final class Preparation {
 			}
 			var stage = current.step(until, most);
 			var parts = current.parts == null ? List.<Linking>of() : current.parts;
-			PROGRESS.put(current.name, new Progress(stage, parts.stream().mapToInt(Linking::done).sum(), parts.stream().mapToInt(Linking::total).sum()));
+			PROGRESS.put(current.name,
+					new Progress(stage, parts.stream().mapToInt(Linking::done).sum(), parts.stream().mapToInt(Linking::total).sum()));
 			if (stage == Stage.WORKING) {
 				return;
 			}

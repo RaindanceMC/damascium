@@ -87,7 +87,8 @@ final class Mesher {
 						} catch (RuntimeException | LinkageError failure) {
 							sink.leak();
 							if (BROKEN.add(traits.state)) {
-								LoggerFactory.getLogger("Damascium").error("Cannot build {} at {}, it stays invisible", traits.state, pos.toShortString(), failure);
+								LoggerFactory.getLogger("Damascium").error("Cannot build {} at {}, it stays invisible", traits.state,
+										pos.toShortString(), failure);
 							}
 						}
 					}

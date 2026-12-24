@@ -30,11 +30,15 @@ record TextureStreaks(Vector4f[] streaks, int count) {
 		}
 
 		Box with(Box other) {
-			return new Box(Math.min(left, other.left), Math.min(top, other.top), Math.max(right, other.right), Math.max(bottom, other.bottom));
+			return new Box(Math.min(left, other.left), Math.min(top, other.top), Math.max(right, other.right),
+					Math.max(bottom, other.bottom));
 		}
 	}
 
-	/** @param visible row by row. @return null if there is too much to see in it */
+	/**
+	 * @param visible row by row.
+	 * @return null if there is too much to see in it
+	 */
 	static TextureStreaks of(boolean[] visible, int width, int height) {
 		int cellWidth = Math.max(1, width / COLUMNS);
 		int cellHeight = Math.max(1, height / ROWS);
@@ -65,7 +69,7 @@ record TextureStreaks(Vector4f[] streaks, int count) {
 		if (boxes.size() > 8 * MOST) {
 			return null;
 		}
-		for (int price = PRICE; ; price *= 2) {
+		for (int price = PRICE;; price *= 2) {
 			join(boxes, price);
 			if (boxes.stream().mapToInt(Box::area).sum() > MOST_AREA * columns * rows) {
 				return null;
@@ -100,7 +104,8 @@ record TextureStreaks(Vector4f[] streaks, int count) {
 	}
 
 	private static Vector4f scaled(Box box, int cellWidth, int cellHeight, int width, int height) {
-		return new Vector4f(box.left == 0 ? 0 : (box.left * cellWidth - MARGIN) / width, box.top == 0 ? 0 : (box.top * cellHeight - MARGIN) / height,
-			Math.min(1, (box.right * cellWidth + MARGIN) / width), Math.min(1, (box.bottom * cellHeight + MARGIN) / height));
+		return new Vector4f(box.left == 0 ? 0 : (box.left * cellWidth - MARGIN) / width,
+				box.top == 0 ? 0 : (box.top * cellHeight - MARGIN) / height, Math.min(1, (box.right * cellWidth + MARGIN) / width),
+				Math.min(1, (box.bottom * cellHeight + MARGIN) / height));
 	}
 }

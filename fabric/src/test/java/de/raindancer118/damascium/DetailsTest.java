@@ -16,9 +16,10 @@ class DetailsTest {
 
 	@Test
 	void everyMovingTextureBelongsToOneSwitch() {
-		Map.of("block/water_still", Motion.WATER, "block/lava_flow", Motion.LAVA, "block/fire_0", Motion.FIRE, "block/soul_fire_1", Motion.FIRE, "block/campfire_fire", Motion.FIRE,
-			"block/nether_portal", Motion.PORTAL, "block/calibrated_sculk_sensor_amethyst", Motion.SCULK, "block/magma", Motion.BLOCK, "particle/vibration", Motion.OTHER,
-			"block/fire_coral", Motion.BLOCK).forEach((sprite, motion) -> assertEquals(motion, Motion.of(sprite), sprite));
+		Map.of("block/water_still", Motion.WATER, "block/lava_flow", Motion.LAVA, "block/fire_0", Motion.FIRE, "block/soul_fire_1",
+				Motion.FIRE, "block/campfire_fire", Motion.FIRE, "block/nether_portal", Motion.PORTAL,
+				"block/calibrated_sculk_sensor_amethyst", Motion.SCULK, "block/magma", Motion.BLOCK, "particle/vibration", Motion.OTHER,
+				"block/fire_coral", Motion.BLOCK).forEach((sprite, motion) -> assertEquals(motion, Motion.of(sprite), sprite));
 	}
 
 	@Test

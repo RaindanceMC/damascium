@@ -248,8 +248,7 @@ public final class SettingsScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-	}
+	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
 	@Override
 	public void render(GuiGraphics graphics, int guiX, int guiY, float partialTick) {
@@ -305,9 +304,11 @@ public final class SettingsScreen extends Screen {
 		canvas.box(20, HEADER, NAVIGATION - 32, 36, 6, Palette.GROUND, search.isEmpty() ? Palette.LINE_STRONG : Palette.STEEL, 1);
 		canvas.icon(Icon.SEARCH, 30, HEADER + 10, 16, Palette.TEXT_FAINT);
 		if (search.isEmpty()) {
-			canvas.text(canvas.fit(Words.of("settings.search"), NAVIGATION - 76, 14, FontRaster.TEXT), 54, HEADER + 23, 14, FontRaster.TEXT, Palette.TEXT_FAINT);
+			canvas.text(canvas.fit(Words.of("settings.search"), NAVIGATION - 76, 14, FontRaster.TEXT), 54, HEADER + 23, 14, FontRaster.TEXT,
+					Palette.TEXT_FAINT);
 		} else {
-			float end = canvas.text(canvas.fit(search, NAVIGATION - 96, 14, FontRaster.TEXT), 54, HEADER + 23, 14, FontRaster.TEXT, Palette.TEXT);
+			float end = canvas.text(canvas.fit(search, NAVIGATION - 96, 14, FontRaster.TEXT), 54, HEADER + 23, 14, FontRaster.TEXT,
+					Palette.TEXT);
 			canvas.box(54 + end + 1, HEADER + 10, 1, 16, 0, Palette.TEXT);
 			canvas.icon(Icon.CLOSE, NAVIGATION - 34, HEADER + 11, 14, Palette.TEXT_SOFT);
 			areas.add(new Area(NAVIGATION - 42, HEADER, 30, 36, () -> search("")));
@@ -342,7 +343,8 @@ public final class SettingsScreen extends Screen {
 		if (search.isEmpty() && !inside.isEmpty()) {
 			title = button(canvas, Words.of("settings.back"), right, 16, false, this::back, mouseX, mouseY) - 16;
 		}
-		float named = canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, FontRaster.STRONG), left, 42, 24, FontRaster.STRONG, Palette.TEXT);
+		float named = canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, FontRaster.STRONG), left, 42, 24,
+				FontRaster.STRONG, Palette.TEXT);
 		boolean isBeside = canvas.width(note, 13, FontRaster.TEXT) <= title - left - named - 24;
 		float header = HEADER + (isBeside ? 0 : 12);
 		if (isBeside) {
@@ -449,7 +451,8 @@ public final class SettingsScreen extends Screen {
 			double y = Canvas.toUnits(guiY);
 			for (var area : List.copyOf(areas)) {
 				if (area.has(x, y)) {
-					minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1));
+					minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance
+							.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1));
 					area.action.run();
 					return true;
 				}

@@ -16,10 +16,11 @@ import java.util.regex.Pattern;
 public final class Options {
 	/** Only these may be changed when they are a "const", everything else could be needed as it is */
 	private static final Set<String> CONSTANTS = new HashSet<>(List.of("shadowMapResolution", "shadowDistance", "voxelDistance",
-		"shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowIntervalSize", "generateShadowMipmap", "generateShadowColorMipmap",
-		"shadowHardwareFiltering", "shadowtexMipmap", "shadowtex0Mipmap", "shadowtex1Mipmap", "shadowtexNearest", "shadowtex0Nearest",
-		"shadowtex1Nearest", "shadow0MinMagNearest", "shadow1MinMagNearest", "wetnessHalflife", "drynessHalflife", "eyeBrightnessHalflife",
-		"centerDepthHalflife", "sunPathRotation", "ambientOcclusionLevel", "superSamplingLevel", "noiseTextureResolution"));
+			"shadowDistanceRenderMul", "entityShadowDistanceMul", "shadowIntervalSize", "generateShadowMipmap", "generateShadowColorMipmap",
+			"shadowHardwareFiltering", "shadowtexMipmap", "shadowtex0Mipmap", "shadowtex1Mipmap", "shadowtexNearest", "shadowtex0Nearest",
+			"shadowtex1Nearest", "shadow0MinMagNearest", "shadow1MinMagNearest", "wetnessHalflife", "drynessHalflife",
+			"eyeBrightnessHalflife",
+			"centerDepthHalflife", "sunPathRotation", "ambientOcclusionLevel", "superSamplingLevel", "noiseTextureResolution"));
 	private static final Pattern FIRST_COMMENT = Pattern.compile("//+");
 
 	static {
@@ -34,8 +35,7 @@ public final class Options {
 	}
 
 	/** An option at one place in a file */
-	private record Line(int row, Option option) {
-	}
+	private record Line(int row, Option option) {}
 
 	private final Map<String, List<Line>> lines = new HashMap<>();
 	private final Map<String, Option> options = new LinkedHashMap<>();
@@ -239,7 +239,8 @@ public final class Options {
 		if (!values.contains(value)) {
 			values.add(value);
 		}
-		return new Option(name, false, constant, value, List.copyOf(values), (comment.substring(0, open) + comment.substring(close + 1)).trim());
+		return new Option(name, false, constant, value, List.copyOf(values),
+				(comment.substring(0, open) + comment.substring(close + 1)).trim());
 	}
 
 	/** Reads a line from left to right */
@@ -297,7 +298,8 @@ public final class Options {
 		String value() {
 			int start = at;
 			int end = at;
-			while (end < line.length() && (isDigit(end) || isDigit(end + 1) && ".-+".indexOf(line.charAt(end)) >= 0 || line.charAt(end) == '.')) {
+			while (end < line.length()
+					&& (isDigit(end) || isDigit(end + 1) && ".-+".indexOf(line.charAt(end)) >= 0 || line.charAt(end) == '.')) {
 				end++;
 			}
 			if (end < line.length() && end > start && (line.charAt(end) == 'f' || line.charAt(end) == 'F')) {

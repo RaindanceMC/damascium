@@ -14,18 +14,17 @@ public final class Ids {
 	 * @param name of a block, or of a tag
 	 * @param properties that a state must have, others do not matter
 	 */
-	public record Rule(int id, String name, boolean tag, Map<String, String> properties) {
-	}
+	public record Rule(int id, String name, boolean tag, Map<String, String> properties) {}
 
 	private static final Pattern CONTINUED = Pattern.compile("\\\\\\n\\s*\\n");
 	/** Behind a line whose end was swallowed by a backslash too much */
 	private static final Pattern LOST_BREAK = Pattern.compile("(\\S) *block\\.");
 	private static final String COLORS = "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black";
 	private static final String[] OLD_BLOCKS = {
-		"1 stone granite diorite andesite", "2 grass_block", "4 cobblestone", "50 torch", "89 glowstone", "124 redstone_lamp", "12 sand", "24 sandstone",
-		"41 gold_block", "42 iron_block", "57 diamond_block", "-123 emerald_block", "9 water", "11 lava", "79 ice",
-		"18 oak_leaves birch_leaves jungle_leaves spruce_leaves acacia_leaves dark_oak_leaves",
-		"31 grass seagrass sweet_berry_bush", "59 wheat carrots potatoes",
+		"1 stone granite diorite andesite", "2 grass_block", "4 cobblestone", "50 torch", "89 glowstone", "124 redstone_lamp", "12 sand",
+		"24 sandstone", "41 gold_block", "42 iron_block", "57 diamond_block", "-123 emerald_block", "9 water", "11 lava", "79 ice",
+		"18 oak_leaves birch_leaves jungle_leaves spruce_leaves acacia_leaves dark_oak_leaves", "31 grass seagrass sweet_berry_bush",
+		"59 wheat carrots potatoes",
 		"37 dandelion poppy blue_orchid allium azure_bluet red_tulip pink_tulip white_tulip orange_tulip oxeye_daisy cornflower lily_of_the_valley wither_rose",
 		"175 sunflower lilac tall_grass large_fern rose_bush peony tall_seagrass", "51 fire", "111 lily_pad"};
 

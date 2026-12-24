@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
-	@WrapWithCondition(method = "runTick", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", ordinal = 0))
+	@WrapWithCondition(
+			method = "runTick",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", ordinal = 0))
 	private boolean damascium$keepWindow(int what, boolean checkError) {
 		return !WindowCopy.isCovered();
 	}

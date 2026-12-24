@@ -32,8 +32,7 @@ public final class LastPlace {
 	private static final Path PICTURE = FOLDER.resolve("last-place.png");
 
 	/** @param address of a server, or the folder of a world */
-	private record Place(boolean server, String address, String name) {
-	}
+	private record Place(boolean server, String address, String name) {}
 
 	private static Place place;
 	private static boolean read;
@@ -43,8 +42,7 @@ public final class LastPlace {
 	private static boolean wanted;
 	private static DynamicTexture stored;
 
-	private LastPlace() {
-	}
+	private LastPlace() {}
 
 	private static Place here() {
 		if (!Settings.get().titleScreen && !Settings.get().worldScreens) {
@@ -53,7 +51,8 @@ public final class LastPlace {
 		var game = Minecraft.getInstance();
 		var server = game.getSingleplayerServer();
 		if (server != null) {
-			return new Place(false, server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString(), server.getWorldData().getLevelName());
+			return new Place(false, server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString(),
+					server.getWorldData().getLevelName());
 		}
 		var remote = game.getCurrentServer();
 		return remote == null || remote.isRealm() ? null : new Place(true, remote.ip, remote.name);
@@ -65,7 +64,8 @@ public final class LastPlace {
 			var stored = new Properties();
 			try (var reader = Files.newBufferedReader(PLACE)) {
 				stored.load(reader);
-				place = new Place(Boolean.parseBoolean(stored.getProperty("server")), stored.getProperty("address", ""), stored.getProperty("name", ""));
+				place = new Place(Boolean.parseBoolean(stored.getProperty("server")), stored.getProperty("address", ""),
+						stored.getProperty("name", ""));
 			} catch (IOException | IllegalArgumentException nothingYet) {
 				place = null;
 			}
@@ -97,7 +97,8 @@ public final class LastPlace {
 		}
 		GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, from.frameBufferId);
 		GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, taken.frameBufferId);
-		GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, taken.width, taken.height, GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);
+		GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, taken.width, taken.height, GL11C.GL_COLOR_BUFFER_BIT,
+				GL11C.GL_NEAREST);
 		from.bindWrite(false);
 	}
 

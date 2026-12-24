@@ -154,7 +154,8 @@ final class Reach {
 			return new Result(cameraX, cameraY, cameraZ, all, slots, visible, slots, null, null, null);
 		}
 		walk(cameraX, cameraY, cameraZ, true, false, 0, inView);
-		return new Result(cameraX, cameraY, cameraZ, all, slots, visible, seen.clone(), grid.slot(cameraX, cameraY, cameraZ) < 0 ? null : nearFirst(), light, lit);
+		return new Result(cameraX, cameraY, cameraZ, all, slots, visible, seen.clone(),
+				grid.slot(cameraX, cameraY, cameraZ) < 0 ? null : nearFirst(), light, lit);
 	}
 
 	private Rays.Found addLit(int cameraX, int cameraY, int cameraZ, Rays.Light light, InView inView) {
@@ -237,7 +238,7 @@ final class Reach {
 				steps[head++] = Math.abs(awayX) + Math.abs(awayY) + Math.abs(awayZ);
 			}
 			int exits = around ? exits(slot, cull, EVERYWHERE, EVERYWHERE)
-				: exits(slot, cull, straight(awayX, awayY, awayZ, room), 0) & onwards(awayX, awayY, awayZ, room);
+					: exits(slot, cull, straight(awayX, awayY, awayZ, room), 0) & onwards(awayX, awayY, awayZ, room);
 			followed[slot] = entered[slot];
 			for (; exits != 0; exits &= exits - 1) {
 				int direction = Integer.numberOfTrailingZeros(exits);
@@ -294,10 +295,14 @@ final class Reach {
 
 	/** Directions in which a straight line can go on here. Where the camera may be, it may still be on either side. */
 	private static int onwards(int x, int y, int z, int room) {
-		return EVERYWHERE & ~((y > room ? 1 : 0) | (y < -room ? 2 : 0) | (z > room ? 4 : 0) | (z < -room ? 8 : 0) | (x > room ? 16 : 0) | (x < -room ? 32 : 0));
+		return EVERYWHERE & ~((y > room ? 1 : 0) | (y < -room ? 2 : 0) | (z > room ? 4 : 0) | (z < -room ? 8 : 0) | (x > room ? 16 : 0)
+				| (x < -room ? 32 : 0));
 	}
 
-	/** Sides a straight line can leave through after it came in right across. Whoever is further off to the side enters and leaves at an angle. */
+	/**
+	 * Sides a straight line can leave through after it came in right across. Whoever is further off to the side enters and leaves at an
+	 * angle.
+	 */
 	private static int straight(int x, int y, int z, int room) {
 		int offX = Math.abs(x) - 2 * room;
 		int offY = Math.abs(y) - 2 * room;
@@ -305,7 +310,8 @@ final class Reach {
 		int besideX = Math.max(offY, offZ);
 		int besideY = Math.max(offX, offZ);
 		int besideZ = Math.max(offX, offY);
-		return (-y >= besideY ? 1 : 0) | (y >= besideY ? 2 : 0) | (-z >= besideZ ? 4 : 0) | (z >= besideZ ? 8 : 0) | (-x >= besideX ? 16 : 0) | (x >= besideX ? 32 : 0);
+		return (-y >= besideY ? 1 : 0) | (y >= besideY ? 2 : 0) | (-z >= besideZ ? 4 : 0) | (z >= besideZ ? 8 : 0)
+				| (-x >= besideX ? 16 : 0) | (x >= besideX ? 32 : 0);
 	}
 
 	private void seedLayer(int cameraX, int y, int cameraZ, InView inView) {
@@ -343,12 +349,18 @@ final class Reach {
 		}
 	}
 
-	/** @param straight sides to leave through after coming in right across. @param back sides to leave through after coming in there */
+	/**
+	 * @param straight sides to leave through after coming in right across.
+	 * @param back sides to leave through after coming in there
+	 */
 	private int exits(int slot, boolean cull, int straight, int back) {
 		return pass(!cull && grid.state[slot] == Grid.READY ? Grid.OPEN : grid.sight(slot), entered[slot], straight, back);
 	}
 
-	/** @param from the sides to come in through. @return the sides to leave through */
+	/**
+	 * @param from the sides to come in through.
+	 * @return the sides to leave through
+	 */
 	static int pass(long sight, int from, int straight, int back) {
 		if ((from & START) != 0) {
 			return EVERYWHERE;

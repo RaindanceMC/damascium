@@ -112,7 +112,8 @@ final class BlockMesher {
 			return true;
 		}
 		var own = region.traits(index);
-		return !(neighbour.solid && own.solid) && FaceOcclusion.shows(state, own.cover, neighbour.state, neighbour.cover, side, region, pos, near);
+		return !(neighbour.solid && own.solid)
+				&& FaceOcclusion.shows(state, own.cover, neighbour.state, neighbour.cover, side, region, pos, near);
 	}
 
 	private void flat(PackedQuad[] quads, int color) {
@@ -125,7 +126,8 @@ final class BlockMesher {
 	private void flat(PackedQuad quad, int color) {
 		int here = color;
 		if (color == -1) {
-			here = LevelRenderer.getLightColor(region, state, lightFromOutside(quad) ? near.setWithOffset(pos, PackedQuad.DIRECTIONS[quad.direction]) : pos);
+			here = LevelRenderer.getLightColor(region, state,
+					lightFromOutside(quad) ? near.setWithOffset(pos, PackedQuad.DIRECTIONS[quad.direction]) : pos);
 		}
 		float brightness = brightness(quad);
 		for (int corner = 0; corner < 4; corner++) {
@@ -212,7 +214,8 @@ final class BlockMesher {
 		int lightOne = (int) one & Region.LIGHT;
 		int lightTwo = (int) two & Region.LIGHT;
 		int lightBetween = (int) between & Region.LIGHT;
-		cornerLight[corner] = (lightOne == 0 ? own : lightOne) + (lightTwo == 0 ? own : lightTwo) + (lightBetween == 0 ? own : lightBetween) + own >> 2 & 0xFF00FF;
+		cornerLight[corner] = (lightOne == 0 ? own : lightOne) + (lightTwo == 0 ? own : lightTwo) + (lightBetween == 0 ? own : lightBetween)
+				+ own >> 2 & 0xFF00FF;
 		float open = (Region.shade(two) + Region.shade(one) + Region.shade(between) + ownShade) * 0.25F;
 		float strength = region.style.occlusion();
 		cornerShade[corner] = strength == 1 ? open : 1 - (1 - open) * strength;
@@ -233,8 +236,10 @@ final class BlockMesher {
 			float bc = baked.weights[4 * i + 2];
 			float bd = baked.weights[4 * i + 3];
 			shade[i] = (cornerShade[0] * ac + cornerShade[1] * ad + cornerShade[2] * bc + cornerShade[3] * bd) * brightness;
-			int high = (int) ((cornerLight[0] >> 16) * ac + (cornerLight[1] >> 16) * ad + (cornerLight[2] >> 16) * bc + (cornerLight[3] >> 16) * bd);
-			int low = (int) ((cornerLight[0] & 255) * ac + (cornerLight[1] & 255) * ad + (cornerLight[2] & 255) * bc + (cornerLight[3] & 255) * bd);
+			int high = (int) ((cornerLight[0] >> 16) * ac + (cornerLight[1] >> 16) * ad + (cornerLight[2] >> 16) * bc
+					+ (cornerLight[3] >> 16) * bd);
+			int low = (int) ((cornerLight[0] & 255) * ac + (cornerLight[1] & 255) * ad + (cornerLight[2] & 255) * bc
+					+ (cornerLight[3] & 255) * bd);
 			light[i] = high << 16 | low;
 		}
 	}

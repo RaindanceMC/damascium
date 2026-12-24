@@ -79,7 +79,10 @@ final class PlacedShape extends VoxelShape {
 		return close ? Touch.CLOSE : Touch.NO;
 	}
 
-	/** @return a bit for every cell that shares a piece of the axis with the box, and {@link #MANY} further up one for those where no rounding can take it away */
+	/**
+	 * @return a bit for every cell that shares a piece of the axis with the box, and {@link #MANY} further up one for those where no
+	 * rounding can take it away
+	 */
 	private static long reached(VoxelShape own, Direction.Axis axis, int size, int offset, VoxelShape box) {
 		var coords = own.getCoords(axis);
 		double min = box.min(axis), max = box.max(axis);
@@ -109,8 +112,10 @@ final class PlacedShape extends VoxelShape {
 	}
 
 	private double collide(Direction.Axis along, Direction.Axis second, Direction.Axis third, AABB box, double way) {
-		int fromSecond = Math.max(0, cellAt(second, box.min(second) + EPSILON)), toSecond = Math.min(shape.getSize(second), cellAt(second, box.max(second) - EPSILON) + 1);
-		int fromThird = Math.max(0, cellAt(third, box.min(third) + EPSILON)), toThird = Math.min(shape.getSize(third), cellAt(third, box.max(third) - EPSILON) + 1);
+		int fromSecond = Math.max(0, cellAt(second, box.min(second) + EPSILON)),
+				toSecond = Math.min(shape.getSize(second), cellAt(second, box.max(second) - EPSILON) + 1);
+		int fromThird = Math.max(0, cellAt(third, box.min(third) + EPSILON)),
+				toThird = Math.min(shape.getSize(third), cellAt(third, box.max(third) - EPSILON) + 1);
 		if (fromSecond >= toSecond || fromThird >= toThird) {
 			return way;
 		}

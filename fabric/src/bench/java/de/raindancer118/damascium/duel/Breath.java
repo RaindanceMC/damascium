@@ -19,8 +19,7 @@ final class Breath {
 	private static long steadySince;
 	private static long lastLook;
 
-	private Breath() {
-	}
+	private Breath() {}
 
 	static void start() {
 		begin = steadySince = System.nanoTime();

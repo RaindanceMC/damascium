@@ -20,11 +20,11 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 @Mixin(LevelRenderer.class)
 abstract class ParticlesMixin {
 	private static final String RENDER = "Lnet/minecraft/client/particle/ParticleEngine;render(Lnet/minecraft/client/renderer/LightTexture;Lnet/minecraft/client/Camera;F"
-		+ "Lnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V";
+			+ "Lnet/minecraft/client/renderer/culling/Frustum;Ljava/util/function/Predicate;)V";
 
 	@WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = RENDER, ordinal = 1))
 	private boolean damascium$solidParticles(ParticleEngine engine, LightTexture light, Camera camera, float partialTick, Frustum frustum,
-		Predicate<ParticleRenderType> types) {
+			Predicate<ParticleRenderType> types) {
 		return Frame.lateParticles() && !Frame.isDrawing();
 	}
 
@@ -33,9 +33,11 @@ abstract class ParticlesMixin {
 		return Frame.isDrawing() ? type -> true : types;
 	}
 
-	@WrapWithCondition(method = "renderLevel", at = {@At(value = "INVOKE", target = RENDER, ordinal = 0), @At(value = "INVOKE", target = RENDER, ordinal = 2)})
+	@WrapWithCondition(
+			method = "renderLevel",
+			at = {@At(value = "INVOKE", target = RENDER, ordinal = 0), @At(value = "INVOKE", target = RENDER, ordinal = 2)})
 	private boolean damascium$lateParticles(ParticleEngine engine, LightTexture light, Camera camera, float partialTick, Frustum frustum,
-		Predicate<ParticleRenderType> types) {
+			Predicate<ParticleRenderType> types) {
 		return Frame.lateParticles();
 	}
 }

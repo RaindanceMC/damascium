@@ -15,11 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ElytraLayer.class)
 abstract class ElytraLayerMixin {
 	private static final String RENDER = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;"
-		+ "ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V";
+			+ "ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V";
 
 	@Inject(method = RENDER, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;pushPose()V"))
 	private void damascium$begin(CallbackInfo ci, @Local(argsOnly = true) LivingEntity entity) {
-		boolean caped = entity instanceof AbstractClientPlayer player && player.getSkin().capeTexture() != null && player.isModelPartShown(PlayerModelPart.CAPE);
+		boolean caped = entity instanceof AbstractClientPlayer player && player.getSkin().capeTexture() != null
+				&& player.isModelPartShown(PlayerModelPart.CAPE);
 		Frame.wear(caped ? "minecraft:elytra_with_cape" : "minecraft:elytra");
 	}
 

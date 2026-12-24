@@ -18,7 +18,7 @@ class FoliageTest {
 	private void look(int x, int z, int holesWithin) {
 		thinned.clear();
 		filled.clear();
-		grid.center(x, z, (first, columnX, columnZ) -> { });
+		grid.center(x, z, (first, columnX, columnZ) -> {});
 		foliage.look(x, z, holesWithin, (columnX, columnZ, isFilled) -> (isFilled ? filled : thinned).add(Grid.column(columnX, columnZ)));
 	}
 

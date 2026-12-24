@@ -46,7 +46,8 @@ class LiquidSurfaceTest {
 	}
 
 	/** Water or lava around one block, air above, and beyond that anything. */
-	private record Lake(BlockPos middle, BlockState liquid, BlockState below, long seed, int color, int light) implements BlockAndTintGetter {
+	private record Lake(BlockPos middle, BlockState liquid, BlockState below, long seed, int color, int light)
+			implements BlockAndTintGetter {
 		@Override
 		public BlockState getBlockState(BlockPos pos) {
 			int x = Math.abs(pos.getX() - middle.getX());
@@ -58,7 +59,7 @@ class LiquidSurfaceTest {
 			if (x == 0 && z == 0 && y == -1) {
 				return below;
 			}
-			var others = new Block[]{Blocks.STONE, Blocks.WATER, Blocks.LAVA, Blocks.AIR, Blocks.OAK_LEAVES};
+			var others = new Block[] {Blocks.STONE, Blocks.WATER, Blocks.LAVA, Blocks.AIR, Blocks.OAK_LEAVES};
 			return others[new Random(seed ^ pos.asLong()).nextInt(others.length)].defaultBlockState();
 		}
 
@@ -110,7 +111,7 @@ class LiquidSurfaceTest {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		renderer = new LiquidBlockRenderer();
-		for (var name : new String[]{"lavaIcons", "waterIcons"}) {
+		for (var name : new String[] {"lavaIcons", "waterIcons"}) {
 			var field = LiquidBlockRenderer.class.getDeclaredField(name);
 			field.setAccessible(true);
 			var icons = (TextureAtlasSprite[]) field.get(renderer);
@@ -131,7 +132,7 @@ class LiquidSurfaceTest {
 	@Test
 	void blocksAwayFromTheShoreLookTheSame() {
 		var random = new Random(118);
-		for (var block : new Block[]{Blocks.WATER, Blocks.LAVA}) {
+		for (var block : new Block[] {Blocks.WATER, Blocks.LAVA}) {
 			var liquid = block.defaultBlockState();
 			for (int light = 0; light < 16; light++) {
 				int color = random.nextInt(1 << 24);

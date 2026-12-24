@@ -22,17 +22,23 @@ abstract class TrackedEntityMixin {
 	@Unique
 	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(ChunkMap.TrackedEntity.class, "damascium$ifItMatters");
 
-	@ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Sets;newIdentityHashSet()Ljava/util/Set;"))
+	@ModifyExpressionValue(
+			method = "<init>",
+			at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Sets;newIdentityHashSet()Ljava/util/Set;"))
 	private Set<ServerPlayerConnection> damascium$rememberInBits(Set<ServerPlayerConnection> nobody) {
 		return new SeenBy(nobody);
 	}
 
-	@WrapOperation(method = "updatePlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap$TrackedEntity;getEffectiveRange()I"))
+	@WrapOperation(
+			method = "updatePlayer",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap$TrackedEntity;getEffectiveRange()I"))
 	private int damascium$ifItMatters(ChunkMap.TrackedEntity self, Operation<Integer> range, @Local Vec3 way, @Local int chunks) {
 		return damascium$MINECRAFTS && TrackingRange.isTooFar(way, chunks) ? 0 : range.call(self);
 	}
 
-	@WrapOperation(method = "getEffectiveRange", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getIndirectPassengers()Ljava/lang/Iterable;"))
+	@WrapOperation(
+			method = "getEffectiveRange",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getIndirectPassengers()Ljava/lang/Iterable;"))
 	private Iterable<Entity> damascium$ifAnybodyRides(Entity entity, Operation<Iterable<Entity>> riders) {
 		return entity.getPassengers().isEmpty() ? List.of() : riders.call(entity);
 	}

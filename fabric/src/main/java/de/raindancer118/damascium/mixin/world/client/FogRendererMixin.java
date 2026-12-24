@@ -13,8 +13,13 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(FogRenderer.class)
 abstract class FogRendererMixin {
-	@WrapOperation(method = "setupColor", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
-	private static Vec3 damascium$mixOnce(Vec3 at, CubicSampler.Vec3Fetcher color, Operation<Vec3> original, @Local(argsOnly = true) ClientLevel level) {
+	@WrapOperation(
+			method = "setupColor",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/util/CubicSampler;gaussianSampleVec3(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/util/CubicSampler$Vec3Fetcher;)Lnet/minecraft/world/phys/Vec3;"))
+	private static Vec3 damascium$mixOnce(Vec3 at, CubicSampler.Vec3Fetcher color, Operation<Vec3> original,
+			@Local(argsOnly = true) ClientLevel level) {
 		return ((SkyColors.Holding) level).damascium$haze().mix(at, color, level.getBiomeManager());
 	}
 }

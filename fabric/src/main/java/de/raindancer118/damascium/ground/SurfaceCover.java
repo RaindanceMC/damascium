@@ -27,7 +27,8 @@ import net.minecraft.world.level.levelgen.WorldGenerationContext;
 /** Puts grass, sand and deepslate on the stone of a new chunk. See docs/proof/ground.md, theorem 7. */
 public final class SurfaceCover implements BlockColumn {
 	static final boolean MINECRAFTS = !ForeignMixins.isChanged(SurfaceSystem.class, "damascium$cover")
-		&& Stream.concat(Arrays.stream(SurfaceRules.class.getDeclaredClasses()), Stream.of(SurfaceSystem.class, SurfaceRules.class, ProtoChunk.class)).noneMatch(ForeignMixins::isIn);
+			&& Stream.concat(Arrays.stream(SurfaceRules.class.getDeclaredClasses()),
+					Stream.of(SurfaceSystem.class, SurfaceRules.class, ProtoChunk.class)).noneMatch(ForeignMixins::isIn);
 	private static final boolean ASKS_CHUNKS = Stream.of(WorldGenRegion.class, LevelReader.class).noneMatch(ForeignMixins::isIn);
 	private static final boolean ZOOMS = !ForeignMixins.isIn(BiomeManager.class);
 	private static final int DRY = Integer.MIN_VALUE;
@@ -55,7 +56,8 @@ public final class SurfaceCover implements BlockColumn {
 	}
 
 	/** @param isFlat whether the biome at height 0 decides about pillars and icebergs, and not the one at the surface */
-	public void build(RandomState random, BiomeManager level, Registry<Biome> registry, boolean isFlat, WorldGenerationContext world, NoiseChunk noise, SurfaceRules.RuleSource rules) {
+	public void build(RandomState random, BiomeManager level, Registry<Biome> registry, boolean isFlat, WorldGenerationContext world,
+			NoiseChunk noise, SurfaceRules.RuleSource rules) {
 		var biomes = nearby(level);
 		var beneath = new BelowSurface(rules, world, stone, bottom, top);
 		var context = new SurfaceRules.Context(system, random, chunk, noise, biomes::getBiome, registry, world);

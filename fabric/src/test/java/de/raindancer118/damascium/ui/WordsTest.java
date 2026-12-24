@@ -16,7 +16,8 @@ import org.junit.jupiter.api.Test;
 
 class WordsTest {
 	private static java.util.Set<String> keys(String language) throws IOException {
-		try (var reader = new InputStreamReader(WordsTest.class.getResourceAsStream("/assets/damascium/lang/" + language + ".json"), StandardCharsets.UTF_8)) {
+		try (var reader = new InputStreamReader(WordsTest.class.getResourceAsStream("/assets/damascium/lang/" + language + ".json"),
+				StandardCharsets.UTF_8)) {
 			return new TreeSet<>(JsonParser.parseReader(reader).getAsJsonObject().keySet());
 		}
 	}
@@ -46,8 +47,9 @@ class WordsTest {
 
 	@Test
 	void theScreensStayCalm() throws IOException {
-		for (var language : new String[]{"en_us", "de_de"}) {
-			var text = new String(getClass().getResourceAsStream("/assets/damascium/lang/" + language + ".json").readAllBytes(), StandardCharsets.UTF_8);
+		for (var language : new String[] {"en_us", "de_de"}) {
+			var text = new String(getClass().getResourceAsStream("/assets/damascium/lang/" + language + ".json").readAllBytes(),
+					StandardCharsets.UTF_8);
 			assertFalse(text.contains("!"), language);
 		}
 	}
@@ -62,10 +64,11 @@ class WordsTest {
 
 	@Test
 	void namesThatGiveAwayTheServerAreNoticed() {
-		for (var name : new String[]{"play.example.net", "Survival on play.example.net", "EXAMPLE.NET:25566", "192.0.2.7", "mine 2001:db8::7", "localhost"}) {
+		for (var name : new String[] {"play.example.net", "Survival on play.example.net", "EXAMPLE.NET:25566", "192.0.2.7",
+			"mine 2001:db8::7", "localhost"}) {
 			assertTrue(Words.tellsAddress(name, name.equals("localhost") ? "localhost:25565" : "hidden.example.org"), name);
 		}
-		for (var name : new String[]{"Autumn SMP", "Survival 1.21.1", "Minecraft Server", "St. Pauli", "Build 12:30"}) {
+		for (var name : new String[] {"Autumn SMP", "Survival 1.21.1", "Minecraft Server", "St. Pauli", "Build 12:30"}) {
 			assertFalse(Words.tellsAddress(name, "play.example.net:25565"), name);
 		}
 	}

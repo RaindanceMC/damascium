@@ -19,7 +19,8 @@ class ChunkBiomesTest {
 	/** Biomes of all sizes, down to those that end at every corner */
 	@Test
 	void findsTheBiomesOfMinecraft() {
-		@SuppressWarnings("unchecked") Holder<Biome>[] biomes = Stream.generate(() -> Holder.direct((Biome) null)).limit(5).toArray(Holder[]::new);
+		@SuppressWarnings("unchecked")
+		Holder<Biome>[] biomes = Stream.generate(() -> Holder.direct((Biome) null)).limit(5).toArray(Holder[]::new);
 		var random = new Random(11);
 		for (int round = 0; round < 24; round++) {
 			int size = 1 << round % 6;
@@ -27,7 +28,8 @@ class ChunkBiomesTest {
 			var asked = new int[1];
 			BiomeManager.NoiseBiomeSource source = (x, y, z) -> {
 				asked[0]++;
-				long place = (Math.floorDiv(x, size) * 73856093L ^ Math.floorDiv(y, size) * 19349663L ^ Math.floorDiv(z, size) * 83492791L) * 0x9E3779B97F4A7C15L + salt;
+				long place = (Math.floorDiv(x, size) * 73856093L ^ Math.floorDiv(y, size) * 19349663L ^ Math.floorDiv(z, size) * 83492791L)
+						* 0x9E3779B97F4A7C15L + salt;
 				return biomes[(int) Long.remainderUnsigned(place ^ place >>> 31, biomes.length)];
 			};
 			long seed = random.nextLong();

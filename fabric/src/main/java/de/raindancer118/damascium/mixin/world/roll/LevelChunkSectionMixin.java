@@ -23,9 +23,12 @@ abstract class LevelChunkSectionMixin implements RandomTickSections.Section {
 	}
 
 	/** Only these two change the numbers that Minecraft counts. */
-	@ModifyReturnValue(method = "setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;", at = @At("RETURN"))
+	@ModifyReturnValue(
+			method = "setBlockState(IIILnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;",
+			at = @At("RETURN"))
 	private BlockState damascium$tell(BlockState before, @Local(argsOnly = true) BlockState now) {
-		if (damascium$chunk != null && before != now && (before.isRandomlyTicking() != now.isRandomlyTicking() || before.getFluidState().isEmpty() != now.getFluidState().isEmpty())) {
+		if (damascium$chunk != null && before != now && (before.isRandomlyTicking() != now.isRandomlyTicking()
+				|| before.getFluidState().isEmpty() != now.getFluidState().isEmpty())) {
 			damascium$chunk.change();
 		}
 		return before;

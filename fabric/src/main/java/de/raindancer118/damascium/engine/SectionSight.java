@@ -15,8 +15,7 @@ final class SectionSight {
 	private static final long SOUTH = NORTH << 48;
 	private static final ThreadLocal<long[]> SPACE = ThreadLocal.withInitial(() -> new long[64]);
 
-	private SectionSight() {
-	}
+	private SectionSight() {}
 
 	/** Reads the live section. The world may change meanwhile, but then the section gets looked at again anyway. */
 	static long through(LevelChunkSection section) {
@@ -106,7 +105,11 @@ final class SectionSight {
 		};
 	}
 
-	/** Fills one connected space, a whole word at a time, and adds it to the solid blocks. @param space all zero, before and after. @return the sides it touches */
+	/**
+	 * Fills one connected space, a whole word at a time, and adds it to the solid blocks.
+	 * @param space all zero, before and after.
+	 * @return the sides it touches
+	 */
 	private static int flood(long[] solid, long[] space, int start, long first) {
 		space[start] = first;
 		long waiting = 1L << start;

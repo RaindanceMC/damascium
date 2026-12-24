@@ -47,7 +47,8 @@ class PlanetTimeTest {
 		var line = new StringBuilder("GROUND ").append(name).append(", ms per chunk, half of them and the fastest tenth below:");
 		for (int step = 0; step < 3; step++) {
 			Arrays.sort(times[step]);
-			line.append(String.format(Locale.ROOT, " %s %.2f %.2f", STEPS[step], times[step][count / 2] / 1e6, times[step][count / 10] / 1e6));
+			line.append(
+					String.format(Locale.ROOT, " %s %.2f %.2f", STEPS[step], times[step][count / 2] / 1e6, times[step][count / 10] / 1e6));
 		}
 		System.out.println(line);
 	}

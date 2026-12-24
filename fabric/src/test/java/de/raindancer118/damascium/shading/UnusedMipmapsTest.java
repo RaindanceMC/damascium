@@ -13,9 +13,11 @@ import org.junit.jupiter.api.Test;
 class UnusedMipmapsTest {
 	private static final int BUFFERS = 3;
 
-	/** @param made which buffers get their smaller sizes first. @param drawn the one it draws into, in the other texture */
-	private record Step(boolean[] made, Look[] looks, boolean[] sides, int drawn) {
-	}
+	/**
+	 * @param made which buffers get their smaller sizes first.
+	 * @param drawn the one it draws into, in the other texture
+	 */
+	private record Step(boolean[] made, Look[] looks, boolean[] sides, int drawn) {}
 
 	/** What the full and the smaller sizes hold, as numbers, and whether the filter lets anybody at the smaller ones */
 	private static final class Textures {
@@ -112,14 +114,16 @@ class UnusedMipmapsTest {
 
 	@Test
 	void otherNamesDoNotCount() {
-		assertEquals(Look.NONE, UnusedMipmaps.look("uniform sampler2D colortex10;\nvoid main() { c = texture(colortex10, uv); }", "colortex1"));
+		assertEquals(Look.NONE,
+				UnusedMipmaps.look("uniform sampler2D colortex10;\nvoid main() { c = texture(colortex10, uv); }", "colortex1"));
 	}
 
 	private static Look look(String code) {
 		return List.of("uniform sampler2D colortex0;\n", "layout(binding = 3) uniform highp sampler2D colortex0;\n").stream()
-			.map(declaration -> UnusedMipmaps.look("#version 330 core\n" + declaration + "void main() { " + code + " }", "colortex0")).reduce((a, b) -> {
-				assertEquals(a, b);
-				return a;
-			}).orElseThrow();
+				.map(declaration -> UnusedMipmaps.look("#version 330 core\n" + declaration + "void main() { " + code + " }", "colortex0"))
+				.reduce((a, b) -> {
+					assertEquals(a, b);
+					return a;
+				}).orElseThrow();
 	}
 }

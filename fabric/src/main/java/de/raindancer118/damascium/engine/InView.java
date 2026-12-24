@@ -34,7 +34,10 @@ final class InView {
 		totals = Arrays.copyOf(totals, homes * Layer.COUNT);
 	}
 
-	/** @param x in blocks, like y and z. @param low and high as in {@link Mesh} */
+	/**
+	 * @param x in blocks, like y and z.
+	 * @param low and high as in {@link Mesh}
+	 */
 	void describe(int home, int slot, int x, int y, int z, int low, int high, int base, int[] counts) {
 		int place = home * NUMBERS;
 		if (place >= places.length) {
@@ -56,7 +59,8 @@ final class InView {
 
 	/** @return whether a box reaches out of its section, see {@link Mesh#low} */
 	static boolean leansOut(int low, int high) {
-		return (low & 0xFF) < 32 || (low >> 8 & 0xFF) < 32 || (low >> 16 & 0xFF) < 32 || (high & 0xFF) > 96 || (high >> 8 & 0xFF) > 96 || (high >> 16 & 0xFF) > 96;
+		return (low & 0xFF) < 32 || (low >> 8 & 0xFF) < 32 || (low >> 16 & 0xFF) < 32 || (high & 0xFF) > 96 || (high >> 8 & 0xFF) > 96
+				|| (high >> 16 & 0xFF) > 96;
 	}
 
 	void forget(int home) {
@@ -83,8 +87,8 @@ final class InView {
 		/**
 		 * Finds the sections in view, in the given order but for the clear ones, which come first.
 		 *
-		 * @param eye     from the camera, see {@link CameraPrecision#eye}
-		 * @param glance  at the same view, or null
+		 * @param eye from the camera, see {@link CameraPrecision#eye}
+		 * @param glance at the same view, or null
 		 * @param clearTo sections count as clear if no point of them is further away from the camera
 		 */
 		void look(int[] homes, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, ViewReach glance, float clearTo) {
@@ -112,11 +116,14 @@ final class InView {
 				float highY = y + (high >> 8 & 0xFF) / 4F;
 				float highZ = z + (high >> 16 & 0xFF) / 4F;
 				if (isInView(planes, planes.length, lowX, lowY, lowZ, highX, highY, highZ)) {
-					boolean isClear = square(farther(lowX, highX)) + square(farther(lowY, highY)) + square(farther(lowZ, highZ)) < clearTo * clearTo;
+					boolean isClear = square(farther(lowX, highX)) + square(farther(lowY, highY)) + square(farther(lowZ, highZ)) < clearTo
+							* clearTo;
 					int at = isClear ? clear++ : --others;
 					seen[at] = home;
-					sides[at] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
-						| (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0) | (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0));
+					sides[at] = (byte) (1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0)
+							| (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0) | (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0)
+							| (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0) | (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0)
+							| (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0));
 				}
 			}
 			// The others were written from the end on
@@ -138,7 +145,10 @@ final class InView {
 			return layer < Layer.OPAQUE ? RUNS * found : found;
 		}
 
-		/** Writes the draws of one layer for the sections found last. @return how many there are */
+		/**
+		 * Writes the draws of one layer for the sections found last.
+		 * @return how many there are
+		 */
 		int write(int layer, long to) {
 			return write(layer, to, 0);
 		}
@@ -202,7 +212,8 @@ final class InView {
 	static boolean isInView(Vector4f[] planes, int count, float lowX, float lowY, float lowZ, float highX, float highY, float highZ) {
 		for (int i = 0; i < count; i++) {
 			var plane = planes[i];
-			if (plane.x * (plane.x > 0 ? highX : lowX) + plane.y * (plane.y > 0 ? highY : lowY) + plane.z * (plane.z > 0 ? highZ : lowZ) + plane.w < MARGIN) {
+			if (plane.x * (plane.x > 0 ? highX : lowX) + plane.y * (plane.y > 0 ? highY : lowY) + plane.z * (plane.z > 0 ? highZ : lowZ)
+					+ plane.w < MARGIN) {
 				return false;
 			}
 		}

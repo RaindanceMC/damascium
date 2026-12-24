@@ -12,14 +12,11 @@ final class Thing extends Entity {
 	}
 
 	@Override
-	protected void defineSynchedData(SynchedEntityData.Builder builder) {
-	}
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-	}
+	protected void readAdditionalSaveData(CompoundTag tag) {}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-	}
+	protected void addAdditionalSaveData(CompoundTag tag) {}
 }

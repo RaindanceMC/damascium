@@ -66,7 +66,8 @@ class SectionCopiesTest {
 				case 1 -> section.getAndSet(at & 15, at >> 8, at >> 4 & 15, state);
 				case 2 -> section.getAndSetUnchecked(at & 15, at >> 8, at >> 4 & 15, state);
 				case 4 -> section.read(sent(section(random.nextBoolean() ? Blocks.STONE : Blocks.SAND), state, at));
-				default -> { }
+				default -> {
+				}
 			}
 			var copy = copies.of(7, section);
 			assertSame(state(section, at), copy.at(at));

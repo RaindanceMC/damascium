@@ -20,8 +20,7 @@ public final class SturdyFaces {
 	/** By identity, shapes do not override equals. */
 	private static final Map<VoxelShape, Integer> KNOWN = new ConcurrentHashMap<>();
 
-	private SturdyFaces() {
-	}
+	private SturdyFaces() {}
 
 	/** One bit for each side and type, see {@link #bit}. */
 	public static int of(BlockState state, BlockGetter level, BlockPos pos) {

@@ -15,7 +15,10 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.synth.BlendedNoise;
 
-/** What Minecraft has built for one chunk, to build the same for the others without searching for it again. docs/proof/ground.md, theorem 10. */
+/**
+ * What Minecraft has built for one chunk, to build the same for the others without searching for it again. docs/proof/ground.md, theorem
+ * 10.
+ */
 public final class Blueprint {
 	/** Something that keeps them as long as the world is there. */
 	public interface Owner {
@@ -25,17 +28,19 @@ public final class Blueprint {
 	}
 
 	/** @param density what decides between stone and air, the others are what Minecraft names them */
-	public record Functions(NoiseRouter router, DensityFunction density) {
-	}
+	public record Functions(NoiseRouter router, DensityFunction density) {}
 
 	/** Builds one function from those before it. */
 	private interface Part {
 		DensityFunction build(NoiseChunk chunk, DensityFunction[] built);
 	}
 
-	private static final boolean MINECRAFTS = NoiseFill.MINECRAFTS && Stream.of(RandomState.class, NoiseRouter.class, NoiseChunk.FlatCache.class, DensityFunction.class, DensityFunctions.class,
-		DensityFunctions.TwoArgumentSimpleFunction.class, DensityFunctions.Marker.class, DensityFunctions.ShiftedNoise.class, DensityFunctions.BlendDensity.class, DensityFunctions.WeirdScaledSampler.class,
-		DensityFunctions.Spline.class, DensityFunctions.Spline.Coordinate.class, CubicSpline.class, CubicSpline.Multipoint.class, CubicSpline.Constant.class).noneMatch(ForeignMixins::isIn);
+	private static final boolean MINECRAFTS = NoiseFill.MINECRAFTS && Stream
+			.of(RandomState.class, NoiseRouter.class, NoiseChunk.FlatCache.class, DensityFunction.class, DensityFunctions.class,
+					DensityFunctions.TwoArgumentSimpleFunction.class, DensityFunctions.Marker.class, DensityFunctions.ShiftedNoise.class,
+					DensityFunctions.BlendDensity.class, DensityFunctions.WeirdScaledSampler.class, DensityFunctions.Spline.class,
+					DensityFunctions.Spline.Coordinate.class, CubicSpline.class, CubicSpline.Multipoint.class, CubicSpline.Constant.class)
+			.noneMatch(ForeignMixins::isIn);
 	/** One with structures around, one without, and nobody should be able to fill the memory with more. */
 	private static final int MOST = 4;
 
@@ -87,12 +92,12 @@ public final class Blueprint {
 			return null;
 		}
 		return function == router.temperature() ? built.temperature()
-			: function == router.vegetation() ? built.vegetation()
-			: function == router.continents() ? built.continents()
-			: function == router.erosion() ? built.erosion()
-			: function == router.depth() ? built.depth()
-			: function == router.ridges() ? built.ridges()
-			: null;
+				: function == router.vegetation() ? built.vegetation()
+						: function == router.continents() ? built.continents()
+								: function == router.erosion() ? built.erosion()
+										: function == router.depth() ? built.depth()
+												: function == router.ridges() ? built.ridges()
+														: null;
 	}
 
 	private Functions build(NoiseChunk chunk) {
@@ -102,11 +107,15 @@ public final class Blueprint {
 				built[i] = parts[i].build(chunk, built);
 			}
 		}
-		return new Functions(new NoiseRouter(built[results[0]], built[results[1]], built[results[2]], built[results[3]], built[results[4]], built[results[5]], built[results[6]], built[results[7]],
-			built[results[8]], built[results[9]], built[results[10]], built[results[11]], built[results[12]], built[results[13]], built[results[14]]), built[results[15]]);
+		return new Functions(new NoiseRouter(built[results[0]], built[results[1]], built[results[2]], built[results[3]], built[results[4]],
+				built[results[5]], built[results[6]], built[results[7]], built[results[8]], built[results[9]], built[results[10]],
+				built[results[11]], built[results[12]], built[results[13]], built[results[14]]), built[results[15]]);
 	}
 
-	/** Through everything that Minecraft has built for a chunk. The parts must not remember any of it, or the chunk would never be thrown away. */
+	/**
+	 * Through everything that Minecraft has built for a chunk. The parts must not remember any of it, or the chunk would never be thrown
+	 * away.
+	 */
 	private static final class Walk {
 		private final NoiseChunk chunk;
 		private final IdentityHashMap<DensityFunction, Integer> places = new IdentityHashMap<>();
@@ -120,10 +129,13 @@ public final class Blueprint {
 
 		Blueprint of(NoiseRouter router, Functions built) {
 			var all = built.router;
-			int[] results = Stream.of(all.barrierNoise(), all.fluidLevelFloodednessNoise(), all.fluidLevelSpreadNoise(), all.lavaNoise(), all.temperature(), all.vegetation(), all.continents(), all.erosion(),
-				all.depth(), all.ridges(), all.initialDensityWithoutJaggedness(), all.finalDensity(), all.veinToggle(), all.veinRidged(), all.veinGap(), built.density).mapToInt(this::add).toArray();
+			int[] results = Stream.of(all.barrierNoise(), all.fluidLevelFloodednessNoise(), all.fluidLevelSpreadNoise(), all.lavaNoise(),
+					all.temperature(), all.vegetation(), all.continents(), all.erosion(), all.depth(), all.ridges(),
+					all.initialDensityWithoutJaggedness(), all.finalDensity(), all.veinToggle(), all.veinRidged(), all.veinGap(),
+					built.density).mapToInt(this::add).toArray();
 			// The chunk visits these in the order in which they were built
-			isKnown &= isInOrder(chunk.interpolators, NoiseChunk.NoiseInterpolator.class) && isInOrder(chunk.cellCaches, NoiseChunk.CacheAllInCell.class);
+			isKnown &= isInOrder(chunk.interpolators, NoiseChunk.NoiseInterpolator.class)
+					&& isInOrder(chunk.cellCaches, NoiseChunk.CacheAllInCell.class);
 			if (!isKnown) {
 				return new Blueprint(router, chunk.beardifier, null, null, null);
 			}
@@ -203,13 +215,15 @@ public final class Blueprint {
 					int asked = add(input);
 					int inside = add(within);
 					int outside = add(without);
-					yield isShared(asked, inside, outside) ? null : (chunk, built) -> new DensityFunctions.RangeChoice(built[asked], from, to, built[inside], built[outside]);
+					yield isShared(asked, inside, outside) ? null
+							: (chunk, built) -> new DensityFunctions.RangeChoice(built[asked], from, to, built[inside], built[outside]);
 				}
 				case DensityFunctions.ShiftedNoise(var alongX, var alongY, var alongZ, var scale, var scaleY, var noise) -> {
 					int x = add(alongX);
 					int y = add(alongY);
 					int z = add(alongZ);
-					yield isShared(x, y, z) ? null : (chunk, built) -> new DensityFunctions.ShiftedNoise(built[x], built[y], built[z], scale, scaleY, noise);
+					yield isShared(x, y, z) ? null
+							: (chunk, built) -> new DensityFunctions.ShiftedNoise(built[x], built[y], built[z], scale, scaleY, noise);
 				}
 				case DensityFunctions.WeirdScaledSampler(var input, var noise, var rarity) -> {
 					int inside = add(input);

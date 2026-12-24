@@ -22,7 +22,8 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(PalettedContainer.class)
 abstract class PalettedContainerMixin implements OneAtATime.Guarded {
 	@Unique
-	private static final AtomicIntegerFieldUpdater<PalettedContainer> damascium$STATE = AtomicIntegerFieldUpdater.newUpdater(PalettedContainer.class, "damascium$state");
+	private static final AtomicIntegerFieldUpdater<PalettedContainer> damascium$STATE = AtomicIntegerFieldUpdater
+			.newUpdater(PalettedContainer.class, "damascium$state");
 	/** The dozen ways to store a section, each only once. */
 	@Unique
 	private static final Map<Object, Object> damascium$CONFIGURATIONS = new ConcurrentHashMap<>();
@@ -49,9 +50,13 @@ abstract class PalettedContainerMixin implements OneAtATime.Guarded {
 		OneAtATime.release(this);
 	}
 
-	@WrapOperation(method = {"createOrReuseData", "unpack"}, at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/chunk/PalettedContainer$Strategy;getConfiguration(Lnet/minecraft/core/IdMap;I)Lnet/minecraft/world/level/chunk/PalettedContainer$Configuration;"))
-	private static PalettedContainer.Configuration<?> damascium$share(PalettedContainer.Strategy strategy, IdMap<?> ids, int bits, Operation<PalettedContainer.Configuration<?>> original) {
+	@WrapOperation(
+			method = {"createOrReuseData", "unpack"},
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/chunk/PalettedContainer$Strategy;getConfiguration(Lnet/minecraft/core/IdMap;I)Lnet/minecraft/world/level/chunk/PalettedContainer$Configuration;"))
+	private static PalettedContainer.Configuration<?> damascium$share(PalettedContainer.Strategy strategy, IdMap<?> ids, int bits,
+			Operation<PalettedContainer.Configuration<?>> original) {
 		var configuration = original.call(strategy, ids, bits);
 		var known = damascium$CONFIGURATIONS.putIfAbsent(configuration, configuration);
 		return known == null ? configuration : (PalettedContainer.Configuration<?>) known;

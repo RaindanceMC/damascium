@@ -18,27 +18,41 @@ abstract class ClientboundLevelChunkPacketDataMixin {
 	@Unique
 	private ChunkParcel damascium$parcel;
 
-	@WrapOperation(method = "<init>(Lnet/minecraft/world/level/chunk/LevelChunk;)V", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;calculateChunkSize(Lnet/minecraft/world/level/chunk/LevelChunk;)I"))
+	@WrapOperation(
+			method = "<init>(Lnet/minecraft/world/level/chunk/LevelChunk;)V",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;calculateChunkSize(Lnet/minecraft/world/level/chunk/LevelChunk;)I"))
 	private int damascium$pack(LevelChunk chunk, Operation<Integer> original) {
 		damascium$parcel = ChunkParcel.of(chunk);
 		return damascium$parcel == null ? original.call(chunk) : 0;
 	}
 
-	@WrapOperation(method = "<init>(Lnet/minecraft/world/level/chunk/LevelChunk;)V", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;extractChunkData(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/level/chunk/LevelChunk;)V"))
+	@WrapOperation(
+			method = "<init>(Lnet/minecraft/world/level/chunk/LevelChunk;)V",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;extractChunkData(Lnet/minecraft/network/FriendlyByteBuf;Lnet/minecraft/world/level/chunk/LevelChunk;)V"))
 	private void damascium$noBytesYet(FriendlyByteBuf buffer, LevelChunk chunk, Operation<Void> original) {
 		if (damascium$parcel == null) {
 			original.call(buffer, chunk);
 		}
 	}
 
-	@WrapOperation(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/RegistryFriendlyByteBuf;writeVarInt(I)Lnet/minecraft/network/FriendlyByteBuf;"))
+	@WrapOperation(
+			method = "write",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/network/RegistryFriendlyByteBuf;writeVarInt(I)Lnet/minecraft/network/FriendlyByteBuf;"))
 	private FriendlyByteBuf damascium$writeSize(RegistryFriendlyByteBuf out, int size, Operation<FriendlyByteBuf> original) {
 		return original.call(out, damascium$parcel == null ? size : damascium$parcel.size());
 	}
 
-	@WrapOperation(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/RegistryFriendlyByteBuf;writeBytes([B)Lnet/minecraft/network/FriendlyByteBuf;"))
+	@WrapOperation(
+			method = "write",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/network/RegistryFriendlyByteBuf;writeBytes([B)Lnet/minecraft/network/FriendlyByteBuf;"))
 	private FriendlyByteBuf damascium$write(RegistryFriendlyByteBuf out, byte[] bytes, Operation<FriendlyByteBuf> original) {
 		if (damascium$parcel == null) {
 			return original.call(out, bytes);
@@ -47,7 +61,12 @@ abstract class ClientboundLevelChunkPacketDataMixin {
 		return out;
 	}
 
-	@ModifyExpressionValue(method = "getReadBuffer", at = @At(value = "FIELD", opcode = Opcodes.GETFIELD, target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;buffer:[B"))
+	@ModifyExpressionValue(
+			method = "getReadBuffer",
+			at = @At(
+					value = "FIELD",
+					opcode = Opcodes.GETFIELD,
+					target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;buffer:[B"))
 	private byte[] damascium$bytes(byte[] bytes) {
 		return damascium$parcel == null ? bytes : damascium$parcel.bytes();
 	}

@@ -18,8 +18,7 @@ public final class Stages {
 	/** How a block entity asks for a glowing outline, null if NeoForge is too old for that */
 	private static final MethodHandle OUTLINE = outline();
 
-	private Stages() {
-	}
+	private Stages() {}
 
 	private static MethodHandle outline() {
 		try {
@@ -36,12 +35,16 @@ public final class Stages {
 		layer.clearRenderState();
 	}
 
-	/** Before a block entity is drawn. @return false to leave it out */
+	/**
+	 * Before a block entity is drawn.
+	 * @return false to leave it out
+	 */
 	public static boolean shows(BlockEntity blockEntity, LevelRenderer renderer, BlockEntityRenderDispatcher dispatcher, Frustum frustum) {
 		if (!ClientHooks.isBlockEntityRendererVisible(dispatcher, blockEntity, frustum)) {
 			return false;
 		}
-		if (OUTLINE != null && renderer.shouldShowEntityOutlines() && blockEntity.hasCustomOutlineRendering(Minecraft.getInstance().player)) {
+		if (OUTLINE != null && renderer.shouldShowEntityOutlines()
+				&& blockEntity.hasCustomOutlineRendering(Minecraft.getInstance().player)) {
 			try {
 				OUTLINE.invokeExact(renderer);
 			} catch (Throwable impossible) {

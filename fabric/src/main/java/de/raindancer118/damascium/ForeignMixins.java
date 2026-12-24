@@ -57,12 +57,10 @@ public final class ForeignMixins {
 		}
 
 		@Override
-		public void preApply(ITargetClassContext context) {
-		}
+		public void preApply(ITargetClassContext context) {}
 
 		@Override
-		public void postApply(ITargetClassContext context) {
-		}
+		public void postApply(ITargetClassContext context) {}
 
 		@Override
 		public void export(MixinEnvironment environment, String name, boolean force, ClassNode type) {
@@ -72,8 +70,7 @@ public final class ForeignMixins {
 		}
 	}
 
-	private ForeignMixins() {
-	}
+	private ForeignMixins() {}
 
 	/** From here on nothing in this class loads another one, which could freeze the start. See docs/proof/start.md, theorem 3. */
 	public static void prepare(Extensions extensions) {
@@ -120,7 +117,10 @@ public final class ForeignMixins {
 		return method.substring(0, method.indexOf('('));
 	}
 
-	/** @return each method with itself and all methods of the same class that it calls or hands to somebody. The compiler and MixinExtras move pieces of a method into others, what is in there counts as well. */
+	/**
+	 * @return each method with itself and all methods of the same class that it calls or hands to somebody. The compiler and MixinExtras
+	 * move pieces of a method into others, what is in there counts as well.
+	 */
 	private static Map<String, Set<String>> parts(ClassNode type) {
 		var all = new LinkedHashMap<String, Set<String>>();
 		for (var method : type.methods) {
@@ -130,7 +130,8 @@ public final class ForeignMixins {
 					parts.add(call.name + call.desc);
 				} else if (instruction instanceof InvokeDynamicInsnNode made) {
 					for (var argument : made.bsmArgs) {
-						if (argument instanceof Handle handle && handle.getOwner().equals(type.name) && handle.getTag() >= Opcodes.H_INVOKEVIRTUAL) {
+						if (argument instanceof Handle handle && handle.getOwner().equals(type.name)
+								&& handle.getTag() >= Opcodes.H_INVOKEVIRTUAL) {
 							parts.add(handle.getName() + handle.getDesc());
 						}
 					}
@@ -177,7 +178,8 @@ public final class ForeignMixins {
 			return true;
 		}
 		var change = changes.stream().filter(any -> any.isIn(method)).findFirst();
-		change.ifPresent(any -> LoggerFactory.getLogger("Damascium").info("{} changes {} in {}, so there it stays the usual way", any.mixin, method, type.getSimpleName()));
+		change.ifPresent(any -> LoggerFactory.getLogger("Damascium").info("{} changes {} in {}, so there it stays the usual way", any.mixin,
+				method, type.getSimpleName()));
 		return change.isPresent();
 	}
 

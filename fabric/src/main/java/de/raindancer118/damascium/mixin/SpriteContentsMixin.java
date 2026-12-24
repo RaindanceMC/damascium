@@ -35,8 +35,10 @@ abstract class SpriteContentsMixin implements SpriteOpacity.Known {
 			Engine.texturesChanged();
 		}
 	}
+
 	@WrapOperation(method = "upload", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/NativeImage;upload(IIIIIIIZZ)V"))
-	private void damascium$collect(NativeImage image, int level, int x, int y, int fromX, int fromY, int width, int height, boolean mipmap, boolean close, Operation<Void> original) {
+	private void damascium$collect(NativeImage image, int level, int x, int y, int fromX, int fromY, int width, int height, boolean mipmap,
+			boolean close, Operation<Void> original) {
 		if (close || !AnimatedTextures.takes(image, level, x, y, fromX, fromY, width, height, mipmap)) {
 			original.call(image, level, x, y, fromX, fromY, width, height, mipmap, close);
 		}

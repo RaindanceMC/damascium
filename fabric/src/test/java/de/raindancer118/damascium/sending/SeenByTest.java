@@ -33,8 +33,7 @@ class SeenByTest {
 		}
 
 		@Override
-		public void send(Packet<?> packet) {
-		}
+		public void send(Packet<?> packet) {}
 
 		@Override
 		public boolean equals(Object other) {
@@ -109,7 +108,7 @@ class SeenByTest {
 					}
 				}
 				case 10 -> {
-					for (var each = set.iterator(); each.hasNext(); ) {
+					for (var each = set.iterator(); each.hasNext();) {
 						var one = each.next();
 						if (random.nextInt(20) == 0) {
 							each.remove();

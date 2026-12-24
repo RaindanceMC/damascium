@@ -28,7 +28,10 @@ final class QuadPacker {
 	private char[] planeOf = new char[256];
 	private int[] order = new int[256];
 
-	/** Starts from scratch. @param most how many quads come at most, without gaps */
+	/**
+	 * Starts from scratch.
+	 * @param most how many quads come at most, without gaps
+	 */
 	void start(int most, boolean marked) {
 		length = 0;
 		// Every gap is shorter than what follows it
@@ -50,7 +53,10 @@ final class QuadPacker {
 		length += count;
 	}
 
-	/** Adds a group of quads that face the same side. @return how many it takes with its gaps */
+	/**
+	 * Adds a group of quads that face the same side.
+	 * @return how many it takes with its gaps
+	 */
 	int add(int[] from, int[] fromBoxes, int[] fromMarks, int count, int side) {
 		int start = length;
 		int[] order = outerFirst(from, count, side);
@@ -154,6 +160,7 @@ final class QuadPacker {
 	}
 
 	private static boolean samePlace(int[] quads, int[] order, int one, int other, int side) {
-		return Quads.samePlace(quads, (order == null ? one : order[one]) * Quads.INTS, (order == null ? other : order[other]) * Quads.INTS, side);
+		return Quads.samePlace(quads, (order == null ? one : order[one]) * Quads.INTS, (order == null ? other : order[other]) * Quads.INTS,
+				side);
 	}
 }

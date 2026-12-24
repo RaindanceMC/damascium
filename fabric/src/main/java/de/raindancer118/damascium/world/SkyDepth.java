@@ -25,10 +25,12 @@ public final class SkyDepth {
 	private final int[] ids = new int[4096];
 	private final int[] depths = new int[256];
 
-	private SkyDepth() {
-	}
+	private SkyDepth() {}
 
-	/** @param floor what a column gets if nothing stops the light. @return by x + 16 z */
+	/**
+	 * @param floor what a column gets if nothing stops the light.
+	 * @return by x + 16 z
+	 */
 	public static int[] of(ChunkAccess chunk, int floor) {
 		return new SkyDepth().find(chunk, floor);
 	}
@@ -64,7 +66,8 @@ public final class SkyDepth {
 				int y = 15;
 				for (; y >= 0; y--) {
 					int id = same ? 0 : ids[y << 8 | column];
-					if (id == lastId && (upperKinds & (BlockKinds.DIMS | BlockKinds.PLACED)) == 0 && BlockKinds.opens(upperKinds, Direction.UP) && BlockKinds.opens(upperKinds, Direction.DOWN)) {
+					if (id == lastId && (upperKinds & (BlockKinds.DIMS | BlockKinds.PLACED)) == 0
+							&& BlockKinds.opens(upperKinds, Direction.UP) && BlockKinds.opens(upperKinds, Direction.DOWN)) {
 						continue;
 					}
 					lastId = id;
@@ -101,6 +104,7 @@ public final class SkyDepth {
 		lower.set(column & 15, y, column >> 4);
 		upper.set(column & 15, y + 1, column >> 4);
 		return state.getLightBlock(level, lower) != 0
-			|| Shapes.faceShapeOccludes(LightEngine.getOcclusionShape(level, upper, upperState, Direction.DOWN), LightEngine.getOcclusionShape(level, lower, state, Direction.UP));
+				|| Shapes.faceShapeOccludes(LightEngine.getOcclusionShape(level, upper, upperState, Direction.DOWN),
+						LightEngine.getOcclusionShape(level, lower, state, Direction.UP));
 	}
 }

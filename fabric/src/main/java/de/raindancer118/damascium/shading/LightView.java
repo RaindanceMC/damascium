@@ -14,8 +14,7 @@ final class LightView {
 	private static final float PERSPECTIVE_NEAR = -100.05F;
 	private static final float PERSPECTIVE_FAR = 156;
 
-	private LightView() {
-	}
+	private LightView() {}
 
 	/** @param sunAngle 0 at sunrise, 0.25 at noon */
 	static float shadowAngle(float sunAngle) {
@@ -35,16 +34,17 @@ final class LightView {
 		if (directives.shadowFov > 0) {
 			float scale = (float) (1 / Math.tan(Math.toRadians(directives.shadowFov) * 0.5));
 			return new Matrix4f(scale, 0, 0, 0, 0, scale, 0, 0,
-				0, 0, (PERSPECTIVE_FAR + PERSPECTIVE_NEAR) / (PERSPECTIVE_NEAR - PERSPECTIVE_FAR), -1,
-				0, 0, 2 * PERSPECTIVE_FAR * PERSPECTIVE_NEAR / (PERSPECTIVE_NEAR - PERSPECTIVE_FAR), 1);
+					0, 0, (PERSPECTIVE_FAR + PERSPECTIVE_NEAR) / (PERSPECTIVE_NEAR - PERSPECTIVE_FAR), -1,
+					0, 0, 2 * PERSPECTIVE_FAR * PERSPECTIVE_NEAR / (PERSPECTIVE_NEAR - PERSPECTIVE_FAR), 1);
 		}
-		return new Matrix4f().setOrthoSymmetric(directives.shadowDistance * 2, directives.shadowDistance * 2, directives.shadowNear, directives.shadowFar);
+		return new Matrix4f().setOrthoSymmetric(directives.shadowDistance * 2, directives.shadowDistance * 2, directives.shadowNear,
+				directives.shadowFar);
 	}
 
 	/** Sun with 100, moon with -100: where it stands in the given view */
 	static Vector3f place(Matrix4f view, float sunPathRotation, float skyAngle, float distance) {
 		return new Matrix4f(view).rotateY(radians(-90)).rotateZ(radians(sunPathRotation)).rotateX(radians(skyAngle * 360))
-			.transformDirection(new Vector3f(0, distance, 0));
+				.transformDirection(new Vector3f(0, distance, 0));
 	}
 
 	private static float radians(float degrees) {

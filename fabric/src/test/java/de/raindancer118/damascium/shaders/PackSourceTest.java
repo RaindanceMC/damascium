@@ -54,7 +54,8 @@ class PackSourceTest {
 
 	@Test
 	void namesInAZipCannotLeaveIt() throws IOException {
-		try (var pack = PackSource.open(zip("shaders/a.fsh", "../../etc/passwd", "shaders/../../../b.fsh", "/shaders/c.fsh", "shaders\\d.fsh"))) {
+		try (var pack = PackSource
+				.open(zip("shaders/a.fsh", "../../etc/passwd", "shaders/../../../b.fsh", "/shaders/c.fsh", "shaders\\d.fsh"))) {
 			assertEquals(List.of("a.fsh", "c.fsh", "d.fsh"), pack.list("/"));
 		}
 	}

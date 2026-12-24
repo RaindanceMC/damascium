@@ -12,8 +12,13 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(EntityRenderer.class)
 abstract class EntityRendererMixin {
-	@ModifyExpressionValue(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;shouldShowName(Lnet/minecraft/world/entity/Entity;)Z"))
+	@ModifyExpressionValue(
+			method = "render",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;shouldShowName(Lnet/minecraft/world/entity/Entity;)Z"))
 	private boolean damascium$name(boolean isShown, @Local(argsOnly = true) Entity entity) {
-		return isShown && (Settings.get().playerNames || !(entity instanceof Player)) && (Settings.get().itemFrameNames || !(entity instanceof ItemFrame));
+		return isShown && (Settings.get().playerNames || !(entity instanceof Player))
+				&& (Settings.get().itemFrameNames || !(entity instanceof ItemFrame));
 	}
 }

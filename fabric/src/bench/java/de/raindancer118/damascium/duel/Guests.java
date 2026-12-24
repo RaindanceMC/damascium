@@ -12,8 +12,7 @@ import net.minecraft.world.item.Items;
 
 /** Players that only exist on this side of the connection. */
 final class Guests {
-	private Guests() {
-	}
+	private Guests() {}
 
 	/** Stands still. Minecraft goes on moving players even if time is frozen. */
 	private static final class Guest extends RemotePlayer {
@@ -28,7 +27,8 @@ final class Guests {
 	}
 
 	static void sendHome(ClientLevel level) {
-		level.players().stream().filter(Guest.class::isInstance).toList().forEach(guest -> level.removeEntity(guest.getId(), Entity.RemovalReason.DISCARDED));
+		level.players().stream().filter(Guest.class::isInstance).toList()
+				.forEach(guest -> level.removeEntity(guest.getId(), Entity.RemovalReason.DISCARDED));
 	}
 
 	/** A full server: players in the game's own skins and in armour, only on this side of the connection. */

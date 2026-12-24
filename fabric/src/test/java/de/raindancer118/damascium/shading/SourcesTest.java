@@ -29,14 +29,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 class SourcesTest {
 	/** Asks for everything that the terrain can tell a pack */
 	private static final String VERTEX = """
-		#version 120
-		attribute vec4 mc_Entity; attribute vec4 mc_midTexCoord; attribute vec4 at_tangent; attribute vec4 at_midBlock;
-		varying vec4 all;
-		void main() {
-			gl_Position = ftransform();
-			all = mc_Entity + mc_midTexCoord + at_tangent + at_midBlock + gl_Color + gl_MultiTexCoord0 + gl_MultiTexCoord1 + vec4(gl_Normal, 0.0);
-		}
-		""";
+			#version 120
+			attribute vec4 mc_Entity; attribute vec4 mc_midTexCoord; attribute vec4 at_tangent; attribute vec4 at_midBlock;
+			varying vec4 all;
+			void main() {
+				gl_Position = ftransform();
+				all = mc_Entity + mc_midTexCoord + at_tangent + at_midBlock + gl_Color + gl_MultiTexCoord0 + gl_MultiTexCoord1 + vec4(gl_Normal, 0.0);
+			}
+			""";
 	private static final String FRAGMENT = "#version 120\nvarying vec4 all;\nvoid main() { gl_FragData[0] = all; }\n";
 	private static final Pattern MACRO = Pattern.compile("\\bDAMASCIUM_\\w+");
 
@@ -65,7 +65,8 @@ class SourcesTest {
 		var shader = translate(Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, false));
 		assertTrue(shader.sources.get(Stage.VERTEX).contains("iris_blockOf(iris_mark())"), shader.sources.get(Stage.VERTEX));
 		var entity = DefaultVertexFormat.NEW_ENTITY;
-		assertFalse(translate(Sources.game(entity.getElementAttributeNames(), entity.getVertexSize() / 4, false)).sources.get(Stage.VERTEX).contains("iris_mark"));
+		assertFalse(translate(Sources.game(entity.getElementAttributeNames(), entity.getVertexSize() / 4, false)).sources.get(Stage.VERTEX)
+				.contains("iris_mark"));
 	}
 
 	private Shader translate(Inputs inputs) throws Exception {
@@ -83,7 +84,8 @@ class SourcesTest {
 
 	@Test
 	void followsConditions() {
-		assertEquals("b\nd\n", Sources.lines("#define ONE\n#ifndef ONE\na\n#else\nb\n#endif\n#ifdef TWO\nc\n#endif\nd // e\n").replaceAll(" +", ""));
+		assertEquals("b\nd\n",
+				Sources.lines("#define ONE\n#ifndef ONE\na\n#else\nb\n#endif\n#ifdef TWO\nc\n#endif\nd // e\n").replaceAll(" +", ""));
 	}
 
 	/** Dropping it without a word is what broke every pack once. */

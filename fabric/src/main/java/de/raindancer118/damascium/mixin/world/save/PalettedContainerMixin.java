@@ -24,10 +24,12 @@ abstract class PalettedContainerMixin<T> {
 	public abstract void release();
 
 	@Inject(method = "pack", at = @At("HEAD"), cancellable = true)
-	private void damascium$packSingle(IdMap<T> ids, PalettedContainer.Strategy strategy, CallbackInfoReturnable<PalettedContainerRO.PackedData<T>> cir) {
+	private void damascium$packSingle(IdMap<T> ids, PalettedContainer.Strategy strategy,
+			CallbackInfoReturnable<PalettedContainerRO.PackedData<T>> cir) {
 		acquire();
 		try {
-			@SuppressWarnings("unchecked") var only = SectionPacking.only((PalettedContainer<T>) (Object) this);
+			@SuppressWarnings("unchecked")
+			var only = SectionPacking.only((PalettedContainer<T>) (Object) this);
 			if (only != null && strategy.calculateBitsForSerialization(ids, 1) == 0) {
 				cir.setReturnValue(new PalettedContainerRO.PackedData<>(new ArrayList<>(List.of(only)), Optional.empty()));
 			}

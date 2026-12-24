@@ -15,12 +15,11 @@ import java.util.stream.Stream;
  * <p>Which texture of a buffer each of them reads and writes only depends on the order, so it is known once the chain is built.
  */
 final class ScreenPasses {
-	private record Work(Compute compute, PipelinePrograms.Handle handle) {
-	}
+	private record Work(Compute compute, PipelinePrograms.Handle handle) {}
 
 	/** @param smaller for each of the buffers that the program wants smaller sizes of, null as long as nobody knows who looks at them */
-	private record Step(List<Work> works, Program program, PipelinePrograms.Handle handle, Buffers.Surface surface, boolean[] sides, UnusedMipmaps.Made[] smaller) {
-	}
+	private record Step(List<Work> works, Program program, PipelinePrograms.Handle handle, Buffers.Surface surface, boolean[] sides,
+			UnusedMipmaps.Made[] smaller) {}
 
 	private final Pipeline pipeline;
 	private final Buffers target;
@@ -38,7 +37,8 @@ final class ScreenPasses {
 
 	/** Everything that runs in here */
 	Stream<LinkedProgram> linked() {
-		return steps.stream().flatMap(step -> Stream.concat(step.works.stream().map(Work::handle), Stream.ofNullable(step.handle))).map(handle -> handle.linked);
+		return steps.stream().flatMap(step -> Stream.concat(step.works.stream().map(Work::handle), Stream.ofNullable(step.handle)))
+				.map(handle -> handle.linked);
 	}
 
 	/** Compute shaders run before the next {@link #then}. */
@@ -51,7 +51,8 @@ final class ScreenPasses {
 	 * @param sides which textures it reads
 	 */
 	void then(Program program, PipelinePrograms.Handle handle, Buffers.Surface surface, boolean[] sides) {
-		steps.add(new Step(works, program, handle, surface, sides.clone(), new UnusedMipmaps.Made[program == null ? 0 : program.mipmaps.length]));
+		steps.add(new Step(works, program, handle, surface, sides.clone(),
+				new UnusedMipmaps.Made[program == null ? 0 : program.mipmaps.length]));
 		works = new ArrayList<>();
 	}
 
@@ -73,7 +74,8 @@ final class ScreenPasses {
 				}
 				leftovers.read(step.handle, sides);
 				if (ownsColors) {
-					leftovers.draw(step.program.drawBuffers, step.surface.second, step.surface.isWhole() && BufferLeftovers.covers(step.program, step.handle.shader));
+					leftovers.draw(step.program.drawBuffers, step.surface.second,
+							step.surface.isWhole() && BufferLeftovers.covers(step.program, step.handle.shader));
 				}
 			}
 		}
@@ -93,7 +95,8 @@ final class ScreenPasses {
 				run(work, width, height);
 			}
 			if (!step.works.isEmpty()) {
-				glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT);
+				glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT
+						| GL_COMMAND_BARRIER_BIT);
 			}
 			if (step.program == null) {
 				continue;
@@ -110,7 +113,7 @@ final class ScreenPasses {
 			var surface = step.surface;
 			glBindFramebuffer(GL_FRAMEBUFFER, surface.id());
 			glViewport((int) (surface.width * view.x()), (int) (surface.height * view.y()), (int) (surface.width * view.scale()),
-				(int) (surface.height * view.scale()));
+					(int) (surface.height * view.scale()));
 			Blending.replace(step.program);
 			linked.use(pipeline.world.picture);
 			ScreenQuad.draw();
@@ -133,7 +136,8 @@ final class ScreenPasses {
 		} else if (compute.groups != null) {
 			glDispatchCompute(compute.groups[0], compute.groups[1], compute.groups[2]);
 		} else {
-			glDispatchCompute(groups(width * compute.screen[0], linked.groupSize[0]), groups(height * compute.screen[1], linked.groupSize[1]), 1);
+			glDispatchCompute(groups(width * compute.screen[0], linked.groupSize[0]),
+					groups(height * compute.screen[1], linked.groupSize[1]), 1);
 		}
 		glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
 	}

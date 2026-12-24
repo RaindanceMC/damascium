@@ -6,8 +6,7 @@ import net.minecraft.client.Screenshot;
 
 /** Calculates the picture that is there for every monitor again and compares it with what the graphics card makes of it. */
 public final class ColorProof {
-	private ColorProof() {
-	}
+	private ColorProof() {}
 
 	/** Leaves the picture in the last one of them. */
 	public static void compare() {

@@ -16,8 +16,7 @@ public final class WorldView {
 	private static long[] finished = {};
 	private static String last = "";
 
-	private WorldView() {
-	}
+	private WorldView() {}
 
 	public static void chunks(StoringChunkProgressListener source) {
 		if (chunks != source) {

@@ -13,8 +13,7 @@ final class DepthSort {
 	private static long[] ranks = new long[1024];
 	private static long[] spare = new long[1024];
 
-	private DepthSort() {
-	}
+	private DepthSort() {}
 
 	/** So many quads come now. Each has to be {@link #put}. */
 	static void begin(int count) {

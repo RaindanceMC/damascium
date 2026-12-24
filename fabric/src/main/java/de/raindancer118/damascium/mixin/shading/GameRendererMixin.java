@@ -57,14 +57,22 @@ abstract class GameRendererMixin {
 		Shading.forget();
 	}
 
-	@WrapWithCondition(method = "render", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
+	@WrapWithCondition(
+			method = "render",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
 	private boolean damascium$waitForPack(GameRenderer renderer, DeltaTracker delta) {
 		return ShaderOverlay.isWorldShown();
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;mul(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;", ordinal = 0,
-		remap = false))
+	@WrapOperation(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lorg/joml/Matrix4f;mul(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;",
+					ordinal = 0,
+					remap = false))
 	private Matrix4f damascium$keepProjection(Matrix4f projection, Matrix4fc bobbing, Operation<Matrix4f> original) {
 		return Shading.isOn() ? projection : original.call(projection, bobbing);
 	}
@@ -75,10 +83,11 @@ abstract class GameRendererMixin {
 		return Shading.isOn() ? 0 : spinning;
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;rotation(Lorg/joml/Quaternionfc;)Lorg/joml/Matrix4f;",
-		remap = false))
+	@WrapOperation(
+			method = "renderLevel",
+			at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;rotation(Lorg/joml/Quaternionfc;)Lorg/joml/Matrix4f;", remap = false))
 	private Matrix4f damascium$shakeCamera(Matrix4f view, Quaternionfc rotation, Operation<Matrix4f> original, DeltaTracker delta,
-		@Share("spinning") LocalFloatRef kept) {
+			@Share("spinning") LocalFloatRef kept) {
 		if (!Shading.isOn()) {
 			return original.call(view, rotation);
 		}
@@ -93,7 +102,8 @@ abstract class GameRendererMixin {
 		if (strength > 0) {
 			float narrow = 5 / (strength * strength + 5) - strength * 0.04F;
 			var axis = new Vector3f(0, Mth.SQRT_OF_TWO / 2, Mth.SQRT_OF_TWO / 2);
-			float angle = (confusionAnimationTick + delta.getGameTimeDeltaPartialTick(true)) * (minecraft.player.hasEffect(MobEffects.CONFUSION) ? 7 : 20) * Mth.DEG_TO_RAD;
+			float angle = (confusionAnimationTick + delta.getGameTimeDeltaPartialTick(true))
+					* (minecraft.player.hasEffect(MobEffects.CONFUSION) ? 7 : 20) * Mth.DEG_TO_RAD;
 			view.rotate(angle, axis).scale(1 / (narrow * narrow), 1, 1).rotate(-angle, axis);
 		}
 		return view.rotate(rotation);
@@ -106,10 +116,14 @@ abstract class GameRendererMixin {
 		}
 	}
 
-	@WrapWithCondition(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;"
-		+ "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V"))
-	private boolean damascium$handIsThere(ItemInHandRenderer hands, float partialTick, PoseStack pose, MultiBufferSource.BufferSource buffers, LocalPlayer player,
-		int light) {
+	@WrapWithCondition(
+			method = "renderItemInHand",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;"
+							+ "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;Lnet/minecraft/client/player/LocalPlayer;I)V"))
+	private boolean damascium$handIsThere(ItemInHandRenderer hands, float partialTick, PoseStack pose,
+			MultiBufferSource.BufferSource buffers, LocalPlayer player, int light) {
 		return !Shading.isOn();
 	}
 }

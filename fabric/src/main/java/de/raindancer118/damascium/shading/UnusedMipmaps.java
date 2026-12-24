@@ -31,7 +31,8 @@ final class UnusedMipmaps {
 		}
 	}
 
-	private static final Pattern DECLARATION = Pattern.compile(".*\\buniform\\s+(?:(?:lowp|mediump|highp)\\s+)?[iu]?sampler\\w+\\s+", Pattern.DOTALL);
+	private static final Pattern DECLARATION = Pattern.compile(".*\\buniform\\s+(?:(?:lowp|mediump|highp)\\s+)?[iu]?sampler\\w+\\s+",
+			Pattern.DOTALL);
 	private static final Pattern CALL = Pattern.compile("(?:.*\\W)?(\\w+)\\s*\\(\\s*", Pattern.DOTALL);
 	private static final Pattern ZERO = Pattern.compile("0+(?:\\.0*)?[uUfF]?|\\.0+[fF]?");
 	/** Longer than a declaration or the name of a function can be */
@@ -88,12 +89,16 @@ final class UnusedMipmaps {
 			case "textureSize", "textureGather", "textureGatherOffset", "textureGatherOffsets" -> Look.NONE;
 			case "texelFetch", "texelFetchOffset" -> isFullSize(source, behind) ? Look.NONE : Look.ANY;
 			case "textureLod", "textureLodOffset" -> isFullSize(source, behind) ? Look.NONE : Look.FILTERED;
-			case "texture", "textureOffset", "textureGrad", "textureGradOffset", "textureProj", "textureProjOffset", "textureProjLod" -> Look.FILTERED;
+			case "texture", "textureOffset", "textureGrad", "textureGradOffset", "textureProj", "textureProjOffset", "textureProjLod" ->
+				Look.FILTERED;
 			default -> Look.ANY;
 		};
 	}
 
-	/** @param behind the end of the first argument. @return whether the third one is a plain zero */
+	/**
+	 * @param behind the end of the first argument.
+	 * @return whether the third one is a plain zero
+	 */
 	private static boolean isFullSize(String source, int behind) {
 		int depth = 0;
 		int argument = 0;

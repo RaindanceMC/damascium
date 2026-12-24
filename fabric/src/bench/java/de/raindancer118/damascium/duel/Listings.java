@@ -14,8 +14,7 @@ import org.lwjgl.system.MemoryUtil;
 final class Listings {
 	private static final Pattern PROGRAM = Pattern.compile("!!NV[\\t\\n\\x20-\\x7e]+");
 
-	private Listings() {
-	}
+	private Listings() {}
 
 	static void save(Path folder) {
 		try {
@@ -41,7 +40,8 @@ final class Listings {
 			binary.get(0, bytes);
 			MemoryUtil.memFree(binary);
 			var text = new StringBuilder();
-			PROGRAM.matcher(new String(bytes, StandardCharsets.ISO_8859_1)).results().forEach(found -> text.append(found.group()).append("\n=====\n"));
+			PROGRAM.matcher(new String(bytes, StandardCharsets.ISO_8859_1)).results()
+					.forEach(found -> text.append(found.group()).append("\n=====\n"));
 			Files.writeString(folder.resolve(id + ".txt"), text);
 		}
 	}

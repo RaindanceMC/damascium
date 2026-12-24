@@ -49,7 +49,7 @@ class ArenaTest {
 					continue;
 				}
 				assertEquals(0, start % Quads.BLOCK);
-				taken.add(new int[]{start, length});
+				taken.add(new int[] {start, length});
 			} else if (!taken.isEmpty()) {
 				var range = taken.remove(random.nextInt(taken.size()));
 				arena.give(range[0], range[1]);
@@ -71,7 +71,7 @@ class ArenaTest {
 				if (start >= 0) {
 					assertFalse(used.get(start, start + length).cardinality() > 0);
 					used.set(start, start + length);
-					taken.add(new int[]{start, length});
+					taken.add(new int[] {start, length});
 				}
 			} else if (!taken.isEmpty()) {
 				var range = taken.remove(random.nextInt(taken.size()));

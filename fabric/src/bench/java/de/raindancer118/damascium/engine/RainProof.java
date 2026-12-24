@@ -9,28 +9,29 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 
 /**
- * Draws the rain of a picture both ways and counts the pixels that are not the same. {@code -Dduel.rainproof=true}, see docs/PROOF.md, lemma 35.
+ * Draws the rain of a picture both ways and counts the pixels that are not the same. {@code -Dduel.rainproof=true}, see docs/PROOF.md,
+ * lemma 35.
  * As a ruler for what remains, ours is moved aside in turn by a part of a pixel that nobody can see.
  */
 public final class RainProof {
 	public static final boolean WANTED = Boolean.getBoolean("duel.rainproof");
 	private static final String COUNT = """
-		#version 450 core
-		layout(local_size_x = 8, local_size_y = 8) in;
-		layout(binding = 0, rgba8) readonly uniform image2D Before;
-		layout(binding = 1, rgba8) readonly uniform image2D Ours;
-		layout(binding = 2, rgba8) readonly uniform image2D Theirs;
-		layout(binding = 9, std430) buffer Counts { uint rain, other, far; };
-		void main() {
-			ivec2 at = ivec2(gl_GlobalInvocationID.xy);
-			if (any(greaterThanEqual(at, imageSize(Before)))) return;
-			vec4 theirs = imageLoad(Theirs, at);
-			vec4 apart = abs(imageLoad(Ours, at) - theirs);
-			if (any(greaterThan(abs(imageLoad(Before, at) - theirs), vec4(0.5 / 255)))) atomicAdd(rain, 1);
-			if (any(greaterThan(apart, vec4(0.5 / 255)))) atomicAdd(other, 1);
-			if (any(greaterThan(apart, vec4(1.5 / 255)))) atomicAdd(far, 1);
-		}
-		""";
+			#version 450 core
+			layout(local_size_x = 8, local_size_y = 8) in;
+			layout(binding = 0, rgba8) readonly uniform image2D Before;
+			layout(binding = 1, rgba8) readonly uniform image2D Ours;
+			layout(binding = 2, rgba8) readonly uniform image2D Theirs;
+			layout(binding = 9, std430) buffer Counts { uint rain, other, far; };
+			void main() {
+				ivec2 at = ivec2(gl_GlobalInvocationID.xy);
+				if (any(greaterThanEqual(at, imageSize(Before)))) return;
+				vec4 theirs = imageLoad(Theirs, at);
+				vec4 apart = abs(imageLoad(Ours, at) - theirs);
+				if (any(greaterThan(abs(imageLoad(Before, at) - theirs), vec4(0.5 / 255)))) atomicAdd(rain, 1);
+				if (any(greaterThan(apart, vec4(0.5 / 255)))) atomicAdd(other, 1);
+				if (any(greaterThan(apart, vec4(1.5 / 255)))) atomicAdd(far, 1);
+			}
+			""";
 
 	private static int program;
 	private static int counts;
@@ -45,11 +46,11 @@ public final class RainProof {
 	private static final long[] SUMS = new long[3];
 	private static final Matrix4f PROJECTION = new Matrix4f();
 
-	private RainProof() {
-	}
+	private RainProof() {}
 
 	private static int texture() {
-		return glGetNamedFramebufferAttachmentParameteri(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+		return glGetNamedFramebufferAttachmentParameteri(glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), GL_COLOR_ATTACHMENT0,
+				GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
 	}
 
 	private static void copy(int from, int to) {
@@ -84,7 +85,8 @@ public final class RainProof {
 		}
 		copy(texture(), before);
 		PROJECTION.set(RenderSystem.getProjectionMatrix());
-		RenderSystem.setProjectionMatrix(new Matrix4f().translation(2 * shift() / width, 0, 0).mul(PROJECTION), RenderSystem.getVertexSorting());
+		RenderSystem.setProjectionMatrix(new Matrix4f().translation(2 * shift() / width, 0, 0).mul(PROJECTION),
+				RenderSystem.getVertexSorting());
 	}
 
 	private static float shift() {
@@ -124,8 +126,9 @@ public final class RainProof {
 			SUMS[i] += found[i];
 		}
 		if ((pictures + 1) % IN_A_ROW == 0) {
-			System.out.printf(Locale.ROOT, "RAIN %d pictures, ours %.4f pixels aside, per picture %,.1f pixels with rain, %,.2f not the same, %,.2f by more than one step of 255%n", pictures + 1, shift(),
-				SUMS[0] / (double) IN_A_ROW, SUMS[1] / (double) IN_A_ROW, SUMS[2] / (double) IN_A_ROW);
+			System.out.printf(Locale.ROOT,
+					"RAIN %d pictures, ours %.4f pixels aside, per picture %,.1f pixels with rain, %,.2f not the same, %,.2f by more than one step of 255%n",
+					pictures + 1, shift(), SUMS[0] / (double) IN_A_ROW, SUMS[1] / (double) IN_A_ROW, SUMS[2] / (double) IN_A_ROW);
 			Arrays.fill(SUMS, 0);
 		}
 		pictures++;

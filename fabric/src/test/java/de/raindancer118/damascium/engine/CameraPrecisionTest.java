@@ -15,8 +15,11 @@ class CameraPrecisionTest {
 
 	private Matrix4f projection() {
 		// Like Minecraft: walking moves and tilts the picture on top of the perspective
-		return new Matrix4f().perspective((float) Math.toRadians(30 + random.nextFloat() * 80), 0.5F + random.nextFloat() * 3, 0.05F, 200 + random.nextFloat() * 4000)
-			.translate(random.nextFloat() * 0.1F, random.nextFloat() * 0.1F, 0).rotateZ(random.nextFloat() * 0.05F).rotateX(random.nextFloat() * 0.1F);
+		return new Matrix4f()
+				.perspective((float) Math.toRadians(30 + random.nextFloat() * 80), 0.5F + random.nextFloat() * 3, 0.05F,
+						200 + random.nextFloat() * 4000)
+				.translate(random.nextFloat() * 0.1F, random.nextFloat() * 0.1F, 0).rotateZ(random.nextFloat() * 0.05F)
+				.rotateX(random.nextFloat() * 0.1F);
 	}
 
 	private Matrix4f view() {
@@ -29,14 +32,15 @@ class CameraPrecisionTest {
 			var projection = projection();
 			var depth = CameraPrecision.depthOf(projection);
 			assertTrue(depth[1] < 0);
-			var clip = projection.transform(new Vector4f(random.nextFloat() * 100 - 50, random.nextFloat() * 100 - 50, -1 - random.nextFloat() * 500, 1));
+			var clip = projection.transform(
+					new Vector4f(random.nextFloat() * 100 - 50, random.nextFloat() * 100 - 50, -1 - random.nextFloat() * 500, 1));
 			assertEquals(clip.z, depth[0] * clip.w + depth[1], 1E-3);
 		}
 	}
 
 	@Test
 	void otherProjectionsAreRecognized() {
-		assertArrayEquals(new float[]{0, 0}, CameraPrecision.depthOf(new Matrix4f().ortho(-10, 10, -10, 10, 0.05F, 100)));
+		assertArrayEquals(new float[] {0, 0}, CameraPrecision.depthOf(new Matrix4f().ortho(-10, 10, -10, 10, 0.05F, 100)));
 	}
 
 	@Test
@@ -79,7 +83,7 @@ class CameraPrecisionTest {
 			for (int j = 0; j < 4; j++) {
 				allowed += most[j] * Math.abs((double) at[j]);
 			}
-			for (int row : new int[]{0, 1, 3}) {
+			for (int row : new int[] {0, 1, 3}) {
 				float rounded = 0;
 				double exact = 0;
 				for (int j = 0; j < 4; j++) {

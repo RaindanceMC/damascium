@@ -20,17 +20,17 @@ class PackPropertiesTest {
 	@Test
 	void readsHowProgramsAreDrawn() {
 		var properties = read("""
-			alphaTest.gbuffers_water=GREATER 0.5
-			alphaTest.gbuffers_hand=off
-			blend.gbuffers_water=SRC_ALPHA ONE_MINUS_SRC_ALPHA ONE ZERO
-			blend.gbuffers_water.colortex4=off
-			blend.gbuffers_water.gaux1=ONE ONE ONE ONE
-			scale.composite=0.5 0.25 0.75
-			size.buffer.colortex2=0.5 256
-			flip.composite1.colortex3=false
-			program.world0/composite5.enabled=BLOOM && !FAST
-			indirect.composite=2 64
-			""");
+				alphaTest.gbuffers_water=GREATER 0.5
+				alphaTest.gbuffers_hand=off
+				blend.gbuffers_water=SRC_ALPHA ONE_MINUS_SRC_ALPHA ONE ZERO
+				blend.gbuffers_water.colortex4=off
+				blend.gbuffers_water.gaux1=ONE ONE ONE ONE
+				scale.composite=0.5 0.25 0.75
+				size.buffer.colortex2=0.5 256
+				flip.composite1.colortex3=false
+				program.world0/composite5.enabled=BLOOM && !FAST
+				indirect.composite=2 64
+				""");
 		assertEquals(new AlphaTest(">", 0.5F), properties.alphaTests.get("gbuffers_water"));
 		assertEquals(AlphaTest.OFF, properties.alphaTests.get("gbuffers_hand"));
 		assertEquals(new Blend(0x302, 0x303, 1, 0), properties.blends.get("gbuffers_water"));
@@ -48,13 +48,13 @@ class PackPropertiesTest {
 	@Test
 	void readsTextures() {
 		var properties = read("""
-			texture.noise=/lib/textures/noise.png
-			texture.deferred.colortex3=lib/../textures/clouds.png
-			texture.gbuffers.gaux4.1=minecraft:textures/atlas/blocks.png
-			customTexture.lut=lib/lut.dat TEXTURE_3D RGBA16F 32 16 8 RGBA HALF_FLOAT
-			image.voxels=voxelSampler RED_INTEGER R16UI UNSIGNED_SHORT true false 128 64 32
-			image.screen=none RGBA RGBA8 BYTE false true 0.5 1.0
-			""");
+				texture.noise=/lib/textures/noise.png
+				texture.deferred.colortex3=lib/../textures/clouds.png
+				texture.gbuffers.gaux4.1=minecraft:textures/atlas/blocks.png
+				customTexture.lut=lib/lut.dat TEXTURE_3D RGBA16F 32 16 8 RGBA HALF_FLOAT
+				image.voxels=voxelSampler RED_INTEGER R16UI UNSIGNED_SHORT true false 128 64 32
+				image.screen=none RGBA RGBA8 BYTE false true 0.5 1.0
+				""");
 		assertEquals(new TextureSource("/lib/textures/noise.png", null), properties.noise);
 		assertEquals("/textures/clouds.png", properties.textures.get(TextureStage.DEFERRED).get("colortex3").path());
 		assertTrue(properties.textures.get(TextureStage.GBUFFERS).get("gaux4").fromGame());
@@ -71,24 +71,25 @@ class PackPropertiesTest {
 	@Test
 	void readsStorageUniformsAndFeatures() {
 		var properties = read("""
-			iris.features.optional=SSBO CUSTOM_IMAGES
-			bufferObject.0=1024
-			bufferObject.1=16 true 0.5 1.0
-			bufferObject.2=64 ../data.bin
-			uniform.float.speed=if(a, 1, 2)
-			variable.bool.a=in(biome, 1, 2)
-			""");
+				iris.features.optional=SSBO CUSTOM_IMAGES
+				bufferObject.0=1024
+				bufferObject.1=16 true 0.5 1.0
+				bufferObject.2=64 ../data.bin
+				uniform.float.speed=if(a, 1, 2)
+				variable.bool.a=in(biome, 1, 2)
+				""");
 		assertEquals(List.of("SSBO", "CUSTOM_IMAGES"), properties.optionalFeatures);
 		assertEquals(new PackProperties.Storage(1024, false, 0, 0, null), properties.storages.get(0));
 		assertEquals(new PackProperties.Storage(16, true, 0.5F, 1, null), properties.storages.get(1));
 		assertEquals("/data.bin", properties.storages.get(2).file());
 		assertEquals(List.of(new PackProperties.Custom("float", "speed", "if(a, 1, 2)", true),
-			new PackProperties.Custom("bool", "a", "in(biome, 1, 2)", false)), properties.customs);
+				new PackProperties.Custom("bool", "a", "in(biome, 1, 2)", false)), properties.customs);
 	}
 
 	@Test
 	void readsSettingsOfTheGame() {
-		var properties = read("clouds=off\nsun=false\nshadow.culling=reversed\nweather=true false\nseparateEntityDraws=true\noldLighting=perhaps\n");
+		var properties = read(
+				"clouds=off\nsun=false\nshadow.culling=reversed\nweather=true false\nseparateEntityDraws=true\noldLighting=perhaps\n");
 		assertEquals("off", properties.clouds());
 		assertFalse(properties.flag("sun", true));
 		assertTrue(properties.flag("moon", true));
@@ -103,15 +104,15 @@ class PackPropertiesTest {
 	@Test
 	void theMenuKeepsTheNamesOfOptions() {
 		var properties = new PackProperties("screen=5 1\nscreen.columns=5\n", """
-			screen=<profile> SIZE \\
-			  [WATER]
-			screen.columns=3
-			screen.WATER=WAVES
-			screen.WATER.columns=1
-			sliders=SIZE WAVES
-			profile.LOW=SIZE=1 !WAVES
-			profile.HIGH=profile.LOW WAVES
-			""", warnings);
+				screen=<profile> SIZE \\
+				  [WATER]
+				screen.columns=3
+				screen.WATER=WAVES
+				screen.WATER.columns=1
+				sliders=SIZE WAVES
+				profile.LOW=SIZE=1 !WAVES
+				profile.HIGH=profile.LOW WAVES
+				""", warnings);
 		assertEquals(List.of("<profile>", "SIZE", "[WATER]"), properties.screens.get(""));
 		assertEquals(List.of("WAVES"), properties.screens.get("WATER"));
 		assertEquals(Map.of("", 3, "WATER", 1), properties.columns);
@@ -121,11 +122,12 @@ class PackPropertiesTest {
 
 	@Test
 	void brokenLinesAreOnlyWarnings() {
-		String[] keys = {"scale.a", "size.buffer.colortex1", "size.buffer.colortex99", "alphaTest.a", "blend.a", "blend.a.colortex1", "indirect.a",
-			"program.a.enabled", "program", "bufferObject.1", "bufferObject.x", "texture.noise", "texture.deferred.a", "texture.nowhere.a", "texture.a",
-			"customTexture.a", "image.a", "flip.a.colortex1", "flip.a", "uniform.float.a", "uniform.a", "variable.a.b.c", ".", "..", "a."};
-		String[] words = {"0.5", "1", "-1", "ONE", "ZERO", "GREATER", "off", "true", "RGBA8", "RGBA", "UNSIGNED_BYTE", "TEXTURE_2D", "none", "a/b.png",
-			"minecraft:a", "99999999999", "NaN", "("};
+		String[] keys = {"scale.a", "size.buffer.colortex1", "size.buffer.colortex99", "alphaTest.a", "blend.a", "blend.a.colortex1",
+			"indirect.a", "program.a.enabled", "program", "bufferObject.1", "bufferObject.x", "texture.noise", "texture.deferred.a",
+			"texture.nowhere.a", "texture.a", "customTexture.a", "image.a", "flip.a.colortex1", "flip.a", "uniform.float.a", "uniform.a",
+			"variable.a.b.c", ".", "..", "a."};
+		String[] words = {"0.5", "1", "-1", "ONE", "ZERO", "GREATER", "off", "true", "RGBA8", "RGBA", "UNSIGNED_BYTE", "TEXTURE_2D", "none",
+			"a/b.png", "minecraft:a", "99999999999", "NaN", "("};
 		var random = new Random(1);
 		for (int round = 0; round < 5000; round++) {
 			var text = new StringBuilder(keys[random.nextInt(keys.length)]).append('=');

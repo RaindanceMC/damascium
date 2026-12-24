@@ -13,8 +13,7 @@ class ClassListTest {
 			ran++;
 		}
 
-		static void use() {
-		}
+		static void use() {}
 	}
 
 	@Test

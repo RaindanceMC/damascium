@@ -27,9 +27,11 @@ abstract class ConnectionMixin {
 	private Channel channel;
 
 	@WrapOperation(method = "sendPacket", at = @At(value = "INVOKE", target = EXECUTE, remap = false))
-	private void damascium$send(EventLoop loop, Runnable task, Operation<Void> execute, @Local(argsOnly = true) Packet<?> packet, @Local(argsOnly = true) PacketSendListener listener,
+	private void damascium$send(EventLoop loop, Runnable task, Operation<Void> execute, @Local(argsOnly = true) Packet<?> packet,
+			@Local(argsOnly = true) PacketSendListener listener,
 			@Local(argsOnly = true) boolean flush) {
-		damascium$outbox.add(all -> execute.call(loop, all), task, flush || listener != null || packet instanceof ClientboundLevelChunkWithLightPacket);
+		damascium$outbox.add(all -> execute.call(loop, all), task,
+				flush || listener != null || packet instanceof ClientboundLevelChunkWithLightPacket);
 	}
 
 	@WrapOperation(method = "flush", at = @At(value = "INVOKE", target = EXECUTE, remap = false))
@@ -37,12 +39,17 @@ abstract class ConnectionMixin {
 		damascium$outbox.add(all -> execute.call(loop, all), task, true);
 	}
 
-	@Inject(method = {"setupInboundProtocol", "setupOutboundProtocol", "setupCompression", "setEncryptionKey", "setReadOnly", "disconnect(Lnet/minecraft/network/DisconnectionDetails;)V"}, at = @At("HEAD"))
+	@Inject(
+			method = {"setupInboundProtocol", "setupOutboundProtocol", "setupCompression", "setEncryptionKey", "setReadOnly",
+				"disconnect(Lnet/minecraft/network/DisconnectionDetails;)V"},
+			at = @At("HEAD"))
 	private void damascium$before(CallbackInfo info) {
 		damascium$submit();
 	}
 
-	@Inject(method = "tick", at = @At(value = "INVOKE", target = "Lio/netty/channel/Channel;flush()Lio/netty/channel/Channel;", remap = false))
+	@Inject(
+			method = "tick",
+			at = @At(value = "INVOKE", target = "Lio/netty/channel/Channel;flush()Lio/netty/channel/Channel;", remap = false))
 	private void damascium$beforeFlush(CallbackInfo info) {
 		damascium$submit();
 	}

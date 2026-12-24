@@ -8,7 +8,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A stored chunk brings its heights along. Minecraft still goes down to the first block of each column to find out that nobody wants to know. See docs/proof/world.md, theorem 32. */
+/**
+ * A stored chunk brings its heights along. Minecraft still goes down to the first block of each column to find out that nobody wants to
+ * know. See docs/proof/world.md, theorem 32.
+ */
 @Mixin(Heightmap.class)
 abstract class HeightmapMixin {
 	@Inject(method = "primeHeightmaps", at = @At("HEAD"), cancellable = true)

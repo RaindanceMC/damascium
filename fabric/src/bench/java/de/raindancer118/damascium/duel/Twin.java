@@ -30,8 +30,7 @@ public final class Twin {
 	private static NativeImage before;
 	private static NativeImage ours;
 
-	private Twin() {
-	}
+	private Twin() {}
 
 	static void set(boolean on) {
 		// Only names Damascium's classes, the others play without them
@@ -59,7 +58,9 @@ public final class Twin {
 
 	/** These need new meshes after each turn. */
 	public static boolean isPack() {
-		return WANTED != null && !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice", "steady", "rain", "moving", "outlines").contains(WANTED);
+		return WANTED != null
+				&& !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice", "steady", "rain", "moving", "outlines")
+						.contains(WANTED);
 	}
 
 	static String name(boolean on) {
@@ -87,7 +88,8 @@ public final class Twin {
 			long moving = differences(old, again, null);
 			var map = new NativeImage(old.getWidth(), old.getHeight(), true);
 			long different = differences(old, made, map);
-			System.out.printf("DUEL %-22s %d of %d pixels differ from Minecraft's, %d by themselves%n", key, different, old.getWidth() * old.getHeight(), moving);
+			System.out.printf("DUEL %-22s %d of %d pixels differ from Minecraft's, %d by themselves%n", key, different,
+					old.getWidth() * old.getHeight(), moving);
 			if (different > 0) {
 				var name = key.replace('/', '-');
 				old.writeToFile(folder.resolve(name + "-old.png"));

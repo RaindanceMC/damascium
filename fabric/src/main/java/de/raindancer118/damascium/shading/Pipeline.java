@@ -189,7 +189,10 @@ final class Pipeline {
 		draws.close();
 	}
 
-	/** Makes it ready to draw with. To be called once. @param ids the finished {@link PipelinePrograms#jobs} */
+	/**
+	 * Makes it ready to draw with. To be called once.
+	 * @param ids the finished {@link PipelinePrograms#jobs}
+	 */
 	void create(Linker linker, int[] ids) {
 		isCreated = true;
 		textures.upload();
@@ -201,12 +204,16 @@ final class Pipeline {
 		needsDepthOfSolid = programs.read(TextureUnits.DEPTHS + 1);
 		needsDepthWithoutHand = programs.read(TextureUnits.DEPTHS + 2);
 		needsShadowOfSolid = programs.read(TextureUnits.SHADOW_DEPTHS + 1) || programs.read(TextureUnits.SHADOW_COMPARED + 1);
-		steady = new ConstantUniforms(linker, programs, Stream.concat(Stream.concat(chains.values().stream(), Stream.of(last)).flatMap(ScreenPasses::handles), Stream.ofNullable(finalHandle)).toList(), world.values);
+		steady = new ConstantUniforms(linker, programs,
+				Stream.concat(Stream.concat(chains.values().stream(), Stream.of(last)).flatMap(ScreenPasses::handles),
+						Stream.ofNullable(finalHandle)).toList(),
+				world.values);
 		colors.skip(leftovers(), sidesAtEnd);
 		behind.settle();
 		if (usesShadow) {
 			canShare = directives.shadowDepths[0].isReadLike(directives.shadowDepths[1])
-				&& draws.variants(true).map(variant -> variant.handle().linked.units).noneMatch(read -> read.get(TextureUnits.SHADOW_DEPTHS + 1) || read.get(TextureUnits.SHADOW_COMPARED + 1));
+					&& draws.variants(true).map(variant -> variant.handle().linked.units)
+							.noneMatch(read -> read.get(TextureUnits.SHADOW_DEPTHS + 1) || read.get(TextureUnits.SHADOW_COMPARED + 1));
 			createShadow();
 		}
 		if (Distance.isDrawn()) {
@@ -239,11 +246,13 @@ final class Pipeline {
 		textures.addTo(images);
 		for (int i = 0; i < colors.count(); i++) {
 			int buffer = i;
-			images.put("colorimg" + i, new LinkedProgram.Picture(() -> colors.texture(buffer, reading[buffer]), imageFormat(colors.format(i))));
+			images.put("colorimg" + i,
+					new LinkedProgram.Picture(() -> colors.texture(buffer, reading[buffer]), imageFormat(colors.format(i))));
 		}
 		for (int i = 0; i < shadowColors.count(); i++) {
 			int buffer = i;
-			images.put("shadowcolorimg" + i, new LinkedProgram.Picture(() -> shadowColors.texture(buffer, readingShadow[buffer]), imageFormat(shadowColors.format(i))));
+			images.put("shadowcolorimg" + i, new LinkedProgram.Picture(() -> shadowColors.texture(buffer, readingShadow[buffer]),
+					imageFormat(shadowColors.format(i))));
 		}
 	}
 
@@ -297,7 +306,8 @@ final class Pipeline {
 			for (int buffer : program.mipmaps) {
 				target.needMipmaps(buffer);
 			}
-			chain.then(program, add(program, stage, sides.touched()), target.surface(program.drawBuffers, sides.written(program.drawBuffers), null), sides.read());
+			chain.then(program, add(program, stage, sides.touched()),
+					target.surface(program.drawBuffers, sides.written(program.drawBuffers), null), sides.read());
 			sides.after(program.drawBuffers, program.flips);
 		}
 		chains.put(pass, chain);
@@ -321,7 +331,10 @@ final class Pipeline {
 		});
 	}
 
-	/** For programs that draw things of the world. @param textured whether the vertices have texture coordinates, and light likewise */
+	/**
+	 * For programs that draw things of the world.
+	 * @param textured whether the vertices have texture coordinates, and light likewise
+	 */
 	ToIntFunction<Shader.Uniform> units(Shader shader, boolean textured, boolean lit) {
 		return sampler -> {
 			String name = sampler.name();
@@ -356,7 +369,8 @@ final class Pipeline {
 			case "dhDepthTex", "dhDepthTex0" -> TextureUnits.DISTANT_DEPTHS;
 			case "dhDepthTex1" -> TextureUnits.DISTANT_DEPTHS + 1;
 			case "watershadow", "shadowtex0" -> TextureUnits.SHADOW_DEPTHS;
-			case "shadow" -> TextureUnits.SHADOW_DEPTHS + (shader.samplers.stream().anyMatch(sampler -> sampler.name().equals("watershadow")) ? 1 : 0);
+			case "shadow" ->
+				TextureUnits.SHADOW_DEPTHS + (shader.samplers.stream().anyMatch(sampler -> sampler.name().equals("watershadow")) ? 1 : 0);
 			case "shadowtex1" -> TextureUnits.SHADOW_DEPTHS + 1;
 			case "shadowtex0HW" -> TextureUnits.SHADOW_COMPARED;
 			case "shadowtex1HW" -> TextureUnits.SHADOW_COMPARED + 1;
@@ -537,7 +551,8 @@ final class Pipeline {
 		last.run(width, height);
 		var target = Minecraft.getInstance().getMainRenderTarget();
 		if (finalProgram == null) {
-			glBlitNamedFramebuffer(result.id(), target.frameBufferId, 0, 0, result.width, result.height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+			glBlitNamedFramebuffer(result.id(), target.frameBufferId, 0, 0, result.width, result.height, 0, 0, width, height,
+					GL_COLOR_BUFFER_BIT, GL_NEAREST);
 		} else {
 			target.bindWrite(true);
 			ScreenQuad.start();
@@ -640,6 +655,7 @@ final class Pipeline {
 	/** Whether the pack makes triangles by itself or has buffers of its own */
 	static boolean hasOwnStage(Shader shader) {
 		return shader.sources.containsKey(Stage.GEOMETRY)
-			|| shader.blocks.stream().anyMatch(block -> block.type().equals("buffer") && !block.name().startsWith("iris_") && !block.name().startsWith("Damascium"));
+				|| shader.blocks.stream().anyMatch(block -> block.type().equals("buffer") && !block.name().startsWith("iris_")
+						&& !block.name().startsWith("Damascium"));
 	}
 }

@@ -24,19 +24,25 @@ abstract class ServerChunkCacheMixin {
 	public ChunkMap chunkMap;
 
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Ljava/util/List;iterator()Ljava/util/Iterator;"))
-	private Iterator<ServerChunkCache.ChunkAndHolder> damascium$readAhead(List<ServerChunkCache.ChunkAndHolder> chunks, Operation<Iterator<ServerChunkCache.ChunkAndHolder>> iterate) {
+	private Iterator<ServerChunkCache.ChunkAndHolder> damascium$readAhead(List<ServerChunkCache.ChunkAndHolder> chunks,
+			Operation<Iterator<ServerChunkCache.ChunkAndHolder>> iterate) {
 		var close = ((PlayerProximity.Players) chunkMap).damascium$close();
 		var recent = (Object) this instanceof RecentChunks.Keeper keeper ? keeper : null;
 		int changes = recent == null ? 0 : recent.damascium$changes();
-		return new ChunkPrefetch<>(chunks, iterate.call(chunks), ServerChunkCache.ChunkAndHolder::chunk, chunk -> close.isAnybody(chunk.getPos()), chunk -> {
-			if (recent != null && recent.damascium$changes() == changes) {
-				recent.damascium$isHere((LevelChunk) chunk);
-			}
-		});
+		return new ChunkPrefetch<>(chunks, iterate.call(chunks), ServerChunkCache.ChunkAndHolder::chunk,
+				chunk -> close.isAnybody(chunk.getPos()), chunk -> {
+					if (recent != null && recent.damascium$changes() == changes) {
+						recent.damascium$isHere((LevelChunk) chunk);
+					}
+				});
 	}
 
 	/** Most chunks are far away from everybody, and that takes no map to find out. */
-	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;isNaturalSpawningAllowed(Lnet/minecraft/world/level/ChunkPos;)Z"))
+	@WrapOperation(
+			method = "tickChunks",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/server/level/ServerLevel;isNaturalSpawningAllowed(Lnet/minecraft/world/level/ChunkPos;)Z"))
 	private boolean damascium$firstTheDistance(ServerLevel level, ChunkPos chunk, Operation<Boolean> isAllowed) {
 		return ((PlayerProximity.Players) chunkMap).damascium$close().isAnybody(chunk) && isAllowed.call(level, chunk);
 	}

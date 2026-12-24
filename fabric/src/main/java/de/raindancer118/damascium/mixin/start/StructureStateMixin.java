@@ -23,8 +23,11 @@ abstract class StructureStateMixin {
 	@Unique
 	private BackgroundWork damascium$later;
 
-	@ModifyArg(method = "generateRingPositions", at = @At(value = "INVOKE",
-		target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
+	@ModifyArg(
+			method = "generateRingPositions",
+			at = @At(
+					value = "INVOKE",
+					target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
 	private Executor damascium$later(Executor workers) {
 		if (damascium$later == null) {
 			damascium$later = new BackgroundWork("Damascium strongholds", Duration.ofSeconds(10), workers);
@@ -32,7 +35,9 @@ abstract class StructureStateMixin {
 		return damascium$later;
 	}
 
-	@Inject(method = "getRingPositionsFor", at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;join()Ljava/lang/Object;"))
+	@Inject(
+			method = "getRingPositionsFor",
+			at = @At(value = "INVOKE", target = "Ljava/util/concurrent/CompletableFuture;join()Ljava/lang/Object;"))
 	private void damascium$now(ConcentricRingsStructurePlacement placement, CallbackInfoReturnable<List<ChunkPos>> cir) {
 		if (damascium$later != null) {
 			damascium$later.hurry();

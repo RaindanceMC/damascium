@@ -24,7 +24,8 @@ class ExtentTest {
 				int z = 16 * (random.nextInt(25) - 12);
 				extent.add(x, y, z);
 				for (int corner = 0; corner < 8; corner++) {
-					farthest = Math.max(farthest, camera.distanceTo(new Vec3(x + ((corner & 1) == 0 ? -8 : 24), y + ((corner & 2) == 0 ? -8 : 24), z + ((corner & 4) == 0 ? -8 : 24))));
+					farthest = Math.max(farthest, camera.distanceTo(new Vec3(x + ((corner & 1) == 0 ? -8 : 24),
+							y + ((corner & 2) == 0 ? -8 : 24), z + ((corner & 4) == 0 ? -8 : 24))));
 				}
 			}
 			assertTrue(extent.farthest(camera) >= farthest - 1E-9);

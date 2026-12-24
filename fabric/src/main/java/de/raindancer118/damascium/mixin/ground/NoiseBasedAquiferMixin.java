@@ -24,9 +24,13 @@ abstract class NoiseBasedAquiferMixin implements AquiferLevels.User {
 		damascium$springs = springs;
 	}
 
-	@WrapOperation(method = "getAquiferStatus", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer;computeFluid(III)Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;"))
-	private Aquifer.FluidStatus damascium$onlyOnce(Aquifer.NoiseBasedAquifer aquifer, int x, int y, int z, Operation<Aquifer.FluidStatus> original) {
+	@WrapOperation(
+			method = "getAquiferStatus",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer;computeFluid(III)Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;"))
+	private Aquifer.FluidStatus damascium$onlyOnce(Aquifer.NoiseBasedAquifer aquifer, int x, int y, int z,
+			Operation<Aquifer.FluidStatus> original) {
 		if (damascium$springs == null) {
 			return original.call(aquifer, x, y, z);
 		}

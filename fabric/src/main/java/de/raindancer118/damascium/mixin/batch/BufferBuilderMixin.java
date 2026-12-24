@@ -51,8 +51,7 @@ abstract class BufferBuilderMixin implements PartSink {
 	}
 
 	@Shadow
-	private void endLastVertex() {
-	}
+	private void endLastVertex() {}
 
 	@Override
 	public boolean damascium$takesParts() {

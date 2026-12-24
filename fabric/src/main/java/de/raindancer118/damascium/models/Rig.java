@@ -16,7 +16,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * One of Minecraft's models with the parts of a pack in it. All of it is made of Minecraft's own parts and cubes, so whoever draws models draws this one,
+ * One of Minecraft's models with the parts of a pack in it. All of it is made of Minecraft's own parts and cubes, so whoever draws models
+ * draws this one,
  * and what looks for an arm to put something into finds it. Several variants are all in there, with only one of them visible.
  */
 public final class Rig {
@@ -29,12 +30,10 @@ public final class Rig {
 	}
 
 	/** Boxes with a texture of their own. They are drawn after everything else. */
-	private record Painted(int variant, ResourceLocation texture, ModelPart part) {
-	}
+	private record Painted(int variant, ResourceLocation texture, ModelPart part) {}
 
 	/** Parts that are there for some of the variants */
-	private record Group(ModelPart part, Set<Integer> variants) {
-	}
+	private record Group(ModelPart part, Set<Integer> variants) {}
 
 	final ModelPart root;
 	private final Family family;
@@ -164,7 +163,8 @@ public final class Rig {
 		piece.pieces.forEach(child -> add(variant, child, children));
 		var part = new ModelPart(List.copyOf(cubes), children);
 		var bone = piece.bone;
-		part.setInitialPose(PartPose.offsetAndRotation(piece.translate[0] + bone.x, piece.translate[1] + bone.y, piece.translate[2] + bone.z, piece.rotate[0], piece.rotate[1], piece.rotate[2]));
+		part.setInitialPose(PartPose.offsetAndRotation(piece.translate[0] + bone.x, piece.translate[1] + bone.y,
+				piece.translate[2] + bone.z, piece.rotate[0], piece.rotate[1], piece.rotate[2]));
 		part.resetPose();
 		if (piece.scale != 1) {
 			part.xScale = part.yScale = part.zScale = piece.scale;
@@ -215,7 +215,8 @@ public final class Rig {
 
 	/** @return whether there is more to do than to draw it */
 	boolean isLively() {
-		return parts.length > 1 || shown.length > 0 || !scaled.isEmpty() || !painted.isEmpty() || shadow() >= 0 || texture() != null || !family.variants.getFirst().program.results.isEmpty();
+		return parts.length > 1 || shown.length > 0 || !scaled.isEmpty() || !painted.isEmpty() || shadow() >= 0 || texture() != null
+				|| !family.variants.getFirst().program.results.isEmpty();
 	}
 
 	/** Moves everything for the entity in {@link EntityMoment}. */
@@ -233,7 +234,8 @@ public final class Rig {
 			scaled.forEach((part, scale) -> part.xScale = part.yScale = part.zScale = scale);
 		}
 		var chosen = family.variants.get(variant);
-		chosen.motion().run(parts[variant], left[variant], EntityMoment.memory == null ? family.nobody() : EntityMoment.memory.values, Shapes.shared(), around, chosen.room);
+		chosen.motion().run(parts[variant], left[variant], EntityMoment.memory == null ? family.nobody() : EntityMoment.memory.values,
+				Shapes.shared(), around, chosen.room);
 	}
 
 	/** @return what the pack draws the whole model with, or null */

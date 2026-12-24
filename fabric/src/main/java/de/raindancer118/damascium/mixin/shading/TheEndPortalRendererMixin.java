@@ -20,10 +20,13 @@ abstract class TheEndPortalRendererMixin {
 	@Shadow
 	protected abstract float getOffsetDown();
 
-	@Inject(method = "render(Lnet/minecraft/world/level/block/entity/TheEndPortalBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;"
-		+ "Lnet/minecraft/client/renderer/MultiBufferSource;II)V", at = @At("HEAD"), cancellable = true)
-	private void damascium$draw(TheEndPortalBlockEntity portal, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-		CallbackInfo ci) {
+	@Inject(
+			method = "render(Lnet/minecraft/world/level/block/entity/TheEndPortalBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;"
+					+ "Lnet/minecraft/client/renderer/MultiBufferSource;II)V",
+			at = @At("HEAD"),
+			cancellable = true)
+	private void damascium$draw(TheEndPortalBlockEntity portal, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
+			int overlay, CallbackInfo ci) {
 		if (Frame.isDrawing()) {
 			EndPortal.draw(pose, buffers, portal::shouldRenderFace, getOffsetDown(), getOffsetUp(), light, overlay);
 			ci.cancel();

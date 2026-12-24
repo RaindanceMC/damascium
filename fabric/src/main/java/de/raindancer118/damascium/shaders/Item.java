@@ -10,21 +10,21 @@ import java.util.Set;
  *
  * <p>It reads as qualifiers, type, name, rest:
  * <pre>
- * VARIABLE   flat out | vec4 | color | [2] = vec4[](...)
- * FUNCTION            | vec4 | mix3  | (vec4 a, ...) {...}
- * PROTOTYPE           | vec4 | mix3  | (vec4 a, ...)
- * BLOCK      uniform  | Name { float a; } | instance | [2]
- * STRUCT              | struct | Name | {...}
- * OTHER      layout(triangles) in
+ * VARIABLE flat out | vec4 | color | [2] = vec4[](...)
+ * FUNCTION | vec4 | mix3 | (vec4 a, ...) {...}
+ * PROTOTYPE | vec4 | mix3 | (vec4 a, ...)
+ * BLOCK uniform | Name { float a; } | instance | [2]
+ * STRUCT | struct | Name | {...}
+ * OTHER layout(triangles) in
  * </pre>
  * The name is null for a block without an instance and for everything under OTHER.
  */
 record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, List<Token> rest) {
 	enum Kind { VARIABLE, FUNCTION, PROTOTYPE, BLOCK, STRUCT, OTHER }
 
-	private static final Set<String> QUALIFIERS = Set.of("const", "in", "out", "inout", "uniform", "buffer", "shared", "attribute", "varying", "centroid",
-		"flat", "smooth", "noperspective", "patch", "sample", "invariant", "precise", "highp", "mediump", "lowp", "coherent", "volatile", "restrict",
-		"readonly", "writeonly", "layout", "subroutine");
+	private static final Set<String> QUALIFIERS = Set.of("const", "in", "out", "inout", "uniform", "buffer", "shared", "attribute",
+			"varying", "centroid", "flat", "smooth", "noperspective", "patch", "sample", "invariant", "precise", "highp", "mediump", "lowp",
+			"coherent", "volatile", "restrict", "readonly", "writeonly", "layout", "subroutine");
 	private static final Set<String> STORAGES = Set.of("const", "in", "out", "uniform", "buffer", "shared", "attribute", "varying");
 
 	/** "in", "uniform" and so on, or an empty text. "varying in" is "in". */
@@ -56,7 +56,7 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 	List<Token> array() {
 		var array = new ArrayList<Token>();
 		for (var part : List.of(rest, type.subList(1, type.size()))) {
-			for (int i = 0; i < part.size() && part.get(i).is("["); ) {
+			for (int i = 0; i < part.size() && part.get(i).is("[");) {
 				int end = close(part, i) + 1;
 				array.addAll(part.subList(i, end));
 				i = end;
@@ -127,7 +127,7 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 		PackException broken() {
 			int start = Math.max(0, Math.min(at, tokens.size()) - 12);
 			return new PackException("Cannot understand " + place + " at the end of: "
-				+ Token.print(tokens.subList(start, Math.min(at + 1, tokens.size()))).trim().replace('\n', ' '));
+					+ Token.print(tokens.subList(start, Math.min(at + 1, tokens.size()))).trim().replace('\n', ' '));
 		}
 
 		/** Behind the bracket that opens here */

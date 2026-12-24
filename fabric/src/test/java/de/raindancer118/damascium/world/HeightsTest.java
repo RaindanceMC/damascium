@@ -18,7 +18,8 @@ class HeightsTest {
 		int count;
 
 		Asked(ProtoChunk like) {
-			super(like.getPos(), UpgradeData.EMPTY, like.getSections(), new ProtoChunkTicks<>(), new ProtoChunkTicks<>(), Chunks.HEIGHT, null, null);
+			super(like.getPos(), UpgradeData.EMPTY, like.getSections(), new ProtoChunkTicks<>(), new ProtoChunkTicks<>(), Chunks.HEIGHT,
+					null, null);
 		}
 
 		@Override

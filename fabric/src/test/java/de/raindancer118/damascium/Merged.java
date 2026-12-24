@@ -10,12 +10,11 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /** Mixin's own mark cannot be written down in Java, only added to a finished class. */
 public final class Merged {
-	private Merged() {
-	}
+	private Merged() {}
 
 	/** @return a copy whose methods with a $ in their name seem to come from another mod */
 	public static Class<?> of(Class<?> type) throws IOException {
-		return of(type, "other.StateMixin", node -> { });
+		return of(type, "other.StateMixin", node -> {});
 	}
 
 	/** @return the class the way it looks once all mixins are in it. Pieces of a method have no mark. */

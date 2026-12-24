@@ -93,22 +93,27 @@ final class Planet {
 	static Planet shaped(ResourceKey<NoiseGeneratorSettings> shape, long seed) {
 		var stem = preset(WorldPresets.NORMAL, LevelStem.OVERWORLD);
 		var settings = REGISTRIES.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(shape);
-		return new Planet(new LevelStem(stem.type(), new NoiseBasedChunkGenerator(stem.generator().getBiomeSource(), settings)), seed, List.of());
+		return new Planet(new LevelStem(stem.type(), new NoiseBasedChunkGenerator(stem.generator().getBiomeSource(), settings)), seed,
+				List.of());
 	}
 
 	/** An overworld like one from a data pack or another mod. */
 	static Planet changed(UnaryOperator<NoiseRouter> change, long seed) {
 		var stem = preset(WorldPresets.NORMAL, LevelStem.OVERWORLD);
 		var from = ((NoiseBasedChunkGenerator) stem.generator()).generatorSettings().value();
-		var settings = new NoiseGeneratorSettings(from.noiseSettings(), from.defaultBlock(), from.defaultFluid(), change.apply(from.noiseRouter()), from.surfaceRule(), from.spawnTarget(), from.seaLevel(),
-			from.disableMobGeneration(), from.aquifersEnabled(), from.oreVeinsEnabled(), from.useLegacyRandomSource());
-		return new Planet(new LevelStem(stem.type(), new NoiseBasedChunkGenerator(stem.generator().getBiomeSource(), Holder.direct(settings))), seed, List.of());
+		var settings = new NoiseGeneratorSettings(from.noiseSettings(), from.defaultBlock(), from.defaultFluid(),
+				change.apply(from.noiseRouter()), from.surfaceRule(), from.spawnTarget(), from.seaLevel(), from.disableMobGeneration(),
+				from.aquifersEnabled(), from.oreVeinsEnabled(), from.useLegacyRandomSource());
+		return new Planet(
+				new LevelStem(stem.type(), new NoiseBasedChunkGenerator(stem.generator().getBiomeSource(), Holder.direct(settings))), seed,
+				List.of());
 	}
 
 	/** Every chunk has something standing in and around it that the ground makes room for. */
 	static Planet inhabited(long seed) {
 		return new Planet(preset(WorldPresets.NORMAL, LevelStem.OVERWORLD), seed,
-			List.of(BuiltinStructures.VILLAGE_PLAINS, BuiltinStructures.STRONGHOLD, BuiltinStructures.ANCIENT_CITY, BuiltinStructures.TRIAL_CHAMBERS));
+				List.of(BuiltinStructures.VILLAGE_PLAINS, BuiltinStructures.STRONGHOLD, BuiltinStructures.ANCIENT_CITY,
+						BuiltinStructures.TRIAL_CHAMBERS));
 	}
 
 	/** Before anything else of Minecraft is touched. */
@@ -153,12 +158,11 @@ final class Planet {
 		}
 
 		@Override
-		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
-		}
+		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {}
 
 		@Override
-		public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
-		}
+		public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random,
+				BoundingBox box, ChunkPos chunk, BlockPos pivot) {}
 	}
 
 	private static RegistryAccess.Frozen load() {
@@ -166,13 +170,16 @@ final class Planet {
 		Bootstrap.bootStrap();
 		try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource()))) {
 			// Without them no cave can replace anything
-			var blocks = new TagLoader<>(BuiltInRegistries.BLOCK::getHolder, Registries.tagsDirPath(Registries.BLOCK)).loadAndBuild(resources);
+			var blocks = new TagLoader<>(BuiltInRegistries.BLOCK::getHolder, Registries.tagsDirPath(Registries.BLOCK))
+					.loadAndBuild(resources);
 			var tags = new HashMap<TagKey<Block>, List<Holder<Block>>>();
 			blocks.forEach((name, members) -> tags.put(TagKey.create(Registries.BLOCK, name), List.copyOf(members)));
 			BuiltInRegistries.BLOCK.bindTags(tags);
 			var layers = RegistryLayer.createRegistryAccess();
 			var known = layers.getAccessForLoading(RegistryLayer.WORLDGEN);
-			return layers.replaceFrom(RegistryLayer.WORLDGEN, RegistryDataLoader.load(resources, known, RegistryDataLoader.WORLDGEN_REGISTRIES)).compositeAccess();
+			return layers
+					.replaceFrom(RegistryLayer.WORLDGEN, RegistryDataLoader.load(resources, known, RegistryDataLoader.WORLDGEN_REGISTRIES))
+					.compositeAccess();
 		}
 	}
 
@@ -217,7 +224,8 @@ final class Planet {
 	}
 
 	void addSurface(ChunkAccess chunk, Map<ChunkPos, ChunkAccess> around) {
-		generator.buildSurface(chunk, new WorldGenerationContext(generator, height), random, structures, biomes(around), biomes(), Blender.empty());
+		generator.buildSurface(chunk, new WorldGenerationContext(generator, height), random, structures, biomes(around), biomes(),
+				Blender.empty());
 	}
 
 	/** Those further away join the ones around it, as far as the caves ask for them. */
@@ -227,7 +235,8 @@ final class Planet {
 	}
 
 	private BiomeManager biomes(Map<ChunkPos, ChunkAccess> around) {
-		return new BiomeManager((x, y, z) -> around.get(new ChunkPos(QuartPos.toSection(x), QuartPos.toSection(z))).getNoiseBiome(x, y, z), BiomeManager.obfuscateSeed(seed));
+		return new BiomeManager((x, y, z) -> around.get(new ChunkPos(QuartPos.toSection(x), QuartPos.toSection(z))).getNoiseBiome(x, y, z),
+				BiomeManager.obfuscateSeed(seed));
 	}
 
 	/** Without a level behind it, so it only answers what is overridden here. */

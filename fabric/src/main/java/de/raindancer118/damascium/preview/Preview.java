@@ -99,7 +99,8 @@ public final class Preview {
 
 	private Preview() {
 		var connection = game.getConnection();
-		registries = connection != null ? CompletableFuture.completedFuture(connection.registryAccess()) : CompletableFuture.supplyAsync(Preview::registries, Util.backgroundExecutor());
+		registries = connection != null ? CompletableFuture.completedFuture(connection.registryAccess())
+				: CompletableFuture.supplyAsync(Preview::registries, Util.backgroundExecutor());
 	}
 
 	/** What a server would send, from the game's own files. */
@@ -107,13 +108,15 @@ public final class Preview {
 		try (var files = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource()))) {
 			var fixed = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 			var loaded = RegistryDataLoader.load(files, fixed, RegistryDataLoader.SYNCHRONIZED_REGISTRIES);
-			return new RegistryAccess.ImmutableRegistryAccess(java.util.stream.Stream.concat(fixed.registries(), loaded.registries())).freeze();
+			return new RegistryAccess.ImmutableRegistryAccess(java.util.stream.Stream.concat(fixed.registries(), loaded.registries()))
+					.freeze();
 		}
 	}
 
 	/** @return whether there can be one. In a world with a shader pack there cannot, the pack remembers the last pictures of that */
 	public static boolean isPossible() {
-		return !isBroken && (Minecraft.getInstance().level == null || !Shading.isOn() && (areHillsAsking || !Platform.isLoaded("distanthorizons")));
+		return !isBroken
+				&& (Minecraft.getInstance().level == null || !Shading.isOn() && (areHillsAsking || !Platform.isLoaded("distanthorizons")));
 	}
 
 	/** Whether the game believes to be in the preview at the moment */
@@ -157,7 +160,10 @@ public final class Preview {
 		}
 	}
 
-	/** The middle of the picture belongs into the middle of the window, else everything in it would be seen from the side. The same goes for the world. */
+	/**
+	 * The middle of the picture belongs into the middle of the window, else everything in it would be seen from the side. The same goes for
+	 * the world.
+	 */
 	public static Matrix4f center(Matrix4f projection) {
 		return edge > 0 ? new Matrix4f().translation((float) edge, 0, 0).mul(projection) : projection;
 	}
@@ -247,7 +253,8 @@ public final class Preview {
 
 	private void start(RegistryAccess.Frozen registries) {
 		if (renderer == null) {
-			renderer = new LevelRenderer(game, game.getEntityRenderDispatcher(), game.getBlockEntityRenderDispatcher(), game.renderBuffers());
+			renderer = new LevelRenderer(game, game.getEntityRenderDispatcher(), game.getBlockEntityRenderDispatcher(),
+					game.renderBuffers());
 		}
 		var connection = SceneConnection.of(registries);
 		var scene = new Scene();
@@ -270,7 +277,8 @@ public final class Preview {
 	/** Everything that can be in the picture, the closest first. */
 	private void ask() {
 		int distance = Math.min(game.options.renderDistance().get(), Engine.farthest()) + 1;
-		double open = (1 - edge) * Math.tan(Math.toRadians(game.options.fov().get()) / 2) * game.getWindow().getWidth() / game.getWindow().getHeight();
+		double open = (1 - edge) * Math.tan(Math.toRadians(game.options.fov().get()) / 2) * game.getWindow().getWidth()
+				/ game.getWindow().getHeight();
 		var wanted = new ArrayList<ChunkPos>();
 		for (int z = -distance; z <= distance; z++) {
 			for (int x = -distance; x <= distance; x++) {
@@ -278,7 +286,8 @@ public final class Preview {
 				double blockZ = (z << 4) + 8;
 				double ahead = Scene.ahead(blockX, blockZ);
 				double aside = Math.abs(Scene.right(blockX, blockZ));
-				if (ahead > -MARGIN && aside < Math.max(0, ahead) * open + MARGIN && x * x + z * z <= (distance + 1) * (distance + 1) && asked.add(ChunkPos.asLong(x, z))) {
+				if (ahead > -MARGIN && aside < Math.max(0, ahead) * open + MARGIN && x * x + z * z <= (distance + 1) * (distance + 1)
+						&& asked.add(ChunkPos.asLong(x, z))) {
 					wanted.add(new ChunkPos(x, z));
 				}
 			}
@@ -351,7 +360,8 @@ public final class Preview {
 	private static void copy(RenderTarget from, RenderTarget to) {
 		GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, from.frameBufferId);
 		GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
-		GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);
+		GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, GL11C.GL_COLOR_BUFFER_BIT,
+				GL11C.GL_NEAREST);
 	}
 
 	/** For this long the game believes to be in the preview. Everything that belongs to the world it is in comes back after that. */
@@ -435,9 +445,13 @@ public final class Preview {
 	private record Sparks(Map<ParticleRenderType, Queue<Particle>> flying, List<Particle> waiting, List<TrackingEmitter> emitters) {
 		static final Sparks NONE = new Sparks(Map.of(), List.of(), List.of());
 
-		/** Puts them into the engine. @return those that were in there */
+		/**
+		 * Puts them into the engine.
+		 * @return those that were in there
+		 */
 		Sparks swap(ParticleEngineAccessor engine, ClientLevel level) {
-			var before = new Sparks(new IdentityHashMap<>(engine.damascium$particles()), List.copyOf(engine.damascium$waiting()), List.copyOf(engine.damascium$emitters()));
+			var before = new Sparks(new IdentityHashMap<>(engine.damascium$particles()), List.copyOf(engine.damascium$waiting()),
+					List.copyOf(engine.damascium$emitters()));
 			engine.damascium$particles().clear();
 			engine.damascium$particles().putAll(flying);
 			engine.damascium$waiting().clear();

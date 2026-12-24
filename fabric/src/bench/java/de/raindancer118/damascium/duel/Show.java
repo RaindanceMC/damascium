@@ -39,15 +39,17 @@ import org.lwjgl.glfw.GLFW;
  * {@code -Dduel.preview=true} looks through the window next to the settings instead, see {@link Previews}.
  * {@code -Dduel.parade=true} shows mobs with the models of a resource pack, see {@link Parade}.
  * {@code -Dduel.prices=true} measures what each value of the settings costs, see {@link Prices}.
- * {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out {@link Switches} instead of the screens,
+ * {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out {@link Switches} instead of the
+ * screens,
  * with a pack {@link PackSwitches}.
  */
 final class Show {
 	private static final Path OUT = Path.of(System.getProperty("duel.out", "duel-out"));
 	private static final Deque<Runnable> STEPS = new ArrayDeque<>();
 	/** Minecraft's own classes have no readable names in the finished game. */
-	private static final Map<Class<?>, String> NAMES = Map.of(LevelLoadingScreen.class, "LevelLoadingScreen", ReceivingLevelScreen.class, "ReceivingLevelScreen",
-		GenericMessageScreen.class, "GenericMessageScreen", ProgressScreen.class, "ProgressScreen", TitleScreen.class, "TitleScreen");
+	private static final Map<Class<?>, String> NAMES = Map.of(LevelLoadingScreen.class, "LevelLoadingScreen", ReceivingLevelScreen.class,
+			"ReceivingLevelScreen", GenericMessageScreen.class, "GenericMessageScreen", ProgressScreen.class, "ProgressScreen",
+			TitleScreen.class, "TitleScreen");
 	/** Shows the settings of this shader pack, too, without drawing with it: {@code -Dduel.packs=/path/to/Pack.zip} */
 	private static final String PACK = System.getProperty("duel.packs", "");
 	private static final boolean PACKS = !PACK.isEmpty();
@@ -60,14 +62,14 @@ final class Show {
 	private static int pictures;
 	private static String lastScreen = "";
 
-	private Show() {
-	}
+	private Show() {}
 
 	static void afterFrame() {
 		var game = Minecraft.getInstance();
 		long now = System.nanoTime();
 		Prices.frame(now);
-		var screen = game.getOverlay() != null ? "overlay" : game.screen == null ? "none" : NAMES.getOrDefault(game.screen.getClass(), game.screen.getClass().getSimpleName());
+		var screen = game.getOverlay() != null ? "overlay"
+				: game.screen == null ? "none" : NAMES.getOrDefault(game.screen.getClass(), game.screen.getClass().getSimpleName());
 		if (!screen.equals(lastScreen)) {
 			System.out.printf("SHOW %.2f s %s%n", (now - START) / 1e9, screen);
 			lastScreen = screen;
@@ -75,8 +77,9 @@ final class Show {
 		if (now < next) {
 			return;
 		}
-		if (game.getOverlay() != null || screen.equals("LevelLoadingScreen") || screen.equals("ReceivingLevelScreen") || screen.equals("GenericMessageScreen")
-			|| screen.equals("ProgressScreen")) {
+		if (game.getOverlay() != null || screen.equals("LevelLoadingScreen") || screen.equals("ReceivingLevelScreen")
+				|| screen.equals("GenericMessageScreen")
+				|| screen.equals("ProgressScreen")) {
 			shoot("way-%02d-%s".formatted(pictures++, screen));
 			wait(0.25);
 			return;
@@ -160,7 +163,8 @@ final class Show {
 
 		@Override
 		public List<String> packs() {
-			return List.of("A shader pack with a name that goes on and on until it does not fit any more, not even on the whole page.zip", Path.of(PACK).getFileName().toString(), "Unpacked pack");
+			return List.of("A shader pack with a name that goes on and on until it does not fit any more, not even on the whole page.zip",
+					Path.of(PACK).getFileName().toString(), "Unpacked pack");
 		}
 
 		@Override
@@ -180,7 +184,8 @@ final class Show {
 
 		@Override
 		public ShaderPack open(String name) throws IOException {
-			return ShaderPack.open(Path.of(PACK), saved, StandardMacros.of("1.21.1", "1.8.8", "LINUX", "4.6", "4.60", "NVIDIA", "", List.of()), EnumSet.allOf(Feature.class));
+			return ShaderPack.open(Path.of(PACK), saved,
+					StandardMacros.of("1.21.1", "1.8.8", "LINUX", "4.6", "4.60", "NVIDIA", "", List.of()), EnumSet.allOf(Feature.class));
 		}
 
 		@Override
@@ -189,8 +194,7 @@ final class Show {
 		}
 
 		@Override
-		public void apply() {
-		}
+		public void apply() {}
 
 		@Override
 		public boolean isPrepared(String name) {
@@ -207,8 +211,7 @@ final class Show {
 		}
 
 		@Override
-		public void reload() {
-		}
+		public void reload() {}
 
 		@Override
 		public String problem() {
@@ -220,7 +223,7 @@ final class Show {
 		if (PACKS) {
 			ShaderPacks.connect(new SomePacks());
 		}
-		step(1.5, () -> { });
+		step(1.5, () -> {});
 		step(0.2, () -> shoot("title-new"));
 		if (Boolean.getBoolean("duel.preview")) {
 			Previews.plan(game, false);
@@ -297,7 +300,7 @@ final class Show {
 				// The first look at a page waits for the measured frame time
 				step(index == 0 ? 3 : 0.7, () -> clickPage(index));
 				step(0.2, () -> shoot("settings-" + look.replace(':', '-') + "-" + index));
-				for (int row : new int[]{0, 3, 8}) {
+				for (int row : new int[] {0, 3, 8}) {
 					step(0.7, () -> hoverRow(row));
 					step(0, () -> shoot("tip-" + look.replace(':', '-') + "-" + index + "-" + row));
 				}
@@ -349,7 +352,7 @@ final class Show {
 	private static void planPack(Minecraft game, int packs) {
 		openPack(packs);
 		step(0.2, () -> shoot("settings-pack-main"));
-		for (int row : new int[]{0, 5}) {
+		for (int row : new int[] {0, 5}) {
 			step(0.7, () -> hoverRow(row));
 			step(0, () -> shoot("tip-pack-" + row));
 		}

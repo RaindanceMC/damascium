@@ -15,8 +15,7 @@ public final class SingleBiome {
 		ChunkAccess damascium$loaded(int x, int z);
 	}
 
-	private SingleBiome() {
-	}
+	private SingleBiome() {}
 
 	/**
 	 * Minecraft fills containers that have the biome of an empty world in their palette, so in new land that one stays there forever.
@@ -54,7 +53,8 @@ public final class SingleBiome {
 				int above = chunk.getSectionIndex(0);
 				int last = Mth.clamp((y + 1 >> 2) + above, 0, sections.length - 1);
 				for (int i = Mth.clamp((y >> 2) + above, 0, sections.length - 1); i <= last; i++) {
-					var here = sections[i].getBiomes() instanceof PalettedContainer<Holder<Biome>> biomes && biomes.data.palette() instanceof SingleValuePalette<Holder<Biome>> palette ? palette.value : null;
+					var here = sections[i].getBiomes() instanceof PalettedContainer<Holder<Biome>> biomes
+							&& biomes.data.palette() instanceof SingleValuePalette<Holder<Biome>> palette ? palette.value : null;
 					if (here == null || only != null && only != here) {
 						return null;
 					}

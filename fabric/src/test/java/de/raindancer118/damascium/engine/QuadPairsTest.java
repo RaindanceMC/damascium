@@ -20,7 +20,8 @@ class QuadPairsTest {
 	/** Both sides of one plane of a flower, the way its model has them. */
 	private static int[] flower(float dx, float dz) {
 		int[] quads = new int[2 * Quads.INTS];
-		float[][] places = {{0.95F + dx, 1, 0.95F + dz}, {0.95F + dx, 0, 0.95F + dz}, {0.05F + dx, 0, 0.05F + dz}, {0.05F + dx, 1, 0.05F + dz}};
+		float[][] places = {{0.95F + dx, 1, 0.95F + dz}, {0.95F + dx, 0, 0.95F + dz}, {0.05F + dx, 0, 0.05F + dz},
+			{0.05F + dx, 1, 0.05F + dz}};
 		float[][] uvs = {{0.25F, 0.5F}, {0.25F, 0.75F}, {0.5F, 0.75F}, {0.5F, 0.5F}};
 		for (int i = 0; i < 4; i++) {
 			corner(quads, 0, i, places[i][0], places[i][1], places[i][2], GREEN, uvs[i][0], uvs[i][1]);
@@ -41,7 +42,10 @@ class QuadPairsTest {
 		return quads;
 	}
 
-	/** The arithmetic of the shader. @return more than 0 in front of the quad, less behind it */
+	/**
+	 * The arithmetic of the shader.
+	 * @return more than 0 in front of the quad, less behind it
+	 */
 	private static float side(int[] quads, int at, float x, float y, float z) {
 		int b = at + Quads.CORNER_INTS;
 		int c = b + Quads.CORNER_INTS;
@@ -52,7 +56,7 @@ class QuadPairsTest {
 		int vy = Quads.y(quads, c) - Quads.y(quads, at);
 		int vz = Quads.z(quads, c) - Quads.z(quads, at);
 		return (uy * vz - uz * vy) * ((x + 8) * 2048 - Quads.x(quads, at)) + (uz * vx - ux * vz) * ((y + 8) * 2048 - Quads.y(quads, at))
-			+ (ux * vy - uy * vx) * ((z + 8) * 2048 - Quads.z(quads, at));
+				+ (ux * vy - uy * vx) * ((z + 8) * 2048 - Quads.z(quads, at));
 	}
 
 	/** What facing in terrain.vsh makes of it. */
@@ -81,7 +85,8 @@ class QuadPairsTest {
 		var corners = new Vector3f[3];
 		for (int i = 0; i < 3; i++) {
 			int at = quad * Quads.INTS + i * 4;
-			corners[i] = new Vector3f(Quads.position(Quads.x(quads, at)), Quads.position(Quads.y(quads, at)), Quads.position(Quads.z(quads, at)));
+			corners[i] = new Vector3f(Quads.position(Quads.x(quads, at)), Quads.position(Quads.y(quads, at)),
+					Quads.position(Quads.z(quads, at)));
 		}
 		var normal = corners[1].sub(corners[0], new Vector3f()).cross(corners[2].sub(corners[0], new Vector3f()));
 		return normal.dot(new Vector3f(x, y, z).sub(corners[0])) > 0;
@@ -124,7 +129,7 @@ class QuadPairsTest {
 
 	@Test
 	void everyDifferenceKeepsBoth() {
-		for (int kind : new int[]{QuadPairs.FLOWER, QuadPairs.WATER}) {
+		for (int kind : new int[] {QuadPairs.FLOWER, QuadPairs.WATER}) {
 			for (int i = 0; i < 2 * Quads.INTS; i++) {
 				int[] quads = kind == QuadPairs.FLOWER ? flower(0, 0) : water(1, 1, 1, 1);
 				quads[i] ^= 1 << (i % 4 == 2 ? 24 : 3);
@@ -139,7 +144,7 @@ class QuadPairsTest {
 
 	@Test
 	void blackOrTransparentFacesAreNoPair() {
-		for (int color : new int[]{0xFF000000, 0x80FFFFFF, 0x00FFFFFF}) {
+		for (int color : new int[] {0xFF000000, 0x80FFFFFF, 0x00FFFFFF}) {
 			int[] quads = flower(0, 0);
 			for (int i = 2; i < quads.length; i += 4) {
 				quads[i] = color;

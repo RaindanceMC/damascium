@@ -44,7 +44,8 @@ class GpuWaitTest {
 			long usual = random.nextLong(16 * MILLI);
 			long length = random.nextLong(16 * MILLI);
 			var naps = used(usual);
-			long bound = Math.max(GpuWait.SHORTEST_NANOS, Math.min(GpuWait.LONGEST_NANOS, (usual + GpuWait.SHORTEST_NANOS - length) / 4 + 1));
+			long bound = Math.max(GpuWait.SHORTEST_NANOS,
+					Math.min(GpuWait.LONGEST_NANOS, (usual + GpuWait.SHORTEST_NANOS - length) / 4 + 1));
 			long late = await(naps, length)[0];
 			assertTrue(late <= bound, usual + " then " + length + ": late by " + late + " instead of " + bound);
 		}

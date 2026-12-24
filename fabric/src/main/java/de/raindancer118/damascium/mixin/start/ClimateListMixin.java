@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Which biome belongs to which climate is sorted into a tree when a world opens, 7,593 entries by seven values, on the render thread. Only new
+ * Which biome belongs to which climate is sorted into a tree when a world opens, 7,593 entries by seven values, on the render thread. Only
+ * new
  * chunks look something up in it. So somebody else builds it meanwhile, and whoever comes too early waits for the rest of the work.
  */
 @Mixin(Climate.ParameterList.class)
@@ -23,7 +24,11 @@ abstract class ClimateListMixin implements DelayedClimates {
 	@Unique
 	private volatile CompletableFuture<Climate.RTree<?>> damascium$tree;
 
-	@WrapOperation(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Climate$RTree;create(Ljava/util/List;)Lnet/minecraft/world/level/biome/Climate$RTree;"))
+	@WrapOperation(
+			method = "<init>",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/biome/Climate$RTree;create(Ljava/util/List;)Lnet/minecraft/world/level/biome/Climate$RTree;"))
 	private Climate.RTree<?> damascium$buildAside(List<?> values, Operation<Climate.RTree<?>> original) {
 		if (values.size() < LONG) {
 			return original.call(values);
@@ -32,8 +37,11 @@ abstract class ClimateListMixin implements DelayedClimates {
 		return null;
 	}
 
-	@WrapOperation(method = "findValueIndex(Lnet/minecraft/world/level/biome/Climate$TargetPoint;Lnet/minecraft/world/level/biome/Climate$DistanceMetric;)Ljava/lang/Object;",
-		at = @At(value = "FIELD", target = "Lnet/minecraft/world/level/biome/Climate$ParameterList;index:Lnet/minecraft/world/level/biome/Climate$RTree;"))
+	@WrapOperation(
+			method = "findValueIndex(Lnet/minecraft/world/level/biome/Climate$TargetPoint;Lnet/minecraft/world/level/biome/Climate$DistanceMetric;)Ljava/lang/Object;",
+			at = @At(
+					value = "FIELD",
+					target = "Lnet/minecraft/world/level/biome/Climate$ParameterList;index:Lnet/minecraft/world/level/biome/Climate$RTree;"))
 	private Climate.RTree<?> damascium$treeWhenReady(Climate.ParameterList<?> list, Operation<Climate.RTree<?>> original) {
 		return damascium$tree == null ? original.call(list) : damascium$tree();
 	}

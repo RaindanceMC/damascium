@@ -24,7 +24,8 @@ abstract class PoiManagerCheck extends SectionStorage<PoiSection> {
 
 	/** Around the whole method. An injection at its returns would not see those of the shortcut. */
 	@WrapMethod(method = "getInChunk")
-	private Stream<PoiRecord> damascium_duel$places(Predicate<Holder<PoiType>> type, ChunkPos pos, PoiManager.Occupancy occupancy, Operation<Stream<PoiRecord>> getInChunk) {
+	private Stream<PoiRecord> damascium_duel$places(Predicate<Holder<PoiType>> type, ChunkPos pos, PoiManager.Occupancy occupancy,
+			Operation<Stream<PoiRecord>> getInChunk) {
 		var found = getInChunk.call(type, pos, occupancy).toList();
 		var expected = new ArrayList<PoiRecord>();
 		for (int y = levelHeightAccessor.getMinSection(); y < levelHeightAccessor.getMaxSection(); y++) {

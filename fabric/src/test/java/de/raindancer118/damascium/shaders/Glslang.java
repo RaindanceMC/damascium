@@ -11,15 +11,18 @@ import java.util.stream.Collectors;
 /** The reference compiler of Khronos, to see that shaders are valid without a graphics card */
 public final class Glslang {
 	public static final Path PATH = Path.of("/usr/bin/glslangValidator");
-	private static final Map<Stage, String> ENDINGS = Map.of(Stage.VERTEX, "vert", Stage.CONTROL, "tesc", Stage.EVALUATION, "tese", Stage.GEOMETRY, "geom",
-		Stage.FRAGMENT, "frag", Stage.COMPUTE, "comp");
+	private static final Map<Stage, String> ENDINGS = Map.of(Stage.VERTEX, "vert", Stage.CONTROL, "tesc", Stage.EVALUATION, "tese",
+			Stage.GEOMETRY, "geom", Stage.FRAGMENT, "frag", Stage.COMPUTE, "comp");
 
-	private Glslang() {
-	}
+	private Glslang() {}
 
-	/** Compiles and links. @return what is wrong, or null */
+	/**
+	 * Compiles and links.
+	 * @return what is wrong, or null
+	 */
 	public static String check(Path folder, Shader shader) throws IOException, InterruptedException {
-		return check(folder, shader.sources.entrySet().stream().collect(Collectors.toMap(source -> ENDINGS.get(source.getKey()), Map.Entry::getValue)));
+		return check(folder,
+				shader.sources.entrySet().stream().collect(Collectors.toMap(source -> ENDINGS.get(source.getKey()), Map.Entry::getValue)));
 	}
 
 	/** @param sources by the ending the compiler knows their stage by */
@@ -54,7 +57,8 @@ public final class Glslang {
 		if (parts.length < 3 || !parts[2].strip().matches("\\d+")) {
 			return "";
 		}
-		var lines = Files.readAllLines(Path.of(parts[1].strip().startsWith("/") ? parts[1].strip() : folder.resolve(parts[1].strip()).toString()));
+		var lines = Files
+				.readAllLines(Path.of(parts[1].strip().startsWith("/") ? parts[1].strip() : folder.resolve(parts[1].strip()).toString()));
 		return lines.get(Math.max(0, Math.min(lines.size(), Integer.parseInt(parts[2].strip())) - 1));
 	}
 }

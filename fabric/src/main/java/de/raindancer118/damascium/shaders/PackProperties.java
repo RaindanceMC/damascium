@@ -28,12 +28,10 @@ public final class PackProperties {
 	}
 
 	/** Where glDispatchComputeIndirect finds the size of the work */
-	public record Indirect(int buffer, long offset) {
-	}
+	public record Indirect(int buffer, long offset) {}
 
 	/** A shader storage buffer. If it is relative, the bytes count per pixel of the scaled screen. File may be null. */
-	public record Storage(long bytes, boolean relative, float scaleX, float scaleY, String file) {
-	}
+	public record Storage(long bytes, boolean relative, float scaleX, float scaleY, String file) {}
 
 	/**
 	 * A texture that shaders write into.
@@ -42,13 +40,11 @@ public final class PackProperties {
 	 * @param dimensions 1, 2 or 3
 	 * @param relative width and height are parts of the screen
 	 */
-	public record Image(String name, String sampler, int dimensions, TextureFormat format, PixelData pixels, boolean clear, boolean relative,
-						float width, float height, float depth) {
-	}
+	public record Image(String name, String sampler, int dimensions, TextureFormat format, PixelData pixels, boolean clear,
+			boolean relative, float width, float height, float depth) {}
 
 	/** A line like "uniform.float.name = expression". Variables are only there for other expressions. */
-	public record Custom(String type, String name, String expression, boolean uniform) {
-	}
+	public record Custom(String type, String name, String expression, boolean uniform) {}
 
 	private static final List<String> OLD_BUFFERS = List.of("gcolor", "gdepth", "gnormal", "composite", "gaux1", "gaux2", "gaux3", "gaux4");
 	private static final int MOST_IMAGES = 16;
@@ -204,11 +200,11 @@ public final class PackProperties {
 		String[] words = value.split("\\s+");
 		switch (key.substring(0, dot)) {
 			case "scale" -> viewports.put(name, new Viewport(Float.parseFloat(words[0]), words.length > 1 ? Float.parseFloat(words[1]) : 0,
-				words.length > 1 ? Float.parseFloat(words[2]) : 0));
+					words.length > 1 ? Float.parseFloat(words[2]) : 0));
 			case "size" -> {
 				if (name.startsWith("buffer.")) {
-					sizes.put(buffer(name.substring(7)), new Size(Float.parseFloat(words[0]), words[0].contains("."), Float.parseFloat(words[1]),
-						words[1].contains(".")));
+					sizes.put(buffer(name.substring(7)), new Size(Float.parseFloat(words[0]), words[0].contains("."),
+							Float.parseFloat(words[1]), words[1].contains(".")));
 				}
 			}
 			case "alphaTest" -> alphaTests.put(name, known(AlphaTest.of(value)));
@@ -217,8 +213,8 @@ public final class PackProperties {
 				if (buffer < 0) {
 					blends.put(name, known(Blend.of(value)));
 				} else {
-					bufferBlends.computeIfAbsent(name.substring(0, buffer), program -> new TreeMap<>()).put(buffer(name.substring(buffer + 1)),
-						known(Blend.of(value)));
+					bufferBlends.computeIfAbsent(name.substring(0, buffer), program -> new TreeMap<>())
+							.put(buffer(name.substring(buffer + 1)), known(Blend.of(value)));
 				}
 			}
 			case "indirect" -> indirects.put(name, new Indirect(Integer.parseInt(words[0]), Long.parseLong(words[1])));
@@ -238,7 +234,7 @@ public final class PackProperties {
 			case "flip" -> {
 				int buffer = name.lastIndexOf('.');
 				flips.computeIfAbsent(name.substring(0, buffer), program -> new TreeMap<>()).put(buffer(name.substring(buffer + 1)),
-					flag(key, true));
+						flag(key, true));
 			}
 			case "uniform", "variable" -> {
 				String[] typeAndName = name.split("\\.");
@@ -279,7 +275,7 @@ public final class PackProperties {
 		}
 		boolean screen = words.length > 2;
 		storages.put(index, new Storage(bytes, screen && Boolean.parseBoolean(words[1]), screen ? Float.parseFloat(words[2]) : 0,
-			screen ? Float.parseFloat(words[3]) : 0, words.length == 2 ? PackPath.normalize(words[1]) : null));
+				screen ? Float.parseFloat(words[3]) : 0, words.length == 2 ? PackPath.normalize(words[1]) : null));
 	}
 
 	private void image(String name, String[] words) {
@@ -297,7 +293,7 @@ public final class PackProperties {
 			size[i] = relative ? Float.parseFloat(words[6 + i]) : Integer.parseInt(words[6 + i]);
 		}
 		images.add(new Image(name, words[0].equals("none") ? null : words[0], dimensions, known(TextureFormat.of(words[2])),
-			known(PixelData.of(words[1], words[3])), Boolean.parseBoolean(words[4]), relative, size[0], size[1], size[2]));
+				known(PixelData.of(words[1], words[3])), Boolean.parseBoolean(words[4]), relative, size[0], size[1], size[2]));
 	}
 
 	/** One word is a picture, more describe raw data: file, target, format, one to three sizes, pixel format and type */
@@ -320,6 +316,6 @@ public final class PackProperties {
 			}
 		}
 		return new TextureSource(path, new TextureSource.Raw(target, known(TextureFormat.of(words[2])), size[0], size[1], size[2],
-			known(PixelData.of(words[3 + dimensions], words[4 + dimensions]))));
+				known(PixelData.of(words[3 + dimensions], words[4 + dimensions]))));
 	}
 }

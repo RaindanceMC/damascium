@@ -13,6 +13,7 @@ abstract class KindsCheck {
 	@Inject(method = "isCalm", at = @At("RETURN"))
 	private static void damascium_duel$lookAtTheBlock(LevelChunkSection section, int x, int y, int z, CallbackInfoReturnable<Boolean> cir) {
 		var state = section.getBlockState(x, y, z);
-		Checks.same("random ticks", !cir.getReturnValue() || !state.isRandomlyTicking() && !state.getFluidState().isRandomlyTicking(), state::toString);
+		Checks.same("random ticks", !cir.getReturnValue() || !state.isRandomlyTicking() && !state.getFluidState().isRandomlyTicking(),
+				state::toString);
 	}
 }

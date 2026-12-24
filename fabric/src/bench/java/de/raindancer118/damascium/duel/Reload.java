@@ -19,19 +19,20 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * -Dduel.reload=3 loads all resources anew that many times (F3+T), every second time with another resource pack. Afterwards lists what every block
+ * -Dduel.reload=3 loads all resources anew that many times (F3+T), every second time with another resource pack. Afterwards lists what
+ * every block
  * state, every item and every letter looks like, so that two launches can be compared, and how much memory is still in use.
  */
 final class Reload {
 	static final int TIMES = Integer.getInteger("duel.reload", 0);
 	private static final String PACK = "programmer_art";
-	private static final List<Direction> SIDES = Arrays.asList(null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST);
+	private static final List<Direction> SIDES = Arrays.asList(null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH,
+			Direction.WEST, Direction.EAST);
 	private static double seconds;
 	/** Until the world is complete again and no loading screen hides it */
 	private static String whole = "";
 
-	private Reload() {
-	}
+	private Reload() {}
 
 	static void plan(Deque<Runnable> steps, Path out) {
 		for (int time = 0; time <= TIMES; time++) {
@@ -73,7 +74,8 @@ final class Reload {
 		} catch (IOException failure) {
 			throw new IllegalStateException(failure);
 		}
-		System.out.printf("DUEL reload %s %.2f s, in the world again after %s %s, looks %08x%n", name, seconds, whole, memory, looks.hashCode());
+		System.out.printf("DUEL reload %s %.2f s, in the world again after %s %s, looks %08x%n", name, seconds, whole, memory,
+				looks.hashCode());
 	}
 
 	private static List<String> looks() {
@@ -83,7 +85,8 @@ final class Reload {
 		for (var block : BuiltInRegistries.BLOCK) {
 			BlockState before = null;
 			for (var state : block.getStateDefinition().getPossibleStates()) {
-				lines.add(state + " " + look(game.getBlockRenderer().getBlockModel(state), state) + (before != null && models.requiresRender(before, state)));
+				lines.add(state + " " + look(game.getBlockRenderer().getBlockModel(state), state)
+						+ (before != null && models.requiresRender(before, state)));
 				before = state;
 			}
 		}
@@ -91,8 +94,9 @@ final class Reload {
 			lines.add(item + " " + look(game.getItemRenderer().getModel(new ItemStack(item), null, null, 0), null));
 		}
 		var fonts = ((FontAccess.Manager) ((FontAccess.Game) game).getFontManager()).getFontSets();
-		new TreeMap<>(fonts).forEach((name, font) -> new TreeMap<>(((FontAccess.OneFont) font).getGlyphsByWidth()).forEach((width, letters) ->
-			lines.add("font " + name + " " + width + " wide: " + letters.size() + " " + Arrays.hashCode(letters.intStream().sorted().toArray()))));
+		new TreeMap<>(fonts).forEach((name, font) -> new TreeMap<>(((FontAccess.OneFont) font).getGlyphsByWidth())
+				.forEach((width, letters) -> lines.add("font " + name + " " + width + " wide: " + letters.size() + " "
+						+ Arrays.hashCode(letters.intStream().sorted().toArray()))));
 		for (int row = 0; row <= Character.MAX_CODE_POINT; row += 256) {
 			var widths = new float[256];
 			for (int i = 0; i < 256; i++) {
@@ -107,8 +111,10 @@ final class Reload {
 		int quads = 0, hash = 0;
 		for (var side : SIDES) {
 			for (int seed = 0; seed < 4; seed++) {
-				var faces = model.getQuads(state, side, RandomSource.create(seed)).stream().mapToInt(quad -> Arrays.deepHashCode(new Object[]{quad.getVertices(), quad.getTintIndex(),
-					quad.getDirection().ordinal(), quad.isShade(), quad.getSprite().contents().name().toString()})).toArray();
+				var faces = model.getQuads(state, side, RandomSource.create(seed)).stream()
+						.mapToInt(quad -> Arrays.deepHashCode(new Object[] {quad.getVertices(), quad.getTintIndex(),
+							quad.getDirection().ordinal(), quad.isShade(), quad.getSprite().contents().name().toString()}))
+						.toArray();
 				if (state == null) {
 					// Front and back of a flat item come out of a HashMap by side, whose order Java rolls anew for every launch
 					Arrays.sort(faces);
@@ -118,8 +124,8 @@ final class Reload {
 			}
 		}
 		var hands = Arrays.stream(ItemDisplayContext.values()).map(model.getTransforms()::getTransform)
-			.map(each -> each.rotation + " " + each.translation + " " + each.scale).toList();
-		return String.format("%d quads %08x %b %b %b %b %s %08x ", quads, hash, model.useAmbientOcclusion(), model.isGui3d(), model.usesBlockLight(), model.isCustomRenderer(),
-			model.getParticleIcon().contents().name(), hands.hashCode());
+				.map(each -> each.rotation + " " + each.translation + " " + each.scale).toList();
+		return String.format("%d quads %08x %b %b %b %b %s %08x ", quads, hash, model.useAmbientOcclusion(), model.isGui3d(),
+				model.usesBlockLight(), model.isCustomRenderer(), model.getParticleIcon().contents().name(), hands.hashCode());
 	}
 }

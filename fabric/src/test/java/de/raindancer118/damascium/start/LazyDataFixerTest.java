@@ -28,8 +28,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class LazyDataFixerTest {
-	private static final TypeReference[] TYPES = {References.LEVEL, References.PLAYER, References.CHUNK, References.OPTIONS, References.STRUCTURE, References.ITEM_STACK, References.BLOCK_STATE};
-	private static final String[] BLOCKS = {"minecraft:grass", "minecraft:stone", "minecraft:short_grass", "minecraft:wool", "minecraft:sign", "nobody:knows"};
+	private static final TypeReference[] TYPES = {References.LEVEL, References.PLAYER, References.CHUNK, References.OPTIONS,
+		References.STRUCTURE, References.ITEM_STACK, References.BLOCK_STATE};
+	private static final String[] BLOCKS = {"minecraft:grass", "minecraft:stone", "minecraft:short_grass", "minecraft:wool",
+		"minecraft:sign", "nobody:knows"};
 	private static int today;
 
 	@BeforeAll

@@ -30,8 +30,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class Compare {
-	private Compare() {
-	}
+	private Compare() {}
 
 	public static void around(CollisionGetter getter, Entity entity, AABB box, List<VoxelShape> others, List<VoxelShape> found) {
 		var expected = new ArrayList<List<AABB>>();
@@ -44,7 +43,8 @@ public final class Compare {
 		Checks.same("colliders", expected.equals(got), () -> entity + " in " + box + " should hit " + expected + " but hits " + got);
 		if (entity != null && getter instanceof Level level) {
 			int solid = level.getEntities(entity, box.inflate(1.0E-7), EntitySelector.NO_SPECTATORS.and(entity::canCollideWith)).size();
-			Checks.same("solid entities", level.getEntityCollisions(entity, box).size() == solid, () -> entity + " in " + box + " should touch " + solid);
+			Checks.same("solid entities", level.getEntityCollisions(entity, box).size() == solid,
+					() -> entity + " in " + box + " should touch " + solid);
 		}
 	}
 
@@ -62,18 +62,21 @@ public final class Compare {
 		Checks.same("supporting block", expected.equals(found), () -> entity + " stands on " + expected + " and not on " + found);
 	}
 
-	public static void wall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there, boolean wall) {
+	public static void wall(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there,
+			boolean wall) {
 		boolean expected = Shapes.mergedFaceOccludes(here.getCollisionShape(level, from), there.getCollisionShape(level, to), direction);
 		Checks.same("walls between fluids", expected == wall, () -> "from " + here + " at " + from + " " + direction + " to " + there);
 	}
 
 	public static void amount(BlockPos pos, Direction direction, FluidState expected, FluidState found) {
-		Checks.same("fluids that spread", expected == found, () -> "from " + pos + " " + direction + " goes " + expected + " and not " + found);
+		Checks.same("fluids that spread", expected == found,
+				() -> "from " + pos + " " + direction + " goes " + expected + " and not " + found);
 	}
 
 	public static void dry(Level level, AABB bounds, boolean dry) {
 		if (dry) {
-			boolean wet = BlockPos.betweenClosedStream(bounds.deflate(0.001)).anyMatch(pos -> level.isLoaded(pos) && !level.getFluidState(pos).isEmpty());
+			boolean wet = BlockPos.betweenClosedStream(bounds.deflate(0.001))
+					.anyMatch(pos -> level.isLoaded(pos) && !level.getFluidState(pos).isEmpty());
 			Checks.same("no fluids", !wet, () -> "there is one in " + bounds);
 		}
 	}
@@ -96,7 +99,8 @@ public final class Compare {
 		int y = Mth.randomBetweenInclusive(random, chunk.getMinBuildHeight(), chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 1);
 		var pos = new BlockPos(x, y, z);
 		boolean quiet = y <= chunk.getMinBuildHeight() || chunk.getBlockState(pos).isRedstoneConductor(chunk, pos);
-		Checks.same(quiet ? "places without mobs" : "places for mobs", quiet == skipped && after == (quiet ? random.seed.get() : before), () -> pos + " in " + chunk.getPos() + ", passed " + skipped);
+		Checks.same(quiet ? "places without mobs" : "places for mobs", quiet == skipped && after == (quiet ? random.seed.get() : before),
+				() -> pos + " in " + chunk.getPos() + ", passed " + skipped);
 	}
 
 	/** @param found null if nobody knows without computing it */

@@ -18,8 +18,7 @@ public final class SpriteOpacity {
 		void damascium$leastAlpha(int alpha);
 	}
 
-	private SpriteOpacity() {
-	}
+	private SpriteOpacity() {}
 
 	static boolean isOpaque(TextureAtlasSprite sprite) {
 		return least(sprite.contents()) == 255;

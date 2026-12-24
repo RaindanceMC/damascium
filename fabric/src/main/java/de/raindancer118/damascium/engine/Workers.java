@@ -28,8 +28,7 @@ final class Workers {
 	static int patience = 20_000;
 	private static boolean started;
 
-	private Workers() {
-	}
+	private Workers() {}
 
 	static void submit(Job job) {
 		start();

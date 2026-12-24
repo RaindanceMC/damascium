@@ -6,7 +6,10 @@ import net.minecraft.world.level.levelgen.SurfaceRules.ConditionSource;
 import net.minecraft.world.level.levelgen.SurfaceRules.RuleSource;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
 
-/** What the rules for the surface make of stone at each height below the surface, no matter what is around it. See docs/proof/ground.md, theorem 7. */
+/**
+ * What the rules for the surface make of stone at each height below the surface, no matter what is around it. See docs/proof/ground.md,
+ * theorem 7.
+ */
 final class BelowSurface {
 	private enum Answer {
 		/** For a condition: true. */
@@ -39,7 +42,8 @@ final class BelowSurface {
 			if (answer == Answer.DEPENDS) {
 				break;
 			}
-			answers[y - bottom] = answer == stone ? Answer.NO : answer instanceof BlockState state && !isSolid(state) ? Answer.VARIES : answer;
+			answers[y - bottom] = answer == stone ? Answer.NO
+					: answer instanceof BlockState state && !isSolid(state) ? Answer.VARIES : answer;
 		}
 		end = y;
 		hasSurface = asksForSurface;
@@ -98,8 +102,9 @@ final class BelowSurface {
 				yield Answer.NO;
 			}
 			case SurfaceRules.VerticalGradientConditionSource gradient -> y <= gradient.trueAtAndBelow().resolveY(world) ? Answer.YES
-				: y >= gradient.falseAtAndAbove().resolveY(world) ? Answer.NO : Answer.VARIES;
-			case SurfaceRules.YConditionSource height when !height.addStoneDepth() && height.surfaceDepthMultiplier() == 0 -> y >= height.anchor().resolveY(world) ? Answer.YES : Answer.NO;
+					: y >= gradient.falseAtAndAbove().resolveY(world) ? Answer.NO : Answer.VARIES;
+			case SurfaceRules.YConditionSource height when !height.addStoneDepth() && height.surfaceDepthMultiplier() == 0 ->
+				y >= height.anchor().resolveY(world) ? Answer.YES : Answer.NO;
 			case SurfaceRules.NotConditionSource not -> switch (ask(not.target(), y)) {
 				case YES -> Answer.NO;
 				case NO -> Answer.YES;

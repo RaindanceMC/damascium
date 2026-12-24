@@ -52,7 +52,8 @@ abstract class BlockStateModelLoaderMixin implements StateModels.Loader {
 	}
 
 	@Inject(method = "<init>", at = @At("TAIL"))
-	private void damascium$keepMissing(Map<?, ?> resources, ProfilerFiller profiler, UnbakedModel missing, BlockColors colors, BiConsumer<?, ?> output, CallbackInfo ci) {
+	private void damascium$keepMissing(Map<?, ?> resources, ProfilerFiller profiler, UnbakedModel missing, BlockColors colors,
+			BiConsumer<?, ?> output, CallbackInfo ci) {
 		damascium$missing = missing;
 	}
 
@@ -61,7 +62,9 @@ abstract class BlockStateModelLoaderMixin implements StateModels.Loader {
 		if (ModelOven.isSafe()) {
 			ci.cancel();
 			nextModelGroup = StateModels.load(STATIC_DEFINITIONS,
-				output -> new BlockStateModelLoader(blockStateResources, InactiveProfiler.INSTANCE, damascium$missing, blockColors, output), discoveredModelOutput, modelGroups, nextModelGroup);
+					output -> new BlockStateModelLoader(blockStateResources, InactiveProfiler.INSTANCE, damascium$missing, blockColors,
+							output),
+					discoveredModelOutput, modelGroups, nextModelGroup);
 		}
 	}
 

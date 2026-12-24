@@ -121,7 +121,8 @@ class BannerClothTest {
 		var entry = Class.forName(AtlasSet.class.getName() + "$AtlasEntry").getDeclaredConstructors()[0];
 		entry.setAccessible(true);
 		var atlases = bare(AtlasSet.class);
-		set(AtlasSet.class, atlases, "atlases", Map.of(Sheets.BANNER_SHEET, entry.newInstance(atlas, ResourceLocation.withDefaultNamespace("banner_patterns"))));
+		set(AtlasSet.class, atlases, "atlases",
+				Map.of(Sheets.BANNER_SHEET, entry.newInstance(atlas, ResourceLocation.withDefaultNamespace("banner_patterns"))));
 		var models = bare(ModelManager.class);
 		set(ModelManager.class, models, "atlases", atlases);
 		var game = bare(Minecraft.class);
@@ -147,8 +148,10 @@ class BannerClothTest {
 
 	private static List<BlockState> states() {
 		var all = new ArrayList<BlockState>();
-		BannerBlock.ROTATION.getPossibleValues().forEach(turn -> all.add(Blocks.RED_BANNER.defaultBlockState().setValue(BannerBlock.ROTATION, turn)));
-		Direction.Plane.HORIZONTAL.forEach(side -> all.add(Blocks.BLUE_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, side)));
+		BannerBlock.ROTATION.getPossibleValues()
+				.forEach(turn -> all.add(Blocks.RED_BANNER.defaultBlockState().setValue(BannerBlock.ROTATION, turn)));
+		Direction.Plane.HORIZONTAL
+				.forEach(side -> all.add(Blocks.BLUE_WALL_BANNER.defaultBlockState().setValue(WallBannerBlock.FACING, side)));
 		return all;
 	}
 
@@ -157,7 +160,8 @@ class BannerClothTest {
 		var random = new Random(20);
 		for (var state : states()) {
 			for (int tick = 0; tick < 100; tick++) {
-				var pos = new BlockPos(random.nextInt(60_000_000) - 30_000_000, random.nextInt(384) - 64, random.nextInt(60_000_000) - 30_000_000);
+				var pos = new BlockPos(random.nextInt(60_000_000) - 30_000_000, random.nextInt(384) - 64,
+						random.nextInt(60_000_000) - 30_000_000);
 				var banner = new BannerBlockEntity(pos, state);
 				banner.setLevel(level);
 				time.setGameTime(random.nextInt(1 << 20) * 100L + tick);
@@ -166,7 +170,8 @@ class BannerClothTest {
 				renderer.render(banner, partialTick, new PoseStack(), type -> seen.computeIfAbsent(type, none -> new Seen()), 0, 0);
 				assertEquals(2, seen.size(), "the bare cloth and one colour");
 				var ours = new Seen();
-				cloth.compile(BannerCloth.turned(BannerCloth.hanging(state), BannerCloth.turn(pos, time.getGameTime(), partialTick)), ours, 0, 0, -1);
+				cloth.compile(BannerCloth.turned(BannerCloth.hanging(state), BannerCloth.turn(pos, time.getGameTime(), partialTick)), ours,
+						0, 0, -1);
 				for (var theirs : seen.values()) {
 					assertArrayEquals(theirs.last(CLOTH_VERTICES), ours.last(CLOTH_VERTICES));
 				}
@@ -230,8 +235,10 @@ class BannerClothTest {
 		float turn = -0.03F;
 		var bare = strip(false, 0, parts(state, turn));
 		assertNotNull(BannerCloth.find(new Recording.Strip[] {bare}, state, turn));
-		assertNull(BannerCloth.find(new Recording.Strip[] {strip(false, 0, parts(state, Math.nextUp(turn) + 0.001F))}, state, turn), "nothing moves like a cloth");
-		assertNull(BannerCloth.find(new Recording.Strip[] {bare, strip(true, 0, parts(state, turn, 0.2F))}, state, turn), "a pattern beside its cloth");
+		assertNull(BannerCloth.find(new Recording.Strip[] {strip(false, 0, parts(state, Math.nextUp(turn) + 0.001F))}, state, turn),
+				"nothing moves like a cloth");
+		assertNull(BannerCloth.find(new Recording.Strip[] {bare, strip(true, 0, parts(state, turn, 0.2F))}, state, turn),
+				"a pattern beside its cloth");
 		assertNull(BannerCloth.find(new Recording.Strip[] {strip(true, 0, parts(state, turn))}, state, turn), "patterns without a cloth");
 		assertNull(BannerCloth.find(new Recording.Strip[] {bare, strip(false, 4)}, state, turn), "vertices");
 	}

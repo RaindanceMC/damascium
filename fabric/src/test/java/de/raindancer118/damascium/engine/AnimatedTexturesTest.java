@@ -40,7 +40,8 @@ class AnimatedTexturesTest {
 				for (int x = 0; x < 8; x++) {
 					if (x < (tiles[at + 1] >> 8 & 15) && y < (tiles[at + 1] >> 12 & 15)) {
 						int texel = ((tiles[at] >>> 16) + y) * SIZE + (tiles[at] & 0xFFFF) + x;
-						atlas[tiles[at + 1] & 7][texel] = MemoryUtil.memGetInt(patches.pixels() + 4L * (tiles[at + 2] + y * tiles[at + 3] + x));
+						atlas[tiles[at + 1] & 7][texel] = MemoryUtil
+								.memGetInt(patches.pixels() + 4L * (tiles[at + 2] + y * tiles[at + 3] + x));
 					}
 				}
 			}
@@ -108,7 +109,7 @@ class AnimatedTexturesTest {
 			MemoryUtil.memPutInt(next + 4L * i, random.nextInt(256) << 24 | a << 16 | 255 - b << 8 | b);
 		}
 		var blend = new FrameBlend();
-		for (int time : new int[]{1, 2, 3, 5, 7, 8, 10, 40, 300}) {
+		for (int time : new int[] {1, 2, 3, 5, 7, 8, 10, 40, 300}) {
 			for (int passed = 0; passed < time; passed += Math.max(1, time / 13)) {
 				double share = 1.0 - (double) passed / time;
 				blend.share(passed, time);
@@ -116,7 +117,8 @@ class AnimatedTexturesTest {
 				for (int i = 0; i < count; i++) {
 					int a = MemoryUtil.memGetInt(now + 4L * i);
 					int b = MemoryUtil.memGetInt(next + 4L * i);
-					int expected = a & 0xFF000000 | mix(share, a >> 16 & 0xFF, b >> 16 & 0xFF) << 16 | mix(share, a >> 8 & 0xFF, b >> 8 & 0xFF) << 8 | mix(share, a & 0xFF, b & 0xFF);
+					int expected = a & 0xFF000000 | mix(share, a >> 16 & 0xFF, b >> 16 & 0xFF) << 16
+							| mix(share, a >> 8 & 0xFF, b >> 8 & 0xFF) << 8 | mix(share, a & 0xFF, b & 0xFF);
 					assertEquals(expected, MemoryUtil.memGetInt(to + 4L * i));
 				}
 			}

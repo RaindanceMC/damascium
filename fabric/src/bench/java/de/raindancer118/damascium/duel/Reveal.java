@@ -49,11 +49,9 @@ public final class Reveal {
 	private static FloatBuffer depth;
 
 	/** @param way 0 in the player's eyes, 1 at the end */
-	private record Shot(String name, double way, boolean frozen, boolean bare, double seconds) {
-	}
+	private record Shot(String name, double way, boolean frozen, boolean bare, double seconds) {}
 
-	private Reveal() {
-	}
+	private Reveal() {}
 
 	static void start(String name, Path out) {
 		folder = out.resolve(name);

@@ -24,8 +24,8 @@ abstract class SurfaceSystemMixin {
 	private BlockState defaultBlock;
 
 	@WrapMethod(method = "buildSurface")
-	private void damascium$cover(RandomState random, BiomeManager biomes, Registry<Biome> registry, boolean isFlat, WorldGenerationContext world, ChunkAccess chunk, NoiseChunk noise,
-		SurfaceRules.RuleSource rules, Operation<Void> original) {
+	private void damascium$cover(RandomState random, BiomeManager biomes, Registry<Biome> registry, boolean isFlat,
+			WorldGenerationContext world, ChunkAccess chunk, NoiseChunk noise, SurfaceRules.RuleSource rules, Operation<Void> original) {
 		if (SurfaceCover.isPossible(chunk, defaultBlock)) {
 			new SurfaceCover((SurfaceSystem) (Object) this, chunk).build(random, biomes, registry, isFlat, world, noise, rules);
 		} else {

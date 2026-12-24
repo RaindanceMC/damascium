@@ -17,11 +17,11 @@ public final class EndPortal {
 	private static final float SIZE = 0.2F;
 	private static final float SPEED = 0.01F;
 
-	private EndPortal() {
-	}
+	private EndPortal() {}
 
 	/** @param down and up where the lower and the upper side are */
-	public static void draw(PoseStack pose, MultiBufferSource buffers, Predicate<Direction> isVisible, float down, float up, int light, int overlay) {
+	public static void draw(PoseStack pose, MultiBufferSource buffers, Predicate<Direction> isVisible, float down, float up, int light,
+			int overlay) {
 		var buffer = buffers.getBuffer(RenderType.entitySolid(TheEndPortalRenderer.END_PORTAL_LOCATION));
 		float way = Frame.seconds() * SPEED % 1;
 		for (var side : Direction.values()) {
@@ -42,11 +42,12 @@ public final class EndPortal {
 		};
 	}
 
-	private static void side(PoseStack.Pose pose, VertexConsumer buffer, Direction side, float[] corners, float way, int light, int overlay) {
+	private static void side(PoseStack.Pose pose, VertexConsumer buffer, Direction side, float[] corners, float way, int light,
+			int overlay) {
 		for (int i = 0; i < 4; i++) {
 			buffer.addVertex(pose, corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2]).setColor(0.075F, 0.15F, 0.2F, 1)
-				.setUv(way + (i > 1 ? SIZE : 0), way + (i == 1 || i == 2 ? SIZE : 0)).setOverlay(overlay).setLight(light)
-				.setNormal(pose, side.getStepX(), side.getStepY(), side.getStepZ());
+					.setUv(way + (i > 1 ? SIZE : 0), way + (i == 1 || i == 2 ? SIZE : 0)).setOverlay(overlay).setLight(light)
+					.setNormal(pose, side.getStepX(), side.getStepY(), side.getStepZ());
 		}
 	}
 }

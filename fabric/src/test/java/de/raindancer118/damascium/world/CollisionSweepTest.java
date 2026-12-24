@@ -25,14 +25,17 @@ class CollisionSweepTest {
 			for (int i = 0; i < 500; i++) {
 				double x = random.nextDouble() * 44 - 14, y = random.nextDouble() * 110 - 40, z = random.nextDouble() * 44 - 14;
 				boolean flat = random.nextInt(3) == 0;
-				var box = new AABB(x, y, z, x + random.nextDouble() * 3, y + (flat ? 1e-6 : random.nextDouble() * 20), z + random.nextDouble() * 3);
+				var box = new AABB(x, y, z, x + random.nextDouble() * 3, y + (flat ? 1e-6 : random.nextDouble() * 20),
+						z + random.nextDouble() * 3);
 				if (random.nextInt(4) == 0) {
-					box = new AABB(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.ceil(box.maxX), Mth.ceil(box.maxY), Mth.ceil(box.maxZ));
+					box = new AABB(Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.ceil(box.maxX), Mth.ceil(box.maxY),
+							Mth.ceil(box.maxZ));
 				}
 				var expected = new ArrayList<BlockPos>();
-				new BlockCollisions<>(place, (Entity) null, box, random.nextInt(8) == 0, (pos, shape) -> pos.immutable()).forEachRemaining(expected::add);
+				new BlockCollisions<>(place, (Entity) null, box, random.nextInt(8) == 0, (pos, shape) -> pos.immutable())
+						.forEachRemaining(expected::add);
 				var cursor = new Cursor3D(Mth.floor(box.minX - 1e-7) - 1, Mth.floor(box.minY - 1e-7) - 1, Mth.floor(box.minZ - 1e-7) - 1,
-					Mth.floor(box.maxX + 1e-7) + 1, Mth.floor(box.maxY + 1e-7) + 1, Mth.floor(box.maxZ + 1e-7) + 1);
+						Mth.floor(box.maxX + 1e-7) + 1, Mth.floor(box.maxY + 1e-7) + 1, Mth.floor(box.maxZ + 1e-7) + 1);
 				var sweep = new CollisionSweep(place, cursor, box);
 				int next = 0;
 				long last = -1;
@@ -46,7 +49,8 @@ class CollisionSweepTest {
 					stops++;
 				}
 				assertTrue(!sweep.advance(), "goes on after the end");
-				assertEquals(expected.size(), next, "missed " + (next < expected.size() ? expected.get(next) : "nothing") + " around " + box);
+				assertEquals(expected.size(), next,
+						"missed " + (next < expected.size() ? expected.get(next) : "nothing") + " around " + box);
 				collisions += expected.size();
 				places += cursor.width * cursor.height * cursor.depth;
 			}

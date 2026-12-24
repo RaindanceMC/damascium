@@ -19,56 +19,66 @@ import org.spongepowered.asm.mixin.transformer.ext.Extensions;
  * beginning of their name below this package. Players have switches for whole parts in the settings.
  */
 public final class Choice implements IMixinConfigPlugin {
-	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.", "world.entity.", "world.poi.", "world.save.", "world.ticks.");
+	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.",
+			"world.entity.", "world.poi.", "world.save.", "world.ticks.");
 	private static final List<String> LIGHT = List.of("sharing.light.", "world.idle.", "world.light.");
 	/** Any other mod can forbid injections into interfaces for everybody by asking for an old Java version. */
 	private static final String INTERFACE = "world.entity.BlockGetterMixin";
 	/** Which mod does which parts already, or does them so differently that ours would not fit. */
 	private static final Map<String, List<String>> OTHERS = Map.ofEntries(
-		Map.entry("ferritecore", List.of("memory.")),
-		Map.entry("immediatelyfast", List.of("batch.")),
-		Map.entry("entity_model_features", List.of("models.")),
-		Map.entry("iris", List.of("shading.", "render.")),
-		Map.entry("sodium", List.of("render.")),
-		Map.entry("vulkanmod", List.of("render.")),
-		Map.entry("modernfix", List.of("start.BlockStateCache", "start.ClimateList", "start.StructureState", "start.UnihexProvider", "start.WallBlock")),
-		Map.entry("lazydfu", List.of("start.DataFixers")),
-		Map.entry("lithium", LITHIUM),
-		// What Lithium is called where others have ported it to
-		Map.entry("canary", LITHIUM),
-		Map.entry("radium", LITHIUM),
-		// Makes new land with functions of its own, and loads and saves chunks and the places for villagers in threads of its own
-		Map.entry("c2me", List.of("ground.", "memory.PalettedContainer", "sharing.", "start.ClimateList", "world.chunk.", "world.idle.", "world.load.", "world.poi.", "world.reach.", "world.save.ChunkSerializer", "world.ticking.", "world.unload.")),
-		// Decides on its own when a connection sends, and finds out who is close to an entity
-		Map.entry("vmp", List.of("sending.ConnectionMixin", "sending.ServerGamePacketListenerImplMixin", "sending.TrackedEntityMixin", "world.spawn.NearestPlayer")),
-		// Writes blocks past the container
-		Map.entry("noisium", List.of("ground.", "sharing.")),
-		Map.entry("moonrise", List.of("sharing.")),
-		Map.entry("scalablelux", LIGHT),
-		Map.entry("starlight", LIGHT),
-		Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")),
-		Map.entry("sable", List.of(INTERFACE)));
-	private static final Map<String, Predicate<Settings>> SWITCHES = Map.of("memory.", settings -> settings.memory, "sharing.", settings -> settings.memory, "batch.", settings -> settings.batching);
+			Map.entry("ferritecore", List.of("memory.")),
+			Map.entry("immediatelyfast", List.of("batch.")),
+			Map.entry("entity_model_features", List.of("models.")),
+			Map.entry("iris", List.of("shading.", "render.")),
+			Map.entry("sodium", List.of("render.")),
+			Map.entry("vulkanmod", List.of("render.")),
+			Map.entry("modernfix",
+					List.of("start.BlockStateCache", "start.ClimateList", "start.StructureState", "start.UnihexProvider",
+							"start.WallBlock")),
+			Map.entry("lazydfu", List.of("start.DataFixers")), Map.entry("lithium", LITHIUM),
+			// What Lithium is called where others have ported it to
+			Map.entry("canary", LITHIUM),
+			Map.entry("radium", LITHIUM),
+			// Makes new land with functions of its own, and loads and saves chunks and the places for villagers in threads of its own
+			Map.entry("c2me",
+					List.of("ground.", "memory.PalettedContainer", "sharing.", "start.ClimateList", "world.chunk.", "world.idle.",
+							"world.load.", "world.poi.", "world.reach.", "world.save.ChunkSerializer", "world.ticking.", "world.unload.")),
+			// Decides on its own when a connection sends, and finds out who is close to an entity
+			Map.entry("vmp",
+					List.of("sending.ConnectionMixin", "sending.ServerGamePacketListenerImplMixin", "sending.TrackedEntityMixin",
+							"world.spawn.NearestPlayer")),
+			// Writes blocks past the container
+			Map.entry("noisium", List.of("ground.", "sharing.")),
+			Map.entry("moonrise", List.of("sharing.")),
+			Map.entry("scalablelux", LIGHT),
+			Map.entry("starlight", LIGHT),
+			Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")),
+			Map.entry("sable", List.of(INTERFACE)));
+	private static final Map<String, Predicate<Settings>> SWITCHES = Map.of("memory.", settings -> settings.memory, "sharing.",
+			settings -> settings.memory, "batch.", settings -> settings.batching);
 	private static final List<String> OFF = List.of(System.getProperty("damascium.off", "").split(","));
 	private static final int BASE = Choice.class.getPackageName().length() + 1;
 
 	@Override
 	public void onLoad(String mixinPackage) {
-		ForeignMixins.prepare((Extensions) ((IMixinTransformer) MixinEnvironment.getCurrentEnvironment().getActiveTransformer()).getExtensions());
+		ForeignMixins.prepare(
+				(Extensions) ((IMixinTransformer) MixinEnvironment.getCurrentEnvironment().getActiveTransformer()).getExtensions());
 	}
 
 	@Override
 	public boolean shouldApplyMixin(String target, String mixin) {
 		var name = mixin.substring(BASE);
 		return OFF.stream().noneMatch(off -> !off.isBlank() && name.startsWith(off))
-			&& (!name.equals(INTERFACE) || MixinEnvironment.Feature.INJECTORS_IN_INTERFACE_MIXINS.isEnabled())
-			&& SWITCHES.entrySet().stream().noneMatch(entry -> name.startsWith(entry.getKey()) && !entry.getValue().test(Settings.get()))
-			&& !isDoneByOthers(name, Platform::isLoaded);
+				&& (!name.equals(INTERFACE) || MixinEnvironment.Feature.INJECTORS_IN_INTERFACE_MIXINS.isEnabled())
+				&& SWITCHES.entrySet().stream()
+						.noneMatch(entry -> name.startsWith(entry.getKey()) && !entry.getValue().test(Settings.get()))
+				&& !isDoneByOthers(name, Platform::isLoaded);
 	}
 
 	/** @param name of a mixin, below this package */
 	public static boolean isDoneByOthers(String name, Predicate<String> isLoaded) {
-		return OTHERS.entrySet().stream().anyMatch(other -> other.getValue().stream().anyMatch(name::startsWith) && isLoaded.test(other.getKey()));
+		return OTHERS.entrySet().stream()
+				.anyMatch(other -> other.getValue().stream().anyMatch(name::startsWith) && isLoaded.test(other.getKey()));
 	}
 
 	@Override
@@ -77,8 +87,7 @@ public final class Choice implements IMixinConfigPlugin {
 	}
 
 	@Override
-	public void acceptTargets(Set<String> own, Set<String> others) {
-	}
+	public void acceptTargets(Set<String> own, Set<String> others) {}
 
 	@Override
 	public List<String> getMixins() {
@@ -86,8 +95,7 @@ public final class Choice implements IMixinConfigPlugin {
 	}
 
 	@Override
-	public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-	}
+	public void preApply(String name, ClassNode target, String mixin, IMixinInfo info) {}
 
 	@Override
 	public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {

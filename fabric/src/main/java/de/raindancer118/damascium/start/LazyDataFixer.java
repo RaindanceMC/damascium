@@ -35,7 +35,8 @@ public final class LazyDataFixer implements DataFixer {
 
 	/** What Minecraft does at every start, so that the first old world opens faster. */
 	public CompletableFuture<?> optimize(Set<TypeReference> types) {
-		var executor = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("Datafixer Bootstrap").daemon().priority(Thread.MIN_PRIORITY).factory());
+		var executor = Executors
+				.newSingleThreadExecutor(Thread.ofPlatform().name("Datafixer Bootstrap").daemon().priority(Thread.MIN_PRIORITY).factory());
 		return built().optimize(types, executor).whenComplete((done, failure) -> executor.shutdown());
 	}
 

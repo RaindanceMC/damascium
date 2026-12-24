@@ -33,17 +33,18 @@ final class Chunks {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
 		ALL = StreamSupport.stream(Block.BLOCK_STATE_REGISTRY.spliterator(), false).toList();
-		SHAPED = ALL.stream().filter(state -> state.getBlock().hasDynamicShape() || state.canOcclude() && state.useShapeForLightOcclusion()).toList();
+		SHAPED = ALL.stream().filter(state -> state.getBlock().hasDynamicShape() || state.canOcclude() && state.useShapeForLightOcclusion())
+				.toList();
 	}
 
-	private Chunks() {
-	}
+	private Chunks() {}
 
 	/** @param air how much of it stays empty, from 0 to 1 */
 	static ProtoChunk random(Random random, int x, int z, double air) {
 		var sections = new LevelChunkSection[HEIGHT.getSectionsCount()];
 		for (int i = 0; i < sections.length; i++) {
-			var states = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+			var states = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(),
+					PalettedContainer.Strategy.SECTION_STATES);
 			int kind = random.nextInt(8);
 			if (kind == 0) {
 				var only = pick(random);
@@ -67,7 +68,8 @@ final class Chunks {
 	static ProtoChunk full(BlockState state, int x, int z) {
 		var sections = new LevelChunkSection[HEIGHT.getSectionsCount()];
 		for (int i = 0; i < sections.length; i++) {
-			sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, state, PalettedContainer.Strategy.SECTION_STATES), null);
+			sections[i] = new LevelChunkSection(
+					new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, state, PalettedContainer.Strategy.SECTION_STATES), null);
 		}
 		return chunk(sections, x, z);
 	}
@@ -77,11 +79,14 @@ final class Chunks {
 		var sections = new LevelChunkSection[HEIGHT.getSectionsCount()];
 		for (int i = 0; i < sections.length; i++) {
 			int bottom = HEIGHT.getMinSection() + i << 2;
-			var biomes = new PalettedContainer<>(ids, source.getNoiseBiome(x << 2, bottom, z << 2), PalettedContainer.Strategy.SECTION_BIOMES);
+			var biomes = new PalettedContainer<>(ids, source.getNoiseBiome(x << 2, bottom, z << 2),
+					PalettedContainer.Strategy.SECTION_BIOMES);
 			for (int cell = 0; cell < 64; cell++) {
-				biomes.getAndSetUnchecked(cell & 3, cell >> 4, cell >> 2 & 3, source.getNoiseBiome((x << 2) + (cell & 3), bottom + (cell >> 4), (z << 2) + (cell >> 2 & 3)));
+				biomes.getAndSetUnchecked(cell & 3, cell >> 4, cell >> 2 & 3,
+						source.getNoiseBiome((x << 2) + (cell & 3), bottom + (cell >> 4), (z << 2) + (cell >> 2 & 3)));
 			}
-			sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES), biomes);
+			sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, Blocks.AIR.defaultBlockState(),
+					PalettedContainer.Strategy.SECTION_STATES), biomes);
 		}
 		var chunk = chunk(sections, x, z);
 		chunk.setPersistedStatus(ChunkStatus.BIOMES);

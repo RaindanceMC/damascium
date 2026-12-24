@@ -14,10 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FogRendererMixin {
 	/** Only the fog at the end of the view. That in water, lava, the Nether and of effects belongs to the game. */
 	@Inject(method = "setupFog", at = @At("RETURN"))
-	private static void damascium$end(Camera camera, FogRenderer.FogMode mode, float distance, boolean isThick, float partialTick, CallbackInfo ci) {
+	private static void damascium$end(Camera camera, FogRenderer.FogMode mode, float distance, boolean isThick, float partialTick,
+			CallbackInfo ci) {
 		var settings = Settings.get();
-		if (settings.fog && settings.fogStart == 100 || mode != FogRenderer.FogMode.FOG_TERRAIN || isThick || RenderSystem.getShaderFogEnd() != distance
-			|| RenderSystem.getShaderFogStart() != Details.usualFogStart(distance)) {
+		if (settings.fog && settings.fogStart == 100 || mode != FogRenderer.FogMode.FOG_TERRAIN || isThick
+				|| RenderSystem.getShaderFogEnd() != distance
+				|| RenderSystem.getShaderFogStart() != Details.usualFogStart(distance)) {
 			return;
 		}
 		RenderSystem.setShaderFogStart(settings.fog ? Details.usualFogStart(distance) * settings.fogStart / 100 : Details.NO_FOG);

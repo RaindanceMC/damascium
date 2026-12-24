@@ -11,18 +11,22 @@ import net.minecraft.server.packs.resources.IoSupplier;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import org.slf4j.LoggerFactory;
 
-/** Whether a resource pack has its own shaders for something that Damascium draws. Ours know nothing about them, so then Minecraft has to do it. */
+/**
+ * Whether a resource pack has its own shaders for something that Damascium draws. Ours know nothing about them, so then Minecraft has to do
+ * it.
+ */
 public final class ReplacedShaders {
 	static final List<ResourceLocation> TERRAIN = files(Stream.concat(
-		Stream.of("solid", "cutout_mipped", "cutout", "translucent", "tripwire").flatMap(layer -> Stream.of(".json", ".vsh", ".fsh").map(end -> "core/rendertype_" + layer + end)),
-		Stream.of("include/light.glsl", "include/fog.glsl")));
-	static final List<ResourceLocation> RAIN = files(Stream.of("core/particle.json", "core/particle.vsh", "core/particle.fsh", "include/fog.glsl"));
+			Stream.of("solid", "cutout_mipped", "cutout", "translucent", "tripwire")
+					.flatMap(layer -> Stream.of(".json", ".vsh", ".fsh").map(end -> "core/rendertype_" + layer + end)),
+			Stream.of("include/light.glsl", "include/fog.glsl")));
+	static final List<ResourceLocation> RAIN = files(
+			Stream.of("core/particle.json", "core/particle.vsh", "core/particle.fsh", "include/fog.glsl"));
 
 	private static boolean terrain;
 	private static boolean rain;
 
-	private ReplacedShaders() {
-	}
+	private ReplacedShaders() {}
 
 	private static List<ResourceLocation> files(Stream<String> names) {
 		return names.map(name -> ResourceLocation.withDefaultNamespace("shaders/" + name)).toList();
@@ -37,16 +41,20 @@ public final class ReplacedShaders {
 		return rain;
 	}
 
-	/** @param resources the ones in use from now on. @param minecrafts null for what Minecraft does not have */
+	/**
+	 * @param resources the ones in use from now on.
+	 * @param minecrafts null for what Minecraft does not have
+	 */
 	public static void look(ResourceProvider resources, Function<ResourceLocation, IoSupplier<InputStream>> minecrafts) {
 		terrain = isAnyReplaced(TERRAIN, "the terrain", resources, minecrafts);
 		rain = isAnyReplaced(RAIN, "rain and snow", resources, minecrafts);
 	}
 
-	private static boolean isAnyReplaced(List<ResourceLocation> files, String what, ResourceProvider resources, Function<ResourceLocation, IoSupplier<InputStream>> minecrafts) {
+	private static boolean isAnyReplaced(List<ResourceLocation> files, String what, ResourceProvider resources,
+			Function<ResourceLocation, IoSupplier<InputStream>> minecrafts) {
 		var first = files.stream().filter(file -> isReplaced(file, resources, minecrafts.apply(file))).findFirst();
 		first.ifPresent(file -> LoggerFactory.getLogger("Damascium").warn("The resource pack {} has its own {}, so Minecraft draws {}",
-			resources.getResource(file).map(resource -> resource.sourcePackId()).orElse("?"), file, what));
+				resources.getResource(file).map(resource -> resource.sourcePackId()).orElse("?"), file, what));
 		return first.isPresent();
 	}
 

@@ -69,7 +69,8 @@ final class Buffers {
 			}
 			int state = glCheckNamedFramebufferStatus(id, GL_FRAMEBUFFER);
 			if (state != GL_FRAMEBUFFER_COMPLETE) {
-				throw new PackException("The driver cannot draw into " + name + " " + Arrays.toString(buffers) + ": " + Integer.toHexString(state));
+				throw new PackException(
+						"The driver cannot draw into " + name + " " + Arrays.toString(buffers) + ": " + Integer.toHexString(state));
 			}
 			return id;
 		}
@@ -211,8 +212,9 @@ final class Buffers {
 	void clear(boolean all, float[] fog) {
 		for (int i = 0; i < count(); i++) {
 			if (used[i] && (all || wishes[i].clear)) {
-				float[] color = wishes[i].clearColor != null ? wishes[i].clearColor : fog != null && i == 0 ? fog
-					: fog == null || i == 1 ? new float[] {1, 1, 1, 1} : new float[4];
+				float[] color = wishes[i].clearColor != null ? wishes[i].clearColor
+						: fog != null && i == 0 ? fog
+								: fog == null || i == 1 ? new float[] {1, 1, 1, 1} : new float[4];
 				for (int side = 0; side < (twice[i] ? 2 : 1); side++) {
 					if (all || leftovers == null || leftovers.areSeen(i, side == 1)) {
 						clear(framebuffers[side][i], format(i), color);
@@ -256,7 +258,8 @@ final class Buffers {
 		odd = !odd;
 		for (int i = 0; i < count(); i++) {
 			if (second[i] && twice[i] && !wishes[i].clear && !swaps[i]) {
-				glCopyImageSubData(textures[1][i], GL_TEXTURE_2D, 0, 0, 0, 0, textures[0][i], GL_TEXTURE_2D, 0, 0, 0, 0, widths[i], heights[i], 1);
+				glCopyImageSubData(textures[1][i], GL_TEXTURE_2D, 0, 0, 0, 0, textures[0][i], GL_TEXTURE_2D, 0, 0, 0, 0, widths[i],
+						heights[i], 1);
 			}
 		}
 	}

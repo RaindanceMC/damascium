@@ -18,35 +18,60 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
-	@WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSnowAndRain(Lnet/minecraft/client/renderer/LightTexture;FDDD)V"))
+	@WrapWithCondition(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSnowAndRain(Lnet/minecraft/client/renderer/LightTexture;FDDD)V"))
 	private boolean damascium$rain(LevelRenderer renderer, LightTexture light, float partialTick, double x, double y, double z) {
 		return Settings.get().rain;
 	}
 
-	@ModifyExpressionValue(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;useFancyGraphics()Z"))
+	@ModifyExpressionValue(
+			method = "renderSnowAndRain",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;useFancyGraphics()Z"))
 	private boolean damascium$rainReach(boolean isFancy) {
 		int wish = Settings.get().rainReach;
 		return wish == 0 ? isFancy : wish == 2;
 	}
 
-	@WrapWithCondition(method = "tickRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
-	private boolean damascium$splash(ClientLevel level, ParticleOptions kind, double x, double y, double z, double speedX, double speedY, double speedZ) {
+	@WrapWithCondition(
+			method = "tickRain",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;DDDDDD)V"))
+	private boolean damascium$splash(ClientLevel level, ParticleOptions kind, double x, double y, double z, double speedX, double speedY,
+			double speedZ) {
 		return Settings.get().rainSplashes;
 	}
 
-	@WrapWithCondition(method = "renderLevel", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V"))
-	private boolean damascium$sky(LevelRenderer renderer, Matrix4f view, Matrix4f projection, float partialTick, Camera camera, boolean foggy, Runnable fog) {
+	@WrapWithCondition(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/Camera;ZLjava/lang/Runnable;)V"))
+	private boolean damascium$sky(LevelRenderer renderer, Matrix4f view, Matrix4f projection, float partialTick, Camera camera,
+			boolean foggy, Runnable fog) {
 		return Settings.get().sky;
 	}
 
 	/** The first one is the glow of the sunrise. */
-	@WrapOperation(method = "renderSky", at = @At(value = "INVOKE", ordinal = 1, target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
+	@WrapOperation(
+			method = "renderSky",
+			at = @At(
+					value = "INVOKE",
+					ordinal = 1,
+					target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
 	private void damascium$sun(MeshData mesh, Operation<Void> draw) {
 		damascium$drawIf(Settings.get().sun, mesh, draw);
 	}
 
-	@WrapOperation(method = "renderSky", at = @At(value = "INVOKE", ordinal = 2, target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
+	@WrapOperation(
+			method = "renderSky",
+			at = @At(
+					value = "INVOKE",
+					ordinal = 2,
+					target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
 	private void damascium$moon(MeshData mesh, Operation<Void> draw) {
 		damascium$drawIf(Settings.get().moon, mesh, draw);
 	}
@@ -60,7 +85,9 @@ abstract class LevelRendererMixin {
 		}
 	}
 
-	@ModifyExpressionValue(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getStarBrightness(F)F"))
+	@ModifyExpressionValue(
+			method = "renderSky",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientLevel;getStarBrightness(F)F"))
 	private float damascium$stars(float brightness) {
 		return Settings.get().stars ? brightness : 0;
 	}

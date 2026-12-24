@@ -7,7 +7,10 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Works out expressions term by term, slowly and without a class, as something to compare with. Minecraft has to put its parts back before each frame. */
+/**
+ * Works out expressions term by term, slowly and without a class, as something to compare with. Minecraft has to put its parts back before
+ * each frame.
+ */
 final class Walk {
 	private final Variant variant;
 	private final Map<Object, Double> remembered = new HashMap<>();
@@ -38,7 +41,8 @@ final class Walk {
 	private double work(Term term) {
 		return switch (term.kind) {
 			case CONSTANT -> term.value();
-			case INPUT -> call(Arrays.stream(EntityMoment.class.getMethods()).filter(method -> method.getName().equals(term.what)).findFirst().orElseThrow());
+			case INPUT -> call(Arrays.stream(EntityMoment.class.getMethods()).filter(method -> method.getName().equals(term.what))
+					.findFirst().orElseThrow());
 			case CHOICE -> value(value(term.of[0]) != 0 ? term.of[1] : term.of[2]);
 			case LOAD -> load((Place) term.what);
 			case CALL -> operate(term);
@@ -50,7 +54,8 @@ final class Walk {
 			return remembered.getOrDefault(place, 0.0);
 		}
 		var piece = place.bone().piece;
-		return piece == null ? place.channel().get(rig.parts(0)[variant.bones.indexOf(place.bone())]) : remembered.getOrDefault(place, (double) piece.first(place.channel()));
+		return piece == null ? place.channel().get(rig.parts(0)[variant.bones.indexOf(place.bone())])
+				: remembered.getOrDefault(place, (double) piece.first(place.channel()));
 	}
 
 	private double operate(Term term) {

@@ -40,8 +40,7 @@ public final class Frame {
 	/** What the particle engine has to leave out, null for nothing */
 	private static Boolean solidParticles;
 
-	private Frame() {
-	}
+	private Frame() {}
 
 	/** Whether the world is being drawn with a pack right now */
 	public static boolean isDrawing() {
@@ -170,8 +169,9 @@ public final class Frame {
 	}
 
 	public static boolean draws(ParticleRenderType type) {
-		return solidParticles == null || solidParticles == (type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT
-			|| type == ParticleRenderType.CUSTOM || type == ParticleRenderType.NO_RENDER);
+		return solidParticles == null
+				|| solidParticles == (type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT
+						|| type == ParticleRenderType.CUSTOM || type == ParticleRenderType.NO_RENDER);
 	}
 
 	/** What is drawn from now on belongs to this entity. */
@@ -310,9 +310,10 @@ public final class Frame {
 	}
 
 	/** @return whether the entity is in the buffers now, because the light has just seen the very same */
-	public static boolean repeat(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+	public static boolean repeat(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack pose,
+			MultiBufferSource buffers, int light) {
 		return pipeline != null && (pose.last().pose().properties() & Matrix4fc.PROPERTY_IDENTITY) != 0
-			&& pipeline.twice.repeat(entity, x, y, z, yaw, partialTick, light, buffers);
+				&& pipeline.twice.repeat(entity, x, y, z, yaw, partialTick, light, buffers);
 	}
 
 	/** Whether the round shadows below entities are left out, because the pack throws real ones */
@@ -330,7 +331,8 @@ public final class Frame {
 	 *
 	 * @return whether Minecraft has nothing left to do
 	 */
-	public static boolean section(VertexBuffer buffer, RenderType type, float x, float y, float z, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
+	public static boolean section(VertexBuffer buffer, RenderType type, float x, float y, float z, Matrix4f view, Matrix4f projection,
+			ShaderInstance shader) {
 		if (pipeline == null) {
 			return false;
 		}

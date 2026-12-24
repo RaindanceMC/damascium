@@ -28,7 +28,9 @@ abstract class MinecraftServerMixin {
 		}
 	}
 
-	@WrapOperation(method = "waitForTasks", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ReentrantBlockableEventLoop;waitForTasks()V"))
+	@WrapOperation(
+			method = "waitForTasks",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ReentrantBlockableEventLoop;waitForTasks()V"))
 	private void damascium$sleep(MinecraftServer self, Operation<Void> original) {
 		if (damascium$waits) {
 			TickWait.sleep(nextTickTimeNanos);

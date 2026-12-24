@@ -29,8 +29,7 @@ public final class Checks {
 	private static final Map<String, LongAdder> SAME = new ConcurrentHashMap<>();
 	private static final Map<String, LongAdder> DIFFERENT = new ConcurrentHashMap<>();
 
-	private Checks() {
-	}
+	private Checks() {}
 
 	public static void same(String what, boolean same, Supplier<String> details) {
 		(same ? SAME : DIFFERENT).computeIfAbsent(what, key -> new LongAdder()).increment();
@@ -45,8 +44,7 @@ public final class Checks {
 		}
 	}
 
-	record Hit(BlockPos pos, VoxelShape shape) {
-	}
+	record Hit(BlockPos pos, VoxelShape shape) {}
 
 	/** Looks at every block, without knowing anything about sections. */
 	static List<Hit> blocks(CollisionGetter level, Entity entity, AABB box) {
@@ -72,7 +70,8 @@ public final class Checks {
 					var own = state.getCollisionShape(level, pos, context);
 					var shape = own.move(x, y, z);
 					// Minecraft only forgives a tiny overlap with other shapes than full blocks
-					if (own == Shapes.block() ? box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0) : !shape.isEmpty() && Shapes.joinIsNotEmpty(shape, boxShape, BooleanOp.AND)) {
+					if (own == Shapes.block() ? box.intersects(x, y, z, x + 1.0, y + 1.0, z + 1.0)
+							: !shape.isEmpty() && Shapes.joinIsNotEmpty(shape, boxShape, BooleanOp.AND)) {
 						hits.add(new Hit(pos, shape));
 					}
 				}

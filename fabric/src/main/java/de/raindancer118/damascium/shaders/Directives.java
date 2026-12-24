@@ -106,7 +106,8 @@ public final class Directives {
 	}
 
 	private static void add(List<Constant> found, List<Token> tokens, int start) {
-		if (start + 5 >= tokens.size() || !tokens.get(start + 1).isName() || !tokens.get(start + 2).isName() || !tokens.get(start + 3).is("=")) {
+		if (start + 5 >= tokens.size() || !tokens.get(start + 1).isName() || !tokens.get(start + 2).isName()
+				|| !tokens.get(start + 3).is("=")) {
 			return;
 		}
 		String type = tokens.get(start + 1).text();
@@ -226,7 +227,8 @@ public final class Directives {
 					buffer.clear = value;
 				} else if (name.startsWith("shadow") && (buffer = buffer(name, "Mipmap")) != null) {
 					buffer.mipmap = value;
-				} else if (name.startsWith("shadow") && ((buffer = buffer(name, "MinMagNearest")) != null || (buffer = buffer(name, "Nearest")) != null)) {
+				} else if (name.startsWith("shadow")
+						&& ((buffer = buffer(name, "MinMagNearest")) != null || (buffer = buffer(name, "Nearest")) != null)) {
 					buffer.nearest = value;
 				}
 			}

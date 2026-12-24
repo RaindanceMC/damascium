@@ -9,8 +9,7 @@ import java.util.Map;
 public final class AtlasSizes {
 	private static final Map<Integer, int[]> SIZES = new HashMap<>();
 
-	private AtlasSizes() {
-	}
+	private AtlasSizes() {}
 
 	/** Called whenever an atlas was put together. */
 	public static void stitched(int texture, int width, int height) {

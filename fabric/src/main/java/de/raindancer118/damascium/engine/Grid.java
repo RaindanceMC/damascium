@@ -85,7 +85,10 @@ final class Grid {
 		return columns[column];
 	}
 
-	/** @param side north, south, west or east, as in Direction. @return the column there, or one from the other end of the grid */
+	/**
+	 * @param side north, south, west or east, as in Direction.
+	 * @return the column there, or one from the other end of the grid
+	 */
 	int beside(int column, int side) {
 		return beside[4 * column + side - 2];
 	}

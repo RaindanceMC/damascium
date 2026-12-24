@@ -21,7 +21,11 @@ abstract class DataFixersMixin {
 	@Unique
 	private static LazyDataFixer damascium$fixer;
 
-	@WrapOperation(method = "<clinit>", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/datafix/DataFixers;createFixerUpper()Lcom/mojang/datafixers/DataFixerBuilder$Result;"))
+	@WrapOperation(
+			method = "<clinit>",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/util/datafix/DataFixers;createFixerUpper()Lcom/mojang/datafixers/DataFixerBuilder$Result;"))
 	private static DataFixerBuilder.Result damascium$later(Operation<DataFixerBuilder.Result> original) {
 		// Only warns in the log about entities that no data fixer knows, and would need it for that
 		SharedConstants.CHECK_DATA_FIXER_SCHEMA = false;

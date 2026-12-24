@@ -42,7 +42,8 @@ final class LegacyRenderer extends TerrainRenderer {
 			tryPrograms();
 			return true;
 		} catch (IllegalStateException unknown) {
-			LoggerFactory.getLogger("Damascium").warn("Minecraft draws the terrain, this graphics card does not take the shaders for it", unknown);
+			LoggerFactory.getLogger("Damascium").warn("Minecraft draws the terrain, this graphics card does not take the shaders for it",
+					unknown);
 			return false;
 		}
 	}
@@ -117,7 +118,8 @@ final class LegacyRenderer extends TerrainRenderer {
 	@Override
 	void drawRuns(int layer, int from, int to) {
 		long lengths = draws + 4L * (drawsOf[layer] + from);
-		GL32C.nglMultiDrawElementsBaseVertex(GL11C.GL_TRIANGLES, lengths, GL11C.GL_UNSIGNED_INT, draws + 8L * room, to - from, lengths + 4L * room);
+		GL32C.nglMultiDrawElementsBaseVertex(GL11C.GL_TRIANGLES, lengths, GL11C.GL_UNSIGNED_INT, draws + 8L * room, to - from,
+				lengths + 4L * room);
 	}
 
 	@Override

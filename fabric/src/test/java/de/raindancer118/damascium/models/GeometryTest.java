@@ -53,20 +53,20 @@ class GeometryTest {
 	@Test
 	void boxesAreMinecrafts() {
 		assertEquals(look(minecrafts(CubeListBuilder.create().texOffs(3, 5).addBox(-4, -8, -3, 8, 6, 4, new CubeDeformation(0.5f)))),
-			look(cube("{'boxes': [{'coordinates': [-4, -8, -3, 8, 6, 4], 'textureOffset': [3, 5], 'sizeAdd': 0.5}]}")));
+				look(cube("{'boxes': [{'coordinates': [-4, -8, -3, 8, 6, 4], 'textureOffset': [3, 5], 'sizeAdd': 0.5}]}")));
 	}
 
 	/** The usual way to write it: y points up and x to the other side. */
 	@Test
 	void turnedAxesGiveTheSameBox() {
 		assertEquals(look(minecrafts(CubeListBuilder.create().texOffs(3, 5).addBox(-1, -8, -3, 8, 6, 4))),
-			look(cube("{'invertAxis': 'xy', 'boxes': [{'coordinates': [-7, 2, -3, 8, 6, 4], 'textureOffset': [3, 5]}]}")));
+				look(cube("{'invertAxis': 'xy', 'boxes': [{'coordinates': [-7, 2, -3, 8, 6, 4], 'textureOffset': [3, 5]}]}")));
 	}
 
 	@Test
 	void mirroredBoxesAreMinecrafts() {
 		assertEquals(look(minecrafts(CubeListBuilder.create().texOffs(3, 5).mirror().addBox(-4, -8, -3, 8, 6, 4))),
-			look(cube("{'mirrorTexture': 'u', 'boxes': [{'coordinates': [-4, -8, -3, 8, 6, 4], 'textureOffset': [3, 5]}]}")));
+				look(cube("{'mirrorTexture': 'u', 'boxes': [{'coordinates': [-4, -8, -3, 8, 6, 4], 'textureOffset': [3, 5]}]}")));
 	}
 
 	/** Side by side as the documentation draws the usual box: the pack's up is where y grows, and there it counts from the other corner. */
@@ -77,11 +77,11 @@ class GeometryTest {
 		int w = 8;
 		int h = 6;
 		int d = 4;
-		var sides = "'uvEast': [%d, %d, %d, %d], 'uvNorth': [%d, %d, %d, %d], 'uvWest': [%d, %d, %d, %d], 'uvSouth': [%d, %d, %d, %d], 'uvUp': [%d, %d, %d, %d], 'uvDown': [%d, %d, %d, %d]".formatted(
-			u, v + d, u + d, v + d + h, u + d, v + d, u + d + w, v + d + h, u + d + w, v + d, u + d + w + d, v + d + h, u + d + w + d, v + d, u + d + w + d + w, v + d + h,
-			u + d + w, v + d, u + d, v, u + d + w + w, v, u + d + w, v + d);
+		var sides = "'uvEast': [%d, %d, %d, %d], 'uvNorth': [%d, %d, %d, %d], 'uvWest': [%d, %d, %d, %d], 'uvSouth': [%d, %d, %d, %d], 'uvUp': [%d, %d, %d, %d], 'uvDown': [%d, %d, %d, %d]"
+				.formatted(u, v + d, u + d, v + d + h, u + d, v + d, u + d + w, v + d + h, u + d + w, v + d, u + d + w + d, v + d + h,
+						u + d + w + d, v + d, u + d + w + d + w, v + d + h, u + d + w, v + d, u + d, v, u + d + w + w, v, u + d + w, v + d);
 		assertEquals(look(cube("{'invertAxis': 'xy', 'boxes': [{'coordinates': [-4, 2, -3, 8, 6, 4], 'textureOffset': [3, 5]}]}")),
-			look(cube("{'invertAxis': 'xy', 'boxes': [{'coordinates': [-4, 2, -3, 8, 6, 4], " + sides + "}]}")));
+				look(cube("{'invertAxis': 'xy', 'boxes': [{'coordinates': [-4, 2, -3, 8, 6, 4], " + sides + "}]}")));
 	}
 
 	@Test
@@ -93,7 +93,8 @@ class GeometryTest {
 
 	@Test
 	void eachAxisGrowsOnItsOwn() {
-		assertEquals(look(minecrafts(CubeListBuilder.create().addBox(0, 0, 0, 2, 2, 2, new CubeDeformation(1, 2, 3)))), look(cube("{'boxes': [{'coordinates': [0, 0, 0, 2, 2, 2], 'textureOffset': [0, 0], 'sizesAdd': [1, 2, 3]}]}")));
+		assertEquals(look(minecrafts(CubeListBuilder.create().addBox(0, 0, 0, 2, 2, 2, new CubeDeformation(1, 2, 3)))),
+				look(cube("{'boxes': [{'coordinates': [0, 0, 0, 2, 2, 2], 'textureOffset': [0, 0], 'sizesAdd': [1, 2, 3]}]}")));
 	}
 
 	private static List<Vector3f> corners(ModelPart root) {
@@ -110,7 +111,9 @@ class GeometryTest {
 
 	@Test
 	void replacedPartsKeepTheirPlace() {
-		var toy = new Toy("{'textureSize': [64, 64], 'models': [{'part': 'body', 'invertAxis': 'xy', 'translate': [0, -10, 0], 'boxes': [{'coordinates': [0, 1, 0, 1, 1, 1], 'textureOffset': [0, 0]}]}]}".replace('\'', '"'));
+		var toy = new Toy(
+				"{'textureSize': [64, 64], 'models': [{'part': 'body', 'invertAxis': 'xy', 'translate': [0, -10, 0], 'boxes': [{'coordinates': [0, 1, 0, 1, 1, 1], 'textureOffset': [0, 0]}]}]}"
+						.replace('\'', '"'));
 		var body = toy.rig.root.getChild("body");
 		assertEquals(PartPose.offset(0, 5, 0).y, body.y);
 		assertEquals(1, body.cubes.size());
@@ -129,7 +132,8 @@ class GeometryTest {
 
 	@Test
 	void attachedPiecesAreExtra() {
-		var toy = new Toy("{\"textureSize\": [64, 64], \"models\": [{\"part\": \"head\", \"attach\": \"true\", \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}]}]}");
+		var toy = new Toy(
+				"{\"textureSize\": [64, 64], \"models\": [{\"part\": \"head\", \"attach\": \"true\", \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}]}]}");
 		assertEquals(2, toy.head().cubes.size());
 		assertEquals(1, toy.head().getChild("ear").cubes.size());
 	}
@@ -138,9 +142,10 @@ class GeometryTest {
 	@Test
 	void piecesAreAtTheSamePlaceWithOrWithoutAnimation() {
 		var pieces = "{'textureSize': [64, 64], 'models': [{'part': 'body', 'id': 'b', 'invertAxis': 'xy', 'translate': [1, 2, 3], 'submodels': [{'id': 'c', 'invertAxis': 'xy', 'translate': [4, 5, 6], 'boxes': [{'coordinates': [0, 0, 0, 2, 3, 4], 'textureOffset': [0, 0]}], "
-			+ "'submodels': [{'id': 'd', 'invertAxis': 'xy', 'rotate': [0, 90, 0], 'boxes': [{'coordinates': [0, 0, 0, 2, 3, 4], 'textureOffset': [0, 0]}]}]}]}";
+				+ "'submodels': [{'id': 'd', 'invertAxis': 'xy', 'rotate': [0, 90, 0], 'boxes': [{'coordinates': [0, 0, 0, 2, 3, 4], 'textureOffset': [0, 0]}]}]}]}";
 		var still = new Toy((pieces + "]}").replace('\'', '"'));
-		var moving = new Toy((pieces + ", {'part': 'head', 'attach': true, 'animations': [{'c.tx': 'c.tx', 'c.rx': '0', 'd.ty': '0'}]}]}").replace('\'', '"'));
+		var moving = new Toy((pieces + ", {'part': 'head', 'attach': true, 'animations': [{'c.tx': 'c.tx', 'c.rx': '0', 'd.ty': '0'}]}]}")
+				.replace('\'', '"'));
 		moving.move(moving.remembers());
 		var expected = new TreeSet<>(corners(still.rig.root).stream().map(Object::toString).toList());
 		assertEquals(expected, new TreeSet<>(corners(moving.rig.root).stream().map(Object::toString).toList()));
@@ -149,8 +154,11 @@ class GeometryTest {
 
 	@Test
 	void oneModelTakesOverFromAnother() {
-		var shape = Shape.read("{\"textureSize\": [64, 32], \"models\": [{\"part\": \"head\", \"id\": \"a\", \"mirrorTexture\": \"u\", \"model\": \"a.jpm\"}, {\"part\": \"body\", \"baseId\": \"a\"}]}",
-			file -> file.equals("a.jpm") ? "{\"part\": \"nothing\", \"textureSize\": [16, 16], \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}]}" : null);
+		var shape = Shape.read(
+				"{\"textureSize\": [64, 32], \"models\": [{\"part\": \"head\", \"id\": \"a\", \"mirrorTexture\": \"u\", \"model\": \"a.jpm\"}, {\"part\": \"body\", \"baseId\": \"a\"}]}",
+				file -> file.equals("a.jpm")
+						? "{\"part\": \"nothing\", \"textureSize\": [16, 16], \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}]}"
+						: null);
 		assertEquals("body", shape.pieces().get(1).part);
 		assertTrue(shape.pieces().get(1).mirrorsU);
 		assertEquals(1, shape.pieces().get(1).boxes.size());
@@ -166,8 +174,11 @@ class GeometryTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "", "[]", "{", "{'models': 3}", "{'models': [3]}", "{'models': [{'boxes': [{}]}]}", "{'models': [{'boxes': [{'coordinates': [1, 2]}]}]}", "{'models': [{'translate': ['a', 0, 0]}]}",
-		"{'models': [{'model': 'missing.jpm'}]}", "{'models': [{'baseId': 'missing'}]}", "{'textureSize': [0, 0], 'models': [{}]}", "{'models': [{'boxes': [{'coordinates': [1e999, 0, 0, 1, 1, 1]}]}]}" })
+	@ValueSource(
+			strings = {"", "[]", "{", "{'models': 3}", "{'models': [3]}", "{'models': [{'boxes': [{}]}]}",
+				"{'models': [{'boxes': [{'coordinates': [1, 2]}]}]}", "{'models': [{'translate': ['a', 0, 0]}]}",
+				"{'models': [{'model': 'missing.jpm'}]}", "{'models': [{'baseId': 'missing'}]}", "{'textureSize': [0, 0], 'models': [{}]}",
+				"{'models': [{'boxes': [{'coordinates': [1e999, 0, 0, 1, 1, 1]}]}]}"})
 	void nonsenseIsNamed(String text) {
 		assertThrows(Broken.class, () -> shape(text));
 	}
@@ -175,6 +186,6 @@ class GeometryTest {
 	@Test
 	void turnsAreInTheOrderOfMinecraft() {
 		var piece = shape("{'textureSize': [64, 32], 'models': [{'invertAxis': 'xy', 'rotate': [90, 180, 45]}]}").pieces().getFirst();
-		assertArrayEquals(new float[] { (float) -Math.PI / 2, (float) -Math.PI, (float) Math.PI / 4 }, piece.rotate, 1e-6f);
+		assertArrayEquals(new float[] {(float) -Math.PI / 2, (float) -Math.PI, (float) Math.PI / 4}, piece.rotate, 1e-6f);
 	}
 }

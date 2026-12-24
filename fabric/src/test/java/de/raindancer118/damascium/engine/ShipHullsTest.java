@@ -20,8 +20,7 @@ class ShipHullsTest {
 			}
 
 			@Override
-			public void load(ResourceManager resources) {
-			}
+			public void load(ResourceManager resources) {}
 		};
 	}
 
@@ -38,13 +37,13 @@ class ShipHullsTest {
 
 	@Test
 	void staysOutOfTheWayWithoutShips() {
-		assertNull(ShipHulls.told(samplers, () -> { }));
+		assertNull(ShipHulls.told(samplers, () -> {}));
 	}
 
 	/** It just stops telling when the last one is gone. */
 	@Test
 	void forgetsShipsThatAreGone() {
 		tell();
-		assertNull(ShipHulls.told(samplers, () -> { }));
+		assertNull(ShipHulls.told(samplers, () -> {}));
 	}
 }

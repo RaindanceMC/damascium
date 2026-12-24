@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.engine;
 
-/** For work that is only there to save time: rests for some frames if it took too long, because Java has not translated it yet for example. */
+/**
+ * For work that is only there to save time: rests for some frames if it took too long, because Java has not translated it yet for example.
+ */
 final class Backoff {
 	private static final int FRAMES = 8;
 

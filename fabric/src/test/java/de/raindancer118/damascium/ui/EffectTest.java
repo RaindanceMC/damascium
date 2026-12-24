@@ -16,7 +16,9 @@ class EffectTest {
 		Effect last = null;
 		for (var value : values) {
 			var now = Effect.of(key, value);
-			assertTrue(now.quality() >= Effect.NONE && now.quality() <= Effect.MOST && now.load() >= Effect.NONE && now.load() <= Effect.MOST, key + " " + now);
+			assertTrue(
+					now.quality() >= Effect.NONE && now.quality() <= Effect.MOST && now.load() >= Effect.NONE && now.load() <= Effect.MOST,
+					key + " " + now);
 			if (last != null) {
 				assertTrue(now.quality() >= last.quality(), key + " " + last + " " + now);
 				assertTrue(now.load() >= last.load(), key + " " + last + " " + now);
@@ -28,7 +30,8 @@ class EffectTest {
 	@Test
 	void moreIsNeverWorseOrLighter() {
 		var numbers = java.util.stream.IntStream.rangeClosed(0, 33).boxed().toArray();
-		for (var key : List.of("simulationDistance", "entityDistance", "biomeBlend", "mipmaps", "framerate", "leafDistance", "shadowDistance")) {
+		for (var key : List.of("simulationDistance", "entityDistance", "biomeBlend", "mipmaps", "framerate", "leafDistance",
+				"shadowDistance")) {
 			rises(key, numbers);
 		}
 		rises("renderDistance", java.util.stream.IntStream.rangeClosed(2, 128).boxed().toArray());

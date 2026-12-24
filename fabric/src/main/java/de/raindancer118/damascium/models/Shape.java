@@ -21,15 +21,14 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 	/**
 	 * A box, the way around that Minecraft's models have. Y points down.
 	 *
-	 * @param faces for each side of the box, in the order of Direction, two corners of the texture, or null if it is left out. null if the texture is
-	 *     wrapped around the box as usual
+	 * @param faces for each side of the box, in the order of Direction, two corners of the texture, or null if it is left out. null if the
+	 * texture is
+	 * wrapped around the box as usual
 	 */
-	record Box(float u, float v, float[][] faces, float[] from, float[] size, float[] grow) {
-	}
+	record Box(float u, float v, float[][] faces, float[] from, float[] size, float[] grow) {}
 
 	/** One line of an animation */
-	record Line(String name, String expression) {
-	}
+	record Line(String name, String expression) {}
 
 	static final class Piece {
 		String id = "";
@@ -80,7 +79,8 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		}
 	}
 
-	private static final List<List<String>> FACES = List.of(List.of("uvDown"), List.of("uvUp"), List.of("uvNorth", "uvFront"), List.of("uvSouth", "uvBack"), List.of("uvWest", "uvLeft"), List.of("uvEast", "uvRight"));
+	private static final List<List<String>> FACES = List.of(List.of("uvDown"), List.of("uvUp"), List.of("uvNorth", "uvFront"),
+			List.of("uvSouth", "uvBack"), List.of("uvWest", "uvLeft"), List.of("uvEast", "uvRight"));
 	/** Nobody nests parts like that, and an endless one would take the stack with it. */
 	private static final int DEEPEST = 64;
 
@@ -99,7 +99,8 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 				pieces.add(piece(model, size, null, 0));
 			}
 			return new Shape(string(json, "texture"), json.has("shadowSize") ? json.get("shadowSize").getAsFloat() : -1, pieces);
-		} catch (JsonParseException | IllegalStateException | ClassCastException | NumberFormatException | UnsupportedOperationException nonsense) {
+		} catch (JsonParseException | IllegalStateException | ClassCastException | NumberFormatException
+				| UnsupportedOperationException nonsense) {
 			throw new Broken(nonsense.getMessage());
 		}
 	}

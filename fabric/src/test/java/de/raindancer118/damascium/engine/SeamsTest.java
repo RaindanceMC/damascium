@@ -29,7 +29,8 @@ class SeamsTest {
 			}
 			float here = (float) corner / STEPS, there = (float) other / STEPS;
 			assertEquals(origin - camera + (double) here, (float) (origin - camera) + here, "the first sum has to be exact");
-			assertEquals(Float.floatToRawIntBits(place(origin, camera, here, offset)), Float.floatToRawIntBits(place(origin + 16, camera, there, offset)));
+			assertEquals(Float.floatToRawIntBits(place(origin, camera, here, offset)),
+					Float.floatToRawIntBits(place(origin + 16, camera, there, offset)));
 		}
 	}
 
@@ -47,7 +48,8 @@ class SeamsTest {
 
 	@Test
 	void theShadersAddInThatOrder() throws IOException {
-		assertTrue(shader("terrain.vsh").contains("vec3 pos = vec3((origin - CameraBlock) * 2048 + place(corner) - 16384) / 2048.0 - CameraOffset;"));
+		assertTrue(shader("terrain.vsh")
+				.contains("vec3 pos = vec3((origin - CameraBlock) * 2048 + place(corner) - 16384) / 2048.0 - CameraOffset;"));
 		assertTrue(shader("pack.glsl").contains("- damascium_CameraBlock) + here - damascium_CameraOffset;"));
 	}
 

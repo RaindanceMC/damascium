@@ -38,7 +38,9 @@ abstract class SectionStorageMixin<R> implements PoiColumns.Holder {
 		return damascium$columns;
 	}
 
-	@Inject(method = "readColumn(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/resources/RegistryOps;Lnet/minecraft/nbt/CompoundTag;)V", at = @At("RETURN"))
+	@Inject(
+			method = "readColumn(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/resources/RegistryOps;Lnet/minecraft/nbt/CompoundTag;)V",
+			at = @At("RETURN"))
 	private void damascium$markColumn(ChunkPos pos, RegistryOps<Tag> ops, CompoundTag tag, CallbackInfo ci) {
 		var columns = damascium$columns();
 		columns.read(pos.x, pos.z);

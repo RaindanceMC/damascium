@@ -4,8 +4,7 @@ package de.raindancer118.damascium.memory;
 public final class Baking {
 	private static final ThreadLocal<QuadPool> POOL = new ThreadLocal<>();
 
-	private Baking() {
-	}
+	private Baking() {}
 
 	/** Null while nothing is baked on this thread. */
 	public static QuadPool pool() {

@@ -4,8 +4,7 @@ import java.lang.reflect.Field;
 
 /** For what only the test wants to see */
 final class Reach {
-	private Reach() {
-	}
+	private Reach() {}
 
 	static Field field(Class<?> owner, String name) {
 		try {

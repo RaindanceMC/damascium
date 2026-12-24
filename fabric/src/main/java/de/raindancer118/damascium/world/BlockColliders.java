@@ -40,7 +40,7 @@ public final class BlockColliders {
 		this.entity = entity;
 		this.box = box;
 		cursor = new Cursor3D(Mth.floor(box.minX - EPSILON) - 1, Mth.floor(box.minY - EPSILON) - 1, Mth.floor(box.minZ - EPSILON) - 1,
-			Mth.floor(box.maxX + EPSILON) + 1, Mth.floor(box.maxY + EPSILON) + 1, Mth.floor(box.maxZ + EPSILON) + 1);
+				Mth.floor(box.maxX + EPSILON) + 1, Mth.floor(box.maxY + EPSILON) + 1, Mth.floor(box.maxZ + EPSILON) + 1);
 		sweep = new CollisionSweep(level, cursor, box);
 		asksAll = VersionedQuestions.mayPass(entity);
 	}
@@ -54,7 +54,8 @@ public final class BlockColliders {
 		}
 		var blocks = new BlockColliders(level, entity, box);
 		while (blocks.next()) {
-			found.add(blocks.own == null ? new PlacedCube(blocks.pos.getX(), blocks.pos.getY(), blocks.pos.getZ()) : PlacedShape.at(blocks.own, blocks.pos));
+			found.add(blocks.own == null ? new PlacedCube(blocks.pos.getX(), blocks.pos.getY(), blocks.pos.getZ())
+					: PlacedShape.at(blocks.own, blocks.pos));
 		}
 		return found;
 	}
@@ -90,7 +91,8 @@ public final class BlockColliders {
 	private boolean collides() {
 		var state = sweep.state(pos);
 		int edges = cursor.getNextType();
-		if (edges == Cursor3D.TYPE_FACE && !state.hasLargeCollisionShape() || edges == Cursor3D.TYPE_EDGE && !state.is(Blocks.MOVING_PISTON)) {
+		if (edges == Cursor3D.TYPE_FACE && !state.hasLargeCollisionShape()
+				|| edges == Cursor3D.TYPE_EDGE && !state.is(Blocks.MOVING_PISTON)) {
 			return false;
 		}
 		if (context == null) {

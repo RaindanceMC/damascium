@@ -121,7 +121,8 @@ final class Shadow {
 		double farthest = (double) reach() * reach();
 		if (entities) {
 			for (var entity : game.level.entitiesForRendering()) {
-				if (!entity.isSpectator() && entity.distanceToSqr(at) < farthest && game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
+				if (!entity.isSpectator() && entity.distanceToSqr(at) < farthest
+						&& game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
 					draw(entity, at, buffers, batching, picture);
 				}
 			}
@@ -161,8 +162,10 @@ final class Shadow {
 		double z = Mth.lerp((double) partialTick, entity.zOld, entity.getZ()) - at.z;
 		float yaw = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
 		int light = dispatcher.getPackedLightCoords(entity, partialTick);
-		boolean isKept = picture != null && (entity.noCulling || picture.isVisible(entity.getBoundingBoxForCulling().inflate(0.5))) && twice.knows(dispatcher.getRenderer(entity));
-		dispatcher.render(entity, x, y, z, yaw, partialTick, new PoseStack(), isKept ? twice.listen(entity, x, y, z, yaw, partialTick, light) : buffers, light);
+		boolean isKept = picture != null && (entity.noCulling || picture.isVisible(entity.getBoundingBoxForCulling().inflate(0.5)))
+				&& twice.knows(dispatcher.getRenderer(entity));
+		dispatcher.render(entity, x, y, z, yaw, partialTick, new PoseStack(),
+				isKept ? twice.listen(entity, x, y, z, yaw, partialTick, light) : buffers, light);
 		if (isKept) {
 			twice.keep();
 		}
@@ -171,7 +174,8 @@ final class Shadow {
 	private void drawBlockEntities(Frustum map, Vec3 at, float partialTick, MultiBufferSource buffers, Batching batching) {
 		var game = Minecraft.getInstance();
 		var dispatcher = game.getBlockEntityRenderDispatcher();
-		int reach = Math.min(Math.min(game.options.getEffectiveRenderDistance(), Settings.get().shadowDistance), Mth.ceil(pipeline.directives.shadowDistance / 16));
+		int reach = Math.min(Math.min(game.options.getEffectiveRenderDistance(), Settings.get().shadowDistance),
+				Mth.ceil(pipeline.directives.shadowDistance / 16));
 		int middleX = SectionPos.blockToSectionCoord(at.x);
 		int middleZ = SectionPos.blockToSectionCoord(at.z);
 		var pose = new PoseStack();
@@ -180,7 +184,8 @@ final class Shadow {
 				for (var blockEntity : game.level.getChunk(x, z).getBlockEntities().values()) {
 					var renderer = dispatcher.getRenderer(blockEntity);
 					var pos = blockEntity.getBlockPos();
-					if (renderer != null && (blockEntities || blockEntity.getBlockState().getLightEmission() > 0) && map.isVisible(new AABB(pos).inflate(1)) && renderer.shouldRender(blockEntity, at)) {
+					if (renderer != null && (blockEntities || blockEntity.getBlockState().getLightEmission() > 0)
+							&& map.isVisible(new AABB(pos).inflate(1)) && renderer.shouldRender(blockEntity, at)) {
 						batching.damascium$next();
 						pose.pushPose();
 						pose.translate(pos.getX() - at.x, pos.getY() - at.y, pos.getZ() - at.z);

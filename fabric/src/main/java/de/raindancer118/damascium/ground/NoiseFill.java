@@ -19,7 +19,10 @@ import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.OreVeinifier;
 import net.minecraft.world.level.levelgen.blending.Blender;
 
-/** Puts stone and water into a new chunk, and only looks at the blocks of a cell if they are not all the same. docs/proof/ground.md, theorems 3 and 4. */
+/**
+ * Puts stone and water into a new chunk, and only looks at the blocks of a cell if they are not all the same. docs/proof/ground.md,
+ * theorems 3 and 4.
+ */
 public final class NoiseFill {
 	private interface Setting extends Serializable {
 		BlockState set(LevelChunkSection section, int x, int y, int z, BlockState state, boolean lock);
@@ -31,12 +34,14 @@ public final class NoiseFill {
 	static final int VEINS_TO = 50;
 	static final double VEINS = 0.4F;
 	static final boolean MINECRAFTS = !ForeignMixins.isChanged(NoiseBasedChunkGenerator.class, "damascium$fill")
-		&& !ForeignMixins.isChanged(NoiseBasedChunkGenerator.class, "damascium$sameEverywhere")
-		&& Stream.of(NoiseChunk.class, NoiseChunk.NoiseInterpolator.class, NoiseChunk.CacheAllInCell.class, NoiseChunk.CacheOnce.class, NoiseChunk.Cache2D.class,
-			Aquifer.NoiseBasedAquifer.class, Aquifer.FluidStatus.class, OreVeinifier.class, Beardifier.class, DensityFunctions.Ap2.class, DensityFunctions.Clamp.class,
-			DensityFunctions.Constant.class, DensityFunctions.HolderHolder.class, DensityFunctions.Mapped.class, DensityFunctions.MulOrAdd.class,
-			DensityFunctions.RangeChoice.class).noneMatch(ForeignMixins::isIn);
-	private static final boolean WRITES = !ForeignMixins.isChanged(LevelChunkSection.class, ForeignMixins.name((Setting) LevelChunkSection::setBlockState));
+			&& !ForeignMixins.isChanged(NoiseBasedChunkGenerator.class, "damascium$sameEverywhere")
+			&& Stream.of(NoiseChunk.class, NoiseChunk.NoiseInterpolator.class, NoiseChunk.CacheAllInCell.class, NoiseChunk.CacheOnce.class,
+					NoiseChunk.Cache2D.class, Aquifer.NoiseBasedAquifer.class, Aquifer.FluidStatus.class, OreVeinifier.class,
+					Beardifier.class, DensityFunctions.Ap2.class, DensityFunctions.Clamp.class, DensityFunctions.Constant.class,
+					DensityFunctions.HolderHolder.class, DensityFunctions.Mapped.class, DensityFunctions.MulOrAdd.class,
+					DensityFunctions.RangeChoice.class).noneMatch(ForeignMixins::isIn);
+	private static final boolean WRITES = !ForeignMixins.isChanged(LevelChunkSection.class,
+			ForeignMixins.name((Setting) LevelChunkSection::setBlockState));
 
 	private final NoiseChunk noise;
 	private final ChunkAccess chunk;
@@ -62,13 +67,16 @@ public final class NoiseFill {
 
 	/** @return whether everything is the way it has to be for the proof */
 	public static boolean isPossible(NoiseChunk noise, ChunkAccess chunk, NoiseGeneratorSettings settings) {
-		return MINECRAFTS && noise.blender == Blender.empty() && ((GroundRules) noise).damascium$functions().density() instanceof NoiseChunk.CacheAllInCell
-			&& (noise.aquifer().getClass() == Aquifer.NoiseBasedAquifer.class || !settings.isAquifersEnabled() && noise.aquifer().getClass().getNestHost() == Aquifer.class)
-			&& !SharedConstants.debugVoidTerrain(chunk.getPos());
+		return MINECRAFTS && noise.blender == Blender.empty()
+				&& ((GroundRules) noise).damascium$functions().density() instanceof NoiseChunk.CacheAllInCell
+				&& (noise.aquifer().getClass() == Aquifer.NoiseBasedAquifer.class
+						|| !settings.isAquifersEnabled() && noise.aquifer().getClass().getNestHost() == Aquifer.class)
+				&& !SharedConstants.debugVoidTerrain(chunk.getPos());
 	}
 
 	/** @param bottom the lowest cell, counted from height 0 */
-	public NoiseFill(NoiseChunk noise, ChunkAccess chunk, NoiseGeneratorSettings settings, Aquifer.FluidPicker fluids, int bottom, int cells) {
+	public NoiseFill(NoiseChunk noise, ChunkAccess chunk, NoiseGeneratorSettings settings, Aquifer.FluidPicker fluids, int bottom,
+			int cells) {
 		this.noise = noise;
 		this.chunk = chunk;
 		this.bottom = bottom;
@@ -84,11 +92,12 @@ public final class NoiseFill {
 		density = DensityBounds.of(rules.damascium$functions().density());
 		toggle = rules.damascium$toggle() == null ? null : DensityBounds.of(rules.damascium$toggle());
 		air = new AirHeights(aquifer, fluids, minX, minZ, bottom * height, cells * height);
-		isAlone = !(aquifer instanceof Aquifer.NoiseBasedAquifer places) || places.barrierNoise instanceof ColumnCache.Plain || places.barrierNoise instanceof DensityFunctions.Noise || places.barrierNoise instanceof DensityFunctions.Constant;
+		isAlone = !(aquifer instanceof Aquifer.NoiseBasedAquifer places) || places.barrierNoise instanceof ColumnCache.Plain
+				|| places.barrierNoise instanceof DensityFunctions.Noise || places.barrierNoise instanceof DensityFunctions.Constant;
 		floor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
 		surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
 		boolean isPlain = WRITES && !stone.isAir() && stone.getFluidState().isEmpty() && !stone.isRandomlyTicking()
-			&& Heightmap.Types.OCEAN_FLOOR_WG.isOpaque().test(stone) && Heightmap.Types.WORLD_SURFACE_WG.isOpaque().test(stone);
+				&& Heightmap.Types.OCEAN_FLOOR_WG.isOpaque().test(stone) && Heightmap.Types.WORLD_SURFACE_WG.isOpaque().test(stone);
 		isEmpty = isPlain ? new boolean[chunk.getSectionsCount()] : null;
 		for (int i = 0; isPlain && i < isEmpty.length; i++) {
 			isEmpty[i] = chunk.getSection(i).hasOnlyAir();

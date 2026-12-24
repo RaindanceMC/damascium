@@ -44,8 +44,7 @@ public final class PartBatch {
 	private int partCount;
 	private int faceCount;
 
-	private PartBatch() {
-	}
+	private PartBatch() {}
 
 	static PartBatch take() {
 		var parts = UNUSED.poll();
@@ -57,7 +56,8 @@ public final class PartBatch {
 	 *
 	 * @return false if Minecraft has to write its vertices
 	 */
-	public static boolean draw(VertexConsumer to, PoseStack.Pose pose, CubeHolder part, List<ModelPart.Cube> cubes, int light, int overlay, int color) {
+	public static boolean draw(VertexConsumer to, PoseStack.Pose pose, CubeHolder part, List<ModelPart.Cube> cubes, int light, int overlay,
+			int color) {
 		if (add(to, pose, part, light, overlay, color)) {
 			return true;
 		}
@@ -70,7 +70,8 @@ public final class PartBatch {
 		return false;
 	}
 
-	private static void each(VertexConsumer to, PoseStack.Pose pose, CubeHolder part, List<ModelPart.Cube> cubes, int light, int overlay, int color) {
+	private static void each(VertexConsumer to, PoseStack.Pose pose, CubeHolder part, List<ModelPart.Cube> cubes, int light, int overlay,
+			int color) {
 		if (!draw(to, pose, part, cubes, light, overlay, color)) {
 			for (var cube : cubes) {
 				cube.compile(pose, to, light, overlay, color);
@@ -86,7 +87,8 @@ public final class PartBatch {
 		if (to instanceof PartSink sink) {
 			return sink.damascium$add(pose, part, light, overlay, color, null);
 		}
-		return to instanceof SpriteCoordinateExpander moved && moved.delegate instanceof PartSink sink && sink.damascium$add(pose, part, light, overlay, color, moved.sprite);
+		return to instanceof SpriteCoordinateExpander moved && moved.delegate instanceof PartSink sink
+				&& sink.damascium$add(pose, part, light, overlay, color, moved.sprite);
 	}
 
 	private void reserve(int moreParts, int moreFaces) {
@@ -218,7 +220,8 @@ public final class PartBatch {
 		int indices = 6 * faceCount;
 		var order = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 		order.bind(indices);
-		shader.setDefaultUniforms(VertexFormat.Mode.QUADS, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), Minecraft.getInstance().getWindow());
+		shader.setDefaultUniforms(VertexFormat.Mode.QUADS, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(),
+				Minecraft.getInstance().getWindow());
 		shader.apply();
 		Cubes.bind(0);
 		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 1, ring.id(), at, partBytes);

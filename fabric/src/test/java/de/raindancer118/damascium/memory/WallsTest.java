@@ -33,9 +33,11 @@ class WallsTest {
 				assertEquals(first.size(), states.size());
 				for (int i = 0; i < states.size(); i++) {
 					assertEquals(first.get(i).getValues(), states.get(i).getValues());
-					assertEquals(first.get(i).getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs(), states.get(i).getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs());
-					assertEquals(first.get(i).getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty()).toAabbs(),
-						states.get(i).getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty()).toAabbs());
+					assertEquals(first.get(i).getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs(),
+							states.get(i).getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).toAabbs());
+					assertEquals(
+							first.get(i).getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty()).toAabbs(),
+							states.get(i).getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty()).toAabbs());
 				}
 			}
 		}

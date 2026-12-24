@@ -25,10 +25,13 @@ class TerrainShaderTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"SINGLE,OPAQUE", "FLOWERS,ALPHA_TEST 0.5", "FLOWERS,ALPHA_TEST 0.1", "LISTED,SINGLE,OPAQUE", "LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "WATER",
-		"CLEAR,SINGLE,OPAQUE", "LISTED,CHANGED,CLEAR,FLOWERS,ALPHA_TEST 0.5", "OLD,TEXELS,CLEAR,FLOWERS,ALPHA_TEST 0.1", "WATER,HULLS", "PAGES 4,PAGE 134213632u,LISTED,SINGLE,OPAQUE",
-		"PAGES 8,PAGE 134213632u,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "PAGES 8,PAGE 134213632u,WATER,HULLS", "OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER",
-		"OLD,TEXELS,WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
+	@ValueSource(
+			strings = {"SINGLE,OPAQUE", "FLOWERS,ALPHA_TEST 0.5", "FLOWERS,ALPHA_TEST 0.1", "LISTED,SINGLE,OPAQUE",
+				"LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "WATER", "CLEAR,SINGLE,OPAQUE", "LISTED,CHANGED,CLEAR,FLOWERS,ALPHA_TEST 0.5",
+				"OLD,TEXELS,CLEAR,FLOWERS,ALPHA_TEST 0.1", "WATER,HULLS", "PAGES 4,PAGE 134213632u,LISTED,SINGLE,OPAQUE",
+				"PAGES 8,PAGE 134213632u,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "PAGES 8,PAGE 134213632u,WATER,HULLS",
+				"OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER", "OLD,TEXELS,WATER,HULLS",
+				"TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
 	void everyVariantCompiles(String defines, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = defines.split(",");
@@ -37,8 +40,9 @@ class TerrainShaderTest {
 
 	/** A shader pack needs others than the game without one, so a mistake in them stays unseen until somebody chooses a pack. */
 	@ParameterizedTest
-	@ValueSource(strings = {"pyramid", "pyramid,CONTINUED", "cull,OPAQUE", "cull,BLENDED", "cull,OPAQUE,LOOSE", "cull,BLENDED,LOOSE", "cull,SHADOW,COUNTED", "cull,SHADOW,UNCOUNTED",
-		"pick", "pick,LOOSE", "tally", "moving"})
+	@ValueSource(
+			strings = {"pyramid", "pyramid,CONTINUED", "cull,OPAQUE", "cull,BLENDED", "cull,OPAQUE,LOOSE", "cull,BLENDED,LOOSE",
+				"cull,SHADOW,COUNTED", "cull,SHADOW,UNCOUNTED", "pick", "pick,LOOSE", "tally", "moving"})
 	void everyStepOfAFrameCompiles(String program, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = program.split(",");
@@ -63,7 +67,7 @@ class TerrainShaderTest {
 	@Test
 	void oldCardsHearOfInvariantValuesOnBothSides(@TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
-		for (var defines : new String[][]{{"OLD", "TEXELS", "WATER"}, {"OLD", "TEXELS", "CLEAR", "SINGLE", "OPAQUE"}}) {
+		for (var defines : new String[][] {{"OLD", "TEXELS", "WATER"}, {"OLD", "TEXELS", "CLEAR", "SINGLE", "OPAQUE"}}) {
 			var out = invariant("out", Glslang.preprocess(folder, "vert", text("terrain.vsh", defines)));
 			assertEquals(List.of(defines).contains("CLEAR") ? 2 : 3, out.size());
 			assertEquals(out, invariant("in", Glslang.preprocess(folder, "frag", text("terrain.fsh", defines))));
@@ -71,7 +75,8 @@ class TerrainShaderTest {
 	}
 
 	private static Set<String> invariant(String side, String text) {
-		return Pattern.compile("invariant\\s+" + side + "\\s+(\\w+\\s+\\w+)").matcher(text).results().map(found -> found.group(1)).collect(Collectors.toSet());
+		return Pattern.compile("invariant\\s+" + side + "\\s+(\\w+\\s+\\w+)").matcher(text).results().map(found -> found.group(1))
+				.collect(Collectors.toSet());
 	}
 
 	/** The card may only test and write the depth before the shader runs where nothing is thrown away. */

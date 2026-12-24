@@ -20,13 +20,13 @@ public final class Details {
 	private static String readFrom = "";
 	private static Set<String> hidden = Set.of();
 
-	private Details() {
-	}
+	private Details() {}
 
 	private static Set<String> hiddenParticles() {
 		var names = Settings.get().hiddenParticles;
 		if (!names.equals(readFrom)) {
-			hidden = Arrays.stream(names.split(",")).map(String::strip).filter(name -> !name.isEmpty()).collect(Collectors.toUnmodifiableSet());
+			hidden = Arrays.stream(names.split(",")).map(String::strip).filter(name -> !name.isEmpty())
+					.collect(Collectors.toUnmodifiableSet());
 			readFrom = names;
 		}
 		return hidden;
@@ -56,10 +56,14 @@ public final class Details {
 		if (resolver == BiomeColors.GRASS_COLOR_RESOLVER) {
 			return GrassColor.getDefaultColor();
 		}
-		return resolver == BiomeColors.FOLIAGE_COLOR_RESOLVER ? FoliageColor.getDefaultColor() : resolver == BiomeColors.WATER_COLOR_RESOLVER ? WATER : -1;
+		return resolver == BiomeColors.FOLIAGE_COLOR_RESOLVER ? FoliageColor.getDefaultColor()
+				: resolver == BiomeColors.WATER_COLOR_RESOLVER ? WATER : -1;
 	}
 
-	/** @param distance how far terrain is drawn, in blocks. @return where Minecraft lets the fog at the end of the view begin */
+	/**
+	 * @param distance how far terrain is drawn, in blocks.
+	 * @return where Minecraft lets the fog at the end of the view begin
+	 */
 	public static float usualFogStart(float distance) {
 		return distance - Math.clamp(distance / 10, 4, 64);
 	}

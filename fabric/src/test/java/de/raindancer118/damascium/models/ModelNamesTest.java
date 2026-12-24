@@ -59,10 +59,12 @@ class ModelNamesTest {
 	void boxesOfMinecraftAllBelongToSomething() {
 		var lost = new TreeSet<String>();
 		ModelNames.all().forEach((layer, model) -> {
-			var family = new Family(List.of(new Variant("any", new Shape(null, -1, List.of()), model, any -> { })), java.util.Map.of(), model, null, "");
+			var family = new Family(List.of(new Variant("any", new Shape(null, -1, List.of()), model, any -> {})), java.util.Map.of(),
+					model, null, "");
 			ROOTS.get(layer.replace("@block", "")).visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, at, cube) -> {
 				// Those are never drawn with this layer, or only as they are
-				if (!path.matches("/(cloak|ear|wind_body.*)") && !layer.equals("breeze_wind") && !layer.equals("shulker@block") && family.owner(path.substring(Math.min(1, path.length()))).isEmpty()) {
+				if (!path.matches("/(cloak|ear|wind_body.*)") && !layer.equals("breeze_wind") && !layer.equals("shulker@block")
+						&& family.owner(path.substring(Math.min(1, path.length()))).isEmpty()) {
 					lost.add(layer + path);
 				}
 			});
@@ -74,6 +76,7 @@ class ModelNamesTest {
 	void shulkerBoxesAreNoShulkers() {
 		assertTrue(ModelNames.of(net.minecraft.client.model.geom.ModelLayers.SHULKER, true).names().contains("shulker_box"));
 		assertTrue(ModelNames.of(net.minecraft.client.model.geom.ModelLayers.SHULKER, false).names().contains("shulker"));
-		assertEquals(ModelNames.of(net.minecraft.client.model.geom.ModelLayers.PIG, true), ModelNames.of(net.minecraft.client.model.geom.ModelLayers.PIG, false));
+		assertEquals(ModelNames.of(net.minecraft.client.model.geom.ModelLayers.PIG, true),
+				ModelNames.of(net.minecraft.client.model.geom.ModelLayers.PIG, false));
 	}
 }

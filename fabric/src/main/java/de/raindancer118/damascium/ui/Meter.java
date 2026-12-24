@@ -17,8 +17,7 @@ public final class Meter {
 	private static int[] current;
 	private static long started;
 
-	private Meter() {
-	}
+	private Meter() {}
 
 	static void watch(boolean watch) {
 		wanted = watch;
@@ -44,7 +43,7 @@ public final class Meter {
 			return;
 		}
 		started = System.nanoTime();
-		current = new int[]{GL15C.glGenQueries(), GL15C.glGenQueries(), 0};
+		current = new int[] {GL15C.glGenQueries(), GL15C.glGenQueries(), 0};
 		GL33C.glQueryCounter(current[0], GL33C.GL_TIMESTAMP);
 	}
 
@@ -59,7 +58,8 @@ public final class Meter {
 		current = null;
 		while (!WAITING.isEmpty() && GL15C.glGetQueryObjecti(WAITING.peek()[1], GL15C.GL_QUERY_RESULT_AVAILABLE) != 0) {
 			var frame = WAITING.poll();
-			long gpu = GL33C.glGetQueryObjecti64(frame[1], GL15C.GL_QUERY_RESULT) - GL33C.glGetQueryObjecti64(frame[0], GL15C.GL_QUERY_RESULT);
+			long gpu = GL33C.glGetQueryObjecti64(frame[1], GL15C.GL_QUERY_RESULT)
+					- GL33C.glGetQueryObjecti64(frame[0], GL15C.GL_QUERY_RESULT);
 			GL15C.glDeleteQueries(frame[0]);
 			GL15C.glDeleteQueries(frame[1]);
 			LAST[measured++ % FRAMES] = Math.max(gpu, frame[2]) / 1e6;

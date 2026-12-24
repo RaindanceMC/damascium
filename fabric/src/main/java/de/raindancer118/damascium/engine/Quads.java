@@ -21,8 +21,7 @@ final class Quads {
 	private static final float SCALE = 2048;
 	private static final float SHIFT = 8;
 
-	private Quads() {
-	}
+	private Quads() {}
 
 	/** @return how many that is with the last block full */
 	static int whole(int quads) {
@@ -128,8 +127,8 @@ final class Quads {
 		int c = a + 2 * CORNER_INTS;
 		int d = b + 2 * CORNER_INTS;
 		boolean sameBlock = x(quads, a) + x(quads, c) >> 12 == x(quads, b) + x(quads, d) >> 12
-			&& y(quads, a) + y(quads, c) >> 12 == y(quads, b) + y(quads, d) >> 12
-			&& z(quads, a) + z(quads, c) >> 12 == z(quads, b) + z(quads, d) >> 12;
+				&& y(quads, a) + y(quads, c) >> 12 == y(quads, b) + y(quads, d) >> 12
+				&& z(quads, a) + z(quads, c) >> 12 == z(quads, b) + z(quads, d) >> 12;
 		return sameBlock && (side == ANY || plane(quads, a, side) == plane(quads, b, side));
 	}
 

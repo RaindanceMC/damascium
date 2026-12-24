@@ -47,7 +47,10 @@ import org.joml.Matrix4fc;
  */
 public final class StaticBlockEntities {
 	private interface Eye {
-		/** Notes in {@link #LOOK} what the picture follows from until the next tick. @return false if it is another one every time */
+		/**
+		 * Notes in {@link #LOOK} what the picture follows from until the next tick.
+		 * @return false if it is another one every time
+		 */
 		boolean see(BlockEntity block, BlockState state, int light);
 	}
 
@@ -64,8 +67,10 @@ public final class StaticBlockEntities {
 	}
 
 	/** Not if another mod can move or replace the parts of all models. */
-	private static final boolean PARTS_STAY = Cubes.ARE_MINECRAFTS && Stream.of(ForeignMixins.name((Render) ModelPart::render), ForeignMixins.name((Colored) ModelPart::render),
-		ForeignMixins.name((Pose) ModelPart::translateAndRotate)).noneMatch(method -> ForeignMixins.isChanged(ModelPart.class, method));
+	private static final boolean PARTS_STAY = Cubes.ARE_MINECRAFTS && Stream
+			.of(ForeignMixins.name((Render) ModelPart::render), ForeignMixins.name((Colored) ModelPart::render),
+					ForeignMixins.name((Pose) ModelPart::translateAndRotate))
+			.noneMatch(method -> ForeignMixins.isChanged(ModelPart.class, method));
 	private static final Map<Class<?>, Eye> EYES = new IdentityHashMap<>();
 	private static final Batches TAPE = new Batches();
 	/** Of the block at hand. One for all of them, because hundreds are looked at in every frame. */
@@ -91,8 +96,7 @@ public final class StaticBlockEntities {
 		learn(BannerRenderer.class, StaticBlockEntities::banner);
 	}
 
-	private StaticBlockEntities() {
-	}
+	private StaticBlockEntities() {}
 
 	private static void learn(Class<?> renderer, Eye eye) {
 		if (isMinecrafts(renderer) && PARTS_STAY) {
@@ -103,7 +107,7 @@ public final class StaticBlockEntities {
 	/** Another mod may have added something that moves. */
 	private static boolean isMinecrafts(Class<?> type) {
 		return type == Object.class
-			|| !ForeignMixins.isIn(type) && isMinecrafts(type.getSuperclass());
+				|| !ForeignMixins.isIn(type) && isMinecrafts(type.getSuperclass());
 	}
 
 	/** Textures, models or letters are others now, or a pack wants vertices instead of parts. */
@@ -128,7 +132,8 @@ public final class StaticBlockEntities {
 	}
 
 	/**
-	 * The short way for a block that cannot have changed since the last look at it. Not for shader packs, nobody says here which block it is.
+	 * The short way for a block that cannot have changed since the last look at it. Not for shader packs, nobody says here which block it
+	 * is.
 	 *
 	 * @return false if it has to be looked at
 	 */
@@ -142,11 +147,13 @@ public final class StaticBlockEntities {
 		}
 		var pos = block.getBlockPos();
 		return !BlockEntityDistance.shows(known.renderer(), block, camera)
-			|| repeat(known, block, partialTick, to, (float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y), (float) (pos.getZ() - camera.z));
+				|| repeat(known, block, partialTick, to, (float) (pos.getX() - camera.x), (float) (pos.getY() - camera.y),
+						(float) (pos.getZ() - camera.z));
 	}
 
 	/** @return false if the block has to be drawn in the usual way */
-	public static <T extends BlockEntity> boolean draw(BlockEntityRenderer<T> renderer, T block, float partialTick, PoseStack pose, Batching to, int light, int overlay) {
+	public static <T extends BlockEntity> boolean draw(BlockEntityRenderer<T> renderer, T block, float partialTick, PoseStack pose,
+			Batching to, int light, int overlay) {
 		var eye = EYES.get(renderer.getClass());
 		var place = pose.last().pose();
 		if (eye == null || ModdedParts.present || (place.properties() & Matrix4fc.PROPERTY_TRANSLATION) == 0) {
@@ -169,14 +176,16 @@ public final class StaticBlockEntities {
 		return BannerCloth.turn(block.getBlockPos(), block.getLevel().getGameTime(), partialTick);
 	}
 
-	private static <T extends BlockEntity> Recording record(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay) {
+	private static <T extends BlockEntity> Recording record(BlockEntityRenderer<T> renderer, T block, float partialTick, int light,
+			int overlay) {
 		boolean isBanner = block instanceof BannerBlockEntity;
 		var strips = isPlain(block) ? strips(renderer, block, partialTick, light, overlay, isBanner) : null;
 		var cloth = isBanner && strips != null ? BannerCloth.find(strips, block.getBlockState(), turn(block, partialTick)) : null;
 		return new Recording(renderer, LOOK.copy(), isBanner && cloth == null ? null : strips, cloth, generation);
 	}
 
-	private static <T extends BlockEntity> Recording.Strip[] strips(BlockEntityRenderer<T> renderer, T block, float partialTick, int light, int overlay, boolean isBanner) {
+	private static <T extends BlockEntity> Recording.Strip[] strips(BlockEntityRenderer<T> renderer, T block, float partialTick, int light,
+			int overlay, boolean isBanner) {
 		TAPE.next();
 		TAPE.onCloth(isBanner);
 		int stamp = VertexMarks.stamp;
@@ -225,7 +234,8 @@ public final class StaticBlockEntities {
 	}
 
 	private static boolean isPlain(SignText text) {
-		return !text.hasGlowingText() && Arrays.stream(text.getMessages(Minecraft.getInstance().isTextFilteringEnabled())).noneMatch(StaticBlockEntities::isChanging);
+		return !text.hasGlowingText() && Arrays.stream(text.getMessages(Minecraft.getInstance().isTextFilteringEnabled()))
+				.noneMatch(StaticBlockEntities::isChanging);
 	}
 
 	private static boolean isChanging(Component line) {
@@ -245,7 +255,8 @@ public final class StaticBlockEntities {
 		// Both halves open together and are as bright as the brighter one
 		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(ChestBlock.getConnectedDirection(state)));
 		if (other == null || !isClosed(other) || !other.getBlockState().is(state.getBlock())
-			|| other.getBlockState().getValue(ChestBlock.TYPE) != state.getValue(ChestBlock.TYPE).getOpposite() || other.getBlockState().getValue(ChestBlock.FACING) != state.getValue(ChestBlock.FACING)) {
+				|| other.getBlockState().getValue(ChestBlock.TYPE) != state.getValue(ChestBlock.TYPE).getOpposite()
+				|| other.getBlockState().getValue(ChestBlock.FACING) != state.getValue(ChestBlock.FACING)) {
 			return false;
 		}
 		return withOther(state, light, other);
@@ -262,31 +273,37 @@ public final class StaticBlockEntities {
 
 	private static boolean bed(BlockEntity block, BlockState state, int light) {
 		var other = block.getLevel().getBlockEntity(block.getBlockPos().relative(BedBlock.getConnectedDirection(state)));
-		return other != null && other.getBlockState().is(state.getBlock()) && other.getBlockState().getValue(BedBlock.PART) != state.getValue(BedBlock.PART)
-			&& other.getBlockState().getValue(BedBlock.FACING) == state.getValue(BedBlock.FACING) && withOther(state, light, other);
+		return other != null && other.getBlockState().is(state.getBlock())
+				&& other.getBlockState().getValue(BedBlock.PART) != state.getValue(BedBlock.PART)
+				&& other.getBlockState().getValue(BedBlock.FACING) == state.getValue(BedBlock.FACING) && withOther(state, light, other);
 	}
 
 	private static boolean sign(BlockEntity block, BlockState state, int light) {
 		return block instanceof SignBlockEntity sign
-			&& LOOK.set(state, sign.getFrontText(), sign.getBackText(), light | (Minecraft.getInstance().isTextFilteringEnabled() ? 1L << 32 : 0));
+				&& LOOK.set(state, sign.getFrontText(), sign.getBackText(),
+						light | (Minecraft.getInstance().isTextFilteringEnabled() ? 1L << 32 : 0));
 	}
 
 	private static boolean shulkerBox(BlockEntity block, BlockState state, int light) {
-		return block instanceof ShulkerBoxBlockEntity box && box.getProgress(0) == 0 && box.getProgress(1) == 0 && LOOK.set(state, box.getColor(), null, light);
+		return block instanceof ShulkerBoxBlockEntity box && box.getProgress(0) == 0 && box.getProgress(1) == 0
+				&& LOOK.set(state, box.getColor(), null, light);
 	}
 
 	private static boolean skull(BlockEntity block, BlockState state, int light) {
-		if (Shapes.headsMove || !(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)
-			|| !(kind.getType() instanceof SkullBlock.Types)) {
+		if (Shapes.headsMove || !(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1)
+				|| !(state.getBlock() instanceof AbstractSkullBlock kind)
+				|| !(kind.getType() instanceof SkullBlock.Types)) {
 			// Other kinds have models of other mods
 			return false;
 		}
-		return LOOK.set(state, SkullBlockRenderer.getRenderType(kind.getType(), skull.getOwnerProfile()), null, light | (long) Float.floatToIntBits(skull.getAnimation(0)) << 32);
+		return LOOK.set(state, SkullBlockRenderer.getRenderType(kind.getType(), skull.getOwnerProfile()), null,
+				light | (long) Float.floatToIntBits(skull.getAnimation(0)) << 32);
 	}
 
 	/** With a pack its vertices are others every time. */
 	private static boolean banner(BlockEntity block, BlockState state, int light) {
-		return !Batches.plain && block instanceof BannerBlockEntity banner && BannerCloth.isKnown(state) && LOOK.set(state, banner.getPatterns(), banner.getBaseColor(), light);
+		return !Batches.plain && block instanceof BannerBlockEntity banner && BannerCloth.isKnown(state)
+				&& LOOK.set(state, banner.getPatterns(), banner.getBaseColor(), light);
 	}
 
 	private static boolean pot(BlockEntity block, BlockState state, int light) {

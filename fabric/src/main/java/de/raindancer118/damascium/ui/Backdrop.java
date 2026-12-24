@@ -2,8 +2,7 @@ package de.raindancer118.damascium.ui;
 
 /** What stands behind a sheet while no world is running: the last place, or the forged steel if there is none yet. */
 final class Backdrop {
-	private Backdrop() {
-	}
+	private Backdrop() {}
 
 	static void draw(Canvas canvas, float sheet) {
 		int picture = LastPlace.picture();

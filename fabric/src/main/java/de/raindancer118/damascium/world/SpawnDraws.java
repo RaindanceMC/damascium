@@ -49,12 +49,14 @@ public final class SpawnDraws {
 	}
 
 	private interface Spawning extends Serializable {
-		void spawn(MobCategory kind, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnPredicate mayAppear, NaturalSpawner.AfterSpawnCallback appeared);
+		void spawn(MobCategory kind, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnPredicate mayAppear,
+				NaturalSpawner.AfterSpawnCallback appeared);
 	}
 
 	/** Whether nobody else has a say in how Minecraft draws a place and what it asks there. */
 	private static final class Theirs {
-		static final boolean MINECRAFTS = !ForeignMixins.isChanged(NaturalSpawner.class, ForeignMixins.name((Spawning) NaturalSpawner::spawnCategoryForChunk));
+		static final boolean MINECRAFTS = !ForeignMixins.isChanged(NaturalSpawner.class,
+				ForeignMixins.name((Spawning) NaturalSpawner::spawnCategoryForChunk));
 	}
 
 	/** Like {@link #skip(ChunkAccess, LegacyRandomSource)}, for any generator */
@@ -76,7 +78,10 @@ public final class SpawnDraws {
 		next = 0;
 	}
 
-	/** @return true if nothing happens at the next place. The generator has passed it then. Otherwise it is where it was, and Minecraft has to go on. */
+	/**
+	 * @return true if nothing happens at the next place. The generator has passed it then. Otherwise it is where it was, and Minecraft has
+	 * to go on.
+	 */
 	public boolean skip(ChunkAccess chunk, LegacyRandomSource random) {
 		long now = random.seed.get();
 		if (next == count || states[next] != now) {

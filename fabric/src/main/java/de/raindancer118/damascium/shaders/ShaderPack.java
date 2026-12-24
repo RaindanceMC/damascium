@@ -31,8 +31,9 @@ import java.util.stream.Collectors;
 public final class ShaderPack implements AutoCloseable {
 	/** Has to grow whenever the translated shaders look different than before, because {@link #hash} goes into keys of caches. */
 	private static final int VERSION = 2;
-	private static final Pattern PROGRAM = Pattern.compile("(begin|shadowcomp|prepare|deferred|composite)([1-9]\\d?)?(\\.(vsh|tcs|tes|gsh|fsh)|(_[a-z])?\\.csh)"
-		+ "|setup([1-9]\\d?)?\\.csh|(shadow|final)(_[a-z])?\\.csh");
+	private static final Pattern PROGRAM = Pattern
+			.compile("(begin|shadowcomp|prepare|deferred|composite)([1-9]\\d?)?(\\.(vsh|tcs|tes|gsh|fsh)|(_[a-z])?\\.csh)"
+					+ "|setup([1-9]\\d?)?\\.csh|(shadow|final)(_[a-z])?\\.csh");
 	private static final List<String> COLOR_SPACES = List.of("SRGB", "DCI_P3", "DISPLAY_P3", "REC2020", "ADOBE_RGB");
 	private static final Set<String> WORLD_PROGRAMS = new HashSet<>();
 
@@ -47,8 +48,7 @@ public final class ShaderPack implements AutoCloseable {
 	}
 
 	/** How a texture of the pack is read between and beyond its pixels */
-	public record Filter(boolean blur, boolean clamp) {
-	}
+	public record Filter(boolean blur, boolean clamp) {}
 
 	private final PackSource source;
 	private final Warnings warnings = new Warnings();
@@ -74,7 +74,8 @@ public final class ShaderPack implements AutoCloseable {
 		this.standard = standard;
 		findDimensions();
 		for (var folder : new HashSet<>(folders.values())) {
-			var names = source.list(folder).stream().filter(name -> WORLD_PROGRAMS.contains(name) || PROGRAM.matcher(name).matches()).toList();
+			var names = source.list(folder).stream().filter(name -> WORLD_PROGRAMS.contains(name) || PROGRAM.matcher(name).matches())
+					.toList();
 			programs.put(folder, names);
 			for (var name : names) {
 				readWithIncludes(PackPath.resolve(folder, name));
@@ -86,7 +87,8 @@ public final class ShaderPack implements AutoCloseable {
 		usable.forEach(feature -> macros.define("IRIS_FEATURE_" + feature, "1"));
 		options.defineIn(macros);
 		String text = text("/shaders.properties");
-		properties = new PackProperties(text == null ? "" : preprocessed("/shaders.properties", text, macros), text == null ? "" : text, warnings);
+		properties = new PackProperties(text == null ? "" : preprocessed("/shaders.properties", text, macros), text == null ? "" : text,
+				warnings);
 
 		shaderMacros = standard.copy();
 		if (properties.flag("supportsColorCorrection", false)) {
@@ -108,8 +110,8 @@ public final class ShaderPack implements AutoCloseable {
 
 		var idMacros = shaderMacros.filled();
 		options.defineIn(idMacros);
-		ids = new Ids(preprocessed("/block.properties", idMacros), preprocessed("/item.properties", idMacros), preprocessed("/entity.properties", idMacros),
-			warnings);
+		ids = new Ids(preprocessed("/block.properties", idMacros), preprocessed("/item.properties", idMacros),
+				preprocessed("/entity.properties", idMacros), warnings);
 	}
 
 	/**
@@ -199,7 +201,10 @@ public final class ShaderPack implements AutoCloseable {
 		return otherwise;
 	}
 
-	/** Where the programs of a dimension like "minecraft:the_nether" come from. The same folder means the same programs. Asked in every frame. */
+	/**
+	 * Where the programs of a dimension like "minecraft:the_nether" come from. The same folder means the same programs. Asked in every
+	 * frame.
+	 */
 	public String folder(String dimension) {
 		String folder = folders.get(dimension);
 		if (folder != null && !programs.get(folder).isEmpty()) {
@@ -214,8 +219,8 @@ public final class ShaderPack implements AutoCloseable {
 			throw new IllegalStateException("The pack is closed");
 		}
 		String folder = folder(id);
-		var sources = programs.get(folder).parallelStream().filter(name -> !isDisabled(folder, name)).collect(Collectors.toConcurrentMap(Function.identity(),
-			name -> Preprocessor.glsl(unit(PackPath.resolve(folder, name)), this::unit, shaderMacros, warnings)));
+		var sources = programs.get(folder).parallelStream().filter(name -> !isDisabled(folder, name)).collect(Collectors.toConcurrentMap(
+				Function.identity(), name -> Preprocessor.glsl(unit(PackPath.resolve(folder, name)), this::unit, shaderMacros, warnings)));
 		return new Dimension(folder, sources, properties, warnings);
 	}
 
@@ -229,7 +234,10 @@ public final class ShaderPack implements AutoCloseable {
 		return HexFormat.of().formatHex(hash.digest());
 	}
 
-	/** Lets go of the files. Everything but {@link #dimension}, {@link #file}, {@link #filter}, {@link #language} and {@link #hash} still works. */
+	/**
+	 * Lets go of the files. Everything but {@link #dimension}, {@link #file}, {@link #filter}, {@link #language} and {@link #hash} still
+	 * works.
+	 */
 	@Override
 	public void close() {
 		closed = true;
@@ -284,7 +292,8 @@ public final class ShaderPack implements AutoCloseable {
 
 	private boolean isDisabled(String folder, String file) {
 		boolean tessellation = file.endsWith(Stage.CONTROL.ending) || file.endsWith(Stage.EVALUATION.ending);
-		return tessellation && !features.contains(Feature.TESSELLATION_SHADERS) || disabled.contains(PackPath.resolve(folder, file.substring(0, file.lastIndexOf('.'))).substring(1));
+		return tessellation && !features.contains(Feature.TESSELLATION_SHADERS)
+				|| disabled.contains(PackPath.resolve(folder, file.substring(0, file.lastIndexOf('.'))).substring(1));
 	}
 
 	/** Options may stand in every file that a program can include, even if it is switched off right now. */

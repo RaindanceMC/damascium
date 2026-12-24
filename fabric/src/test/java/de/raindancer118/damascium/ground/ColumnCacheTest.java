@@ -33,7 +33,8 @@ class ColumnCacheTest {
 		amplitudes[random.nextInt(amplitudes.length)] = 1;
 		int first = -random.nextInt(11);
 		var parameters = new NormalNoise.NoiseParameters(first, amplitudes[0], Arrays.copyOfRange(amplitudes, 1, amplitudes.length));
-		return new DensityFunction.NoiseHolder(Holder.direct(parameters), NormalNoise.create(RandomSource.create(random.nextLong()), parameters));
+		return new DensityFunction.NoiseHolder(Holder.direct(parameters),
+				NormalNoise.create(RandomSource.create(random.nextLong()), parameters));
 	}
 
 	private double scale() {
@@ -84,13 +85,15 @@ class ColumnCacheTest {
 	@Test
 	void blendedOnesAreTheSame() {
 		for (int round = 0; round < 400; round++) {
-			compare(new BlendedNoise(RandomSource.create(random.nextLong()), scale(), scale(), 1 + random.nextInt(160), 1 + random.nextInt(320), 1 + random.nextInt(8)), 12);
+			compare(new BlendedNoise(RandomSource.create(random.nextLong()), scale(), scale(), 1 + random.nextInt(160),
+					1 + random.nextInt(320), 1 + random.nextInt(8)), 12);
 		}
 	}
 
 	@Test
 	void leavesTheRestAlone() {
-		for (var any : List.of(DensityFunctions.zero(), DensityFunctions.yClampedGradient(0, 1, 0, 1), new DensityFunctions.Noise(new DensityFunction.NoiseHolder(noise().noiseData()), 1, 1))) {
+		for (var any : List.of(DensityFunctions.zero(), DensityFunctions.yClampedGradient(0, 1, 0, 1),
+				new DensityFunctions.Noise(new DensityFunction.NoiseHolder(noise().noiseData()), 1, 1))) {
 			assertSame(any, ColumnCache.of(any));
 		}
 	}

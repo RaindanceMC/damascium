@@ -12,7 +12,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Opens the layer that each quad of a model wants. Outside of Minecraft's own chunks the rendering API puts all of them into one. Only loaded if the API is there. */
+/**
+ * Opens the layer that each quad of a model wants. Outside of Minecraft's own chunks the rendering API puts all of them into one. Only
+ * loaded if the API is there.
+ */
 final class Layered extends ForwardingBakedModel {
 	private final Function<RenderType, VertexConsumer> layers;
 
@@ -23,7 +26,8 @@ final class Layered extends ForwardingBakedModel {
 	}
 
 	@Override
-	public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) {
+	public void emitBlockQuads(BlockAndTintGetter level, BlockState state, BlockPos pos, Supplier<RandomSource> random,
+			RenderContext context) {
 		// The first transform is the last to see a quad, right before it is drawn
 		context.pushTransform(quad -> {
 			layers.apply(quad.material().blendMode().blockRenderLayer);

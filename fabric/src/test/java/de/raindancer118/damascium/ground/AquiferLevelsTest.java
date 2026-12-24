@@ -84,7 +84,8 @@ class AquiferLevelsTest {
 				int x = BlockPos.getX(place);
 				int deep = BlockPos.getZ(place);
 				asked++;
-				known += springs.find(x, BlockPos.getY(place), deep, false) != null || springs.find(x, BlockPos.getY(place), deep, true) != null ? 1 : 0;
+				known += springs.find(x, BlockPos.getY(place), deep, false) != null
+						|| springs.find(x, BlockPos.getY(place), deep, true) != null ? 1 : 0;
 			}
 		}
 		assertTrue(known > 0, "None of " + asked);
@@ -137,7 +138,9 @@ class AquiferLevelsTest {
 	}
 
 	private static NoiseRouter with(NoiseRouter router, UnaryOperator<DensityFunction> change) {
-		return new NoiseRouter(router.barrierNoise(), router.fluidLevelFloodednessNoise(), router.fluidLevelSpreadNoise(), router.lavaNoise(), router.temperature(), router.vegetation(),
-			router.continents(), router.erosion(), change.apply(router.depth()), router.ridges(), router.initialDensityWithoutJaggedness(), router.finalDensity(), router.veinToggle(), router.veinRidged(), router.veinGap());
+		return new NoiseRouter(router.barrierNoise(), router.fluidLevelFloodednessNoise(), router.fluidLevelSpreadNoise(),
+				router.lavaNoise(), router.temperature(), router.vegetation(), router.continents(), router.erosion(),
+				change.apply(router.depth()), router.ridges(), router.initialDensityWithoutJaggedness(), router.finalDensity(),
+				router.veinToggle(), router.veinRidged(), router.veinGap());
 	}
 }

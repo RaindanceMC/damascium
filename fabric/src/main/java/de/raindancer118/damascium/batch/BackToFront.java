@@ -16,11 +16,11 @@ import org.lwjgl.system.MemoryUtil;
  * makes an object per quad and asks another one for every comparison.
  */
 public final class BackToFront {
-	private static final boolean IS_MINECRAFTS = Stream.of(MeshData.class, MeshData.SortState.class, VertexSorting.class).noneMatch(ForeignMixins::isIn);
+	private static final boolean IS_MINECRAFTS = Stream.of(MeshData.class, MeshData.SortState.class, VertexSorting.class)
+			.noneMatch(ForeignMixins::isIn);
 	private static final Vector3f ORIGIN = new Vector3f();
 
-	private BackToFront() {
-	}
+	private BackToFront() {}
 
 	/**
 	 * Only on the render thread.
@@ -31,7 +31,8 @@ public final class BackToFront {
 	public static boolean sort(MeshData mesh, ByteBufferBuilder room, VertexSorting sorting) {
 		var state = mesh.drawState();
 		boolean isFlat = sorting == VertexSorting.ORTHOGRAPHIC_Z;
-		if (!IS_MINECRAFTS || state.mode() != VertexFormat.Mode.QUADS || state.format().getOffset(VertexFormatElement.POSITION) != 0 || !isFlat && sorting != VertexSorting.DISTANCE_TO_ORIGIN) {
+		if (!IS_MINECRAFTS || state.mode() != VertexFormat.Mode.QUADS || state.format().getOffset(VertexFormatElement.POSITION) != 0
+				|| !isFlat && sorting != VertexSorting.DISTANCE_TO_ORIGIN) {
 			return false;
 		}
 		int count = state.vertexCount() / 4;
@@ -49,7 +50,10 @@ public final class BackToFront {
 			long near = vertices + 4L * size * i;
 			long opposite = near + 2L * size;
 			float z = (MemoryUtil.memGetFloat(near + 8) + MemoryUtil.memGetFloat(opposite + 8)) / 2;
-			DepthSort.put(i, isFlat ? -z : ORIGIN.distanceSquared((MemoryUtil.memGetFloat(near) + MemoryUtil.memGetFloat(opposite)) / 2, (MemoryUtil.memGetFloat(near + 4) + MemoryUtil.memGetFloat(opposite + 4)) / 2, z));
+			DepthSort.put(i,
+					isFlat ? -z
+							: ORIGIN.distanceSquared((MemoryUtil.memGetFloat(near) + MemoryUtil.memGetFloat(opposite)) / 2,
+									(MemoryUtil.memGetFloat(near + 4) + MemoryUtil.memGetFloat(opposite + 4)) / 2, z));
 		}
 	}
 }

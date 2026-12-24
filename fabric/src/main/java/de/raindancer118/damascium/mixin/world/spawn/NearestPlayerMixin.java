@@ -33,9 +33,16 @@ abstract class NearestPlayerMixin {
 		damascium$close(level).nearest.forget();
 	}
 
-	@WrapOperation(method = damascium$SPAWN, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getNearestPlayer(DDDDZ)Lnet/minecraft/world/entity/player/Player;"))
-	private static Player damascium$nearest(ServerLevel level, double x, double y, double z, double far, boolean isPicky, Operation<Player> find) {
-		return PlayerProximity.isMinecraftsNearest() ? damascium$close(level).nearest.find(level.players(), EntitySelector.NO_SPECTATORS, x, y, z) : find.call(level, x, y, z, far, isPicky);
+	@WrapOperation(
+			method = damascium$SPAWN,
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/server/level/ServerLevel;getNearestPlayer(DDDDZ)Lnet/minecraft/world/entity/player/Player;"))
+	private static Player damascium$nearest(ServerLevel level, double x, double y, double z, double far, boolean isPicky,
+			Operation<Player> find) {
+		return PlayerProximity.isMinecraftsNearest()
+				? damascium$close(level).nearest.find(level.players(), EntitySelector.NO_SPECTATORS, x, y, z)
+				: find.call(level, x, y, z, far, isPicky);
 	}
 
 	/** From here on others have their turn. */

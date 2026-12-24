@@ -3,7 +3,8 @@ package de.raindancer118.damascium.world;
 import java.util.concurrent.locks.LockSupport;
 
 /**
- * Waits for the next tick without looking up ten times per millisecond. Whoever has work for the server wakes it. See docs/proof/world.md, theorem 20.
+ * Waits for the next tick without looking up ten times per millisecond. Whoever has work for the server wakes it. See docs/proof/world.md,
+ * theorem 20.
  */
 public final class TickWait {
 	/** For work of other mods that nobody announces. */

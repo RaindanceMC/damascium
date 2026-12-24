@@ -78,14 +78,19 @@ final class ViewReach {
 		return true;
 	}
 
-	/** Sides that lead away from the eye. @param x of the middle of a section, from the eye */
+	/**
+	 * Sides that lead away from the eye.
+	 * @param x of the middle of a section, from the eye
+	 */
 	private static int onwards(float x, float y, float z) {
 		float most = 8 + MARGIN;
-		return (y <= most ? 1 : 0) | (y >= -most ? 2 : 0) | (z <= most ? 4 : 0) | (z >= -most ? 8 : 0) | (x <= most ? 16 : 0) | (x >= -most ? 32 : 0);
+		return (y <= most ? 1 : 0) | (y >= -most ? 2 : 0) | (z <= most ? 4 : 0) | (z >= -most ? 8 : 0) | (x <= most ? 16 : 0)
+				| (x >= -most ? 32 : 0);
 	}
 
 	/** Sides that a line from the eye can leave through after it came in right across. */
 	private static int straight(float x, float y, float z) {
-		return (y + MARGIN >= Math.max(x, z) ? 0b11 : 0) | (z + MARGIN >= Math.max(x, y) ? 0b1100 : 0) | (x + MARGIN >= Math.max(y, z) ? 0b110000 : 0);
+		return (y + MARGIN >= Math.max(x, z) ? 0b11 : 0) | (z + MARGIN >= Math.max(x, y) ? 0b1100 : 0)
+				| (x + MARGIN >= Math.max(y, z) ? 0b110000 : 0);
 	}
 }

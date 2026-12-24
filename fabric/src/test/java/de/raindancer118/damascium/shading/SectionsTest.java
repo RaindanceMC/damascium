@@ -23,7 +23,8 @@ class SectionsTest {
 			for (int axis = 0; axis < 3; axis++) {
 				buffer.putFloat(at + 4 * axis, corners[3 * corner + axis]);
 			}
-			buffer.put(at + BYTES - 4, (byte) (127 * normal.getStepX())).put(at + BYTES - 3, (byte) (127 * normal.getStepY())).put(at + BYTES - 2, (byte) (127 * normal.getStepZ()));
+			buffer.put(at + BYTES - 4, (byte) (127 * normal.getStepX())).put(at + BYTES - 3, (byte) (127 * normal.getStepY()))
+					.put(at + BYTES - 2, (byte) (127 * normal.getStepZ()));
 		}
 		return buffer;
 	}
@@ -52,15 +53,19 @@ class SectionsTest {
 	/** Plants cross their block, water is seen from below too and still points up. */
 	@Test
 	void findsPlantsAndWater() {
-		assertEquals(new BlockPos(4, 5, 6), Sections.block(quad(0, Direction.UP, 4.1F, 5, 6.1F, 4.9F, 5, 6.9F, 4.9F, 6, 6.9F, 4.1F, 6, 6.1F), 0));
-		assertEquals(new BlockPos(4, 5, 6), Sections.block(quad(0, Direction.UP, 4, 5.001F, 6, 5, 5.001F, 6, 5, 5.001F, 7, 4, 5.001F, 7), 0));
-		assertEquals(new BlockPos(4, 5, 6), Sections.block(quad(0, Direction.UP, 4, 5.888F, 6, 5, 5.888F, 6, 5, 5.888F, 7, 4, 5.888F, 7), 0));
+		assertEquals(new BlockPos(4, 5, 6),
+				Sections.block(quad(0, Direction.UP, 4.1F, 5, 6.1F, 4.9F, 5, 6.9F, 4.9F, 6, 6.9F, 4.1F, 6, 6.1F), 0));
+		assertEquals(new BlockPos(4, 5, 6),
+				Sections.block(quad(0, Direction.UP, 4, 5.001F, 6, 5, 5.001F, 6, 5, 5.001F, 7, 4, 5.001F, 7), 0));
+		assertEquals(new BlockPos(4, 5, 6),
+				Sections.block(quad(0, Direction.UP, 4, 5.888F, 6, 5, 5.888F, 6, 5, 5.888F, 7, 4, 5.888F, 7), 0));
 	}
 
 	/** Leaves and the like may reach out of their section. */
 	@Test
 	void staysInTheSection() {
-		assertEquals(new BlockPos(0, 15, 15), Sections.block(quad(0, Direction.UP, -1, 17, 16, -0.5F, 17, 16, -0.5F, 17, 17, -1, 17, 17), 0));
+		assertEquals(new BlockPos(0, 15, 15),
+				Sections.block(quad(0, Direction.UP, -1, 17, 16, -0.5F, 17, 16, -0.5F, 17, 17, -1, 17, 17), 0));
 	}
 
 	/** The way the shader reads it, see Sources */

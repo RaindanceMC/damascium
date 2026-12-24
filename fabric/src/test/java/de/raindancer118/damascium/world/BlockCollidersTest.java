@@ -61,6 +61,7 @@ class BlockCollidersTest {
 				}
 			}
 		}
-		assertTrue(blocks > 30_000 && stopped > 10_000 && carried > 1000, blocks + " blocks, " + stopped + " stops, " + carried + " carried");
+		assertTrue(blocks > 30_000 && stopped > 10_000 && carried > 1000,
+				blocks + " blocks, " + stopped + " stops, " + carried + " carried");
 	}
 }

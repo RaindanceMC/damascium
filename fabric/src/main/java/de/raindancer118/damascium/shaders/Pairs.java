@@ -8,8 +8,7 @@ import java.util.Properties;
 
 /** Reads the .properties format and keeps the order, because the first of two block ids wins. */
 final class Pairs {
-	private Pairs() {
-	}
+	private Pairs() {}
 
 	static Map<String, String> read(String text) {
 		var pairs = new LinkedHashMap<String, String>();

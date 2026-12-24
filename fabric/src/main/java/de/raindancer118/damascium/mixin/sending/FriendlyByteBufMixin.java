@@ -9,8 +9,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FriendlyByteBuf.class)
 abstract class FriendlyByteBufMixin {
-	@Inject(method = "writeLongArray", cancellable = true,
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeVarInt(I)Lnet/minecraft/network/FriendlyByteBuf;", shift = At.Shift.AFTER))
+	@Inject(
+			method = "writeLongArray",
+			cancellable = true,
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/network/FriendlyByteBuf;writeVarInt(I)Lnet/minecraft/network/FriendlyByteBuf;",
+					shift = At.Shift.AFTER))
 	private void damascium$writeAll(long[] numbers, CallbackInfoReturnable<FriendlyByteBuf> cir) {
 		var self = (FriendlyByteBuf) (Object) this;
 		if (LongArrays.write(self, numbers)) {

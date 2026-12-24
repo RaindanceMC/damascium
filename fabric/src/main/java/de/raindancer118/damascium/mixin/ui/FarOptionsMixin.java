@@ -11,7 +11,10 @@ import org.spongepowered.asm.mixin.injection.Slice;
 
 @Mixin(Options.class)
 abstract class FarOptionsMixin {
-	@ModifyExpressionValue(method = "<init>", at = @At(value = "CONSTANT", args = "intValue=32", ordinal = 0), slice = @Slice(from = @At(value = "CONSTANT", args = "stringValue=options.renderDistance")))
+	@ModifyExpressionValue(
+			method = "<init>",
+			at = @At(value = "CONSTANT", args = "intValue=32", ordinal = 0),
+			slice = @Slice(from = @At(value = "CONSTANT", args = "stringValue=options.renderDistance")))
 	private int damascium$farther(int most) {
 		return Distance.MOST;
 	}

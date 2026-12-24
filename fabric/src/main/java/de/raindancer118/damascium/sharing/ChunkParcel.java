@@ -22,18 +22,21 @@ import net.minecraft.world.level.chunk.SingleValuePalette;
 
 /** The blocks and biomes a chunk had when it was sent. They become bytes when somebody needs some. See docs/proof/sharing.md, theorem 2. */
 public final class ChunkParcel {
-	private interface Writes<T> extends BiConsumer<T, FriendlyByteBuf>, Serializable {
-	}
+	private interface Writes<T> extends BiConsumer<T, FriendlyByteBuf>, Serializable {}
 
-	private interface Measures<T> extends ToIntFunction<T>, Serializable {
-	}
+	private interface Measures<T> extends ToIntFunction<T>, Serializable {}
 
 	static final boolean POSSIBLE = SharedContainer.class.isAssignableFrom(PalettedContainer.class)
-		&& Stream.of(ClientboundLevelChunkPacketData.class, PalettedContainer.Data.class, HashMapPalette.class, LinearPalette.class, SingleValuePalette.class, GlobalPalette.class).noneMatch(ForeignMixins::isIn)
-		&& Stream.of((Writes<LevelChunkSection>) LevelChunkSection::write, (Measures<LevelChunkSection>) LevelChunkSection::getSerializedSize)
-			.noneMatch(method -> ForeignMixins.isChanged(LevelChunkSection.class, ForeignMixins.name(method)))
-		&& Stream.of((Writes<PalettedContainer<?>>) PalettedContainer::write, (Measures<PalettedContainer<?>>) PalettedContainer::getSerializedSize)
-			.noneMatch(method -> ForeignMixins.isChanged(PalettedContainer.class, ForeignMixins.name(method)));
+			&& Stream.of(ClientboundLevelChunkPacketData.class, PalettedContainer.Data.class, HashMapPalette.class, LinearPalette.class,
+					SingleValuePalette.class, GlobalPalette.class).noneMatch(ForeignMixins::isIn)
+			&& Stream
+					.of((Writes<LevelChunkSection>) LevelChunkSection::write,
+							(Measures<LevelChunkSection>) LevelChunkSection::getSerializedSize)
+					.noneMatch(method -> ForeignMixins.isChanged(LevelChunkSection.class, ForeignMixins.name(method)))
+			&& Stream
+					.of((Writes<PalettedContainer<?>>) PalettedContainer::write,
+							(Measures<PalettedContainer<?>>) PalettedContainer::getSerializedSize)
+					.noneMatch(method -> ForeignMixins.isChanged(PalettedContainer.class, ForeignMixins.name(method)));
 
 	private final short[] counts;
 	private final PalettedContainer.Data<BlockState>[] states;
@@ -48,7 +51,8 @@ public final class ChunkParcel {
 
 	/** @return null if Minecraft has to write the bytes at once */
 	public static ChunkParcel of(LevelChunk chunk) {
-		return POSSIBLE && chunk.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() ? of(chunk.getSections()) : null;
+		return POSSIBLE && chunk.getLevel() instanceof ServerLevel level && level.getServer().isSameThread() ? of(chunk.getSections())
+				: null;
 	}
 
 	/** Only for the thread that writes blocks into them. */

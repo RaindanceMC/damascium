@@ -18,8 +18,7 @@ public final class CubeWriter {
 		boolean damascium$write(ModelPart.Polygon[] polygons, PoseStack.Pose pose, int light, int overlay, int color);
 	}
 
-	private CubeWriter() {
-	}
+	private CubeWriter() {}
 
 	/** How many vertices they have */
 	public static int count(ModelPart.Polygon[] polygons) {

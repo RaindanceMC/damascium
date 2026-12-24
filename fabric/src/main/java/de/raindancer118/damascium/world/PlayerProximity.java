@@ -30,13 +30,17 @@ public final class PlayerProximity {
 	}
 
 	private static final class Theirs {
-		static final boolean MINECRAFTS = Stream.of("damascium$firstTheDistance", ForeignMixins.name((Asking) ChunkMap::playerIsCloseEnoughForSpawning))
-			.noneMatch(method -> ForeignMixins.isChanged(ChunkMap.class, method));
+		static final boolean MINECRAFTS = Stream
+				.of("damascium$firstTheDistance", ForeignMixins.name((Asking) ChunkMap::playerIsCloseEnoughForSpawning))
+				.noneMatch(method -> ForeignMixins.isChanged(ChunkMap.class, method));
 	}
 
 	private static final class Finding {
-		static final boolean MINECRAFTS = !ForeignMixins.isIn(EntityGetter.class) && Stream.of(ServerLevel.class, Level.class).noneMatch(type -> ForeignMixins.isIn(type, method -> method.getReturnType() == Player.class))
-			&& !ForeignMixins.isIn(Entity.class, method -> method.getReturnType() == double.class || Arrays.toString(method.getGenericParameterTypes()).contains("Double"));
+		static final boolean MINECRAFTS = !ForeignMixins.isIn(EntityGetter.class)
+				&& Stream.of(ServerLevel.class, Level.class)
+						.noneMatch(type -> ForeignMixins.isIn(type, method -> method.getReturnType() == Player.class))
+				&& !ForeignMixins.isIn(Entity.class, method -> method.getReturnType() == double.class
+						|| Arrays.toString(method.getGenericParameterTypes()).contains("Double"));
 	}
 
 	public final NearestPlayers<Player> nearest = new NearestPlayers<>();

@@ -20,13 +20,19 @@ abstract class GameRendererMixin {
 	}
 
 	/** Nobody sees the world behind the preview, but another shader pack only gets its turn before a picture of the world. */
-	@WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
+	@WrapWithCondition(
+			method = "render",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
 	private boolean damascium$isWorldSeen(GameRenderer renderer, DeltaTracker delta) {
 		return !Preview.coversWorld() || Shading.isBehind();
 	}
 
 	/** Otherwise the preview could end up as the picture of the world in the list. */
-	@WrapWithCondition(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;tryTakeScreenshotIfNeeded()V"))
+	@WrapWithCondition(
+			method = "render",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;tryTakeScreenshotIfNeeded()V"))
 	private boolean damascium$isWorldDrawn(GameRenderer renderer) {
 		return !Preview.coversWorld();
 	}

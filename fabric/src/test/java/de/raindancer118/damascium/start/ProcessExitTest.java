@@ -32,8 +32,10 @@ class ProcessExitTest {
 	private Path unpacked;
 
 	private Process end(String how) throws IOException {
-		return new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-Xmx64m", "-Dorg.lwjgl.system.SharedLibraryExtractPath=" + unpacked.resolve(how), "-cp", System.getProperty("java.class.path"), Ending.class.getName(), how)
-			.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+		return new ProcessBuilder(ProcessHandle.current().info().command().orElseThrow(), "-Xmx64m",
+				"-Dorg.lwjgl.system.SharedLibraryExtractPath=" + unpacked.resolve(how), "-cp", System.getProperty("java.class.path"),
+				Ending.class.getName(), how)
+				.redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
 	}
 
 	@Test

@@ -26,7 +26,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * A server without a screen under load, with players that come in over the network: tools/host.sh. {@code -Dduel.host=farm:4,crowd:50} plays these scenes
+ * A server without a screen under load, with players that come in over the network: tools/host.sh. {@code -Dduel.host=farm:4,crowd:50}
+ * plays these scenes
  * with so many players each, measures how long the ticks take and stops the server.
  */
 public final class Host {
@@ -50,8 +51,7 @@ public final class Host {
 	private static Process bots;
 	private static Recording profile;
 
-	private Host() {
-	}
+	private Host() {}
 
 	/** Runs after each tick until it says that it is done. */
 	private interface Step {
@@ -75,7 +75,8 @@ public final class Host {
 			isPlanned = true;
 			// Otherwise threads carry the name of what they do right now, and their time cannot be told apart
 			SharedConstants.IS_RUNNING_IN_IDE = false;
-			System.out.printf("DUEL %-22s %.1f s after the start of Java%n", "ready", ManagementFactory.getRuntimeMXBean().getUptime() / 1e3);
+			System.out.printf("DUEL %-22s %.1f s after the start of Java%n", "ready",
+					ManagementFactory.getRuntimeMXBean().getUptime() / 1e3);
 			plan(server);
 		}
 		try {
@@ -92,8 +93,10 @@ public final class Host {
 
 	private static void plan(MinecraftServer server) {
 		// Always the same night, with monsters
-		once(now -> List.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule spawnRadius 0", "time set 18000", "weather clear", "difficulty hard")
-			.forEach(line -> command(now, line)));
+		once(now -> List
+				.of("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule spawnRadius 0", "time set 18000",
+						"weather clear", "difficulty hard")
+				.forEach(line -> command(now, line)));
 		for (var scene : SCENES.split(",")) {
 			var parts = scene.split(":");
 			if (parts[0].equals("horizon")) {
@@ -132,8 +135,9 @@ public final class Host {
 			once(server -> stage.stream().skip(1).forEach(line -> command(server, line)));
 		}
 		if (players > 0) {
-			once(server -> bots = new ProcessBuilder(ProcessHandle.current().info().command().orElse("java"), BOTS, "" + port, "" + players, place.isFlying ? "fly" : "circle",
-				"" + place.speed, "" + view).redirectOutput(output(scene).toFile()).redirectErrorStream(true).start());
+			once(server -> bots = new ProcessBuilder(ProcessHandle.current().info().command().orElse("java"), BOTS, "" + port, "" + players,
+					place.isFlying ? "fly" : "circle", "" + place.speed, "" + view).redirectOutput(output(scene).toFile())
+					.redirectErrorStream(true).start());
 			STEPS.add(server -> {
 				if (!bots.isAlive()) {
 					throw new IOException("The players ended: " + Files.readString(output(scene)));
@@ -171,7 +175,8 @@ public final class Host {
 		STEPS.add(server -> server.getPlayerList().getPlayerCount() == 0);
 		once(server -> {
 			System.gc();
-			System.out.printf("DUEL %-22s heap %d MB, process %s%n", scene + "/" + players, ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20, resident());
+			System.out.printf("DUEL %-22s heap %d MB, process %s%n", scene + "/" + players,
+					ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20, resident());
 			command(server, "kill @e[type=!player]");
 			command(server, "forceload remove all");
 		});
@@ -230,28 +235,33 @@ public final class Host {
 		var sorted = Arrays.copyOf(ticks, tickCount);
 		Arrays.sort(sorted);
 		double mean = Arrays.stream(sorted).average().orElse(0) / 1e6;
-		System.out.printf("DUEL %-22s tick %.3f ms  p50 %.3f ms  p99 %.3f ms  worst %.1f ms  %.2f tps | cpu %.3f ms per tick, collecting garbage %d ms%n", key, mean, at(sorted, .5), at(sorted, .99),
-			at(sorted, 1), tickCount / seconds, all / tickCount, collected() - collected);
+		System.out.printf(
+				"DUEL %-22s tick %.3f ms  p50 %.3f ms  p99 %.3f ms  worst %.1f ms  %.2f tps | cpu %.3f ms per tick, collecting garbage %d ms%n",
+				key, mean, at(sorted, .5), at(sorted, .99), at(sorted, 1), tickCount / seconds, all / tickCount, collected() - collected);
 		var groups = new TreeMap<String, Double>();
 		var bean = ManagementFactory.getThreadMXBean();
 		threadTimes().forEach((id, time) -> {
 			var info = bean.getThreadInfo(id);
 			if (info != null) {
-				groups.merge(info.getThreadName().replaceAll("[0-9]+", "#"), (time - threadTimes.getOrDefault(id, 0L)) / 1e6 / tickCount, Double::sum);
+				groups.merge(info.getThreadName().replaceAll("[0-9]+", "#"), (time - threadTimes.getOrDefault(id, 0L)) / 1e6 / tickCount,
+						Double::sum);
 			}
 		});
 		System.out.printf("DUEL %-22s cpu ms per tick: %s%n", key, groups.entrySet().stream().filter(group -> group.getValue() >= .01)
-			.sorted(Map.Entry.<String, Double>comparingByValue().reversed()).map(group -> String.format("%s %.2f", group.getKey(), group.getValue())).collect(Collectors.joining("; ")));
+				.sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+				.map(group -> String.format("%s %.2f", group.getKey(), group.getValue())).collect(Collectors.joining("; ")));
 	}
 
 	/** What the loaded chunks take, and which classes take most of it. */
 	private static void weigh(MinecraftServer server, String key) {
 		System.gc();
 		var chunks = server.overworld().getChunkSource();
-		System.out.printf("DUEL %-22s %d chunks loaded, heap %d MB%n", key, chunks.getLoadedChunksCount(), ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20);
+		System.out.printf("DUEL %-22s %d chunks loaded, heap %d MB%n", key, chunks.getLoadedChunksCount(),
+				ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20);
 		try {
-			var histogram = (String) ManagementFactory.getPlatformMBeanServer().invoke(new ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", new Object[] {new String[0]},
-				new String[] {String[].class.getName()});
+			var histogram = (String) ManagementFactory.getPlatformMBeanServer().invoke(
+					new ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", new Object[] {new String[0]},
+					new String[] {String[].class.getName()});
 			histogram.lines().limit(30).forEach(line -> System.out.println("DUEL " + line));
 		} catch (JMException problem) {
 			System.out.println("DUEL no histogram: " + problem);
@@ -277,7 +287,8 @@ public final class Host {
 
 	private static String resident() {
 		try (var lines = Files.lines(Path.of("/proc/self/status"))) {
-			return lines.filter(line -> line.startsWith("VmRSS") || line.startsWith("VmHWM")).map(line -> line.replaceAll("\\s+", " ")).collect(Collectors.joining(", "));
+			return lines.filter(line -> line.startsWith("VmRSS") || line.startsWith("VmHWM")).map(line -> line.replaceAll("\\s+", " "))
+					.collect(Collectors.joining(", "));
 		} catch (IOException | UncheckedIOException problem) {
 			return "unknown";
 		}

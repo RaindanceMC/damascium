@@ -76,8 +76,7 @@ public final class Proof {
 	private static long shadowLeft;
 	private static final Set<Integer> SHADING = new HashSet<>();
 
-	private Proof() {
-	}
+	private Proof() {}
 
 	public static void stored(Object section, Object mesh) {
 		int slot = ((Section) section).slot;
@@ -109,8 +108,10 @@ public final class Proof {
 		for (int i = 0; i < 2 * built.opaque(); i++) {
 			hashes[2] = 31 * hashes[2] + built.boxes.asIntBuffer().get(i);
 		}
-		MESHES.put(String.format("%d %d %d", at.x, at.y, at.z), String.format("shape %08x color %08x boxes %08x light %08x blended %08x counts %s low %x high %x sight %x", hashes[0], hashes[1], hashes[2], hashes[3],
-			blended, Arrays.toString(built.counts).replace(" ", ""), built.low, built.high, built.sight));
+		MESHES.put(String.format("%d %d %d", at.x, at.y, at.z),
+				String.format("shape %08x color %08x boxes %08x light %08x blended %08x counts %s low %x high %x sight %x", hashes[0],
+						hashes[1], hashes[2], hashes[3], blended, Arrays.toString(built.counts).replace(" ", ""), built.low, built.high,
+						built.sight));
 	}
 
 	private static int seen;
@@ -123,7 +124,8 @@ public final class Proof {
 		try {
 			int[] head = new int[7 * QuadLists.COUNTER_BYTES / 4];
 			GL45C.glGetNamedBufferSubData(((Buffer) get(get(gpu, "last"), "frame")).id(), 0, head);
-			System.out.printf("NUMBERS sections %d, blocks %,d, drawn before %,d, new %,d%n", ((int[]) get(gpu, "listed")).length, head[3], total(head, 0), total(head, Layer.OPAQUE));
+			System.out.printf("NUMBERS sections %d, blocks %,d, drawn before %,d, new %,d%n", ((int[]) get(gpu, "listed")).length, head[3],
+					total(head, 0), total(head, Layer.OPAQUE));
 		} catch (ReflectiveOperationException failure) {
 			throw new IllegalStateException(failure);
 		}
@@ -149,12 +151,12 @@ public final class Proof {
 		void copy() {
 			var target = Minecraft.getInstance().getMainRenderTarget();
 			GL45C.glDeleteFramebuffers(id);
-			GL11C.glDeleteTextures(new int[]{color, depth});
+			GL11C.glDeleteTextures(new int[] {color, depth});
 			id = GL45C.glCreateFramebuffers();
 			color = texture(target.getColorTextureId(), GL30C.GL_COLOR_ATTACHMENT0);
 			depth = texture(target.getDepthTextureId(), GL30C.GL_DEPTH_ATTACHMENT);
 			GL45C.glBlitNamedFramebuffer(target.frameBufferId, id, 0, 0, target.width, target.height, 0, 0, target.width, target.height,
-				GL11C.GL_COLOR_BUFFER_BIT | GL11C.GL_DEPTH_BUFFER_BIT, GL11C.GL_NEAREST);
+					GL11C.GL_COLOR_BUFFER_BIT | GL11C.GL_DEPTH_BUFFER_BIT, GL11C.GL_NEAREST);
 		}
 
 		/** Same format as Minecraft's own. */
@@ -227,7 +229,8 @@ public final class Proof {
 	 * A pack paints into textures of its own, and whatever it likes. But its programs put a corner into the same place every time, so
 	 * no quad of all sections in reach may be in front of what is there. Every pixel in which one is counts as missing.
 	 */
-	private static void checkPacked(ComputeRenderer gpu, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void checkPacked(ComputeRenderer gpu, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera)
+			throws ReflectiveOperationException {
 		if (list == null) {
 			list = new Buffer(1 << 20);
 		}
@@ -255,10 +258,11 @@ public final class Proof {
 				GL15C.glBeginQuery(GL15C.GL_SAMPLES_PASSED, query);
 				if (layer < Layer.OPAQUE) {
 					for (int first = 0; first < quads.length; first += CHUNK) {
-						GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, quads.length - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
+						GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, quads.length - first), GL11C.GL_UNSIGNED_INT,
+								0, 4 * first);
 					}
 				} else {
-					for (int first = 0; first < quads.length; ) {
+					for (int first = 0; first < quads.length;) {
 						int count = 1;
 						while (first + count < quads.length && quads[first + count] == quads[first] + count && count < SHORT) {
 							count++;
@@ -271,7 +275,8 @@ public final class Proof {
 				int holes = GL15C.glGetQueryObjecti(query, GL15C.GL_QUERY_RESULT);
 				missing += holes;
 				if (holes > 0 && noted++ < 12) {
-					NOTES.append(String.format("%n   frame %d: %d missing in layer %d, sections in reach %d", frames, holes, layer, order.length));
+					NOTES.append(String.format("%n   frame %d: %d missing in layer %d, sections in reach %d", frames, holes, layer,
+							order.length));
 				}
 				RenderSystem.depthFunc(GL11C.GL_LEQUAL);
 			}
@@ -285,7 +290,8 @@ public final class Proof {
 	}
 
 	/**
-	 * Lemma 38: whatever is left out is behind something else for the light, so drawing it would not change a single pixel. That also goes for
+	 * Lemma 38: whatever is left out is behind something else for the light, so drawing it would not change a single pixel. That also goes
+	 * for
 	 * the sides of those that are on the map, if the light does not fall on them.
 	 */
 	public static void shadow(Object of, int layer, Matrix4f view, Matrix4f projection, Vec3 camera) {
@@ -306,7 +312,9 @@ public final class Proof {
 			if (layer == Layer.SOLID) {
 				shading((Reach.Result) get(engine(), "reach"), pack.passes.lightDirection());
 			}
-			int[] all = SECTIONS.values().stream().filter(section -> section.total > 0 && SHADING.contains(section.slot) && isClose(section, reach, camera)).mapToInt(section -> section.slot).toArray();
+			int[] all = SECTIONS.values().stream()
+					.filter(section -> section.total > 0 && SHADING.contains(section.slot) && isClose(section, reach, camera))
+					.mapToInt(section -> section.slot).toArray();
 			shadowFrames += layer == Layer.SOLID ? 1 : 0;
 			shadowSections += layer == Layer.SOLID ? all.length : 0;
 			shadowLeft += layer == Layer.SOLID ? Arrays.stream(all).filter(slot -> !thrown.contains(SECTIONS.get(slot).home)).count() : 0;
@@ -316,8 +324,10 @@ public final class Proof {
 			shadowMissing += holes;
 			if (holes > 0 && noted++ < 12) {
 				NOTES.append(String.format("%n   shadow of frame %d: %d nearer in layer %d, from", shadowFrames, holes, layer));
-				Arrays.stream(all).filter(slot -> nearer(gpu, layer, quads(new int[]{slot}, layer), view, projection, camera) > 0).limit(4).mapToObj(SECTIONS::get)
-					.forEach(section -> NOTES.append(String.format(" %d/%d/%d %s", section.x, section.y, section.z, thrown.contains(section.home) ? "drawn" : "left out")));
+				Arrays.stream(all).filter(slot -> nearer(gpu, layer, quads(new int[] {slot}, layer), view, projection, camera) > 0).limit(4)
+						.mapToObj(SECTIONS::get)
+						.forEach(section -> NOTES.append(String.format(" %d/%d/%d %s", section.x, section.y, section.z,
+								thrown.contains(section.home) ? "drawn" : "left out")));
 				NOTES.append(String.format(", camera %s, light %s", camera, pack.passes.lightDirection()));
 			}
 		} catch (ReflectiveOperationException failure) {
@@ -335,7 +345,8 @@ public final class Proof {
 			}
 		}
 		if (SHADING.isEmpty() && noted++ < 12) {
-			NOTES.append(String.format("%n   nothing to check in frame %d: %d sections, %d of them in sight, light %s", shadowFrames, SECTIONS.size(), seen.size(), light));
+			NOTES.append(String.format("%n   nothing to check in frame %d: %d sections, %d of them in sight, light %s", shadowFrames,
+					SECTIONS.size(), seen.size(), light));
 		}
 	}
 
@@ -391,7 +402,7 @@ public final class Proof {
 			RenderSystem.depthMask(false);
 			RenderSystem.depthFunc(GL11C.GL_LESS);
 			GL15C.glBeginQuery(GL15C.GL_SAMPLES_PASSED, query);
-			for (int first = 0; first < quads.length; ) {
+			for (int first = 0; first < quads.length;) {
 				int count = 1;
 				while (first + count < quads.length && quads[first + count] == quads[first] + count && count < SHORT) {
 					count++;
@@ -414,12 +425,14 @@ public final class Proof {
 	private static int[] sections(ComputeRenderer gpu, String listed) throws ReflectiveOperationException {
 		if (!System.getProperty("duel.proof").equals("all")) {
 			var homes = (SectionIds) get(gpu, "homes");
-			return Arrays.stream((int[]) get(gpu, listed)).mapToObj(homes::at).filter(Objects::nonNull).mapToInt(section -> section.slot).toArray();
+			return Arrays.stream((int[]) get(gpu, listed)).mapToObj(homes::at).filter(Objects::nonNull).mapToInt(section -> section.slot)
+					.toArray();
 		}
 		int distance = Minecraft.getInstance().options.getEffectiveRenderDistance();
 		var reach = (Reach.Result) get(engine(), "reach");
-		return SECTIONS.values().stream().filter(section -> section.total > 0 && ChunkTrackingView.isInViewDistance(reach.x(), reach.z(), distance, section.x, section.z))
-			.mapToInt(section -> section.slot).toArray();
+		return SECTIONS.values().stream().filter(
+				section -> section.total > 0 && ChunkTrackingView.isInViewDistance(reach.x(), reach.z(), distance, section.x, section.z))
+				.mapToInt(section -> section.slot).toArray();
 	}
 
 	private static void check(ComputeRenderer gpu, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
@@ -463,13 +476,16 @@ public final class Proof {
 			badFrames++;
 			if (noted++ < 12) {
 				explain(gpu, counted[3] & 0xFFFF, counted[3] >>> 16, view, projection, camera);
-				NOTES.append(String.format("%n   frame %d: %d missing, %d extra, one at %d %d, depth %.9f instead of %.9f, %s, sections in reach %d", frames, counted[0], counted[1], counted[3] & 0xFFFF,
-					counted[3] >>> 16, Float.intBitsToFloat(counted[5]), Float.intBitsToFloat(counted[6]), again ? "repeated" : direct ? "in view" : "tested", order.length));
+				NOTES.append(String.format(
+						"%n   frame %d: %d missing, %d extra, one at %d %d, depth %.9f instead of %.9f, %s, sections in reach %d", frames,
+						counted[0], counted[1], counted[3] & 0xFFFF, counted[3] >>> 16, Float.intBitsToFloat(counted[5]),
+						Float.intBitsToFloat(counted[6]), again ? "repeated" : direct ? "in view" : "tested", order.length));
 			}
 		}
 	}
 
-	private static void draw(ComputeRenderer gpu, Picture picture, int[] sections, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void draw(ComputeRenderer gpu, Picture picture, int[] sections, Matrix4f view, Matrix4f projection, Vec3 camera)
+			throws ReflectiveOperationException {
 		var programs = (Program[]) get(gpu, "opaque");
 		Method prepare = TerrainRenderer.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
@@ -487,7 +503,8 @@ public final class Proof {
 			TerrainRenderer.bindVertexArray((int) get(gpu, "listArray"));
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture.id);
 			for (int first = 0; first < quads.length; first += CHUNK) {
-				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, quads.length - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
+				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, quads.length - first), GL11C.GL_UNSIGNED_INT, 0,
+						4 * first);
 			}
 			types[layer].clearRenderState();
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, Minecraft.getInstance().getMainRenderTarget().frameBufferId);
@@ -495,10 +512,12 @@ public final class Proof {
 	}
 
 	/** Names all quads that are nearest in a pixel. */
-	private static void explain(ComputeRenderer gpu, int x, int y, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void explain(ComputeRenderer gpu, int x, int y, Matrix4f view, Matrix4f projection, Vec3 camera)
+			throws ReflectiveOperationException {
 		int[] color = new int[1];
 		int[] full = new int[1];
-		GL45C.glGetTextureSubImage(Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, color);
+		GL45C.glGetTextureSubImage(Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA,
+				GL11C.GL_UNSIGNED_BYTE, color);
 		GL45C.glGetTextureSubImage(FULL.color, 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, full);
 		NOTES.append(String.format("%n   at %d %d, %08x instead of %08x", x, y, color[0], full[0]));
 		name(gpu, x, y, FULL.id, Way.TESTED, view, projection, camera);
@@ -512,12 +531,14 @@ public final class Proof {
 		var player = Minecraft.getInstance().player;
 		NOTES.append(String.format("%n      from %s, yaw %s, pitch %s. Around it", camera, player.getYRot(), player.getXRot()));
 		for (int side = 0; side < 4; side++) {
-			name(gpu, x + (side == 0 ? 1 : side == 1 ? -1 : 0), y + (side == 2 ? 1 : side == 3 ? -1 : 0), FULL.id, Way.TESTED, view, projection, camera);
+			name(gpu, x + (side == 0 ? 1 : side == 1 ? -1 : 0), y + (side == 2 ? 1 : side == 3 ? -1 : 0), FULL.id, Way.TESTED, view,
+					projection, camera);
 		}
 	}
 
 	/** All quads exactly as deep as the given picture is there. */
-	private static void name(ComputeRenderer gpu, int x, int y, int picture, Way way, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void name(ComputeRenderer gpu, int x, int y, int picture, Way way, Matrix4f view, Matrix4f projection, Vec3 camera)
+			throws ReflectiveOperationException {
 		Method prepare = TerrainRenderer.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
@@ -564,12 +585,14 @@ public final class Proof {
 				last++;
 			}
 			if (last > first) {
-				GL42C.glDrawElementsInstancedBaseVertexBaseInstance(GL11C.GL_TRIANGLES, 6 * (last - first), GL11C.GL_UNSIGNED_INT, 0, 1, 4 * quads[first], slot);
+				GL42C.glDrawElementsInstancedBaseVertexBaseInstance(GL11C.GL_TRIANGLES, 6 * (last - first), GL11C.GL_UNSIGNED_INT, 0, 1,
+						4 * quads[first], slot);
 			}
 		}
 	}
 
-	private static void name(ComputeRenderer gpu, int[] quads, int from, int to, int layer, int query, Way way) throws ReflectiveOperationException {
+	private static void name(ComputeRenderer gpu, int[] quads, int from, int to, int layer, int query, Way way)
+			throws ReflectiveOperationException {
 		if (from == to) {
 			return;
 		}
@@ -581,7 +604,8 @@ public final class Proof {
 			drawInView(quads, from, to);
 		} else {
 			for (int first = 0; first < to - from; first += CHUNK) {
-				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, to - from - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
+				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, to - from - first), GL11C.GL_UNSIGNED_INT, 0,
+						4 * first);
 			}
 		}
 		GL15C.glEndQuery(GL15C.GL_SAMPLES_PASSED);
@@ -600,9 +624,11 @@ public final class Proof {
 		GL45C.glGetNamedBufferSubData(((Buffer) get(gpu, "blocks")).id(), 16L * (quad / 32), block);
 		NOTES.append(String.format("%n      layer %d quad %d section %d %d %d:", layer, quad, block[0] >> 4, block[1] >> 4, block[2] >> 4));
 		for (int i = 0; i < 4; i++) {
-			NOTES.append(String.format(" %.3f/%.3f/%.3f", (corners[4 * i] & 0xFFFF) / 2048.0 - 8, (corners[4 * i] >>> 16) / 2048.0 - 8, (corners[4 * i + 1] & 0xFFFF) / 2048.0 - 8));
+			NOTES.append(String.format(" %.3f/%.3f/%.3f", (corners[4 * i] & 0xFFFF) / 2048.0 - 8, (corners[4 * i] >>> 16) / 2048.0 - 8,
+					(corners[4 * i + 1] & 0xFFFF) / 2048.0 - 8));
 		}
-		NOTES.append(String.format(" uv %.5f/%.5f light %x", (corners[3] & 0xFFFF) / 65536.0, (corners[3] >>> 16) / 65536.0, corners[1] >>> 16));
+		NOTES.append(
+				String.format(" uv %.5f/%.5f light %x", (corners[3] & 0xFFFF) / 65536.0, (corners[3] >>> 16) / 65536.0, corners[1] >>> 16));
 		int[] middle = new int[3];
 		for (int axis = 0; axis < 3; axis++) {
 			double sum = 0;
@@ -613,12 +639,15 @@ public final class Proof {
 		}
 		for (var at : BlockPos.betweenClosed(middle[0] - 1, middle[1] - 1, middle[2] - 1, middle[0] + 1, middle[1] + 1, middle[2] + 1)) {
 			if (at.distManhattan(new BlockPos(middle[0], middle[1], middle[2])) < 2) {
-				NOTES.append(String.format(" %s=%s", at.toShortString().replace(" ", ""), Minecraft.getInstance().level.getBlockState(at).toString().replaceAll("Block.minecraft:(\\w+).", "$1")));
+				NOTES.append(String.format(" %s=%s", at.toShortString().replace(" ", ""),
+						Minecraft.getInstance().level.getBlockState(at).toString().replaceAll("Block.minecraft:(\\w+).", "$1")));
 			}
 		}
 	}
 
-	/** @return pixels missing, extra and tied in the given picture compared with the full one, where, one that is tied, and the two depths */
+	/**
+	 * @return pixels missing, extra and tied in the given picture compared with the full one, where, one that is tied, and the two depths
+	 */
 	private static int[] compare(int color, int depth) {
 		int[] textures = {color, FULL.color, depth, FULL.depth};
 		String[] names = {"ColorA", "ColorB", "DepthA", "DepthB"};
@@ -687,10 +716,16 @@ public final class Proof {
 
 	/** One line for the report, then starts over. */
 	public static String result() {
-		var text = String.format("proof: %d frames (%d repeated, %d without a test), %,d quads and %,d pixels each | missing %d, extra %d, in %d frames | ties per frame %.0f, from the order alone %.0f | the same picture twice: %d differ, in %d frames",
-			frames, repeated, untested, frames == 0 ? 0 : quadsTested / frames, width * height, missing, extra, badFrames, (double) ties / Math.max(1, frames), (double) orderTies / Math.max(1, orderFrames), flaws, flawedFrames)
-			+ (shadowFrames == 0 ? "" : String.format(" | shadow: %d frames, %d sections with %,d quads shade what is in sight, %d of them are left out, nearer in %d pixels", shadowFrames, shadowSections / shadowFrames, shadowQuads / shadowFrames, shadowLeft / shadowFrames, shadowMissing))
-			+ SkyProof.result() + NOTES;
+		var text = String.format(
+				"proof: %d frames (%d repeated, %d without a test), %,d quads and %,d pixels each | missing %d, extra %d, in %d frames | ties per frame %.0f, from the order alone %.0f | the same picture twice: %d differ, in %d frames",
+				frames, repeated, untested, frames == 0 ? 0 : quadsTested / frames, width * height, missing, extra, badFrames,
+				(double) ties / Math.max(1, frames), (double) orderTies / Math.max(1, orderFrames), flaws, flawedFrames)
+				+ (shadowFrames == 0 ? ""
+						: String.format(
+								" | shadow: %d frames, %d sections with %,d quads shade what is in sight, %d of them are left out, nearer in %d pixels",
+								shadowFrames, shadowSections / shadowFrames, shadowQuads / shadowFrames, shadowLeft / shadowFrames,
+								shadowMissing))
+				+ SkyProof.result() + NOTES;
 		NOTES.setLength(0);
 		noted = 0;
 		frames = 0;

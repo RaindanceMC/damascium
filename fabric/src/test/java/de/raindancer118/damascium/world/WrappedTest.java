@@ -52,8 +52,10 @@ class WrappedTest {
 					if (instruction instanceof FieldInsnNode field && field.desc.equals(Type.getDescriptor(LevelChunkSection[].class))) {
 						found++;
 						assertFalse(type == ImposterProtoChunk.class, method.name);
-						assertTrue(method.name.equals("<init>") || wrapper.methods.stream().anyMatch(own -> own.name.equals(method.name) && own.desc.equals(method.desc)
-							&& (own.access & Opcodes.ACC_SYNTHETIC) == 0), type + " " + method.name);
+						assertTrue(method.name.equals("<init>")
+								|| wrapper.methods.stream().anyMatch(own -> own.name.equals(method.name) && own.desc.equals(method.desc)
+										&& (own.access & Opcodes.ACC_SYNTHETIC) == 0),
+								type + " " + method.name);
 					}
 				}
 			}
@@ -77,7 +79,8 @@ class WrappedTest {
 		set(unsafe, LevelChunk.class, chunk, Level.class, level);
 		// Minecraft would ask the registry for plains here, and there are none
 		var wrapper = new ImposterProtoChunk(chunk, false);
-		var field = Arrays.stream(ChunkAccess.class.getDeclaredFields()).filter(any -> any.getType() == LevelChunkSection[].class).findFirst().orElseThrow();
+		var field = Arrays.stream(ChunkAccess.class.getDeclaredFields()).filter(any -> any.getType() == LevelChunkSection[].class)
+				.findFirst().orElseThrow();
 		field.setAccessible(true);
 		var own = (LevelChunkSection[]) field.get(wrapper);
 		assertEquals(sections.length, own.length);

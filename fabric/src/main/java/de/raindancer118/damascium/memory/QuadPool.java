@@ -19,8 +19,9 @@ public final class QuadPool {
 	private record Content(int[] corners, int tint, Direction side, TextureAtlasSprite sprite, boolean shade, boolean flat) {
 		@Override
 		public boolean equals(Object other) {
-			return other instanceof Content content && tint == content.tint && side == content.side && sprite == content.sprite && shade == content.shade && flat == content.flat
-				&& Arrays.equals(corners, content.corners);
+			return other instanceof Content content && tint == content.tint && side == content.side && sprite == content.sprite
+					&& shade == content.shade && flat == content.flat
+					&& Arrays.equals(corners, content.corners);
 		}
 
 		@Override
@@ -39,7 +40,8 @@ public final class QuadPool {
 		if (quad.getClass() != BakedQuad.class) {
 			return quad;
 		}
-		return quads.computeIfAbsent(new Content(quad.getVertices(), quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade(), Additions.isFlat(quad)), key -> quad);
+		return quads.computeIfAbsent(new Content(quad.getVertices(), quad.getTintIndex(), quad.getDirection(), quad.getSprite(),
+				quad.isShade(), Additions.isFlat(quad)), key -> quad);
 	}
 
 	/** The same faces in the same order. */

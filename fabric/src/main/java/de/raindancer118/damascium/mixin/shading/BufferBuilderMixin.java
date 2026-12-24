@@ -56,12 +56,10 @@ abstract class BufferBuilderMixin implements CubeWriter.Target, VertexMarks.Targ
 	private int damascium$touched = -1;
 
 	@Shadow
-	private void ensureBuilding() {
-	}
+	private void ensureBuilding() {}
 
 	@Shadow
-	private void endLastVertex() {
-	}
+	private void endLastVertex() {}
 
 	@Override
 	public boolean damascium$write(ModelPart.Polygon[] polygons, PoseStack.Pose pose, int light, int overlay, int color) {
@@ -127,7 +125,9 @@ abstract class BufferBuilderMixin implements CubeWriter.Target, VertexMarks.Targ
 		return before;
 	}
 
-	@ModifyExpressionValue(method = "beginVertex", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertices:I", opcode = Opcodes.GETFIELD))
+	@ModifyExpressionValue(
+			method = "beginVertex",
+			at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertices:I", opcode = Opcodes.GETFIELD))
 	private int damascium$mark(int vertex) {
 		if (damascium$stamp != VertexMarks.stamp) {
 			damascium$stamp = VertexMarks.stamp;

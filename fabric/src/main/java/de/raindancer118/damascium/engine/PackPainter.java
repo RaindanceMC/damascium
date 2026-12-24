@@ -18,7 +18,8 @@ import org.lwjgl.system.MemoryUtil;
  * part of a pixel. The culling allows for {@link #loose} blocks, and every drawn corner reports if that was too little.
  */
 final class PackPainter {
-	private static final RenderType[] TYPES = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout(), RenderType.translucent(), RenderType.tripwire()};
+	private static final RenderType[] TYPES = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout(), RenderType.translucent(),
+		RenderType.tripwire()};
 	/** Packs smooth edges by moving the picture by up to half a pixel per frame. */
 	private static final float LOOSE_PIXELS = 2;
 
@@ -63,14 +64,17 @@ final class PackPainter {
 	}
 
 	/** Loads the class, and with that the inputs are there. */
-	static void introduce() {
-	}
+	static void introduce() {}
 
 	static String inputs(int layer, boolean shadow) {
-		return TEXELS + (shadow ? "#define DAMASCIUM_SHADOW\n" : "") + (!shadow && layer < Layer.OPAQUE ? "#define DAMASCIUM_LISTED\n" : "") + ShaderTexts.read("pack.glsl");
+		return TEXELS + (shadow ? "#define DAMASCIUM_SHADOW\n" : "") + (!shadow && layer < Layer.OPAQUE ? "#define DAMASCIUM_LISTED\n" : "")
+				+ ShaderTexts.read("pack.glsl");
 	}
 
-	/** Binds everything but what the buffers of the draws are. @return null if the pack leaves this layer out */
+	/**
+	 * Binds everything but what the buffers of the draws are.
+	 * @return null if the pack leaves this layer out
+	 */
 	Program begin(int layer, Step step, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		TYPES[layer].setupRenderState();
 		int id = step == Step.DEPTH ? passes.beginDepth(layer, view, projection) : passes.begin(layer, view, projection);
@@ -157,7 +161,10 @@ final class PackPainter {
 		}
 	}
 
-	/** @return how much closer to the light than the camera something can be and still be on its map. Many packs squeeze the map, so it only counts once something is not. */
+	/**
+	 * @return how much closer to the light than the camera something can be and still be on its map. Many packs squeeze the map, so it only
+	 * counts once something is not.
+	 */
 	float shadowDepth() {
 		return isCut ? passes.shadowDepth() : Float.MAX_VALUE;
 	}

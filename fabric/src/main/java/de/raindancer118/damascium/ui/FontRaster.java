@@ -23,8 +23,7 @@ import org.lwjgl.util.freetype.FreeType;
 enum FontRaster {
 	TEXT, STRONG, ICONS;
 
-	private record Key(FontRaster type, float size) {
-	}
+	private record Key(FontRaster type, float size) {}
 
 	/** What this font lacks, Minecraft's own one has to draw. */
 	record Cut(Font font, FontSet set, GlyphProvider glyphs, IntSet known) {
@@ -51,14 +50,16 @@ enum FontRaster {
 
 	private Cut cut(float size, float unit) {
 		var glyphs = load(size, unit);
-		var set = new FontSet(Minecraft.getInstance().getTextureManager(), ResourceLocation.fromNamespaceAndPath("damascium", "type/" + names++));
+		var set = new FontSet(Minecraft.getInstance().getTextureManager(),
+				ResourceLocation.fromNamespaceAndPath("damascium", "type/" + names++));
 		set.reload(List.of(new GlyphProvider.Conditional(glyphs, FontOption.Filter.ALWAYS_PASS)), Set.of());
 		return new Cut(new Font(name -> set, false), set, glyphs, glyphs.getSupportedGlyphs());
 	}
 
 	private TrueTypeGlyphProvider load(float size, float unit) {
 		byte[] file;
-		try (var stream = FontRaster.class.getResourceAsStream("/assets/damascium/ui/" + name().toLowerCase(java.util.Locale.ROOT) + ".ttf")) {
+		try (var stream = FontRaster.class
+				.getResourceAsStream("/assets/damascium/ui/" + name().toLowerCase(java.util.Locale.ROOT) + ".ttf")) {
 			file = stream.readAllBytes();
 		} catch (IOException failure) {
 			throw new IllegalStateException(failure);
@@ -68,7 +69,8 @@ enum FontRaster {
 		synchronized (FreeTypeUtil.LIBRARY_LOCK) {
 			try (var stack = MemoryStack.stackPush()) {
 				var pointer = stack.mallocPointer(1);
-				FreeTypeUtil.assertError(FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), memory, 0L, pointer), "Loading the interface font");
+				FreeTypeUtil.assertError(FreeType.FT_New_Memory_Face(FreeTypeUtil.getLibrary(), memory, 0L, pointer),
+						"Loading the interface font");
 				var face = FT_Face.create(pointer.get());
 				FreeTypeUtil.assertError(FreeType.FT_Select_Charmap(face, FreeType.FT_ENCODING_UNICODE), "Finding its characters");
 				return new TrueTypeGlyphProvider(memory, face, size, unit, 0, 0, "");

@@ -2,8 +2,7 @@ package de.raindancer118.damascium.engine;
 
 /** Orders translucent quads far to near. */
 final class TranslucentOrder {
-	private TranslucentOrder() {
-	}
+	private TranslucentOrder() {}
 
 	/** Quads that all lie in one plane, like a lake's surface, never cover each other. */
 	static boolean dependsOnCamera(int[] quads, int count) {

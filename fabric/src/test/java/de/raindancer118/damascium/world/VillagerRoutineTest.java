@@ -63,12 +63,10 @@ class VillagerRoutineTest {
 		}
 
 		@Override
-		public void tickOrStop(ServerLevel level, LivingEntity entity, long time) {
-		}
+		public void tickOrStop(ServerLevel level, LivingEntity entity, long time) {}
 
 		@Override
-		public void doStop(ServerLevel level, LivingEntity entity, long time) {
-		}
+		public void doStop(ServerLevel level, LivingEntity entity, long time) {}
 
 		@Override
 		public String debugString() {
@@ -93,7 +91,8 @@ class VillagerRoutineTest {
 				int priority = random.nextInt(4);
 				brain.addActivity(activity, priority, ImmutableList.copyOf(own));
 				for (int i = 0; i < own.size(); i++) {
-					plan.computeIfAbsent(priority + i, key -> new HashMap<>()).computeIfAbsent(activity, key -> new LinkedHashSet<>()).add(own.get(i));
+					plan.computeIfAbsent(priority + i, key -> new HashMap<>()).computeIfAbsent(activity, key -> new LinkedHashSet<>())
+							.add(own.get(i));
 				}
 			}
 			var routine = new VillagerRoutine<>(plan);
@@ -178,7 +177,8 @@ class VillagerRoutineTest {
 			var expected = new ArrayList<String>();
 			var pairs = new ArrayList<Pair<? extends BehaviorControl<? super LivingEntity>, Integer>>();
 			Task.random(seed, expected).forEach(task -> pairs.add(Pair.of(task, 1)));
-			var gate = new GateBehavior<LivingEntity>(Map.of(), Set.of(), GateBehavior.OrderPolicy.ORDERED, GateBehavior.RunningPolicy.TRY_ALL, pairs);
+			var gate = new GateBehavior<LivingEntity>(Map.of(), Set.of(), GateBehavior.OrderPolicy.ORDERED,
+					GateBehavior.RunningPolicy.TRY_ALL, pairs);
 			gate.tryStart(null, null, 0);
 			var found = new ArrayList<String>();
 			var tasks = List.<BehaviorControl<? super LivingEntity>>copyOf(Task.random(seed, found));

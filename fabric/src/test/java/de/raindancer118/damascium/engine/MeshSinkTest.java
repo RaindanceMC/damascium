@@ -33,8 +33,7 @@ class MeshSinkTest {
 		}
 
 		@Override
-		public void damascium$leastAlpha(int alpha) {
-		}
+		public void damascium$leastAlpha(int alpha) {}
 	}
 
 	private static final class Sprite extends TextureAtlasSprite {
@@ -141,14 +140,15 @@ class MeshSinkTest {
 	@ParameterizedTest
 	@ValueSource(ints = {Layer.MIPPED, Layer.CUTOUT, Layer.TRANSLUCENT})
 	void nothingInvisibleLooksLikeAPair(int layer) {
-		for (int[] plane : new int[][]{{0, 1, 0, 0, 0, 1}, {1, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 0}, {1, 0, 1, 0, 1, 0}}) {
+		for (int[] plane : new int[][] {{0, 1, 0, 0, 0, 1}, {1, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 0}, {1, 0, 1, 0, 1, 0}}) {
 			var sink = new MeshSink();
 			sink.start(MeshStyle.MINECRAFT);
 			sink.begin(layer);
 			for (int i = 0; i < 4; i++) {
 				int one = i >> 1;
 				int two = i + 1 >> 1 & 1;
-				sink.addVertex(one * plane[0] + two * plane[3], one * plane[1] + two * plane[4], one * plane[2] + two * plane[5]).setColor(10, 20, 30, 0).setUv(0, 0).setLight(0);
+				sink.addVertex(one * plane[0] + two * plane[3], one * plane[1] + two * plane[4], one * plane[2] + two * plane[5])
+						.setColor(10, 20, 30, 0).setUv(0, 0).setLight(0);
 			}
 			var mesh = new Mesh();
 			sink.finish(mesh, 0, 0, 0);
@@ -167,7 +167,7 @@ class MeshSinkTest {
 		var sink = new MeshSink();
 		sink.start(MeshStyle.MINECRAFT);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
-			for (int alpha : new int[]{255, 254, 0, 255}) {
+			for (int alpha : new int[] {255, 254, 0, 255}) {
 				for (int corner = 0; corner < 4; corner++) {
 					sink.begin(layer);
 					for (int i = 0; i < 4; i++) {
@@ -230,7 +230,8 @@ class MeshSinkTest {
 
 	private static void draw(MeshSink sink, float[] corners, int x, int y, int z) {
 		for (int c = 0; c < corners.length; c += 3) {
-			sink.addVertex(x + corners[c], y + corners[c + 1], z + corners[c + 2]).setColor(c, 2 * c, 255 - c, 255).setUv(c / 64F, c / 128F).setLight(0xF000A0).setNormal(0, 1, 0);
+			sink.addVertex(x + corners[c], y + corners[c + 1], z + corners[c + 2]).setColor(c, 2 * c, 255 - c, 255).setUv(c / 64F, c / 128F)
+					.setLight(0xF000A0).setNormal(0, 1, 0);
 		}
 	}
 }

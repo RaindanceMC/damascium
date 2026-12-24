@@ -41,8 +41,7 @@ public final class ThreadPriority {
 		}
 	}
 
-	private ThreadPriority() {
-	}
+	private ThreadPriority() {}
 
 	public static ForkJoinPool.ForkJoinWorkerThreadFactory helpers(ForkJoinPool.ForkJoinWorkerThreadFactory original) {
 		return POSSIBLE ? pool -> new Helper(pool, original.newThread(pool)) : original;

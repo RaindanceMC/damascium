@@ -29,7 +29,9 @@ abstract class OutlinesMixin {
 		Outlines.asked();
 	}
 
-	@WrapOperation(method = "doEntityOutline", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen(IIZ)V"))
+	@WrapOperation(
+			method = "doEntityOutline",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen(IIZ)V"))
 	private void damascium$layOver(RenderTarget layer, int width, int height, boolean disableBlend, Operation<Void> draw) {
 		if (Outlines.on && Outlines.isEmpty(layer.frameBufferId)) {
 			Outlines.leaveOut(width, height);

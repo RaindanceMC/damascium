@@ -10,7 +10,9 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(EntityRenderer.class)
 abstract class EntityRendererMixin {
 	/** The leash is tied to where the pack has the neck. */
-	@ModifyExpressionValue(method = "renderLeash", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getLeashOffset(F)Lnet/minecraft/world/phys/Vec3;"))
+	@ModifyExpressionValue(
+			method = "renderLeash",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getLeashOffset(F)Lnet/minecraft/world/phys/Vec3;"))
 	private Vec3 damascium$tie(Vec3 usual) {
 		return Shapes.leash(usual);
 	}

@@ -51,8 +51,7 @@ public final class Models {
 		}
 	}
 
-	private Models() {
-	}
+	private Models() {}
 
 	/** Mods only get to see the models before and after. */
 	public static boolean areUntouched() {

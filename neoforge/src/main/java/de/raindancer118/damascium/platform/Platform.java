@@ -6,8 +6,7 @@ import net.neoforged.fml.loading.LoadingModList;
 
 /** What the mod loader knows. Every class in this package exists once per loader, with the same methods. */
 public final class Platform {
-	private Platform() {
-	}
+	private Platform() {}
 
 	public static Path configFolder() {
 		return FMLPaths.CONFIGDIR.get();

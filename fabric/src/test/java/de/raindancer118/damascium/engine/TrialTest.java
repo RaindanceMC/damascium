@@ -101,7 +101,7 @@ class TrialTest {
 
 	@Test
 	void lookingAroundAllTheTimeCostsLittle() {
-		for (int slower : new int[]{2100, 2500, 3000, 6000}) {
+		for (int slower : new int[] {2100, 2500, 3000, 6000}) {
 			var trial = new Trial();
 			int frames = 100_000;
 			int slow = 0;

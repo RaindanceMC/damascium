@@ -11,11 +11,11 @@ import net.minecraft.server.level.ServerLevel;
  */
 final class Stage {
 	static final int HEIGHT = 220;
-	private static final String[] ANIMALS = {"cow", "sheep", "pig", "chicken", "villager", "iron_golem", "horse", "wolf", "cat", "bee", "llama", "zombie_horse"};
+	private static final String[] ANIMALS = {"cow", "sheep", "pig", "chicken", "villager", "iron_golem", "horse", "wolf", "cat", "bee",
+		"llama", "zombie_horse"};
 	private static final String[] COLORS = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "cyan"};
 
-	private Stage() {
-	}
+	private Stage() {}
 
 	/** Commands for a scene of this name, empty for places that are just part of the world. */
 	static List<String> commands(String name, int x, int z) {
@@ -30,7 +30,8 @@ final class Stage {
 			case "storm" -> storm(x, z);
 			// Deep enough that the map of a pack's light ends before the grass above
 			case "cave" -> List.of("fill " + (x - 9) + " -52 " + (z - 9) + " " + (x + 9) + " -44 " + (z + 25) + " air");
-			case "nether" -> List.of("execute in the_nether run fill " + (x - 12) + " 60 " + (z - 8) + " " + (x + 12) + " 74 " + (z + 16) + " air");
+			case "nether" ->
+				List.of("execute in the_nether run fill " + (x - 12) + " 60 " + (z - 8) + " " + (x + 12) + " 74 " + (z + 16) + " air");
 			default -> List.of();
 		};
 	}
@@ -46,20 +47,23 @@ final class Stage {
 
 	private static List<String> platform(int x, int z) {
 		return new ArrayList<>(List.of(
-			"forceload add " + (x - 32) + " " + (z - 32) + " " + (x + 31) + " " + (z + 31),
-			"fill " + (x - 32) + " " + HEIGHT + " " + (z - 32) + " " + (x + 31) + " " + HEIGHT + " " + (z + 31) + " smooth_stone"));
+				"forceload add " + (x - 32) + " " + (z - 32) + " " + (x + 31) + " " + (z + 31),
+				"fill " + (x - 32) + " " + HEIGHT + " " + (z - 32) + " " + (x + 31) + " " + HEIGHT + " " + (z + 31) + " smooth_stone"));
 	}
 
 	/** Entities that stand still, so that only drawing them counts. */
 	private static List<String> mobs(int x, int z) {
 		var all = platform(x, z);
 		for (int i = 0; i < 240; i++) {
-			all.add("summon " + ANIMALS[i % ANIMALS.length] + at(x - 20 + i % 20 * 2, z - 24 + i / 20 * 2) + "{NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[" + i * 37 % 360 + "f,0f]}");
+			all.add("summon " + ANIMALS[i % ANIMALS.length] + at(x - 20 + i % 20 * 2, z - 24 + i / 20 * 2)
+					+ "{NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[" + i * 37 % 360 + "f,0f]}");
 		}
 		for (int i = 0; i < 40; i++) {
-			all.add("summon armor_stand" + at(x - 20 + i, z + 2) + "{ShowArms:1b,NoGravity:1b,ArmorItems:[{id:\"diamond_boots\",count:1},{id:\"iron_leggings\",count:1},"
-				+ "{id:\"diamond_chestplate\",count:1,components:{\"minecraft:enchantments\":{levels:{\"minecraft:protection\":4}}}},{id:\"golden_helmet\",count:1}]}");
-			all.add("summon item" + at(x - 20 + i, z + 4) + "{NoGravity:1b,Age:-32768,PickupDelay:32767,Item:{id:\"" + (i % 2 == 0 ? "diamond_sword" : "oak_log") + "\",count:" + (1 + i) + "}}");
+			all.add("summon armor_stand" + at(x - 20 + i, z + 2)
+					+ "{ShowArms:1b,NoGravity:1b,ArmorItems:[{id:\"diamond_boots\",count:1},{id:\"iron_leggings\",count:1},"
+					+ "{id:\"diamond_chestplate\",count:1,components:{\"minecraft:enchantments\":{levels:{\"minecraft:protection\":4}}}},{id:\"golden_helmet\",count:1}]}");
+			all.add("summon item" + at(x - 20 + i, z + 4) + "{NoGravity:1b,Age:-32768,PickupDelay:32767,Item:{id:\""
+					+ (i % 2 == 0 ? "diamond_sword" : "oak_log") + "\",count:" + (1 + i) + "}}");
 		}
 		return all;
 	}
@@ -80,9 +84,11 @@ final class Stage {
 			int row = i / 32;
 			var block = switch (row % 5) {
 				case 0 -> "chest[facing=south]";
-				case 1 -> "oak_sign[rotation=0]{front_text:{messages:['\"Shelf " + i + "\"','\"iron, gold\"','\"and redstone\"','\"" + i * 64 + "\"']}}";
+				case 1 -> "oak_sign[rotation=0]{front_text:{messages:['\"Shelf " + i + "\"','\"iron, gold\"','\"and redstone\"','\""
+						+ i * 64 + "\"']}}";
 				case 2 -> COLORS[i % COLORS.length] + "_shulker_box[facing=up]";
-				case 3 -> COLORS[i % COLORS.length] + "_banner[rotation=0]{patterns:[{pattern:\"minecraft:creeper\",color:\"black\"},{pattern:\"minecraft:border\",color:\"red\"}]}";
+				case 3 -> COLORS[i % COLORS.length]
+						+ "_banner[rotation=0]{patterns:[{pattern:\"minecraft:creeper\",color:\"black\"},{pattern:\"minecraft:border\",color:\"red\"}]}";
 				default -> "decorated_pot[facing=south]";
 			};
 			all.add("setblock" + at(x - 16 + i % 32, z - 20 + row * 2) + block);
@@ -99,7 +105,8 @@ final class Stage {
 			int at = x - 16 + i;
 			bed(all, at, z, COLORS[i % COLORS.length]);
 			all.add("setblock" + at(at, z + 2) + (i % 2 == 0 ? "skeleton_skull" : "piglin_head") + "[rotation=" + i % 16 + "]");
-			all.add("setblock" + at(at, z + 4) + "oak_hanging_sign[rotation=0]{front_text:{messages:['\"" + i + "\"','\"hangs\"','\"here\"','\"\"']}}");
+			all.add("setblock" + at(at, z + 4) + "oak_hanging_sign[rotation=0]{front_text:{messages:['\"" + i
+					+ "\"','\"hangs\"','\"here\"','\"\"']}}");
 			all.add("setblock" + at(at, z + 6) + "chest[facing=south,type=" + (i % 2 == 0 ? "right" : "left") + "]");
 		}
 		return all;
@@ -118,27 +125,30 @@ final class Stage {
 		all.add("fill " + (x - 17) + " " + (HEIGHT - 1) + " " + (z - 5) + " " + (x - 8) + " " + HEIGHT + " " + (z + 4) + " water");
 		all.add("fill " + (x - 1) + " " + HEIGHT + " " + (z - 13) + " " + (x + 1) + " " + HEIGHT + " " + (z - 11) + " iron_block");
 		all.add("fill " + (x + 14) + " " + HEIGHT + " " + (z - 13) + " " + (x + 16) + " " + HEIGHT + " " + (z - 11) + " end_portal");
-		var blocks = List.of("red_stained_glass", "ice", "slime_block", "honey_block", "glowstone", "sea_lantern", "torch", "soul_lantern", "redstone_block", "lava_cauldron",
-			"campfire", "enchanting_table", "lectern", "bell", "conduit", "chest", "cobweb", "nether_portal", "fire", "oak_fence");
+		var blocks = List.of("red_stained_glass", "ice", "slime_block", "honey_block", "glowstone", "sea_lantern", "torch", "soul_lantern",
+				"redstone_block", "lava_cauldron", "campfire", "enchanting_table", "lectern", "bell", "conduit", "chest", "cobweb",
+				"nether_portal", "fire", "oak_fence");
 		for (int i = 0; i < blocks.size(); i++) {
 			all.add("setblock" + at(x - 5 + i, z - 8) + blocks.get(i));
 		}
 		all.add("setblock" + at(x, z - 12) + "beacon");
 		all.add("setblock" + at(x + 6, z - 14) + "end_gateway");
-		var things = List.of("enderman", "spider", "creeper{powered:1b", "slime{Size:2", "glow_squid", "allay", "breeze", "vex", "phantom", "warden",
-			"cow{CustomName:'\"A cow\"',CustomNameVisible:1b", "wither_skeleton", "blaze", "tnt{fuse:32000", "minecart", "end_crystal",
-			"text_display{text:'\"Text in the air\"'", "block_display{block_state:{Name:\"oak_leaves\"}",
-			"item_display{item:{id:\"diamond_sword\",count:1,components:{\"minecraft:enchantment_glint_override\":true}}",
-			"armor_stand{ArmorItems:[{id:\"leather_boots\",count:1},{id:\"iron_leggings\",count:1,components:{\"minecraft:trim\":{pattern:\"minecraft:coast\","
-				+ "material:\"minecraft:gold\"}}},{id:\"elytra\",count:1},{id:\"diamond_helmet\",count:1,components:{\"minecraft:enchantment_glint_override\":true}}]");
+		var things = List.of("enderman", "spider", "creeper{powered:1b", "slime{Size:2", "glow_squid", "allay", "breeze", "vex", "phantom",
+				"warden", "cow{CustomName:'\"A cow\"',CustomNameVisible:1b", "wither_skeleton", "blaze", "tnt{fuse:32000", "minecart",
+				"end_crystal", "text_display{text:'\"Text in the air\"'", "block_display{block_state:{Name:\"oak_leaves\"}",
+				"item_display{item:{id:\"diamond_sword\",count:1,components:{\"minecraft:enchantment_glint_override\":true}}",
+				"armor_stand{ArmorItems:[{id:\"leather_boots\",count:1},{id:\"iron_leggings\",count:1,components:{\"minecraft:trim\":{pattern:\"minecraft:coast\","
+						+ "material:\"minecraft:gold\"}}},{id:\"elytra\",count:1},{id:\"diamond_helmet\",count:1,components:{\"minecraft:enchantment_glint_override\":true}}]");
 		for (int i = 0; i < things.size(); i++) {
 			var thing = things.get(i);
 			int data = thing.indexOf('{');
 			all.add("summon " + (data < 0 ? thing : thing.substring(0, data)) + at(x - 5 + i % 10 * 2, z - 4 + i / 10 * 4)
-				+ (data < 0 ? "{" : thing.substring(data) + ",") + "NoAI:1b,Silent:1b,NoGravity:1b,PersistenceRequired:1b,Rotation:[20f,0f]}");
+					+ (data < 0 ? "{" : thing.substring(data) + ",")
+					+ "NoAI:1b,Silent:1b,NoGravity:1b,PersistenceRequired:1b,Rotation:[20f,0f]}");
 		}
 		all.add("summon boat" + at(x - 12, z) + "{NoGravity:1b}");
-		all.add("summon horse" + at(x + 15, z - 5) + "{body_armor_item:{id:\"diamond_horse_armor\",count:1},NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f]}");
+		all.add("summon horse" + at(x + 15, z - 5)
+				+ "{body_armor_item:{id:\"diamond_horse_armor\",count:1},NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f]}");
 		all.add("item replace entity @a weapon.mainhand with diamond_sword[enchantment_glint_override=true]");
 		all.add("item replace entity @a weapon.offhand with red_stained_glass");
 		all.add("gamemode creative @a");
@@ -163,25 +173,31 @@ final class Stage {
 			switch (i / 32 % 5) {
 				case 0 -> {
 					if (way < 5) {
-						all.add("setblock" + place + new String[] {"chest[facing=north]", "trapped_chest[facing=south]", "chest[facing=south,type=right]", "chest[facing=south,type=left]", "ender_chest[facing=south]"}[way]);
+						all.add("setblock" + place + new String[] {"chest[facing=north]", "trapped_chest[facing=south]",
+							"chest[facing=south,type=right]", "chest[facing=south,type=left]", "ender_chest[facing=south]"}[way]);
 					}
 				}
 				case 1 -> {
 					if (way < 5) {
-						all.add(way == 0 ? "setblock" + place + "birch_sign[rotation=4]{front_text:{messages:['\"New\"','\"wood\"','\"\"','\"\"']}}" : "data merge block" + place + new String[] {
-							"{front_text:{messages:['\"Other\"','\"words\"','\"\"','\"\"']}}", "{front_text:{color:\"red\"}}", "{front_text:{has_glowing_text:1b,color:\"lime\"}}",
-							"{back_text:{messages:['\"Behind\"','\"\"','\"\"','\"\"']}}"}[way - 1]);
+						all.add(way == 0
+								? "setblock" + place + "birch_sign[rotation=4]{front_text:{messages:['\"New\"','\"wood\"','\"\"','\"\"']}}"
+								: "data merge block" + place + new String[] {
+									"{front_text:{messages:['\"Other\"','\"words\"','\"\"','\"\"']}}", "{front_text:{color:\"red\"}}",
+									"{front_text:{has_glowing_text:1b,color:\"lime\"}}",
+									"{back_text:{messages:['\"Behind\"','\"\"','\"\"','\"\"']}}"}[way - 1]);
 					}
 				}
 				case 2 -> {
 					if (way < 3) {
-						all.add("setblock" + place + new String[] {"black_shulker_box[facing=up]", "shulker_box[facing=up]", "red_shulker_box[facing=south]"}[way]);
+						all.add("setblock" + place + new String[] {"black_shulker_box[facing=up]", "shulker_box[facing=up]",
+							"red_shulker_box[facing=south]"}[way]);
 					}
 				}
 				case 4 -> {
 					if (way < 2) {
 						all.add(way == 0 ? "setblock" + place + "decorated_pot[facing=east]"
-							: "data merge block" + place + "{sherds:[\"minecraft:angler_pottery_sherd\",\"minecraft:brick\",\"minecraft:heart_pottery_sherd\",\"minecraft:skull_pottery_sherd\"]}");
+								: "data merge block" + place
+										+ "{sherds:[\"minecraft:angler_pottery_sherd\",\"minecraft:brick\",\"minecraft:heart_pottery_sherd\",\"minecraft:skull_pottery_sherd\"]}");
 					}
 				}
 				default -> {
@@ -191,12 +207,15 @@ final class Stage {
 		for (int i = 0; i < 32; i += 3) {
 			int at = x - 16 + i;
 			bed(all, at, z, "black");
-			all.add("setblock" + at(at, z + 2) + (i % 2 == 0 ? "skeleton_skull[rotation=" + (i + 5) % 16 : "dragon_head[rotation=" + i % 16) + "]");
+			all.add("setblock" + at(at, z + 2) + (i % 2 == 0 ? "skeleton_skull[rotation=" + (i + 5) % 16 : "dragon_head[rotation=" + i % 16)
+					+ "]");
 			all.add("data merge block" + at(at, z + 4) + "{front_text:{messages:['\"changed\"','\"\"','\"\"','\"\"']}}");
 		}
 		// Darker on one side, brighter on the other
-		all.add("fill " + (x + 4) + " " + (HEIGHT + 20) + " " + (z - 30) + " " + (x + 31) + " " + (HEIGHT + 20) + " " + (z + 12) + " smooth_stone");
-		all.add("fill " + (x - 14) + " " + (HEIGHT + 3) + " " + (z - 20) + " " + (x - 8) + " " + (HEIGHT + 3) + " " + (z + 8) + " light[level=12]");
+		all.add("fill " + (x + 4) + " " + (HEIGHT + 20) + " " + (z - 30) + " " + (x + 31) + " " + (HEIGHT + 20) + " " + (z + 12)
+				+ " smooth_stone");
+		all.add("fill " + (x - 14) + " " + (HEIGHT + 3) + " " + (z - 20) + " " + (x - 8) + " " + (HEIGHT + 3) + " " + (z + 8)
+				+ " light[level=12]");
 		return all;
 	}
 
@@ -223,7 +242,8 @@ final class Stage {
 		}
 		for (int row = 0; row < 8; row++) {
 			int at = z + 4 + row * 2;
-			all.add("fill " + (x - 28) + " " + low + " " + at + " " + (x - 1) + " " + low + " " + at + " hopper[facing=east]{Items:[{Slot:0b,id:\"minecraft:stone\",count:32}]}");
+			all.add("fill " + (x - 28) + " " + low + " " + at + " " + (x - 1) + " " + low + " " + at
+					+ " hopper[facing=east]{Items:[{Slot:0b,id:\"minecraft:stone\",count:32}]}");
 			all.add("setblock" + at(x, at) + "chest");
 			for (int i = 0; i < 6; i++) {
 				all.add("fill " + (x + 4 + i * 4) + " " + low + " " + at + " " + (x + 6 + i * 4) + " " + low + " " + at + " redstone_wire");

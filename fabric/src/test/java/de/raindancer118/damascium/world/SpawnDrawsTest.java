@@ -68,7 +68,8 @@ class SpawnDrawsTest {
 			int x = random.nextInt(2000) - 1000;
 			int z = random.nextInt(2000) - 1000;
 			// Caves come by themselves, play digs them
-			var chunk = round % 2 == 0 ? Chunks.random(random, x, z, random.nextDouble()) : Chunks.full(Blocks.STONE.defaultBlockState(), x, z);
+			var chunk = round % 2 == 0 ? Chunks.random(random, x, z, random.nextDouble())
+					: Chunks.full(Blocks.STONE.defaultBlockState(), x, z);
 			var draws = new SpawnDraws();
 			long seed = random.nextLong();
 			var theirs = new LegacyRandomSource(seed);
@@ -105,7 +106,7 @@ class SpawnDrawsTest {
 		var chunk = Chunks.full(Blocks.STONE.defaultBlockState(), 0, 0);
 		var draws = new SpawnDraws();
 		long seed = 0;
-		for (; ; seed++) {
+		for (;; seed++) {
 			var random = new LegacyRandomSource(seed);
 			draws.begin();
 			if (draws.skip(chunk, random)) {

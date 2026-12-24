@@ -7,10 +7,10 @@ public record Blend(int source, int target, int sourceAlpha, int targetAlpha) {
 	/** Do not blend at all */
 	public static final Blend OFF = new Blend(-1, -1, -1, -1);
 
-	private static final Map<String, Integer> FACTORS = Map.ofEntries(Map.entry("ZERO", 0), Map.entry("ONE", 1), Map.entry("SRC_COLOR", 0x300),
-		Map.entry("ONE_MINUS_SRC_COLOR", 0x301), Map.entry("SRC_ALPHA", 0x302), Map.entry("ONE_MINUS_SRC_ALPHA", 0x303),
-		Map.entry("DST_ALPHA", 0x304), Map.entry("ONE_MINUS_DST_ALPHA", 0x305), Map.entry("DST_COLOR", 0x306),
-		Map.entry("ONE_MINUS_DST_COLOR", 0x307), Map.entry("SRC_ALPHA_SATURATE", 0x308));
+	private static final Map<String, Integer> FACTORS = Map.ofEntries(Map.entry("ZERO", 0), Map.entry("ONE", 1),
+			Map.entry("SRC_COLOR", 0x300), Map.entry("ONE_MINUS_SRC_COLOR", 0x301), Map.entry("SRC_ALPHA", 0x302),
+			Map.entry("ONE_MINUS_SRC_ALPHA", 0x303), Map.entry("DST_ALPHA", 0x304), Map.entry("ONE_MINUS_DST_ALPHA", 0x305),
+			Map.entry("DST_COLOR", 0x306), Map.entry("ONE_MINUS_DST_COLOR", 0x307), Map.entry("SRC_ALPHA_SATURATE", 0x308));
 
 	/** "off" or four factors, null for anything else. With two of them alpha is blended like the color. */
 	static Blend of(String text) {

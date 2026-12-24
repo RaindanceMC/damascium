@@ -15,13 +15,13 @@ import net.minecraft.world.level.storage.LevelStorageSource;
 
 /** Whoever has a world of an older version will need the {@link LazyDataFixer} soon. */
 public final class OldWorlds {
-	private OldWorlds() {
-	}
+	private OldWorlds() {}
 
 	public static boolean isThereOne(LevelStorageSource source) {
 		try {
 			for (var world : source.findLevelCandidates()) {
-				if (Files.isRegularFile(world.dataFile()) && version(world.dataFile()) < SharedConstants.getCurrentVersion().getDataVersion().getVersion()) {
+				if (Files.isRegularFile(world.dataFile())
+						&& version(world.dataFile()) < SharedConstants.getCurrentVersion().getDataVersion().getVersion()) {
 					return true;
 				}
 			}

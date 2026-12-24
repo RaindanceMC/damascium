@@ -30,29 +30,53 @@ abstract class LevelRendererMixin {
 		return (Batching) renderBuffers.bufferSource();
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=entities"))
-	private void damascium$beginBatches(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=entities"))
+	private void damascium$beginBatches(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+			Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		damascium$batching().damascium$begin();
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=destroyProgress"))
-	private void damascium$endBatches(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE_STRING",
+					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+					args = "ldc=destroyProgress"))
+	private void damascium$endBatches(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+			Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		damascium$batching().damascium$end();
 	}
 
 	/** The last chance before Minecraft draws the types that come after all block entities. */
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/RenderType;solid()Lnet/minecraft/client/renderer/RenderType;", ordinal = 1))
-	private void damascium$afterBlockEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/RenderType;solid()Lnet/minecraft/client/renderer/RenderType;",
+					ordinal = 1))
+	private void damascium$afterBlockEntities(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer,
+			LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		damascium$batching().damascium$end();
 	}
 
 	@Inject(method = "renderEntity", at = @At("HEAD"))
-	private void damascium$next(Entity entity, double x, double y, double z, float partialTick, PoseStack pose, MultiBufferSource buffers, CallbackInfo ci) {
+	private void damascium$next(Entity entity, double x, double y, double z, float partialTick, PoseStack pose, MultiBufferSource buffers,
+			CallbackInfo ci) {
 		damascium$batching().damascium$next();
 	}
 
-	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"))
-	private void damascium$nextBlock(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
+	@Inject(
+			method = "renderLevel",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderDispatcher;render(Lnet/minecraft/world/level/block/entity/BlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V"))
+	private void damascium$nextBlock(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+			Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		damascium$batching().damascium$next();
 	}
 }

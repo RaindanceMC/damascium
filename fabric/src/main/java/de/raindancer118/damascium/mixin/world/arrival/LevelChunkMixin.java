@@ -25,7 +25,11 @@ abstract class LevelChunkMixin implements UnpackedChunk.Unpacked {
 		damascium$unpacked = unpacked;
 	}
 
-	@WrapOperation(method = "replaceWithPacketData", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;read(Lnet/minecraft/network/FriendlyByteBuf;)V"))
+	@WrapOperation(
+			method = "replaceWithPacketData",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;read(Lnet/minecraft/network/FriendlyByteBuf;)V"))
 	private void damascium$readOnce(LevelChunkSection section, FriendlyByteBuf buffer, Operation<Void> original) {
 		if (!damascium$unpacked) {
 			original.call(section, buffer);
@@ -33,7 +37,9 @@ abstract class LevelChunkMixin implements UnpackedChunk.Unpacked {
 	}
 
 	/** Later packets for the same chunk are read as usual. */
-	@WrapOperation(method = "replaceWithPacketData", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunk;initializeLightSources()V"))
+	@WrapOperation(
+			method = "replaceWithPacketData",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunk;initializeLightSources()V"))
 	private void damascium$lightOnce(LevelChunk chunk, Operation<Void> original) {
 		if (damascium$unpacked) {
 			damascium$unpacked = false;

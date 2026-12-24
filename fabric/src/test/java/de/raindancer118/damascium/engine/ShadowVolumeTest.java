@@ -25,7 +25,8 @@ class ShadowVolumeTest {
 			var planes = ShadowVolume.planes(view, light);
 			assertTrue(planes.length <= ShadowVolume.MOST);
 			for (int i = 0; i < 100; i++) {
-				var seen = back.transformProject(random.nextFloat() * 2 - 1, random.nextFloat() * 2 - 1, 1 - random.nextFloat() * random.nextFloat() * 0.1F, new Vector3f());
+				var seen = back.transformProject(random.nextFloat() * 2 - 1, random.nextFloat() * 2 - 1,
+						1 - random.nextFloat() * random.nextFloat() * 0.1F, new Vector3f());
 				if (!(seen.length() < 600)) {
 					continue;
 				}

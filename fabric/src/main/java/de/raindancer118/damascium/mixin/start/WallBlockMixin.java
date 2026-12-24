@@ -28,7 +28,8 @@ abstract class WallBlockMixin extends Block {
 	}
 
 	@WrapMethod(method = "makeShapes")
-	private Map<BlockState, VoxelShape> damascium$share(float post, float side, float postHeight, float bottom, float low, float tall, Operation<Map<BlockState, VoxelShape>> original) {
+	private Map<BlockState, VoxelShape> damascium$share(float post, float side, float postHeight, float bottom, float low, float tall,
+			Operation<Map<BlockState, VoxelShape>> original) {
 		var states = stateDefinition.getPossibleStates();
 		var key = List.<Object>of(post, side, postHeight, bottom, low, tall, List.copyOf(stateDefinition.getProperties()));
 		var known = damascium$known.get(key);

@@ -26,8 +26,10 @@ final class BiomeTint {
 	private final int[] done = new int[RESOLVERS];
 	private final Holder<?>[] cells = new Holder<?>[CELLS * CELLS * LAYERS];
 	private final BiomeZoom zoom = new BiomeZoom(CELLS, LAYERS);
-	/** The biome of every block of the last layer, and what colours came of them. The height only matters for the biome, so
-	 * layers with the same ones look the same. */
+	/**
+	 * The biome of every block of the last layer, and what colours came of them. The height only matters for the biome, so
+	 * layers with the same ones look the same.
+	 */
 	private final Biome[] biomes = new Biome[WIDEST * WIDEST];
 	private final Biome[][] colored = new Biome[RESOLVERS][WIDEST * WIDEST];
 	private final int[][] raw = new int[RESOLVERS][WIDEST * WIDEST];
@@ -156,7 +158,8 @@ final class BiomeTint {
 					zoom.square(first, height & 3, nearest);
 				}
 				for (int blockZ = Math.max(0, (z << 2) - fromZ), endZ = Math.min(width, (z + 1 << 2) - fromZ); blockZ < endZ; blockZ++) {
-					for (int blockX = Math.max(0, (x << 2) - fromX), endX = Math.min(width, (x + 1 << 2) - fromX); blockX < endX; blockX++) {
+					for (int blockX = Math.max(0, (x << 2) - fromX),
+							endX = Math.min(width, (x + 1 << 2) - fromX); blockX < endX; blockX++) {
 						int cell = same ? first : nearest[(fromZ + blockZ & 3) << 2 | fromX + blockX & 3];
 						biomes[blockZ * width + blockX] = biome(cell);
 					}
@@ -165,7 +168,10 @@ final class BiomeTint {
 		}
 	}
 
-	/** Average of the square around each block: first along x, then along z. @param sums is used up, one row of 16 per row of colours */
+	/**
+	 * Average of the square around each block: first along x, then along z.
+	 * @param sums is used up, one row of 16 per row of colours
+	 */
 	static void blend(int[] raw, int radius, int[] to, int first, long[] sums) {
 		int side = 2 * radius + 1;
 		int width = 16 + 2 * radius;
@@ -231,8 +237,10 @@ final class BiomeTint {
 	/** @return whether all eight cells a block in between can take its biome from have the same */
 	private boolean isSame(int first) {
 		var biome = cells[first];
-		return biome == cells[first + 1] && biome == cells[first + CELLS] && biome == cells[first + CELLS + 1] && biome == cells[first + CELLS * CELLS]
-			&& biome == cells[first + CELLS * CELLS + 1] && biome == cells[first + CELLS * CELLS + CELLS] && biome == cells[first + CELLS * CELLS + CELLS + 1];
+		return biome == cells[first + 1] && biome == cells[first + CELLS] && biome == cells[first + CELLS + 1]
+				&& biome == cells[first + CELLS * CELLS]
+				&& biome == cells[first + CELLS * CELLS + 1] && biome == cells[first + CELLS * CELLS + CELLS]
+				&& biome == cells[first + CELLS * CELLS + CELLS + 1];
 	}
 
 	@SuppressWarnings("unchecked")

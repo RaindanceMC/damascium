@@ -15,7 +15,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Light is only worked out once the server has seen that there is something to do. It used to find out by itself, now somebody has to tell it. */
+/**
+ * Light is only worked out once the server has seen that there is something to do. It used to find out by itself, now somebody has to tell
+ * it.
+ */
 @Mixin(ThreadedLevelLightEngine.class)
 abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine {
 	@Shadow
@@ -33,7 +36,11 @@ abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine {
 		damascium$idle.listen();
 	}
 
-	@ModifyArg(method = "addTask(IILjava/util/function/IntSupplier;Lnet/minecraft/server/level/ThreadedLevelLightEngine$TaskType;Ljava/lang/Runnable;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkTaskPriorityQueueSorter;message(Ljava/lang/Runnable;JLjava/util/function/IntSupplier;)Lnet/minecraft/server/level/ChunkTaskPriorityQueueSorter$Message;"))
+	@ModifyArg(
+			method = "addTask(IILjava/util/function/IntSupplier;Lnet/minecraft/server/level/ThreadedLevelLightEngine$TaskType;Ljava/lang/Runnable;)V",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/server/level/ChunkTaskPriorityQueueSorter;message(Ljava/lang/Runnable;JLjava/util/function/IntSupplier;)Lnet/minecraft/server/level/ChunkTaskPriorityQueueSorter$Message;"))
 	private Runnable damascium$tellAboutTheFirst(Runnable add) {
 		return () -> {
 			add.run();
@@ -44,7 +51,9 @@ abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine {
 	}
 
 	/** While an update was on its way, nobody could ask for another one. */
-	@ModifyArg(method = "tryScheduleUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ProcessorMailbox;tell(Ljava/lang/Object;)V"))
+	@ModifyArg(
+			method = "tryScheduleUpdate",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ProcessorMailbox;tell(Ljava/lang/Object;)V"))
 	private Object damascium$tellAboutTheRest(Object update) {
 		return (Runnable) () -> {
 			((Runnable) update).run();

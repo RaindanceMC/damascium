@@ -12,8 +12,13 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(LevelChunkSection.class)
 abstract class LevelChunkSectionMixin {
 	/** The counts are only added up, so their order does not matter. */
-	@WrapOperation(method = "recalcBlockCounts", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/PalettedContainer;count(Lnet/minecraft/world/level/chunk/PalettedContainer$CountConsumer;)V"))
-	private void damascium$count(PalettedContainer<BlockState> states, PalettedContainer.CountConsumer<BlockState> counts, Operation<Void> original) {
+	@WrapOperation(
+			method = "recalcBlockCounts",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/level/chunk/PalettedContainer;count(Lnet/minecraft/world/level/chunk/PalettedContainer$CountConsumer;)V"))
+	private void damascium$count(PalettedContainer<BlockState> states, PalettedContainer.CountConsumer<BlockState> counts,
+			Operation<Void> original) {
 		SectionPacking.count(states, counts);
 	}
 }

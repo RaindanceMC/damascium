@@ -16,8 +16,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class VersionedQuestions {
 	private static final Direction[] DIRECTIONS = Direction.values();
 
-	private VersionedQuestions() {
-	}
+	private VersionedQuestions() {}
 
 	/** @return those {@link BlockKinds} that are about light */
 	static int light(BlockState state) {

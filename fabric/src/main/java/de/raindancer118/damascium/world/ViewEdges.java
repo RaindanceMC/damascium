@@ -6,10 +6,12 @@ import net.minecraft.world.level.ChunkPos;
 
 /** What changes in the circle of chunks that a player gets when it moves. See docs/proof/world.md, theorem 30. */
 public final class ViewEdges {
-	private ViewEdges() {
-	}
+	private ViewEdges() {}
 
-	/** @return the largest distance in one direction at which a chunk is in the circle, for each distance in the other one. The last one is -1 */
+	/**
+	 * @return the largest distance in one direction at which a chunk is in the circle, for each distance in the other one. The last one is
+	 * -1
+	 */
 	static int[] halves(int viewDistance) {
 		var halves = new int[viewDistance + 3];
 		int half = viewDistance + 2;
@@ -23,7 +25,8 @@ public final class ViewEdges {
 	}
 
 	/** Like {@link ChunkTrackingView#difference}, for two circles that are close to each other. */
-	public static void difference(ChunkTrackingView.Positioned from, ChunkTrackingView.Positioned to, Consumer<ChunkPos> come, Consumer<ChunkPos> go) {
+	public static void difference(ChunkTrackingView.Positioned from, ChunkTrackingView.Positioned to, Consumer<ChunkPos> come,
+			Consumer<ChunkPos> go) {
 		var before = halves(from.viewDistance());
 		var after = from.viewDistance() == to.viewDistance() ? before : halves(to.viewDistance());
 		int last = Math.max(from.center().x + before.length, to.center().x + after.length);

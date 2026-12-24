@@ -14,7 +14,8 @@ import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.level.Level;
 
 /**
- * What expressions can ask for about the entity that is about to be drawn. Each public method without parameters is one of their names, with capitals
+ * What expressions can ask for about the entity that is about to be drawn. Each public method without parameters is one of their names,
+ * with capitals
  * instead of underscores. They get called only if a pack uses them, at most a few times per entity.
  */
 public final class EntityMoment {
@@ -43,8 +44,7 @@ public final class EntityMoment {
 	/** How far the entity is between two ticks. */
 	private static float between;
 
-	private EntityMoment() {
-	}
+	private EntityMoment() {}
 
 	/** A new frame begins. */
 	static void begin(Minecraft game) {
@@ -157,7 +157,8 @@ public final class EntityMoment {
 
 	public static double dimension() {
 		var level = level();
-		return level == null || level.dimension() == Level.OVERWORLD ? 0 : level.dimension() == Level.NETHER ? -1 : level.dimension() == Level.END ? 1 : 0;
+		return level == null || level.dimension() == Level.OVERWORLD ? 0
+				: level.dimension() == Level.NETHER ? -1 : level.dimension() == Level.END ? 1 : 0;
 	}
 
 	public static double ruleIndex() {
@@ -216,7 +217,8 @@ public final class EntityMoment {
 	/** Mobs turn their body slower than their head, and models are drawn like the body. */
 	public static double rotY() {
 		var living = living();
-		return entity == null ? 0 : radians((living == null ? entity.getViewYRot(between) : Mth.rotLerp(between, living.yBodyRotO, living.yBodyRot)) + 180);
+		return entity == null ? 0
+				: radians((living == null ? entity.getViewYRot(between) : Mth.rotLerp(between, living.yBodyRotO, living.yBodyRot)) + 180);
 	}
 
 	public static double swingProgress() {
@@ -303,8 +305,9 @@ public final class EntityMoment {
 	}
 
 	public static boolean isSitting() {
-		return entity instanceof TamableAnimal pet ? pet.isInSittingPose() : entity instanceof Fox fox ? fox.isSitting()
-			: entity instanceof Panda panda ? panda.isSitting() : entity instanceof Camel camel && camel.isCamelSitting();
+		return entity instanceof TamableAnimal pet ? pet.isInSittingPose()
+				: entity instanceof Fox fox ? fox.isSitting()
+						: entity instanceof Panda panda ? panda.isSitting() : entity instanceof Camel camel && camel.isCamelSitting();
 	}
 
 	public static boolean isSneaking() {

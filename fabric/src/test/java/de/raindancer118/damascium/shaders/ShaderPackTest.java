@@ -92,7 +92,8 @@ class ShaderPackTest {
 			assertEquals("/world0", pack.folder("minecraft:the_end"));
 			assertEquals("composite2", pack.dimension("minecraft:the_nether").steps(Pass.COMPOSITE).getFirst().program().name);
 		}
-		write("dimension.properties", "#if MC_VERSION >= 12000\ndimension.deep/down=the_nether other:hell\n#endif\ndimension.nowhere=the_end\n");
+		write("dimension.properties",
+				"#if MC_VERSION >= 12000\ndimension.deep/down=the_nether other:hell\n#endif\ndimension.nowhere=the_end\n");
 		write("deep/down/composite3.fsh", FRAGMENT);
 		try (var pack = open(Map.of())) {
 			assertEquals("/deep/down", pack.folder("other:hell"));
@@ -115,19 +116,20 @@ class ShaderPackTest {
 	@Test
 	void optionsReachShadersAndProperties() throws IOException {
 		write("lib/settings.glsl", "#define SIZE 1 // [1 2 3]\n//#define BLOOM\n");
-		write("composite.fsh", "#include \"/lib/settings.glsl\"\n#ifdef BLOOM\n#endif\nconst int shadowMapResolution = SIZE;\nvoid main() {}\n");
+		write("composite.fsh",
+				"#include \"/lib/settings.glsl\"\n#ifdef BLOOM\n#endif\nconst int shadowMapResolution = SIZE;\nvoid main() {}\n");
 		write("composite1.fsh", FRAGMENT);
 		write("composite2.fsh", FRAGMENT);
 		write("shaders.properties", """
-			#if SIZE == 2
-			clouds=off
-			#endif
-			#if IS_IRIS
-			sun=false
-			#endif
-			program.composite1.enabled=BLOOM && !(SIZE || false)
-			program.composite2.enabled=!BLOOM || false
-			""");
+				#if SIZE == 2
+				clouds=off
+				#endif
+				#if IS_IRIS
+				sun=false
+				#endif
+				program.composite1.enabled=BLOOM && !(SIZE || false)
+				program.composite2.enabled=!BLOOM || false
+				""");
 		try (var pack = open(Map.of())) {
 			assertNull(pack.properties().clouds());
 			assertEquals(false, pack.properties().flag("sun", true));
@@ -150,20 +152,20 @@ class ShaderPackTest {
 		write("composite.fsh", "#define SIZE 1 // [1 2 3]\n#define BLOOM\n#ifdef BLOOM\n#endif\n" + FRAGMENT);
 		write("composite1.fsh", FRAGMENT);
 		write("shaders.properties", """
-			profile.LOW=SIZE=1
-			profile.MIDDLE=profile.LOW !BLOOM !program.composite1
-			profile.HIGH=SIZE:3 BLOOM
-			screen=<profile> SIZE <empty> [MORE] NOTHING
-			screen.MORE=*
-			sliders=SIZE
-			""");
+				profile.LOW=SIZE=1
+				profile.MIDDLE=profile.LOW !BLOOM !program.composite1
+				profile.HIGH=SIZE:3 BLOOM
+				screen=<profile> SIZE <empty> [MORE] NOTHING
+				screen.MORE=*
+				sliders=SIZE
+				""");
 		try (var pack = open(Map.of())) {
 			assertEquals("LOW", pack.profiles().current(pack.options()).name());
 			assertEquals(List.of("LOW", "MIDDLE", "HIGH"), pack.profiles().all().stream().map(Profiles.Profile::name).toList());
 			var main = pack.menu().screens.get("");
 			assertEquals(2, main.columns());
 			assertEquals(List.of(new Menu.Entry(Menu.Kind.PROFILE, ""), new Menu.Entry(Menu.Kind.OPTION, "SIZE"), Menu.Entry.EMPTY,
-				new Menu.Entry(Menu.Kind.SCREEN, "MORE"), Menu.Entry.EMPTY), main.entries());
+					new Menu.Entry(Menu.Kind.SCREEN, "MORE"), Menu.Entry.EMPTY), main.entries());
 			assertEquals(List.of(new Menu.Entry(Menu.Kind.OPTION, "BLOOM")), pack.menu().screens.get("MORE").entries());
 			assertEquals(List.of("composite", "composite1"), names(pack));
 		}
@@ -251,27 +253,27 @@ class ShaderPackTest {
 	void numbersOfBlocksItemsAndEntities() throws IOException {
 		write("composite.fsh", FRAGMENT);
 		write("block.properties", """
-			block.5=stone minecraft:oak_door:half=upper:open=true \\
-				%logs \\
-			# not a block
-				create:cogwheel
-			#if MC_VERSION < 11300
-			block.6=old
-			#endif
-			block.7=stone %forge:ores:lit=true
-			layer.translucent=glass create:window
-			""");
+				block.5=stone minecraft:oak_door:half=upper:open=true \\
+					%logs \\
+				# not a block
+					create:cogwheel
+				#if MC_VERSION < 11300
+				block.6=old
+				#endif
+				block.7=stone %forge:ores:lit=true
+				layer.translucent=glass create:window
+				""");
 		write("item.properties", "item.1=stick a:b\nitem.2=stick\nitem.x=stone\n");
 		write("entity.properties", "entity.3=cow\n");
 		try (var pack = open(Map.of())) {
 			var ids = pack.ids();
 			assertEquals(List.of(
-				new Ids.Rule(5, "minecraft:stone", false, Map.of()),
-				new Ids.Rule(5, "minecraft:oak_door", false, Map.of("half", "upper", "open", "true")),
-				new Ids.Rule(5, "create:cogwheel", false, Map.of()),
-				new Ids.Rule(7, "minecraft:stone", false, Map.of()),
-				new Ids.Rule(5, "minecraft:logs", true, Map.of()),
-				new Ids.Rule(7, "forge:ores", true, Map.of("lit", "true"))), ids.blocks);
+					new Ids.Rule(5, "minecraft:stone", false, Map.of()),
+					new Ids.Rule(5, "minecraft:oak_door", false, Map.of("half", "upper", "open", "true")),
+					new Ids.Rule(5, "create:cogwheel", false, Map.of()),
+					new Ids.Rule(7, "minecraft:stone", false, Map.of()),
+					new Ids.Rule(5, "minecraft:logs", true, Map.of()),
+					new Ids.Rule(7, "forge:ores", true, Map.of("lit", "true"))), ids.blocks);
 			assertEquals(Map.of("minecraft:stick", 2, "a:b", 1), ids.items);
 			assertEquals(Map.of("minecraft:cow", 3), ids.entities);
 			assertEquals(Map.of("minecraft:glass", "translucent", "create:window", "translucent"), ids.layers);
@@ -283,7 +285,8 @@ class ShaderPackTest {
 		write("composite.fsh", FRAGMENT);
 		write("block.properties", "block.1=stone dirt \\\n#comment\nblock.2=sand\n");
 		try (var pack = open(Map.of())) {
-			assertEquals(List.of("minecraft:stone", "minecraft:dirt", "minecraft:sand"), pack.ids().blocks.stream().map(Ids.Rule::name).toList());
+			assertEquals(List.of("minecraft:stone", "minecraft:dirt", "minecraft:sand"),
+					pack.ids().blocks.stream().map(Ids.Rule::name).toList());
 		}
 	}
 

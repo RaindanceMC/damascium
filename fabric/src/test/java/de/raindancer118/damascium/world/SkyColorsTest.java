@@ -22,7 +22,8 @@ class SkyColorsTest {
 	@Test
 	void mixesTheSameColors() {
 		Chunks.HEIGHT.getHeight();
-		List<Holder<Biome>> kinds = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME).listElements().<Holder<Biome>>map(biome -> biome).toList();
+		List<Holder<Biome>> kinds = VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME).listElements()
+				.<Holder<Biome>>map(biome -> biome).toList();
 		var random = new Random(12);
 		for (int round = 0; round < 50; round++) {
 			Map<Long, Integer> chunks = new HashMap<>();
@@ -31,10 +32,13 @@ class SkyColorsTest {
 			var source = new BiomeManager((x, y, z) -> {
 				looks[0]++;
 				var chunk = chunks.get(ChunkPos.asLong(x >> 2, z >> 2));
-				return chunk == null ? kinds.get(0) : kinds.get(Math.floorMod(chunk * 31 + (x >> 1) * variety + (z >> 1) + (y >> 2), Math.min(kinds.size(), variety * 9)));
+				return chunk == null ? kinds.get(0)
+						: kinds.get(
+								Math.floorMod(chunk * 31 + (x >> 1) * variety + (z >> 1) + (y >> 2), Math.min(kinds.size(), variety * 9)));
 			}, 0);
 			CubicSampler.Vec3Fetcher sky = (x, y, z) -> Vec3.fromRGB24(source.getNoiseBiomeAtQuart(x, y, z).value().getSkyColor());
-			CubicSampler.Vec3Fetcher fog = (x, y, z) -> Vec3.fromRGB24(source.getNoiseBiomeAtQuart(x, y, z).value().getFogColor()).scale(0.3);
+			CubicSampler.Vec3Fetcher fog = (x, y, z) -> Vec3.fromRGB24(source.getNoiseBiomeAtQuart(x, y, z).value().getFogColor())
+					.scale(0.3);
 			var haze = new SkyColors(true);
 			var deaf = new SkyColors(false);
 			var at = new Vec3(random.nextDouble() * 20 - 10, random.nextDouble() * 20, random.nextDouble() * 20 - 10);

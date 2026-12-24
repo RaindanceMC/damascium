@@ -38,7 +38,8 @@ class CubeWriterTest {
 					assertEquals(mesh == null ? 0 : mesh.drawState().vertexCount(), count);
 					for (int i = 0; i < count * VERTEX; i++) {
 						if (i % VERTEX != VERTEX - 1) {
-							assertEquals(mesh.vertexBuffer().get(i), MemoryUtil.memGetByte(to + i), "byte " + i % VERTEX + " in round " + round);
+							assertEquals(mesh.vertexBuffer().get(i), MemoryUtil.memGetByte(to + i),
+									"byte " + i % VERTEX + " in round " + round);
 						}
 					}
 				} finally {
@@ -55,8 +56,9 @@ class CubeWriterTest {
 				sides.add(side);
 			}
 		}
-		return new ModelPart.Cube(random.nextInt(64), random.nextInt(64), number(random), number(random), number(random), random.nextInt(16), random.nextInt(16),
-			random.nextInt(16), random.nextFloat(), random.nextFloat(), random.nextFloat(), random.nextBoolean(), 64, 32, sides);
+		return new ModelPart.Cube(random.nextInt(64), random.nextInt(64), number(random), number(random), number(random),
+				random.nextInt(16), random.nextInt(16), random.nextInt(16), random.nextFloat(), random.nextFloat(), random.nextFloat(),
+				random.nextBoolean(), 64, 32, sides);
 	}
 
 	private static PoseStack.Pose pose(Random random) {

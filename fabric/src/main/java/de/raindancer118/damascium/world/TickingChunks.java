@@ -27,8 +27,7 @@ public final class TickingChunks<M, T> {
 		TickingChunks<M, T> damascium$roster();
 	}
 
-	private record Entry<M>(long number, int x, int z, M member) {
-	}
+	private record Entry<M>(long number, int x, int z, M member) {}
 
 	private final Function<M, T> find;
 	private final List<Entry<M>> newcomers = new ArrayList<>();

@@ -18,14 +18,12 @@ import net.minecraft.world.level.chunk.PalettedContainer;
  * has as well, on the threads that write there anyway. See docs/proof/sharing.md, theorem 3.
  */
 public final class SharedChunks {
-	private record Lit(LightLayer layer, SectionPos section, byte[] bytes) {
-	}
+	private record Lit(LightLayer layer, SectionPos section, byte[] bytes) {}
 
 	/** What the packet the render thread is working on brought along. */
 	private static List<Lit> lit = new ArrayList<>();
 
-	private SharedChunks() {
-	}
+	private SharedChunks() {}
 
 	/** On the render thread, as soon as it has a new chunk. */
 	@SuppressWarnings("unchecked")
@@ -64,7 +62,8 @@ public final class SharedChunks {
 		var kinds = one.palette();
 		var others = other.palette();
 		int count = kinds.getSize();
-		if (!one.configuration().equals(other.configuration()) || one.storage().getClass() != other.storage().getClass() || kinds.getClass() != others.getClass() || count != others.getSize()) {
+		if (!one.configuration().equals(other.configuration()) || one.storage().getClass() != other.storage().getClass()
+				|| kinds.getClass() != others.getClass() || count != others.getSize()) {
 			return false;
 		}
 		// That one is about all blocks there are

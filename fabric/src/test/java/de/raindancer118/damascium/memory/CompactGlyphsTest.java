@@ -34,7 +34,7 @@ class CompactGlyphsTest {
 		}
 		var all = new CodepointMap<UnihexProvider.Glyph>(UnihexProvider.Glyph[]::new, UnihexProvider.Glyph[][]::new);
 		UnihexProvider.readFromStream(new ByteArrayInputStream(text.toString().getBytes(StandardCharsets.US_ASCII)),
-			(letter, lines) -> all.put(letter, new UnihexProvider.Glyph(lines, (byte) random.nextInt(), (byte) random.nextInt())));
+				(letter, lines) -> all.put(letter, new UnihexProvider.Glyph(lines, (byte) random.nextInt(), (byte) random.nextInt())));
 		return all;
 	}
 

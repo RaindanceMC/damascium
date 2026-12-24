@@ -9,7 +9,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * All terms of one model. Never makes the same one twice, and works out right away what does not depend on anything. Whole branches disappear like
+ * All terms of one model. Never makes the same one twice, and works out right away what does not depend on anything. Whole branches
+ * disappear like
  * that, because packs ask themselves in every line which version they were made for.
  */
 final class Terms {
@@ -17,11 +18,11 @@ final class Terms {
 	private static final Set<String> EITHER_WAY = Set.of("+", "*", "==", "!=");
 	/** Functions that give something else every time, or do something */
 	static final Set<String> LIVELY = Set.of("chance", "print", "printb");
-	static final Map<String, Method> FUNCTIONS = Arrays.stream(Functions.class.getDeclaredMethods()).filter(method -> java.lang.reflect.Modifier.isPublic(method.getModifiers()))
-		.collect(Collectors.toUnmodifiableMap(Method::getName, method -> method));
+	static final Map<String, Method> FUNCTIONS = Arrays.stream(Functions.class.getDeclaredMethods())
+			.filter(method -> java.lang.reflect.Modifier.isPublic(method.getModifiers()))
+			.collect(Collectors.toUnmodifiableMap(Method::getName, method -> method));
 
-	private record Key(Term.Kind kind, Object what, boolean isTruth, List<Integer> of) {
-	}
+	private record Key(Term.Kind kind, Object what, boolean isTruth, List<Integer> of) {}
 
 	private final Map<Key, Term> known = new HashMap<>();
 	private int count;
@@ -46,7 +47,8 @@ final class Terms {
 		if (LIVELY.contains(what)) {
 			return new Term(count++, kind, what, isTruth, of);
 		}
-		return known.computeIfAbsent(new Key(kind, what, isTruth, Arrays.stream(of).map(term -> term.id).toList()), key -> new Term(count++, kind, what, isTruth, of));
+		return known.computeIfAbsent(new Key(kind, what, isTruth, Arrays.stream(of).map(term -> term.id).toList()),
+				key -> new Term(count++, kind, what, isTruth, of));
 	}
 
 	Term asNumber(Term term) {
@@ -167,7 +169,8 @@ final class Terms {
 	}
 
 	private Term ordered(String what, boolean isTruth, Term left, Term right) {
-		return EITHER_WAY.contains(what) && right.id < left.id ? get(Term.Kind.CALL, what, isTruth, right, left) : get(Term.Kind.CALL, what, isTruth, left, right);
+		return EITHER_WAY.contains(what) && right.id < left.id ? get(Term.Kind.CALL, what, isTruth, right, left)
+				: get(Term.Kind.CALL, what, isTruth, left, right);
 	}
 
 	private Term function(String name, Term... of) {
@@ -179,7 +182,8 @@ final class Terms {
 		}
 		if (given.length > 0 && Arrays.stream(given).allMatch(Term::isConstant) && !LIVELY.contains(name)) {
 			try {
-				var result = method.invoke(null, Arrays.stream(given).map(term -> term.isTruth ? (Object) term.is(1) : term.what).toArray());
+				var result = method.invoke(null,
+						Arrays.stream(given).map(term -> term.isTruth ? (Object) term.is(1) : term.what).toArray());
 				return result instanceof Boolean truth ? truth(truth) : number((Double) result);
 			} catch (ReflectiveOperationException impossible) {
 				throw new IllegalStateException(impossible);

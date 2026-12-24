@@ -66,10 +66,8 @@ class QuadPoolTest {
 	@Test
 	void facesOfOtherModsAreLeftAlone() {
 		var pool = new QuadPool();
-		var one = new BakedQuad(new int[32], 0, Direction.UP, null, true) {
-		};
-		var two = new BakedQuad(new int[32], 0, Direction.UP, null, true) {
-		};
+		var one = new BakedQuad(new int[32], 0, Direction.UP, null, true) {};
+		var two = new BakedQuad(new int[32], 0, Direction.UP, null, true) {};
 		assertEquals(List.of(one, two), pool.share(List.of(one, two)));
 	}
 

@@ -8,7 +8,10 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
-/** The programs of a pipeline. First all of them are asked for and translated, which needs no graphics card, later they get what the driver made of them. */
+/**
+ * The programs of a pipeline. First all of them are asked for and translated, which needs no graphics card, later they get what the driver
+ * made of them.
+ */
 final class PipelinePrograms {
 	/** A program that is there after {@link #link} */
 	static final class Handle {
@@ -23,7 +26,8 @@ final class PipelinePrograms {
 		/** The same with constants, null as long as {@link ConstantUniforms} has none */
 		LinkedProgram steady;
 
-		private Handle(String name, Supplier<Shader> translation, List<String> attributes, Function<Shader, ToIntFunction<Shader.Uniform>> units) {
+		private Handle(String name, Supplier<Shader> translation, List<String> attributes,
+				Function<Shader, ToIntFunction<Shader.Uniform>> units) {
 			this.name = name;
 			this.translation = translation;
 			this.attributes = attributes;
@@ -54,7 +58,10 @@ final class PipelinePrograms {
 		return handle;
 	}
 
-	/** Works on all cores. @return what was asked for since the last time, translated */
+	/**
+	 * Works on all cores.
+	 * @return what was asked for since the last time, translated
+	 */
 	List<Handle> translate() {
 		var fresh = List.copyOf(handles.subList(translated, handles.size()));
 		fresh.parallelStream().forEach(handle -> handle.shader = handle.translation.get());

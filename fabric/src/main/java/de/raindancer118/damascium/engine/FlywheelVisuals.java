@@ -15,13 +15,13 @@ final class FlywheelVisuals {
 	/** Asks in the way made for other mods. null without Flywheel. */
 	private static final MethodHandle TAKE = Platform.isLoaded("flywheel") ? find() : null;
 
-	private FlywheelVisuals() {
-	}
+	private FlywheelVisuals() {}
 
 	private static MethodHandle find() {
 		try {
 			var helper = Class.forName("dev.engine_room.flywheel.lib.visualization.VisualizationHelper");
-			return MethodHandles.publicLookup().findStatic(helper, "tryAddBlockEntity", MethodType.methodType(boolean.class, BlockEntity.class));
+			return MethodHandles.publicLookup().findStatic(helper, "tryAddBlockEntity",
+					MethodType.methodType(boolean.class, BlockEntity.class));
 		} catch (ReflectiveOperationException other) {
 			LoggerFactory.getLogger("Damascium").warn("This Flywheel is unknown, some of its things may be drawn twice", other);
 			return null;

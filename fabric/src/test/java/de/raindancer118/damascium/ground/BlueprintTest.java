@@ -25,8 +25,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 class BlueprintTest {
-	private static final List<Supplier<Planet>> WORLDS = List.of(() -> Planet.overworld(4), () -> Planet.nether(5), () -> Planet.end(6), () -> Planet.amplified(7), () -> Planet.inhabited(8),
-		() -> Planet.shaped(NoiseGeneratorSettings.LARGE_BIOMES, 9), () -> Planet.shaped(NoiseGeneratorSettings.CAVES, 10), () -> Planet.shaped(NoiseGeneratorSettings.FLOATING_ISLANDS, 11));
+	private static final List<Supplier<Planet>> WORLDS = List.of(() -> Planet.overworld(4), () -> Planet.nether(5), () -> Planet.end(6),
+			() -> Planet.amplified(7), () -> Planet.inhabited(8), () -> Planet.shaped(NoiseGeneratorSettings.LARGE_BIOMES, 9),
+			() -> Planet.shaped(NoiseGeneratorSettings.CAVES, 10), () -> Planet.shaped(NoiseGeneratorSettings.FLOATING_ISLANDS, 11));
 
 	@BeforeAll
 	static void prepare() {
@@ -91,7 +92,8 @@ class BlueprintTest {
 			assertEquals(expected.minValue(), found.minValue());
 			assertEquals(expected.maxValue(), found.maxValue());
 			for (int i = 0; i < 12; i++) {
-				var place = new DensityFunction.SinglePointContext(random.nextInt(4000) - 2000, random.nextInt(400) - 80, random.nextInt(4000) - 2000);
+				var place = new DensityFunction.SinglePointContext(random.nextInt(4000) - 2000, random.nextInt(400) - 80,
+						random.nextInt(4000) - 2000);
 				assertEquals(Double.doubleToLongBits(expected.compute(place)), Double.doubleToLongBits(found.compute(place)));
 			}
 			if (expected instanceof DensityFunctions.Spline) {
@@ -141,7 +143,8 @@ class BlueprintTest {
 			int z = random.nextInt(20000) - 10000;
 			var fresh = Planet.overworld(12);
 			for (var type : List.of(Heightmap.Types.WORLD_SURFACE_WG, Heightmap.Types.OCEAN_FLOOR_WG)) {
-				assertEquals(fresh.generator.getBaseHeight(x, z, type, fresh.height, fresh.random), planet.generator.getBaseHeight(x, z, type, planet.height, planet.random));
+				assertEquals(fresh.generator.getBaseHeight(x, z, type, fresh.height, fresh.random),
+						planet.generator.getBaseHeight(x, z, type, planet.height, planet.random));
 			}
 		}
 		noise(planet, 3, 3);
@@ -162,9 +165,11 @@ class BlueprintTest {
 
 	@Test
 	void leavesUnknownFunctionsToMinecraft() {
-		var planet = Planet.changed(router -> new NoiseRouter(router.barrierNoise(), router.fluidLevelFloodednessNoise(), router.fluidLevelSpreadNoise(), router.lavaNoise(), router.temperature(),
-			router.vegetation(), router.continents(), router.erosion(), router.depth(), router.ridges(), router.initialDensityWithoutJaggedness(), DensityFunctions.add(router.finalDensity(), new SomebodyElses()),
-			router.veinToggle(), router.veinRidged(), router.veinGap()), 14);
+		var planet = Planet.changed(router -> new NoiseRouter(router.barrierNoise(), router.fluidLevelFloodednessNoise(),
+				router.fluidLevelSpreadNoise(), router.lavaNoise(), router.temperature(), router.vegetation(), router.continents(),
+				router.erosion(), router.depth(), router.ridges(), router.initialDensityWithoutJaggedness(),
+				DensityFunctions.add(router.finalDensity(), new SomebodyElses()), router.veinToggle(), router.veinRidged(),
+				router.veinGap()), 14);
 		noise(planet, 0, 0);
 		var chunk = noise(planet, 1, 0);
 		assertEquals(1, known(planet).size());

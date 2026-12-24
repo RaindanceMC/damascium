@@ -44,7 +44,8 @@ class PlacedShapeTest {
 
 	private static AABB box(Random random, VoxelShape shape, BlockPos pos) {
 		return new AABB(near(random, shape, Direction.Axis.X), near(random, shape, Direction.Axis.Y), near(random, shape, Direction.Axis.Z),
-			near(random, shape, Direction.Axis.X), near(random, shape, Direction.Axis.Y), near(random, shape, Direction.Axis.Z)).move(pos);
+				near(random, shape, Direction.Axis.X), near(random, shape, Direction.Axis.Y), near(random, shape, Direction.Axis.Z))
+				.move(pos);
 	}
 
 	@Test
@@ -55,14 +56,16 @@ class PlacedShapeTest {
 		var shapes = shapes();
 		for (var own : shapes) {
 			for (int i = 0; i < 400_000 / shapes.size(); i++) {
-				var pos = i % 5 == 0 ? BlockPos.ZERO : new BlockPos(random.nextInt(2_000_000) - 1_000_000, random.nextInt(384) - 64, random.nextInt(2000) - 1000);
+				var pos = i % 5 == 0 ? BlockPos.ZERO
+						: new BlockPos(random.nextInt(2_000_000) - 1_000_000, random.nextInt(384) - 64, random.nextInt(2000) - 1000);
 				var expected = own.move(pos.getX(), pos.getY(), pos.getZ());
 				var box = box(random, own, pos);
 				var boxShape = Shapes.create(box);
 				var touch = PlacedShape.touch(own, pos, boxShape);
 				answers.merge(touch, 1, Integer::sum);
 				if (touch != PlacedShape.Touch.CLOSE) {
-					assertEquals(Shapes.joinIsNotEmpty(expected, boxShape, BooleanOp.AND), touch == PlacedShape.Touch.YES, () -> own + " at " + pos + " and " + box);
+					assertEquals(Shapes.joinIsNotEmpty(expected, boxShape, BooleanOp.AND), touch == PlacedShape.Touch.YES,
+							() -> own + " at " + pos + " and " + box);
 				}
 				var placed = PlacedShape.at(own, pos);
 				for (var axis : AXES) {

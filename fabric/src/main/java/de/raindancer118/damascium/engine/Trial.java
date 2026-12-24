@@ -14,7 +14,10 @@ final class Trial {
 	private static final int SAMPLES = 5;
 	/** Every so many frames one is timed while nothing is in question. */
 	private static final int GLANCE = 8;
-	/** After so many frames the question comes up again, whatever the times say. Drivers often need a while until a new shader is as fast as it gets, so twice as many each time the answer stays. */
+	/**
+	 * After so many frames the question comes up again, whatever the times say. Drivers often need a while until a new shader is as fast as
+	 * it gets, so twice as many each time the answer stays.
+	 */
 	private static final int DOUBT = 60;
 	static final int TRUST = 600;
 	/** What the slower way costs while asking may be this part of the time in between. */
@@ -51,7 +54,10 @@ final class Trial {
 		return best != (asking && turns > 0 && turns % 2 != 0);
 	}
 
-	/** Once per frame, after {@link #second}. @return whether to find out how long it takes */
+	/**
+	 * Once per frame, after {@link #second}.
+	 * @return whether to find out how long it takes
+	 */
 	boolean wantsTime() {
 		frames++;
 		if (!asking) {
@@ -77,7 +83,8 @@ final class Trial {
 		} else if (counts[best ? 1 : 0] == SAMPLES) {
 			long now = median(best ? 1 : 0);
 			Arrays.fill(counts, 0);
-			if (frames >= patience && (frames >= trust || Math.abs(now - usual) > usual / 4) || frames >= CALM * patience && ahead.dot(answered) < ELSEWHERE) {
+			if (frames >= patience && (frames >= trust || Math.abs(now - usual) > usual / 4)
+					|| frames >= CALM * patience && ahead.dot(answered) < ELSEWHERE) {
 				asking = true;
 				turns = 2 * SAMPLES;
 			}

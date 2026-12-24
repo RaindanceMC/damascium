@@ -26,7 +26,7 @@ final class Clouds {
 	private static final float MARGIN = 1;
 
 	private final CloudCells cells = read();
-	private final Program program = Program.draw("clouds", GpuFeatures.OLD ? new String[]{"OLD"} : new String[0]);
+	private final Program program = Program.draw("clouds", GpuFeatures.OLD ? new String[] {"OLD"} : new String[0]);
 	private final Buffer faces = new Buffer(1 << 16);
 	private final BufferTexture texels = GpuFeatures.OLD ? new BufferTexture(GL30C.GL_RG32UI, 0) : null;
 	private final int vertexArray = GL30C.glGenVertexArrays();
@@ -39,7 +39,8 @@ final class Clouds {
 	/** @return null if a resource pack brings a texture of another size, its details would get lost */
 	private static CloudCells read() {
 		try (var stream = Minecraft.getInstance().getResourceManager().open(TEXTURE); var image = NativeImage.read(stream)) {
-			return image.getWidth() == CloudCells.SIZE && image.getHeight() == CloudCells.SIZE ? new CloudCells(image.getPixelsRGBA()) : null;
+			return image.getWidth() == CloudCells.SIZE && image.getHeight() == CloudCells.SIZE ? new CloudCells(image.getPixelsRGBA())
+					: null;
 		} catch (IOException failure) {
 			return null;
 		}

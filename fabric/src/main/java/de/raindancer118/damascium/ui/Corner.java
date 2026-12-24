@@ -23,8 +23,7 @@ public final class Corner {
 	private static long lastText;
 	private static List<String> lines = List.of();
 
-	private Corner() {
-	}
+	private Corner() {}
 
 	public static void draw(GuiGraphics graphics) {
 		var settings = Settings.get();

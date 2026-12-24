@@ -34,15 +34,15 @@ public final class AquiferLevels {
 	}
 
 	/** @param isStored whether the chunk that asked had stored the column */
-	private record Spring(long place, boolean isStored, Aquifer.FluidStatus fluid) {
-	}
+	private record Spring(long place, boolean isStored, Aquifer.FluidStatus fluid) {}
 
 	private static final int SIZE = 1 << 14;
 	private static final int UNKNOWN = 0;
 	private static final int KNOWN = 1;
 	private static final int LEVEL = 2;
-	private static final boolean MINECRAFTS = NoiseFill.MINECRAFTS && Stream.of(RandomState.class, NoiseRouter.class, NoiseSettings.class, NoiseChunk.FlatCache.class, OverworldBiomeBuilder.class,
-		CubicSpline.Multipoint.class, CubicSpline.Constant.class).noneMatch(ForeignMixins::isIn);
+	private static final boolean MINECRAFTS = NoiseFill.MINECRAFTS
+			&& Stream.of(RandomState.class, NoiseRouter.class, NoiseSettings.class, NoiseChunk.FlatCache.class, OverworldBiomeBuilder.class,
+					CubicSpline.Multipoint.class, CubicSpline.Constant.class).noneMatch(ForeignMixins::isIn);
 
 	private final Spring[] springs;
 	private final NoiseGeneratorSettings settings;
@@ -57,23 +57,29 @@ public final class AquiferLevels {
 	}
 
 	/** @return those of this world, or null if every chunk has to find its own */
-	public static AquiferLevels of(RandomState world, NoiseGeneratorSettings settings, NoiseSettings heights, Aquifer.FluidPicker fluids, Blender blender) {
+	public static AquiferLevels of(RandomState world, NoiseGeneratorSettings settings, NoiseSettings heights, Aquifer.FluidPicker fluids,
+			Blender blender) {
 		if (blender != Blender.empty()) {
 			return null;
 		}
 		var owner = (Owner) (Object) world;
 		var known = owner.damascium$springs();
 		if (known == null) {
-			known = new AquiferLevels(MINECRAFTS && fluids.getClass().getNestHost() == NoiseBasedChunkGenerator.class && isKnown(world.router()), settings, heights, fluids);
+			known = new AquiferLevels(
+					MINECRAFTS && fluids.getClass().getNestHost() == NoiseBasedChunkGenerator.class && isKnown(world.router()), settings,
+					heights, fluids);
 			owner.damascium$springs(known);
 		}
-		return known.springs != null && known.settings == settings && known.fluids == fluids && known.heights.equals(heights) ? known : null;
+		return known.springs != null && known.settings == settings && known.fluids == fluids && known.heights.equals(heights) ? known
+				: null;
 	}
 
 	static boolean isKnown(NoiseRouter router) {
 		var seen = new IdentityHashMap<DensityFunction, Integer>();
-		return Stream.of(router.initialDensityWithoutJaggedness(), router.erosion(), router.depth(), router.fluidLevelFloodednessNoise(), router.fluidLevelSpreadNoise(), router.lavaNoise())
-			.allMatch(function -> look(function, seen) != UNKNOWN);
+		return Stream
+				.of(router.initialDensityWithoutJaggedness(), router.erosion(), router.depth(), router.fluidLevelFloodednessNoise(),
+						router.fluidLevelSpreadNoise(), router.lavaNoise())
+				.allMatch(function -> look(function, seen) != UNKNOWN);
 	}
 
 	private static int look(DensityFunction function, IdentityHashMap<DensityFunction, Integer> seen) {
@@ -85,7 +91,8 @@ public final class AquiferLevels {
 			case DensityFunctions.HolderHolder holder -> look(holder.function().value(), seen);
 			case DensityFunctions.Marker marker -> {
 				int inside = look(marker.wrapped(), seen);
-				boolean isColumn = marker.type() == DensityFunctions.Marker.Type.FlatCache || marker.type() == DensityFunctions.Marker.Type.Cache2D;
+				boolean isColumn = marker.type() == DensityFunctions.Marker.Type.FlatCache
+						|| marker.type() == DensityFunctions.Marker.Type.Cache2D;
 				yield isColumn && inside != LEVEL ? UNKNOWN : inside;
 			}
 			case DensityFunctions.Constant constant -> LEVEL;
@@ -94,7 +101,8 @@ public final class AquiferLevels {
 			case DensityFunctions.EndIslandDensityFunction islands -> LEVEL;
 			case DensityFunctions.BlendAlpha alpha -> LEVEL;
 			case DensityFunctions.BlendOffset offset -> LEVEL;
-			case DensityFunctions.ShiftedNoise noise -> Math.min(isFlat(noise) ? LEVEL : KNOWN, all(seen, noise.shiftX(), noise.shiftY(), noise.shiftZ()));
+			case DensityFunctions.ShiftedNoise noise ->
+				Math.min(isFlat(noise) ? LEVEL : KNOWN, all(seen, noise.shiftX(), noise.shiftY(), noise.shiftZ()));
 			case DensityFunctions.Noise noise -> KNOWN;
 			case DensityFunctions.Shift shift -> KNOWN;
 			case DensityFunctions.YClampedGradient gradient -> KNOWN;
@@ -121,7 +129,8 @@ public final class AquiferLevels {
 		return worst;
 	}
 
-	private static int look(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline, IdentityHashMap<DensityFunction, Integer> seen) {
+	private static int look(CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> spline,
+			IdentityHashMap<DensityFunction, Integer> seen) {
 		if (!(spline instanceof CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate> points)) {
 			return spline instanceof CubicSpline.Constant ? LEVEL : UNKNOWN;
 		}
@@ -134,7 +143,8 @@ public final class AquiferLevels {
 
 	/** ±0 plus anything but −0 is the same number for both signs. */
 	private static boolean isFlat(DensityFunctions.ShiftedNoise noise) {
-		return noise.yScale() == 0 && named(noise.shiftY()) instanceof DensityFunctions.Constant constant && Double.doubleToRawLongBits(constant.value()) != Double.doubleToRawLongBits(-0.0);
+		return noise.yScale() == 0 && named(noise.shiftY()) instanceof DensityFunctions.Constant constant
+				&& Double.doubleToRawLongBits(constant.value()) != Double.doubleToRawLongBits(-0.0);
 	}
 
 	private static DensityFunction named(DensityFunction function) {

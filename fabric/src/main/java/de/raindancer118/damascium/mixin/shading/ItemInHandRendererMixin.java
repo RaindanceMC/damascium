@@ -15,8 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemInHandRenderer.class)
 abstract class ItemInHandRendererMixin {
 	@Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
-	private void damascium$oneHalf(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing, ItemStack stack, float raised,
-		PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
+	private void damascium$oneHalf(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing,
+			ItemStack stack, float raised, PoseStack pose, MultiBufferSource buffers, int light, CallbackInfo ci) {
 		if (Frame.skipsHand(stack)) {
 			ci.cancel();
 		}

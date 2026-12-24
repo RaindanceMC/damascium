@@ -25,11 +25,14 @@ abstract class DensityBounds {
 			case NoiseChunk.Cache2D cache -> of(cache.wrapped());
 			case DensityFunctions.HolderHolder named -> of(named.function().value());
 			case DensityFunctions.Constant constant -> new Fixed(constant.value());
-			case DensityFunctions.Ap2 two -> new Two(two.type(), of(two.argument1()), of(two.argument2()), two.argument2().minValue(), two.argument2().maxValue());
-			case DensityFunctions.MulOrAdd one -> new One(one.specificType() == DensityFunctions.MulOrAdd.Type.MUL, of(one.input()), one.argument());
+			case DensityFunctions.Ap2 two ->
+				new Two(two.type(), of(two.argument1()), of(two.argument2()), two.argument2().minValue(), two.argument2().maxValue());
+			case DensityFunctions.MulOrAdd one ->
+				new One(one.specificType() == DensityFunctions.MulOrAdd.Type.MUL, of(one.input()), one.argument());
 			case DensityFunctions.Mapped mapped -> new Mapped(mapped.type(), of(mapped.input()));
 			case DensityFunctions.Clamp clamp -> new Clamp(of(clamp.input()), clamp.minValue(), clamp.maxValue());
-			case DensityFunctions.RangeChoice choice -> new Choice(of(choice.input()), choice.minInclusive(), choice.maxExclusive(), of(choice.whenInRange()), of(choice.whenOutOfRange()));
+			case DensityFunctions.RangeChoice choice -> new Choice(of(choice.input()), choice.minInclusive(), choice.maxExclusive(),
+					of(choice.whenInRange()), of(choice.whenOutOfRange()));
 			case Beardifier ground when !ground.pieceIterator.hasNext() && !ground.junctionIterator.hasNext() -> new Fixed(0);
 			default -> new Unknown();
 		};
@@ -42,8 +45,7 @@ abstract class DensityBounds {
 
 	private static final class Unknown extends DensityBounds {
 		@Override
-		void find(int y, int z) {
-		}
+		void find(int y, int z) {}
 	}
 
 	private static final class Fixed extends DensityBounds {
@@ -52,8 +54,7 @@ abstract class DensityBounds {
 		}
 
 		@Override
-		void find(int y, int z) {
-		}
+		void find(int y, int z) {}
 	}
 
 	private static final class Cell extends DensityBounds {
@@ -109,7 +110,8 @@ abstract class DensityBounds {
 					double second = a.low * b.high;
 					double third = a.high * b.low;
 					double fourth = a.high * b.high;
-					set(Math.min(Math.min(first, second), Math.min(third, fourth)), Math.max(Math.max(first, second), Math.max(third, fourth)));
+					set(Math.min(Math.min(first, second), Math.min(third, fourth)),
+							Math.max(Math.max(first, second), Math.max(third, fourth)));
 				}
 				case MIN -> set(Math.min(a.low, b.low), Math.min(a.high, Math.max(b.high, claimedLow)));
 				case MAX -> set(Math.max(a.low, Math.min(b.low, claimedHigh)), Math.max(a.high, b.high));
@@ -159,7 +161,8 @@ abstract class DensityBounds {
 					double second = Math.abs(a.high);
 					double near = a.low <= 0 && a.high >= 0 ? 0 : Math.min(first, second);
 					double far = Math.max(first, second);
-					set(type == DensityFunctions.Mapped.Type.ABS ? near : near * near, type == DensityFunctions.Mapped.Type.ABS ? far : far * far);
+					set(type == DensityFunctions.Mapped.Type.ABS ? near : near * near,
+							type == DensityFunctions.Mapped.Type.ABS ? far : far * far);
 				}
 				case CUBE -> set(a.low * a.low * a.low, a.high * a.high * a.high);
 				case HALF_NEGATIVE -> set(a.low > 0 ? a.low : a.low * 0.5, a.high > 0 ? a.high : a.high * 0.5);

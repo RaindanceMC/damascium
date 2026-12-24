@@ -72,6 +72,5 @@ final class DirSource implements PackSource {
 	}
 
 	@Override
-	public void close() {
-	}
+	public void close() {}
 }

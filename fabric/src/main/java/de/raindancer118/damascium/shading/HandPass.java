@@ -31,21 +31,21 @@ final class HandPass {
 	/** Null while nothing is held into the picture */
 	private static Boolean solid;
 
-	private HandPass() {
-	}
+	private HandPass() {}
 
 	/** A glint is written side by side with what it lies on, so it needs a buffer of its own. */
 	private static MultiBufferSource.BufferSource buffers() {
 		var own = new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>();
-		for (var type : List.of(Sheets.translucentCullBlockSheet(), Sheets.translucentItemSheet(), RenderType.armorEntityGlint(), RenderType.glint(),
-			RenderType.glintTranslucent(), RenderType.entityGlint(), RenderType.entityGlintDirect())) {
+		for (var type : List.of(Sheets.translucentCullBlockSheet(), Sheets.translucentItemSheet(), RenderType.armorEntityGlint(),
+				RenderType.glint(), RenderType.glintTranslucent(), RenderType.entityGlint(), RenderType.entityGlintDirect())) {
 			own.put(type, new ByteBufferBuilder(type.bufferSize()));
 		}
 		return MultiBufferSource.immediateWithBuffers(own, new ByteBufferBuilder(RenderType.TRANSIENT_BUFFER_SIZE));
 	}
 
 	private static boolean isTranslucent(ItemStack stack) {
-		return stack.getItem() instanceof BlockItem item && ItemBlockRenderTypes.getChunkRenderType(item.getBlock().defaultBlockState()) == RenderType.translucent();
+		return stack.getItem() instanceof BlockItem item
+				&& ItemBlockRenderTypes.getChunkRenderType(item.getBlock().defaultBlockState()) == RenderType.translucent();
 	}
 
 	/** Whether an item has to wait for the other half */
@@ -63,7 +63,8 @@ final class HandPass {
 			return;
 		}
 		VertexMarks.stage(solidPart ? RenderStage.HAND_SOLID : RenderStage.HAND_TRANSLUCENT);
-		renderer.resetProjectionMatrix(new Matrix4f().scale(1, 1, DEPTH).mul(renderer.getProjectionMatrix(renderer.getFov(camera, partialTick, false))));
+		renderer.resetProjectionMatrix(
+				new Matrix4f().scale(1, 1, DEPTH).mul(renderer.getProjectionMatrix(renderer.getFov(camera, partialTick, false))));
 		var pose = new PoseStack();
 		renderer.bobHurt(pose, partialTick);
 		if (game.options.bobView().get()) {
@@ -75,7 +76,7 @@ final class HandPass {
 		solid = solidPart;
 		try {
 			hands.renderHandsWithItems(partialTick, new PoseStack(), BUFFERS, game.player,
-				game.getEntityRenderDispatcher().getPackedLightCoords(camera.getEntity(), partialTick));
+					game.getEntityRenderDispatcher().getPackedLightCoords(camera.getEntity(), partialTick));
 			BUFFERS.endBatch();
 		} finally {
 			solid = null;
@@ -88,7 +89,9 @@ final class HandPass {
 
 	private static boolean isVisible(Camera camera) {
 		var game = Minecraft.getInstance();
-		return game.gameRenderer.renderHand && !game.gameRenderer.isPanoramicMode() && !camera.isDetached() && camera.getEntity() instanceof Player
-			&& !((LivingEntity) camera.getEntity()).isSleeping() && !game.options.hideGui && game.gameMode.getPlayerMode() != GameType.SPECTATOR;
+		return game.gameRenderer.renderHand && !game.gameRenderer.isPanoramicMode() && !camera.isDetached()
+				&& camera.getEntity() instanceof Player
+				&& !((LivingEntity) camera.getEntity()).isSleeping() && !game.options.hideGui
+				&& game.gameMode.getPlayerMode() != GameType.SPECTATOR;
 	}
 }

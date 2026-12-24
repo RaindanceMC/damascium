@@ -40,8 +40,7 @@ public final class VertexMarks {
 	static int item;
 	static RenderStage stage = RenderStage.NONE;
 
-	private VertexMarks() {
-	}
+	private VertexMarks() {}
 
 	static void entity(int id) {
 		if (entity != id) {
@@ -79,7 +78,10 @@ public final class VertexMarks {
 		stage(RenderStage.NONE);
 	}
 
-	/** Adds what is drawn now to the runs of a mesh. @param vertex the first one that belongs to it */
+	/**
+	 * Adds what is drawn now to the runs of a mesh.
+	 * @param vertex the first one that belongs to it
+	 */
 	public static List<Run> add(List<Run> runs, int vertex) {
 		return add(runs, new Run(vertex, entity, blockEntity, item, stage));
 	}
@@ -97,7 +99,10 @@ public final class VertexMarks {
 		return runs;
 	}
 
-	/** Adds the runs that {@link #cut} returned. @param vertex the first one that belongs to them */
+	/**
+	 * Adds the runs that {@link #cut} returned.
+	 * @param vertex the first one that belongs to them
+	 */
 	public static List<Run> add(List<Run> runs, int vertex, List<Run> more) {
 		for (var run : more) {
 			runs = add(runs, run.at(vertex + run.from));

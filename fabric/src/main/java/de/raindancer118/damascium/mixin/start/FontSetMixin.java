@@ -31,7 +31,8 @@ abstract class FontSetMixin implements FontSelection.Selector {
 	}
 
 	@WrapMethod(method = "selectProviders")
-	private List<GlyphProvider> damascium$useReady(List<GlyphProvider.Conditional> all, Set<FontOption> options, Operation<List<GlyphProvider>> original) {
+	private List<GlyphProvider> damascium$useReady(List<GlyphProvider.Conditional> all, Set<FontOption> options,
+			Operation<List<GlyphProvider>> original) {
 		var ready = FontSelection.take(all, options);
 		if (ready == null) {
 			return original.call(all, options);

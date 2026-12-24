@@ -14,8 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(SkullBlockRenderer.class)
 abstract class SkullBlockRendererMixin {
-	@Inject(method = "renderSkull", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/SkullModelBase;setupAnim(FFF)V", shift = At.Shift.AFTER))
-	private static void damascium$move(Direction direction, float yaw, float animation, PoseStack pose, MultiBufferSource buffers, int light, SkullModelBase model, RenderType type, CallbackInfo ci) {
+	@Inject(
+			method = "renderSkull",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/SkullModelBase;setupAnim(FFF)V", shift = At.Shift.AFTER))
+	private static void damascium$move(Direction direction, float yaw, float animation, PoseStack pose, MultiBufferSource buffers,
+			int light, SkullModelBase model, RenderType type, CallbackInfo ci) {
 		if (Shapes.active) {
 			Shapes.move(model, null, animation, 0, 0, yaw, 0);
 		}

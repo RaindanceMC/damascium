@@ -78,7 +78,8 @@ class PlayerReachTest {
 			theirs = isMinecrafts ? new PlayerTicketTracker(PlayerReach.MINECRAFTS) : null;
 			ours = isMinecrafts ? null : new PlayerTickets(this);
 			if (isMinecrafts) {
-				ticketThrottler.queues.replaceAll((processor, queue) -> new ChunkTaskPriorityQueue<Function<ProcessorHandle<Unit>, ?>>("theirs", queue.maxTasks));
+				ticketThrottler.queues.replaceAll(
+						(processor, queue) -> new ChunkTaskPriorityQueue<Function<ProcessorHandle<Unit>, ?>>("theirs", queue.maxTasks));
 			}
 		}
 
@@ -209,7 +210,8 @@ class PlayerReachTest {
 	}
 
 	private static long near(Random random, long place, int steps) {
-		return ChunkPos.asLong(ChunkPos.getX(place) + random.nextInt(2 * steps + 1) - steps, ChunkPos.getZ(place) + random.nextInt(2 * steps + 1) - steps);
+		return ChunkPos.asLong(ChunkPos.getX(place) + random.nextInt(2 * steps + 1) - steps,
+				ChunkPos.getZ(place) + random.nextInt(2 * steps + 1) - steps);
 	}
 
 	private static TreeSet<Long> all(Map<ServerPlayer, Long> places, int distance) {
@@ -278,7 +280,10 @@ class PlayerReachTest {
 		}
 	}
 
-	/** Nobody works off the queue, so everything that has entered still waits. The four that are already on their way are others on each side. */
+	/**
+	 * Nobody works off the queue, so everything that has entered still waits. The four that are already on their way are others on each
+	 * side.
+	 */
 	@Test
 	void whoWaitsIsAsFarAwayAsInMinecraft() {
 		for (int seed = 0; seed < 12; seed++) {
@@ -398,8 +403,9 @@ class PlayerReachTest {
 							}
 						}
 						int count = steps - steps / 2;
-						System.out.printf(Locale.ROOT, "REACH %-6s %-9s %3d chunks: %8.1f us in the tick, %8.1f us in the queue, %7d KB%n", isLoaded ? "loaded" : "waits",
-							isMinecrafts ? "minecraft" : "damascium", distance, here / 1e3 / count, behind / 1e3 / count, bytes / 1024 / count);
+						System.out.printf(Locale.ROOT, "REACH %-6s %-9s %3d chunks: %8.1f us in the tick, %8.1f us in the queue, %7d KB%n",
+								isLoaded ? "loaded" : "waits", isMinecrafts ? "minecraft" : "damascium", distance, here / 1e3 / count,
+								behind / 1e3 / count, bytes / 1024 / count);
 					}
 				}
 			}
@@ -416,7 +422,8 @@ class PlayerReachTest {
 					times[0] += i < 1000 ? 0 : middle - start;
 					times[1] += i < 1000 ? 0 : System.nanoTime() - middle;
 				}
-				System.out.printf(Locale.ROOT, "REACH view of %3d chunks: minecraft %7.1f us, damascium %7.1f us (%d)%n", distance, times[0] / 1e6, times[1] / 1e6, count[0]);
+				System.out.printf(Locale.ROOT, "REACH view of %3d chunks: minecraft %7.1f us, damascium %7.1f us (%d)%n", distance,
+						times[0] / 1e6, times[1] / 1e6, count[0]);
 			}
 		}
 	}

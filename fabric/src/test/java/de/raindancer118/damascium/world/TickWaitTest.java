@@ -99,7 +99,8 @@ class TickWaitTest {
 			boolean isEmpty = i % 2 != 0;
 			light.updateSectionStatus(SectionPos.of(0, 0, 0), isEmpty);
 			long start = System.nanoTime();
-			while (light.getDebugSectionType(LightLayer.BLOCK, SectionPos.of(0, 0, 0)) == LayerLightSectionStorage.SectionType.EMPTY != isEmpty) {
+			while (light.getDebugSectionType(LightLayer.BLOCK,
+					SectionPos.of(0, 0, 0)) == LayerLightSectionStorage.SectionType.EMPTY != isEmpty) {
 				assertTrue(System.nanoTime() - start < NEVER / 6, "nobody woke the server for number " + i);
 				Thread.onSpinWait();
 			}

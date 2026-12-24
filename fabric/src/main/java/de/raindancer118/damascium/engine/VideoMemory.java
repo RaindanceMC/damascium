@@ -6,19 +6,23 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.NVXGPUMemoryInfo;
 
-/** Whether there is room left on the graphics card, as far as its driver tells. Past the end it would move things to and fro for every frame. */
+/**
+ * Whether there is room left on the graphics card, as far as its driver tells. Past the end it would move things to and fro for every
+ * frame.
+ */
 final class VideoMemory {
 	/** With so few chunks no card should be full. */
 	static final int ENOUGH = 8;
 	private static final long KILOBYTE = 1024;
 	private static final long GIGABYTE = 1L << 30;
 
-	private VideoMemory() {
-	}
+	private VideoMemory() {}
 
 	/** @return in bytes, 0 if nobody knows */
 	private static long all() {
-		return GL.getCapabilities().GL_NVX_gpu_memory_info ? KILOBYTE * GL11C.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX) : 0;
+		return GL.getCapabilities().GL_NVX_gpu_memory_info
+				? KILOBYTE * GL11C.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX)
+				: 0;
 	}
 
 	private static long free() {
@@ -33,27 +37,37 @@ final class VideoMemory {
 		return Long.MAX_VALUE;
 	}
 
-	/** @param used what the terrain takes already. @return whether it may take some more */
+	/**
+	 * @param used what the terrain takes already.
+	 * @return whether it may take some more
+	 */
 	static boolean hasRoom(long used) {
 		return used < GIGABYTE || hasRoom(used, all(), free());
 	}
 
 	/**
-	 * Up to half of the card nobody asks, other programs make room if they have to. Beyond that a 16th stays free for pictures and shadows. With a gigabyte
+	 * Up to half of the card nobody asks, other programs make room if they have to. Beyond that a 16th stays free for pictures and shadows.
+	 * With a gigabyte
 	 * or less it is a card inside of a processor, which also takes ordinary memory and only tells about the part set aside for it.
 	 */
 	static boolean hasRoom(long used, long all, long free) {
 		return all > 0 && (all <= GIGABYTE || used < all / 2) || free > Math.max(all / 16, GIGABYTE / 4);
 	}
 
-	/** @param radius up to how many chunks away everything fitted. @return how many to try after {@code distance} was too much, which has to be more than {@link #ENOUGH} */
+	/**
+	 * @param radius up to how many chunks away everything fitted.
+	 * @return how many to try after {@code distance} was too much, which has to be more than {@link #ENOUGH}
+	 */
 	static int fewer(int distance, int radius) {
 		return Math.clamp(radius - 1, ENOUGH, Math.max(ENOUGH, distance * 7 / 8));
 	}
 
-	/** @param works whether the driver makes a buffer that large. Mesa makes none beyond four gigabytes. @return the most of what is wanted that works */
+	/**
+	 * @param works whether the driver makes a buffer that large. Mesa makes none beyond four gigabytes.
+	 * @return the most of what is wanted that works
+	 */
 	static long reservable(long wanted, LongPredicate works) {
-		for (long size : new long[]{wanted, 4 * GIGABYTE - (1 << 24)}) {
+		for (long size : new long[] {wanted, 4 * GIGABYTE - (1 << 24)}) {
 			if (size <= wanted && works.test(size)) {
 				return size;
 			}

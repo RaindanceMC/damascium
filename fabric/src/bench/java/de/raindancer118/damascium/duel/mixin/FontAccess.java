@@ -12,8 +12,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 /** What the fonts have made of the resource packs. */
 public final class FontAccess {
-	private FontAccess() {
-	}
+	private FontAccess() {}
 
 	@Mixin(Minecraft.class)
 	public interface Game {

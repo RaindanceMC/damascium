@@ -24,7 +24,8 @@ abstract class MultiPartMixin {
 	private ModelState damascium$bakedFor;
 
 	@WrapMethod(method = "bake")
-	private BakedModel damascium$bakeOnce(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, Operation<BakedModel> original) {
+	private BakedModel damascium$bakeOnce(ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state,
+			Operation<BakedModel> original) {
 		if (damascium$baked == null || damascium$bakedFor != state) {
 			damascium$baked = original.call(baker, sprites, state);
 			damascium$bakedFor = state;

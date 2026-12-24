@@ -8,11 +8,14 @@ import java.util.function.Function;
 /** Reads one expression. */
 final class Grammar {
 	/** Weakest first. Those in one line are worked out from left to right. */
-	private static final List<List<String>> OPERATORS = List.of(List.of("||"), List.of("&&"), List.of("==", "!="), List.of("<=", ">=", "<", ">"), List.of("+", "-"), List.of("*", "/", "%"));
-	private static final Map<String, Integer> PARAMETERS = Map.ofEntries(Map.entry("sin", 1), Map.entry("cos", 1), Map.entry("tan", 1), Map.entry("asin", 1), Map.entry("acos", 1), Map.entry("atan", 1),
-		Map.entry("atan2", 2), Map.entry("torad", 1), Map.entry("todeg", 1), Map.entry("clamp", 3), Map.entry("abs", 1), Map.entry("floor", 1), Map.entry("ceil", 1), Map.entry("exp", 1), Map.entry("frac", 1),
-		Map.entry("log", 1), Map.entry("pow", 2), Map.entry("round", 1), Map.entry("signum", 1), Map.entry("sqrt", 1), Map.entry("fmod", 2), Map.entry("lerp", 3), Map.entry("between", 3), Map.entry("equals", 3),
-		Map.entry("print", 3), Map.entry("printb", 3));
+	private static final List<List<String>> OPERATORS = List.of(List.of("||"), List.of("&&"), List.of("==", "!="),
+			List.of("<=", ">=", "<", ">"), List.of("+", "-"), List.of("*", "/", "%"));
+	private static final Map<String, Integer> PARAMETERS = Map.ofEntries(Map.entry("sin", 1), Map.entry("cos", 1), Map.entry("tan", 1),
+			Map.entry("asin", 1), Map.entry("acos", 1), Map.entry("atan", 1), Map.entry("atan2", 2), Map.entry("torad", 1),
+			Map.entry("todeg", 1), Map.entry("clamp", 3), Map.entry("abs", 1), Map.entry("floor", 1), Map.entry("ceil", 1),
+			Map.entry("exp", 1), Map.entry("frac", 1), Map.entry("log", 1), Map.entry("pow", 2), Map.entry("round", 1),
+			Map.entry("signum", 1), Map.entry("sqrt", 1), Map.entry("fmod", 2), Map.entry("lerp", 3), Map.entry("between", 3),
+			Map.entry("equals", 3), Map.entry("print", 3), Map.entry("printb", 3));
 	/** Deeper than anybody writes, and far from what a stack can take. */
 	private static final int DEEPEST = 200;
 
@@ -199,7 +202,8 @@ final class Grammar {
 				if (of.size() < 2) {
 					throw broken("in needs a value and something to look in");
 				}
-				return of.stream().skip(1).map(value -> terms.call("==", of.getFirst(), value)).reduce((x, y) -> terms.call("||", x, y)).orElseThrow();
+				return of.stream().skip(1).map(value -> terms.call("==", of.getFirst(), value)).reduce((x, y) -> terms.call("||", x, y))
+						.orElseThrow();
 			}
 			case "random" -> {
 				if (of.size() > 1) {
@@ -210,7 +214,8 @@ final class Grammar {
 			default -> {
 				var parameters = PARAMETERS.get(name);
 				if (parameters == null || parameters != of.size()) {
-					throw broken(parameters == null ? "knows no function " + name : name + " takes " + parameters + " values, not " + of.size());
+					throw broken(
+							parameters == null ? "knows no function " + name : name + " takes " + parameters + " values, not " + of.size());
 				}
 				return terms.call(name, of.toArray(Term[]::new));
 			}

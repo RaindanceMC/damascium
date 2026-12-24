@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * A chunk that shall go while its neighbors still need it lines up again, and Minecraft asks it again and again until the tick has no time left. Meanwhile
+ * A chunk that shall go while its neighbors still need it lines up again, and Minecraft asks it again and again until the tick has no time
+ * left. Meanwhile
  * nobody works on what the neighbors wait for. docs/proof/world.md, theorem 11.
  */
 @Mixin(ChunkMap.class)
@@ -20,7 +21,11 @@ abstract class ChunkMapMixin {
 	@Unique
 	private SingleRound damascium$round;
 
-	@WrapOperation(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;processUnloads(Ljava/util/function/BooleanSupplier;)V"))
+	@WrapOperation(
+			method = "tick(Ljava/util/function/BooleanSupplier;)V",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/server/level/ChunkMap;processUnloads(Ljava/util/function/BooleanSupplier;)V"))
 	private void damascium$oneTurnPerTick(ChunkMap self, BooleanSupplier hasTime, Operation<Void> original) {
 		damascium$round = new SingleRound();
 		try {

@@ -19,7 +19,8 @@ public final class Cubes {
 	}
 
 	/** Not if another mod bends them or draws something else. See docs/PROOF.md, lemma 4 */
-	public static final boolean ARE_MINECRAFTS = !ForeignMixins.isChanged(ModelPart.class, "damascium$draw") && !ForeignMixins.isChanged(ModelPart.Cube.class, ForeignMixins.name((Drawing) ModelPart.Cube::compile));
+	public static final boolean ARE_MINECRAFTS = !ForeignMixins.isChanged(ModelPart.class, "damascium$draw")
+			&& !ForeignMixins.isChanged(ModelPart.Cube.class, ForeignMixins.name((Drawing) ModelPart.Cube::compile));
 	private static final int START_BYTES = 1 << 20;
 
 	/** Where the quads of all parts lie. Starts over when the models are loaded again. */

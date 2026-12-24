@@ -16,14 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemRenderer.class)
 abstract class ItemRendererMixin {
 	@Inject(method = "render", at = @At("HEAD"))
-	private void damascium$enter(ItemStack stack, ItemDisplayContext where, boolean left, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-		BakedModel model, CallbackInfo ci) {
+	private void damascium$enter(ItemStack stack, ItemDisplayContext where, boolean left, PoseStack pose, MultiBufferSource buffers,
+			int light, int overlay, BakedModel model, CallbackInfo ci) {
 		Frame.item(stack);
 	}
 
 	@Inject(method = "render", at = @At("RETURN"))
-	private void damascium$leave(ItemStack stack, ItemDisplayContext where, boolean left, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-		BakedModel model, CallbackInfo ci) {
+	private void damascium$leave(ItemStack stack, ItemDisplayContext where, boolean left, PoseStack pose, MultiBufferSource buffers,
+			int light, int overlay, BakedModel model, CallbackInfo ci) {
 		Frame.noItem();
 	}
 }

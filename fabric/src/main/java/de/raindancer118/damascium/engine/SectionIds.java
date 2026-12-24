@@ -57,7 +57,10 @@ final class SectionIds {
 		return (int) Math.sqrt(columns.cardinality() / Math.PI);
 	}
 
-	/** @param all by slot. @return the homes of the sections in these slots, in the same order */
+	/**
+	 * @param all by slot.
+	 * @return the homes of the sections in these slots, in the same order
+	 */
 	static int[] of(int[] slots, Section[] all) {
 		int[] homes = new int[slots.length];
 		for (int i = 0; i < homes.length; i++) {

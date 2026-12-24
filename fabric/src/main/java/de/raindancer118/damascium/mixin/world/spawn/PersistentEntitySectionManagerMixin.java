@@ -34,7 +34,9 @@ abstract class PersistentEntitySectionManagerMixin {
 		return (last & 1) != 0;
 	}
 
-	@Inject(method = "updateChunkStatus(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/entity/Visibility;)V", at = @At("HEAD"))
+	@Inject(
+			method = "updateChunkStatus(Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/world/level/entity/Visibility;)V",
+			at = @At("HEAD"))
 	private void damascium$forget(ChunkPos chunk, Visibility visibility, CallbackInfo ci) {
 		damascium$last = damascium$NOWHERE;
 	}

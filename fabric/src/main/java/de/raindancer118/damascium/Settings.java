@@ -152,7 +152,8 @@ public final class Settings {
 	}
 
 	private static Iterable<Field> fields() {
-		return () -> java.util.Arrays.stream(Settings.class.getFields()).filter(field -> !Modifier.isStatic(field.getModifiers())).iterator();
+		return () -> java.util.Arrays.stream(Settings.class.getFields()).filter(field -> !Modifier.isStatic(field.getModifiers()))
+				.iterator();
 	}
 
 	private void load() {
