@@ -38,7 +38,7 @@ final class DistantTerrain {
 			return variant.handle().linked.id;
 		}
 
-		/** @param uniform its place in the list of {@link #OFFSET} or {@link #GROUP} */
+		/** @param uniform its place in the list of {@link #OFFSET}, {@link #OPAQUE} or {@link #GROUP} */
 		int location(int uniform) {
 			if (locations == null) {
 				locations = uniforms.stream().mapToInt(name -> glGetUniformLocation(id(), name)).toArray();
@@ -49,6 +49,8 @@ final class DistantTerrain {
 
 	private static final float[] FARTHEST = {1};
 	private static final List<String> OFFSET = List.of("iris_ModelOffset");
+	private static final List<String> OPAQUE = List.of("iris_ModelOffset", "iris_IsNearDrawn");
+	private static final int IS_NEAR_DRAWN = 1;
 	/** In the order of {@link DistantHorizons}. */
 	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk",
 			"iris_BoxLight");
@@ -71,7 +73,7 @@ final class DistantTerrain {
 	DistantTerrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
 		boolean draws = Distance.isDrawn() && pipeline.dimension.program(ProgramId.DH_TERRAIN) != null;
-		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.terrain(), DistantInputs.TERRAIN, OFFSET, false) : null;
+		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(), DistantInputs.TERRAIN, OPAQUE, false) : null;
 		water = draws ? part(ProgramId.DH_WATER, DistantInputs.terrain(), DistantInputs.TERRAIN, OFFSET, false) : null;
 		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP, false) : null;
 	}
@@ -89,6 +91,11 @@ final class DistantTerrain {
 
 	Stream<ProgramVariant> variants() {
 		return parts().map(part -> part.variant);
+	}
+
+	/** Those that draw before the opaque terrain of Minecraft has its colors. */
+	Stream<ProgramVariant> early() {
+		return parts().filter(part -> part != water).map(part -> part.variant);
 	}
 
 	/** @param translucent whether the deferred programs are done */
@@ -179,6 +186,10 @@ final class DistantTerrain {
 		restoreBlending();
 		ScreenQuad.forgetBinding();
 		restoresBlending = part.variant.use(pipeline);
+		if (part == terrain) {
+			pipeline.units.bind(TextureUnits.NEAR_DEPTH, pipeline.depth());
+			glProgramUniform1i(part.id(), part.location(IS_NEAR_DRAWN), pipeline.skyBehindTerrain.coversDistant() ? 1 : 0);
+		}
 		isDirty |= !isShadow();
 	}
 

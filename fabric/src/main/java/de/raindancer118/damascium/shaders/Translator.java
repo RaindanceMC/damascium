@@ -2,6 +2,7 @@
 package de.raindancer118.damascium.shaders;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -266,23 +267,52 @@ final class Translator {
 			provide(link);
 		}
 		rewriter.rewriteNeeded();
-		boolean repeated = stage == Stage.VERTEX && inputs.main != null;
-		List<Token> main = new ArrayList<>();
-		if (repeated) {
-			rewriter.rewrite(List.of(inputs.main), main);
-		} else {
-			main = Lexer.spaced("iris_main();");
-		}
 		var test = alphaTest();
+		rewriter.rewriteNeeded();
+		boolean callsPack = stage == Stage.VERTEX && inputs.main != null || stage == Stage.FRAGMENT && inputs.hidden != null;
+		var main = callsPack ? ownMain() : Lexer.spaced("iris_main();");
 		rewriter.rewriteNeeded();
 		declarations.needed().forEach(item -> report(item, shader));
 		// The fragment shader was translated before and knows whether its depth can be drawn on its own
-		var text = new StageText(stage, version, shader.depthFragment != null, source.extensions(), declarations, repeated, prologue, main,
-				test, epilogue);
+		var text = new StageText(stage, version, shader.depthFragment != null, extensions(), declarations, callsPack, prologue, main, test,
+				epilogue);
 		shader.sources.put(stage, text.print(false));
 		if (stage == Stage.FRAGMENT && inputs.depthFirst && isRepeatable()) {
 			shader.depthFragment = text.print(true);
 		}
+	}
+
+	/** What main() does if it calls that of the pack itself. */
+	private List<Token> ownMain() {
+		var code = stage == Stage.VERTEX ? List.of(inputs.main) : Lexer.spaced(hidingMain());
+		var main = new ArrayList<Token>();
+		rewriter.rewrite(code, main);
+		return main;
+	}
+
+	/** See {@link Inputs#hiddenIf}. A driver sees by itself that nobody needs what is written over right away. */
+	private String hidingMain() {
+		var text = new StringBuilder("if (").append(inputs.hidden).append(") { iris_main();");
+		for (var item : declarations.needed()) {
+			if (item.isOutput()) {
+				text.append(' ').append(zero(item.name(), item.typeName(), !item.array().isEmpty()));
+			}
+		}
+		return text.append(" } else { iris_main(); }").toString();
+	}
+
+	private static String zero(String name, String type, boolean isArray) {
+		return isArray ? "for (int i = 0; i < " + name + ".length(); i++) " + name + "[i] = " + type + "(0);"
+				: name + " = " + type + "(0);";
+	}
+
+	private Collection<String> extensions() {
+		if (stage != Stage.FRAGMENT || inputs.hidden == null) {
+			return source.extensions();
+		}
+		var all = new ArrayList<>(source.extensions());
+		all.add("GL_ARB_texture_gather : enable");
+		return all;
 	}
 
 	private void convertOutputs() {
@@ -308,10 +338,8 @@ final class Translator {
 			assign(name, values.handOn(link.name), prologue);
 		} else if (Type.of(link.type) == null && !link.type.startsWith("mat")) {
 			warnings.add("Nobody writes " + link.name + " for the stage behind " + place);
-		} else if (link.array.isEmpty()) {
-			assign(name, link.type + "(0)", prologue);
 		} else {
-			prologue.addAll(Lexer.spaced("for (int i = 0; i < " + name + ".length(); i++) " + name + "[i] = " + link.type + "(0);"));
+			prologue.addAll(Lexer.spaced(zero(name, link.type, !link.array.isEmpty())));
 		}
 	}
 

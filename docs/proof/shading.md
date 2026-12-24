@@ -132,7 +132,8 @@ Let `Q` be the pixels with a depth below 1 after this first pass and `S` the col
 
 * **All of it is covered.** The depth of a pixel in `Q` is that of an opaque face, whose layer draws the pixel again with the same depth (lemma 10). Each program of these layers draws into all of `S`, writes all of its outputs and does not blend
   there. So whatever the sky would have left in `S` is gone, and outside of `S` it left nothing.
-* **Nobody looked.** Between the first depth and the last color no program reads a buffer of `S` or the depth: not the sky, not Distant Horizons, not the terrain. There is no `prepare` program.
+* **Nobody looked.** Between the first depth and the last color no program reads a buffer of `S` or the depth: not the sky, not the terrain, not the opaque terrain and the boxes of Distant
+  Horizons, except for what 18 adds. Its water comes behind all of that and may look at anything. There is no `prepare` program.
 * **The shadow can come first.** It is usually drawn behind the horizon, with `SkyBehindTerrain` before it. The programs of the shadow and those that follow it do not read `S` or the depth, so the horizon makes no difference to them. Those of the sky sample
   no shadow map, use no image and have no storage buffers of the pack, so the shadow makes none to the horizon. Neither draws into what the other one does.
 * **The depth is that of the usual place.** Everything the depth programs read is the same before the sky as behind it: they have no uniform for the fog, which changes in between, no storage buffers of the pack, no use for an image even if one is
@@ -209,3 +210,22 @@ of 192 blocks. `Shadow.entityRange` is the box of `r` blocks around the camera a
 terrain, or with the factor 1, the box is endless. The same goes for entities that the game never leaves out (`noCulling`). ∎
 
 Block entities keep the distance of the terrain, as the documentation of the constant only speaks of entities.
+
+## 18. No colors for far terrain where the near one will be
+
+With a pack, Distant Horizons draws its terrain before Minecraft's. Behind a hill nobody sees it, but the pack has worked out light and shadow for each of those pixels. The depth of the near terrain is often there already since before the sky (12). Then
+`DistantInputs.opaqueTerrain` runs the program of the pack in one of two copies. In a pixel that the near terrain covers, all of its colors are written over with 0 right after the main() of the pack. The driver sees that and leaves out everything that was only
+worked out for them.
+
+Let `Q` be the pixels with a near depth below 1 and `F` the color buffers that `dh_terrain` draws into. *The picture after the opaque terrain is the same*, because:
+
+* **The far depth is the same.** Both copies run the whole main() of the pack, so they throw away the same pixels, write the same depth and store the same things. Only colors differ. The far depth has a texture of its own, which the pack may read later.
+* **The colors outside of `Q` are the same.** There it is the program of the pack. `iris_isBehindNear` gives the same answer for all four pixels that the graphics card works on together, and only says yes if all of them are in `Q`. So the pixels that
+  tell each other how a value changes always run the same copy, and textures are read at the same size as before.
+* **The colors in `Q` are lost anyway.** The near terrain draws into all of `F` there without blending (12, *all of it is covered*). `SkyBehindTerrain` checks it for `F` like for the sky: every opaque layer covers `F`, and no program reads a buffer of it
+  before the near terrain is done. ∎
+
+If the depth is not there yet, because all at once was faster, `iris_IsNearDrawn` is false and the far terrain gets all of its colors. The choice between the two ways (`Trial`) counts the time from before the sky to the end of the opaque terrain, so it
+includes what is saved here.
+
+`SkyBehindTerrainTest` draws random packs both ways. `-Dduel.proof=true` paints `F` in `Q` as well and counts what is left of it, and `-Dduel.twin=covered` compares pictures with and without.

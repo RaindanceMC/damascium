@@ -47,8 +47,8 @@ class SkyBehindTerrainTest {
 		}
 	}
 
-	private record Pack(int sky, int[] terrain, int skyReads, int otherReads, boolean skyReadsDepth, boolean otherReadsDepth,
-			int[][] faces) {
+	private record Pack(int sky, int distant, int[] terrain, int skyReads, int otherReads, boolean skyReadsDepth, boolean otherReadsDepth,
+			int[][] faces, boolean[] isDistant) {
 		static Pack random(Random random) {
 			var terrain = new int[LAYERS];
 			Arrays.setAll(terrain, layer -> bits(random, 5) | 1);
@@ -56,8 +56,13 @@ class SkyBehindTerrainTest {
 			for (var layer : faces) {
 				Arrays.setAll(layer, pixel -> random.nextInt(3) == 0 ? FAR : random.nextInt(5));
 			}
-			return new Pack(bits(random, 2) | 1, terrain, bits(random, 1), bits(random, 1), random.nextInt(4) == 0, random.nextInt(4) == 0,
-					faces);
+			var isDistant = new boolean[PIXELS];
+			for (int pixel = 0; pixel < PIXELS; pixel++) {
+				isDistant[pixel] = random.nextBoolean();
+			}
+			return new Pack(bits(random, 2) | 1, bits(random, 2), terrain, bits(random, 1), bits(random, 1), random.nextInt(4) == 0,
+					random.nextInt(4) == 0,
+					faces, isDistant);
 		}
 
 		private static int bits(Random random, int often) {
@@ -73,8 +78,8 @@ class SkyBehindTerrainTest {
 		}
 
 		/**
-		 * The depth before the sky or behind it, then the colors of all that is nearest. Another program looks at everything after each
-		 * step.
+		 * The depth before the sky or behind it, then the colors of all that is nearest. Far terrain comes in between and leaves nothing
+		 * useful where the depth is there already. Another program looks at everything after each step.
 		 */
 		Picture draw(boolean early) {
 			var picture = new Picture();
@@ -91,9 +96,13 @@ class SkyBehindTerrainTest {
 					picture.draw(pixel, this.sky, sky[pixel]);
 				}
 			}
+			others = watch(picture, others);
 			for (int pixel = 0; pixel < PIXELS; pixel++) {
-				others = Objects.hash(others, picture.look(2, pixel, otherReads, otherReadsDepth));
+				if (isDistant[pixel]) {
+					picture.draw(pixel, distant, picture.depth[pixel] == FAR ? Objects.hash(3, pixel) : 0);
+				}
 			}
+			others = watch(picture, others);
 			if (!early) {
 				depth(picture);
 			}
@@ -107,6 +116,14 @@ class SkyBehindTerrainTest {
 			return picture;
 		}
 
+		private int watch(Picture picture, int before) {
+			int seen = before;
+			for (int pixel = 0; pixel < PIXELS; pixel++) {
+				seen = Objects.hash(seen, picture.look(2, pixel, otherReads, otherReadsDepth));
+			}
+			return seen;
+		}
+
 		private void depth(Picture picture) {
 			for (var layer : faces) {
 				Arrays.setAll(picture.depth, pixel -> Math.min(picture.depth[pixel], layer[pixel]));
@@ -115,7 +132,7 @@ class SkyBehindTerrainTest {
 	}
 
 	@Test
-	void nobodyMissesTheSky() {
+	void nobodyMissesTheSkyOrFarTerrain() {
 		var random = new Random(118);
 		int allowed = 0;
 		int different = 0;
@@ -123,8 +140,9 @@ class SkyBehindTerrainTest {
 			var pack = Pack.random(random);
 			var usual = pack.draw(false);
 			var early = pack.draw(true);
-			if (SkyBehindTerrain.isSafe(pack.sky, pack.coveredByAll(), pack.skyReads | pack.otherReads,
-					pack.skyReadsDepth || pack.otherReadsDepth)) {
+			int read = pack.skyReads | pack.otherReads;
+			if (SkyBehindTerrain.isSafe(pack.sky, pack.coveredByAll(), read, pack.skyReadsDepth || pack.otherReadsDepth)
+					&& SkyBehindTerrain.isSafe(pack.distant, pack.coveredByAll(), read, false)) {
 				allowed++;
 				assertArrayEquals(usual.depth, early.depth);
 				assertArrayEquals(usual.colors, early.colors);

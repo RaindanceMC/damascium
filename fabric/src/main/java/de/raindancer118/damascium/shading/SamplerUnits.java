@@ -83,6 +83,7 @@ final class SamplerUnits {
 		return switch (name) {
 			case "noisetex" -> TextureUnits.NOISE;
 			case "iris_centerDepthSmooth" -> TextureUnits.CENTER_DEPTH;
+			case "iris_NearDepth" -> TextureUnits.NEAR_DEPTH;
 			case "gdepthtex", "depthtex0" -> TextureUnits.DEPTHS;
 			case "depthtex1" -> TextureUnits.DEPTHS + 1;
 			case "depthtex2" -> TextureUnits.DEPTHS + 2;

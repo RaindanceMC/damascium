@@ -62,6 +62,8 @@ public final class Inputs {
 	Token[] main;
 	/** See {@link #depthFirst()}. */
 	boolean depthFirst;
+	/** See {@link #hiddenIf}, null if every color counts. */
+	String hidden;
 	/** Instead of this for programs that widen lines themselves, or null. */
 	Inputs unwidened;
 
@@ -107,6 +109,18 @@ public final class Inputs {
 	 */
 	public Inputs depthFirst() {
 		depthFirst = true;
+		return this;
+	}
+
+	/**
+	 * For what something else will cover. The pack still decides there which pixels it throws away and how deep they are, only its colors
+	 * are lost, and the driver leaves out what was only needed for them.
+	 *
+	 * @param condition GLSL for the fragment shader that is true where nobody will see the colors. It has to be the same for the four
+	 * pixels that the graphics card works on together, because they tell each other how large a texture appears.
+	 */
+	public Inputs hiddenIf(String condition) {
+		hidden = condition;
 		return this;
 	}
 

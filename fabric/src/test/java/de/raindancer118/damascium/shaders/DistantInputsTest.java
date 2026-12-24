@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.shaders;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -70,6 +71,20 @@ class DistantInputsTest {
 		}
 	}
 
+	/** The driver only leaves out the rest of the program if nothing of it is needed any more. */
+	@Test
+	void whatNearTerrainCoversHasNoColor() throws Exception {
+		var shader = translate(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain());
+		assertNull(Glslang.check(folder, shader));
+		hasAll(DistantInputs.TERRAIN, shader);
+		String fragment = shader.sources.get(Stage.FRAGMENT);
+		assertTrue(fragment.contains("if (iris_isBehindNear()) { iris_main(); iris_FragData0 = vec4(0); } else { iris_main(); }"),
+				fragment);
+		assertFalse(shader.sources.get(Stage.VERTEX).contains("Near"));
+		assertTrue(shader.samplers.stream().anyMatch(sampler -> sampler.name().equals("iris_NearDepth")));
+		assertFalse(translate(ProgramId.DH_WATER, DistantInputs.terrain()).sources.get(Stage.FRAGMENT).contains("Near"));
+	}
+
 	@Test
 	void boxesReadWhatDistantHorizonsHasInItsVertices() throws Exception {
 		var shader = translate(ProgramId.DH_GENERIC, DistantInputs.boxes());
@@ -85,7 +100,8 @@ class DistantInputsTest {
 				for (var id : List.of(ProgramId.DH_TERRAIN, ProgramId.DH_WATER)) {
 					var program = pack.dimension(dimension).program(id);
 					assertEquals(id.file, program.name);
-					assertNull(Glslang.check(folder, program.translate(DistantInputs.terrain(), AlphaTest.OFF)));
+					var inputs = id == ProgramId.DH_TERRAIN ? DistantInputs.opaqueTerrain() : DistantInputs.terrain();
+					assertNull(Glslang.check(folder, program.translate(inputs, AlphaTest.OFF)));
 				}
 				assertNull(Glslang.check(folder,
 						pack.dimension(dimension).program(ProgramId.DH_GENERIC).translate(DistantInputs.boxes(), AlphaTest.OFF)));

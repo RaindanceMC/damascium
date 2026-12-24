@@ -276,7 +276,8 @@ class TranslatorTest {
 		assertTrue(source.contains("out float gl_FragDepth;") && source.contains("void change(out vec4 to)") && source.contains("discard"),
 				source);
 		assertEquals(shader.sources.get(Stage.VERTEX), depth.sources.get(Stage.VERTEX));
-		assertTrue(shader.sources.get(Stage.VERTEX).startsWith("#version 330 core\n#pragma STDGL invariant(all)\ninvariant gl_Position;\n"));
+		assertTrue(
+				shader.sources.get(Stage.VERTEX).startsWith("#version 330 core\n#pragma STDGL invariant(all)\ninvariant gl_Position;\n"));
 		assertEquals(Set.of(), depth.outputs);
 		assertNotEquals(shader.hash(), depth.hash());
 
@@ -299,6 +300,25 @@ class TranslatorTest {
 			assertFalse(shader.sources.get(Stage.VERTEX).contains("#pragma"), line);
 		}
 		assertNull(translate(VERTEX, "void main() { gl_FragColor = vec4(1); }").depthOnly());
+	}
+
+	/** With outputs of every kind, and one that the pack never writes. */
+	@Test
+	void hiddenPixelsLoseTheirColorsOnly() throws Exception {
+		var inputs = Inputs.game(EnumSet.allOf(Inputs.Attribute.class)).hiddenIf("gl_FragCoord.x < 8.0");
+		var shader = translate(inputs, new AlphaTest(">", 0.1F),
+				Map.of(Stage.VERTEX, VERTEX, Stage.FRAGMENT,
+						"""
+								#version 430 compatibility
+								layout(depth_any) out float gl_FragDepth; layout(location = 0) out vec4 first; out uvec2 more[2]; out float never; uniform sampler2D tex; in vec2 uv;
+								void main() { first = texture(tex, uv); more[1] = uvec2(1); if (first.a < 0.5) discard; gl_FragDepth = 0.5; }"""));
+		if (Files.isExecutable(Glslang.PATH)) {
+			assertNull(Glslang.check(folder, shader), () -> shader.sources.toString());
+		}
+		String source = flat(shader.sources.get(Stage.FRAGMENT));
+		assertTrue(source.contains("void main() { if (gl_FragCoord.x < 8.0) { iris_main(); first = vec4(0); "
+				+ "for (int i = 0; i < more.length(); i++) more[i] = uvec2(0); } else { iris_main(); } }"), source);
+		assertFalse(shader.sources.get(Stage.VERTEX).contains("8.0"));
 	}
 
 	@Test

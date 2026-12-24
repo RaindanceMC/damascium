@@ -12,21 +12,28 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
 
 /**
- * Leaves the sky out where the terrain of the same picture covers it, many packs paint it with one of their longest shaders. See
- * docs/proof/shading.md, 12.
+ * Leaves the sky out where the terrain of the same picture covers it, many packs paint it with one of their longest shaders. The colors of
+ * far terrain likewise. See docs/proof/shading.md, 12 and 18.
  */
 final class SkyBehindTerrain {
+	/** Only the benchmark turns it off. */
+	static boolean isDistantCovered = true;
+
 	private final Pipeline pipeline;
 	/** The color buffers that the sky is drawn into, one bit for each. Minecraft's own shaders draw into the first one. */
 	private int skyBuffers = 1;
 	/** Whether nobody can tell the difference. */
 	private boolean isSafe;
+	/** Those that the terrain of Distant Horizons is drawn into, 0 if somebody could tell that some of it is missing. */
+	private int distantBuffers;
 	/** Whether a whole picture went by without anything in the way. */
 	private boolean hasWatched;
 	/** Whether the sky is being drawn. */
 	private boolean isBeforeTerrain;
 	/** Whether the depth of the terrain is there already. */
 	private boolean isEarly;
+	/** The same, but until the next picture. */
+	private boolean wasEarly;
 
 	SkyBehindTerrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
@@ -51,13 +58,17 @@ final class SkyBehindTerrain {
 				|| skyPrograms.stream().anyMatch(SkyBehindTerrain::asksForShadow)) {
 			return;
 		}
-		var before = Stream.of(skyPrograms.stream(), pipeline.draws.variants(true), pipeline.terrain.opaque(), pipeline.distant.variants())
+		var before = Stream.of(skyPrograms.stream(), pipeline.draws.variants(true), pipeline.terrain.opaque(), pipeline.distant.early())
 				.flatMap(all -> all)
 				.map(variant -> variant.handle().linked);
 		var readers = Stream.concat(before, pipeline.linked(Pass.SHADOWCOMP)).toList();
-		isSafe = isSafe(skyBuffers, pipeline.terrain.covered(),
-				readers.stream().mapToInt(LinkedProgram::allColors).reduce(0, (one, other) -> one | other),
-				readers.stream().anyMatch(linked -> linked.units.get(TextureUnits.DEPTHS)));
+		int covered = pipeline.terrain.covered();
+		int read = readers.stream().mapToInt(LinkedProgram::allColors).reduce(0, (one, other) -> one | other);
+		isSafe = isSafe(skyBuffers, covered, read, readers.stream().anyMatch(linked -> linked.units.get(TextureUnits.DEPTHS)));
+		if (isSafe && pipeline.distant.terrain != null) {
+			int distant = bits(pipeline.distant.terrain.variant.program().drawBuffers);
+			distantBuffers = isSafe(distant, covered, read, false) ? distant : 0;
+		}
 	}
 
 	/** The shadow comes before the sky now, and without this after it. So nothing of the sky may look at the shadow. */
@@ -82,8 +93,14 @@ final class SkyBehindTerrain {
 				|| variant.program() == dimension.program(ProgramId.SKY_TEXTURED);
 	}
 
-	int skyBuffers() {
-		return skyBuffers;
+	/** @return all that may hold something else until the terrain covers it, one bit for each of the buffers */
+	int lostBuffers() {
+		return skyBuffers | distantBuffers;
+	}
+
+	/** Whether Distant Horizons only has to draw the depth where there is one of the terrain already. */
+	boolean coversDistant() {
+		return isDistantCovered && wasEarly && isSafe && distantBuffers != 0;
 	}
 
 	boolean isPossible() {
@@ -94,6 +111,7 @@ final class SkyBehindTerrain {
 	void begin(TerrainPasses.Early terrain, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		isBeforeTerrain = true;
 		isEarly = isSafe && hasWatched && terrain != null && terrain.draw(view, projection, camera);
+		wasEarly = isEarly;
 		hasWatched = true;
 	}
 

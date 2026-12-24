@@ -11,6 +11,7 @@ import de.raindancer118.damascium.engine.Vignette;
 import de.raindancer118.damascium.engine.WindowCopy;
 import de.raindancer118.damascium.shading.ConstantUniforms;
 import de.raindancer118.damascium.shading.EntityReplay;
+import de.raindancer118.damascium.shading.SkyProof;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
@@ -51,6 +52,8 @@ public final class Twin {
 			case "vignette" -> Vignette.on = on;
 			case "rain" -> Rain.on = on;
 			case "moving" -> AnimatedTextures.on = on;
+			// With a real pack and Distant Horizons
+			case "covered" -> SkyProof.coverDistant(on);
 			case "outlines" -> Outlines.on = on;
 			default -> throw new IllegalArgumentException(WANTED);
 		}

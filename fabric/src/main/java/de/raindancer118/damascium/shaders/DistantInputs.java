@@ -28,6 +28,14 @@ public final class DistantInputs {
 						return vec4(vec3(iris_Place.xyz) + vec3(iris_push(iris_Place.w >> 8), 0, iris_push(iris_Place.w >> 12)) + iris_ModelOffset, 1);
 					}
 					""";
+	/** Whether Minecraft's terrain covers all of the four pixels that the graphics card works on together. */
+	private static final String BEHIND_NEAR = """
+			uniform sampler2D iris_NearDepth; uniform bool iris_IsNearDrawn;
+			bool iris_isBehindNear() {
+				vec2 middle = floor(gl_FragCoord.xy * 0.5) * 2.0 + 1.0;
+				return iris_IsNearDrawn && all(lessThan(textureGather(iris_NearDepth, middle / vec2(textureSize(iris_NearDepth, 0))), vec4(1.0)));
+			}
+			""";
 	private static final String BOX = MATRICES + """
 			in vec3 iris_Corner; in vec4 iris_Color; in vec3 iris_Scale; in ivec3 iris_Chunk; in vec3 iris_InChunk; in int iris_Material;
 			uniform ivec3 iris_GroupChunk; uniform vec3 iris_GroupInChunk; uniform ivec3 iris_CameraChunk; uniform vec3 iris_CameraInChunk;
@@ -41,9 +49,21 @@ public final class DistantInputs {
 
 	private DistantInputs() {}
 
-	/** For dh_terrain, dh_water and dh_shadow. vec3 iris_ModelOffset is where the section stands, seen from the camera. */
+	/**
+	 * For dh_terrain, which comes before the colors of Minecraft's terrain. If bool iris_IsNearDrawn says that the depth of that is there
+	 * already, in iris_NearDepth, nothing is worked out for what it covers. See docs/proof/shading.md, 18.
+	 */
+	public static Inputs opaqueTerrain() {
+		return terrain(PLACE + BEHIND_NEAR).hiddenIf("iris_isBehindNear()");
+	}
+
+	/** For dh_water and dh_shadow. vec3 iris_ModelOffset is where the section stands, seen from the camera. */
 	public static Inputs terrain() {
-		return common(new Inputs(330, PLACE))
+		return terrain(PLACE);
+	}
+
+	private static Inputs terrain(String declarations) {
+		return common(new Inputs(330, declarations))
 				.vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
 				.vertex("gl_MultiTexCoord1", "vec2", "(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) + 0.5) / 16.0")
 				.vertex("dhMaterialId", "int", "int(iris_Extra.x)");
