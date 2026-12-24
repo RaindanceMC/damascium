@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.shading;
 
 import de.raindancer118.damascium.shaders.Directives;
-import java.util.function.Supplier;
+import java.util.function.DoubleSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 
@@ -43,17 +43,17 @@ final class SmoothUniforms {
 		smooth(table, "rainFactor", 15, 15, world::rain);
 		smooth(table, "rainStrengthShiningStars", 10, 11, world::rain);
 		smooth(table, "rainStrengthS2", 70, 1, world::rain);
-		smooth(table, "isDry", 20, 10, () -> biome.precipitation() == 0 ? 1F : 0);
-		smooth(table, "isRainy", 20, 10, () -> biome.precipitation() == BiomeUniforms.RAIN ? 1F : 0);
-		smooth(table, "isSnowy", 20, 10, () -> biome.precipitation() == BiomeUniforms.SNOW ? 1F : 0);
+		smooth(table, "isDry", 20, 10, () -> biome.precipitation() == 0 ? 1 : 0);
+		smooth(table, "isRainy", 20, 10, () -> biome.precipitation() == BiomeUniforms.RAIN ? 1 : 0);
+		smooth(table, "isSnowy", 20, 10, () -> biome.precipitation() == BiomeUniforms.SNOW ? 1 : 0);
 		smooth(table, "frameTimeSmooth", 5, 5, () -> world.frameTime);
 		smooth(table, "eyeBrightnessM", 5, 5, PlayerUniforms::skyAtEyes);
-		smooth(table, "inSwamp", 5, 5, () -> biome.isSwamp() ? 1F : 0);
+		smooth(table, "inSwamp", 5, 5, () -> biome.isSwamp() ? 1 : 0);
 		smooth(table, "isPrecipitationRain", 6, 6,
-				() -> biome.precipitation() == BiomeUniforms.RAIN && world.position()[1] < SNOW_LINE ? 1F : 0);
+				() -> biome.precipitation() == BiomeUniforms.RAIN && world.position()[1] < SNOW_LINE ? 1 : 0);
 		smooth(table, "touchmybody", 0, 0.1F, () -> PlayerUniforms.ask(player -> player.hurtTime > 0 || player.deathTime > 0) ? 0.4F : 0);
-		smooth(table, "sneakSmooth", 2, 0.9F, () -> PlayerUniforms.ask(Entity::isCrouching) ? 1F : 0);
-		smooth(table, "burningSmooth", 1, 2, () -> PlayerUniforms.ask(Entity::isOnFire) ? 1F : 0);
+		smooth(table, "sneakSmooth", 2, 0.9F, () -> PlayerUniforms.ask(Entity::isCrouching) ? 1 : 0);
+		smooth(table, "burningSmooth", 1, 2, () -> PlayerUniforms.ask(Entity::isOnFire) ? 1 : 0);
 		var cave = new SmoothedValue();
 		table.number("isEyeInCave", () -> {
 			float depth = cave.follow(GAME.getCameraEntity().getEyeY() < 5 ? 1 - PlayerUniforms.skyAtEyes() : 0, 6, 12, world.frameTime);
@@ -84,9 +84,9 @@ final class SmoothUniforms {
 		table.number("dawnDusk", () -> 1 - day() - night());
 	}
 
-	private void smooth(UniformTable table, String name, float up, float down, Supplier<Float> value) {
+	private void smooth(UniformTable table, String name, float up, float down, DoubleSupplier value) {
 		var smooth = new SmoothedValue();
-		table.number(name, () -> smooth.follow(value.get(), up, down, world.frameTime));
+		table.number(name, () -> smooth.follow((float) value.getAsDouble(), up, down, world.frameTime));
 	}
 
 	/** How far the camera has moved along an axis since the last picture */

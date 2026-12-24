@@ -32,6 +32,9 @@ final class Terrain implements TerrainPasses {
 
 	private final Pipeline pipeline;
 	private final int version = ++versions;
+	/** Asked for every side of a block, so nobody looks them up by name again */
+	private final boolean shadesItself;
+	private final boolean occlusionInAlpha;
 	/** The programs by layer, null for a layer that is not drawn */
 	private final ProgramVariant[] ofPicture = new ProgramVariant[STAGES.length];
 	private final ProgramVariant[] ofShadow = new ProgramVariant[STAGES.length];
@@ -52,6 +55,8 @@ final class Terrain implements TerrainPasses {
 
 	Terrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
+		shadesItself = !pipeline.properties.flag("oldLighting", false);
+		occlusionInAlpha = pipeline.properties.flag("separateAo", false);
 	}
 
 	static RenderStage stage(RenderType type) {
@@ -279,12 +284,12 @@ final class Terrain implements TerrainPasses {
 
 	@Override
 	public boolean shadesItself() {
-		return !pipeline.properties.flag("oldLighting", false);
+		return shadesItself;
 	}
 
 	@Override
 	public boolean occlusionInAlpha() {
-		return pipeline.properties.flag("separateAo", false);
+		return occlusionInAlpha;
 	}
 
 	@Override

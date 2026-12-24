@@ -249,10 +249,12 @@ final class Buffers {
 	}
 
 	private static void clear(int framebuffer, TextureFormat format, float[] color) {
-		var whole = new int[] {(int) color[0], (int) color[1], (int) color[2], (int) color[3]};
 		if (!format.integer) {
 			glClearNamedFramebufferfv(framebuffer, GL_COLOR, 0, color);
-		} else if (format.name().endsWith("UI")) {
+			return;
+		}
+		var whole = new int[] {(int) color[0], (int) color[1], (int) color[2], (int) color[3]};
+		if (format.name().endsWith("UI")) {
 			glClearNamedFramebufferuiv(framebuffer, GL_COLOR, 0, whole);
 		} else {
 			glClearNamedFramebufferiv(framebuffer, GL_COLOR, 0, whole);

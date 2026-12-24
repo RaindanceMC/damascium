@@ -70,8 +70,14 @@ final class PlayerUniforms {
 		table.ints("eyeBrightness", 2, PlayerUniforms::eyeBrightness);
 		held(table, "", InteractionHand.MAIN_HAND);
 		held(table, "2", InteractionHand.OFF_HAND);
-		table.integer("currentSelectedBlockId", () -> selected() == null ? 0 : packIds.block(GAME.level.getBlockState(selected())));
-		table.vector("currentSelectedBlockPos", () -> selected() == null ? NOWHERE : selected().getCenter().subtract(world.camera()));
+		table.integer("currentSelectedBlockId", () -> {
+			var pos = selected();
+			return pos == null ? 0 : packIds.block(GAME.level.getBlockState(pos));
+		});
+		table.vector("currentSelectedBlockPos", () -> {
+			var pos = selected();
+			return pos == null ? NOWHERE : pos.getCenter().subtract(world.camera());
+		});
 	}
 
 	/** @return no if there is no player */

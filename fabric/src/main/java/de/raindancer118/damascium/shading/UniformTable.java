@@ -3,6 +3,7 @@ package de.raindancer118.damascium.shading;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.world.phys.Vec3;
@@ -29,8 +30,9 @@ final class UniformTable {
 		values.put(name, UniformValue.ints(size, true, fill));
 	}
 
-	void number(String name, Supplier<? extends Number> value) {
-		floats(name, 1, to -> to[0] = value.get().floatValue());
+	/** Shaders get it as a float. */
+	void number(String name, DoubleSupplier value) {
+		floats(name, 1, to -> to[0] = (float) value.getAsDouble());
 	}
 
 	void integer(String name, IntSupplier value) {
@@ -47,6 +49,12 @@ final class UniformTable {
 
 	void matrix(String name, Supplier<Matrix4f> value) {
 		floats(name, 16, to -> value.get().get(to));
+	}
+
+	/** @param value the matrix that shaders get the inverse of */
+	void inverse(String name, Supplier<Matrix4f> value) {
+		var inverse = new Matrix4f();
+		floats(name, 16, to -> value.get().invert(inverse.identity()).get(to));
 	}
 
 	void matrixPerDraw(String name, Supplier<Matrix4f> value) {

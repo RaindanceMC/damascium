@@ -235,18 +235,18 @@ final class WorldUniforms {
 
 	private void addMatrices() {
 		table.matrix("gbufferModelView", () -> view);
-		table.matrix("gbufferModelViewInverse", () -> view.invert(new Matrix4f()));
+		table.inverse("gbufferModelViewInverse", () -> view);
 		table.matrix("gbufferPreviousModelView", () -> previousView);
 		table.matrix("gbufferProjection", () -> projection);
-		table.matrix("gbufferProjectionInverse", () -> projection.invert(new Matrix4f()));
+		table.inverse("gbufferProjectionInverse", () -> projection);
 		table.matrix("gbufferPreviousProjection", () -> previousProjection);
 		table.matrix("dhProjection", () -> distance.projection);
 		table.matrix("dhPreviousProjection", () -> distance.previousProjection);
-		table.matrix("dhProjectionInverse", () -> distance.projection.invert(new Matrix4f()));
+		table.inverse("dhProjectionInverse", () -> distance.projection);
 		table.matrix("shadowModelView", () -> shadowView);
-		table.matrix("shadowModelViewInverse", () -> shadowView.invert(new Matrix4f()));
+		table.inverse("shadowModelViewInverse", () -> shadowView);
 		table.matrix("shadowProjection", () -> shadowProjection);
-		table.matrix("shadowProjectionInverse", () -> shadowProjection.invert(new Matrix4f()));
+		table.inverse("shadowProjectionInverse", () -> shadowProjection);
 		table.direction("sunPosition", () -> sunInView(SUN_DISTANCE));
 		table.direction("moonPosition", () -> sunInView(-SUN_DISTANCE));
 		table.direction("shadowLightPosition", () -> sunInView(isSunUp() ? SUN_DISTANCE : -SUN_DISTANCE));
