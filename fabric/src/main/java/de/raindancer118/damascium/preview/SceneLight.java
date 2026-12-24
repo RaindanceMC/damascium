@@ -63,7 +63,7 @@ final class SceneLight extends LevelLightEngine {
 		super(chunks, false, false);
 	}
 
-	void add(Scene.Column column, int sections, int bottom) {
+	void add(SceneColumn column, int sections, int bottom) {
 		for (int i = 0; i < sections; i++) {
 			long place = SectionPos.asLong(column.x, bottom + i, column.z);
 			int from = bottom + i << 4;

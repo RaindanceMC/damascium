@@ -51,8 +51,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A landscape in the window next to the settings, drawn by the game itself, so that every setting looks there like it does in a
- * world. It is a still picture: as long as nobody changes anything, nothing gets drawn.
+ * A landscape in the window next to the settings, drawn by the game itself, so that every setting looks there like it does in a world. It
+ * is a still picture: as long as nobody changes anything, nothing gets drawn.
  */
 public final class Preview {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");

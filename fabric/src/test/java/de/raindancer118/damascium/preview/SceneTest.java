@@ -21,7 +21,7 @@ class SceneTest {
 		scene = new Scene();
 	}
 
-	private static BlockState at(Scene.Column[] columns, int fromX, int fromZ, int x, int y, int z) {
+	private static BlockState at(SceneColumn[] columns, int fromX, int fromZ, int x, int y, int z) {
 		var column = columns[(z - fromZ >> 4) * 3 + (x - fromX >> 4)];
 		return column.at(x & 15, y, z & 15);
 	}
@@ -46,7 +46,7 @@ class SceneTest {
 		int trunks = 0;
 		for (int chunkX = -14; chunkX < -4; chunkX += 3) {
 			for (int chunkZ = 4; chunkZ < 14; chunkZ += 3) {
-				var columns = new Scene.Column[9];
+				var columns = new SceneColumn[9];
 				for (int i = 0; i < 9; i++) {
 					columns[i] = scene.column(chunkX + i % 3, chunkZ + i / 3);
 				}

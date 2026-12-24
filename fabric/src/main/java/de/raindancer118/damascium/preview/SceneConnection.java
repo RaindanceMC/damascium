@@ -13,8 +13,8 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.scores.Scoreboard;
 
 /**
- * A level and a player need one, even where there is no server. It is never constructed, because the game and other mods take
- * every new connection for the one that the player is on.
+ * A level and a player need one, even where there is no server. It is never constructed, because the game and other mods take every new
+ * connection for the one that the player is on.
  */
 final class SceneConnection extends ClientPacketListener {
 	private RegistryAccess.Frozen registries;

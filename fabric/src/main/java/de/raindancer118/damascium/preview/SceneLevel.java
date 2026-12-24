@@ -134,7 +134,7 @@ public final class SceneLevel extends ClientLevel {
 		return chunk;
 	}
 
-	private LevelChunkSection section(Scene.Column column, BlockState[] blocks, SectionPos at, List<BlockPos> tiles) {
+	private LevelChunkSection section(SceneColumn column, BlockState[] blocks, SectionPos at, List<BlockPos> tiles) {
 		var states = states(Blocks.AIR.defaultBlockState());
 		for (int i = 0; i < blocks.length; i++) {
 			var state = blocks[i];
