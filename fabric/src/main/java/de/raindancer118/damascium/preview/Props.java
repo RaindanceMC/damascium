@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.preview;
 
 import de.raindancer118.damascium.mixin.preview.BeaconBlockEntityAccessor;
+import de.raindancer118.damascium.mixin.preview.ParticleEngineAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.decoration.Painting;
 import net.minecraft.world.entity.decoration.PaintingVariants;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BeaconBlockEntity;
@@ -63,7 +65,7 @@ final class Props {
 		still(entity);
 	}
 
-	private void frame(BlockPos pos, Direction direction, net.minecraft.world.item.Item item) {
+	private void frame(BlockPos pos, Direction direction, Item item) {
 		var frame = new ItemFrame(level, pos, direction);
 		frame.setItem(item.getDefaultInstance(), false);
 		still(frame);
@@ -80,7 +82,7 @@ final class Props {
 	void live(Minecraft game, LocalPlayer player) {
 		var engine = game.particleEngine;
 		game.gameRenderer.getMainCamera().setup(level, player, false, false, 1);
-		((de.raindancer118.damascium.mixin.preview.ParticleEngineAccessor) engine).damascium$particles().clear();
+		((ParticleEngineAccessor) engine).damascium$particles().clear();
 		var random = level.getRandom();
 		random.setSeed(118);
 		if (!level.has(Scene.FIRE.getX() >> 4, Scene.FIRE.getZ() >> 4)) {

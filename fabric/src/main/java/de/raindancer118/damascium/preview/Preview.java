@@ -4,35 +4,28 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.Engine;
-import de.raindancer118.damascium.mixin.preview.CameraAccessor;
-import de.raindancer118.damascium.mixin.preview.GameRendererAccessor;
 import de.raindancer118.damascium.mixin.preview.LevelRendererAccessor;
-import de.raindancer118.damascium.mixin.preview.MinecraftAccessor;
-import de.raindancer118.damascium.mixin.preview.OptionsAccessor;
 import de.raindancer118.damascium.mixin.preview.ParticleEngineAccessor;
 import de.raindancer118.damascium.platform.Platform;
+import de.raindancer118.damascium.preview.GameState.EyeHeight;
+import de.raindancer118.damascium.preview.GameState.Particles;
+import de.raindancer118.damascium.preview.GameState.Zoom;
 import de.raindancer118.damascium.shading.Shading;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.ClientRecipeBook;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
-import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleRenderType;
-import net.minecraft.client.particle.TrackingEmitter;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.RegistryAccess;
@@ -79,20 +72,24 @@ public final class Preview {
 	private final CompletableFuture<RegistryAccess.Frozen> registries;
 	private final Queue<LevelChunk> built = new ConcurrentLinkedQueue<>();
 	private final LongOpenHashSet asked = new LongOpenHashSet();
+	/** Chunks that have been asked for and are not in the level yet. */
 	private int missing;
 	private SceneLevel level;
 	private LocalPlayer player;
 	private MultiPlayerGameMode mode;
 	private Engine engine;
 	private Props props;
-	private Sparks particles = Sparks.NONE;
+	private Particles particles = Particles.NONE;
 	private RenderTarget picture;
 	private boolean isPictureThere;
 	private Stage stage = Stage.DAY;
+	/** Something has changed since the last whole picture. */
 	private boolean isDue = true;
 	private boolean isRebuildDue;
 	private long changed = System.nanoTime();
+	/** How many more pictures it takes until nothing in them changes any more. */
 	private int settling;
+	/** What Minecraft's renderer drew last, and for how many pictures it was as much. */
 	private int sections;
 	private int sameFor;
 	private volatile boolean isClosed;
@@ -108,7 +105,7 @@ public final class Preview {
 		try (var files = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource()))) {
 			var fixed = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 			var loaded = RegistryDataLoader.load(files, fixed, RegistryDataLoader.SYNCHRONIZED_REGISTRIES);
-			return new RegistryAccess.ImmutableRegistryAccess(java.util.stream.Stream.concat(fixed.registries(), loaded.registries()))
+			return new RegistryAccess.ImmutableRegistryAccess(Stream.concat(fixed.registries(), loaded.registries()))
 					.freeze();
 		}
 	}
@@ -228,14 +225,7 @@ public final class Preview {
 			return;
 		}
 		if (picture == null || picture.width != width || picture.height != height) {
-			if (picture != null) {
-				picture.destroyBuffers();
-				within(() -> renderer.resize(width, height));
-			}
-			picture = new TextureTarget(width, height, false, Minecraft.ON_OSX);
-			picture.setFilterMode(GL11C.GL_LINEAR);
-			isPictureThere = false;
-			changed();
+			resize(width, height);
 		}
 		if (game.level == null && Shading.isBehind()) {
 			// In a world its own pictures do that
@@ -249,6 +239,17 @@ public final class Preview {
 		if (isDue || settling > 0) {
 			within(this::draw);
 		}
+	}
+
+	private void resize(int width, int height) {
+		if (picture != null) {
+			picture.destroyBuffers();
+			within(() -> renderer.resize(width, height));
+		}
+		picture = new TextureTarget(width, height, false, Minecraft.ON_OSX);
+		picture.setFilterMode(GL11C.GL_LINEAR);
+		isPictureThere = false;
+		changed();
 	}
 
 	private void start(RegistryAccess.Frozen registries) {
@@ -308,13 +309,7 @@ public final class Preview {
 			isRebuildDue = false;
 			renderer.allChanged();
 		}
-		long begin = System.nanoTime();
-		LevelChunk chunk;
-		while (System.nanoTime() - begin < ARRIVAL_NANOS && (chunk = built.poll()) != null) {
-			level.add(chunk);
-			missing--;
-			renderer.onChunkLoaded(chunk.getPos());
-		}
+		takeBuilt();
 		if (Minecraft.useShaderTransparency() != (renderer.getTranslucentTarget() != null)) {
 			renderer.graphicsChanged();
 			if (Minecraft.useShaderTransparency()) {
@@ -346,6 +341,16 @@ public final class Preview {
 		}
 	}
 
+	private void takeBuilt() {
+		long end = System.nanoTime() + ARRIVAL_NANOS;
+		LevelChunk chunk;
+		while (System.nanoTime() < end && (chunk = built.poll()) != null) {
+			level.add(chunk);
+			missing--;
+			renderer.onChunkLoaded(chunk.getPos());
+		}
+	}
+
 	private boolean isBuilt() {
 		if (Engine.current() != null) {
 			return Engine.current().isViewBuilt();
@@ -366,101 +371,36 @@ public final class Preview {
 
 	/** For this long the game believes to be in the preview. Everything that belongs to the world it is in comes back after that. */
 	private void within(Runnable work) {
-		var gameRenderer = game.gameRenderer;
-		var minecraft = (MinecraftAccessor) game;
-		var view = (GameRendererAccessor) gameRenderer;
-		var camera = (CameraAccessor) gameRenderer.getMainCamera();
-		var sparks = (ParticleEngineAccessor) game.particleEngine;
-		int serverDistance = ((OptionsAccessor) game.options).damascium$serverRenderDistance();
-		var levelBefore = game.level;
-		var playerBefore = game.player;
-		var modeBefore = game.gameMode;
-		var entityBefore = game.cameraEntity;
-		var hitBefore = game.hitResult;
-		var pickedBefore = game.crosshairPickEntity;
-		var rendererBefore = game.levelRenderer;
-		var engineBefore = Engine.current();
-		var angleBefore = game.options.getCameraType();
-		float fov = view.damascium$fov();
-		float oldFov = view.damascium$oldFov();
-		float height = camera.damascium$eyeHeight();
-		float oldHeight = camera.damascium$eyeHeightOld();
-		boolean hand = gameRenderer.renderHand;
-		boolean outline = view.damascium$drawsOutline();
-		var particlesBefore = particles.swap(sparks, level);
-		game.level = level;
-		game.player = player;
-		game.gameMode = mode;
-		game.cameraEntity = player;
-		game.crosshairPickEntity = null;
-		minecraft.damascium$levelRenderer(renderer);
-		Engine.show(engine);
-		game.options.setCameraType(CameraType.FIRST_PERSON);
-		game.options.setServerRenderDistance(0);
-		view.damascium$fov(1);
-		view.damascium$oldFov(1);
-		camera.damascium$eyeHeight(0);
-		camera.damascium$eyeHeightOld(0);
-		gameRenderer.setRenderHand(false);
-		gameRenderer.setRenderBlockOutline(false);
+		var world = GameState.of(game);
+		new GameState(level, player, mode, player, game.hitResult, null, renderer, engine, CameraType.FIRST_PERSON, 0, Zoom.NONE,
+				EyeHeight.NONE, false, false, particles).apply(game);
 		isDrawing = true;
 		try {
 			work.run();
 		} finally {
 			isDrawing = false;
 			engine = Engine.current();
-			Engine.show(engineBefore);
-			particles = particlesBefore.swap(sparks, levelBefore);
-			game.level = levelBefore;
-			game.player = playerBefore;
-			game.gameMode = modeBefore;
-			game.cameraEntity = entityBefore;
-			game.hitResult = hitBefore;
-			game.crosshairPickEntity = pickedBefore;
-			minecraft.damascium$levelRenderer(rendererBefore);
-			game.options.setCameraType(angleBefore);
-			game.options.setServerRenderDistance(serverDistance);
-			view.damascium$fov(fov);
-			view.damascium$oldFov(oldFov);
-			camera.damascium$eyeHeight(height);
-			camera.damascium$eyeHeightOld(oldHeight);
-			gameRenderer.setRenderHand(hand);
-			gameRenderer.setRenderBlockOutline(outline);
-			game.getEntityRenderDispatcher().setLevel(levelBefore);
-			game.getBlockEntityRenderDispatcher().setLevel(levelBefore);
-			gameRenderer.lightTexture().tick();
-			if (levelBefore == null) {
-				gameRenderer.getMainCamera().reset();
-			} else if (coversWorld()) {
-				// Nobody else does it then, and the ears are where the camera is
-				var eyes = entityBefore == null ? playerBefore : entityBefore;
-				float moment = levelBefore.tickRateManager().isEntityFrozen(eyes) ? 1 : game.getTimer().getGameTimeDeltaPartialTick(true);
-				gameRenderer.getMainCamera().setup(levelBefore, eyes, !angleBefore.isFirstPerson(), angleBefore.isMirrored(), moment);
-			}
-			RenderSystem.viewport(0, 0, game.getWindow().getWidth(), game.getWindow().getHeight());
+			particles = Particles.of((ParticleEngineAccessor) game.particleEngine);
+			world.apply(game);
+			lookAt(world);
 		}
 	}
 
-	/** The particles of one of the two worlds, while the other one has its turn */
-	private record Sparks(Map<ParticleRenderType, Queue<Particle>> flying, List<Particle> waiting, List<TrackingEmitter> emitters) {
-		static final Sparks NONE = new Sparks(Map.of(), List.of(), List.of());
-
-		/**
-		 * Puts them into the engine.
-		 * @return those that were in there
-		 */
-		Sparks swap(ParticleEngineAccessor engine, ClientLevel level) {
-			var before = new Sparks(new IdentityHashMap<>(engine.damascium$particles()), List.copyOf(engine.damascium$waiting()),
-					List.copyOf(engine.damascium$emitters()));
-			engine.damascium$particles().clear();
-			engine.damascium$particles().putAll(flying);
-			engine.damascium$waiting().clear();
-			engine.damascium$waiting().addAll(waiting);
-			engine.damascium$emitters().clear();
-			engine.damascium$emitters().addAll(emitters);
-			engine.damascium$level(level);
-			return before;
+	/** Lets those see the world again that looked at the preview meanwhile. */
+	private void lookAt(GameState world) {
+		game.getEntityRenderDispatcher().setLevel(world.level());
+		game.getBlockEntityRenderDispatcher().setLevel(world.level());
+		game.gameRenderer.lightTexture().tick();
+		var camera = game.gameRenderer.getMainCamera();
+		if (world.level() == null) {
+			camera.reset();
+		} else if (coversWorld()) {
+			// Nobody else does it then, and the ears are where the camera is
+			var eyes = world.cameraEntity() == null ? world.player() : world.cameraEntity();
+			float moment = world.level().tickRateManager().isEntityFrozen(eyes) ? 1 : game.getTimer().getGameTimeDeltaPartialTick(true);
+			camera.setup(world.level(), eyes, !world.angle().isFirstPerson(), world.angle().isMirrored(), moment);
 		}
+		RenderSystem.viewport(0, 0, game.getWindow().getWidth(), game.getWindow().getHeight());
 	}
 
 	private void free() {
