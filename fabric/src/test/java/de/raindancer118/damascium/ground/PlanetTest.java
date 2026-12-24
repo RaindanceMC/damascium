@@ -28,8 +28,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Every block, height, biome, cave and place where water has to flow of many chunks, compared with what Minecraft 1.21.1 makes without any
- * mod.
- * {@code -Dground.write=true} writes the list down anew. Only ever do that without the mixins of {@code ground}.
+ * mod. {@code -Dground.write=true} writes the list down anew. Only ever do that without the mixins of {@code ground}.
  */
 class PlanetTest {
 	private static final Path LIST = Path.of("src/test/resources/ground/minecraft-1.21.1.txt");
