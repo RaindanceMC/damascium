@@ -2,7 +2,6 @@ package de.raindancer118.damascium.shading;
 
 import static org.lwjgl.opengl.GL45C.*;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.config.EDhApiDepthDirection;
 import com.seibel.distanthorizons.api.enums.config.EDhApiDepthRange;
@@ -144,10 +143,8 @@ final class DistantHorizons {
 			@Override
 			public void beforeRender(DhApiEventParam<DhApiRenderParam> event) {
 				if (part != null) {
+					// Iris asks for back faces here, but Distant Horizons overrules it: whoever draws them pays for the reflections below the water
 					use(part);
-					if (current.isShadow() || event.value.renderPass == EDhApiRenderPass.TRANSPARENT) {
-						RenderSystem.disableCull();
-					}
 				}
 			}
 		});
