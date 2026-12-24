@@ -82,40 +82,45 @@ public final class GpuTimer {
 		}
 		var frame = FRAMES[index];
 		if (frame.pending) {
-			long finished = take(frame.end);
-			long begun = take(frame.begin);
-			long length = finished - begun;
-			boolean count = skip == 0;
-			long handed = frame.handed == 0 ? 0 : take(frame.handed);
-			if (count && handed != 0 && handedBefore != 0) {
-				BETWEEN[0] += begun - handedBefore;
-				BETWEEN[1] += handed - finished;
-				BETWEEN[2]++;
-			}
-			handedBefore = handed;
-			frame.handed = 0;
-			if (count) {
-				FRAME_NS.add(length);
-				DELAY_NS.add(finished + ahead - frame.started);
-			} else {
-				skip--;
-			}
-			for (var span : frame.spans) {
-				long ns = -take(span.begin) + take(span.end);
-				if (count) {
-					var total = TOTALS.computeIfAbsent(span.label, k -> new long[2]);
-					total[0] += ns;
-					total[1]++;
-				}
-			}
-			frame.spans.clear();
-			frame.pending = false;
+			collect(frame);
 		}
 		frame.started = System.nanoTime();
 		frame.begin = stamp();
 		openQuery = stamp();
 		active = true;
 		GpuCounter.beginFrame();
+	}
+
+	/** Reads the times of a frame that the graphics card has finished long ago. */
+	private static void collect(Frame frame) {
+		long finished = take(frame.end);
+		long begun = take(frame.begin);
+		long length = finished - begun;
+		boolean count = skip == 0;
+		long handed = frame.handed == 0 ? 0 : take(frame.handed);
+		if (count && handed != 0 && handedBefore != 0) {
+			BETWEEN[0] += begun - handedBefore;
+			BETWEEN[1] += handed - finished;
+			BETWEEN[2]++;
+		}
+		handedBefore = handed;
+		frame.handed = 0;
+		if (count) {
+			FRAME_NS.add(length);
+			DELAY_NS.add(finished + ahead - frame.started);
+		} else {
+			skip--;
+		}
+		for (var span : frame.spans) {
+			long ns = -take(span.begin) + take(span.end);
+			if (count) {
+				var total = TOTALS.computeIfAbsent(span.label, k -> new long[2]);
+				total[0] += ns;
+				total[1]++;
+			}
+		}
+		frame.spans.clear();
+		frame.pending = false;
 	}
 
 	/** Belongs to the frame that just ended. */

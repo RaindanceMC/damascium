@@ -276,34 +276,10 @@ final class Prices {
 		}
 	}
 
-	/** A room with a lot of everything, as in a hall of a base */
 	private static void planCrowd(Minecraft game, Settings own, boolean isShort) {
 		var options = game.options;
 		Show.step(6, () -> Garden.command("tp @a ~0.5 ~ ~0.5 0 5"));
-		Show.step(2, () -> {
-			Garden.command("fill ~-12 ~-1 ~-3 ~12 ~-1 ~26 minecraft:smooth_stone");
-			Garden.command("fill ~-12 ~ ~26 ~12 ~12 ~26 minecraft:white_concrete");
-			Garden.command("fill ~-12 ~ ~-3 ~-12 ~12 ~26 minecraft:white_concrete");
-			Garden.command("fill ~12 ~ ~-3 ~12 ~12 ~26 minecraft:white_concrete");
-			for (int i = 0; i < 100; i++) {
-				Garden.command("summon minecraft:item_frame ~%d ~%d ~25 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:%s\",count:1}}"
-						.formatted(i % 20 - 10, i / 20, i % 2 == 0 ? "diamond" : "oak_stairs"));
-			}
-			for (int i = 0; i < 40; i++) {
-				Garden.command(
-						"summon minecraft:painting ~%d ~%d ~25 {facing:2b,variant:\"minecraft:kebab\"}".formatted(i % 20 - 10, 6 + i / 20));
-				Garden.command(
-						"summon minecraft:armor_stand ~%d ~ ~%d {NoGravity:1b,ArmorItems:[{},{},{id:\"minecraft:diamond_chestplate\",count:1},{id:\"minecraft:diamond_helmet\",count:1}]}"
-								.formatted(i % 20 - 10, 20 + i / 20 * 2));
-				Garden.command("setblock ~%d ~ ~%d minecraft:enchanting_table".formatted(i % 20 - 10, 16 + i / 20 * 2));
-				Garden.command("summon minecraft:pig ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 8 + i / 20 * 3));
-				Garden.command("summon minecraft:chicken ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 9 + i / 20 * 3));
-			}
-			for (int i = 0; i < 6; i++) {
-				Garden.command("fill ~%d ~-3 ~29 ~%d ~-3 ~31 minecraft:iron_block".formatted(4 * i - 12, 4 * i - 10));
-				Garden.command("setblock ~%d ~-2 ~30 minecraft:beacon".formatted(4 * i - 11));
-			}
-		});
+		Show.step(2, Prices::buildHall);
 		Show.step(12, () -> {});
 		Show.step(0, () -> Output.screenshot("prices-crowd"));
 		// Only chosen at the start, so the other one is another run with -Dduel.prices=crowd
@@ -325,6 +301,32 @@ final class Prices {
 		Show.step(2, () -> Garden.command("fill ~-12 ~ ~4 ~12 ~12 ~4 minecraft:white_concrete"));
 		toggle("hiddenMobs", false, value -> own.hiddenMobs = value);
 		Show.step(2, () -> Garden.command("fill ~-12 ~ ~4 ~12 ~12 ~4 minecraft:air"));
+	}
+
+	/** A room with a lot of everything, as in a hall of a base */
+	private static void buildHall() {
+		Garden.command("fill ~-12 ~-1 ~-3 ~12 ~-1 ~26 minecraft:smooth_stone");
+		Garden.command("fill ~-12 ~ ~26 ~12 ~12 ~26 minecraft:white_concrete");
+		Garden.command("fill ~-12 ~ ~-3 ~-12 ~12 ~26 minecraft:white_concrete");
+		Garden.command("fill ~12 ~ ~-3 ~12 ~12 ~26 minecraft:white_concrete");
+		for (int i = 0; i < 100; i++) {
+			Garden.command("summon minecraft:item_frame ~%d ~%d ~25 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:%s\",count:1}}"
+					.formatted(i % 20 - 10, i / 20, i % 2 == 0 ? "diamond" : "oak_stairs"));
+		}
+		for (int i = 0; i < 40; i++) {
+			Garden.command(
+					"summon minecraft:painting ~%d ~%d ~25 {facing:2b,variant:\"minecraft:kebab\"}".formatted(i % 20 - 10, 6 + i / 20));
+			Garden.command(
+					"summon minecraft:armor_stand ~%d ~ ~%d {NoGravity:1b,ArmorItems:[{},{},{id:\"minecraft:diamond_chestplate\",count:1},{id:\"minecraft:diamond_helmet\",count:1}]}"
+							.formatted(i % 20 - 10, 20 + i / 20 * 2));
+			Garden.command("setblock ~%d ~ ~%d minecraft:enchanting_table".formatted(i % 20 - 10, 16 + i / 20 * 2));
+			Garden.command("summon minecraft:pig ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 8 + i / 20 * 3));
+			Garden.command("summon minecraft:chicken ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 9 + i / 20 * 3));
+		}
+		for (int i = 0; i < 6; i++) {
+			Garden.command("fill ~%d ~-3 ~29 ~%d ~-3 ~31 minecraft:iron_block".formatted(4 * i - 12, 4 * i - 10));
+			Garden.command("setblock ~%d ~-2 ~30 minecraft:beacon".formatted(4 * i - 11));
+		}
 	}
 
 	private static void planParticles(Minecraft game, Settings own) {

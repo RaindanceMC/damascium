@@ -58,9 +58,7 @@ public final class Twin {
 
 	/** These need new meshes after each turn. */
 	public static boolean isPack() {
-		return WANTED != null
-				&& !Set.of("batch", "first", "ahead", "direct", "window", "vignette", "twice", "steady", "rain", "moving", "outlines")
-						.contains(WANTED);
+		return WANTED != null && Set.of("pack", "shadows", "depth", "sway", "pairs").contains(WANTED);
 	}
 
 	static String name(boolean on) {

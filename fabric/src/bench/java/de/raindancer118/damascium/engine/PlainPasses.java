@@ -22,6 +22,48 @@ import org.lwjgl.opengl.GL45C;
  */
 public final class PlainPasses implements TerrainPasses {
 	private static final String[] ALPHA_TEST = {"0.0", "0.5", "0.1", "0.0", "0.1"};
+	private static final String VERTEX = """
+			uniform mat4 ModelViewMat;
+			uniform mat4 ProjMat;
+			uniform mat4 Light;
+			uniform int FogShape;
+			uniform sampler2D Sampler2;
+			uniform vec4 ColorModulator;
+			out float vertexDistance;
+			out vec4 vertexColor;
+			out vec2 texCoord0;
+			out vec3 lightPlace;
+			void main() {
+				damascium_inputs();
+				vec3 pos = iris_Position;
+			#ifdef SWAYS
+				vec3 way = fract((iris_Position + damascium_CameraOffset + vec3(damascium_CameraBlock & 1023)) * 0.13);
+				pos += 0.2 * sin(6.28 * way.yzx);
+			#endif
+				gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+				vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
+				vec2 light = vec2(iris_UV2) / 256.0;
+				vertexColor = iris_Color * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
+				texCoord0 = iris_UV0;
+				lightPlace = (Light * vec4(pos, 1.0)).xyz;
+				damascium_outputs();
+			}
+			""";
+	private static final String ONLY_DEPTH = """
+			uniform sampler2D Sampler0;
+			in vec2 texCoord0;
+			in vec4 vertexColor;
+			void main() {
+				if (texture(Sampler0, texCoord0).a * vertexColor.a <= ALPHA_TEST) discard;
+			}
+			""";
+	private static final String SHADOW = """
+			#ifdef SHADOWED
+				vec3 at = lightPlace * 0.5 + 0.5;
+				if (at.z - 0.002 > texture(Map, at.xy).r) color.rgb *= 0.4;
+			#endif
+				fragColor = color;
+			""";
 	private static final int MAP_SIZE = 4096;
 	private static final float MAP_REACH = 160;
 	private static final int MAP_UNIT = 13;
@@ -99,56 +141,21 @@ public final class PlainPasses implements TerrainPasses {
 	private Program program(int layer) {
 		var programs = lit ? light : colorless ? depth : picture;
 		if (programs[layer] == null) {
-			var fragment = (lit ? """
-					uniform sampler2D Sampler0;
-					in vec2 texCoord0;
-					in vec4 vertexColor;
-					void main() {
-						if (texture(Sampler0, texCoord0).a * vertexColor.a <= ALPHA_TEST) discard;
-					}
-					""" : ShaderTexts.read("terrain.fsh").replace("	fragColor = color;", """
-					#ifdef SHADOWED
-						vec3 at = lightPlace * 0.5 + 0.5;
-						if (at.z - 0.002 > texture(Map, at.xy).r) color.rgb *= 0.4;
-					#endif
-						fragColor = color;
-					""").replace("in float vertexDistance;", "in float vertexDistance;\nin vec3 lightPlace;\nuniform sampler2D Map;"));
-			if (colorless) {
-				fragment = fragment.replace("out vec4 fragColor;", "vec4 fragColor;");
-			}
 			programs[layer] = Program.link("plain",
-					Program.compile(GL20C.GL_VERTEX_SHADER,
-							head(layer) + BlockMark.DECODE + PackPainter.inputs(layer, lit)
-									+ """
-											uniform mat4 ModelViewMat;
-											uniform mat4 ProjMat;
-											uniform mat4 Light;
-											uniform int FogShape;
-											uniform sampler2D Sampler2;
-											uniform vec4 ColorModulator;
-											out float vertexDistance;
-											out vec4 vertexColor;
-											out vec2 texCoord0;
-											out vec3 lightPlace;
-											void main() {
-												damascium_inputs();
-												vec3 pos = iris_Position;
-											#ifdef SWAYS
-												vec3 way = fract((iris_Position + damascium_CameraOffset + vec3(damascium_CameraBlock & 1023)) * 0.13);
-												pos += 0.2 * sin(6.28 * way.yzx);
-											#endif
-												gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
-												vertexDistance = FogShape == 0 ? length(pos) : max(length(pos.xz), abs(pos.y));
-												vec2 light = vec2(iris_UV2) / 256.0;
-												vertexColor = iris_Color * textureLod(Sampler2, clamp(light, vec2(0.5 / 16.0), vec2(15.5 / 16.0)), 0.0) * ColorModulator;
-												texCoord0 = iris_UV0;
-												lightPlace = (Light * vec4(pos, 1.0)).xyz;
-												damascium_outputs();
-											}
-											"""),
-					Program.compile(GL20C.GL_FRAGMENT_SHADER, head(layer) + fragment));
+					Program.compile(GL20C.GL_VERTEX_SHADER, head(layer) + BlockMark.DECODE + PackPainter.inputs(layer, lit) + VERTEX),
+					Program.compile(GL20C.GL_FRAGMENT_SHADER, head(layer) + fragment()));
 		}
 		return programs[layer];
+	}
+
+	/** Minecraft's own terrain, darker where the shadow map says so. */
+	private String fragment() {
+		if (lit) {
+			return ONLY_DEPTH;
+		}
+		var fragment = ShaderTexts.read("terrain.fsh").replace("	fragColor = color;", SHADOW)
+				.replace("in float vertexDistance;", "in float vertexDistance;\nin vec3 lightPlace;\nuniform sampler2D Map;");
+		return colorless ? fragment.replace("out vec4 fragColor;", "vec4 fragColor;") : fragment;
 	}
 
 	private String head(int layer) {
