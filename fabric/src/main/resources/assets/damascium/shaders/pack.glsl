@@ -16,10 +16,22 @@ uniform bool damascium_Changed;
 #endif
 uniform ivec3 damascium_CameraBlock;
 uniform vec3 damascium_CameraOffset;
-layout(std430, binding = 14) buffer DamasciumMoved { uint damascium_moved; uint damascium_cut; };
+struct DamasciumCorner { uvec4 before, after; }; // each a place as floats and the name of the quad
+layout(std430, binding = 14) buffer DamasciumMoved {
+	uint damascium_moved, damascium_cut, damascium_apart[2];
+	DamasciumCorner damascium_turned[]; // as FaceTilt reads them
+};
 #ifndef DAMASCIUM_SHADOW
 uniform mat4 damascium_Back; // from gl_Position to where the corner was
 uniform vec2 damascium_Loose; // how far a corner may move: blocks, and blocks per block of distance
+#endif
+#ifdef DAMASCIUM_LISTED
+const uint DAMASCIUM_SPACING = 8191u; // as in FaceTilt
+const uint DAMASCIUM_PLACES = 256u;
+uniform mat4 damascium_Straight; // from x, y and w of gl_Position to where the corner is
+uniform int damascium_Turn; // which quads write down what becomes of them
+uniform int damascium_Layer;
+uint damascium_quad;
 #endif
 
 vec3 iris_Position;
@@ -51,6 +63,7 @@ vec3 damascium_direction(vec3 any) {
 void damascium_inputs() {
 #ifdef DAMASCIUM_LISTED
 	uint quad = damascium_list[gl_VertexID >> 2];
+	damascium_quad = quad;
 	damascium_gone = damascium_Changed && ((damascium_visible[quad >> 5] >> (quad & 31u)) & 1u) == 0u;
 #else
 	uint quad = uint(gl_VertexID) >> 2;
@@ -102,6 +115,14 @@ void damascium_outputs() {
 		if (moved > damascium_Loose.x) {
 			atomicMax(damascium_moved, uint(min(moved, 1000.0) * 1024.0));
 		}
+#ifdef DAMASCIUM_LISTED
+		if (damascium_quad % DAMASCIUM_SPACING == uint(damascium_Turn)) {
+			vec3 now = (damascium_Straight * vec4(gl_Position.xyw, 1.0)).xyz;
+			uint place = damascium_quad / DAMASCIUM_SPACING % DAMASCIUM_PLACES * 4u + uint(gl_VertexID & 3);
+			uint name = damascium_quad << 2 | uint(damascium_Layer) + 1u;
+			damascium_turned[place] = DamasciumCorner(uvec4(floatBitsToUint(damascium_from), name), uvec4(floatBitsToUint(now), name));
+		}
+#endif
 	}
 #else
 	// Almost closer to the light than the map begins

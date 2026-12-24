@@ -39,14 +39,19 @@ final class ShadowVolume {
 		return all.toArray(new Vector4f[0]);
 	}
 
-	/** @return one bit per side of {@link Quads} that the light can fall on */
-	static int sides(Vector3f light) {
+	/**
+	 * @param tilt how far faces may be turned, see {@link FaceTilt}
+	 * @return one bit per side of {@link Quads} that the light can fall on
+	 */
+	static int sides(Vector3f light, float tilt) {
 		int lit = 1 << Quads.ANY;
 		float[] along = {light.y, light.x, light.z};
+		float all = Math.abs(light.x) + Math.abs(light.y) + Math.abs(light.z);
 		for (int axis = 0; axis < 3; axis++) {
 			// Those that are lit from the edge count as well, rounding could go either way
-			lit |= along[axis] < 1E-3F ? 1 << axis : 0;
-			lit |= along[axis] > -1E-3F ? 1 << new int[] {Quads.UP, Quads.EAST, Quads.SOUTH}[axis] : 0;
+			float edge = 1E-3F + tilt * (all - Math.abs(along[axis]));
+			lit |= along[axis] < edge ? 1 << axis : 0;
+			lit |= along[axis] > -edge ? 1 << new int[] {Quads.UP, Quads.EAST, Quads.SOUTH}[axis] : 0;
 		}
 		return lit;
 	}

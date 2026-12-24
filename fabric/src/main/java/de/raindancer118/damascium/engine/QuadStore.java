@@ -116,8 +116,6 @@ final class QuadStore {
 				mesh.sortableMarks = Arrays.copyOf(marks[Mesh.TRANSLUCENT], count);
 				System.arraycopy(TranslucentOrder.sort(mesh.sortableMarks, order), 0, marks[Mesh.TRANSLUCENT], 0, count);
 			}
-		} else if (count > 0 && marks != null) {
-			mesh.up = TranslucentOrder.upFirst(blended, marks[Mesh.TRANSLUCENT], count);
 		}
 	}
 

@@ -28,7 +28,7 @@ import org.lwjgl.system.MemoryStack;
  * of the testing is skipped. Where so little is hidden that the testing costs more than it saves, frames go without it.
  */
 final class ComputeRenderer extends TerrainRenderer {
-	private static final int SECTION_BYTES = 80;
+	private static final int SECTION_BYTES = 76;
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
 	private static final int BOX_BYTES = 8;
 	/** Beyond the texture units Minecraft keeps track of, and those in {@link TerrainRenderer}. */
@@ -268,8 +268,7 @@ final class ComputeRenderer extends TerrainRenderer {
 			for (int count : mesh.counts) {
 				data.putShort((short) count);
 			}
-			data.putInt(SECTION_BYTES - 8, mesh.leaks);
-			data.putInt(SECTION_BYTES - 4, mesh.up);
+			data.putInt(SECTION_BYTES - 4, mesh.leaks);
 			data.clear();
 			sections.write(offset, data);
 		}

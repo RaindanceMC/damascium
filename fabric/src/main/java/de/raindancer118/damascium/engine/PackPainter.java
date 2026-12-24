@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 /** Prepares the programs of a shader pack to draw terrain with, and finds out which order of the draws is faster with them. */
 final class PackPainter {
@@ -71,9 +72,19 @@ final class PackPainter {
 		if (!passes.isShadow()) {
 			program.set("damascium_Back", viewpoint.viewProjection(new Matrix4f()).invert());
 			program.set("damascium_Loose", feedback.movement, movementPerDistance(projection));
+			if (layer < Layer.OPAQUE) {
+				program.set("damascium_Straight", withoutDepth(viewpoint.viewProjection(new Matrix4f())).invert());
+				program.set("damascium_Turn", feedback.turn());
+				program.set("damascium_Layer", layer);
+			}
 		}
 		feedback.bind(FEEDBACK_BINDING);
 		return program;
+	}
+
+	/** @return the matrix from a place to x, y and w of what it is multiplied to, and 1 */
+	private static Matrix4f withoutDepth(Matrix4f viewProjection) {
+		return viewProjection.setRow(2, viewProjection.getRow(3, new Vector4f())).setRow(3, new Vector4f(0, 0, 0, 1));
 	}
 
 	void end(int layer) {
@@ -98,9 +109,10 @@ final class PackPainter {
 		feedback.update();
 	}
 
-	/** Tells the culling how far the pack may move what it tests. */
+	/** Tells the culling how far the pack may move and turn what it tests. */
 	void allowMovement(Program culling, Matrix4f projection) {
 		culling.set("Loose", feedback.movement, movementPerDistance(projection));
+		culling.set("Tilt", feedback.tilt.of(Layer.SOLID), feedback.tilt.of(Layer.MIPPED), feedback.tilt.of(Layer.CUTOUT));
 	}
 
 	/** @return how large {@link #MOVED_PIXELS} are, per block of distance */

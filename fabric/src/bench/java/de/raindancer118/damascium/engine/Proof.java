@@ -49,6 +49,8 @@ public final class Proof {
 		long quads;
 		long flaws;
 		int flawedFrames;
+		/** What the culling knows about how far a pack turns faces, empty without one. */
+		String tilt = "";
 	}
 
 	/**
@@ -248,6 +250,9 @@ public final class Proof {
 	 */
 	private static void checkPacked(ComputeRenderer gpu, int from, int to, Viewpoint viewpoint) {
 		boolean isOpaque = from < Layer.OPAQUE;
+		var tilt = gpu.pack.feedback.tilt;
+		tally.tilt = String.format(" | faces turned by up to %.3f, %.3f, %.3f", tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED),
+				tilt.of(Layer.CUTOUT));
 		int[] sections = ProofQuads.slots(gpu, isOpaque ? gpu.opaque : gpu.translucent);
 		long before = tally.missing;
 		for (int layer = from; layer < to; layer++) {
@@ -275,6 +280,6 @@ public final class Proof {
 				+ String.format(" | ties per frame %.0f, from the order alone %.0f", (double) all.ties / Math.max(1, all.frames),
 						(double) all.orderTies / Math.max(1, all.orderFrames))
 				+ String.format(" | the same picture twice: %d differ, in %d frames", all.flaws, all.flawedFrames)
-				+ ShadowProof.result() + SkyProof.result() + NOTES.take();
+				+ all.tilt + ShadowProof.result() + SkyProof.result() + NOTES.take();
 	}
 }

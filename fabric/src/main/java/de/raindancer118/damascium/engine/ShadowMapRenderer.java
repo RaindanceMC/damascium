@@ -162,7 +162,7 @@ final class ShadowMapRenderer {
 		cull.set("Reach", reach);
 		cull.set("Close", passes.closeReach());
 		cull.set("Spare", pack.feedback.movement);
-		cull.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection()));
+		cull.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection(), pack.feedback.tilt.of(Layer.SOLID)));
 		dispatch(order, opaqueCount, 0);
 		dispatch(terrain.translucentIds, translucentCount, 1);
 		GL42C.glMemoryBarrier(GL42C.GL_COMMAND_BARRIER_BIT);

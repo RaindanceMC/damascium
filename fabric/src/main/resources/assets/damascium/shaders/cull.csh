@@ -13,7 +13,6 @@ struct Section {
 	uint base;
 	uint counts[(LAYERS * 7 + BLENDS + 1) / 2]; // two per word: opaque layers with seven sides each, then those that blend
 	uint leaks; // sides of the solid layer that have faces of something else than closed blocks
-	int up; // how many of the translucent quads face up, those come first and all others face down, or -1
 };
 
 layout(std430, binding = 0) readonly buffer Sections { Section sections[]; };
@@ -49,6 +48,9 @@ uniform vec3 Eye; // from the camera
 #endif
 const int PlaneCount = 6;
 const float EDGE_ON = 0.001;
+#endif
+#if defined(OPAQUE) && defined(LOOSE)
+uniform vec3 Tilt; // how far a shader pack may turn faces, per layer. See docs/PROOF.md, lemma 41
 #endif
 
 uint count(uint slot, int index) {
@@ -96,11 +98,18 @@ void handOn(int layer, uint first, uint quads) {
 }
 
 void handOnSides(uint slot, vec3 low, vec3 high) {
-	// Order of sides as in Quads: down, west, north, any, up, south, east
-	bool faces[7] = bool[7](high.y > Eye.y - EDGE_ON, high.x > Eye.x - EDGE_ON, high.z > Eye.z - EDGE_ON, true,
-		low.y < Eye.y + EDGE_ON, low.z < Eye.z + EDGE_ON, low.x < Eye.x + EDGE_ON);
+#ifdef LOOSE
+	vec3 away = max(abs(low - Eye), abs(high - Eye));
+#endif
 	uint first = sections[slot].base;
 	for (int layer = 0; layer < LAYERS; layer++) {
+		vec3 edge = vec3(EDGE_ON);
+#ifdef LOOSE
+		edge += Tilt[layer] * (away.yzx + away.zxy);
+#endif
+		// Order of sides as in Quads: down, west, north, any, up, south, east
+		bool faces[7] = bool[7](high.y > Eye.y - edge.y, high.x > Eye.x - edge.x, high.z > Eye.z - edge.z, true,
+			low.y < Eye.y + edge.y, low.z < Eye.z + edge.z, low.x < Eye.x + edge.x);
 		uint start = first;
 		uint run = 0u;
 		for (int side = 0; side < 7; side++) {
@@ -192,22 +201,14 @@ void castShadow(uint slot, bool whole, vec3 origin, vec3 low, vec3 high) {
 #endif
 
 #ifdef BLENDED
-// above and below say that the eye is over or under everything in the section, which then shows only one side of its water
-void drawTranslucent(int index, uint slot, bool above, bool below, bool could) {
+void drawTranslucent(int index, uint slot, bool could) {
 	uint first = sections[slot].base;
 	for (int i = 0; i < LAYERS * 7; i++) {
 		first += count(slot, i);
 	}
 	for (int i = 0; i < BLENDS; i++) {
 		uint quads = count(slot, LAYERS * 7 + i);
-		uint from = first;
-		uint shown = quads;
-		if (i == 0 && sections[slot].up >= 0) {
-			uint up = uint(sections[slot].up);
-			shown = above ? up : below ? quads - up : quads;
-			from += below ? up : 0u;
-		}
-		commands[i * Region + index] = Command(shown * 6u, could && shown != 0u ? 1u : 0u, 0u, int(from * 4u), slot);
+		commands[i * Region + index] = Command(quads * 6u, could && quads != 0u ? 1u : 0u, 0u, int(first * 4u), slot);
 		first += quads;
 	}
 }
@@ -233,10 +234,6 @@ void main() {
 #ifdef SHADOW
 	castShadow(slot, whole, origin, low, high);
 #else
-#ifdef BLENDED
-	bool above = high.y < Eye.y - EDGE_ON;
-	bool below = low.y > Eye.y + EDGE_ON;
-#endif
 #ifdef LOOSE
 	float more = spare(low, high - low);
 	low -= more;
@@ -249,7 +246,7 @@ void main() {
 	}
 #endif
 #ifdef BLENDED
-	drawTranslucent(index, slot, above, below, could);
+	drawTranslucent(index, slot, could);
 #endif
 #endif
 }

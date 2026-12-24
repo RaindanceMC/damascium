@@ -251,7 +251,7 @@ the box of a face, grown by `l + 1.02 p (W + 2 l)` with `W` the farthest `w` of 
 The assumption is counted: every drawn corner compares `gl_Position` with where it was (`damascium_outputs`) and reports if it went further. The next frames then allow for half as much again. `l` starts at a quarter of a
 block, `p` is the size of two pixels. A corner that moves too far while it is hidden can be missing for as long as nothing else of its kind is drawn.
 
-Theorem 2 does not hold for packs, as leaves move while nothing changes. So no frame is repeated with them. Sides that face away are left out by where they were before the pack moved them. ∎
+Theorem 2 does not hold for packs, as leaves move while nothing changes. So no frame is repeated with them. Lemma 41 says which sides may still be left out. ∎
 
 ## Lemma 9: entities and particles nobody can see
 
@@ -383,11 +383,9 @@ corners compute the same thing from the same numbers, so they agree (A4). A wron
 *The order.* Nothing lies between `A` and `B` in the list. Sorting goes by the middle between corners 0 and 2, which both have in common, and keeps the order of what is equally far. So all
 other faces keep their order relative to both. ∎
 
-*With a shader pack* each quad has marks of its own, so pairs stay two. But if all translucent quads of a section lie on one level, as on a lake, none of them covers another one that faces the same side without
-doing so in the list as well, and nobody sees both sides at once. So those that face up go first, those that face down after them, both in their old order (`TranslucentOrder.upFirst`), and `cull.csh` draws only the part on the camera's side.
-Which side that is follows from the bounds of the section, as for opaque sides. At the coast that leaves half of the triangles.
+*With a shader pack* each quad has marks of its own, and water has waves, so that parts of both faces can be seen at once. Pairs stay two then, and in Minecraft's order.
 
-`QuadPairsTest` checks what may be joined, `TranslucentOrderTest` what may be split, `-Dduel.twin=pairs` compares pictures with and without.
+`QuadPairsTest` checks what may be joined, `-Dduel.twin=pairs` compares pictures with and without.
 
 ## Lemma 17: an edge too faint to see
 
@@ -782,3 +780,25 @@ goes up to `const float voxelDistance` blocks away, call it `V`, and that shadow
 - *Caves without any opening* are still left out, as in lemma 7. No light gets out of them, colored or not. ∎
 
 `ReachTest.closeToTheCameraEverythingIsOnTheMap` compares random worlds with both extremes, everything and nothing but shadows.
+
+## Lemma 41: sides that a pack turns
+
+Faces in a plane `x = c` that look towards `+x` show nothing to an eye with `e.x < c`, so `cull.csh` leaves out their whole side of a section. But a pack that moves corners by different amounts turns the faces a little: leaves in the wind, waves on the water. From far away and close to the
+plane, the eye then sees some of their fronts after all.
+
+*Which sides may go.* Let `Q_0`, `Q_1`, `Q_2` be the moved corners of a triangle and `m = (Q_1 - Q_0) x (Q_2 - Q_0)`, which points towards `+x` if nothing moves. The eye is in front if `m (e - Q_0) > 0`. Let `T` be so large that `m_x > 0`, `|m_y| <= T m_x` and `|m_z| <= T m_x`. Then
+
+`m (e - Q_0) / m_x <= e.x - Q_0.x + T (|e.y - Q_0.y| + |e.z - Q_0.z|)`.
+
+`Q_0` lies in the box of the section after it has grown as in lemma 8. With `low.x` where that begins, and `F_y`, `F_z` the farthest it is away from the eye along the other two axes, the right side is at most `e.x - low.x + T (F_y + F_z)`. So the side can go if `low.x >= e.x + T (F_y + F_z)`. The other five sides are the
+same with the axes and signs changed. With `T = 0` this is the rule without a pack.
+
+*T is counted, too* (`FaceTilt`). While a pack draws, one of 8191 quads writes down where its corners were and where the pack put them, in every frame another one. That is a few hundred faces per second for each layer. Faces with
+a corner out of the plane, like the surface of lava that flows down, are on no side (`Quads.side`) and do not count. `T` is the largest that any of them had, and half as much again. If a face was turned around altogether, or as
+long as a layer has shown fewer than 256, no side of it is left out. As in lemma 8, a face that turns far more than all before it can be missing until one like it was counted.
+
+*Where the pack put a corner* follows from `gl_Position` without its `z`: `x`, `y` and `w` are three independent sums of the place, so they can be solved for it. With `z` the error would grow with the square of the distance, because it hardly changes far away.
+
+*The light* counts as an eye infinitely far away in direction `L`. Then `m L / m_x <= L.x + T (|L.y| + |L.z|)`, and a side of the solid layer stays off the map only if that is negative (`ShadowVolume.sides`). ∎
+
+`FaceTiltTest` turns random faces, looks at them from random places, and never finds a front on a side that may go.
