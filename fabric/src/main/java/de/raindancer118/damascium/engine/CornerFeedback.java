@@ -30,8 +30,13 @@ final class CornerFeedback {
 	/** Allow for so many times what was seen. */
 	private static final float SPARE = 1.5F;
 
+	/** Farther than any corner in reach is away. */
+	private static final float ANYWHERE = 1E6F;
+
+	private static final float AT_FIRST = 0.25F;
+
 	/** How many blocks a pack may move a corner. */
-	float movement = 0.25F;
+	float movement = AT_FIRST;
 	final FaceTilt tilt = new FaceTilt();
 	private int turn;
 	private boolean isCutOff;
@@ -89,6 +94,16 @@ final class CornerFeedback {
 	/** @return the matrix from a place to x, y and w of what it is multiplied to, and 1 */
 	private static Matrix4f withoutDepth(Matrix4f viewProjection) {
 		return viewProjection.setRow(2, viewProjection.getRow(3, new Vector4f())).setRow(3, new Vector4f(0, 0, 0, 1));
+	}
+
+	/**
+	 * Forgets what was seen, another pack comes.
+	 *
+	 * @param reshapes whether it makes triangles of its own behind the corners, so that anything could be visible. See docs/PROOF.md, lemma 8
+	 */
+	void restart(boolean reshapes) {
+		movement = reshapes ? ANYWHERE : AT_FIRST;
+		tilt.restart(reshapes);
 	}
 
 	/** Tells the culling how far the pack may move and turn what it tests. */

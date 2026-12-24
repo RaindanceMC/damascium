@@ -39,6 +39,11 @@ public final class Shader {
 	/** The fragment shader of {@link #depthOnly}, null if there is none. */
 	String depthFragment;
 
+	/** Whether triangles are made after the vertex shader, wherever the pack wants them. */
+	public boolean reshapes() {
+		return sources.containsKey(Stage.GEOMETRY);
+	}
+
 	/**
 	 * A key for compiled programs, only together with the driver. Programs that a changed option does not touch keep theirs, so they do not
 	 * have to be compiled again.

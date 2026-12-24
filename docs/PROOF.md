@@ -252,6 +252,8 @@ The assumption is counted: every drawn corner compares `gl_Position` with where 
 So `l` has grown before anything gets there, unless it goes half as far again within the two or three frames that a report takes. `l` starts at a quarter of a block, `p` is the size of two pixels. A corner that moves too far while it
 is hidden can be missing for as long as nothing else of its kind is drawn.
 
+*Packs with a geometry shader* for the terrain make their triangles after that, and nobody sees where. For them `l` is a million blocks and every face may be turned in any way (`TerrainPasses.reshapes`), so nothing is left out.
+
 Theorem 2 does not hold for packs, as leaves move while nothing changes. So no frame is repeated with them. Lemma 41 says which sides may still be left out. ∎
 
 ## Lemma 9: entities and particles nobody can see

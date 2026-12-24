@@ -82,6 +82,9 @@ final class PackPainter {
 
 	/** @return whether this frame draws the depth of the terrain before its colors. See docs/PROOF.md, lemma 10 */
 	boolean startOpaque(Matrix4f view) {
+		if (passes.reshapes()) {
+			feedback.restart(true);
+		}
 		trial.look(view);
 		boolean depthFirst = passes.hasDepth() && trial.second();
 		if (trial.wantsTime()) {

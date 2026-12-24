@@ -172,6 +172,13 @@ class FaceTiltTest {
 		assertTrue(tilt.of(2) > 1E3, "nothing of this layer was there");
 		tilt.read(samples());
 		assertEquals(0.15, tilt.of(0), 0.002);
+
+		tilt.restart(true);
+		tilt.read(samples);
+		tilt.read(samples);
+		assertTrue(tilt.of(0) > 1E3, "nobody sees what a geometry shader does");
+		tilt.restart(false);
+		assertTrue(tilt.of(0) > 1E3, "the new pack may turn them further");
 	}
 
 	/** Two quads may want the same place in one frame. */

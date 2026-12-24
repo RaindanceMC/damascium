@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 import org.joml.Vector3f;
 
 /**
@@ -31,10 +32,18 @@ final class FaceTilt {
 
 	private final float[] most = new float[Layer.OPAQUE];
 	private final int[] seen = new int[Layer.OPAQUE];
+	private boolean isUnknown;
+
+	/** Forgets what was seen. @param reshapes see {@link CornerFeedback#restart} */
+	void restart(boolean reshapes) {
+		isUnknown = reshapes;
+		Arrays.fill(most, 0);
+		Arrays.fill(seen, 0);
+	}
 
 	/** @return the largest that a face of the layer may have. The part of its normal beside the old one, per part along it. */
 	float of(int layer) {
-		return seen[layer] < ENOUGH ? ANY : Math.min(MARGIN * most[layer] + ROUNDING, ANY);
+		return isUnknown || seen[layer] < ENOUGH ? ANY : Math.min(MARGIN * most[layer] + ROUNDING, ANY);
 	}
 
 	/** @param samples what the quads have written, zeros where none did */

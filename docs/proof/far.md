@@ -33,6 +33,8 @@ Let a face `q` of `S` be visible. If it is in `D`, step 1 draws it. If not, it i
 holds the boxes of all entries in it. Both grow by what the pack may move a corner (`docs/PROOF.md`, lemma 8). The depth they are tested against is that of faces in `S`, all of which belong to the picture. So lemma 1 there says that neither is hidden, and
 lemma 41 that neither is turned away. The rest of a whole face and gaps have no picture, `pick.csh` leaves them out.
 
+*Packs with a geometry shader* for `dh_terrain` leave nothing out, as in lemma 8 there.
+
 *Memory of sections that are gone.* `D` only names places in the buffer. When a section goes, `FarTerrain.remove` gives its blocks to section 0, which nobody lists, so step 1 leaves them out. When another one moves in there, step 1 draws what lies there now, and
 step 3 counts just that as drawn. If the new section is in `S`, that is right, and if not, neither step touches it. ∎
 

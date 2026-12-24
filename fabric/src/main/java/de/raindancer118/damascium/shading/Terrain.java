@@ -43,6 +43,8 @@ final class Terrain implements TerrainPasses {
 	private ProgramVariant[] ofDepth;
 	/** Whether everything has to be on the map of the light. Null until somebody asks, because the shaders have to be translated for it. */
 	private Boolean needsEverything;
+	/** Null until somebody asks, too. */
+	private Boolean reshapes;
 	/** The program between {@link #begin} and {@link #end}, and what has to be put back behind it. */
 	private ProgramVariant current;
 	private RenderStage stageBefore;
@@ -244,6 +246,14 @@ final class Terrain implements TerrainPasses {
 				: directives.shadowDistance * directives.shadowDistanceRenderMul;
 		float nearest = Math.min(ofPack, Shadow.reach());
 		return nearest == Float.MAX_VALUE ? -1 : nearest;
+	}
+
+	@Override
+	public boolean reshapes() {
+		if (reshapes == null) {
+			reshapes = Stream.of(ofPicture).anyMatch(variant -> variant != null && variant.handle().shader.reshapes());
+		}
+		return reshapes;
 	}
 
 	@Override

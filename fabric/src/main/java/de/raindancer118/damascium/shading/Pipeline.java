@@ -519,7 +519,7 @@ final class Pipeline {
 
 	/** Whether the pack makes triangles by itself or has buffers of its own. */
 	static boolean hasOwnStage(Shader shader) {
-		return shader.sources.containsKey(Stage.GEOMETRY)
+		return shader.reshapes()
 				|| shader.blocks.stream().anyMatch(block -> block.type().equals("buffer") && !block.name().startsWith("iris_")
 						&& !block.name().startsWith("Damascium"));
 	}

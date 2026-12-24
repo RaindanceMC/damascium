@@ -24,10 +24,10 @@ final class DistantRenderer implements IDhApiTerrainRenderer {
 		return terrain;
 	}
 
-	/** Other programs may get the numbers of the old ones, see {@link FarTerrain#forgetPrograms}. */
-	static void forgetPrograms() {
-		if (terrain != null) {
-			terrain.forgetPrograms();
+	/** Before the first picture with these programs. */
+	static void start(DistantTerrain programs) {
+		if (FarTerrain.isPossible() && programs.terrain != null) {
+			terrain().restart(programs.terrain.variant.handle().shader.reshapes());
 		}
 	}
 

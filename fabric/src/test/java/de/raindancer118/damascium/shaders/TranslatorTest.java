@@ -238,6 +238,7 @@ class TranslatorTest {
 						layout(triangles) in; layout(triangle_strip, max_vertices = 3) out;
 						void main() { for (int i = 0; i < 3; i++) { gl_Position = gl_in[i].gl_Position; EmitVertex(); } }""",
 						Stage.FRAGMENT, "#version 430\nvoid main() { gl_FragData[0] = vec4(1); }"));
+		assertTrue(shader.reshapes());
 		assertTrue(shader.sources.get(Stage.GEOMETRY).startsWith("#version 460 core\n"));
 		assertTrue(shader.sources.get(Stage.FRAGMENT).startsWith("#version 430 core\n"));
 	}
@@ -246,6 +247,7 @@ class TranslatorTest {
 	void farTerrainHasNoTexturesUnlessThePackKnowsBetter() throws Exception {
 		String main = "void main() { gl_FragData[0] = dh_hasTexture() ? dh_sampleTexture() : vec4(1); }";
 		var shader = translate(SOLID, AlphaTest.OFF, Map.of(Stage.VERTEX, VERTEX, Stage.FRAGMENT, main));
+		assertFalse(shader.reshapes());
 		assertTrue(shader.sources.get(Stage.FRAGMENT).contains("bool dh_hasTexture() { return false; }"));
 		String own = "bool dh_hasTexture() { return true; } vec4 dh_sampleTexture() { return vec4(0.5); } ";
 		assertFalse(translate(SOLID, AlphaTest.OFF, Map.of(Stage.VERTEX, VERTEX, Stage.FRAGMENT, own + main)).sources.get(Stage.FRAGMENT)

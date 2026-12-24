@@ -86,6 +86,11 @@ public interface TerrainPasses {
 	/** @param terrain null if there is none any more */
 	default void setEarly(Early terrain) {}
 
+	/** Whether the pack may put triangles of the picture where no corner tells, so that nothing is known to be hidden. */
+	default boolean reshapes() {
+		return false;
+	}
+
 	/** The depth texture that is drawn into, from the first begin of the picture to its last end. */
 	int depthTexture();
 

@@ -360,8 +360,13 @@ public final class FarTerrain {
 		TerrainRenderer.release();
 	}
 
-	/** The programs of a pack are gone, and other ones may get their numbers. */
-	public void forgetPrograms() {
+	/**
+	 * Another pack comes, and its programs may get the numbers of the old ones.
+	 *
+	 * @param reshapes whether it makes triangles of its own behind the corners
+	 */
+	public void restart(boolean reshapes) {
 		programs.clear();
+		feedback.restart(reshapes);
 	}
 }
