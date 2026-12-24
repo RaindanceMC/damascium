@@ -37,7 +37,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: Damascium ${{ github.ref_name }} for Minecraft 1.21.1
+          name: Damascium ${{ github.ref_name }} for Minecraft 1.21 and 1.21.1
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: jars/damascium-*.jar

@@ -10,6 +10,6 @@
   "environment": "*",
   "mixins": ["damascium.mixins.json", "damascium.ground.mixins.json", "damascium.models.mixins.json", "damascium.quality.mixins.json", "damascium.sending.mixins.json", "damascium.shading.mixins.json", "damascium.sharing.mixins.json", "damascium.start.mixins.json", "damascium.world.mixins.json"],
   "accessWidener": "damascium.accesswidener",
-  "depends": { "fabricloader": ">=0.16", "minecraft": "1.21.1", "java": ">=21" },
+  "depends": { "fabricloader": ">=0.16", "minecraft": ">=1.21 <=1.21.1", "java": ">=21" },
   "breaks": { "sodium": "*", "iris": "*", "nvidium": "*", "vulkanmod": "*", "canvas": "*", "optifabric": "*" }
 }

@@ -14,14 +14,14 @@ description = "Makes Minecraft and its servers run faster and leaves the picture
 [[dependencies.damascium]]
 modId = "minecraft"
 type = "required"
-versionRange = "[1.21.1]"
+versionRange = "[1.21,1.21.1]"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.damascium]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1,)"
+versionRange = "[21.0.167,)"
 ordering = "NONE"
 side = "BOTH"
 

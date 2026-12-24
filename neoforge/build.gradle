@@ -111,10 +111,17 @@ neoForge {
 }
 
 dependencies {
+	// NeoForge 21.0 brings one along that cannot wrap whole methods yet. The newest of all wins
+	jarJar(implementation("io.github.llamalad7:mixinextras-neoforge")) {
+		version {
+			strictly '[0.5.5,)'
+			prefer '0.5.5'
+		}
+	}
 	// Shader packs draw its far terrain
 	compileOnly "maven.modrinth:distanthorizonsapi:${project.distanthorizons_api_version}"
 	benchCompileOnly("com.simibubi.create:create-1.21.1:${project.create_version}:slim") { transitive = false }
-	benchCompileOnly("net.createmod.ponder:ponder-neoforge:${project.ponder_version}+mc${project.minecraft_version}") { transitive = false }
+	benchCompileOnly("net.createmod.ponder:ponder-neoforge:${project.ponder_version}") { transitive = false }
 	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
@@ -153,6 +160,7 @@ tasks.register('duelJar', Jar) {
 		from(sourceSets.main.output) {
 			filesMatching('META-INF/neoforge.mods.toml') { filter { it.replace('[[mods]]', '[[mixins]]\nconfig = "damascium_duel.mixins.json"\n\n[[mods]]') } }
 		}
+		from tasks.jarJar
 	}
 }
 

@@ -1,6 +1,6 @@
 <h1><img src="docs/marke/readme/banner.svg" width="100%" alt="Damascium"></h1>
 
-Damascium makes Minecraft run faster and leaves the picture as it is. It is one mod instead of the usual pile of them, for Minecraft 1.21.1 with Fabric or NeoForge.
+Damascium makes Minecraft run faster and leaves the picture as it is. It is one mod instead of the usual pile of them, for Minecraft 1.21 and 1.21.1 with Fabric or NeoForge.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marke/readme/reveal-still.webp">
@@ -131,8 +131,8 @@ Distant Horizons works together with Damascium, and with NeoForge so does Create
 
 There is no release yet. Until then, [build the jar](#building) yourself.
 
-1. Install [Fabric](https://fabricmc.net/use/installer/) or [NeoForge](https://neoforged.net/) for Minecraft 1.21.1.
-2. Put the jar for it into the `mods` folder, `damascium-fabric-mc1.21.1-….jar` or `damascium-neoforge-mc1.21.1-….jar`. Fabric API is not needed.
+1. Install [Fabric](https://fabricmc.net/use/installer/) or [NeoForge](https://neoforged.net/) for Minecraft 1.21 or 1.21.1.
+2. Put the jar for it into the `mods` folder, `damascium-fabric-mc1.21.1-….jar` or `damascium-neoforge-mc1.21.1-….jar`. They fit both versions, and Fabric API is not needed.
 3. Take Sodium and Iris out of that folder.
 
 It runs wherever Minecraft does. Graphics cards with OpenGL 4.5, which almost all from 2012 on have, pick the faces to draw themselves. On older ones and on Macs the processor picks them. Shader packs need OpenGL 4.5.

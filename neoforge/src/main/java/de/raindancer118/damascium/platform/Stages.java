@@ -1,5 +1,8 @@
 package de.raindancer118.damascium.platform;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -12,7 +15,18 @@ import org.joml.Matrix4f;
 
 /** What the mod loader does in between while the world is drawn. */
 public final class Stages {
+	/** How a block entity asks for a glowing outline, null if NeoForge is too old for that */
+	private static final MethodHandle OUTLINE = outline();
+
 	private Stages() {
+	}
+
+	private static MethodHandle outline() {
+		try {
+			return MethodHandles.publicLookup().findVirtual(LevelRenderer.class, "requestOutlineEffect", MethodType.methodType(void.class));
+		} catch (ReflectiveOperationException old) {
+			return null;
+		}
 	}
 
 	/** After a layer of the terrain. Mods draw their own things now and expect the state of that layer. */
@@ -27,8 +41,12 @@ public final class Stages {
 		if (!ClientHooks.isBlockEntityRendererVisible(dispatcher, blockEntity, frustum)) {
 			return false;
 		}
-		if (renderer.shouldShowEntityOutlines() && blockEntity.hasCustomOutlineRendering(Minecraft.getInstance().player)) {
-			renderer.requestOutlineEffect();
+		if (OUTLINE != null && renderer.shouldShowEntityOutlines() && blockEntity.hasCustomOutlineRendering(Minecraft.getInstance().player)) {
+			try {
+				OUTLINE.invokeExact(renderer);
+			} catch (Throwable impossible) {
+				throw new IllegalStateException(impossible);
+			}
 		}
 		return true;
 	}

@@ -8,6 +8,7 @@ Damascium has [its own licence](../LICENSE): all rights reserved, free to use. I
 | Lucide icons | Lucide Contributors, parts by Cole Bemis (Feather) | [ISC, parts MIT](../fabric/src/main/resources/META-INF/licenses/Lucide-ISC.txt) | `assets/damascium/ui/icons.ttf` |
 | Equal corners of baked faces exist once, a number instead of a lock per list of blocks | [FerriteCore](https://github.com/malte0811/FerriteCore) | [MIT](../fabric/src/main/resources/META-INF/licenses/FerriteCore-MIT.txt) | `memory/QuadPool`, `memory/OneAtATime` |
 | How shader packs are read and drawn: order of the passes, which program draws what, uniforms, horizon, hand, portal, far terrain of Distant Horizons | [Iris](https://github.com/IrisShaders/Iris) contributors | [LGPL-3.0](../licenses/LGPL-3.0.txt) | packages `shaders`, `shading` and `mixin/shading`, each class says what it took |
+| MixinExtras, a library inside the jar for NeoForge | [LlamaLad7](https://github.com/LlamaLad7/MixinExtras) | MIT, in the library | `META-INF/jarjar` |
 
 Ideas came from others, too, with code of our own:
 
