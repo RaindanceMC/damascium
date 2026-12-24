@@ -74,6 +74,7 @@ public final class ForeignMixins {
 
 	/** From here on nothing in this class loads another one, which could freeze the start. See docs/proof/start.md, theorem 3. */
 	public static void prepare(Extensions extensions) {
+		// Only to have the class loaded
 		new Change("", Set.of(), "");
 		extensions.add(new Finished());
 	}
@@ -124,20 +125,7 @@ public final class ForeignMixins {
 	private static Map<String, Set<String>> parts(ClassNode type) {
 		var all = new LinkedHashMap<String, Set<String>>();
 		for (var method : type.methods) {
-			var parts = new LinkedHashSet<>(Set.of(method.name + method.desc));
-			for (var instruction : method.instructions) {
-				if (instruction instanceof MethodInsnNode call && call.owner.equals(type.name)) {
-					parts.add(call.name + call.desc);
-				} else if (instruction instanceof InvokeDynamicInsnNode made) {
-					for (var argument : made.bsmArgs) {
-						if (argument instanceof Handle handle && handle.getOwner().equals(type.name)
-								&& handle.getTag() >= Opcodes.H_INVOKEVIRTUAL) {
-							parts.add(handle.getName() + handle.getDesc());
-						}
-					}
-				}
-			}
-			all.put(method.name + method.desc, parts);
+			all.put(method.name + method.desc, mentioned(type, method));
 		}
 		boolean grows;
 		do {
@@ -151,6 +139,23 @@ public final class ForeignMixins {
 			}
 		} while (grows);
 		return all;
+	}
+
+	private static Set<String> mentioned(ClassNode type, MethodNode method) {
+		var mentioned = new LinkedHashSet<>(Set.of(method.name + method.desc));
+		for (var instruction : method.instructions) {
+			if (instruction instanceof MethodInsnNode call && call.owner.equals(type.name)) {
+				mentioned.add(call.name + call.desc);
+			} else if (instruction instanceof InvokeDynamicInsnNode made) {
+				for (var argument : made.bsmArgs) {
+					if (argument instanceof Handle handle && handle.getOwner().equals(type.name)
+							&& handle.getTag() >= Opcodes.H_INVOKEVIRTUAL) {
+						mentioned.add(handle.getName() + handle.getDesc());
+					}
+				}
+			}
+		}
+		return mentioned;
 	}
 
 	/** @return the mixin a method is from, or null if it has always been there */

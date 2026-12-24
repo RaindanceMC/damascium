@@ -33,7 +33,7 @@ final class ShipHulls {
 			var renderer = Class.forName("dev.ryanhcode.sable.SableClient").getField("WATER_OCCLUSION_RENDERER").get(null);
 			return lookup.findVirtual(type, "setupTranslucentShader", MethodType.methodType(void.class, ShaderInstance.class))
 					.bindTo(renderer);
-		} catch (ReflectiveOperationException | NullPointerException other) {
+		} catch (ReflectiveOperationException | RuntimeException other) {
 			LoggerFactory.getLogger("Damascium").warn("This Sable is unknown, there may be water inside of ships", other);
 			return null;
 		}

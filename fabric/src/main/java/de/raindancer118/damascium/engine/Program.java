@@ -85,7 +85,7 @@ final class Program {
 		try {
 			return compile(type, "#version " + version + " core\n" + ShaderTexts.whole(file, defines));
 		} catch (IllegalStateException failure) {
-			throw new IllegalStateException(file + " " + failure.getMessage());
+			throw new IllegalStateException(file + " " + failure.getMessage(), failure);
 		}
 	}
 

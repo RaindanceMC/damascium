@@ -7,6 +7,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -152,7 +153,7 @@ public final class Settings {
 	}
 
 	private static Iterable<Field> fields() {
-		return () -> java.util.Arrays.stream(Settings.class.getFields()).filter(field -> !Modifier.isStatic(field.getModifiers()))
+		return () -> Arrays.stream(Settings.class.getFields()).filter(field -> !Modifier.isStatic(field.getModifiers()))
 				.iterator();
 	}
 
