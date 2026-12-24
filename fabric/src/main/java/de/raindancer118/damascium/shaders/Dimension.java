@@ -14,8 +14,6 @@ public final class Dimension {
 	/** Where the files come from, e.g. "/world0". Dimensions with the same folder have the same programs. */
 	public final String folder;
 	public final Directives directives = new Directives();
-	/** Of the shadow program, they belong behind the shadow map. Nothing runs them yet. */
-	public final List<Compute> shadowComputes;
 	/** They run before the final program. */
 	public final List<Compute> finalComputes;
 	private final Map<ProgramId, Program> programs = new EnumMap<>(ProgramId.class);
@@ -48,7 +46,6 @@ public final class Dimension {
 			}
 			steps.put(pass, List.copyOf(list));
 		}
-		shadowComputes = computes(ProgramId.SHADOW.file, true);
 		finalComputes = computes(ProgramId.FINAL.file, true);
 		// In this order, because the last one that sets a constant wins
 		acceptDirectives(Pass.SHADOWCOMP);

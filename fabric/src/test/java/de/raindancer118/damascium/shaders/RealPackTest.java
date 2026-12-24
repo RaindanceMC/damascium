@@ -110,7 +110,6 @@ class RealPackTest {
 				}
 			}
 		}
-		world.shadowComputes.forEach(compute -> shaders.put(compute.name, compute.translate()));
 		world.finalComputes.forEach(compute -> shaders.put(compute.name, compute.translate()));
 		return shaders;
 	}
