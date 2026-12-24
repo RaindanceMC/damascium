@@ -28,6 +28,14 @@ final class ShadowSearch {
 			add(slot, WHOLE);
 		}
 
+		/** Has all of these on the map with all of their sides. */
+		void addAll(long[] slots) {
+			for (int i = 0; i < slots.length; i++) {
+				all[i] |= slots[i];
+				whole[i] |= slots[i];
+			}
+		}
+
 		private void add(int slot, byte answer) {
 			if (answer != NO) {
 				all[slot >> 6] |= 1L << slot;

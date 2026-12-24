@@ -62,10 +62,12 @@ final class Reach {
 		this.cameraY = cameraY;
 		this.cameraZ = cameraZ;
 		this.inView = inView;
+		boolean isLit = light != null && !around && cull;
+		long[] close = isLit && light.close() > 0 ? closeTo(light) : null;
 		// The neighbours count as start too. The camera may cross over before the next search is done.
 		walk(cull, around, 1);
 		long[] visible = seen.clone();
-		var lit = light == null || around || !cull ? null : addLit(light);
+		var lit = isLit ? addLit(light, close) : null;
 		int[] all = nearFirst();
 		long[] slots = seen.clone();
 		if (around || !cull) {
@@ -76,11 +78,30 @@ final class Reach {
 		return new Reachable(cameraX, cameraY, cameraZ, all, slots, visible, seen.clone(), way, light, lit);
 	}
 
-	private ShadowSearch.Found addLit(ShadowLight light) {
+	/** @return one bit for each slot that has to be on the map of the light because it is so close */
+	private long[] closeTo(ShadowLight light) {
+		walk(true, true, 1);
+		int most = ShadowLight.sections(light.close()) + 1;
+		var close = new long[seen.length];
+		for (int i = 0; i < tail; i++) {
+			int slot = queue[i];
+			if (Math.abs(grid.x(slot) - cameraX) <= most && Math.abs(grid.y(slot) - cameraY) <= most
+					&& Math.abs(grid.z(slot) - cameraZ) <= most) {
+				close[slot >> 6] |= 1L << slot;
+			}
+		}
+		return close;
+	}
+
+	/** @param close what is on the map in any case, or null */
+	private ShadowSearch.Found addLit(ShadowLight light, long[] close) {
 		if (shadows == null) {
 			shadows = new ShadowSearch(grid);
 		}
 		var lit = shadows.find(cameraX, cameraY, cameraZ, light, seen, inView);
+		if (close != null) {
+			lit.addAll(close);
+		}
 		for (int i = 0; i < seen.length; i++) {
 			for (long left = lit.all()[i] & ~seen[i]; left != 0; left &= left - 1) {
 				add(i * 64 + Long.numberOfTrailingZeros(left));

@@ -136,7 +136,10 @@ public final class PackProperties {
 		return oneOf("clouds", "off", "fast", "fancy");
 	}
 
-	/** "false" culls by distance only, "true" by what can throw a shadow into the picture, "reversed" keeps what lies around the player */
+	/**
+	 * @return "false" to cull by distance only, "true" to keep what can throw a shadow into the picture, "reversed" to also keep everything
+	 * that is around the player
+	 */
 	public String shadowCulling() {
 		return oneOf("shadow.culling", "false", "true", "reversed");
 	}

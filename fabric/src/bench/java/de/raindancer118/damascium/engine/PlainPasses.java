@@ -261,6 +261,11 @@ public final class PlainPasses implements TerrainPasses {
 	}
 
 	@Override
+	public float closeReach() {
+		return 0;
+	}
+
+	@Override
 	public boolean isShadow() {
 		return lit;
 	}

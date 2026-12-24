@@ -347,10 +347,10 @@ class ReachTest {
 		}
 		var noon = new Vector3f(0, 1, 0);
 		Reach.InView inView = (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6;
-		var result = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(noon, 60, 1E9F), inView);
+		var result = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(noon, 60, 1E9F, 0), inView);
 		assertTrue(result.contains(behind));
 		assertFalse(result.contains(farther));
-		result = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(noon, 1E9F, 1E9F), inView);
+		result = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(noon, 1E9F, 1E9F, 0), inView);
 		assertTrue(result.contains(behind));
 		assertTrue(result.throwsShadow(behind));
 		assertFalse(result.isNear(behind));
@@ -358,6 +358,41 @@ class ReachTest {
 		assertFalse(result.contains(below));
 		assertArrayEquals(new int[] {behind, farther}, result.opaque(grid.content));
 		assertArrayEquals(find(grid).near(find(grid).all()), result.near(result.all()));
+	}
+
+	/** Lemma 40 of docs/PROOF.md: up to a distance the same as if everything was wanted, beyond it the same as if nothing was. */
+	@Test
+	void closeToTheCameraEverythingIsOnTheMap() {
+		var random = new Random(40);
+		int close = 0;
+		int left = 0;
+		for (int world = 0; world < 300; world++) {
+			var grid = grid(Grid.READY, Grid.OPEN);
+			for (int slot = 0; slot < grid.slots(); slot++) {
+				grid.sight[slot] = random.nextInt(3) == 0 ? 0 : sight(random, 1 + random.nextInt(6));
+				grid.content[slot] = Grid.HAS_OPAQUE;
+			}
+			var towards = new Vector3f(random.nextFloat() - 0.5F, random.nextFloat(), random.nextFloat() - 0.5F).normalize();
+			Reach.InView inView = (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6;
+			var everything = new Reach(grid).find(100, 5, -50, true, true, null, inView);
+			var usual = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(towards, 1E9F, 1E9F, 0), inView);
+			float distance = 1 + random.nextInt(60);
+			var result = new Reach(grid).find(100, 5, -50, true, false, new ShadowLight(towards, 1E9F, 1E9F, distance), inView);
+			for (int slot = 0; slot < grid.slots(); slot++) {
+				int away = Math.max(Math.abs(grid.y(slot) - 5), Math.max(Math.abs(grid.x(slot) - 100), Math.abs(grid.z(slot) + 50)));
+				// The camera may be anywhere in its section, or next door
+				if (16 * (away - 2) < distance && everything.contains(slot)) {
+					close++;
+					assertTrue(result.throwsShadow(slot) && result.lit().isWhole(slot));
+				} else if (16 * (away - 3) > distance) {
+					assertEquals(usual.throwsShadow(slot), result.throwsShadow(slot));
+					left += everything.contains(slot) && !result.throwsShadow(slot) ? 1 : 0;
+				}
+				assertEquals(usual.isVisible(slot), result.isVisible(slot));
+				assertEquals(usual.isNear(slot), result.isNear(slot));
+			}
+		}
+		assertTrue(close > 20_000 && left > 5_000, close + " close, " + left + " left out");
 	}
 
 	@Test

@@ -15,7 +15,7 @@ import org.lwjgl.opengl.GL43C;
 
 /**
  * Draws the terrain onto the shadow map of a shader pack, but only the sections whose shadow can fall into the picture. The processor
- * narrows them down to those the light reaches, a compute shader does the rest. See docs/PROOF.md, lemmas 6 and 38.
+ * narrows them down to those the light reaches, a compute shader does the rest. See docs/PROOF.md, lemmas 6, 38 and 40.
  */
 final class ShadowMapRenderer {
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
@@ -54,7 +54,7 @@ final class ShadowMapRenderer {
 		if (passes.everyShadow() || passes.shadowReach() == 0) {
 			return null;
 		}
-		return new ShadowLight(passes.lightDirection(), reach(), pack.shadowDepth());
+		return new ShadowLight(passes.lightDirection(), reach(), pack.shadowDepth(), passes.closeReach());
 	}
 
 	private float reach() {
@@ -136,11 +136,17 @@ final class ShadowMapRenderer {
 			float x = (float) (section.x * 16 - camera.x) - more;
 			float y = (float) (section.y * 16 - camera.y) - more;
 			float z = (float) (section.z * 16 - camera.z) - more;
-			if (ViewFrustum.touches(volume, volume.length, x, y, z, x + size, y + size, z + size)) {
+			if (isClose(x, y, z, size) || ViewFrustum.touches(volume, volume.length, x, y, z, x + size, y + size, z + size)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/** @return whether a cube with this lowest corner is on the map, no matter where its shadow falls */
+	private boolean isClose(float x, float y, float z, float size) {
+		float reach = passes.closeReach();
+		return reach > 0 && Math.max(x, Math.max(y, z)) < reach && Math.min(x, Math.min(y, z)) + size > -reach;
 	}
 
 	/** Has the graphics card write the draws for what is in the volume and faces the light. */
@@ -154,6 +160,7 @@ final class ShadowMapRenderer {
 		cull.set("PlaneCount", volume.length);
 		cull.set("Planes", volume);
 		cull.set("Reach", reach);
+		cull.set("Close", passes.closeReach());
 		cull.set("Spare", pack.feedback.movement);
 		cull.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection()));
 		dispatch(order, opaqueCount, 0);

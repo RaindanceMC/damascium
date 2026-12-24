@@ -3,13 +3,15 @@ package de.raindancer118.damascium.engine;
 import org.joml.Vector3f;
 
 /**
- * The sun or the moon of a shader pack: where its light comes from, and how far its shadow map reaches.
+ * The sun or the moon of a shader pack: where its light comes from, and what has to be on its shadow map.
  *
  * @param towards of length 1
  * @param reach how many blocks away from the camera along each axis a section on the map may begin
  * @param depth how many blocks something on the map may be closer to the light than the camera
+ * @param close how many blocks away from the camera along each axis everything is on the map, whether it throws a shadow or not. 0 if only
+ * shadows matter
  */
-record ShadowLight(Vector3f towards, float reach, float depth) {
+record ShadowLight(Vector3f towards, float reach, float depth, float close) {
 	/** The cosines of three degrees and of a bit less. */
 	private static final float SAME = 0.99863F;
 	private static final float ALMOST_SAME = 0.9991F;
@@ -48,7 +50,7 @@ record ShadowLight(Vector3f towards, float reach, float depth) {
 	}
 
 	private boolean isAlike(ShadowLight now) {
-		return now != null && reach == now.reach && depth == now.depth;
+		return now != null && reach == now.reach && depth == now.depth && close == now.close;
 	}
 
 	private boolean isWithin(ShadowLight now, float cosine) {

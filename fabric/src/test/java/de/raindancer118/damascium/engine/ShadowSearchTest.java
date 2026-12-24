@@ -38,7 +38,7 @@ class ShadowSearchTest {
 	}
 
 	private static ShadowLight light(Vector3f towards) {
-		return new ShadowLight(towards, ENDLESS, ENDLESS);
+		return new ShadowLight(towards, ENDLESS, ENDLESS, 0);
 	}
 
 	private static long[] everything(Grid grid) {
@@ -115,7 +115,7 @@ class ShadowSearchTest {
 		for (int world = 0; world < 600; world++) {
 			var grid = landscape();
 			var light = new ShadowLight(someLight(), world % 3 == 0 ? ENDLESS : 10 + random.nextInt(110),
-					world % 5 < 2 ? ENDLESS : 20 + random.nextInt(100));
+					world % 5 < 2 ? ENDLESS : 20 + random.nextInt(100), 0);
 			int[] visible = random.ints(1 + random.nextInt(40), 0, grid.slots()).filter(slot -> IN_VIEW.test(grid.x(slot), grid.z(slot)))
 					.toArray();
 			if (visible.length == 0) {
@@ -241,7 +241,7 @@ class ShadowSearchTest {
 		int more = 0;
 		for (int world = 0; world < 300; world++) {
 			var grid = landscape();
-			var light = new ShadowLight(someLight(), world % 2 == 0 ? ENDLESS : 60, world % 3 == 0 ? ENDLESS : 60);
+			var light = new ShadowLight(someLight(), world % 2 == 0 ? ENDLESS : 60, world % 3 == 0 ? ENDLESS : 60, 0);
 			var seen = world % 4 == 0 ? everything(grid) : only(grid, random.ints(30, 0, grid.slots()).toArray());
 			var exact = find(grid, light, seen);
 			var close = new ShadowSearch(grid, 3).find(100, 5, -50, light, seen, IN_VIEW);
@@ -325,13 +325,13 @@ class ShadowSearchTest {
 		}
 		int cave = grid.slot(100, 5, -50);
 		assertFalse(find(grid, light(NOON), only(grid, cave)).has(cave));
-		for (var light : new ShadowLight[] {new ShadowLight(NOON, ENDLESS, 60), new ShadowLight(NOON, 40, ENDLESS)}) {
+		for (var light : new ShadowLight[] {new ShadowLight(NOON, ENDLESS, 60, 0), new ShadowLight(NOON, 40, ENDLESS, 0)}) {
 			var found = find(grid, light, only(grid, cave));
 			assertTrue(found.isWhole(cave));
 			assertTrue(found.isWhole(grid.slot(100, 6, -50)));
 		}
 		// The grass is on it as long as it is close enough
-		var enough = find(grid, new ShadowLight(NOON, ENDLESS, 150), only(grid, cave));
+		var enough = find(grid, new ShadowLight(NOON, ENDLESS, 150, 0), only(grid, cave));
 		assertFalse(enough.has(cave));
 		assertTrue(enough.has(grid.slot(100, 9, -50)));
 		assertFalse(enough.isWhole(grid.slot(100, 9, -50)));
@@ -362,7 +362,7 @@ class ShadowSearchTest {
 		var grid = open();
 		Arrays.fill(grid.content, Grid.HAS_OPAQUE);
 		// It begins less than 15 blocks away, and the camera may be next door: two sections along each axis
-		var found = find(grid, new ShadowLight(NOON, 14, ENDLESS), everything(grid));
+		var found = find(grid, new ShadowLight(NOON, 14, ENDLESS, 0), everything(grid));
 		assertEquals(5 * 5 * 5, Arrays.stream(found.all()).map(Long::bitCount).sum());
 	}
 
@@ -392,8 +392,9 @@ class ShadowSearchTest {
 		assertTrue(light.isOld(later));
 		assertTrue(light.holdsFor(later));
 		assertFalse(light.holdsFor(light(new Vector3f((float) Math.sin(0.055), (float) Math.cos(0.055), 0))));
-		assertTrue(light.isOld(new ShadowLight(NOON, 5, ENDLESS)));
-		assertTrue(light.isOld(new ShadowLight(NOON, ENDLESS, 5)));
+		assertTrue(light.isOld(new ShadowLight(NOON, 5, ENDLESS, 0)));
+		assertTrue(light.isOld(new ShadowLight(NOON, ENDLESS, 5, 0)));
+		assertTrue(light.isOld(new ShadowLight(NOON, ENDLESS, ENDLESS, 5)));
 		assertTrue(light.isOld(null));
 	}
 }

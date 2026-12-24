@@ -87,8 +87,8 @@ public final class Directives {
 	public float entityShadowDistanceMul = 1;
 	/** The shadow map only moves in steps of so many blocks */
 	public float shadowIntervalSize = 2;
-	/** Read, but nothing obeys it yet: how far around the player a pack needs everything in the shadow map, to make voxels of it */
-	public float voxelDistance;
+	/** How far around the player a pack needs everything on the shadow map to make voxels of it, if its culling is reversed */
+	public float voxelDistance = 160;
 
 	private static Buffer[] buffers(int count) {
 		var buffers = new Buffer[count];

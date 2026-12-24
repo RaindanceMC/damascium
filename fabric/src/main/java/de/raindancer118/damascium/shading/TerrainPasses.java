@@ -109,6 +109,9 @@ public interface TerrainPasses {
 	/** Whether the pack wants everything around the camera in the map of the light, even what throws no shadow into the picture */
 	boolean everyShadow();
 
+	/** Up to how many blocks away from the camera along each axis the pack wants just that, 0 for nowhere */
+	float closeReach();
+
 	/** To be called with the first layer of the map of the light, if nothing translucent of the terrain is going to be on it. */
 	default void noBlendedShadow() {}
 

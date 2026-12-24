@@ -37,6 +37,7 @@ layout(std430, binding = 2) buffer Lengths { Counter lengths[5]; }; // of the li
 uniform vec4 Planes[15];
 uniform int PlaneCount;
 uniform float Reach;
+uniform float Close; // up to here everything is on the map, 0 if only shadows matter
 uniform float Spare;
 uniform bool Water; // only the translucent layer, or only the others
 uniform int Lit; // the sides the light falls on
@@ -167,10 +168,14 @@ void drawSides(uint slot, int layer, uint first, uint wanted, bool could) {
 	}
 }
 
+// Whether the section begins less than so many blocks away from the camera along each axis
+bool isWithin(float reach, vec3 origin) {
+	return all(lessThan(origin - MARGIN, vec3(reach))) && all(greaterThan(origin + 16.0 + MARGIN, vec3(-reach)));
+}
+
 // Only the solid layer leaves out sides, and not even that one if the section casts its shadow as a whole, see ShadowCasters
 void castShadow(uint slot, bool whole, vec3 origin, vec3 low, vec3 high) {
-	bool isClose = all(lessThan(origin - MARGIN, vec3(Reach))) && all(greaterThan(origin + 16.0 + MARGIN, vec3(-Reach)));
-	bool could = isClose && inView(low - Spare, high + Spare);
+	bool could = isWithin(Reach, origin) && (Close > 0.0 && isWithin(Close, origin) || inView(low - Spare, high + Spare));
 	uint first = sections[slot].base;
 	for (int layer = 0; layer < LAYERS; layer++) {
 		if (!Water) {

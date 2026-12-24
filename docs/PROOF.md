@@ -770,3 +770,15 @@ alpha (`Quads.isSheer`, `MeshSink.store`). From the first one on, and as long as
 *The order.* Clear sections come first now. Faces on top of each other belong to the same run, as in lemma 14, and runs stay whole. Layers that blend keep their order. ∎
 
 `-Dduel.proof` draws everything with the program that knows of the fog, and compares every pixel.
+
+## Lemma 40: voxels around the player
+
+Some packs write down in their shadow pass which block is where, to let colored light flow from block to block. They need everything around the player for that, also what throws no shadow into the picture. With `shadow.culling = reversed` a pack says that this
+goes up to `const float voxelDistance` blocks away, call it `V`, and that shadows are all that matters beyond.
+
+- *Up to `V`* a section is on the map as in lemma 7, with all of its sides. `Reach.closeTo` takes what has any connection to the sky or the camera, up to `ceil((V + 1.125) / 16) + 1` sections away. The camera is in the section of the search or next door, so every section that begins less than `V`
+  blocks away from it is among them. `cull.csh` draws these without asking for the volume of lemma 6 (`Close`).
+- *Beyond `V`* lemmas 6 and 38 hold. They only leave out what is the first face on no line of light to a place in sight, and more on the map does not change that: what has been added is really there, so whatever is behind it lies in the dark in truth as well.
+- *Caves without any opening* are still left out, as in lemma 7. No light gets out of them, colored or not. ∎
+
+`ReachTest.closeToTheCameraEverythingIsOnTheMap` compares random worlds with both extremes, everything and nothing but shadows.

@@ -35,6 +35,7 @@ final class Terrain implements TerrainPasses {
 	/** Asked for every side of a block, so nobody looks them up by name again */
 	private final boolean shadesItself;
 	private final boolean occlusionInAlpha;
+	private final String shadowCulling;
 	/** The programs by layer, null for a layer that is not drawn */
 	private final ProgramVariant[] ofPicture = new ProgramVariant[STAGES.length];
 	private final ProgramVariant[] ofShadow = new ProgramVariant[STAGES.length];
@@ -57,6 +58,7 @@ final class Terrain implements TerrainPasses {
 		this.pipeline = pipeline;
 		shadesItself = !pipeline.properties.flag("oldLighting", false);
 		occlusionInAlpha = pipeline.properties.flag("separateAo", false);
+		shadowCulling = pipeline.properties.shadowCulling();
 	}
 
 	static RenderStage stage(RenderType type) {
@@ -252,12 +254,22 @@ final class Terrain implements TerrainPasses {
 	@Override
 	public boolean everyShadow() {
 		if (needsEverything == null) {
-			String culling = pipeline.properties.shadowCulling();
 			// With an angle of view the light does not come from the same direction everywhere
-			needsEverything = "false".equals(culling) || "reversed".equals(culling) || pipeline.directives.shadowFov > 0
-					|| Stream.of(ofShadow).anyMatch(variant -> variant != null && Pipeline.doesMore(variant.handle().shader));
+			needsEverything = "false".equals(shadowCulling) || pipeline.directives.shadowFov > 0
+					|| !hasCloseReach()
+							&& Stream.of(ofShadow).anyMatch(variant -> variant != null && Pipeline.doesMore(variant.handle().shader));
 		}
 		return needsEverything;
+	}
+
+	@Override
+	public float closeReach() {
+		return hasCloseReach() ? pipeline.directives.voxelDistance : 0;
+	}
+
+	/** Packs that make voxels of what is around the player, and shadows of the rest. */
+	private boolean hasCloseReach() {
+		return "reversed".equals(shadowCulling);
 	}
 
 	@Override
