@@ -200,6 +200,10 @@ abstract class LevelRendererMixin {
 			// A single column, only there to be told about changes
 			viewArea = new ViewArea(sectionRenderDispatcher, level, 0, (LevelRenderer) (Object) this);
 		}
+		if (damascium$isWaiting) {
+			// Without an engine Minecraft itself hears about the chunks that arrive
+			sectionOcclusionGraph.waitAndReset(viewArea);
+		}
 		generateClouds = true;
 		ItemBlockRenderTypes.setFancy(Minecraft.useFancyGraphics());
 		lastViewDistance = distance;

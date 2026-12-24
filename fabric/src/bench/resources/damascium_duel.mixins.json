@@ -28,6 +28,7 @@
     "PlayerAccessor",
     "RainMixin",
     "ScreenPassesMixin",
+    "ShaderOverlayMixin",
     "ShadowMapRendererMixin",
     "SimpleReloadInstanceMixin",
     "SkyMixin",

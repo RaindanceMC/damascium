@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.ErrorScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -87,6 +88,9 @@ public final class Duel {
 
 	public static void afterFrame() {
 		Loud.listen();
+		if (Minecraft.getInstance().screen instanceof DisconnectedScreen screen) {
+			throw new IllegalStateException("Thrown out of the world: " + screen.getTitle().getString());
+		}
 		if (SHOW) {
 			Show.afterFrame();
 			return;
