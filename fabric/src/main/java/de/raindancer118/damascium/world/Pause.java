@@ -10,33 +10,41 @@ public final class Pause {
 	static final int EACH_TICK = 1000;
 	/** As many as Minecraft saves at most. */
 	static final int CHUNKS = 20;
+	/** After so many ticks in a row that took too long, the next search does not ask for time. */
+	static final int LATE = 5;
 
 	private int left;
+	private int late;
 	private boolean isDue;
 	/** Null between two searches. */
 	private long[] names;
 	private int next;
 
-	/** Once in every tick that would have searched. */
-	public void tick() {
-		isDue = left == 0;
-		if (!isDue) {
+	/** Once in every tick. @param hasTime whether Minecraft would search now, in the middle of it */
+	public void tick(boolean hasTime) {
+		isDue = left == 0 && hasTime;
+		if (left > 0) {
 			left--;
 		}
 	}
 
 	/** @param save returns whether there was something to save. May get names of chunks that have gone since the search began */
 	public void search(Supplier<long[]> chunks, LongPredicate save, BooleanSupplier hasTime) {
-		if (!isDue || !hasTime.getAsBoolean()) {
+		if (!isDue) {
 			return;
 		}
 		isDue = false;
+		boolean isLate = !hasTime.getAsBoolean();
+		if (isLate && ++late < LATE) {
+			return;
+		}
+		late = 0;
 		if (names == null) {
 			names = chunks.get();
 			next = 0;
 		}
 		int end = Math.min(next + EACH_TICK, names.length);
-		for (int saved = 0; saved < CHUNKS && next < end && hasTime.getAsBoolean();) {
+		for (int saved = 0; saved < CHUNKS && next < end && (isLate || hasTime.getAsBoolean());) {
 			if (save.test(names[next++])) {
 				saved++;
 			}

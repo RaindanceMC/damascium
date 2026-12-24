@@ -12,13 +12,16 @@ import org.junit.jupiter.api.Test;
 class PauseTest {
 	private static final long[] CHUNKS = LongStream.range(0, 50).toArray();
 
-	/** @param all whether the search of this tick has the time to see everything */
+	/**
+	 * @param all for each tick: y if the search has the time to see everything, n if only a few, o if the time is up once the tick is over, - if it already was
+	 *            in the middle of it
+	 */
 	private static String run(Pause pause, String all) {
 		var ran = new StringBuilder();
 		for (char seesAll : all.toCharArray()) {
 			var seen = new LongArrayList();
-			pause.tick();
-			pause.search(() -> CHUNKS, chunk -> !seen.add(chunk), () -> seesAll == 'y' || seen.size() < 10);
+			pause.tick(seesAll != '-');
+			pause.search(() -> CHUNKS, chunk -> !seen.add(chunk), () -> seesAll == 'y' || seesAll == 'n' && seen.size() < 10);
 			ran.append(seen.isEmpty() ? '.' : 'x');
 		}
 		return ran.toString();
@@ -31,11 +34,19 @@ class PauseTest {
 		assertEquals("xxxxx....x", run(new Pause(), "nnnnnnnnnn"));
 	}
 
+	/** Minecraft searches in the middle of the tick, and there even a server that is always too slow may have some time left. */
+	@Test
+	void alsoSavesIfEveryTickTakesTooLong() {
+		assertEquals("....x........x", run(new Pause(), "oooooooooooooo"));
+		assertEquals(".......", run(new Pause(), "-------"));
+		assertEquals("...x........x", run(new Pause(), "oooyooooooooo"));
+	}
+
 	@Test
 	void savesNoMoreThanMinecraftAtOnce() {
 		var saved = new LongArrayList();
 		var pause = new Pause();
-		pause.tick();
+		pause.tick(true);
 		pause.search(() -> CHUNKS, chunk -> chunk % 2 == 1 && saved.add(chunk), () -> true);
 		assertArrayEquals(LongStream.range(0, 20).map(i -> 2 * i + 1).toArray(), saved.toLongArray());
 	}
@@ -46,7 +57,7 @@ class PauseTest {
 		var pause = new Pause();
 		pause.search(() -> CHUNKS, seen::add, () -> true);
 		assertEquals(0, seen.size());
-		pause.tick();
+		pause.tick(true);
 		pause.search(() -> CHUNKS, seen::add, () -> true);
 		pause.search(() -> CHUNKS, seen::add, () -> true);
 		assertEquals(20, seen.size());
@@ -62,7 +73,7 @@ class PauseTest {
 		int[] seen = new int[1];
 		for (; !changed.isEmpty(); ticks++) {
 			int before = seen[0];
-			pause.tick();
+			pause.tick(true);
 			pause.search(() -> all, chunk -> {
 				seen[0]++;
 				return changed.remove(chunk) && chunk > 80_000;
