@@ -17,6 +17,7 @@ import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.util.RandomSource;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,7 +37,7 @@ class GeometryTest {
 	private static ModelPart.Cube minecrafts(CubeListBuilder builder) {
 		var mesh = new MeshDefinition();
 		mesh.getRoot().addOrReplaceChild("a", builder, PartPose.ZERO);
-		return LayerDefinition.create(mesh, 64, 32).bakeRoot().getChild("a").getRandomCube(net.minecraft.util.RandomSource.create(0));
+		return LayerDefinition.create(mesh, 64, 32).bakeRoot().getChild("a").getRandomCube(RandomSource.create(0));
 	}
 
 	/** Corners with their texture, by the side they are on */

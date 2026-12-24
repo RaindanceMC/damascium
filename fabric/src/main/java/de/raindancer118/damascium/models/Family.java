@@ -12,26 +12,27 @@ import net.minecraft.world.entity.Entity;
 /** All looks a pack gives one of Minecraft's models, and which entity gets which. */
 final class Family {
 	final List<Variant> variants;
-	/** For each variant, what gives way and what comes instead, by the place in Minecraft's model */
+	/** For each variant, the parts of Minecraft's model that give way */
 	final List<Set<String>> replaced;
+	/** For each variant, the pieces that come instead, by the part they go into */
 	final List<Map<String, List<Shape.Piece>>> content;
 	/** For each variant, null for the usual one */
 	final List<ResourceLocation> textures = new ArrayList<>();
 	final boolean changesAround;
-	private final ModelNames.Model model;
 	private final String folder;
-	/** By the number in the name of the file */
+	/** Where in {@link #variants} each one is, by the number in the name of its file */
 	private final Map<Integer, Integer> numbers;
 	/** null if there is only one model and nothing asks which rule counts */
 	private final Rules rules;
+	/** The parts of Minecraft's model that have a name in packs */
 	private final Set<String> named = new HashSet<>();
+	/** Parts that have none, but belong to one of those and are not below it */
 	private final Map<String, String> others = new HashMap<>();
-	private double[] nobody;
+	private double[] blankMemory;
 
 	Family(List<Variant> variants, Map<Integer, Integer> numbers, ModelNames.Model model, Rules rules, String folder) {
 		this.variants = variants;
 		this.numbers = numbers;
-		this.model = model;
 		this.rules = rules;
 		this.folder = folder;
 		replaced = variants.stream().map(Variant::replaced).toList();
@@ -47,7 +48,7 @@ final class Family {
 		}
 	}
 
-	/** @return the part with a name in packs that this one belongs to */
+	/** @return the part with a name in packs that this one belongs to, "" for the whole model */
 	String owner(String path) {
 		var at = path;
 		while (!others.containsKey(at) && !named.contains(at)) {
@@ -56,6 +57,7 @@ final class Family {
 		return others.getOrDefault(at, at);
 	}
 
+	/** Whether Minecraft may hide the part in favour of one that gave way together with it */
 	boolean isAlwaysThere(String path) {
 		return others.containsValue(path) && replaced.stream().anyMatch(all -> all.contains(path));
 	}
@@ -69,17 +71,19 @@ final class Family {
 		return numbers.getOrDefault(memory.model, 0);
 	}
 
-	/** Blocks remember nothing. */
-	double[] nobody() {
-		if (nobody == null || nobody.length < Shapes.firstMemory().length) {
-			nobody = new double[Shapes.firstMemory().length];
+	/** @return for blocks, which remember nothing: every time as it is in the beginning */
+	double[] blankMemory() {
+		var first = Shapes.firstMemory();
+		if (blankMemory == null || blankMemory.length < first.length) {
+			blankMemory = new double[first.length];
 		}
-		System.arraycopy(Shapes.firstMemory(), 0, nobody, 0, nobody.length);
-		return nobody;
+		System.arraycopy(first, 0, blankMemory, 0, blankMemory.length);
+		return blankMemory;
 	}
 
+	/** @param name in the file of a model */
 	ResourceLocation texture(String name) {
-		var file = Shapes.file(name, folder);
+		var file = ShapeFiles.path(name, folder);
 		return ResourceLocation.parse(file.endsWith(".png") ? file : file + ".png");
 	}
 }

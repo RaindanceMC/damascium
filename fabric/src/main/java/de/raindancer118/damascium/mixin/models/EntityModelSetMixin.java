@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Puts what packs bring into Minecraft's models before anybody gets them. */
+/** Reads the models of the packs whenever Minecraft makes its own anew, and puts them into Minecraft's before anybody gets those. */
 @Mixin(EntityModelSet.class)
 abstract class EntityModelSetMixin {
 	@Inject(method = "onResourceManagerReload", at = @At("TAIL"))

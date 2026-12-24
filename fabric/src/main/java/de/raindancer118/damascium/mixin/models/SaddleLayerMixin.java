@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lets the pack go on right after Minecraft has moved the model of a saddle, which is one of its own on pigs and striders. */
 @Mixin(SaddleLayer.class)
 abstract class SaddleLayerMixin {
 	@ModifyReceiver(

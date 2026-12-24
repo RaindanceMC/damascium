@@ -35,8 +35,8 @@ class ShapesTest {
 		Shapes.take(Map.of(), Runnable::run);
 	}
 
-	private Map<ModelNames.Model, Family> read(Files files) {
-		var found = Shapes.read(files, Runnable::run, complaints::add);
+	private Map<ModelNames.Model, Family> read(PackInMemory pack) {
+		var found = ShapeFiles.read(pack, Runnable::run, complaints::add);
 		Shapes.take(found, Runnable::run);
 		return found;
 	}
@@ -52,7 +52,7 @@ class ShapesTest {
 
 	@Test
 	void withoutAPackNothingIsTouched() {
-		read(new Files().with("textures/a.png", ""));
+		read(new PackInMemory().with("textures/a.png", ""));
 		assertFalse(Shapes.active);
 		assertFalse(Shapes.headsMove);
 		var pig = pig();
@@ -61,7 +61,7 @@ class ShapesTest {
 
 	@Test
 	void onlyModelsOfThePackAreChanged() {
-		read(new Files().with("optifine/cem/pig.jem", BOX));
+		read(new PackInMemory().with("optifine/cem/pig.jem", BOX));
 		assertTrue(Shapes.active);
 		var pig = pig();
 		assertNotSame(pig, Shapes.bake(ModelLayers.PIG, pig));
@@ -70,7 +70,7 @@ class ShapesTest {
 
 	@Test
 	void aBrokenFileLeavesMinecraftsModel() {
-		var found = read(new Files().with("optifine/cem/pig.jem", "{ nonsense").with("optifine/cem/cow.jem", BOX)
+		var found = read(new PackInMemory().with("optifine/cem/pig.jem", "{ nonsense").with("optifine/cem/cow.jem", BOX)
 				.with("optifine/cem/bat.jem", new byte[] {-1, 0, 3}).with("optifine/cem/bee.jem", "[".repeat(50000)));
 		assertEquals(3, complaints.size(), complaints::toString);
 		assertEquals(1, found.size());
@@ -79,7 +79,7 @@ class ShapesTest {
 
 	@Test
 	void aBrokenLineIsLeftOut() {
-		var found = read(new Files().with("optifine/cem/pig.jem",
+		var found = read(new PackInMemory().with("optifine/cem/pig.jem",
 				"{\"textureSize\": [64, 64], \"models\": [{\"part\": \"body\", \"attach\": true, \"animations\": [{\"body.rx\": \"1\", \"body.ry\": \"1 +\", \"body.rz\": \"nobody.rx\", \"rubbish\": \"1\"}]}]}"));
 		assertEquals(1, complaints.size());
 		assertEquals(1, of(found, "pig").variants.getFirst().program.results.size());
@@ -87,7 +87,7 @@ class ShapesTest {
 
 	@Test
 	void numberedModelsAreVariants() {
-		var found = read(new Files().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX)
+		var found = read(new PackInMemory().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX)
 				.with("optifine/cem/pig10.jem", BOX).with("optifine/cem/pig3.jem", "broken"));
 		assertEquals(3, of(found, "pig").variants.size());
 		assertEquals(1, complaints.size());
@@ -95,7 +95,9 @@ class ShapesTest {
 
 	@Test
 	void aVariantAloneIsNextToMinecrafts() {
-		var pig = of(read(new Files().with("optifine/cem/pig2.jem", BOX).with("optifine/cem/pig.properties", "models.1=2\nmaxHeight.1=0")),
+		var pig = of(
+				read(new PackInMemory().with("optifine/cem/pig2.jem", BOX).with("optifine/cem/pig.properties",
+						"models.1=2\nmaxHeight.1=0")),
 				"pig");
 		assertEquals(2, pig.variants.size());
 		assertTrue(pig.variants.getFirst().shape.pieces().isEmpty());
@@ -103,32 +105,34 @@ class ShapesTest {
 
 	@Test
 	void foldersOfTheirOwnAreFine() {
-		assertEquals(3, read(new Files().with("optifine/cem/pig/pig.jem", BOX).with("emf/cem/cow.jem", BOX).with("emf/cem/bat.jem", BOX)
-				.with("optifine/cem/other/bee.jem", BOX)).size());
+		assertEquals(3,
+				read(new PackInMemory().with("optifine/cem/pig/pig.jem", BOX).with("emf/cem/cow.jem", BOX).with("emf/cem/bat.jem", BOX)
+						.with("optifine/cem/other/bee.jem", BOX)).size());
 	}
 
 	@Test
 	void namesLeadToFiles() {
-		assertEquals("optifine/cem/a.jpm", Shapes.file("a.jpm", "optifine/cem/"));
-		assertEquals("optifine/cem/a/b.png", Shapes.file("./a/b.png", "optifine/cem/"));
-		assertEquals("optifine/a.png", Shapes.file("~/a.png", "optifine/cem/"));
-		assertEquals("textures/a.png", Shapes.file("textures/a.png", "optifine/cem/"));
-		assertEquals("mod:textures/a.png", Shapes.file("mod:textures/a.png", "optifine/cem/"));
+		assertEquals("optifine/cem/a.jpm", ShapeFiles.path("a.jpm", "optifine/cem/"));
+		assertEquals("optifine/cem/a/b.png", ShapeFiles.path("./a/b.png", "optifine/cem/"));
+		assertEquals("optifine/a.png", ShapeFiles.path("~/a.png", "optifine/cem/"));
+		assertEquals("textures/a.png", ShapeFiles.path("textures/a.png", "optifine/cem/"));
+		assertEquals("mod:textures/a.png", ShapeFiles.path("mod:textures/a.png", "optifine/cem/"));
 	}
 
 	@Test
 	void onlyRestlessHeadsAreDrawnAnew() {
 		var head = "{\"textureSize\": [64, 64], \"models\": [{\"part\": \"head\", \"attach\": true, \"animations\": [{\"head.rx\": \"%s\"}]}]}";
-		read(new Files().with("optifine/cem/head_piglin.jem", head.formatted("head.ry + 1")));
+		read(new PackInMemory().with("optifine/cem/head_piglin.jem", head.formatted("head.ry + 1")));
 		assertFalse(Shapes.headsMove);
-		read(new Files().with("optifine/cem/head_piglin.jem", head.formatted("sin(time)")));
+		read(new PackInMemory().with("optifine/cem/head_piglin.jem", head.formatted("sin(time)")));
 		assertTrue(Shapes.headsMove);
 	}
 
 	/** A variant's boxes are only there for whoever has that variant. */
 	@Test
 	void onlyOneVariantIsVisible() {
-		var pig = of(read(new Files().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX.replace("1, 1, 1", "2, 2, 2"))),
+		var pig = of(
+				read(new PackInMemory().with("optifine/cem/pig.jem", BOX).with("optifine/cem/pig2.jem", BOX.replace("1, 1, 1", "2, 2, 2"))),
 				"pig");
 		var rig = new Rig(pig(), pig);
 		var body = rig.root.getChild("body");

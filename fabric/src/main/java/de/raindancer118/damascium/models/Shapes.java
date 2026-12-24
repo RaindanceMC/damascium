@@ -3,23 +3,10 @@ package de.raindancer118.damascium.models;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.util.ArrayList;
+import java.lang.reflect.Field;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -36,12 +23,18 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** The models that resource packs bring for entities, in the format that OptiFine made up. */
+/**
+ * The models that resource packs bring for entities, in the format that OptiFine made up.
+ *
+ * <p>Everything around the models meets here: Minecraft asks for its parts and gets those of a pack, and tells which entity it is about to
+ * draw. After it has moved a model, the pack goes on.
+ */
 public final class Shapes {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Damascium");
-	private static final List<String> FOLDERS = List.of("optifine/cem/", "emf/cem/");
-	private static final Pattern NUMBERED = Pattern.compile("(.*?)([2-9]|[1-9]\\d{1,4})");
+	/** No offsets at all */
 	private static final double[] USUAL = new double[EntityOffsets.values().length];
+	/** What the pack changes around the entity that is drawn, by {@link EntityOffsets} */
+	private static final double[] AROUND = new double[EntityOffsets.values().length];
 
 	/** Whether a pack brings any. Everything else here is only asked if so. */
 	public static boolean active;
@@ -52,16 +45,21 @@ public final class Shapes {
 	 * different names for them.
 	 */
 	public static boolean forBlock;
+
 	private static Map<ModelNames.Model, Family> families = Map.of();
+	/** Which variables an entity remembers, and what is in them in the beginning */
 	private static Slots memory = new Slots();
 	private static double[] firstMemory = {};
+	/** The variables that all entities have together */
 	private static double[] shared = {};
-	/** Of the entity that is drawn */
-	private static final double[] AROUND = new double[EntityOffsets.values().length];
+
+	/** The entity that is drawn */
 	private static Entity current;
-	private static float usualSize;
-	/** The model that said something about it, or null */
+	/** The shadow that Minecraft has for it, in blocks */
+	private static float usualShadow;
+	/** The model that said something about {@link #AROUND}, or null */
 	private static Rig changesAround;
+	/** The model that Minecraft is moving right now, null if no pack changed it */
 	private static Rig noted;
 
 	private Shapes() {}
@@ -69,7 +67,8 @@ public final class Shapes {
 	/** Minecraft bakes its models right after this. */
 	public static void load(ResourceManager resources) {
 		boolean isWanted = Settings.get().entityModels;
-		take(isWanted ? read(resources, Util.backgroundExecutor(), LOGGER::warn) : Map.of(), Util.backgroundExecutor());
+		var executor = Util.backgroundExecutor();
+		take(isWanted ? ShapeFiles.read(resources, executor, LOGGER::warn) : Map.of(), executor);
 		Mushrooms.forget();
 		if (isWanted) {
 			Mushrooms.load(resources);
@@ -86,6 +85,7 @@ public final class Shapes {
 		game.getEntityRenderDispatcher().onResourceManagerReload(resources);
 	}
 
+	/** Uses these models from now on. Their classes are made on other threads, the first one who needs one waits for it. */
 	static void take(Map<ModelNames.Model, Family> found, Executor executor) {
 		families = found;
 		active = !found.isEmpty();
@@ -103,137 +103,7 @@ public final class Shapes {
 		variants.forEach(variant -> variant.weave(own, forAll, executor));
 	}
 
-	/** @param complain about files that cannot be read, once for each */
-	static Map<ModelNames.Model, Family> read(ResourceManager resources, Executor executor, Consumer<String> complain) {
-		var files = new HashMap<String, Map<Integer, ResourceLocation>>();
-		// What is in the first folder counts more
-		for (var folder : FOLDERS.reversed()) {
-			var here = new HashMap<String, Map<Integer, ResourceLocation>>();
-			for (var file : resources.listResources(folder.substring(0, folder.length() - 1),
-					path -> path.getNamespace().equals("minecraft") && path.getPath().endsWith(".jem")).keySet()) {
-				note(file, folder, here);
-			}
-			files.putAll(here);
-		}
-		var waiting = new LinkedHashMap<ModelNames.Model, CompletableFuture<Family>>();
-		for (var model : new LinkedHashSet<>(ModelNames.all().values())) {
-			model.names().stream().filter(files::containsKey).findFirst()
-					.ifPresent(name -> waiting.put(model,
-							CompletableFuture.supplyAsync(() -> family(name, model, files.get(name), resources, complain), executor)));
-		}
-		var families = new LinkedHashMap<ModelNames.Model, Family>();
-		waiting.forEach((model, future) -> {
-			var family = future.join();
-			if (family != null) {
-				families.put(model, family);
-			}
-		});
-		return families;
-	}
-
-	/** A model may be in a folder with its own name, and its variants have a number behind theirs. */
-	private static void note(ResourceLocation file, String folder, Map<String, Map<Integer, ResourceLocation>> into) {
-		var path = file.getPath().substring(folder.length(), file.getPath().length() - 4);
-		int slash = path.lastIndexOf('/');
-		var name = path.substring(slash + 1);
-		var numbered = NUMBERED.matcher(name);
-		var base = numbered.matches() ? numbered.group(1) : name;
-		if (slash < 0 || path.substring(0, slash).equals(base)) {
-			into.computeIfAbsent(base, any -> new TreeMap<>()).putIfAbsent(numbered.matches() ? Integer.parseInt(numbered.group(2)) : 1,
-					file);
-		}
-	}
-
-	/** @return null if none of it can be used */
-	private static Family family(String name, ModelNames.Model model, Map<Integer, ResourceLocation> files, ResourceManager resources,
-			Consumer<String> complain) {
-		var variants = new ArrayList<Variant>();
-		var numbers = new HashMap<Integer, Integer>();
-		var first = files.get(1);
-		try {
-			variants.add(first == null ? new Variant(name, new Shape(null, -1, List.of()), model, any -> {})
-					: variant(name, first, model, resources, complain));
-		} catch (RuntimeException | StackOverflowError failure) {
-			complain.accept(sorry(first, "and Minecraft's model stays: " + reason(failure)));
-			return null;
-		}
-		files.forEach((number, file) -> {
-			if (number != 1) {
-				try {
-					var variant = variant(name + number, file, model, resources, complain);
-					numbers.put(number, variants.size());
-					variants.add(variant);
-				} catch (RuntimeException | StackOverflowError failure) {
-					complain.accept(sorry(file, "and the first model takes its place: " + reason(failure)));
-				}
-			}
-		});
-		var any = first == null ? files.values().iterator().next() : first;
-		var folder = any.getPath().substring(0, any.getPath().lastIndexOf('/') + 1);
-		var properties = any.withPath(folder + name + ".properties");
-		Rules rules = null;
-		try {
-			var text = text(resources, properties);
-			if (text != null) {
-				rules = Rules.read(text);
-			} else if (!numbers.isEmpty()) {
-				rules = Rules.any(IntStream.concat(IntStream.of(1), numbers.keySet().stream().mapToInt(i -> i).sorted()).toArray());
-			}
-		} catch (RuntimeException failure) {
-			complain.accept(sorry(properties, "and the first model counts: " + reason(failure)));
-		}
-		return new Family(variants, numbers, model, rules, folder);
-	}
-
-	private static Variant variant(String name, ResourceLocation file, ModelNames.Model model, ResourceManager resources,
-			Consumer<String> complain) {
-		var folder = file.getPath().substring(0, file.getPath().lastIndexOf('/') + 1);
-		Function<String, String> files = other -> text(resources, ResourceLocation.parse(file(other, folder)));
-		var complaints = new LinkedHashSet<String>();
-		var variant = new Variant(name, Shape.read(text(resources, file), files), model, complaints::add);
-		if (!complaints.isEmpty()) {
-			complain.accept(sorry(file, "completely: " + String.join("; ", complaints.stream().limit(5).toList())
-					+ (complaints.size() > 5 ? " and " + (complaints.size() - 5) + " more" : "")));
-		}
-		return variant;
-	}
-
-	private static String reason(Throwable failure) {
-		return failure instanceof Broken || failure.getMessage() == null && !(failure instanceof StackOverflowError) ? failure.getMessage()
-				: failure.toString();
-	}
-
-	private static String sorry(ResourceLocation file, String what) {
-		return "Cannot read " + file + " " + what;
-	}
-
-	private static String text(ResourceManager resources, ResourceLocation file) {
-		var resource = resources.getResource(file).orElse(null);
-		if (resource == null) {
-			return null;
-		}
-		try (var reader = resource.openAsReader()) {
-			var text = reader.lines().collect(Collectors.joining("\n"));
-			return text.startsWith("\uFEFF") ? text.substring(1) : text;
-		} catch (IOException | UncheckedIOException failure) {
-			throw new Broken(failure.toString());
-		}
-	}
-
-	/**
-	 * @param folder of the file that names it, with a slash at the end
-	 * @return the place in the pack that a name in a file means
-	 */
-	static String file(String name, String folder) {
-		if (name.startsWith("./")) {
-			return folder + name.substring(2);
-		}
-		if (name.startsWith("~/")) {
-			return "optifine/" + name.substring(2);
-		}
-		return name.contains("/") || name.contains(":") ? name : folder + name;
-	}
-
+	/** @return Minecraft's part, or one with what the pack has for it */
 	public static ModelPart bake(ModelLayerLocation layer, ModelPart root) {
 		var model = ModelNames.of(layer, forBlock);
 		var family = model == null ? null : families.get(model);
@@ -251,22 +121,28 @@ public final class Shapes {
 	public static Rig find(Model model) {
 		for (Class<?> type = model.getClass(); type != Object.class; type = type.getSuperclass()) {
 			for (var field : type.getDeclaredFields()) {
-				if (field.getType() == ModelPart.class) {
-					try {
-						field.setAccessible(true);
-						var part = (Rig.Holder) field.get(model);
-						if (part != null && part.damascium$rig() != null) {
-							return part.damascium$rig();
-						}
-					} catch (IllegalAccessException | RuntimeException locked) {
-						// Then another field may tell
-					}
+				var rig = field.getType() == ModelPart.class ? rig(field, model) : null;
+				if (rig != null) {
+					return rig;
 				}
 			}
 		}
 		return null;
 	}
 
+	/** @param field of the model, with one of its parts */
+	private static Rig rig(Field field, Model model) {
+		try {
+			field.setAccessible(true);
+			var part = (Rig.Holder) field.get(model);
+			return part == null ? null : part.damascium$rig();
+		} catch (IllegalAccessException | RuntimeException locked) {
+			// Then another field may tell
+			return null;
+		}
+	}
+
+	/** A new frame begins. */
 	public static void begin(Minecraft game) {
 		EntityMoment.begin(game);
 	}
@@ -276,14 +152,18 @@ public final class Shapes {
 		System.arraycopy(USUAL, 0, AROUND, 0, AROUND.length);
 		AROUND[EntityOffsets.SHADOW_SIZE.ordinal()] = shadowSize;
 		AROUND[EntityOffsets.SHADOW_OPACITY.ordinal()] = shadowOpacity;
-		usualSize = shadowSize;
+		usualShadow = shadowSize;
 		current = entity;
 		changesAround = null;
 	}
 
+	private static Rig rig(Model model) {
+		return active ? ((Rig.Holder) model).damascium$rig() : null;
+	}
+
 	/** Remembers what Minecraft is about to move a model with. */
 	public static void note(Model model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
-		noted = active ? ((Rig.Holder) model).damascium$rig() : null;
+		noted = rig(model);
 		if (noted != null) {
 			EntityMoment.set(entity, limbSwing, limbSpeed, age, headYaw, headPitch,
 					model instanceof EntityModel<?> living ? living.attackTime : 0);
@@ -306,6 +186,7 @@ public final class Shapes {
 		EntityMoment.memory = null;
 	}
 
+	/** For models that Minecraft has moved already */
 	public static void move(Model model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
 		note(model, entity, limbSwing, limbSpeed, age, headYaw, headPitch);
 		moveNoted();
@@ -320,14 +201,14 @@ public final class Shapes {
 
 	/** @return the texture that the pack wants for the whole model */
 	public static ResourceLocation texture(Model model, ResourceLocation usual) {
-		var rig = active ? ((Rig.Holder) model).damascium$rig() : null;
+		var rig = rig(model);
 		var texture = rig == null ? null : rig.texture();
 		return texture == null ? usual : texture;
 	}
 
 	/** Adds what has another texture than the rest. */
 	public static void paint(Model model, LivingEntity entity, PoseStack pose, MultiBufferSource buffers, int light) {
-		var rig = active ? ((Rig.Holder) model).damascium$rig() : null;
+		var rig = rig(model);
 		if (rig != null) {
 			rig.drawPainted(model, pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0), -1);
 		}
@@ -341,20 +222,26 @@ public final class Shapes {
 		return shared;
 	}
 
-	/** @param renderer what the renderer has for all entities of the kind, before the age and the scale of this one */
+	/**
+	 * An animation counts more than the size in the file of the model, and that more than Minecraft's.
+	 * @param renderer what the renderer has for all entities of the kind, before the age and the scale of this one
+	 */
 	public static float shadowSize(float usual, float renderer) {
 		if (changesAround == null) {
 			return usual;
 		}
 		double wanted = AROUND[EntityOffsets.SHADOW_SIZE.ordinal()];
-		return wanted != usualSize ? (float) wanted
-				: changesAround.shadow() >= 0 && renderer > 0 ? changesAround.shadow() * usual / renderer : usual;
+		if (wanted != usualShadow) {
+			return (float) wanted;
+		}
+		return changesAround.shadow() >= 0 && renderer > 0 ? changesAround.shadow() * usual / renderer : usual;
 	}
 
 	public static float shadowOpacity(float usual) {
 		return changesAround == null ? usual : (float) AROUND[EntityOffsets.SHADOW_OPACITY.ordinal()];
 	}
 
+	/** @param way 1 to go where the pack wants the shadow, -1 to come back */
 	public static void shiftShadow(PoseStack pose, int way) {
 		if (changesAround != null) {
 			pose.translate(way * AROUND[EntityOffsets.SHADOW_OFFSET_X.ordinal()], 0, way * AROUND[EntityOffsets.SHADOW_OFFSET_Z.ordinal()]);

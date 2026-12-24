@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lets the pack go on right after Minecraft has moved the armor of a horse, which is a model of its own. */
 @Mixin(HorseArmorLayer.class)
 abstract class HorseArmorLayerMixin {
 	@ModifyReceiver(

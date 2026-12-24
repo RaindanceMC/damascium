@@ -7,21 +7,28 @@ public abstract class Motion {
 	/**
 	 * Moves the parts for the entity that {@link EntityMoment} tells about.
 	 *
-	 * @param left what this wrote into Minecraft's parts the last time, for whichever entity, and behind all that what they had in the
-	 * beginning
+	 * @param written what this wrote into Minecraft's parts the last time, for whichever entity, and behind all that what they had in the
+	 * beginning. For each part one number per {@link Channel}
 	 * @param memory of the entity
 	 * @param shared what all entities remember together
 	 * @param around the entity: shadow and leash, see {@link EntityOffsets}
-	 * @param room for what several steps need, with anything in it
+	 * @param scratch for what several steps need, with anything in it
 	 */
-	public abstract void run(ModelPart[] parts, float[] left, double[] memory, double[] shared, double[] around, double[] room);
+	public abstract void run(ModelPart[] parts, float[] written, double[] memory, double[] shared, double[] around, double[] scratch);
 
 	/**
 	 * What a part of Minecraft has before the pack moves it. Minecraft's animation does not touch everything. What it left alone still has
-	 * the value
-	 * for the entity before, and there this one goes on from its own.
+	 * the value for the entity before, and there this one goes on from its own.
+	 *
+	 * @param now what the part has
+	 * @param written what the pack wrote there the last time
+	 * @param remembered what the pack wrote there for this entity, or {@link Double#NaN}
+	 * @param first what the part had in the beginning
 	 */
-	public static double since(float now, float left, double remembered, float first) {
-		return now != left ? now : remembered == remembered ? remembered : first;
+	public static double beforeMoving(float now, float written, double remembered, float first) {
+		if (now != written) {
+			return now;
+		}
+		return Double.isNaN(remembered) ? first : remembered;
 	}
 }

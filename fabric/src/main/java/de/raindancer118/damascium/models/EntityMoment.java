@@ -15,22 +15,27 @@ import net.minecraft.world.level.Level;
 
 /**
  * What expressions can ask for about the entity that is about to be drawn. Each public method without parameters is one of their names,
- * with capitals
- * instead of underscores. They get called only if a pack uses them, at most a few times per entity.
+ * with capitals instead of underscores. They get called only if a pack uses them, at most a few times per entity.
  */
 public final class EntityMoment {
 	/** The numbers 1 to 11 all go into it, so whatever repeats in one of them does not jump when it starts over. */
 	private static final int ROUND = 27720;
+	private static final int TICKS_PER_DAY = 24000;
+	private static final float TICKS_PER_SECOND = 20;
 
+	// The frame
 	static int frame;
+	/** Since the last frame, 0 while the game pauses */
 	private static float seconds;
+	/** How far the frame is between two ticks, 0 to 1 */
 	private static float partial;
+	/** In ticks */
 	private static double time;
 	private static double playerX;
 	private static double playerY;
 	private static double playerZ;
 
-	/** null for blocks */
+	/** What is drawn, null for blocks */
 	static Entity entity;
 	static Memory memory;
 	static float limbSwing;
@@ -38,10 +43,12 @@ public final class EntityMoment {
 	static float age;
 	static float headYaw;
 	static float headPitch;
+	/** How far the arm has swung, 0 to 1 */
 	static float swing;
+	/** The number of the rule that chose the model */
 	static int rule;
 	static boolean onShoulder;
-	/** How far the entity is between two ticks. */
+	/** How far the entity is between two ticks, 0 to 1 */
 	private static float between;
 
 	private EntityMoment() {}
@@ -50,7 +57,7 @@ public final class EntityMoment {
 	static void begin(Minecraft game) {
 		frame = (frame + 1) % ROUND;
 		var timer = game.getTimer();
-		seconds = game.isPaused() ? 0 : timer.getRealtimeDeltaTicks() / 20;
+		seconds = game.isPaused() ? 0 : timer.getRealtimeDeltaTicks() / TICKS_PER_SECOND;
 		partial = timer.getGameTimeDeltaPartialTick(false);
 		time = game.level == null ? 0 : game.level.getGameTime() % ROUND + (double) partial;
 		var player = game.player;
@@ -61,6 +68,7 @@ public final class EntityMoment {
 		}
 	}
 
+	/** Another entity is about to be drawn. The numbers are those that Minecraft gives to its model. */
 	static void set(Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch, float swing) {
 		EntityMoment.entity = entity;
 		EntityMoment.limbSwing = limbSwing;
@@ -79,6 +87,7 @@ public final class EntityMoment {
 		}
 	}
 
+	/** @return null if it is something else */
 	private static LivingEntity living() {
 		return entity instanceof LivingEntity living ? living : null;
 	}
@@ -87,6 +96,7 @@ public final class EntityMoment {
 		return entity == null ? Minecraft.getInstance().level : entity.level();
 	}
 
+	/** @return from -pi to pi */
 	private static double radians(float degrees) {
 		return Mth.wrapDegrees(degrees) * (Math.PI / 180);
 	}
@@ -97,12 +107,12 @@ public final class EntityMoment {
 
 	public static double dayTime() {
 		var level = level();
-		return level == null ? 0 : level.getDayTime() % 24000 + (double) partial;
+		return level == null ? 0 : level.getDayTime() % TICKS_PER_DAY + (double) partial;
 	}
 
 	public static double dayCount() {
 		var level = level();
-		return level == null ? 0 : level.getDayTime() / 24000;
+		return level == null ? 0 : level.getDayTime() / TICKS_PER_DAY;
 	}
 
 	public static double limbSwing() {
@@ -157,8 +167,13 @@ public final class EntityMoment {
 
 	public static double dimension() {
 		var level = level();
-		return level == null || level.dimension() == Level.OVERWORLD ? 0
-				: level.dimension() == Level.NETHER ? -1 : level.dimension() == Level.END ? 1 : 0;
+		if (level == null) {
+			return 0;
+		}
+		if (level.dimension() == Level.NETHER) {
+			return -1;
+		}
+		return level.dimension() == Level.END ? 1 : 0;
 	}
 
 	public static double ruleIndex() {
@@ -216,9 +231,12 @@ public final class EntityMoment {
 
 	/** Mobs turn their body slower than their head, and models are drawn like the body. */
 	public static double rotY() {
+		if (entity == null) {
+			return 0;
+		}
 		var living = living();
-		return entity == null ? 0
-				: radians((living == null ? entity.getViewYRot(between) : Mth.rotLerp(between, living.yBodyRotO, living.yBodyRot)) + 180);
+		float degrees = living == null ? entity.getViewYRot(between) : Mth.rotLerp(between, living.yBodyRotO, living.yBodyRot);
+		return radians(degrees + 180);
 	}
 
 	public static double swingProgress() {
@@ -305,9 +323,13 @@ public final class EntityMoment {
 	}
 
 	public static boolean isSitting() {
-		return entity instanceof TamableAnimal pet ? pet.isInSittingPose()
-				: entity instanceof Fox fox ? fox.isSitting()
-						: entity instanceof Panda panda ? panda.isSitting() : entity instanceof Camel camel && camel.isCamelSitting();
+		return switch (entity) {
+			case TamableAnimal pet -> pet.isInSittingPose();
+			case Fox fox -> fox.isSitting();
+			case Panda panda -> panda.isSitting();
+			case Camel camel -> camel.isCamelSitting();
+			case null, default -> false;
+		};
 	}
 
 	public static boolean isSneaking() {

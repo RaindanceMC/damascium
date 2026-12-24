@@ -98,38 +98,38 @@ class RulesTest {
 
 	@Test
 	void rangesMayBeBelowZero() {
-		var range = Rules.ranges("1-3 6 (-10)-(-5)");
+		var range = Patterns.ranges("1-3 6 (-10)-(-5)");
 		for (int i : new int[] {1, 3, 6, -10, -5}) {
 			assertTrue(range.test(i));
 		}
 		for (int i : new int[] {0, 4, 5, 7, -4, -11}) {
 			assertFalse(range.test(i));
 		}
-		assertThrows(Broken.class, () -> Rules.ranges("some"));
+		assertThrows(Broken.class, () -> Patterns.ranges("some"));
 	}
 
 	@Test
 	void textsAreRecognized() {
-		assertTrue(Rules.text("Alex").test("Alex"));
-		assertFalse(Rules.text("Alex").test("alex"));
-		assertTrue(Rules.text("ipattern:*let?er*").test("My LETTER."));
-		assertTrue(Rules.text("pattern:a.b*").test("a.bc"));
-		assertFalse(Rules.text("pattern:a.b*").test("axbc"));
-		assertTrue(Rules.text("regex:[0-9]+").test("12"));
-		assertTrue(Rules.text("!regex:[0-9]+").test("a"));
-		assertTrue(Rules.text("iregex:ab?").test("A"));
+		assertTrue(Patterns.text("Alex").test("Alex"));
+		assertFalse(Patterns.text("Alex").test("alex"));
+		assertTrue(Patterns.text("ipattern:*let?er*").test("My LETTER."));
+		assertTrue(Patterns.text("pattern:a.b*").test("a.bc"));
+		assertFalse(Patterns.text("pattern:a.b*").test("axbc"));
+		assertTrue(Patterns.text("regex:[0-9]+").test("12"));
+		assertTrue(Patterns.text("!regex:[0-9]+").test("a"));
+		assertTrue(Patterns.text("iregex:ab?").test("A"));
 	}
 
 	@Test
 	void savedValuesAreCompared() {
-		assertTrue(Rules.matches(IntTag.valueOf(3), "3"));
-		assertTrue(Rules.matches(StringTag.valueOf("Alex"), "Alex"));
-		assertTrue(Rules.matches(ByteTag.valueOf(true), "raw:1b"));
-		assertTrue(Rules.matches(ByteTag.valueOf(false), "0"));
-		assertTrue(Rules.matches(null, "exists:false"));
-		assertTrue(Rules.matches(IntTag.valueOf(3), "exists:true"));
-		assertFalse(Rules.matches(null, "3"));
-		assertTrue(Rules.matches(null, "!3"));
+		assertTrue(NbtCondition.matches(IntTag.valueOf(3), "3"));
+		assertTrue(NbtCondition.matches(StringTag.valueOf("Alex"), "Alex"));
+		assertTrue(NbtCondition.matches(ByteTag.valueOf(true), "raw:1b"));
+		assertTrue(NbtCondition.matches(ByteTag.valueOf(false), "0"));
+		assertTrue(NbtCondition.matches(null, "exists:false"));
+		assertTrue(NbtCondition.matches(IntTag.valueOf(3), "exists:true"));
+		assertFalse(NbtCondition.matches(null, "3"));
+		assertTrue(NbtCondition.matches(null, "!3"));
 	}
 
 	@Test

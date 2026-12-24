@@ -12,15 +12,15 @@ final class Boxes {
 
 	private Boxes() {}
 
-	/** @param x where the piece of the box begins in the part that gets the cube */
+	/** @param x where the piece of the box begins in the part that gets the cube, and y and z likewise */
 	static ModelPart.Cube cube(Shape.Box box, Shape.Piece piece, float x, float y, float z) {
+		boolean isWrapped = box.faces() == null;
 		var sides = EnumSet.noneOf(Direction.class);
 		for (var side : SIDES) {
-			if (isThere(box, side) && (box.faces() == null || box.faces()[side.get3DDataValue()] != null)) {
+			if (isThere(box, side) && (isWrapped || box.faces()[side.get3DDataValue()] != null)) {
 				sides.add(side);
 			}
 		}
-		boolean isWrapped = box.faces() == null;
 		var from = box.from();
 		var size = box.size();
 		var grow = box.grow();
@@ -35,17 +35,22 @@ final class Boxes {
 				}
 			}
 		}
-		if (x != 0 || y != 0 || z != 0 || isWrapped && piece.mirrorsV) {
+		boolean mirrorsV = isWrapped && piece.mirrorsV;
+		if (x != 0 || y != 0 || z != 0 || mirrorsV) {
 			for (var polygon : cube.polygons) {
-				float middle = (polygon.vertices[0].v + polygon.vertices[2].v) / 2;
-				for (int i = 0; i < 4; i++) {
-					var vertex = polygon.vertices[i];
-					polygon.vertices[i] = new ModelPart.Vertex(vertex.pos.x() + x, vertex.pos.y() + y, vertex.pos.z() + z, vertex.u,
-							isWrapped && piece.mirrorsV ? 2 * middle - vertex.v : vertex.v);
-				}
+				move(polygon, x, y, z, mirrorsV);
 			}
 		}
 		return cube;
+	}
+
+	private static void move(ModelPart.Polygon polygon, float x, float y, float z, boolean mirrorsV) {
+		float middle = (polygon.vertices[0].v + polygon.vertices[2].v) / 2;
+		for (int i = 0; i < polygon.vertices.length; i++) {
+			var vertex = polygon.vertices[i];
+			polygon.vertices[i] = new ModelPart.Vertex(vertex.pos.x() + x, vertex.pos.y() + y, vertex.pos.z() + z, vertex.u,
+					mirrorsV ? 2 * middle - vertex.v : vertex.v);
+		}
 	}
 
 	/** Boxes without depth have sides nobody can ever see. */
@@ -56,6 +61,7 @@ final class Boxes {
 		return box.size()[one] + 2 * box.grow()[one] != 0 && box.size()[other] + 2 * box.grow()[other] != 0;
 	}
 
+	/** The same side with another place in the texture. */
 	private static ModelPart.Polygon face(ModelPart.Polygon known, float[] uv, Direction side, Shape.Piece piece) {
 		// On top and below, packs count from the other corner
 		boolean isFlat = side.getAxis() == Direction.Axis.Y;

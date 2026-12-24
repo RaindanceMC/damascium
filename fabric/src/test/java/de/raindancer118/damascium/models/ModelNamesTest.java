@@ -3,12 +3,15 @@ package de.raindancer118.damascium.models;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.LayerDefinitions;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.server.Bootstrap;
@@ -59,9 +62,9 @@ class ModelNamesTest {
 	void boxesOfMinecraftAllBelongToSomething() {
 		var lost = new TreeSet<String>();
 		ModelNames.all().forEach((layer, model) -> {
-			var family = new Family(List.of(new Variant("any", new Shape(null, -1, List.of()), model, any -> {})), java.util.Map.of(),
+			var family = new Family(List.of(new Variant("any", new Shape(null, -1, List.of()), model, any -> {})), Map.of(),
 					model, null, "");
-			ROOTS.get(layer.replace("@block", "")).visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, at, cube) -> {
+			ROOTS.get(layer.replace("@block", "")).visit(new PoseStack(), (pose, path, at, cube) -> {
 				// Those are never drawn with this layer, or only as they are
 				if (!path.matches("/(cloak|ear|wind_body.*)") && !layer.equals("breeze_wind") && !layer.equals("shulker@block")
 						&& family.owner(path.substring(Math.min(1, path.length()))).isEmpty()) {
@@ -74,9 +77,9 @@ class ModelNamesTest {
 
 	@Test
 	void shulkerBoxesAreNoShulkers() {
-		assertTrue(ModelNames.of(net.minecraft.client.model.geom.ModelLayers.SHULKER, true).names().contains("shulker_box"));
-		assertTrue(ModelNames.of(net.minecraft.client.model.geom.ModelLayers.SHULKER, false).names().contains("shulker"));
-		assertEquals(ModelNames.of(net.minecraft.client.model.geom.ModelLayers.PIG, true),
-				ModelNames.of(net.minecraft.client.model.geom.ModelLayers.PIG, false));
+		assertTrue(ModelNames.of(ModelLayers.SHULKER, true).names().contains("shulker_box"));
+		assertTrue(ModelNames.of(ModelLayers.SHULKER, false).names().contains("shulker"));
+		assertEquals(ModelNames.of(ModelLayers.PIG, true),
+				ModelNames.of(ModelLayers.PIG, false));
 	}
 }

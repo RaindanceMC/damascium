@@ -13,7 +13,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Clothes and collars with a model of their own */
+/**
+ * Lets the pack go on right after Minecraft has moved clothes that are a model of their own, like those of a drowned or a stray, and gives
+ * them the texture that the pack wants.
+ */
 @Mixin(RenderLayer.class)
 abstract class RenderLayerMixin {
 	@ModifyReceiver(

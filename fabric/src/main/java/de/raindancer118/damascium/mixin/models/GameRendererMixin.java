@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Tells expressions that a new frame begins. They can ask for its number and for the time since the last one. */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Inject(method = "render", at = @At("HEAD"))

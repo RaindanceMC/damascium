@@ -28,23 +28,31 @@ final class ModelNames {
 	 */
 	record Model(List<String> names, Map<String, Where> parts) {}
 
+	private static final String FILE = "/damascium/models.txt";
+
+	/** Only read once somebody asks */
 	private static final class All {
 		private static final Map<String, Model> MODELS = read();
 	}
 
 	private ModelNames() {}
 
+	/** @return by the {@link #key} of their layer */
 	static Map<String, Model> all() {
 		return All.MODELS;
 	}
 
-	/** @return null if it has no name in packs */
+	/**
+	 * @param forBlock whether a block is drawn with it, which can have a name of its own
+	 * @return null if it has no name in packs
+	 */
 	static Model of(ModelLayerLocation layer, boolean forBlock) {
 		if (!layer.getModel().getNamespace().equals("minecraft")) {
 			return null;
 		}
-		var own = forBlock ? All.MODELS.get(key(layer) + "@block") : null;
-		return own != null ? own : All.MODELS.get(key(layer));
+		var key = key(layer);
+		var ofBlock = forBlock ? All.MODELS.get(key + "@block") : null;
+		return ofBlock != null ? ofBlock : All.MODELS.get(key);
 	}
 
 	static String key(ModelLayerLocation layer) {
@@ -55,7 +63,7 @@ final class ModelNames {
 		var lists = new HashMap<String, String>();
 		var models = new LinkedHashMap<String, Model>();
 		try (var reader = new BufferedReader(
-				new InputStreamReader(ModelNames.class.getResourceAsStream("/damascium/models.txt"), StandardCharsets.UTF_8))) {
+				new InputStreamReader(ModelNames.class.getResourceAsStream(FILE), StandardCharsets.UTF_8))) {
 			for (var line : reader.lines().filter(line -> !line.isBlank() && !line.startsWith("#")).toList()) {
 				if (line.startsWith("@")) {
 					int space = line.indexOf(' ');
@@ -76,6 +84,7 @@ final class ModelNames {
 		return models;
 	}
 
+	/** @param text the parts of a model or of a list, as in models.txt */
 	private static void add(String text, Map<String, String> lists, Map<String, Where> parts) {
 		for (var word : text.split(" ")) {
 			if (word.startsWith("@")) {

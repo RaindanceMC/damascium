@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.models;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -10,16 +11,16 @@ import java.util.stream.Collectors;
 
 /**
  * All terms of one model. Never makes the same one twice, and works out right away what does not depend on anything. Whole branches
- * disappear like
- * that, because packs ask themselves in every line which version they were made for.
+ * disappear like that, because packs ask themselves in every line which version they were made for.
  */
 final class Terms {
 	static final Set<String> COMPARISONS = Set.of("<", "<=", ">", ">=", "==", "!=");
+	/** Operators that do not care which side comes first */
 	private static final Set<String> EITHER_WAY = Set.of("+", "*", "==", "!=");
 	/** Functions that give something else every time, or do something */
 	static final Set<String> LIVELY = Set.of("chance", "print", "printb");
 	static final Map<String, Method> FUNCTIONS = Arrays.stream(Functions.class.getDeclaredMethods())
-			.filter(method -> java.lang.reflect.Modifier.isPublic(method.getModifiers()))
+			.filter(method -> Modifier.isPublic(method.getModifiers()))
 			.collect(Collectors.toUnmodifiableMap(Method::getName, method -> method));
 
 	private record Key(Term.Kind kind, Object what, boolean isTruth, List<Integer> of) {}
@@ -52,7 +53,10 @@ final class Terms {
 	}
 
 	Term asNumber(Term term) {
-		return !term.isTruth ? term : term.isConstant() ? number(term.value()) : choice(term, number(1), number(0));
+		if (!term.isTruth) {
+			return term;
+		}
+		return term.isConstant() ? number(term.value()) : choice(term, number(1), number(0));
 	}
 
 	Term asTruth(Term term) {
@@ -76,7 +80,7 @@ final class Terms {
 		return switch (what) {
 			case "!" -> not(asTruth(of[0]));
 			case "&&", "||" -> both(what, asTruth(of[0]), asTruth(of[1]));
-			case "+", "-", "*", "/" -> sum(what, asNumber(of[0]), asNumber(of[1]));
+			case "+", "-", "*", "/" -> calculate(what, asNumber(of[0]), asNumber(of[1]));
 			case "%" -> call("rest", of);
 			case "pow" -> power(asNumber(of[0]), asNumber(of[1]));
 			default -> COMPARISONS.contains(what) ? compare(what, asNumber(of[0]), asNumber(of[1])) : function(what, of);
@@ -84,7 +88,10 @@ final class Terms {
 	}
 
 	private Term not(Term term) {
-		return term.isConstant() ? truth(term.is(0)) : term.what.equals("!") ? term.of[0] : get(Term.Kind.CALL, "!", true, term);
+		if (term.isConstant()) {
+			return truth(term.is(0));
+		}
+		return term.what.equals("!") ? term.of[0] : get(Term.Kind.CALL, "!", true, term);
 	}
 
 	private Term both(String what, Term left, Term right) {
@@ -99,7 +106,7 @@ final class Terms {
 		return left == right ? left : get(Term.Kind.CALL, what, true, left, right);
 	}
 
-	private Term sum(String what, Term left, Term right) {
+	private Term calculate(String what, Term left, Term right) {
 		if (left.isConstant() && right.isConstant()) {
 			double x = left.value();
 			double y = right.value();
@@ -110,33 +117,34 @@ final class Terms {
 				default -> x / y;
 			});
 		}
-		switch (what) {
-			case "+" -> {
-				if (left.is(0) || right.is(0)) {
-					return left.is(0) ? right : left;
-				}
-			}
-			case "-" -> {
-				if (right.is(0)) {
-					return left;
-				}
-			}
-			case "*" -> {
-				// Packs switch parts of a sum off like that
-				if (left.is(0) || right.is(0)) {
-					return number(0);
-				}
-				if (left.is(1) || right.is(1)) {
-					return left.is(1) ? right : left;
-				}
-			}
-			default -> {
-				if (right.isConstant() && !right.is(0)) {
-					return sum("*", left, number(1 / right.value()));
-				}
-			}
+		var simple = switch (what) {
+			case "+" -> simpleSum(left, right);
+			case "-" -> right.is(0) ? left : null;
+			case "*" -> simpleProduct(left, right);
+			// The processor multiplies much faster than it divides
+			default -> right.isConstant() && !right.is(0) ? calculate("*", left, number(1 / right.value())) : null;
+		};
+		return simple == null ? ordered(what, false, left, right) : simple;
+	}
+
+	/** @return null if both sides matter */
+	private static Term simpleSum(Term left, Term right) {
+		if (left.is(0)) {
+			return right;
 		}
-		return ordered(what, false, left, right);
+		return right.is(0) ? left : null;
+	}
+
+	/** @return null if both sides matter */
+	private Term simpleProduct(Term left, Term right) {
+		// Packs switch parts of a sum off like that
+		if (left.is(0) || right.is(0)) {
+			return number(0);
+		}
+		if (left.is(1)) {
+			return right;
+		}
+		return right.is(1) ? left : null;
 	}
 
 	private Term power(Term x, Term y) {
@@ -144,10 +152,10 @@ final class Terms {
 			return x;
 		}
 		if (y.is(2) && !x.isConstant()) {
-			return sum("*", x, x);
+			return calculate("*", x, x);
 		}
 		if (y.is(3) && !x.isConstant()) {
-			return sum("*", sum("*", x, x), x);
+			return calculate("*", calculate("*", x, x), x);
 		}
 		return y.is(0.5) ? function("sqrt", x) : function("pow", x, y);
 	}
@@ -168,6 +176,7 @@ final class Terms {
 		return ordered(what, true, left, right);
 	}
 
+	/** Sorts the sides, so that a + b and b + a are the same term. */
 	private Term ordered(String what, boolean isTruth, Term left, Term right) {
 		return EITHER_WAY.contains(what) && right.id < left.id ? get(Term.Kind.CALL, what, isTruth, right, left)
 				: get(Term.Kind.CALL, what, isTruth, left, right);
@@ -181,14 +190,19 @@ final class Terms {
 			given[i] = types[i] == boolean.class ? asTruth(of[i]) : asNumber(of[i]);
 		}
 		if (given.length > 0 && Arrays.stream(given).allMatch(Term::isConstant) && !LIVELY.contains(name)) {
-			try {
-				var result = method.invoke(null,
-						Arrays.stream(given).map(term -> term.isTruth ? (Object) term.is(1) : term.what).toArray());
-				return result instanceof Boolean truth ? truth(truth) : number((Double) result);
-			} catch (ReflectiveOperationException impossible) {
-				throw new IllegalStateException(impossible);
-			}
+			return result(method, given);
 		}
 		return get(Term.Kind.CALL, name, method.getReturnType() == boolean.class, given);
+	}
+
+	/** Calls a function right now. */
+	private Term result(Method method, Term[] constants) {
+		var values = Arrays.stream(constants).map(term -> term.isTruth ? (Object) term.is(1) : term.what).toArray();
+		try {
+			var result = method.invoke(null, values);
+			return result instanceof Boolean truth ? truth(truth) : number((Double) result);
+		} catch (ReflectiveOperationException impossible) {
+			throw new IllegalStateException(impossible);
+		}
 	}
 }

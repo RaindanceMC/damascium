@@ -12,7 +12,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Shadows are drawn after the entity, when its model has said what they are like. */
+/**
+ * Changes the size, the strength and the place of the round shadow below an entity. It is drawn after the entity, when the model has said
+ * what it should be like.
+ */
 @Mixin(EntityRenderDispatcher.class)
 abstract class EntityRenderDispatcherMixin {
 	@Inject(

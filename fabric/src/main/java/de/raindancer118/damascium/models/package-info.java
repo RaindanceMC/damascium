@@ -1,7 +1,7 @@
 /**
  * Models and animations that resource packs bring for mobs, in the format of OptiFine's {@code .jem} and {@code .jpm} files.
  *
- * <p>{@link de.raindancer118.damascium.models.Shapes} finds the files, {@link de.raindancer118.damascium.models.Shape} reads one and
+ * <p>{@link de.raindancer118.damascium.models.ShapeFiles} finds the files, {@link de.raindancer118.damascium.models.Shape} reads one and
  * {@link de.raindancer118.damascium.models.Rig} builds it into Minecraft's own model, so armor, saddles and
  * {@link de.raindancer118.damascium.batch} go on working. The expressions of an animation go through
  * {@link de.raindancer118.damascium.models.Grammar} and {@link de.raindancer118.damascium.models.Terms}, and

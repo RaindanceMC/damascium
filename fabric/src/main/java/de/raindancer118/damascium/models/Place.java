@@ -1,9 +1,10 @@
 package de.raindancer118.damascium.models;
 
 /**
- * Something with a value that outlives an expression.
+ * Something with a value that outlives an expression: a variable, or a {@link Channel} of a part.
  *
- * @param name of an entity variable, null for a part
+ * @param name of a variable, null for a part
+ * @param bone the part, null for a variable, and channel likewise
  */
 record Place(Kind kind, String name, Bone bone, Channel channel, boolean isTruth) {
 	enum Kind {

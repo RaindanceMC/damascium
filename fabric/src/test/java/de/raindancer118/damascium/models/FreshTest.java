@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.TreeMap;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.model.geom.LayerDefinitions;
@@ -29,7 +30,7 @@ class FreshTest {
 		assumeTrue(Files.exists(PACK));
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
-		families = Shapes.read(de.raindancer118.damascium.models.Files.of(PACK, "20-3"), Runnable::run, COMPLAINTS::add);
+		families = ShapeFiles.read(PackInMemory.of(PACK, "20-3"), Runnable::run, COMPLAINTS::add);
 		Shapes.take(families, Runnable::run);
 	}
 
@@ -42,7 +43,7 @@ class FreshTest {
 	/** The class that is made for a model against going through its expressions one by one */
 	@Test
 	void classesDoWhatTheExpressionsSay() {
-		var random = new java.util.Random(1);
+		var random = new Random(1);
 		int[] count = new int[1];
 		families.forEach((model, family) -> {
 			var layer = LayerDefinitions.createRoots().entrySet().stream().filter(
@@ -58,8 +59,8 @@ class FreshTest {
 							random.nextFloat() * 90 - 45, random.nextFloat() * 90 - 45, frame > 10 ? random.nextFloat() : 0);
 					rig.root.getAllParts().forEach(ModelPart::resetPose);
 					var expected = walk.results(rig);
-					variant.motion().run(rig.parts(0), rig.left(0), memory, Shapes.shared(), new double[EntityOffsets.values().length],
-							variant.room);
+					variant.motion().run(rig.parts(0), rig.written(0), memory, Shapes.shared(), new double[EntityOffsets.values().length],
+							variant.scratch);
 					expected.forEach((place, value) -> {
 						if (place.kind() == Place.Kind.PART) {
 							var part = rig.parts(0)[variant.bones.indexOf(place.bone())];
@@ -103,5 +104,4 @@ class FreshTest {
 		assertEquals(Map.of(), wrong);
 		assertTrue(count[0] > 200, "Only " + count[0]);
 	}
-
 }

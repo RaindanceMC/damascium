@@ -3,9 +3,11 @@ package de.raindancer118.damascium.models;
 import java.util.Locale;
 import net.minecraft.client.model.geom.ModelPart;
 
-/** What a model variable like head.rx can change about a part. */
+/** What a model variable like head.rx can change about a part: where it is, how it is turned, its size and whether it is there. */
 enum Channel {
 	TX, TY, TZ, RX, RY, RZ, SX, SY, SZ, VISIBLE, VISIBLE_BOXES;
+
+	static final int COUNT = values().length;
 
 	/** @return null if there is no such thing */
 	static Channel of(String name) {

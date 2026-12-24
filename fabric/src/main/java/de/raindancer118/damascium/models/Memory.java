@@ -6,7 +6,7 @@ import net.minecraft.world.entity.Entity;
 
 /** What an entity remembers from one frame to the next: the variables var and varb of its models. */
 public final class Memory {
-	/** An entity */
+	/** An entity, which keeps this for us */
 	public interface Holder {
 		Memory damascium$memory();
 
@@ -19,12 +19,13 @@ public final class Memory {
 	final double[] values;
 	/** Where the entity was when it was first drawn. Models that depend on that stay the same when it walks away. */
 	final BlockPos met;
+	/** The highest anger since it was last calm, in ticks */
 	int anger;
-	/** Which model this one has, and which rule said so */
+	/** The number of the model that this one has, 0 before it was chosen, and of the rule that said so */
 	int model;
 	int rule;
-	/** When that has to be asked again, in ticks of the entity */
-	int next;
+	/** When that has to be chosen again, in ticks of the entity */
+	int nextChoice;
 	private final int madeIn = generation;
 
 	Memory(Slots slots, BlockPos met) {
@@ -32,6 +33,7 @@ public final class Memory {
 		this.met = met;
 	}
 
+	/** @param slots of all variables that models remember, for an entity that has none yet */
 	static Memory of(Entity entity, Slots slots) {
 		var holder = (Holder) entity;
 		var memory = holder.damascium$memory();

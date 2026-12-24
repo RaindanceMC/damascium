@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lets the pack go on right after Minecraft has moved the model of the blue swirls around a charged creeper and a wither. */
 @Mixin(EnergySwirlLayer.class)
 abstract class EnergySwirlLayerMixin {
 	@ModifyReceiver(

@@ -6,10 +6,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import net.minecraft.core.Direction;
 
 /**
  * A model as a pack describes it, in a .jem file.
@@ -21,21 +23,26 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 	/**
 	 * A box, the way around that Minecraft's models have. Y points down.
 	 *
-	 * @param faces for each side of the box, in the order of Direction, two corners of the texture, or null if it is left out. null if the
-	 * texture is
-	 * wrapped around the box as usual
+	 * @param faces for each side of the box, in the order of Direction, two corners of the texture, or null if it is left out. The whole
+	 * array is null if the texture is wrapped around the box as usual
+	 * @param from its corner with the lowest numbers
+	 * @param grow how far it is larger than its size on each side, without an effect on the texture
 	 */
 	record Box(float u, float v, float[][] faces, float[] from, float[] size, float[] grow) {}
 
 	/** One line of an animation */
 	record Line(String name, String expression) {}
 
+	/** A part of the pack, with boxes and other pieces in it */
 	static final class Piece {
 		String id = "";
 		/** Of Minecraft's model, for those that are not in another piece */
 		String part = "";
+		/** Whether Minecraft's part stays there as well */
 		boolean isAttached;
+		/** null for the one of the model */
 		String texture;
+		/** Size of the texture that the boxes count in */
 		float width = 64;
 		float height = 32;
 		boolean mirrorsU;
@@ -47,6 +54,7 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		final List<Box> boxes = new ArrayList<>();
 		final List<Piece> pieces = new ArrayList<>();
 		final List<Line> lines = new ArrayList<>();
+		/** What stands for this piece in expressions */
 		final Bone bone = new Bone(null, this);
 
 		/** @return what it has before anything moves, a truth as 0 or 1 */
@@ -79,6 +87,7 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		}
 	}
 
+	/** Their names, in the order of Direction */
 	private static final List<List<String>> FACES = List.of(List.of("uvDown"), List.of("uvUp"), List.of("uvNorth", "uvFront"),
 			List.of("uvSouth", "uvBack"), List.of("uvWest", "uvLeft"), List.of("uvEast", "uvRight"));
 	/** Nobody nests parts like that, and an endless one would take the stack with it. */
@@ -134,6 +143,10 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		});
 	}
 
+	/**
+	 * @param size of the texture, if the piece says nothing else, or null
+	 * @param texture likewise
+	 */
 	private static Piece piece(JsonObject json, float[] size, String texture, int depth) {
 		if (depth > DEEPEST) {
 			throw new Broken("Parts in parts in parts, and no end");
@@ -144,27 +157,9 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		piece.isAttached = json.has("attach") && json.get("attach").getAsBoolean();
 		piece.texture = json.has("texture") ? string(json, "texture") : texture;
 		var ownSize = json.has("textureSize") ? floats(json, "textureSize", 2) : size;
-		if (ownSize != null) {
-			piece.width = ownSize[0];
-			piece.height = ownSize[1];
-		}
-		if (!(piece.width > 0 && piece.height > 0)) {
-			throw new Broken("A texture of " + piece.width + " by " + piece.height);
-		}
-		var mirror = json.has("mirrorTexture") ? string(json, "mirrorTexture") : "";
-		piece.mirrorsU = mirror.contains("u");
-		piece.mirrorsV = mirror.contains("v");
+		readTexture(json, ownSize, piece);
 		piece.scale = json.has("scale") ? json.get("scale").getAsFloat() : 1;
-		var invert = json.has("invertAxis") ? string(json, "invertAxis") : "";
-		var translate = floats(json, "translate", 3);
-		var rotate = floats(json, "rotate", 3);
-		var isInverted = new boolean[3];
-		for (int i = 0; i < 3; i++) {
-			isInverted[i] = invert.indexOf('x' + i) >= 0;
-			int sign = isInverted[i] ? -1 : 1;
-			piece.translate[i] = translate == null ? 0 : sign * translate[i];
-			piece.rotate[i] = rotate == null ? 0 : (float) (sign * rotate[i] * Math.PI / 180);
-		}
+		var isInverted = readPlace(json, piece);
 		for (var box : list(json, "boxes")) {
 			piece.boxes.add(box(box.getAsJsonObject(), isInverted));
 		}
@@ -180,6 +175,35 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		return piece;
 	}
 
+	private static void readTexture(JsonObject json, float[] size, Piece piece) {
+		if (size != null) {
+			piece.width = size[0];
+			piece.height = size[1];
+		}
+		// Also refuses numbers that are none
+		if (!(piece.width > 0 && piece.height > 0)) {
+			throw new Broken("A texture of " + piece.width + " by " + piece.height);
+		}
+		var mirror = json.has("mirrorTexture") ? string(json, "mirrorTexture") : "";
+		piece.mirrorsU = mirror.contains("u");
+		piece.mirrorsV = mirror.contains("v");
+	}
+
+	/** @return for x, y and z, whether the pack counts to the other side */
+	private static boolean[] readPlace(JsonObject json, Piece piece) {
+		var invert = json.has("invertAxis") ? string(json, "invertAxis") : "";
+		var translate = floats(json, "translate", 3);
+		var rotate = floats(json, "rotate", 3);
+		var isInverted = new boolean[3];
+		for (int i = 0; i < 3; i++) {
+			isInverted[i] = invert.indexOf('x' + i) >= 0;
+			int sign = isInverted[i] ? -1 : 1;
+			piece.translate[i] = translate == null ? 0 : sign * translate[i];
+			piece.rotate[i] = rotate == null ? 0 : (float) (sign * rotate[i] * Math.PI / 180);
+		}
+		return isInverted;
+	}
+
 	private static Box box(JsonObject json, boolean[] isInverted) {
 		var place = floats(json, "coordinates", 6);
 		if (place == null) {
@@ -187,30 +211,40 @@ record Shape(String texture, float shadow, List<Piece> pieces) {
 		}
 		var from = new float[3];
 		var size = new float[3];
-		var grow = new float[3];
-		var grows = floats(json, "sizesAdd", 3);
 		for (int i = 0; i < 3; i++) {
 			size[i] = place[i + 3];
 			from[i] = isInverted[i] ? -place[i] - size[i] : place[i];
-			grow[i] = grows != null ? grows[i] : json.has("sizeAdd") ? json.get("sizeAdd").getAsFloat() : 0;
 		}
+		var grow = grow(json);
 		var offset = floats(json, "textureOffset", 2);
-		if (offset != null) {
-			return new Box(offset[0], offset[1], null, from, size, grow);
+		return offset == null ? new Box(0, 0, faces(json, isInverted), from, size, grow)
+				: new Box(offset[0], offset[1], null, from, size, grow);
+	}
+
+	private static float[] grow(JsonObject json) {
+		var grow = floats(json, "sizesAdd", 3);
+		if (grow == null) {
+			grow = new float[3];
+			Arrays.fill(grow, json.has("sizeAdd") ? json.get("sizeAdd").getAsFloat() : 0);
 		}
-		var faces = new float[6][];
-		for (int i = 0; i < 6; i++) {
-			// Down and up, north and south, west and east: turning an axis around swaps two
-			int side = isInverted[i < 2 ? 1 : i < 4 ? 2 : 0] ? i ^ 1 : i;
+		return grow;
+	}
+
+	private static float[][] faces(JsonObject json, boolean[] isInverted) {
+		var faces = new float[FACES.size()][];
+		for (int i = 0; i < faces.length; i++) {
+			// Down and up, north and south, west and east are next to each other, and turning an axis around swaps two
+			int side = isInverted[Direction.from3DDataValue(i).getAxis().ordinal()] ? i ^ 1 : i;
 			for (var name : FACES.get(i)) {
 				if (json.has(name)) {
 					faces[side] = floats(json, name, 4);
 				}
 			}
 		}
-		return new Box(0, 0, faces, from, size, grow);
+		return faces;
 	}
 
+	/** @return null if it is not there, like the others below */
 	private static String string(JsonObject json, String name) {
 		return json.has(name) ? json.get(name).getAsString() : null;
 	}

@@ -11,7 +11,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The one part of a mob that is a block. Packs have a texture for it, and an empty one if their model has mushrooms of its own. */
+/**
+ * Draws the mushrooms of a mooshroom with the texture that the pack has for them. They are the one part of a mob that is a block, see
+ * {@link Mushrooms}.
+ */
 @Mixin(MushroomCowMushroomLayer.class)
 abstract class MushroomCowMushroomLayerMixin {
 	@Inject(method = "renderMushroomBlock", at = @At("HEAD"), cancellable = true)

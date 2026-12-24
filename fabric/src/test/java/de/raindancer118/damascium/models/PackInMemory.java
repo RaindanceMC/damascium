@@ -18,23 +18,23 @@ import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** A resource pack in memory */
-final class Files implements ResourceManager {
+/** A resource pack that only exists in memory */
+final class PackInMemory implements ResourceManager {
 	private final Map<ResourceLocation, Resource> all = new LinkedHashMap<>();
 
 	/** @param path below assets/minecraft */
-	Files with(String path, String text) {
+	PackInMemory with(String path, String text) {
 		return with(path, text.getBytes(StandardCharsets.UTF_8));
 	}
 
-	Files with(String path, byte[] content) {
+	PackInMemory with(String path, byte[] content) {
 		all.put(ResourceLocation.withDefaultNamespace(path), new Resource(null, () -> new ByteArrayInputStream(content)));
 		return this;
 	}
 
 	/** @param overlays folders in the pack that count more than the rest, the last one most */
-	static Files of(Path zip, String... overlays) throws IOException {
-		var files = new Files();
+	static PackInMemory of(Path zip, String... overlays) throws IOException {
+		var files = new PackInMemory();
 		try (var pack = new ZipFile(zip.toFile())) {
 			for (var folder : Stream.concat(Stream.of(""), Stream.of(overlays).map(overlay -> overlay + "/")).toList()) {
 				var start = folder + "assets/minecraft/";

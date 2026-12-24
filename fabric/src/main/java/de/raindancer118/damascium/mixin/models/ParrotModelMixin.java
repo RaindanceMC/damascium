@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A parrot on a shoulder is no entity of its own. */
+/** Lets the pack move a parrot on a shoulder. That is no entity of its own, so Minecraft moves its model in another way. */
 @Mixin(ParrotModel.class)
 abstract class ParrotModelMixin {
 	@Inject(

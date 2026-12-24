@@ -3,11 +3,11 @@
 Packs can bring their own models and animations for mobs, in the format of OptiFine's `cem_model.txt` and `cem_animation.txt`. Written from that documentation and from the packs
 themselves. With `entity_model_features` installed, all of it stays out of the way (`Choice`).
 
-**Without such a pack nothing is different.** `Shapes.read` finds no file, so `Shapes.active` is false (`ShapesTest.withoutAPackNothingIsTouched`). Then `EntityModelSetMixin` hands on
+**Without such a pack nothing is different.** `ShapeFiles.read` finds no file, so `Shapes.active` is false (`ShapesTest.withoutAPackNothingIsTouched`). Then `EntityModelSetMixin` hands on
 the very part that Minecraft baked, every other hook ends at a test of that field or of `Shapes.noted` and `Shapes.changesAround`, which nobody sets, and `Shapes.headsMove` is false, so
 `StaticBlockEntities` records heads as before. The switch `entityModels` leads to the same place.
 
-**Models of a pack are drawn like Minecraft's.** `Rig` makes them of `ModelPart` and `ModelPart.Cube`, no classes of its own. Each side has four corners and a normal along an axis, which
+**Models of a pack are drawn like Minecraft's.** `RigBuilder` makes them of `ModelPart` and `ModelPart.Cube`, no classes of its own. Each side has four corners and a normal along an axis, which
 is all that lemma 4 asks for. A box is the one Minecraft would have made from the same numbers (`GeometryTest.boxesAreMinecrafts`, also with turned axes, mirrored and with a texture
 for each side). Parts of Minecraft's model stay where Minecraft looks for them, so armor, items in hands and saddles follow. Pieces that nothing moves are written into Minecraft's part right away.
 What the pack moves before a mob is drawn is moved before any part is read, and heads that never stand still are not recorded (lemma 11).

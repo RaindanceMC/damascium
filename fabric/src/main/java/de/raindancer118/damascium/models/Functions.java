@@ -152,7 +152,10 @@ public final class Functions {
 		return x;
 	}
 
-	/** A part at no place at all would take the whole mob with it, and an entity would never forget such a number. */
+	/**
+	 * Called for every number that is written somewhere. A part at no place at all would take the whole mob with it, and an entity would
+	 * never forget such a number.
+	 */
 	public static double sane(double x) {
 		return Math.abs(x) <= Float.MAX_VALUE ? x : 0;
 	}
