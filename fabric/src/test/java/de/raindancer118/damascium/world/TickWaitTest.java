@@ -8,6 +8,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.LockSupport;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
@@ -69,12 +70,32 @@ class TickWaitTest {
 	@Test
 	void sleepsUntilTheTickButNeverForLong() {
 		long start = System.nanoTime();
-		TickWait.sleepUntil(start - 1);
-		TickWait.sleepUntil(start + 2_000_000);
+		TickWait.sleepUntil(Util.getNanos() - 1);
+		TickWait.sleepUntil(Util.getNanos() + 2_000_000);
 		assertTrue(System.nanoTime() - start < NEVER / 2);
 		start = System.nanoTime();
-		TickWait.sleepUntil(start + NEVER);
+		TickWait.sleepUntil(Util.getNanos() + NEVER);
 		assertTrue(System.nanoTime() - start < NEVER / 2);
+	}
+
+	/** In the game Minecraft's clock begins with the window. Taken for the one of Java, every tick would be long over. */
+	@Test
+	void sleepsByTheClockOfMinecraft() {
+		var before = Util.timeSource;
+		long launch = System.nanoTime();
+		Util.timeSource = () -> System.nanoTime() - launch;
+		try {
+			long slept = 0;
+			// Threads may wake up for no reason
+			for (int i = 0; i < 20; i++) {
+				long start = System.nanoTime();
+				TickWait.sleepUntil(Util.getNanos() + 2_000_000);
+				slept = Math.max(slept, System.nanoTime() - start);
+			}
+			assertTrue(slept >= 1_900_000, "slept only " + slept + " ns");
+		} finally {
+			Util.timeSource = before;
+		}
 	}
 
 	/** The one who waits only looks again when somebody wakes it, and still every update runs at once. */

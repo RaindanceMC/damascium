@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.world;
 
 import java.util.concurrent.locks.LockSupport;
+import net.minecraft.Util;
 
 /**
  * Lets the server thread sleep until the next tick begins or somebody has work for it. Minecraft looks for work ten times per millisecond
@@ -12,9 +13,9 @@ public final class TickWait {
 
 	private volatile Thread waiter;
 
-	/** @param nanoTime when the next tick begins, on the clock of {@link System#nanoTime()} */
-	public static void sleepUntil(long nanoTime) {
-		long left = nanoTime - System.nanoTime();
+	/** @param nextTick when it begins, by the clock of Minecraft. In the game that is not the one of {@link System#nanoTime}. */
+	public static void sleepUntil(long nextTick) {
+		long left = nextTick - Util.getNanos();
 		if (left > 0) {
 			LockSupport.parkNanos("waiting for the next tick", Math.min(left, MAX_SLEEP_NANOS));
 		}
