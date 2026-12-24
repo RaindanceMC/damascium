@@ -1,15 +1,15 @@
 package de.raindancer118.damascium.shading;
 
 import static org.lwjgl.opengl.GL11C.*;
+import static org.lwjgl.opengl.GL41C.GL_NUM_PROGRAM_BINARY_FORMATS;
 
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.platform.Platform;
-import de.raindancer118.damascium.shaders.Dimension;
-import de.raindancer118.damascium.shaders.PackException;
-import de.raindancer118.damascium.shaders.ShaderPack;
 import java.io.IOException;
-import java.util.ArrayDeque;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -17,194 +17,266 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Compiles all programs of the chosen pack while the game starts and keeps them on disk, so that no dimension has to wait for them later.
- * The work is cut into steps, one for each frame of the loading screen.
+ * Compiles the programs of packs before anybody needs them and keeps them on disk, for all dimensions: first the chosen pack, then those
+ * that the player marked. Goes on between two worlds and never during one.
  */
-public final class Preparation implements Linker.Collector {
-	private record Work(Linker.Batch program, Linker.Job job) {
+public final class Preparation {
+	/** How far a pack is. The total is 0 while it is not known yet. */
+	public record Progress(Stage stage, int done, int total) {
+	}
+
+	public enum Stage {
+		WAITING, WORKING, READY, BROKEN
 	}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
-	/** How long one step may take if there is more to do */
-	private static final long STEP = 8_000_000;
+	private static final String ALREADY = "";
+	/** At the end of the state in the list of a pack that does not run with this driver */
+	static final String REFUSED = " refused";
+
+	private static final Set<String> WAITING = new LinkedHashSet<>();
+	private static final Map<String, Progress> PROGRESS = new HashMap<>();
+	private static Preparation current;
 
 	private final long start = System.nanoTime();
+	private final String name;
+	private final boolean isDistant = Distance.isDrawn();
 	private final Linker linker = new Linker(Shading.cache());
-	private Runnable frame;
-	private final ShaderPack pack;
-	private final String state;
-	/** Reads the sources of all dimensions one after the other. */
-	private final Deque<CompletableFuture<Dimension>> dimensions = new ArrayDeque<>();
-	/** By their file */
-	private final Map<String, Linker.Job> jobs = new LinkedHashMap<>();
-	private final Set<String> broken = new LinkedHashSet<>();
-	private List<Linker.Job> missing;
-	/** What the driver is busy with */
-	private final List<Work> compiling = new ArrayList<>();
-	private int begun;
-	private int done;
-	private long lastPause = System.nanoTime();
-	private long longest;
+	private final Shading.Opening opening;
+	/** The first line of the list for these programs, or {@link #ALREADY} if it is on disk with all of them */
+	private final CompletableFuture<String> check;
+	/** The missing programs of each dimension, without those of the ones before it. The place of the player comes first. */
+	private CompletableFuture<List<List<Linker.Job>>> translation;
+	/** All programs of each dimension, also those that several of them share */
+	private final Map<String, Set<String>> files = new LinkedHashMap<>();
+	private List<Linking> parts;
 
-	private Preparation(ShaderPack pack) throws IOException {
-		this.pack = pack;
+	private Preparation(String name) {
+		this.name = name;
+		opening = Shading.opening(name);
 		// Programs also depend on who translates them, on the driver and on whether the terrain takes part
-		state = String.join(" ", pack.hash(), Platform.version(), String.valueOf(Shading.terrainInputs() != null), glGetString(GL_RENDERER), glGetString(GL_VERSION));
+		var maker = String.join(" ", Platform.version(), String.valueOf(Shading.terrainInputs() != null), glGetString(GL_RENDERER), glGetString(GL_VERSION));
+		check = CompletableFuture.supplyAsync(() -> check(maker));
 	}
 
-	/** To be called once when the resources of the game and the {@link TerrainPasses.Inputs} are there. @return null if there is nothing to do */
-	public static Preparation start() {
-		if (Shading.selected().isEmpty() || !Shading.canDraw()) {
-			return null;
+	/** Puts the chosen pack in line and then the marked ones, or nothing if the player does not want that. */
+	public static void start() {
+		WAITING.clear();
+		PROGRESS.clear();
+		cancel();
+		if (!Shading.selected().isEmpty()) {
+			add(Shading.selected());
 		}
-		ShaderPack pack = null;
-		try {
-			long start = System.nanoTime();
-			pack = Shading.open(Shading.selected());
-			var preparation = new Preparation(pack);
-			var files = Prepared.read(Shading.cache(), preparation.state);
-			if (files == null && preparation.linker.keeps()) {
-				preparation.readDimensions();
-				return preparation;
-			}
-			if (files != null) {
-				preparation.linker.keep(files);
-				LOG.info("Shaders of {} were prepared before, checked in {} ms", Shading.selected(), (System.nanoTime() - start) / 1000000);
-			}
-		} catch (IOException | RuntimeException failure) {
-			LOG.error("Cannot prepare the shaders of {}", Shading.selected(), failure);
-		}
-		if (pack != null) {
-			pack.close();
-		}
-		return null;
+		Shading.wished().forEach(Preparation::add);
 	}
 
-	private void readDimensions() {
-		var folders = new LinkedHashMap<String, String>();
-		DIMENSIONS.forEach(dimension -> folders.putIfAbsent(pack.folder(dimension), dimension));
-		CompletableFuture<Dimension> before = CompletableFuture.completedFuture(null);
-		for (var dimension : folders.values()) {
-			before = before.thenApplyAsync(any -> pack.dimension(dimension));
-			dimensions.add(before);
+	/** Also for a pack that has changed */
+	static void add(String name) {
+		if (!Settings.get().prepareShaders || !Shading.canDraw() || glGetInteger(GL_NUM_PROGRAM_BINARY_FORMATS) == 0) {
+			return;
+		}
+		remove(name);
+		WAITING.add(name);
+		PROGRESS.put(name, new Progress(Stage.WAITING, 0, 0));
+	}
+
+	static void remove(String name) {
+		WAITING.remove(name);
+		PROGRESS.remove(name);
+		if (current != null && current.name.equals(name)) {
+			cancel();
 		}
 	}
 
-	/** @return how many programs there are to compile, 0 while that is not known yet */
-	public int total() {
-		return missing == null ? 0 : missing.size();
+	private static void cancel() {
+		if (current != null) {
+			current.delete();
+			current = null;
+		}
 	}
 
-	public int done() {
-		return done;
+	/** The game loads its shaders anew, and a translation looks at them. */
+	static void forget() {
+		if (current != null && current.translation != null && current.parts == null) {
+			add(current.name);
+		}
+	}
+
+	/** @return null for a pack that nobody asked for */
+	public static Progress of(String name) {
+		return PROGRESS.get(name);
+	}
+
+	/** Whether the chosen pack still misses programs for the place where the player was last. That is worth a longer loading screen. */
+	public static boolean holdsUp() {
+		return current != null && current.name.equals(Shading.selected()) && current.isNeeded() || WAITING.contains(Shading.selected());
+	}
+
+	private boolean isNeeded() {
+		return !check.isDone() || !isKnown() && (parts == null || parts.getFirst().done() < parts.getFirst().total());
+	}
+
+	/** How far the programs are that {@link #holdsUp} is about */
+	public static Progress first() {
+		var part = current == null || current.parts == null ? null : current.parts.getFirst();
+		return part == null ? new Progress(Stage.WORKING, 0, 0) : new Progress(Stage.WORKING, part.done(), part.total());
 	}
 
 	/**
-	 * Does a part of the work.
+	 * Does a part of the work, only between two worlds.
 	 *
-	 * @param frame lets the window go on for a frame in the middle of it, without calling this again
-	 * @return false once everything is done, or if it failed
+	 * @param until when to stop, some of {@link System#nanoTime}
+	 * @param most how many programs the driver may work on at the same time. It finishes them even if a world begins in the meantime.
 	 */
-	public boolean step(Runnable frame) {
-		this.frame = frame;
-		lastPause = System.nanoTime();
-		try {
-			if (!dimensions.isEmpty()) {
-				if (dimensions.peek().isDone()) {
-					collect(dimensions.poll().join());
+	public static void advance(long until, int most) {
+		while (current != null || !WAITING.isEmpty()) {
+			if (current != null && current.isDistant != Distance.isDrawn()) {
+				add(current.name);
+			}
+			if (current == null) {
+				// Whoever opens a world next will want the chosen one
+				var name = WAITING.contains(Shading.selected()) ? Shading.selected() : WAITING.iterator().next();
+				WAITING.remove(name);
+				current = new Preparation(name);
+			}
+			var stage = current.step(until, most);
+			var parts = current.parts == null ? List.<Linking>of() : current.parts;
+			PROGRESS.put(current.name, new Progress(stage, parts.stream().mapToInt(Linking::done).sum(), parts.stream().mapToInt(Linking::total).sum()));
+			if (stage == Stage.WORKING) {
+				return;
+			}
+			cancel();
+		}
+	}
+
+	private String check(String maker) {
+		try (var pack = opening.open()) {
+			var state = pack.hash() + " " + maker;
+			var kept = Prepared.read(Shading.cache(), name, state);
+			boolean isBroken = kept == null;
+			if (isBroken) {
+				kept = Prepared.read(Shading.cache(), name, state + REFUSED);
+			}
+			if (kept == null) {
+				return state;
+			}
+			linker.keep(kept);
+			return isBroken ? REFUSED : ALREADY;
+		} catch (IOException broken) {
+			throw new UncheckedIOException(broken);
+		}
+	}
+
+	private List<List<Linker.Job>> translate() {
+		try (var pack = opening.open()) {
+			var dimensions = new LinkedHashSet<>(List.of(Shading.lastPlace()));
+			dimensions.addAll(DIMENSIONS);
+			var folders = new HashMap<String, String>();
+			var known = new HashSet<String>();
+			var missing = new ArrayList<List<Linker.Job>>();
+			for (var dimension : dimensions) {
+				var same = folders.putIfAbsent(pack.folder(dimension), dimension);
+				if (same != null) {
+					files.put(dimension, files.get(same));
+					continue;
 				}
-			} else if (missing == null) {
-				missing = jobs.entrySet().stream().filter(job -> !linker.isKept(job.getKey())).map(Map.Entry::getValue).toList();
-			} else if (done < missing.size()) {
-				compile();
-			} else {
-				finish();
-				return false;
+				var all = new LinkedHashSet<String>();
+				files.put(dimension, all);
+				var pipeline = Pipeline.translate(pack, pack.dimension(dimension));
+				var jobs = new ArrayList<Linker.Job>();
+				for (var job : pipeline.programs.jobs()) {
+					var file = linker.file(job);
+					all.add(file);
+					if (known.add(file) && !linker.isKept(file)) {
+						jobs.add(job);
+					}
+				}
+				pipeline.delete();
+				missing.add(jobs);
 			}
-		} catch (IOException | RuntimeException failure) {
-			LOG.error("Cannot prepare the shaders of {}", Shading.selected(), failure instanceof CompletionException ? failure.getCause() : failure);
-			close();
-			return false;
-		}
-		longest = Math.max(longest, System.nanoTime() - lastPause);
-		return true;
-	}
-
-	/** A pipeline knows best which programs it needs. */
-	private void collect(Dimension dimension) throws IOException {
-		new Pipeline(pack, dimension, new Linker(Shading.cache(), this)).delete();
-	}
-
-	@Override
-	public void add(List<Linker.Job> wanted) {
-		wanted.forEach(job -> jobs.putIfAbsent(linker.file(job), job));
-	}
-
-	@Override
-	public void await(CompletableFuture<?> translation) {
-		while (!translation.isDone()) {
-			longest = Math.max(longest, System.nanoTime() - lastPause);
-			frame.run();
-			lastPause = System.nanoTime();
+			return missing;
+		} catch (IOException broken) {
+			throw new UncheckedIOException(broken);
 		}
 	}
 
-	private void compile() {
-		// Without an answer whether a program is ready, waiting for one at a time is all that is left
-		boolean asks = linker.tellsProgress();
-		while (begun < missing.size() && hasTime() && (asks || compiling.isEmpty())) {
-			var job = missing.get(begun++);
-			compiling.add(new Work(linker.begin(List.of(job)), job));
-		}
-		for (var each = compiling.iterator(); each.hasNext() && (hasTime() || !asks);) {
-			var work = each.next();
-			if (!asks || work.program.isReady(0)) {
-				each.remove();
-				finish(work);
-				done++;
-			}
-		}
+	/** Whether there is nothing to do because it was done before */
+	private boolean isKnown() {
+		return !check.isCompletedExceptionally() && (check.join().equals(ALREADY) || check.join().equals(REFUSED));
 	}
 
-	private boolean hasTime() {
-		return System.nanoTime() - lastPause < STEP;
-	}
-
-	private void finish(Work work) {
+	private Stage step(long until, int most) {
 		try {
-			work.program.finish(0);
-		} catch (PackException refused) {
-			broken.add(linker.file(work.job));
-			LOG.error("Cannot prepare a shader of {}", Shading.selected(), refused);
+			if (!check.isDone()) {
+				return Stage.WORKING;
+			}
+			if (check.join().equals(ALREADY)) {
+				LOG.info("The shaders of {} were prepared before, checked in {} ms", name, millis());
+				return Stage.READY;
+			}
+			if (check.join().equals(REFUSED)) {
+				LOG.warn("The driver has refused shaders of {} before", name);
+				return Stage.BROKEN;
+			}
+			if (translation == null) {
+				if (Minecraft.getInstance().gameRenderer.getShader("particle") == null) {
+					// There is a program for each shader of the game
+					return Stage.WORKING;
+				}
+				translation = CompletableFuture.supplyAsync(this::translate);
+			}
+			if (!translation.isDone()) {
+				return Stage.WORKING;
+			}
+			if (parts == null) {
+				parts = translation.join().stream().map(jobs -> new Linking(linker, jobs)).toList();
+			}
+			for (var part : parts) {
+				if (!part.advance(until, most)) {
+					return Stage.WORKING;
+				}
+			}
+			return finish();
+		} catch (IOException | RuntimeException failure) {
+			LOG.error("Cannot prepare the shaders of {}", name, failure instanceof CompletionException ? failure.getCause() : failure);
+			return Stage.BROKEN;
 		}
-		delete(work);
 	}
 
-	private static void delete(Work work) {
-		work.program.deleteShaders();
-		work.program.deletePrograms();
+	private Stage finish() throws IOException {
+		var stage = Stage.READY;
+		for (var part : parts) {
+			for (int i = 0; i < part.total(); i++) {
+				if (part.refused[i] != null) {
+					LOG.error("Cannot prepare a shader of {}", name, part.refused[i]);
+					// The pack does not run without it anyway, so there is no point in trying it again at every start
+					var file = linker.file(part.jobs.get(i));
+					files.values().forEach(names -> names.remove(file));
+					stage = Stage.BROKEN;
+				}
+			}
+		}
+		Prepared.write(Shading.cache(), name, stage == Stage.BROKEN ? check.join() + REFUSED : check.join(), files);
+		var all = new HashSet<String>();
+		files.values().forEach(all::addAll);
+		linker.keep(all);
+		LOG.info("Prepared the shaders of {} in {} ms: {} programs, {} of them compiled", name, millis(), all.size(), linker.compiled);
+		return stage;
 	}
 
-	private void finish() throws IOException {
-		var files = new LinkedHashSet<>(jobs.keySet());
-		// The pack does not run with them anyway, so there is no point in trying again at every start
-		files.removeAll(broken);
-		Prepared.write(Shading.cache(), state, files);
-		linker.keep(files);
-		close();
-		LOG.info("Prepared the shaders of {} in {} ms: {} programs, {} of them compiled, longest pause {} ms", Shading.selected(), (System.nanoTime() - start) / 1000000,
-			jobs.size(), linker.compiled, longest / 1000000);
+	private long millis() {
+		return (System.nanoTime() - start) / 1_000_000;
 	}
 
-	private void close() {
-		compiling.forEach(Preparation::delete);
-		compiling.clear();
-		// Somebody may still be reading in it
-		CompletableFuture.allOf(dimensions.toArray(CompletableFuture[]::new)).whenComplete((any, failure) -> pack.close());
+	private void delete() {
+		if (parts != null) {
+			parts.forEach(Linking::delete);
+		}
 	}
 }

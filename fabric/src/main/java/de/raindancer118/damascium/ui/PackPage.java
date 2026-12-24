@@ -80,7 +80,7 @@ final class PackPage {
 					group = new ArrayList<>();
 				}
 				case PROFILE -> group.add(profile());
-				case SCREEN -> group.add(new Option.Action(text("screen." + entry.name(), entry.name()), text("screen." + entry.name() + ".comment", ""),
+				case SCREEN -> group.add(new Option.Action(text("screen." + entry.name(), entry.name()), About.only(text("screen." + entry.name() + ".comment", "")),
 					words.apply("value.open"), () -> enter.accept(entry.name())));
 				case OPTION -> group.add(option(entry.name()));
 			}
@@ -88,9 +88,9 @@ final class PackPage {
 		groups.add(group);
 		if (screen.isEmpty() && !options.all().isEmpty()) {
 			groups.add(List.of(
-				new Option.Action(words.apply("option.resetPack"), "", words.apply("value.reset"), this::reset),
-				new Option.Action(words.apply("option.savePack"), "", words.apply("value.save"), () -> PackFolder.choose(true, PackFolder.label(pack) + ".txt", this::save)),
-				new Option.Action(words.apply("option.loadPack"), "", words.apply("value.load"), () -> PackFolder.choose(false, "", this::load))));
+				new Option.Action(words.apply("option.resetPack"), About.NOTHING, words.apply("value.reset"), this::reset),
+				new Option.Action(words.apply("option.savePack"), About.only(words.apply("info.savePack")), words.apply("value.save"), () -> PackFolder.choose(true, PackFolder.label(pack) + ".txt", this::save)),
+				new Option.Action(words.apply("option.loadPack"), About.only(words.apply("info.loadPack")), words.apply("value.load"), () -> PackFolder.choose(false, "", this::load))));
 		}
 		groups.removeIf(List::isEmpty);
 		return new Pages(screen.isEmpty() ? PackFolder.label(pack) : text("screen." + screen, screen), options.all().isEmpty() ? words.apply("note.nothingToSet") : "",
@@ -98,7 +98,7 @@ final class PackPage {
 	}
 
 	private Option<?> profile() {
-		return pick(text("profile", words.apply("option.preset")), text("profile.comment", ""), profiles.all(),
+		return pick(text("profile", words.apply("option.preset")), About.only(text("profile.comment", "")), profiles.all(),
 			profile -> profile == null ? words.apply("preset.own") : text("profile." + profile.name(), profile.name()), () -> profiles.current(options),
 			profile -> change(profile == null ? ownMix : profile.values()), true);
 	}
@@ -106,26 +106,26 @@ final class PackPage {
 	private Option<?> option(String key) {
 		var option = options.get(key);
 		var name = text("option." + key, key);
-		var info = text("option." + key + ".comment", option.comment());
+		var about = About.only(text("option." + key + ".comment", option.comment()));
 		if (option.toggle()) {
-			return new Option.Toggle(name, info, () -> options.value(key).equals("true"), on -> change(Map.of(key, on.toString())));
+			return new Option.Toggle(name, about, () -> options.value(key).equals("true"), on -> change(Map.of(key, on.toString())));
 		}
 		var values = new LinkedHashSet<>(option.values());
 		// A profile may use a value that is missing in the list of the author, and so may the player's file
 		profiles.all().stream().map(profile -> profile.values().get(key)).filter(value -> value != null).forEach(values::add);
 		values.add(options.value(key));
-		return pick(name, info, List.copyOf(values), value -> (text("prefix." + key, "") + text("value." + key + "." + value, value) + text("suffix." + key, "")).strip(),
+		return pick(name, about, List.copyOf(values), value -> (text("prefix." + key, "") + text("value." + key + "." + value, value) + text("suffix." + key, "")).strip(),
 			() -> options.value(key), value -> change(Map.of(key, value)), !menu.sliders.contains(key));
 	}
 
 	/** Next to each other if they fit there, otherwise on a slider. */
-	private static <T> Option<?> pick(String name, String info, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set, boolean sideBySide) {
+	private static <T> Option<?> pick(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set, boolean sideBySide) {
 		if (sideBySide && choices.size() <= MOST_CHOICES && choices.stream().map(label).mapToInt(String::length).sum() <= MOST_LETTERS) {
-			return new Option.Pick<>(name, info, choices, label, get, set);
+			return new Option.Pick<>(name, about, choices, label, get, set);
 		}
 		// Before the first one means none of them
 		Function<Integer, T> at = index -> index < 0 ? null : choices.get(index);
-		return new Option.Range(name, info, 0, choices.size() - 1, 1, true, index -> label.apply(at.apply(index)), () -> choices.indexOf(get.get()),
+		return new Option.Range(name, about, 0, choices.size() - 1, 1, true, index -> label.apply(at.apply(index)), () -> choices.indexOf(get.get()),
 			index -> set.accept(at.apply(index)));
 	}
 

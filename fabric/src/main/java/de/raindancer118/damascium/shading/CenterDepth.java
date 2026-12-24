@@ -41,6 +41,9 @@ final class CenterDepth {
 		shader.samplers.add(new Shader.Uniform("sampler2D", "iris_centerDepthSmooth", 1, ""));
 		var units = Map.of("depthtex0", Units.DEPTHS, "iris_centerDepthSmooth", Units.CENTER_DEPTH);
 		program = programs.add("the center depth", () -> shader, List.of(), any -> sampler -> units.get(sampler.name()));
+	}
+
+	void create() {
 		for (int i = 0; i < 2; i++) {
 			textures[i] = glCreateTextures(GL_TEXTURE_2D);
 			glTextureStorage2D(textures[i], 1, GL_R32F, 1, 1);

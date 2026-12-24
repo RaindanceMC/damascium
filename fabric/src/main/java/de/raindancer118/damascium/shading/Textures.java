@@ -12,6 +12,7 @@ import de.raindancer118.damascium.shaders.TextureSource;
 import de.raindancer118.damascium.shaders.TextureStage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,17 +42,27 @@ final class Textures {
 	private final Map<Integer, Integer> fixed = new HashMap<>();
 	private final List<Image> images = new ArrayList<>();
 	private final List<Storage> storages = new ArrayList<>();
+	private final List<Upload> uploads = new ArrayList<>();
 	private int nextUnit = Units.CUSTOM;
 
+	/** Pixels on their way to the graphics card. @param data lets go of them */
+	private record Upload(int unit, IntSupplier texture, Runnable data) {
+	}
+
+	/** Reads everything, {@link #upload} brings it to the graphics card. */
 	Textures(ShaderPack pack, Units units, int noiseResolution) throws IOException {
 		this.pack = pack;
 		this.units = units;
 		var properties = pack.properties();
-		fixed.put(Units.NOISE, properties.noise == null ? noise(noiseResolution) : load(properties.noise));
-		fixed.put(Units.WHITE, pixel(0xFFFFFFFF));
+		if (properties.noise == null) {
+			noise(noiseResolution);
+		} else {
+			load(Units.NOISE, properties.noise);
+		}
+		pixel(Units.WHITE, 0xFFFFFFFF);
 		// Flat and without any special look, as if the resource pack had nothing for it
-		fixed.put(Units.NORMALS, pixel(0xFFFF7F7F));
-		fixed.put(Units.SPECULAR, pixel(0));
+		pixel(Units.NORMALS, 0xFFFF7F7F);
+		pixel(Units.SPECULAR, 0);
 		for (var entry : properties.customTextures.entrySet()) {
 			samplers.put(entry.getKey(), unit(entry.getValue()));
 		}
@@ -95,7 +106,7 @@ final class Textures {
 				var id = ResourceLocation.parse(source.path());
 				borrowed.put(unit, () -> Minecraft.getInstance().getTextureManager().getTexture(id).getId());
 			} else {
-				fixed.put(unit, load(source));
+				load(unit, source);
 			}
 		}
 		return unit;
@@ -136,15 +147,17 @@ final class Textures {
 		return texture;
 	}
 
-	private int pixel(int color) {
-		int texture = own(texture(GL_TEXTURE_2D, false, false));
-		glTextureStorage2D(texture, 1, GL_RGBA8, 1, 1);
-		glTextureSubImage2D(texture, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, new int[] {color});
-		return texture;
+	private void pixel(int unit, int color) {
+		uploads.add(new Upload(unit, () -> {
+			int texture = own(texture(GL_TEXTURE_2D, false, false));
+			glTextureStorage2D(texture, 1, GL_RGBA8, 1, 1);
+			glTextureSubImage2D(texture, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, new int[] {color});
+			return texture;
+		}, () -> { }));
 	}
 
 	/** The same pixels as in Iris (NativeImageBackedNoiseTexture, LGPL-3.0), because the clouds of some packs follow from them */
-	private int noise(int size) {
+	private void noise(int size) {
 		var random = new Random(0);
 		var pixels = MemoryUtil.memAllocInt(size * size);
 		for (int x = 0; x < size; x++) {
@@ -152,12 +165,13 @@ final class Textures {
 				pixels.put(y * size + x, random.nextInt() | 0xFF000000);
 			}
 		}
-		int texture = own(texture(GL_TEXTURE_2D, true, false));
-		glTextureStorage2D(texture, 1, GL_RGBA8, size, size);
-		unpackTightly();
-		glTextureSubImage2D(texture, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-		MemoryUtil.memFree(pixels);
-		return texture;
+		uploads.add(new Upload(Units.NOISE, () -> {
+			int texture = own(texture(GL_TEXTURE_2D, true, false));
+			glTextureStorage2D(texture, 1, GL_RGBA8, size, size);
+			unpackTightly();
+			glTextureSubImage2D(texture, 0, 0, 0, size, size, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+			return texture;
+		}, () -> MemoryUtil.memFree(pixels)));
 	}
 
 	/** Whatever was uploaded last may have left other steps behind. */
@@ -169,7 +183,7 @@ final class Textures {
 		RenderSystem.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
 	}
 
-	private int load(TextureSource source) throws IOException {
+	private void load(int unit, TextureSource source) throws IOException {
 		if (source.fromGame()) {
 			throw new PackException("The noise has to be a file of the pack: " + source.path());
 		}
@@ -177,13 +191,15 @@ final class Textures {
 		byte[] bytes = pack.file(source.path());
 		var raw = source.raw();
 		if (raw == null) {
-			try (var image = NativeImage.read(new ByteArrayInputStream(bytes))) {
+			var image = NativeImage.read(new ByteArrayInputStream(bytes));
+			uploads.add(new Upload(unit, () -> {
 				int texture = own(texture(GL_TEXTURE_2D, filter.blur(), filter.clamp()));
 				glTextureStorage2D(texture, 1, GL_RGBA8, image.getWidth(), image.getHeight());
 				unpackTightly();
 				glTextureSubImage2D(texture, 0, 0, 0, image.getWidth(), image.getHeight(), GL_RGBA, GL_UNSIGNED_BYTE, image.getPixelsRGBA());
 				return texture;
-			}
+			}, image::close));
+			return;
 		}
 		if (bytes.length < raw.bytes()) {
 			throw new PackException(source.path() + " has " + bytes.length + " bytes instead of " + raw.bytes());
@@ -194,8 +210,12 @@ final class Textures {
 			case "TEXTURE_RECTANGLE" -> GL_TEXTURE_RECTANGLE;
 			default -> GL_TEXTURE_2D;
 		};
-		int texture = own(texture(target, filter.blur() && !raw.format().integer, filter.clamp()));
 		var data = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
+		uploads.add(new Upload(unit, () -> upload(target, texture(target, filter.blur() && !raw.format().integer, filter.clamp()), raw, data), () -> MemoryUtil.memFree(data)));
+	}
+
+	private int upload(int target, int texture, TextureSource.Raw raw, ByteBuffer data) {
+		own(texture);
 		unpackTightly();
 		int format = sized(raw.format());
 		switch (target) {
@@ -212,8 +232,19 @@ final class Textures {
 				glTextureSubImage2D(texture, 0, 0, 0, raw.width(), raw.height(), raw.pixels().format(), raw.pixels().type(), data);
 			}
 		}
-		MemoryUtil.memFree(data);
 		return texture;
+	}
+
+	/** To be called once, before the first picture */
+	void upload() {
+		uploads.forEach(upload -> fixed.put(upload.unit, upload.texture.getAsInt()));
+		forgetPixels();
+	}
+
+	/** Instead of {@link #delete} if nothing ever came to the graphics card */
+	void forgetPixels() {
+		uploads.forEach(upload -> upload.data.run());
+		uploads.clear();
 	}
 
 	private static int sized(TextureFormat format) {
@@ -292,6 +323,7 @@ final class Textures {
 	}
 
 	void delete() {
+		forgetPixels();
 		own.forEach(org.lwjgl.opengl.GL11C::glDeleteTextures);
 		images.forEach(image -> glDeleteTextures(image.texture[0]));
 		storages.forEach(storage -> glDeleteBuffers(storage.buffer[0]));

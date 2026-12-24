@@ -15,6 +15,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;
@@ -138,6 +139,10 @@ final class Draws {
 		});
 	}
 
+	Stream<Variant> variants(boolean shadow) {
+		return variants.entrySet().stream().filter(entry -> entry.getKey().shadow == shadow).map(Map.Entry::getValue);
+	}
+
 	/** @param translucent whether the deferred programs are done */
 	void tell(Leftovers leftovers, boolean translucent) {
 		leftovers.draw(new int[] {0}, (translucent ? after : before).second, false);
@@ -145,8 +150,7 @@ final class Draws {
 	}
 
 	static void tell(Pipeline pipeline, Leftovers leftovers, Variant variant, boolean shadow, boolean translucent) {
-		var linked = variant.handle().linked;
-		leftovers.read(linked.colors | linked.colorImages, shadow || !translucent ? pipeline.sidesBefore : pipeline.sidesAfter);
+		leftovers.read(variant.handle(), shadow || !translucent ? pipeline.sidesBefore : pipeline.sidesAfter);
 		if (!shadow) {
 			leftovers.draw(variant.program().drawBuffers, (translucent ? variant.after() : variant.before()).second, false);
 		}
@@ -207,6 +211,7 @@ final class Draws {
 			runs = List.of(new Marks.Run(0, Marks.entity, Marks.blockEntity, Marks.item, Marks.stage));
 		}
 		boolean restores = false;
+		boolean leavesOut = false;
 		Variant current = null;
 		int next;
 		for (int i = 0; i < runs.size(); i = next) {
@@ -231,13 +236,20 @@ final class Draws {
 				if (restores) {
 					Blending.restore();
 				}
+				if (leavesOut) {
+					pipeline.behind.stop();
+				}
 				restores = variant.use(pipeline);
+				leavesOut = !shadow && pipeline.behind.start(variant, run.stage());
 				current = variant;
 			}
 			glDrawElements(mode, count, type.asGLType, (long) run.from() * type.bytes);
 		}
 		if (restores) {
 			Blending.restore();
+		}
+		if (leavesOut) {
+			pipeline.behind.stop();
 		}
 		glUseProgram(0);
 		return true;

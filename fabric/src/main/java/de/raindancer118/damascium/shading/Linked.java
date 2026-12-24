@@ -52,6 +52,10 @@ final class Linked {
 	private final boolean asksForBlockEntity;
 	private final boolean asksForItem;
 	private final boolean asksForStage;
+	/** The only thing that Minecraft changes between the sky and the terrain */
+	final boolean asksForFog;
+	/** Whether it reads or writes an image, packs declare more of them than they use */
+	final boolean usesImages;
 	private final Picture[] pictures;
 	private int picture = -1;
 
@@ -66,10 +70,12 @@ final class Linked {
 		var often = new ArrayList<Slot>();
 		var runs = new HashMap<String, Slot>();
 		int count = glGetProgrami(id, GL_ACTIVE_UNIFORMS);
+		boolean fog = false;
 		var size = BufferUtils.createIntBuffer(1);
 		var type = BufferUtils.createIntBuffer(1);
 		for (int i = 0; i < count; i++) {
 			String uniform = glGetActiveUniform(id, i, size, type);
+			fog |= uniform.startsWith("fog") || uniform.startsWith("iris_Fog");
 			var value = values.get(uniform);
 			int location = glGetUniformLocation(id, uniform);
 			if (value != null && location >= 0) {
@@ -88,6 +94,7 @@ final class Linked {
 		asksForBlockEntity = runs.containsKey("blockEntityId");
 		asksForItem = runs.containsKey("currentRenderedItemId");
 		asksForStage = runs.containsKey("renderStage");
+		asksForFog = fog;
 		for (var sampler : shader.samplers) {
 			int location = glGetUniformLocation(id, sampler.name());
 			if (location >= 0) {
@@ -102,8 +109,10 @@ final class Linked {
 			}
 		}
 		var bound = new ArrayList<Picture>();
+		boolean uses = false;
 		for (var image : shader.images) {
 			int location = glGetUniformLocation(id, image.name());
+			uses |= location >= 0;
 			var picture = images.get(image.name());
 			if (location >= 0 && picture != null) {
 				glProgramUniform1i(id, location, bound.size());
@@ -113,6 +122,7 @@ final class Linked {
 			}
 		}
 		pictures = bound.toArray(Picture[]::new);
+		usesImages = uses;
 		if (shader.sources.containsKey(Stage.COMPUTE)) {
 			groupSize = new int[3];
 			glGetProgramiv(id, GL_COMPUTE_WORK_GROUP_SIZE, groupSize);
@@ -143,6 +153,11 @@ final class Linked {
 	boolean tellsApart(Marks.Run one, Marks.Run other) {
 		return asksForEntity && one.entity() != other.entity() || asksForBlockEntity && one.blockEntity() != other.blockEntity()
 			|| asksForItem && one.item() != other.item() || asksForStage && one.stage() != other.stage();
+	}
+
+	/** The color buffers that it can look at in any way, one bit for each */
+	int allColors() {
+		return colors | colorImages;
 	}
 
 	boolean writesImages() {

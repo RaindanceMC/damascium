@@ -26,7 +26,7 @@ final class Substitutes {
 
 	/** For particles that are drawn apart from the solid ones */
 	static final Choice LATE_PARTICLES = new Choice(ProgramId.PARTICLES_TRANSLUCENT, AlphaTest.CUTOUT);
-	private static final Set<RenderStage> SKY = Set.of(RenderStage.SKY, RenderStage.SUNSET, RenderStage.SUN, RenderStage.MOON, RenderStage.STARS,
+	static final Set<RenderStage> SKY = Set.of(RenderStage.SKY, RenderStage.SUNSET, RenderStage.SUN, RenderStage.MOON, RenderStage.STARS,
 		RenderStage.VOID, RenderStage.CUSTOM_SKY);
 
 	/** Everything that {@link #of} knows, under the names of Minecraft 1.21.1 */

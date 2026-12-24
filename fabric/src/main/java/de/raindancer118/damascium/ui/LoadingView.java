@@ -1,27 +1,45 @@
 package de.raindancer118.damascium.ui;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** The first thing on screen: steel that is forged into a pattern while the game loads. */
 public final class LoadingView {
+	public static final float FADE_SECONDS = 0.15F;
 	private static final float MARK = 132;
 	private static final float BAR = 240;
-	private final Forge forge = new Forge();
+	private final Forge forge;
+
+	public LoadingView() {
+		this(new Forge());
+	}
+
+	LoadingView(Forge forge) {
+		this.forge = forge;
+	}
+
+	/** Draws the screen that shows through at the end. */
+	public static void behind(GuiGraphics graphics, float partialTick) {
+		var screen = Minecraft.getInstance().screen;
+		if (screen != null) {
+			screen.render(graphics, 0, 0, partialTick);
+			graphics.flush();
+		}
+	}
 
 	/** @param opacity below 1 while the next screen shows through */
 	public void draw(GuiGraphics graphics, float progress, float opacity) {
-		draw(graphics, progress, progress, "", opacity);
+		draw(graphics, progress, "", opacity);
 	}
 
-	/** Everything else is loaded by then. @param total 0 as long as it is not known */
-	public void drawShaders(GuiGraphics graphics, int done, int total) {
-		draw(graphics, 1, total == 0 ? 0 : done / (float) total, total == 0 ? Words.of("loading.shaders") : Words.of("loading.shaderCount", done, total), 1);
+	/** @param total 0 as long as it is not known */
+	void drawShaders(GuiGraphics graphics, int done, int total) {
+		draw(graphics, total == 0 ? 0 : done / (float) total, total == 0 ? Words.of("loading.shaders") : Words.of("loading.shaderCount", done, total), 1);
 	}
 
-	/** @param forged how far the steel is, @param progress of the bar */
-	private void draw(GuiGraphics graphics, float forged, float progress, String label, float opacity) {
+	private void draw(GuiGraphics graphics, float progress, String label, float opacity) {
 		var canvas = new Canvas(graphics);
-		forge.progress(forged);
+		forge.progress(progress);
 		canvas.steel(forge, opacity);
 		float middle = canvas.width / 2;
 		float top = canvas.height / 2 - MARK / 2 - 16;

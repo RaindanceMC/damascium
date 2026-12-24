@@ -28,11 +28,6 @@ abstract class MinecraftMixin {
 	@Shadow
 	private Overlay overlay;
 
-	@Shadow
-	private void runTick(boolean render) {
-		throw new AssertionError();
-	}
-
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen damascium$ownSettings(Screen next) {
 		if (next instanceof PauseScreen && level != null) {
@@ -60,9 +55,7 @@ abstract class MinecraftMixin {
 
 	@Inject(method = "runTick", at = @At("HEAD"))
 	private void damascium$frameStarts(boolean render, CallbackInfo ci) {
-		if (ShaderOverlay.isBusy()) {
-			ShaderOverlay.step(() -> runTick(false));
-		}
+		ShaderOverlay.frameStarts();
 		Meter.frameStarts();
 	}
 

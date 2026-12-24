@@ -1,5 +1,7 @@
 package de.raindancer118.damascium.ui;
 
+import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.shading.Preparation;
 import de.raindancer118.damascium.shading.Shading;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,18 +21,32 @@ final class PackFolder {
 	static ShaderPacks packs;
 
 	/** Everything the page shows that can change without a click. */
-	record State(List<String> names, String selected, String problem) {
+	record State(List<String> names, String selected, String problem, boolean prepares) {
 	}
 
 	private PackFolder() {
 	}
 
 	static State state() {
-		return packs == null ? null : new State(List.copyOf(packs.packs()), packs.selected(), packs.problem());
+		return packs == null ? null : new State(List.copyOf(packs.packs()), packs.selected(), packs.problem(), Settings.get().prepareShaders);
 	}
 
 	static String label(String pack) {
 		return pack.replaceFirst("(?i)\\.zip$", "");
+	}
+
+	/** How far its shaders are, an empty text for a pack that is not prepared */
+	static String progress(String pack) {
+		var progress = Preparation.of(pack);
+		if (progress == null) {
+			return "";
+		}
+		return switch (progress.stage()) {
+			case WAITING -> Words.of("state.waiting");
+			case WORKING -> (progress.total() == 0 ? 0 : 100 * progress.done() / progress.total()) + " %";
+			case READY -> Words.of("state.ready");
+			case BROKEN -> Words.of("state.broken");
+		};
 	}
 
 	/**

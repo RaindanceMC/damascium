@@ -44,6 +44,15 @@ final class Units {
 		Arrays.fill(bound, -1);
 	}
 
+	/** Whether the same is in there from the shadow to the end of the picture */
+	static boolean isSteady(int unit) {
+		return unit == ALBEDO || unit == LIGHT || unit >= SHADOW_DEPTHS && unit <= WHITE && unit != CENTER_DEPTH;
+	}
+
+	static boolean isOfShadow(int unit) {
+		return unit >= SHADOW_DEPTHS && unit < NOISE;
+	}
+
 	void bind(int unit, int texture) {
 		if (bound[unit] != texture) {
 			bound[unit] = texture;

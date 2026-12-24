@@ -46,6 +46,21 @@ public final class PackPage implements ShaderPacks {
 	}
 
 	@Override
+	public void apply() {
+		Shading.apply();
+	}
+
+	@Override
+	public boolean isPrepared(String name) {
+		return Shading.wished().contains(name);
+	}
+
+	@Override
+	public void prepare(String name, boolean on) {
+		Shading.wish(name, on);
+	}
+
+	@Override
 	public void reload() {
 		Shading.reload();
 	}

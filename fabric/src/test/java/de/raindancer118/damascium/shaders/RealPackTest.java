@@ -138,6 +138,36 @@ class RealPackTest {
 		}
 	}
 
+	/** Constants meet other rules than uniforms, for example where something is divided by them. */
+	@Test
+	void constantsAreValidToo(@TempDir Path folder) throws Exception {
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
+		var failures = new ArrayList<String>();
+		int count = 0;
+		for (float number : new float[] {0, 1}) {
+			var constants = new HashMap<String, Float>();
+			for (var name : List.of("isEyeInWater", "rainStrength", "wetness", "blindness", "darknessFactor", "nightVision", "viewWidth", "viewHeight", "far", "near", "hideGUI")) {
+				constants.put(name, number);
+			}
+			try (var pack = open(saved(), false)) {
+				for (var dimension : DIMENSIONS) {
+					for (var entry : translate(pack.dimension(dimension), pulled(), false).entrySet()) {
+						var settled = entry.getValue().settled(constants);
+						if (settled != null) {
+							count++;
+							String error = Glslang.check(folder, settled);
+							if (error != null) {
+								failures.add(dimension + " " + entry.getKey() + ": " + error);
+							}
+						}
+					}
+				}
+			}
+		}
+		assertEquals(List.of(), failures);
+		assertTrue(count > 50, count + " programs");
+	}
+
 	@Test
 	void otherPacksAreValidToo(@TempDir Path folder) throws Exception {
 		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH) && packs().size() > 1);

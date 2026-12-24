@@ -9,6 +9,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 
 /** A program that is ready for the driver */
 public final class Shader {
@@ -31,6 +32,7 @@ public final class Shader {
 	public final List<Uniform> blocks = new ArrayList<>();
 	/** Which outputs the fragment shader writes, {@link Program#drawBuffers} says what they mean. */
 	public final TreeSet<Integer> outputs = new TreeSet<>();
+	private static final Pattern NUMBER = Pattern.compile("\\buniform\\s+(?:(?:lowp|mediump|highp)\\s+)?(float|int|bool)\\s+(\\w+)\\s*;");
 	String depthFragment;
 
 	/**
@@ -60,14 +62,43 @@ public final class Shader {
 		if (depthFragment == null) {
 			return null;
 		}
-		var depth = new Shader();
-		depth.sources.putAll(sources);
+		var depth = copy();
 		depth.sources.put(Stage.FRAGMENT, depthFragment);
-		depth.uniforms.addAll(uniforms);
-		depth.samplers.addAll(samplers);
-		depth.images.addAll(images);
-		depth.blocks.addAll(blocks);
 		return depth;
+	}
+
+	/**
+	 * The same program with constants instead of some uniforms.
+	 *
+	 * @param numbers what these uniforms are, by their name
+	 * @return null if it has none of them
+	 */
+	public Shader settled(Map<String, Float> numbers) {
+		var settled = copy();
+		settled.sources.replaceAll((stage, source) -> NUMBER.matcher(source).replaceAll(uniform -> {
+			var number = numbers.get(uniform.group(2));
+			return number == null || !Float.isFinite(number) ? uniform.group() : "const " + uniform.group(1) + " " + uniform.group(2) + " = " + write(uniform.group(1), number) + ";";
+		}));
+		return settled.sources.equals(sources) ? null : settled;
+	}
+
+	/** Like OpenGL turns the number of a uniform into its type */
+	private static String write(String type, float number) {
+		return switch (type) {
+			case "int" -> String.valueOf((int) number);
+			case "bool" -> String.valueOf((int) number != 0);
+			default -> String.valueOf(number);
+		};
+	}
+
+	private Shader copy() {
+		var copy = new Shader();
+		copy.sources.putAll(sources);
+		copy.uniforms.addAll(uniforms);
+		copy.samplers.addAll(samplers);
+		copy.images.addAll(images);
+		copy.blocks.addAll(blocks);
+		return copy;
 	}
 
 	void add(Uniform uniform) {

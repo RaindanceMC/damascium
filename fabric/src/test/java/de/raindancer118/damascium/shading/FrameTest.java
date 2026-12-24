@@ -14,7 +14,6 @@ class FrameTest {
 	void nothingHappensWithoutAPack() {
 		int stamp = Marks.stamp;
 		Frame.begin(0, null, null, null);
-		Frame.beforeSky();
 		Frame.stage(RenderStage.ENTITIES);
 		Frame.earlyParticles(null);
 		Frame.entity((net.minecraft.world.entity.Entity) null);

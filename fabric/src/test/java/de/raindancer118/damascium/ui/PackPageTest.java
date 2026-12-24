@@ -55,6 +55,19 @@ class PackPageTest {
 		}
 
 		@Override
+		public void apply() {
+		}
+
+		@Override
+		public boolean isPrepared(String name) {
+			return false;
+		}
+
+		@Override
+		public void prepare(String name, boolean on) {
+		}
+
+		@Override
 		public void reload() {
 		}
 
@@ -129,13 +142,13 @@ class PackPageTest {
 	@Test
 	void usesTheTextsOfThePack() throws IOException {
 		var style = assertInstanceOf(Option.Pick.class, find(screen(page(), ""), "Style"));
-		assertEquals("How it looks", style.info());
+		assertEquals("How it looks", style.about().text());
 		assertEquals(List.of("1", "2"), style.choices());
 		assertEquals("Ruhig", label(style, "1"));
 		assertEquals("Wild", label(style, "2"));
 		var light = screen(page(), "LIGHT");
 		assertEquals("Light", light.name());
-		assertEquals("Mist over the fields", find(light, "Fog").info());
+		assertEquals("Mist over the fields", find(light, "Fog").about().text());
 		assertEquals("BLOOM", find(light, "BLOOM").name());
 		assertEquals("2 chunks", ((Option.Range) find(light, "SHADOWS")).label().apply(2));
 	}

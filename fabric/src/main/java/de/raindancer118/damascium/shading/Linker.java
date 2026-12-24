@@ -13,13 +13,15 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import org.lwjgl.opengl.GL;
@@ -39,13 +41,6 @@ final class Linker {
 	record Job(String name, Shader shader, List<String> attributes) {
 	}
 
-	interface Collector {
-		void add(List<Job> jobs);
-
-		/** Has to come back once this is done, but may do something else until then. */
-		void await(CompletableFuture<?> translation);
-	}
-
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final int[] STAGES = {GL_VERTEX_SHADER, GL_TESS_CONTROL_SHADER, GL_TESS_EVALUATION_SHADER, GL_GEOMETRY_SHADER, GL_FRAGMENT_SHADER,
 		GL_COMPUTE_SHADER};
@@ -56,19 +51,16 @@ final class Linker {
 	private final String driver;
 	private final boolean keeps;
 	private final boolean tellsProgress;
-	/** Set for a linker that makes no programs and only finds out which ones are wanted */
-	final Collector collector;
+	/** Programs that will probably be wanted, by their file */
+	private final Deque<String> guesses = new ArrayDeque<>();
+	private final Map<String, Integer> guessed = new HashMap<>();
 	/** How many came from the disk, and how many had to be compiled */
 	int kept;
 	int compiled;
 
+	/** Only on the thread that draws, but {@link #file}, {@link #isKept} and {@link #keep} may be called by any. */
 	Linker(Path folder) {
-		this(folder, null);
-	}
-
-	Linker(Path folder, Collector collector) {
 		this.folder = folder;
-		this.collector = collector;
 		driver = glGetString(GL_VENDOR) + "\n" + glGetString(GL_RENDERER) + "\n" + glGetString(GL_VERSION) + "\n";
 		keeps = glGetInteger(GL_NUM_PROGRAM_BINARY_FORMATS) > 0;
 		tellsProgress = GL.getCapabilities().GL_KHR_parallel_shader_compile;
@@ -77,74 +69,102 @@ final class Linker {
 		}
 	}
 
-	/** Programs that the driver has been told about */
-	final class Batch {
-		private final List<Job> jobs;
-		private final Path[] files;
-		/** Null for what came from the disk */
-		private final List<int[]> shaders = new ArrayList<>();
-		final int[] programs;
+	/** A program that the driver has been told about */
+	final class Begun {
+		private final Job job;
+		private final Path file;
+		/** Null for one that came from the disk */
+		private int[] shaders;
+		int program;
 
-		private Batch(List<Job> jobs) {
-			this.jobs = jobs;
-			programs = new int[jobs.size()];
-			files = new Path[jobs.size()];
-			for (int i = 0; i < programs.length; i++) {
-				files[i] = folder.resolve(file(jobs.get(i)));
-				programs[i] = load(files[i]);
-				shaders.add(programs[i] == 0 ? compile(jobs.get(i)) : null);
+		private Begun(Job job) {
+			this.job = job;
+			var name = file(job);
+			file = folder.resolve(name);
+			var early = guessed.remove(name);
+			program = early == null ? load(file) : early;
+			if (program == 0) {
+				compile();
 			}
-			for (int i = 0; i < programs.length; i++) {
-				if (shaders.get(i) != null) {
-					programs[i] = attach(jobs.get(i), shaders.get(i));
+		}
+
+		private void compile() {
+			shaders = Linker.compile(job);
+			program = attach(job, shaders);
+		}
+
+		/** Whether {@link #finish} gets along without waiting for the driver, which not every driver can tell */
+		boolean isReady() {
+			return tellsProgress && glGetProgrami(program, KHRParallelShaderCompile.GL_COMPLETION_STATUS_KHR) == GL_TRUE;
+		}
+
+		/**
+		 * Waits for the program and keeps it on disk.
+		 *
+		 * @return false if the driver did not take the one from the disk any more and compiles it now
+		 */
+		boolean finish() {
+			if (shaders != null) {
+				try {
+					check(job, program, shaders);
+				} catch (PackException refused) {
+					delete();
+					throw refused;
 				}
-			}
-		}
-
-		/** Whether {@link #finish} gets along without waiting for the driver */
-		boolean isReady(int i) {
-			return shaders.get(i) == null || tellsProgress && glGetProgrami(programs[i], KHRParallelShaderCompile.GL_COMPLETION_STATUS_KHR) == GL_TRUE;
-		}
-
-		/** Waits for a program and keeps it on disk. */
-		void finish(int i) {
-			if (shaders.get(i) == null) {
-				kept++;
-			} else {
-				check(jobs.get(i), programs[i], shaders.get(i));
-				save(programs[i], files[i]);
+				save(program, file);
+				deleteShaders();
 				compiled++;
+				return true;
 			}
+			if (glGetProgrami(program, GL_LINK_STATUS) == GL_TRUE) {
+				kept++;
+				return true;
+			}
+			glDeleteProgram(program);
+			compile();
+			return false;
 		}
 
-		void deleteShaders() {
-			shaders.stream().filter(Objects::nonNull).flatMapToInt(Arrays::stream).forEach(GL43C::glDeleteShader);
+		void delete() {
+			deleteShaders();
+			glDeleteProgram(program);
+			program = 0;
 		}
 
-		void deletePrograms() {
-			Arrays.stream(programs).forEach(GL43C::glDeleteProgram);
+		private void deleteShaders() {
+			if (shaders != null) {
+				Arrays.stream(shaders).forEach(GL43C::glDeleteShader);
+				shaders = null;
+			}
 		}
 	}
 
-	/** Hands everything to the driver without waiting for it. */
-	Batch begin(List<Job> jobs) {
-		return new Batch(jobs);
+	/** While nobody knows yet what is needed, these may already come from the disk. @param files as {@link #file} calls them */
+	void guess(Collection<String> files) {
+		guesses.addAll(files);
 	}
 
-	/** @return the numbers of the programs in the order of the jobs */
-	int[] link(List<Job> jobs) {
-		var batch = begin(jobs);
-		try {
-			for (int i = 0; i < jobs.size(); i++) {
-				batch.finish(i);
+	/** Loads what was guessed. @param until when to stop, some of {@link System#nanoTime} */
+	void loadGuesses(long until) {
+		while (!guesses.isEmpty() && System.nanoTime() < until) {
+			var file = guesses.poll();
+			int program = load(folder.resolve(file));
+			if (program != 0) {
+				guessed.put(file, program);
 			}
-			return batch.programs;
-		} catch (PackException broken) {
-			batch.deletePrograms();
-			throw broken;
-		} finally {
-			batch.deleteShaders();
 		}
+	}
+
+	/** Lets go of all guesses that were wrong. */
+	void endGuesses() {
+		guesses.clear();
+		guessed.values().forEach(GL43C::glDeleteProgram);
+		guessed.clear();
+	}
+
+	/** Hands it to the driver without waiting for it. */
+	Begun begin(Job job) {
+		return new Begun(job);
 	}
 
 	/** Whether programs outlive the game, otherwise there is no point in making them early */
@@ -152,7 +172,7 @@ final class Linker {
 		return keeps;
 	}
 
-	/** Whether {@link Batch#isReady} knows the answer before {@link Batch#finish} */
+	/** Whether {@link Begun#isReady} knows the answer before {@link Begun#finish} */
 	boolean tellsProgress() {
 		return tellsProgress;
 	}
@@ -237,10 +257,7 @@ final class Linker {
 			int program = glCreateProgram();
 			int format = binary.getInt();
 			glProgramBinary(program, format, binary);
-			if (glGetProgrami(program, GL_LINK_STATUS) == GL_TRUE) {
-				return program;
-			}
-			glDeleteProgram(program);
+			return program;
 		} catch (IOException broken) {
 			LOG.debug("Cannot read {}", file, broken);
 		} finally {
@@ -282,10 +299,6 @@ final class Linker {
 
 	boolean isKept(String file) {
 		return Files.exists(folder.resolve(file));
-	}
-
-	void tidy(List<Job> jobs) {
-		keep(jobs.stream().map(this::file).toList());
 	}
 
 	/** Marks what is still needed and throws away what nobody asked for in a month. */

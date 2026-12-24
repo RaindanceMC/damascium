@@ -39,7 +39,6 @@ abstract class LevelRendererMixin {
 	private void damascium$begin(DeltaTracker delta, boolean outline, Camera camera, GameRenderer game, LightTexture light, Matrix4f view, Matrix4f projection,
 		CallbackInfo ci) {
 		Frame.begin(delta.getGameTimeDeltaPartialTick(true), camera, view, projection);
-		Frame.beforeSky();
 		Frame.stage(RenderStage.CUSTOM_SKY);
 	}
 
@@ -99,6 +98,12 @@ abstract class LevelRendererMixin {
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=fog"))
 	private void damascium$afterSky(CallbackInfo ci) {
 		Frame.stage(RenderStage.NONE);
+	}
+
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
+		args = "ldc=terrain"))
+	private void damascium$terrain(CallbackInfo ci) {
+		Frame.beforeTerrain();
 	}
 
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",

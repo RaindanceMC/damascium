@@ -8,6 +8,7 @@ import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalFloatRef;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.shading.Shading;
+import de.raindancer118.damascium.ui.ShaderOverlay;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -56,9 +57,10 @@ abstract class GameRendererMixin {
 		Shading.forget();
 	}
 
-	@Inject(method = "renderLevel", at = @At("HEAD"))
-	private void damascium$update(DeltaTracker delta, CallbackInfo ci) {
-		Shading.update();
+	@WrapWithCondition(method = "render", at = @At(value = "INVOKE",
+		target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
+	private boolean damascium$waitForPack(GameRenderer renderer, DeltaTracker delta) {
+		return ShaderOverlay.isWorldShown();
 	}
 
 	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;mul(Lorg/joml/Matrix4fc;)Lorg/joml/Matrix4f;", ordinal = 0,

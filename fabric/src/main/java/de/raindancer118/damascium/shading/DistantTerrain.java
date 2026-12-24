@@ -10,6 +10,8 @@ import de.raindancer118.damascium.shaders.Inputs;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -56,6 +58,8 @@ final class DistantTerrain {
 	Part shadow;
 	/** With water and without, the first one is drawn into */
 	private final int[] depths = new int[2];
+	/** Holds nothing but the depth that is drawn into */
+	private int clearing;
 	private boolean isDirty;
 	private boolean restores;
 
@@ -73,13 +77,17 @@ final class DistantTerrain {
 		}
 	}
 
+	private Stream<Part> parts() {
+		return Stream.of(terrain, water, boxes, shadow).filter(Objects::nonNull);
+	}
+
+	Stream<Variant> variants() {
+		return parts().map(part -> part.variant);
+	}
+
 	/** @param translucent whether the deferred programs are done */
 	void tell(Leftovers leftovers, boolean translucent) {
-		for (var part : new Part[] {terrain, water, boxes, shadow}) {
-			if (part != null) {
-				Draws.tell(pipeline, leftovers, part.variant, part == shadow, translucent);
-			}
-		}
+		parts().forEach(part -> Draws.tell(pipeline, leftovers, part.variant, part == shadow, translucent));
 	}
 
 	private Part part(ProgramId id, Inputs inputs, List<String> attributes, List<String> uniforms, boolean isShadow) {
@@ -102,17 +110,24 @@ final class DistantTerrain {
 			glTextureParameteri(texture, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 			glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		}
+		if (clearing == 0) {
+			clearing = glCreateFramebuffers();
+		}
+		glNamedFramebufferTexture(clearing, GL_DEPTH_ATTACHMENT, depths[0], 0);
 		isDirty = true;
 	}
 
 	void begin() {
+		if (isDirty) {
+			// NVIDIA only skips what is hidden, before its shader runs, if the depth was cleared as part of a framebuffer
+			RenderSystem.depthMask(true);
+			glClearNamedFramebufferfv(clearing, GL_DEPTH, 0, new float[] {1});
+			glClearTexImage(depths[1], 0, GL_DEPTH_COMPONENT, GL_FLOAT, new float[] {1});
+			isDirty = false;
+		}
 		for (int i = 0; i < depths.length; i++) {
-			if (isDirty) {
-				glClearTexImage(depths[i], 0, GL_DEPTH_COMPONENT, GL_FLOAT, new float[] {1});
-			}
 			pipeline.units.bind(Units.DISTANT_DEPTHS + i, depths[i]);
 		}
-		isDirty = false;
 	}
 
 	void beforeTranslucent() {
@@ -163,6 +178,10 @@ final class DistantTerrain {
 		}
 	}
 
+	boolean hasShadow() {
+		return shadow != null;
+	}
+
 	void drawShadow(boolean translucent) {
 		if (shadow != null) {
 			DistantHorizons.drawShadow(translucent);
@@ -198,5 +217,6 @@ final class DistantTerrain {
 
 	void delete() {
 		glDeleteTextures(depths);
+		glDeleteFramebuffers(clearing);
 	}
 }

@@ -1,17 +1,14 @@
 package de.raindancer118.damascium.shading;
 
-import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.Shader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 
-/** Collects the programs of a pipeline, so that they can be translated and compiled side by side. */
+/** The programs of a pipeline. First all of them are asked for and translated, which needs no graphics card, later they get what the driver made of them. */
 final class Programs {
 	/** A program that is there after {@link #link} */
 	static final class Handle {
@@ -21,6 +18,10 @@ final class Programs {
 		private final Function<Shader, ToIntFunction<Shader.Uniform>> units;
 		Shader shader;
 		Linked linked;
+		/** The one to draw with right now, for programs that work on the whole screen: either {@link #linked} or {@link #steady} */
+		Linked current;
+		/** The same with constants, null as long as {@link Steady} has none */
+		Linked steady;
 
 		private Handle(String name, Supplier<Shader> translation, List<String> attributes, Function<Shader, ToIntFunction<Shader.Uniform>> units) {
 			this.name = name;
@@ -29,19 +30,19 @@ final class Programs {
 			this.units = units;
 		}
 
-		private Linker.Job job() {
+		Linker.Job job(Shader shader) {
 			return new Linker.Job(name, shader, attributes);
 		}
 	}
 
-	private final Linker linker;
 	private final Map<String, Value> values;
 	private final Map<String, Linked.Picture> images;
-	private final List<Handle> waiting = new ArrayList<>();
+	/** In the order they were asked for */
+	private final List<Handle> handles = new ArrayList<>();
+	private int translated;
 	private final List<Linked> linked = new ArrayList<>();
 
-	Programs(Linker linker, Map<String, Value> values, Map<String, Linked.Picture> images) {
-		this.linker = linker;
+	Programs(Map<String, Value> values, Map<String, Linked.Picture> images) {
 		this.values = values;
 		this.images = images;
 	}
@@ -49,49 +50,35 @@ final class Programs {
 	/** @param units says for a translated shader which texture unit each of its samplers reads */
 	Handle add(String name, Supplier<Shader> translation, List<String> attributes, Function<Shader, ToIntFunction<Shader.Uniform>> units) {
 		var handle = new Handle(name, translation, attributes, units);
-		waiting.add(handle);
+		handles.add(handle);
 		return handle;
 	}
 
-	/** @return everything that is waiting, translated */
+	/** Works on all cores. @return what was asked for since the last time, translated */
 	List<Handle> translate() {
-		try {
-			if (linker.collector != null) {
-				var translation = CompletableFuture.runAsync(this::translateWaiting);
-				linker.collector.await(translation);
-				translation.join();
-			} else {
-				translateWaiting();
-			}
-		} catch (CompletionException wrapped) {
-			throw wrapped.getCause() instanceof PackException broken ? broken : wrapped;
-		}
-		return waiting;
+		var fresh = List.copyOf(handles.subList(translated, handles.size()));
+		fresh.parallelStream().forEach(handle -> handle.shader = handle.translation.get());
+		translated = handles.size();
+		return fresh;
 	}
 
-	private void translateWaiting() {
-		waiting.parallelStream().forEach(handle -> handle.shader = handle.shader == null ? handle.translation.get() : handle.shader);
+	/** What a {@link Linker} has to make once everything is translated */
+	List<Linker.Job> jobs() {
+		return handles.stream().map(handle -> handle.job(handle.shader)).toList();
 	}
 
-	/** @param all whether this is everything that the pack needs, so that the rest on disk gets old */
-	void link(boolean all) {
-		translate();
-		var jobs = waiting.stream().map(Handle::job).toList();
-		if (linker.collector != null) {
-			linker.collector.add(jobs);
-			waiting.clear();
-			return;
-		}
-		int[] ids = linker.link(jobs);
+	/** @param ids the finished programs in the order of {@link #jobs}, from now on they belong to this */
+	void take(int[] ids) {
 		for (int i = 0; i < ids.length; i++) {
-			var handle = waiting.get(i);
-			handle.linked = new Linked(ids[i], handle.name, handle.shader, values, handle.units.apply(handle.shader), images);
+			var handle = handles.get(i);
+			handle.current = handle.linked = link(handle, handle.shader, ids[i]);
 			linked.add(handle.linked);
 		}
-		waiting.clear();
-		if (all) {
-			linker.tidy(jobs);
-		}
+	}
+
+	/** @param shader the one of the handle, or another version of it with the same textures */
+	Linked link(Handle handle, Shader shader, int id) {
+		return new Linked(id, handle.name, shader, values, handle.units.apply(shader), images);
 	}
 
 	/** @return whether any program reads this texture unit */

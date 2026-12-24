@@ -80,23 +80,33 @@ public final class Frame {
 		Frame.partialTick = partialTick;
 		run(pack -> {
 			pack.begin(partialTick, view, projection, RenderSystem.getShaderFogColor());
+			boolean isShadowFirst = pack.behind.isPossible();
+			if (isShadowFirst) {
+				drawShadow(pack);
+			}
 			if (pack.properties.flag("sky", true)) {
+				pack.behind.begin(pack.terrain.early, view, projection, camera.getPosition());
 				Marks.stage(RenderStage.SKY);
 				pack.horizon.draw(view, projection);
 			}
-		});
-	}
-
-	public static void beforeSky() {
-		if (pipeline == null) {
-			return;
-		}
-		run(pack -> {
-			if (pack.usesShadow) {
-				pack.shadow.draw(camera, partialTick);
+			if (!isShadowFirst) {
+				drawShadow(pack);
 			}
 			pack.prepare();
 		});
+	}
+
+	private static void drawShadow(Pipeline pack) {
+		if (pack.usesShadow) {
+			pack.shadow.draw(camera, partialTick);
+		}
+	}
+
+	/** The sky is done, and whatever other mods add to it. */
+	public static void beforeTerrain() {
+		if (pipeline != null) {
+			pipeline.behind.end();
+		}
 	}
 
 	/** 0 without a pack */

@@ -22,8 +22,15 @@ public interface ShaderPacks {
 	/** For its menu, options and profiles. The caller closes it. */
 	ShaderPack open(String name) throws IOException;
 
-	/** Changes these options of a pack and keeps the others. */
+	/** Changes these options of a pack and keeps the others. The picture only follows with {@link #apply}. */
 	void change(String name, Map<String, String> values) throws IOException;
+
+	void apply();
+
+	/** @return whether its programs are compiled before it is chosen */
+	boolean isPrepared(String name);
+
+	void prepare(String name, boolean on);
 
 	/** Reads the chosen pack from its folder again. */
 	void reload();
