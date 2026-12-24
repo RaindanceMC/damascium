@@ -55,7 +55,8 @@ final class Linker {
 	private final Path folder;
 	/** Another driver needs other programs. */
 	private final String driver;
-	private final boolean keeps;
+	/** Of the programs that the driver takes back, none if it cannot give them away. */
+	private final int[] formats;
 	private final boolean tellsProgress;
 	/** Programs that will probably be wanted, by their file. */
 	private final Deque<String> guesses = new ArrayDeque<>();
@@ -69,7 +70,10 @@ final class Linker {
 	Linker(Path folder) {
 		this.folder = folder;
 		driver = glGetString(GL_VENDOR) + "\n" + glGetString(GL_RENDERER) + "\n" + glGetString(GL_VERSION) + "\n";
-		keeps = glGetInteger(GL_NUM_PROGRAM_BINARY_FORMATS) > 0;
+		formats = new int[glGetInteger(GL_NUM_PROGRAM_BINARY_FORMATS)];
+		if (keeps()) {
+			glGetIntegerv(GL_PROGRAM_BINARY_FORMATS, formats);
+		}
 		tellsProgress = GL.getCapabilities().GL_KHR_parallel_shader_compile;
 		if (tellsProgress) {
 			KHRParallelShaderCompile.glMaxShaderCompilerThreadsKHR(-1);
@@ -182,7 +186,7 @@ final class Linker {
 
 	/** Whether programs outlive the game, otherwise there is no point in making them early. */
 	boolean keeps() {
-		return keeps;
+		return formats.length > 0;
 	}
 
 	/** Whether {@link Begun#isReady} knows the answer before {@link Begun#finish}. */
@@ -214,7 +218,7 @@ final class Linker {
 				glBindAttribLocation(program, i, job.attributes.get(i));
 			}
 		}
-		if (keeps) {
+		if (keeps()) {
 			glProgramParameteri(program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE);
 		}
 		glLinkProgram(program);
@@ -261,7 +265,7 @@ final class Linker {
 
 	/** @return the program of a file, 0 if there is none */
 	private int load(Path file) {
-		if (!keeps || !Files.exists(file)) {
+		if (!keeps() || !Files.exists(file)) {
 			return 0;
 		}
 		ByteBuffer binary = null;
@@ -271,8 +275,12 @@ final class Linker {
 				return 0;
 			}
 			binary = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
-			int program = glCreateProgram();
 			int format = binary.getInt();
+			if (Arrays.stream(formats).noneMatch(known -> known == format)) {
+				// A guess from when the game ran on another graphics card
+				return 0;
+			}
+			int program = glCreateProgram();
 			glProgramBinary(program, format, binary);
 			return program;
 		} catch (IOException broken) {
@@ -284,7 +292,7 @@ final class Linker {
 	}
 
 	private void save(int program, Path file) {
-		int size = keeps ? glGetProgrami(program, GL_PROGRAM_BINARY_LENGTH) : 0;
+		int size = keeps() ? glGetProgrami(program, GL_PROGRAM_BINARY_LENGTH) : 0;
 		if (size <= 0) {
 			return;
 		}
