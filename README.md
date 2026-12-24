@@ -159,6 +159,8 @@ Open *Video Settings → Damascium* and switch off one part after the other. The
 
 `./gradlew build` tests everything and puts the jars into `fabric/build/libs` and `neoforge/build/libs`, `./gradlew -p fabric build` does the same for one of them. `tools/playtest.sh` starts the finished jar in a real game and compares the pixels.
 
+What each part of the code does and where to look first is in [`package-info.java`](fabric/src/main/java/de/raindancer118/damascium/package-info.java), one for each package. `neoforge` builds the same sources and only brings its own [`platform`](neoforge/src/main/java/de/raindancer118/damascium/platform).
+
 ## Licence
 
 Everyone may play with Damascium for free, show it and put the unchanged file into modpacks. All other rights are reserved, the [licence](LICENSE) has the details. The part that draws shader packs follows Iris and is under [LGPL-3.0](licenses/LGPL-3.0.txt). Whose work is in here: [docs/CREDITS.md](docs/CREDITS.md). Not an official Minecraft product, and not approved by or associated with Mojang or Microsoft.
