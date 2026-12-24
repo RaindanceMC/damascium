@@ -162,11 +162,12 @@ Minecraft computes the distances. The same if another mod changes `getBiome`.
 same, the section gets a container for a single value with that biome. Every question to it has the same answer, and saving it gives the same result, because Minecraft makes a new palette out of the values that are there. Chunks from a file have had such containers all along. ∎
 
 **Theorem 17 (saving while the game runs, `Pause`).** In every tick with time left, Minecraft goes through all chunks there are and saves up to 20 that have changed, each one at most every ten seconds. Nearly always there is nothing to save, but to find that out it has to look at
-thousands of chunks. With `Pause`, a tick in which it got through all of them is followed by four without this search, or by one for each thousand chunks if that is more.
+thousands of chunks. With 69000 of them the time until the next tick is not enough, so it begins again in every tick, never gets to the last ones, and nothing is left of the time. With `Pause` a search looks at 1000 chunks per tick at most, goes on in the next one where it stopped, and once it has seen
+everything it rests for four ticks.
 
-*Nothing happens that could not happen in Minecraft.* The search only runs while the tick has time left. Each run with `Pause` is one where these ticks had none, which happens on every server that is busy, and nothing else in those ticks depends on it. *Nothing is lost.* A chunk that has changed keeps
-its mark until it is saved, so the next search finds it, at most four ticks later, a fifth of a second. With 81000 chunks, as many as a view of 128 needs, it is four seconds, less than the ten that Minecraft waits before it saves a chunk again. While there is more to save than one tick may save, there is no pause at all. Chunks that go, and everything when the world is saved as a whole or closed, take other ways: those save each chunk
-before this search is asked. ∎
+*Nothing happens that could not happen in Minecraft.* The search only runs while the tick has time left. What `Pause` leaves out, Minecraft leaves out in ticks without time, which happens on every server that is busy, and nothing else in those ticks depends on it. *Nothing is lost.* A chunk that has changed keeps
+its mark until it is saved. A search goes through the names of all chunks there were when it began, and asks for the chunk of each name as it is then. If one has gone, it was saved on its way out. Who came later is there for the next search. So every chunk has its turn after a fifth of a second and a tick for each thousand chunks, four seconds with a view of 128,
+and one more for every 20 chunks with changes, as in Minecraft. That is less than the ten seconds that Minecraft waits before it saves a chunk again. Chunks that go, and everything when the world is saved as a whole or closed, take other ways: those save each chunk before this search is asked. ∎
 
 **Theorem 18 (loading chunks, `Sooner`).** Reading a chunk from its file ends on the server thread, which makes the containers of all its sections out of tags. The thread that has just brought the tag up to date has them in its cache and nobody waits for it. With `Sooner`,
 that thread makes the containers and leaves the result with the tag of each section, where the server thread picks it up instead of making it again.
@@ -238,7 +239,7 @@ ask for the same templates, and the map for those is made for several threads. *
 **Theorem 28 (saving after the tick, `Pause`).** Minecraft searches for changed chunks in the middle of the tick, and whoever flies through new land leaves hundreds of them behind. Packing up to 20 of them takes milliseconds, and everything that comes later in the tick waits, up to the packets for the players. With `Pause` the same search runs as
 soon as the tick is over.
 
-*Nothing is lost.* The search is the one of theorem 17, with the same limit of 20 and the same order. It runs at most once for each tick that would have searched, and only until the next tick is due, so no tick begins later because of it. A tick that took too long searches nothing, as in Minecraft, and the chunks keep their marks. *What is saved is right.* A chunk is
+*Nothing is lost.* The search is the one of theorem 17, with the same limit of 20. It runs at most once for each tick that would have searched, and only until the next tick is due, so no tick begins later because of it. A tick that took too long searches nothing, as in Minecraft, and the chunks keep their marks. *What is saved is right.* A chunk is
 packed on the server thread between two ticks, where Minecraft saves the chunks that go. The file then has the state at the end of the tick instead of one from its middle. *Whoever copies the world may.* If somebody switches saving off later in the same tick, there is no search after it. Saving the whole world and closing it save each chunk on their own. If another mod changes
 this search, it stays where it was. ∎
 

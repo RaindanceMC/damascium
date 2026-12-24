@@ -46,7 +46,10 @@ abstract class ChunkSavingMixin implements Pause.Saving {
 	@Override
 	public void damascium$saveChanged(BooleanSupplier hasTime) {
 		if (!level.noSave()) {
-			damascium$pause.search(visibleChunkMap.values(), this::saveChunkIfNeeded, hasTime);
+			damascium$pause.search(() -> visibleChunkMap.keySet().toLongArray(), name -> {
+				var chunk = visibleChunkMap.get(name);
+				return chunk != null && saveChunkIfNeeded(chunk);
+			}, hasTime);
 		}
 	}
 }

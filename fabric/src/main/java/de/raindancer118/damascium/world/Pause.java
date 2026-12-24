@@ -1,18 +1,21 @@
 package de.raindancer118.damascium.world;
 
 import java.util.function.BooleanSupplier;
-import java.util.function.Predicate;
+import java.util.function.LongPredicate;
+import java.util.function.Supplier;
 
-/** Saves what has changed once the tick is over, and lets a search that has seen everything rest for a few ticks. See docs/proof/world.md, theorems 17 and 28. */
+/** Saves what has changed once the tick is over, a few chunks at a time, and rests for a few ticks when it has seen everything. See docs/proof/world.md, theorems 17 and 28. */
 public final class Pause {
 	static final int TICKS = 4;
-	/** With more chunks than that for each tick, the rest is longer. */
 	static final int EACH_TICK = 1000;
 	/** As many as Minecraft saves at most. */
 	static final int CHUNKS = 20;
 
 	private int left;
 	private boolean isDue;
+	/** Null between two searches. */
+	private long[] names;
+	private int next;
 
 	/** Once in every tick that would have searched. */
 	public void tick() {
@@ -22,21 +25,25 @@ public final class Pause {
 		}
 	}
 
-	/** @param save returns whether there was something to save */
-	public <T> void search(Iterable<T> chunks, Predicate<T> save, BooleanSupplier hasTime) {
-		if (!isDue) {
+	/** @param save returns whether there was something to save. May get names of chunks that have gone since the search began */
+	public void search(Supplier<long[]> chunks, LongPredicate save, BooleanSupplier hasTime) {
+		if (!isDue || !hasTime.getAsBoolean()) {
 			return;
 		}
 		isDue = false;
-		int seen = 0;
-		var rest = chunks.iterator();
-		for (int saved = 0; saved < CHUNKS && hasTime.getAsBoolean() && rest.hasNext(); seen++) {
-			if (save.test(rest.next())) {
+		if (names == null) {
+			names = chunks.get();
+			next = 0;
+		}
+		int end = Math.min(next + EACH_TICK, names.length);
+		for (int saved = 0; saved < CHUNKS && next < end && hasTime.getAsBoolean();) {
+			if (save.test(names[next++])) {
 				saved++;
 			}
 		}
-		if (!rest.hasNext()) {
-			left = Math.max(TICKS, seen / EACH_TICK);
+		if (next == names.length) {
+			names = null;
+			left = TICKS;
 		}
 	}
 
