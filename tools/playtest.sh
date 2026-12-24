@@ -18,6 +18,7 @@ start() {
 	grep -aq 'DUEL done' "$out/run.log" || fail "the game did not get to the end"
 	grep -a 'DUEL' "$out/run.log" | sed 's/.*DUEL/DUEL/' | tee "$out/report.txt"
 	if grep -aE '^\[[0-9:]+\] \[[^]]*/(ERROR|FATAL)\]|Mixin apply .*failed|InvalidInjection' "$out/run.log" | grep -v narrator; then fail "errors in the log"; fi
+	if grep -a 'OpenGL debug message.*type=ERROR' "$out/run.log"; then fail "the graphics driver refused something"; fi
 }
 proof() {
 	grep -aqE '[1-9][0-9]* frames.* missing 0, extra 0' "$out/report.txt" || fail "pixels are missing, or Damascium did not draw at all"

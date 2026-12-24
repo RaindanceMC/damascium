@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
@@ -271,6 +272,8 @@ abstract class LevelRendererMixin {
 				return;
 			}
 			Stages.drawn(type, (LevelRenderer) (Object) this, view, projection, ticks, minecraft.gameRenderer.getMainCamera());
+			// Minecraft does that even if there was nothing to draw. Distant Horizons draws right before, and leaves something else bound than Minecraft believes
+			BufferUploader.invalidate();
 			ci.cancel();
 		}
 	}
