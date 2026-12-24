@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Particles can be switched off, all of them or by kind. */
 @Mixin(ParticleEngine.class)
 abstract class ParticleEngineMixin {
 	/** All of them come through here, those of other mods as well. */

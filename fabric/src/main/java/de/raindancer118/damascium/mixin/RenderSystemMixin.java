@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Marks where a finished frame goes to the graphics card, so that {@link FramePacing} can keep further ones from piling up behind it. */
 @Mixin(RenderSystem.class)
 abstract class RenderSystemMixin {
 	private static final String SWAP = "Lorg/lwjgl/glfw/GLFW;glfwSwapBuffers(J)V";

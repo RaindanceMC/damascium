@@ -15,8 +15,8 @@ import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
 import org.spongepowered.asm.mixin.transformer.ext.Extensions;
 
 /**
- * Leaves out what another mod does already. For comparisons, -Ddamascium.off=memory,ui.TitleScreen leaves out mixins by the
- * beginning of their name below this package. Players have switches for whole parts in the settings.
+ * Leaves out what another mod does already. For comparisons, -Ddamascium.off=memory,ui.TitleScreen leaves out mixins by the beginning of
+ * their name below this package. Players have switches for whole parts in the settings.
  */
 public final class Choice implements IMixinConfigPlugin {
 	private static final List<String> LITHIUM = List.of("memory.PalettedContainer", "start.ClimateList", "world.ai.", "world.chunk.",

@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Rain, splashes and the sky with its sun, moon and stars can be switched off one by one. */
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
 	@WrapWithCondition(

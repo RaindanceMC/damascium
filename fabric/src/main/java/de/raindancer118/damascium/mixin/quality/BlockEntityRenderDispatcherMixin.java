@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Applies the setting for how far away chests, signs and other block entities are drawn. */
 @Mixin(BlockEntityRenderDispatcher.class)
 abstract class BlockEntityRenderDispatcherMixin {
 	@WrapOperation(

@@ -10,6 +10,7 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** The names over players and item frames can be switched off. */
 @Mixin(EntityRenderer.class)
 abstract class EntityRendererMixin {
 	@ModifyExpressionValue(

@@ -9,6 +9,10 @@ import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * Copies the finished picture into the window instead of drawing it there, and leaves out clearing a window that the copy covers
+ * completely.
+ */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
 	@WrapWithCondition(

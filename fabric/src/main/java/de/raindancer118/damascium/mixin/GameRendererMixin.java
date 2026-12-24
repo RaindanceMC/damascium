@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Looks through the resource packs for shaders that replace Minecraft's, whenever those are loaded. */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Shadow

@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.DimensionSpecialEffects;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Clouds can hang at another height. */
 @Mixin(DimensionSpecialEffects.class)
 abstract class DimensionSpecialEffectsMixin {
 	/** Not a number means that this world has no clouds. */

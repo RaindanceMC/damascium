@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
+/** Item frames, paintings and armor stands can be switched off, and all entities can disappear at a shorter distance. */
 @Mixin(Entity.class)
 abstract class EntityMixin {
 	/** Pretends that everything is farther away. Players are not, or whoever wants more speed would see them later than others do. */

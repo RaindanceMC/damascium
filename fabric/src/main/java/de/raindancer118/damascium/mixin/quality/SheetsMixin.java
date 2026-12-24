@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
+/** Chests can look like presents all year or never. Minecraft wraps them only around Christmas. */
 @Mixin(Sheets.class)
 abstract class SheetsMixin {
 	/** @param isChristmas as of the last time resources were loaded */

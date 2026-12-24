@@ -4,6 +4,7 @@ import net.minecraft.client.Camera;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+/** The height of the eyes, which belongs to the player and is put back after the preview was drawn. */
 @Mixin(Camera.class)
 public interface CameraAccessor {
 	@Accessor("eyeHeight")

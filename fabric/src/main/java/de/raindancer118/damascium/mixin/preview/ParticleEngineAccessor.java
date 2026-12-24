@@ -10,6 +10,7 @@ import net.minecraft.client.particle.TrackingEmitter;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+/** All particles of the world, which wait while the preview has its own. */
 @Mixin(ParticleEngine.class)
 public interface ParticleEngineAccessor {
 	@Accessor("particles")

@@ -2,11 +2,8 @@ package de.raindancer118.damascium.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
@@ -15,7 +12,6 @@ import de.raindancer118.damascium.batch.Batching;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.engine.FramePacing;
 import de.raindancer118.damascium.engine.Engine;
-import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.platform.Stages;
 import de.raindancer118.damascium.shading.TerrainPasses;
@@ -61,8 +57,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Hands the terrain over to the engine. Without one, because the graphics card is too old, everything stays vanilla. Other mods
- * that wait at the same places come first, because this one ends most of these methods.
+ * Hands the terrain over to the engine. Without one, because the graphics card is too old, everything stays vanilla. Other mods that wait
+ * at the same places come first, because this one ends most of these methods.
  */
 @Mixin(value = LevelRenderer.class, priority = 1100)
 abstract class LevelRendererMixin {
@@ -104,12 +100,9 @@ abstract class LevelRendererMixin {
 	/** How often blocks or their light changed. */
 	@Unique
 	private int damascium$changes;
-	/** Whether the rain that nobody can see may be left out */
-	@Unique
-	private boolean damascium$knowsView;
 	/**
-	 * Sable keeps the sections of its ships beside Minecraft's and builds and draws them from inside of these methods. For it they
-	 * run to their end, with nothing left to do for the world itself.
+	 * Sable keeps the sections of its ships beside Minecraft's and builds and draws them from inside of these methods. For it they run to
+	 * their end, with nothing left to do for the world itself.
 	 */
 	@Unique
 	private static final boolean damascium$GUESTS = Platform.isLoaded("sable");
@@ -177,6 +170,13 @@ abstract class LevelRendererMixin {
 		if (damascium$engine == null) {
 			return level;
 		}
+		damascium$replaceMinecrafts(level, distance);
+		return null;
+	}
+
+	/** What {@code allChanged} does besides creating sections. Whoever asks Minecraft about its own ones finds none. */
+	@Unique
+	private void damascium$replaceMinecrafts(ClientLevel level, int distance) {
 		graphicsChanged();
 		level.clearTintCaches();
 		if (sectionRenderDispatcher == null) {
@@ -197,7 +197,6 @@ abstract class LevelRendererMixin {
 		synchronized (globalBlockEntities) {
 			globalBlockEntities.clear();
 		}
-		return null;
 	}
 
 	@Inject(method = "renderLevel", at = @At("HEAD"))
@@ -413,40 +412,6 @@ abstract class LevelRendererMixin {
 	private void damascium$statistics(CallbackInfoReturnable<String> result) {
 		if (damascium$engine != null) {
 			result.setReturnValue(damascium$engine.statistics());
-		}
-	}
-
-	@Inject(
-			method = "renderSnowAndRain",
-			at = @At(
-					value = "INVOKE",
-					target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShader(Ljava/util/function/Supplier;)V",
-					shift = At.Shift.AFTER,
-					remap = false))
-	private void damascium$beginRain(CallbackInfo info) {
-		damascium$knowsView = Rain.begin();
-	}
-
-	/** The place is the column, and Minecraft goes on with the next one if it never rains there. */
-	@ModifyExpressionValue(
-			method = "renderSnowAndRain",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;hasPrecipitation()Z"))
-	private boolean damascium$rainInView(boolean rains, @Local(argsOnly = true, ordinal = 0) double x,
-			@Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z,
-			@Local(ordinal = 3) int reach, @Local BlockPos.MutableBlockPos column) {
-		return rains && (!damascium$knowsView || Rain.isInView(column.getX(), column.getZ(), x, y, z, reach));
-	}
-
-	@WrapOperation(
-			method = "renderSnowAndRain",
-			at = @At(
-					value = "INVOKE",
-					target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
-	private void damascium$rain(MeshData mesh, Operation<Void> draw) {
-		if (Rain.draw(mesh)) {
-			mesh.close();
-		} else {
-			draw.call(mesh);
 		}
 	}
 }

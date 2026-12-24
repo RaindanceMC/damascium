@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** The camera can follow a sneaking player at once instead of gliding down over a few ticks. */
 @Mixin(Camera.class)
 abstract class CameraMixin {
 	@Shadow

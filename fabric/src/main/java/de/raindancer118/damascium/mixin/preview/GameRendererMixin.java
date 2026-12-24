@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Draws the preview before the frame that shows it, and leaves out the world while the preview covers all of it. */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Inject(method = "render", at = @At("HEAD"))

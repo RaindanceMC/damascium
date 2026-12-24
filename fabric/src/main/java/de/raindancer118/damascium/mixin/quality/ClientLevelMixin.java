@@ -12,6 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Sky, grass, leaves and water can have the same color in every biome. */
 @Mixin(ClientLevel.class)
 abstract class ClientLevelMixin {
 	@ModifyExpressionValue(

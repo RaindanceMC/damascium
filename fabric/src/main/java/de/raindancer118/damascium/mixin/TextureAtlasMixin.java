@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Collects the animated textures of an atlas during a tick, so that {@link AnimatedTextures} can upload all of them at once. */
 @Mixin(TextureAtlas.class)
 abstract class TextureAtlasMixin {
 	@Inject(

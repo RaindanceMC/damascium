@@ -9,6 +9,10 @@ import net.minecraft.client.gui.components.DebugScreenOverlay;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+/**
+ * The debug screen (F3) can keep its lines for a quarter of a second. Collecting them in every frame costs more than drawing them, and
+ * nobody can read numbers that change faster.
+ */
 @Mixin(DebugScreenOverlay.class)
 abstract class DebugScreenOverlayMixin {
 	@Unique

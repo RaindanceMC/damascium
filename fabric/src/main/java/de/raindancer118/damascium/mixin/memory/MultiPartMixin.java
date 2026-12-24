@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 /**
- * All states of a block share this model, and what comes out picks the parts by state itself. Minecraft still bakes it for
- * every state again, for a wall that is 324 times.
+ * All states of a block share this model, and what comes out picks the parts by state itself. Minecraft still bakes it for every state
+ * again, for a wall that is 324 times.
  */
 @Mixin(MultiPart.class)
 abstract class MultiPartMixin {

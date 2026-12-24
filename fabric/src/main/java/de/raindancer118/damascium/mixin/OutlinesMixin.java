@@ -11,6 +11,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/**
+ * Leaves out the layer with the outlines of glowing mobs while there is nothing in it (lemma 27 of docs/PROOF.md). For that,
+ * {@link Outlines} has to know when the layer was cleared and who might have drawn into it since.
+ */
 @Mixin(LevelRenderer.class)
 abstract class OutlinesMixin {
 	@Shadow

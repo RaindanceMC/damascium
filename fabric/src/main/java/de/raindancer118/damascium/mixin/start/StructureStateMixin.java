@@ -15,8 +15,8 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Minecraft looks for the biomes around all 128 strongholds whenever a world opens. That keeps every processor busy for a second, while
- * the world waits for its chunks. Only new chunks want to know where they are.
+ * Minecraft looks for the biomes around all 128 strongholds whenever a world opens. That keeps every processor busy for a second, while the
+ * world waits for its chunks. Only new chunks want to know where they are.
  */
 @Mixin(ChunkGeneratorStructureState.class)
 abstract class StructureStateMixin {

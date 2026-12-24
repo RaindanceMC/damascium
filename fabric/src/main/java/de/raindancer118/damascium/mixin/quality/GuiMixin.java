@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** The vignette can be switched off, and frame rate and coordinates can be shown in a corner. */
 @Mixin(Gui.class)
 abstract class GuiMixin {
 	/** The red warning of the world border stays. */

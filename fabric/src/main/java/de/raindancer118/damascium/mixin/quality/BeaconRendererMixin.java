@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Beacon beams can be switched off or end at a certain height. */
 @Mixin(BeaconRenderer.class)
 abstract class BeaconRendererMixin {
 	@WrapOperation(

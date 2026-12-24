@@ -4,7 +4,7 @@
   "plugin": "de.raindancer118.damascium.mixin.Choice",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "BakedQuadMixin", "BlockStateBaseMixin", "ClientPacketListenerMixin", "EntityRendererMixin", "GameRendererMixin", "GlStateManagerMixin", "GuiMixin", "InterpolationDataMixin", "LevelRendererMixin", "MinecraftMixin", "NativeImageAccessor", "OutlinesMixin", "PalettedContainerMixin", "RenderSystemMixin", "ShaderInstanceAccessor", "SingleQuadParticleMixin", "SpriteContentsAccessor", "SpriteContentsMixin", "TextureAtlasMixin",
+    "BakedQuadMixin", "BlockStateBaseMixin", "ClientPacketListenerMixin", "EntityRendererMixin", "GameRendererMixin", "GlStateManagerMixin", "GuiMixin", "InterpolationDataMixin", "LevelRendererMixin", "MinecraftMixin", "NativeImageAccessor", "OutlinesMixin", "PalettedContainerMixin", "RainMixin", "RenderSystemMixin", "ShaderInstanceAccessor", "SingleQuadParticleMixin", "SpriteContentsAccessor", "SpriteContentsMixin", "TextureAtlasMixin",
     "batch.BlockableEventLoopMixin", "batch.BlockEntityMixin", "batch.BlockEntityRenderDispatcherMixin", "batch.BufferBuilderMixin", "batch.BufferSourceMixin", "batch.CubeMixin", "batch.FontSetMixin", "batch.GameRendererMixin", "batch.GlStateManagerMixin", "batch.ItemFrameMixin", "batch.ItemFrameRendererMixin", "batch.ItemRendererAccessor", "batch.LevelRendererMixin", "batch.MeshDataAccessor", "batch.ModelPartMixin",
     "batch.NativeImageMixin", "batch.TextureUtilMixin",
     "memory.MultiPartBakedModelMixin", "memory.MultiPartMixin",

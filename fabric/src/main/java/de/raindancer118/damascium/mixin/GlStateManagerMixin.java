@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Tells the engine which framebuffer is bound. Every part of Minecraft binds them through this one method. */
 @Mixin(value = GlStateManager.class, remap = false)
 abstract class GlStateManagerMixin {
 	@Inject(method = "_glBindFramebuffer", at = @At("HEAD"))

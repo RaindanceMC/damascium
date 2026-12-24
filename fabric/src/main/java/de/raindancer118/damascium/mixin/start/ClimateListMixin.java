@@ -13,8 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * Which biome belongs to which climate is sorted into a tree when a world opens, 7,593 entries by seven values, on the render thread. Only
- * new
- * chunks look something up in it. So somebody else builds it meanwhile, and whoever comes too early waits for the rest of the work.
+ * new chunks look something up in it. So somebody else builds it meanwhile, and whoever comes too early waits for the rest of the work.
  */
 @Mixin(Climate.ParameterList.class)
 abstract class ClimateListMixin implements DelayedClimates {

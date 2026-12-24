@@ -8,6 +8,7 @@ import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Vertical sync can be adaptive where the driver allows it. */
 @Mixin(Window.class)
 abstract class WindowMixin {
 	/** Adaptive shows a late picture at once instead of waiting for the next turn of the monitor. */

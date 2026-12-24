@@ -12,8 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /**
  * A chunk that shall go while its neighbors still need it lines up again, and Minecraft asks it again and again until the tick has no time
- * left. Meanwhile
- * nobody works on what the neighbors wait for. docs/proof/world.md, theorem 11.
+ * left. Meanwhile nobody works on what the neighbors wait for. docs/proof/world.md, theorem 11.
  */
 @Mixin(ChunkMap.class)
 abstract class ChunkMapMixin {

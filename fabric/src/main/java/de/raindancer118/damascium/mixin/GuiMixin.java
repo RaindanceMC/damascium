@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Leaves out the vignette while it is too faint to change any pixel (lemma 17 of docs/PROOF.md). */
 @Mixin(Gui.class)
 abstract class GuiMixin {
 	@WrapWithCondition(

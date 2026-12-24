@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** The fog at the edge of the render distance can begin earlier or be switched off. */
 @Mixin(FogRenderer.class)
 abstract class FogRendererMixin {
 	/** Only the fog at the end of the view. That in water, lava, the Nether and of effects belongs to the game. */

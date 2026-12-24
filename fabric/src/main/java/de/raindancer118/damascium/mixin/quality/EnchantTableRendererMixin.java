@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** The floating books over enchanting tables can be switched off. */
 @Mixin(EnchantTableRenderer.class)
 abstract class EnchantTableRendererMixin {
 	@Inject(

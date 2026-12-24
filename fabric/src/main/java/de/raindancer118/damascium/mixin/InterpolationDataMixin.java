@@ -8,6 +8,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Textures like water and lava blend from one picture into the next in every tick. Minecraft computes each step on the processor and
+ * uploads it, {@link AnimatedTextures} lets the graphics card do both.
+ */
 @Mixin(SpriteContents.InterpolationData.class)
 abstract class InterpolationDataMixin {
 	@Unique

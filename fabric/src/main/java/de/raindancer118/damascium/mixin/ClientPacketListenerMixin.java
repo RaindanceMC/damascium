@@ -7,6 +7,10 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/**
+ * When the light of a new chunk arrives, Minecraft marks each of its sections and all neighbours as changed. This lets through only the
+ * calls that {@link ChunkArrival} needs to reach every section once.
+ */
 @Mixin(ClientPacketListener.class)
 abstract class ClientPacketListenerMixin {
 	@WrapWithCondition(
