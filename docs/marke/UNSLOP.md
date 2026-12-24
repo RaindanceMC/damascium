@@ -6,7 +6,7 @@
 - **Moment:** Laden ist Schmieden (jeder echte Ladeschritt ein Schlag) und die Einstellungen neben der laufenden Welt mit gemessener Bildzeit.
 - **Signature:** Glut. Glutrot `#c8432b` erscheint nur an dem, was gerade bearbeitet wird, und kühlt danach zu Stahl ab.
 
-**Konzept:** Was bearbeitet wird, glüht. Was fertig ist, kühlt zu Stahl ab.
+**Konzept:** Was geladen wird, glüht. Was fertig ist, kühlt zu Stahl ab. In den Einstellungen glüht nichts: Jeder Schalter hat immer dieselbe Farbe.
 
 Schließt aus: rote Buttons, rote Flächen im Ruhezustand, Dauerbewegung ohne Arbeit dahinter.
 

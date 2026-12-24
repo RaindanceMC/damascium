@@ -14,6 +14,7 @@ What you see, and all that is drawn for it. The grey rest of the world is loaded
 - **Terrain:** the graphics card works out itself which faces you can see and draws only those. In a forest that is about a quarter of them.
 - **Chunks:** several processor cores build them, those you are looking at first.
 - **Mobs, items and chests:** what looks alike is drawn at once instead of one by one.
+- **Rain and snow:** only the drops themselves are drawn, which takes about a quarter of the time.
 - **Memory:** blocks share what is the same about them. If you play alone, the world is in memory once instead of twice.
 - **Screens:** a loading screen of its own, and video settings that show how long a frame takes while you change them. A title screen and world screens are there too, switched off until you want them.
 
@@ -65,11 +66,15 @@ With a shader pack (Complementary Reimagined, 8 chunks):
 | 240 animals | 17.1 ms | 16.5 ms | **15.2 ms** |
 <!-- end of numbers -->
 
-Each number is the better of two passes. Distant Horizons has not been measured again for this version. Before, a frame with it and the pack took 25.4 ms in the jungle, 28.8 with 17 mods and Iris, and 28.9 ms at the coast, where those needed only 26.8.
+Each number is the better of two passes. With Distant Horizons, all of the far terrain was there before anybody was measured.
 
 ## Shader packs
 
-Put them into the folder `shaderpacks`, as with Iris, or drop them onto the open settings. *Video Settings → Shader packs* chooses one and opens its settings, which can be saved to a file and loaded again. A pack chosen in Iris before stays chosen, and its settings are kept. With *Prepare shaders while the game starts*, a new pack is compiled during the next start instead of when a world opens.
+Put them into the folder `shaderpacks`, as with Iris, or drop them onto the open settings. *Video Settings → Shader packs* chooses one and opens its settings, which can be saved to a file and loaded again. A pack chosen in Iris before stays chosen, and its settings are kept.
+
+The graphics driver has to compile the shaders of a pack once. Damascium has it done while the game starts and while you are in the main menu, seven seconds for Complementary Reimagined, and keeps the result for the next starts until there is a new driver. *Prepare more packs* does the same for packs that are not chosen. Switching to a prepared pack in a world then takes half a second. Iris needs 1.5 to 1.8 seconds for it.
+
+Caves stay dark. Everything that stands between them and the sun is on the shadow map, whether anybody has seen it yet or not. With Iris and Sodium those parts are missing, and after a teleport the sun shines into a city deep below the ground.
 
 Three keys help while playing: `K` switches the pack off and on, `R` reads it again, `O` opens the list. If your monitor is set to DCI-P3, Display P3, Rec. 2020 or Adobe RGB, say so there, and the colors come out as the pack means them.
 
@@ -77,22 +82,26 @@ If a pack is too slow, lower *Shader resolution* on the page *Speed*. At 65 % th
 
 ## Settings
 
-*Options → Video Settings* opens the settings of Damascium. The world keeps running next to them, and the time per frame is measured before and after every change.
+*Options → Video Settings* opens the settings of Damascium. On the right is a window: in the main menu onto a small landscape, in a world onto the place where you are. Every change shows there at once, shader packs included. What the window looks out on is up to you, on the page *Damascium*. Only in a world with a shader pack it is always the place where you are.
 
-<img src="docs/marke/readme/settings.webp" width="100%" alt="The settings on the left, the running world next to them. The render distance was just changed and glows red, below it says how long a frame takes now and before.">
+<img src="docs/marke/readme/settings.webp" width="100%" alt="The settings on the left, a window made of Minecraft's glass on the right. Behind it a hut by a river, animals, mountains and clouds. Next to the mouse, bars show how good a value looks and what it costs.">
+
+A render distance of up to 128 chunks works in your own worlds and on servers that have Damascium too. If it does not fit onto the graphics card, Damascium shows less of the world and says so in the log.
+
+Bars next to the mouse show how good a value looks and what it costs. [The costs are measured](docs/LOAD.md). In a world the time per frame before and after a change stands below the list.
 
 At first everything looks as in Minecraft. What lowers the quality stands on the pages *Speed*, *Details* and *Motion*, and nowhere else.
 
 | Page | What it sets |
 | --- | --- |
-| Distance | chunks, simulation, mobs, clouds and their height |
+| Distance | chunks, up to 128, simulation, mobs, clouds and their height |
 | Quality | everything Minecraft has for the picture, with leaves and rain apart from the graphics |
 | Details | sky, sun, moon, stars, rain, fog and where it begins, vignette, colors by biome, item frames, paintings, armor stands, beacon beams and their height, enchanting books, moving pistons, names |
 | Motion | which textures move, and every kind of particle by itself, those of other mods too |
 | Speed | leaves without holes in the distance, resolution and shadow distance of shader packs, how far mobs and chests are drawn |
 | Shader packs | see above |
 | Display | window, VSync, also adaptive, frame rate, interface, frame rate and coordinates in a corner, a calmer debug screen, which messages pop up |
-| Damascium | each part of the mod, threads, frames that the processor may be ahead, screens |
+| Damascium | each part of the mod, threads, frames that the processor may be ahead, screens, the window next to the settings |
 
 The presets on *Speed* set what brings the most: *Balanced*, *Fastest*, and *Same as Minecraft*, which puts it all back.
 
@@ -132,6 +141,7 @@ Put the same jar into the `mods` folder of a Fabric or NeoForge server. Players 
 - **Ticks:** mobs, collisions, hoppers and flowing water ask fewer questions and get the same answers.
 - **New land:** it is the same down to the last block, and there sooner.
 - **Network:** a chunk that several players get is packed once, away from the thread that runs the world.
+- **Distance:** `view-distance` in `server.properties` may go up to 128. Players with Damascium see that far, all others up to 32 chunks as before. On flat land one player at 128 chunks took 1.7 GB of memory, hills take more. Next to C2ME it stays at 32.
 - **Distant Horizons:** put it next to Damascium, and the server makes far terrain and sends it to everybody who has Distant Horizons too.
 
 [docs/proof/sending.md](docs/proof/sending.md) explains why every player still gets the same bytes in the same order. Paper and its relatives only load plugins, so Damascium does not run there.
