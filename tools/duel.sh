@@ -69,7 +69,10 @@ main() {
 	case ${DRIVER:-nvidia} in
 	nvidia)
 		export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
-		export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json VK_LOADER_DRIVERS_SELECT=nvidia_icd.json ;;
+		export __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/10_nvidia.json VK_LOADER_DRIVERS_SELECT=nvidia_icd.json
+		# The usual one is full after 1 GB. Then it takes in nothing new, and whoever has changed a shader waits for it in every start
+		export __GL_SHADER_DISK_CACHE_PATH=$PWD/run/lab/glcache __GL_SHADER_DISK_CACHE_SIZE=20000000000 __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1
+		mkdir -p "$__GL_SHADER_DISK_CACHE_PATH" ;;
 	mesa)
 		unset __NV_PRIME_RENDER_OFFLOAD __VK_LAYER_NV_optimus
 		export __GLX_VENDOR_LIBRARY_NAME=mesa __EGL_VENDOR_LIBRARY_FILENAMES=/usr/share/glvnd/egl_vendor.d/50_mesa.json VK_LOADER_DRIVERS_SELECT='intel_icd*,radeon_icd*' ;;
