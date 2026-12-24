@@ -26,8 +26,8 @@ uniform mat4 damascium_Back; // from gl_Position to where the corner was
 uniform vec2 damascium_Loose; // how far a corner may move: blocks, and blocks per block of distance
 #endif
 #ifdef DAMASCIUM_LISTED
-const uint DAMASCIUM_SPACING = 8191u; // as in FaceTilt
-const uint DAMASCIUM_PLACES = 256u;
+const uint damascium_spacing = 8191u; // as in FaceTilt
+const uint damascium_places = 256u;
 uniform mat4 damascium_Straight; // from x, y and w of gl_Position to where the corner is
 uniform int damascium_Turn; // which quads write down what becomes of them
 uniform int damascium_Layer;
@@ -116,9 +116,9 @@ void damascium_outputs() {
 			atomicMax(damascium_moved, uint(min(moved, 1000.0) * 1024.0));
 		}
 #ifdef DAMASCIUM_LISTED
-		if (damascium_quad % DAMASCIUM_SPACING == uint(damascium_Turn)) {
+		if (damascium_quad % damascium_spacing == uint(damascium_Turn)) {
 			vec3 now = (damascium_Straight * vec4(gl_Position.xyw, 1.0)).xyz;
-			uint place = damascium_quad / DAMASCIUM_SPACING % DAMASCIUM_PLACES * 4u + uint(gl_VertexID & 3);
+			uint place = damascium_quad / damascium_spacing % damascium_places * 4u + uint(gl_VertexID & 3);
 			uint name = damascium_quad << 2 | uint(damascium_Layer) + 1u;
 			damascium_turned[place] = DamasciumCorner(uvec4(floatBitsToUint(damascium_from), name), uvec4(floatBitsToUint(now), name));
 		}
