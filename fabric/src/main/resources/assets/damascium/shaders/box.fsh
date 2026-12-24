@@ -1,3 +1,4 @@
+// Fills a rectangle with round corners and draws its edge, both smooth
 uniform vec4 Box;
 uniform float Radius;
 uniform vec4 Fill;

@@ -1,3 +1,4 @@
+// The same fog as in Minecraft's own fog.glsl
 uniform float FogStart;
 uniform float FogEnd;
 uniform vec4 FogColor;

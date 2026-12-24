@@ -1,3 +1,10 @@
+// Places the corners of the terrain. One program per use, chosen by these switches:
+// LISTED   the quads come from the list that pick.csh has written, instead of a draw per section
+// CHANGED  some quads of that list may be gone since
+// FLOWERS  and
+// WATER    quads that stand for both sides of a plane, for flat plants and for the surface of liquids
+// CLEAR    everything lies in front of the fog
+// OLD      OpenGL 3.3
 #if defined(LISTED) || defined(FLOWERS) || defined(WATER)
 #include "corners.glsl"
 #endif

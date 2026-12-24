@@ -1,4 +1,4 @@
-// The corners of all quads, as written by Quads.corner
+// The corners of all quads, four in a row for each, as Quads.corner writes them
 #ifdef TEXELS
 uniform usamplerBuffer Corners;
 #define CORNER(i) texelFetch(Corners, int(i))

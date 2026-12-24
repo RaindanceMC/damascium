@@ -1,3 +1,4 @@
+// Colors one streak of rain or snow
 #include "fog.glsl"
 
 uniform sampler2D Sampler0;

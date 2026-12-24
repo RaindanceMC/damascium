@@ -125,7 +125,7 @@ void handOnSides(uint slot, vec3 low, vec3 high) {
 #endif
 
 #ifdef SHADOW
-void handOver(int list, uint first, uint quads, bool could, uint slot) {
+void draw(int list, uint first, uint quads, bool could, uint slot) {
 #ifdef COUNTED
 	if (could && quads != 0u) {
 		commands[list * Region + int(atomicAdd(lengths[list].count, 1u))] = Command(quads * 6u, 1u, 0u, int(first * 4u), slot);
@@ -134,83 +134,61 @@ void handOver(int list, uint first, uint quads, bool could, uint slot) {
 	commands[list * Region + int(gl_GlobalInvocationID.x)] = Command(quads * 6u, could && quads != 0u ? 1u : 0u, 0u, int(first * 4u), slot);
 #endif
 }
-#endif
 
-void main() {
-	int index = int(gl_GlobalInvocationID.x);
-	if (index >= Total) {
-		return;
+// Draws those sides of an opaque layer that are wanted, one bit each. They make at most two runs, a third one joins the second
+void drawSides(uint slot, int layer, uint first, uint wanted, bool could) {
+	uint starts[2] = uint[2](first, first);
+	uint quads[2] = uint[2](0u, 0u);
+	int run = 0;
+	uint gap = 0u;
+	for (int side = 0; side < 7; side++) {
+		uint more = count(slot, layer * 7 + side);
+		first += more;
+		if (((wanted >> side) & 1u) == 0u) {
+			gap += more;
+			continue;
+		}
+		if (gap != 0u && quads[0] != 0u) {
+			if (run == 0) {
+				run = 1;
+			} else {
+				quads[1] += gap;
+			}
+		}
+		gap = 0u;
+		if (quads[run] == 0u) {
+			starts[run] = first - more;
+		}
+		quads[run] += more;
 	}
-	uint slot = order[index];
-#ifdef SHADOW
-	bool whole = slot >> 31 != 0u; // see Casters
-	slot &= 0x7FFFFFFFu;
-#endif
-	vec3 origin = vec3(ivec3(sections[slot].x, sections[slot].y, sections[slot].z) - CameraBlock) - CameraOffset;
-	vec3 low = origin + vec3(sections[slot].low & 0xFFu, (sections[slot].low >> 8) & 0xFFu, (sections[slot].low >> 16) & 0xFFu) / 4.0 - 8.0;
-	vec3 high = origin + vec3(sections[slot].high & 0xFFu, (sections[slot].high >> 8) & 0xFFu, (sections[slot].high >> 16) & 0xFFu) / 4.0 - 8.0;
-#ifdef SHADOW
-	low -= Spare;
-	high += Spare;
+	draw(layer == 0 ? 0 : layer + 1, starts[0], quads[0], could, slot);
+	if (layer == 0) {
+		draw(1, starts[1], quads[1], could, slot);
+	}
+}
+
+// Only the solid layer leaves out sides, and not even that one if the section casts its shadow as a whole, see ShadowCasters
+void castShadow(uint slot, bool whole, vec3 origin, vec3 low, vec3 high) {
 	bool isClose = all(lessThan(origin - MARGIN, vec3(Reach))) && all(greaterThan(origin + 16.0 + MARGIN, vec3(-Reach)));
-	bool could = isClose && inView(low, high);
+	bool could = isClose && inView(low - Spare, high + Spare);
 	uint first = sections[slot].base;
 	for (int layer = 0; layer < LAYERS; layer++) {
-		// Only the solid layer leaves out sides. What the light falls on makes at most two runs, a third one joins the second
-		uint wanted = layer == 0 && !whole ? uint(Lit) | sections[slot].leaks : 127u;
-		uint starts[2] = uint[2](first, first);
-		uint quads[2] = uint[2](0u, 0u);
-		int run = 0;
-		uint gap = 0u;
-		for (int side = 0; side < 7; side++) {
-			uint more = count(slot, layer * 7 + side);
-			first += more;
-			if (((wanted >> side) & 1u) == 0u) {
-				gap += more;
-				continue;
-			}
-			if (gap != 0u && quads[0] != 0u) {
-				if (run == 0) {
-					run = 1;
-				} else {
-					quads[1] += gap;
-				}
-			}
-			gap = 0u;
-			if (quads[run] == 0u) {
-				starts[run] = first - more;
-			}
-			quads[run] += more;
-		}
 		if (!Water) {
-			handOver(layer == 0 ? 0 : layer + 1, starts[0], quads[0], could, slot);
-			if (layer == 0) {
-				handOver(1, starts[1], quads[1], could, slot);
-			}
+			drawSides(slot, layer, first, layer == 0 && !whole ? uint(Lit) | sections[slot].leaks : 127u, could);
+		}
+		for (int side = 0; side < 7; side++) {
+			first += count(slot, layer * 7 + side);
 		}
 	}
 	if (Water) {
-		handOver(LAYERS + 1, first, count(slot, LAYERS * 7), could, slot);
+		draw(LAYERS + 1, first, count(slot, LAYERS * 7), could, slot);
 	}
-#else
+}
+#endif
+
 #ifdef BLENDED
-	bool above = high.y < Eye.y - EDGE_ON;
-	bool below = low.y > Eye.y + EDGE_ON;
-#endif
-#ifdef LOOSE
-	float more = spare(low, high - low);
-	low -= more;
-	high += more;
-#endif
-	bool could = inView(low, high) && look(low, high - low) == VISIBLE;
-#endif
-#ifdef OPAQUE
-	if (could) {
-		handOnSides(slot, low, high);
-	}
-#endif
-#ifdef BLENDED
-	// Counted from the end: base + everything opaque
+// above and below say that the eye is over or under everything in the section, which then shows only one side of its water
+void drawTranslucent(int index, uint slot, bool above, bool below, bool could) {
 	uint first = sections[slot].base;
 	for (int i = 0; i < LAYERS * 7; i++) {
 		first += count(slot, i);
@@ -227,5 +205,46 @@ void main() {
 		commands[i * Region + index] = Command(shown * 6u, could && shown != 0u ? 1u : 0u, 0u, int(from * 4u), slot);
 		first += quads;
 	}
+}
+#endif
+
+vec3 unpackBound(vec3 origin, uint bound) {
+	return origin + vec3(bound & 0xFFu, (bound >> 8) & 0xFFu, (bound >> 16) & 0xFFu) / 4.0 - 8.0;
+}
+
+void main() {
+	int index = int(gl_GlobalInvocationID.x);
+	if (index >= Total) {
+		return;
+	}
+	uint slot = order[index];
+#ifdef SHADOW
+	bool whole = slot >> 31 != 0u;
+	slot &= 0x7FFFFFFFu;
+#endif
+	vec3 origin = vec3(ivec3(sections[slot].x, sections[slot].y, sections[slot].z) - CameraBlock) - CameraOffset;
+	vec3 low = unpackBound(origin, sections[slot].low);
+	vec3 high = unpackBound(origin, sections[slot].high);
+#ifdef SHADOW
+	castShadow(slot, whole, origin, low, high);
+#else
+#ifdef BLENDED
+	bool above = high.y < Eye.y - EDGE_ON;
+	bool below = low.y > Eye.y + EDGE_ON;
+#endif
+#ifdef LOOSE
+	float more = spare(low, high - low);
+	low -= more;
+	high += more;
+#endif
+	bool could = inView(low, high) && look(low, high - low) == VISIBLE;
+#ifdef OPAQUE
+	if (could) {
+		handOnSides(slot, low, high);
+	}
+#endif
+#ifdef BLENDED
+	drawTranslucent(index, slot, above, below, could);
+#endif
 #endif
 }

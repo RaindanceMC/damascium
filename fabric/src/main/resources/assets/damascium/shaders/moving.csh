@@ -1,4 +1,4 @@
-// One group writes one tile, see Patches. Lemma 18
+// One group writes one tile, see TexturePatches and docs/PROOF.md, lemma 18
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(rgba8, binding = 0) writeonly uniform image2D Level0;
 layout(rgba8, binding = 1) writeonly uniform image2D Level1;

@@ -1,3 +1,6 @@
+// Colors the terrain. The switches are those of terrain.vsh, and
+// ALPHA_TEST  how opaque a pixel has to be
+// HULLS       leaves out the water inside of ships
 #if !defined(ALPHA_TEST) && !defined(HULLS) && !defined(OLD)
 layout(early_fragment_tests) in;
 #endif

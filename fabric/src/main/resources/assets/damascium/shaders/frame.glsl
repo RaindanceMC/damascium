@@ -1,3 +1,4 @@
+// What cull.csh, pick.csh and tally.csh share: the layers, and the counters with which one step tells the next how much there is to do
 #ifndef VULKAN
 // Opaque ones, and those that blend. As in Layer
 const int LAYERS = 3;
@@ -9,7 +10,7 @@ const int BLENDS = 2;
 #define ROW 32768u
 #endif
 
-// Quads per draw, as in Listing
+// Quads per draw, as in QuadLists
 #ifndef CHUNK
 #define CHUNK 65536u
 #endif
@@ -21,7 +22,7 @@ struct Counter {
 	uint apart[31];
 };
 
-// What the steps of a frame hand on to each other. Gpu writes a fresh copy before every frame.
+// What the steps of a frame hand on to each other. ComputeRenderer writes a fresh copy before every frame
 struct Command {
 	uint count, instances, first;
 	int baseVertex;
