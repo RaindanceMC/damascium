@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.blockentity.SkullBlockRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SkullBlock;
@@ -78,7 +79,7 @@ class StillTest {
 	}
 
 	private static SkullBlockRenderer renderer(EntityModelSet models) {
-		models.onResourceManagerReload(null);
+		models.onResourceManagerReload(ResourceManager.Empty.INSTANCE);
 		return new SkullBlockRenderer(new BlockEntityRendererProvider.Context(null, null, null, null, models, null));
 	}
 

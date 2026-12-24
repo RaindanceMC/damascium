@@ -1,5 +1,7 @@
 package de.raindancer118.damascium.models;
 
+import java.lang.reflect.Method;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -36,7 +38,7 @@ final class Walk {
 	private double work(Term term) {
 		return switch (term.kind) {
 			case CONSTANT -> term.value();
-			case INPUT -> call(java.util.Arrays.stream(Moment.class.getMethods()).filter(method -> method.getName().equals(term.what)).findFirst().orElseThrow());
+			case INPUT -> call(Arrays.stream(Moment.class.getMethods()).filter(method -> method.getName().equals(term.what)).findFirst().orElseThrow());
 			case CHOICE -> value(value(term.of[0]) != 0 ? term.of[1] : term.of[2]);
 			case LOAD -> load((Place) term.what);
 			case CALL -> operate(term);
@@ -57,7 +59,7 @@ final class Walk {
 			boolean first = value(term.of[0]) != 0;
 			return first == what.equals("||") ? first ? 1 : 0 : value(term.of[1]);
 		}
-		var of = java.util.Arrays.stream(term.of).mapToDouble(this::value).toArray();
+		var of = Arrays.stream(term.of).mapToDouble(this::value).toArray();
 		return switch (what) {
 			case "+" -> of[0] + of[1];
 			case "-" -> of[0] - of[1];
@@ -81,9 +83,10 @@ final class Walk {
 		};
 	}
 
-	private static double call(java.lang.reflect.Method method, Object... given) {
+	private static double call(Method method, Object... given) {
 		try {
-			return method.invoke(null, given) instanceof Object result && result instanceof Boolean truth ? truth ? 1 : 0 : ((Number) method.invoke(null, given)).doubleValue();
+			var result = method.invoke(null, given);
+			return result instanceof Boolean truth ? truth ? 1 : 0 : ((Number) result).doubleValue();
 		} catch (ReflectiveOperationException impossible) {
 			throw new IllegalStateException(impossible);
 		}

@@ -32,6 +32,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BannerBlock;
@@ -131,7 +132,7 @@ class ClothTest {
 		time = new ClientLevel.ClientLevelData(Difficulty.NORMAL, false, false);
 		set(Level.class, level, "levelData", time);
 		var shapes = new EntityModelSet();
-		shapes.onResourceManagerReload(null);
+		shapes.onResourceManagerReload(ResourceManager.Empty.INSTANCE);
 		renderer = new BannerRenderer(new BlockEntityRendererProvider.Context(null, null, null, null, shapes, null));
 		var cubes = new ArrayList<ModelPart.Cube>();
 		BannerRenderer.createBodyLayer().bakeRoot().getChild("flag").visit(new PoseStack(), (pose, path, index, cube) -> cubes.add(cube));
