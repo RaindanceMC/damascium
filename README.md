@@ -157,7 +157,7 @@ Open *Video Settings → Damascium* and switch off one part after the other. The
 
 ## Building
 
-`./gradlew -p fabric build` puts the jar into `fabric/build/libs`, the same with `neoforge` for the other one. `tools/playtest.sh` starts the finished jar in a real game and compares the pixels.
+`./gradlew build` tests everything and puts the jars into `fabric/build/libs` and `neoforge/build/libs`, `./gradlew -p fabric build` does the same for one of them. `tools/playtest.sh` starts the finished jar in a real game and compares the pixels.
 
 ## Licence
 

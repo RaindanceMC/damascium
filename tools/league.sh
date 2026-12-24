@@ -8,7 +8,7 @@ main() {
 	# From a copy, so that nobody has to stop programming meanwhile
 	local copy=run/lab/league
 	mkdir -p "$copy"
-	rsync -a --delete --exclude '.env' --exclude '/run' --exclude build --exclude .gradle --exclude .git ./fabric ./tools ./gradle ./gradlew ./gradle.properties ./settings.gradle ./build.gradle "$copy/"
+	rsync -a --delete --exclude '.env' --exclude '/run' --exclude build --exclude .gradle --exclude .git ./fabric ./tools ./gradle ./gradlew "$copy/"
 	ln -sfn ../.. "$copy/run"
 	cd "$copy"
 	for launch in $(seq "$launches"); do

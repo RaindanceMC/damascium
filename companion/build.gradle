@@ -1,0 +1,98 @@
+// The older companion: beside Sodium and Iris it speeds up Distant Horizons and Create on NeoForge. Damascium itself is in ../fabric and ../neoforge
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base { archivesName = "damascium-companion-mc${project.minecraft_version}" }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+	mavenCentral()
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
+	maven {
+		url = 'https://maven.createmod.net'
+		content {
+			includeGroup 'com.simibubi.create'
+			includeGroup 'net.createmod.ponder'
+			includeGroup 'dev.engine-room.flywheel'
+		}
+	}
+}
+
+sourceSets {
+	// The benchmark is a second mod that never ships.
+	bench {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += main.runtimeClasspath + main.output
+	}
+}
+
+neoForge {
+	version = project.neoforge_version
+	mods {
+		damascium { sourceSet sourceSets.main }
+		damascium_bench { sourceSet sourceSets.bench }
+	}
+	runs {
+		bench {
+			client()
+			sourceSet = sourceSets.bench
+			gameDirectory = file('..').toPath().resolve(System.getProperty('damascium.runDir', 'run/bench')).normalize().toFile()
+			jvmArguments.addAll "-Xmx${System.getProperty('damascium.heap', '4G')}", '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+DisableExplicitGC'
+			programArguments.addAll '--width', '1920', '--height', '1080', '--username', 'Bench'
+			System.getProperties().findAll { it.key.toString().startsWith('damascium.') }.each { k, v -> systemProperty k.toString(), v.toString() }
+			environment 'ALSOFT_DRIVERS', 'null'
+		}
+	}
+	addModdingDependenciesTo sourceSets.bench
+	addModdingDependenciesTo sourceSets.test
+}
+
+configurations {
+	// Mods and the shader pack the startup test plays with. Never part of the jar.
+	playtestMods { transitive = false }
+	playtestPacks { transitive = false }
+}
+
+dependencies {
+	playtestMods "maven.modrinth:iris:${project.iris_version}"
+	playtestMods "maven.modrinth:distanthorizons:${project.distanthorizons_version}"
+	playtestMods "maven.modrinth:sodium:${project.sodium_version}"
+	playtestMods "maven.modrinth:create:${project.create_modrinth_version}"
+	playtestPacks "maven.modrinth:complementary-reimagined:${project.complementary_version}@zip"
+
+	compileOnly "maven.modrinth:iris:${project.iris_version}"
+	compileOnly "maven.modrinth:distanthorizons:${project.distanthorizons_version}"
+	compileOnly("com.simibubi.create:create-1.21.1:${project.create_version}:slim") { transitive = false }
+	compileOnly("net.createmod.ponder:ponder-neoforge:${project.ponder_version}+mc${project.minecraft_version}") { transitive = false }
+	compileOnly("dev.engine-room.flywheel:flywheel-neoforge-1.21.1:${project.flywheel_version}") { transitive = false }
+
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test { useJUnitPlatform() }
+
+tasks.register('playtestFiles', Sync) {
+	description = 'Lays out a game folder for tools/playtest-companion.sh'
+	into '../run/playtest'
+	preserve { exclude 'mods/**', 'shaderpacks/**' }
+	from('../tools/playtest')
+	into('mods') { from configurations.playtestMods }
+	into('shaderpacks') { from(configurations.playtestPacks) { rename { 'pack.zip' } } }
+}
+
+processResources {
+	inputs.property 'version', project.version
+	filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
