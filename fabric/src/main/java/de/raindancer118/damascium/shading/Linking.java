@@ -7,15 +7,18 @@ import org.lwjgl.opengl.GL20C;
 
 /** Gets programs from the disk or from the driver, bit by bit so that the window goes on in the meantime. */
 final class Linking {
+	/** @param index the place of its job */
 	private record Work(int index, Linker.Begun program) {}
 
 	private final Linker linker;
 	final List<Linker.Job> jobs;
+	/** What the driver works on */
 	private final List<Work> begun = new ArrayList<>();
 	/** In the order of the jobs, 0 for what the driver refused */
 	final int[] programs;
 	/** Why it did, null for all others */
 	final PackException[] refused;
+	/** The first job that the driver does not know about */
 	private int next;
 	private int done;
 
@@ -44,7 +47,8 @@ final class Linking {
 		int room = linker.tellsProgress() ? most : 1;
 		boolean goesOn = true;
 		while (goesOn && done < jobs.size() && System.nanoTime() < until) {
-			goesOn = begin(until, room) | finish(until);
+			boolean hasBegun = begin(until, room);
+			goesOn = finish(until) || hasBegun;
 		}
 		return done == jobs.size();
 	}

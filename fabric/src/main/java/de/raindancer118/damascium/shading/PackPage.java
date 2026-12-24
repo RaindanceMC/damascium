@@ -51,12 +51,12 @@ public final class PackPage implements ShaderPacks {
 
 	@Override
 	public boolean isPrepared(String name) {
-		return Shading.wished().contains(name);
+		return PackConfig.prepared().contains(name);
 	}
 
 	@Override
 	public void prepare(String name, boolean on) {
-		Shading.wish(name, on);
+		Shading.setPrepared(name, on);
 	}
 
 	@Override

@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
 /**
  * Draws the map of what the sun or the moon sees.
@@ -25,25 +26,27 @@ import net.minecraft.world.phys.Vec3;
  */
 final class Shadow {
 	private final Pipeline pipeline;
-	private final EntityReplay twice;
-	private final boolean terrain;
-	private final boolean translucent;
-	private final boolean entities;
-	private final boolean player;
-	private final boolean blockEntities;
-	/** Without {@link #blockEntities} only those that shine, for packs with colored light */
-	private final boolean lights;
+	private final EntityReplay replay;
+	// What the pack wants to have on the map
+	private final boolean hasTerrain;
+	private final boolean hasTranslucent;
+	private final boolean hasEntities;
+	/** Without {@link #hasEntities} at least the player, with whatever he rides on */
+	private final boolean hasPlayer;
+	private final boolean hasBlockEntities;
+	/** Without {@link #hasBlockEntities} at least those that shine, for packs with colored light */
+	private final boolean hasLights;
 
 	Shadow(Pipeline pipeline) {
 		this.pipeline = pipeline;
-		twice = pipeline.twice;
+		replay = pipeline.replay;
 		var properties = pipeline.properties;
-		terrain = properties.flag("shadowTerrain", true);
-		translucent = properties.flag("shadowTranslucent", true);
-		entities = properties.flag("shadowEntities", true);
-		player = properties.flag("shadowPlayer", false);
-		blockEntities = properties.flag("shadowBlockEntities", true);
-		lights = properties.flag("shadowLightBlockEntities", false);
+		hasTerrain = properties.flag("shadowTerrain", true);
+		hasTranslucent = properties.flag("shadowTranslucent", true);
+		hasEntities = properties.flag("shadowEntities", true);
+		hasPlayer = properties.flag("shadowPlayer", false);
+		hasBlockEntities = properties.flag("shadowBlockEntities", true);
+		hasLights = properties.flag("shadowLightBlockEntities", false);
 	}
 
 	/** @return how many blocks away the player still wants shadows, the largest number without a limit */
@@ -54,8 +57,6 @@ final class Shadow {
 
 	void draw(Camera camera, float partialTick) {
 		var at = camera.getPosition();
-		boolean isLimited = reach() < Float.MAX_VALUE;
-		boolean isOff = reach() == 0;
 		pipeline.beginShadow();
 		pipeline.terrain.isShadow = true;
 		var projection = RenderSystem.getProjectionMatrix();
@@ -66,24 +67,7 @@ final class Shadow {
 		RenderSystem.setProjectionMatrix(pipeline.world.shadowProjection, VertexSorting.ORTHOGRAPHIC_Z);
 		pipeline.distant.beginShadow();
 		try {
-			if (terrain && !isOff) {
-				if (!isLimited) {
-					pipeline.distant.drawShadow(false);
-				}
-				draw(RenderType.solid(), at);
-				draw(RenderType.cutout(), at);
-				draw(RenderType.cutoutMipped(), at);
-			}
-			if (!isOff) {
-				things(at, partialTick);
-			}
-			pipeline.beforeTranslucentShadow();
-			if (translucent && !isOff) {
-				if (!isLimited) {
-					pipeline.distant.drawShadow(true);
-				}
-				draw(RenderType.translucent(), at);
-			}
+			drawMap(at, partialTick);
 		} finally {
 			pipeline.distant.endShadow();
 			pipeline.terrain.isShadow = false;
@@ -95,49 +79,49 @@ final class Shadow {
 		pipeline.endShadow();
 	}
 
-	private void draw(RenderType type, Vec3 at) {
+	private void drawMap(Vec3 at, float partialTick) {
+		boolean isLimited = reach() < Float.MAX_VALUE;
+		boolean isOff = reach() == 0;
+		if (hasTerrain && !isOff) {
+			if (!isLimited) {
+				pipeline.distant.drawShadow(false);
+			}
+			drawLayer(RenderType.solid(), at);
+			drawLayer(RenderType.cutout(), at);
+			drawLayer(RenderType.cutoutMipped(), at);
+		}
+		if (!isOff) {
+			drawThings(at, partialTick);
+		}
+		pipeline.beforeTranslucentShadow();
+		if (hasTranslucent && !isOff) {
+			if (!isLimited) {
+				pipeline.distant.drawShadow(true);
+			}
+			drawLayer(RenderType.translucent(), at);
+		}
+	}
+
+	private void drawLayer(RenderType type, Vec3 at) {
 		var world = pipeline.world;
 		Minecraft.getInstance().levelRenderer.renderSectionLayer(type, at.x, at.y, at.z, world.shadowView, world.shadowProjection);
 	}
 
-	private void things(Vec3 at, float partialTick) {
+	/** Draws entities and block entities. */
+	private void drawThings(Vec3 at, float partialTick) {
 		var game = Minecraft.getInstance();
 		var buffers = game.renderBuffers().bufferSource();
 		var batching = Batching.of(buffers);
 		// What is not on the map cannot throw a shadow either
-		var map = new Frustum(pipeline.world.shadowView, pipeline.world.shadowProjection);
-		map.prepare(at.x, at.y, at.z);
+		var map = frustum(pipeline.world.shadowView, pipeline.world.shadowProjection, at);
 		game.getEntityRenderDispatcher().prepare(game.level, game.gameRenderer.getMainCamera(), game.crosshairPickEntity);
 		game.getBlockEntityRenderDispatcher().prepare(game.level, game.gameRenderer.getMainCamera(), game.hitResult);
 		VertexMarks.stage(RenderStage.ENTITIES);
 		batching.damascium$begin();
-		// What nobody sees is not worth a copy. Whoever does not collect finishes a buffer for each type, then there is nothing to copy
-		Frustum picture = null;
-		if (EntityReplay.on && batching.damascium$collects()) {
-			picture = new Frustum(pipeline.world.view, pipeline.world.projection);
-			picture.prepare(at.x, at.y, at.z);
-			twice.begin(buffers);
-		}
-		double farthest = (double) reach() * reach();
-		if (entities) {
-			for (var entity : game.level.entitiesForRendering()) {
-				if (!entity.isSpectator() && entity.distanceToSqr(at) < farthest
-						&& game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
-					draw(entity, at, buffers, batching, picture);
-				}
-			}
-		} else if (player && !game.player.isSpectator()) {
-			draw(game.player, at, buffers, batching, picture);
-			for (var passenger : game.player.getPassengers()) {
-				draw(passenger, at, buffers, batching, picture);
-			}
-			if (game.player.getVehicle() != null) {
-				draw(game.player.getVehicle(), at, buffers, batching, picture);
-			}
-		}
+		drawEntities(map, at, buffers, batching);
 		batching.damascium$end();
 		buffers.endBatch();
-		if (blockEntities || lights) {
+		if (hasBlockEntities || hasLights) {
 			VertexMarks.stage(RenderStage.BLOCK_ENTITIES);
 			batching.damascium$begin();
 			drawBlockEntities(map, at, partialTick, buffers, batching);
@@ -146,7 +130,40 @@ final class Shadow {
 		}
 	}
 
-	/** @param picture null if nothing is repeated */
+	private static Frustum frustum(Matrix4f view, Matrix4f projection, Vec3 at) {
+		var frustum = new Frustum(view, projection);
+		frustum.prepare(at.x, at.y, at.z);
+		return frustum;
+	}
+
+	private void drawEntities(Frustum map, Vec3 at, MultiBufferSource.BufferSource buffers, Batching batching) {
+		var game = Minecraft.getInstance();
+		// What nobody sees is not worth a copy. Whoever does not collect finishes a buffer for each type, then there is nothing to copy
+		Frustum picture = null;
+		if (EntityReplay.on && batching.damascium$collects()) {
+			picture = frustum(pipeline.world.view, pipeline.world.projection, at);
+			replay.begin(buffers);
+		}
+		if (hasEntities) {
+			double farthest = (double) reach() * reach();
+			for (var entity : game.level.entitiesForRendering()) {
+				if (!entity.isSpectator() && entity.distanceToSqr(at) < farthest
+						&& game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
+					draw(entity, at, buffers, batching, picture);
+				}
+			}
+		} else if (hasPlayer && !game.player.isSpectator()) {
+			draw(game.player, at, buffers, batching, picture);
+			for (var passenger : game.player.getPassengers()) {
+				draw(passenger, at, buffers, batching, picture);
+			}
+			if (game.player.getVehicle() != null) {
+				draw(game.player.getVehicle(), at, buffers, batching, picture);
+			}
+		}
+	}
+
+	/** @param picture what the camera sees of the world, null if nothing is repeated */
 	private void draw(Entity entity, Vec3 at, MultiBufferSource buffers, Batching batching, Frustum picture) {
 		var game = Minecraft.getInstance();
 		float partialTick = game.getTimer().getGameTimeDeltaPartialTick(!game.level.tickRateManager().isEntityFrozen(entity));
@@ -162,12 +179,12 @@ final class Shadow {
 		double z = Mth.lerp((double) partialTick, entity.zOld, entity.getZ()) - at.z;
 		float yaw = Mth.lerp(partialTick, entity.yRotO, entity.getYRot());
 		int light = dispatcher.getPackedLightCoords(entity, partialTick);
-		boolean isKept = picture != null && (entity.noCulling || picture.isVisible(entity.getBoundingBoxForCulling().inflate(0.5)))
-				&& twice.knows(dispatcher.getRenderer(entity));
+		boolean isRecorded = picture != null && (entity.noCulling || picture.isVisible(entity.getBoundingBoxForCulling().inflate(0.5)))
+				&& replay.knows(dispatcher.getRenderer(entity));
 		dispatcher.render(entity, x, y, z, yaw, partialTick, new PoseStack(),
-				isKept ? twice.listen(entity, x, y, z, yaw, partialTick, light) : buffers, light);
-		if (isKept) {
-			twice.keep();
+				isRecorded ? replay.record(entity, x, y, z, yaw, partialTick, light) : buffers, light);
+		if (isRecorded) {
+			replay.finish();
 		}
 	}
 
@@ -184,7 +201,7 @@ final class Shadow {
 				for (var blockEntity : game.level.getChunk(x, z).getBlockEntities().values()) {
 					var renderer = dispatcher.getRenderer(blockEntity);
 					var pos = blockEntity.getBlockPos();
-					if (renderer != null && (blockEntities || blockEntity.getBlockState().getLightEmission() > 0)
+					if (renderer != null && (hasBlockEntities || blockEntity.getBlockState().getLightEmission() > 0)
 							&& map.isVisible(new AABB(pos).inflate(1)) && renderer.shouldRender(blockEntity, at)) {
 						batching.damascium$next();
 						pose.pushPose();

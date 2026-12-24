@@ -11,12 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.shading.Buffers", remap = false)
 abstract class BuffersMixin {
-	@Inject(method = "smooth", at = @At("HEAD"))
+	@Inject(method = "makeMipmaps", at = @At("HEAD"))
 	private void duel$begin(CallbackInfo ci) {
 		GpuTimer.beginPass("mipmaps");
 	}
 
-	@Inject(method = "smooth", at = @At("RETURN"))
+	@Inject(method = "makeMipmaps", at = @At("RETURN"))
 	private void duel$end(CallbackInfo ci) {
 		GpuTimer.endPass();
 	}

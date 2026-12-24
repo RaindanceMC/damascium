@@ -19,11 +19,16 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import org.lwjgl.system.MemoryUtil;
 
-/** Keeps what entities drew to the shadow map, because the picture shows the very same a moment later. See docs/proof/shading.md, 10. */
+/**
+ * Keeps what entities drew to the shadow map, because the picture shows the very same a moment later. See docs/proof/shading.md, 10.
+ *
+ * <p>An entity draws between {@link #record} and {@link #finish}, and its vertices are copied then. {@link #repeat} puts them into the same
+ * buffers again.
+ */
 public final class EntityReplay {
-	/** Off only to compare. */
+	/** Only the benchmark turns it off. */
 	public static boolean on = true;
-	private static final int START_SIZE = 1 << 20;
+	private static final int START_BYTES = 1 << 20;
 	/** Create's drawing of these depends on nothing but the entity, the world and the time. */
 	private static final Set<String> CONTRAPTIONS = Set.of("com.simibubi.create.content.contraptions.render.ContraptionEntityRenderer",
 			"com.simibubi.create.content.contraptions.render.OrientedContraptionEntityRenderer");
@@ -53,14 +58,18 @@ public final class EntityReplay {
 	/** What went to a builder from one time that somebody asked for it to the next */
 	private static final class Piece {
 		RenderType type;
+		/** Null once it is copied */
 		Source builder;
+		/** The vertices in the builder, the end is -1 as long as nobody has asked for it again */
 		int first;
 		int end;
+		/** Where they are in {@link #memory}, in bytes */
 		int at;
 		List<VertexMarks.Run> runs;
 	}
 
-	private static final class Kept {
+	/** One entity, with everything that its vertices depend on */
+	private static final class Recording {
 		double x;
 		double y;
 		double z;
@@ -68,13 +77,14 @@ public final class EntityReplay {
 		float partialTick;
 		int light;
 		RenderStage stage;
+		/** Its {@link #pieces} */
 		int from;
 		int to;
 	}
 
-	/** Minecraft's own kind of source, because others may ask whether it is one. */
-	private final class Ear extends MultiBufferSource.BufferSource {
-		Ear() {
+	/** Notes which buffers an entity asks for. Has to be Minecraft's own kind of source, because others may ask whether it is one. */
+	private final class Recorder extends MultiBufferSource.BufferSource {
+		Recorder() {
 			super(null, new Object2ObjectLinkedOpenHashMap<RenderType, ByteBufferBuilder>());
 		}
 
@@ -82,7 +92,7 @@ public final class EntityReplay {
 		public VertexConsumer getBuffer(RenderType type) {
 			var buffer = source.getBuffer(type);
 			if (buffer instanceof Source builder) {
-				touch(type, builder);
+				noteRequest(type, builder);
 			} else {
 				isSpoiled = true;
 			}
@@ -105,23 +115,29 @@ public final class EntityReplay {
 		}
 	}
 
-	private final Ear ear = new Ear();
+	private final Recorder recorder = new Recorder();
+	/** By renderer, whether it always draws the same */
 	private final Reference2BooleanOpenHashMap<EntityRenderer<?>> known = new Reference2BooleanOpenHashMap<>();
-	private final Reference2IntOpenHashMap<Object> places = new Reference2IntOpenHashMap<>();
-	/** Both hold all that were ever needed at once, only the first {@link #things} and {@link #used} count. */
-	private final List<Kept> kept = new ArrayList<>();
+	/** By entity, the number of its recording, -1 for none */
+	private final Reference2IntOpenHashMap<Object> numbers = new Reference2IntOpenHashMap<>();
+	/** Both hold all that were ever needed at once, only the first {@link #recordingCount} and {@link #pieceCount} count. */
+	private final List<Recording> recordings = new ArrayList<>();
 	private final List<Piece> pieces = new ArrayList<>();
-	private int things;
-	private int used;
+	private int recordingCount;
+	private int pieceCount;
+	/** Where both passes draw to, null between two pictures */
 	private MultiBufferSource.BufferSource source;
-	private Object thing;
+	/** What is drawing right now */
+	private Object subject;
+	/** Whether it does something that cannot be repeated */
 	private boolean isSpoiled;
-	private long room;
+	/** The copied vertices, its size and how much of that is used, in bytes */
+	private long memory;
 	private int size;
 	private int written;
 
 	EntityReplay() {
-		places.defaultReturnValue(-1);
+		numbers.defaultReturnValue(-1);
 	}
 
 	/** Whether drawing with it twice in a picture gives the same twice */
@@ -145,6 +161,7 @@ public final class EntityReplay {
 				&& living.damascium$layers().stream().allMatch(layer -> isMinecrafts(layer.getClass()));
 	}
 
+	/** Whether neither the class nor any that it comes from belongs to a mod or was changed by one */
 	static boolean isMinecrafts(Class<?> type) {
 		return type == Object.class || (type.getName().startsWith("net.minecraft.") || CONTRAPTIONS.contains(type.getName()))
 				&& !ForeignMixins.isIn(type) && isMinecrafts(type.getSuperclass());
@@ -156,14 +173,14 @@ public final class EntityReplay {
 		this.source = source;
 	}
 
-	/** @return where this thing has to draw to. Nothing else may until {@link #keep} */
-	MultiBufferSource listen(Object thing, double x, double y, double z, float yaw, float partialTick, int light) {
-		this.thing = thing;
+	/** @return where this thing has to draw to. Nothing else may until {@link #finish} */
+	MultiBufferSource record(Object subject, double x, double y, double z, float yaw, float partialTick, int light) {
+		this.subject = subject;
 		isSpoiled = false;
-		if (kept.size() == things) {
-			kept.add(new Kept());
+		if (recordings.size() == recordingCount) {
+			recordings.add(new Recording());
 		}
-		var next = kept.get(things);
+		var next = recordings.get(recordingCount);
 		next.x = x;
 		next.y = y;
 		next.z = z;
@@ -171,31 +188,31 @@ public final class EntityReplay {
 		next.partialTick = partialTick;
 		next.light = light;
 		next.stage = VertexMarks.stage;
-		next.from = used;
-		return ear;
+		next.from = pieceCount;
+		return recorder;
 	}
 
-	private void touch(RenderType type, Source builder) {
+	private void noteRequest(RenderType type, Source builder) {
 		int count = builder.damascium$count();
 		if (count < 0) {
 			isSpoiled = true;
 			return;
 		}
-		if (used == pieces.size()) {
+		if (pieceCount == pieces.size()) {
 			pieces.add(new Piece());
 		}
-		int before = builder.damascium$touch(used);
-		if (before >= kept.get(things).from && before < used && pieces.get(before).builder == builder) {
+		int before = builder.damascium$touch(pieceCount);
+		if (before >= recordings.get(recordingCount).from && before < pieceCount && pieces.get(before).builder == builder) {
 			pieces.get(before).end = count;
 		}
-		var piece = pieces.get(used++);
+		var piece = pieces.get(pieceCount++);
 		piece.type = type;
 		piece.builder = builder;
 		piece.first = count;
 		piece.end = -1;
 	}
 
-	/** Whatever was drawn since {@link #listen} is more or less than what is in the buffers. */
+	/** What is being recorded has drawn something past its buffers, or asked who is looking. So it cannot be repeated. */
 	void spoil() {
 		isSpoiled = true;
 	}
@@ -204,27 +221,28 @@ public final class EntityReplay {
 	 * The thing is done.
 	 * @return whether it can be repeated
 	 */
-	boolean keep() {
-		var last = kept.get(things);
+	boolean finish() {
+		var last = recordings.get(recordingCount);
 		int start = written;
-		boolean isWhole = !isSpoiled && thing != null;
-		for (int i = last.from; i < used; i++) {
+		boolean isComplete = !isSpoiled && subject != null;
+		for (int i = last.from; i < pieceCount; i++) {
 			var piece = pieces.get(i);
-			isWhole = isWhole && take(piece);
+			isComplete = isComplete && copy(piece);
 			piece.builder = null;
 		}
-		if (isWhole) {
-			last.to = used;
-			places.put(thing, things++);
+		if (isComplete) {
+			last.to = pieceCount;
+			numbers.put(subject, recordingCount++);
 		} else {
-			used = last.from;
+			pieceCount = last.from;
 			written = start;
 		}
-		thing = null;
-		return isWhole;
+		subject = null;
+		return isComplete;
 	}
 
-	private boolean take(Piece piece) {
+	/** @return false if the vertices of the builder are gone */
+	private boolean copy(Piece piece) {
 		int count = piece.builder.damascium$count();
 		if (count < 0) {
 			return false;
@@ -235,7 +253,7 @@ public final class EntityReplay {
 		int bytes = vertices * piece.builder.damascium$vertexSize();
 		if (vertices > 0) {
 			reserve(bytes);
-			piece.builder.damascium$copy(piece.first, vertices, room + piece.at);
+			piece.builder.damascium$copy(piece.first, vertices, memory + piece.at);
 			piece.runs = piece.builder.damascium$runs(piece.first, vertices);
 		}
 		return true;
@@ -243,19 +261,19 @@ public final class EntityReplay {
 
 	private void reserve(int bytes) {
 		if (written + bytes > size) {
-			size = Math.max(Math.max(START_SIZE, 2 * size), written + bytes);
-			room = MemoryUtil.nmemReallocChecked(room, size);
+			size = Math.max(Math.max(START_BYTES, 2 * size), written + bytes);
+			memory = MemoryUtil.nmemReallocChecked(memory, size);
 		}
 		written += bytes;
 	}
 
 	/** @return false if it has to be drawn in the usual way */
-	boolean repeat(Object thing, double x, double y, double z, float yaw, float partialTick, int light, MultiBufferSource to) {
-		int place = to == source ? places.getInt(thing) : -1;
-		if (place < 0) {
+	boolean repeat(Object subject, double x, double y, double z, float yaw, float partialTick, int light, MultiBufferSource to) {
+		int number = to == source ? numbers.getInt(subject) : -1;
+		if (number < 0) {
 			return false;
 		}
-		var same = kept.get(place);
+		var same = recordings.get(number);
 		if (same.x != x || same.y != y || same.z != z || same.yaw != yaw || same.partialTick != partialTick || same.light != light
 				|| same.stage != VertexMarks.stage) {
 			return false;
@@ -264,7 +282,7 @@ public final class EntityReplay {
 			var piece = pieces.get(i);
 			var builder = (Source) to.getBuffer(piece.type);
 			if (piece.end > piece.first) {
-				builder.damascium$add(room + piece.at, piece.end - piece.first, piece.runs);
+				builder.damascium$add(memory + piece.at, piece.end - piece.first, piece.runs);
 			}
 		}
 		return true;
@@ -272,13 +290,13 @@ public final class EntityReplay {
 
 	/** Entities belong to a level, and that must not stay when the player leaves. */
 	void forget() {
-		places.clear();
-		for (int i = 0; i < used; i++) {
+		numbers.clear();
+		for (int i = 0; i < pieceCount; i++) {
 			pieces.get(i).type = null;
 			pieces.get(i).runs = null;
 		}
-		things = 0;
-		used = 0;
+		recordingCount = 0;
+		pieceCount = 0;
 		written = 0;
 		source = null;
 	}
@@ -286,8 +304,8 @@ public final class EntityReplay {
 	void delete() {
 		forget();
 		known.clear();
-		MemoryUtil.nmemFree(room);
-		room = 0;
+		MemoryUtil.nmemFree(memory);
+		memory = 0;
 		size = 0;
 	}
 }

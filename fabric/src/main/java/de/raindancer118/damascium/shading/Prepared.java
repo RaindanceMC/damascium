@@ -21,7 +21,7 @@ final class Prepared {
 
 	private Prepared() {}
 
-	/** Packs may have names that are longer than a file with something added to them can have. */
+	/** The file with the list. Packs may have names that are longer than a file with something added to them can have. */
 	static String list(String pack) {
 		return "prepared-" + UUID.nameUUIDFromBytes(pack.getBytes(StandardCharsets.UTF_8)) + ".txt";
 	}
@@ -54,6 +54,7 @@ final class Prepared {
 		return Files.exists(list) ? Files.readAllLines(list) : List.of();
 	}
 
+	/** @param lines the state of the pack, then the files of each dimension behind its name */
 	private static Map<String, List<String>> byDimension(List<String> lines) {
 		var files = new LinkedHashMap<String, List<String>>();
 		List<String> current = null;

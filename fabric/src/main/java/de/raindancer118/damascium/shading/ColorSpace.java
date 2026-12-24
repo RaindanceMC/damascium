@@ -8,7 +8,7 @@ import org.joml.Vector4f;
  * What the numbers of a picture mean to the monitor. Packs paint for sRGB, a monitor that takes them for something else shows too much
  * color.
  *
- * <p>Same order as the macros a pack gets for them. The theorem behind the numbers is docs/proof/shading.md, 11.
+ * <p>Same order as the macros a pack gets for them. Where the numbers come from is in docs/proof/shading.md, 11.
  */
 enum ColorSpace {
 	SRGB(0.64, 0.33, 0.30, 0.60, 0.15, 0.06, 0),
@@ -17,30 +17,38 @@ enum ColorSpace {
 	REC2020(0.708, 0.292, 0.17, 0.797, 0.131, 0.046, 2.4),
 	ADOBE_RGB(0.64, 0.33, 0.21, 0.71, 0.15, 0.06, 563 / 256.0);
 
+	/** Daylight, the white of sRGB */
+	private static final double WHITE_X = 0.3127;
+	private static final double WHITE_Y = 0.329;
+
 	/** From light in these colors to the light that an eye sees */
 	private final double[][] toEye;
 	/** The power that the monitor raises its numbers to, 0 for the curve of sRGB */
 	private final double curve;
-	/** What {@link #apply} hands over, null until then */
+	/** What {@link #apply} hands to the graphics card, null until then */
 	private Vector4f[] rows;
 
+	/**
+	 * The three colors that a monitor mixes all others from, as places in the CIE diagram
+	 * @param curve see {@link #curve}
+	 */
 	ColorSpace(double redX, double redY, double greenX, double greenY, double blueX, double blueY, double curve) {
 		this.curve = curve;
 		double[][] primaries = {eye(redX, redY), eye(greenX, greenY), eye(blueX, blueY)};
-		var columns = new double[3][3];
+		var matrix = new double[3][3];
 		for (int row = 0; row < 3; row++) {
 			for (int column = 0; column < 3; column++) {
-				columns[row][column] = primaries[column][row];
+				matrix[row][column] = primaries[column][row];
 			}
 		}
-		// Daylight, the white of sRGB, for all of them. So white stays white
-		var shares = times(inverse(columns), eye(0.3127, 0.329));
-		for (var row : columns) {
+		// The same white for all of them, so white stays white
+		var shares = times(inverse(matrix), eye(WHITE_X, WHITE_Y));
+		for (var row : matrix) {
 			for (int column = 0; column < 3; column++) {
 				row[column] *= shares[column];
 			}
 		}
-		toEye = columns;
+		toEye = matrix;
 	}
 
 	/** @return x, y and z of a color with brightness 1 */
@@ -69,9 +77,9 @@ enum ColorSpace {
 		return result;
 	}
 
+	/** By the rule of Cramer */
 	private static double[][] inverse(double[][] of) {
 		var result = new double[3][3];
-		double whole = 0;
 		for (int row = 0; row < 3; row++) {
 			for (int column = 0; column < 3; column++) {
 				int nextRow = (column + 1) % 3;
@@ -80,16 +88,17 @@ enum ColorSpace {
 				int lastColumn = (row + 2) % 3;
 				result[row][column] = of[nextRow][nextColumn] * of[lastRow][lastColumn] - of[nextRow][lastColumn] * of[lastRow][nextColumn];
 			}
-			whole += row == 0 ? result[0][0] * of[0][0] + result[0][1] * of[1][0] + result[0][2] * of[2][0] : 0;
 		}
+		double determinant = result[0][0] * of[0][0] + result[0][1] * of[1][0] + result[0][2] * of[2][0];
 		for (var row : result) {
 			for (int column = 0; column < 3; column++) {
-				row[column] /= whole;
+				row[column] /= determinant;
 			}
 		}
 		return result;
 	}
 
+	/** The one that the player has chosen */
 	static ColorSpace current() {
 		return values()[Settings.get().colorSpace];
 	}

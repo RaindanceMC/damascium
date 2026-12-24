@@ -30,7 +30,7 @@ public final class Rehearsal {
 			} catch (IOException broken) {
 				throw new UncheckedIOException(broken);
 			}
-			Shading.wish(PACKS.get(1), true);
+			Shading.setPrepared(PACKS.get(1), true);
 		}
 		if (!PACKS.stream().map(Preparation::of).allMatch(progress -> progress != null && progress.stage() != Preparation.Stage.WAITING
 				&& progress.stage() != Preparation.Stage.WORKING)) {

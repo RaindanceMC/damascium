@@ -7,7 +7,7 @@ import org.lwjgl.opengl.GL13C;
 /**
  * A program of a pack made for one kind of vertices, and what it draws into.
  *
- * @param after the deferred programs, the same as before for the shadow
+ * @param before what it draws into until the deferred programs, and after them. For the shadow both are the same.
  */
 record ProgramVariant(Program program, PipelinePrograms.Handle handle, Buffers.Surface before, Buffers.Surface after) {
 	/**

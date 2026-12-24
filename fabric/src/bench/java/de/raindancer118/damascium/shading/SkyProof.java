@@ -80,7 +80,7 @@ public final class SkyProof {
 		glBindVertexArray(array);
 		glUseProgram(paints ? paint : count);
 		long pixels = 0;
-		for (int bits = pipeline.behind.sky(); bits != 0; bits &= bits - 1) {
+		for (int bits = pipeline.skyBehindTerrain.skyBuffers(); bits != 0; bits &= bits - 1) {
 			int buffer = Integer.numberOfTrailingZeros(bits);
 			int texture = pipeline.colors.texture(buffer, pipeline.sidesBefore[buffer]);
 			int target = glCreateFramebuffers();

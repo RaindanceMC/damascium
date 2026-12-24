@@ -20,15 +20,18 @@ import net.minecraft.world.level.block.state.properties.Property;
 
 /** The numbers that a pack gives to blocks, items and entities, looked up once per kind */
 public final class PackIds {
-	/** How often blocks got other tags. */
+	/** How often blocks got other tags */
 	private static final AtomicInteger TAG_CHANGES = new AtomicInteger();
+	private static final int UNKNOWN = -1;
 
 	/** Workers ask as well while this is replaced, but then everything they build is built again. */
 	private volatile Map<BlockState, Integer> blocks;
 	private final Map<Item, Integer> items = new HashMap<>();
 	private final Map<EntityType<?>, Integer> entities = new HashMap<>();
+	/** The names of the layers that the pack wants for blocks */
 	private final Map<Block, String> layers = new HashMap<>();
 	private final Ids ids;
+	/** Of {@link #TAG_CHANGES} when {@link #blocks} were looked up */
 	private int seenChanges = TAG_CHANGES.get();
 
 	PackIds(Ids ids) {
@@ -105,7 +108,7 @@ public final class PackIds {
 
 	/** -1 for blocks that the pack does not name */
 	int block(BlockState state) {
-		return blocks.getOrDefault(state, -1);
+		return blocks.getOrDefault(state, UNKNOWN);
 	}
 
 	/** The layer that the pack wants, or null */
@@ -119,7 +122,7 @@ public final class PackIds {
 
 	/** Also for things that are no items, like the trims of armor */
 	int item(String name) {
-		return ids.items.getOrDefault(name, -1);
+		return ids.items.getOrDefault(name, UNKNOWN);
 	}
 
 	int entity(EntityType<?> type) {
@@ -140,6 +143,6 @@ public final class PackIds {
 
 	/** Also for things that are no entities, like "minecraft:entity_shadow" */
 	int entity(String name) {
-		return ids.entities.getOrDefault(name, -1);
+		return ids.entities.getOrDefault(name, UNKNOWN);
 	}
 }

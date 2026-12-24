@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Draws the portal of the end in a way that packs understand, see {@link EndPortal}. */
 @Mixin(TheEndPortalRenderer.class)
 abstract class TheEndPortalRendererMixin {
 	@Shadow

@@ -30,7 +30,14 @@ final class Blending {
 						program.blend.targetAlpha());
 			}
 		}
-		for (int i = 0; i < program.drawBuffers.length && !program.bufferBlends.isEmpty(); i++) {
+		if (!program.bufferBlends.isEmpty()) {
+			applyPerBuffer(program);
+		}
+		return program.blend != null || !program.bufferBlends.isEmpty();
+	}
+
+	private static void applyPerBuffer(Program program) {
+		for (int i = 0; i < program.drawBuffers.length; i++) {
 			var blend = program.bufferBlends.get(program.drawBuffers[i]);
 			if (blend == null) {
 				continue;
@@ -42,9 +49,9 @@ final class Blending {
 				ARBDrawBuffersBlend.glBlendFuncSeparateiARB(i, blend.source(), blend.target(), blend.sourceAlpha(), blend.targetAlpha());
 			}
 		}
-		return program.blend != null || !program.bufferBlends.isEmpty();
 	}
 
+	/** Back to what Minecraft has set, for all buffers */
 	static void restore() {
 		var game = GlStateManager.BLEND;
 		if (game.mode.enabled) {
@@ -55,6 +62,7 @@ final class Blending {
 		glBlendFuncSeparate(game.srcRgb, game.dstRgb, game.srcAlpha, game.dstAlpha);
 	}
 
+	/** @param to gets what Minecraft has set, zeros if nothing blends */
 	static void current(int[] to) {
 		var game = GlStateManager.BLEND;
 		boolean on = game.mode.enabled;

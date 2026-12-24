@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.LightTexture;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Tells the shader pack how dark the effect in the deep dark makes the world. */
 @Mixin(LightTexture.class)
 abstract class LightTextureMixin {
 	@ModifyReturnValue(method = "calculateDarknessScale", at = @At("RETURN"))

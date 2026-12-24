@@ -20,15 +20,16 @@ import net.minecraft.world.level.GameType;
 import org.joml.Matrix4f;
 
 /**
- * The hand of the player. With a pack it is part of the world: what is solid comes before the deferred programs, the rest at the very
- * end. It is pressed flat towards the camera, so that it does not vanish in walls.
+ * The hand of the player. With a pack it is part of the world: what is solid comes before the deferred programs, the rest at the very end.
+ * It is pressed flat towards the camera, so that it does not vanish in walls.
  *
  * <p>When and how comes from Iris (HandRenderer, LGPL-3.0, https://github.com/IrisShaders/Iris).
  */
 final class HandPass {
+	/** How much of the depth is left for the hand */
 	private static final float DEPTH = 0.125F;
 	private static final MultiBufferSource.BufferSource BUFFERS = buffers();
-	/** Null while nothing is held into the picture */
+	/** Which half of the hand is being drawn, null for none */
 	private static Boolean solid;
 
 	private HandPass() {}
@@ -53,13 +54,15 @@ final class HandPass {
 		return solid != null && solid == isTranslucent(stack);
 	}
 
+	/** @param solidPart whether to draw what is solid, otherwise the rest */
 	static void draw(boolean solidPart, float partialTick, Camera camera, Matrix4f projection) {
 		var game = Minecraft.getInstance();
 		var renderer = game.gameRenderer;
 		var hands = renderer.itemInHandRenderer;
-		boolean main = isTranslucent(hands.mainHandItem);
-		boolean off = isTranslucent(hands.offHandItem);
-		if (!isVisible(camera) || (solidPart ? main && off : !main && !off)) {
+		boolean isMainTranslucent = isTranslucent(hands.mainHandItem);
+		boolean isOffTranslucent = isTranslucent(hands.offHandItem);
+		boolean isEmpty = solidPart ? isMainTranslucent && isOffTranslucent : !isMainTranslucent && !isOffTranslucent;
+		if (isEmpty || !isVisible(camera)) {
 			return;
 		}
 		VertexMarks.stage(solidPart ? RenderStage.HAND_SOLID : RenderStage.HAND_TRANSLUCENT);

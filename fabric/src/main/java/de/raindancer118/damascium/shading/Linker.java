@@ -4,6 +4,7 @@ import static org.lwjgl.opengl.GL43C.*;
 
 import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.Shader;
+import de.raindancer118.damascium.shaders.Stage;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -33,25 +34,32 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Makes programs out of GLSL. All of them are handed to the driver before the first one is waited for, so that it can use its
- * threads, and what comes out is kept on disk for the next start.
+ * Makes programs out of GLSL. All of them are handed to the driver before the first one is waited for, so that it can use its threads, and
+ * what comes out is kept on disk for the next start.
  */
 final class Linker {
 	/** @param attributes the names of the vertex attributes by their number, null for one that is not wanted */
 	record Job(String name, Shader shader, List<String> attributes) {}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+	/** By {@link Stage} */
 	private static final int[] STAGES = {GL_VERTEX_SHADER, GL_TESS_CONTROL_SHADER, GL_TESS_EVALUATION_SHADER, GL_GEOMETRY_SHADER,
 		GL_FRAGMENT_SHADER, GL_COMPUTE_SHADER};
+	/** How the drivers begin a message about a line of the source */
 	private static final Pattern LINE = Pattern.compile("^\\d+[(:](\\d+)", Pattern.MULTILINE);
-	private static final long UNUSED = 30L * 24 * 60 * 60 * 1000;
+	private static final long UNUSED_MILLIS = 30L * 24 * 60 * 60 * 1000;
 	private static final int LONGEST_LOG = 2000;
+	/** A file has the format of the driver in front of the program. */
+	private static final int HEADER_BYTES = Integer.BYTES;
+
 	private final Path folder;
+	/** Another driver needs other programs. */
 	private final String driver;
 	private final boolean keeps;
 	private final boolean tellsProgress;
 	/** Programs that will probably be wanted, by their file */
 	private final Deque<String> guesses = new ArrayDeque<>();
+	/** What was loaded of them, until somebody asks for it */
 	private final Map<String, Integer> guessed = new HashMap<>();
 	/** How many came from the disk, and how many had to be compiled */
 	int kept;
@@ -251,6 +259,7 @@ final class Linker {
 		}
 	}
 
+	/** @return the program of a file, 0 if there is none */
 	private int load(Path file) {
 		if (!keeps || !Files.exists(file)) {
 			return 0;
@@ -258,7 +267,7 @@ final class Linker {
 		ByteBuffer binary = null;
 		try {
 			byte[] bytes = Files.readAllBytes(file);
-			if (bytes.length < 5) {
+			if (bytes.length <= HEADER_BYTES) {
 				return 0;
 			}
 			binary = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
@@ -279,12 +288,12 @@ final class Linker {
 		if (size <= 0) {
 			return;
 		}
-		var binary = MemoryUtil.memAlloc(size + 4);
+		var binary = MemoryUtil.memAlloc(size + HEADER_BYTES);
 		try (var stack = MemoryStack.stackPush()) {
 			var length = stack.mallocInt(1);
 			var format = stack.mallocInt(1);
-			glGetProgramBinary(program, length, format, binary.position(4));
-			binary.putInt(0, format.get(0)).position(0).limit(length.get(0) + 4);
+			glGetProgramBinary(program, length, format, binary.position(HEADER_BYTES));
+			binary.putInt(0, format.get(0)).position(0).limit(length.get(0) + HEADER_BYTES);
 			var bytes = new byte[binary.remaining()];
 			binary.get(bytes);
 			CompletableFuture.runAsync(() -> write(bytes, file));
@@ -317,7 +326,7 @@ final class Linker {
 				for (var file : files) {
 					if (needed.contains(file.getFileName().toString())) {
 						Files.setLastModifiedTime(file, FileTime.fromMillis(now));
-					} else if (now - Files.getLastModifiedTime(file).toMillis() > UNUSED) {
+					} else if (now - Files.getLastModifiedTime(file).toMillis() > UNUSED_MILLIS) {
 						Files.delete(file);
 					}
 				}

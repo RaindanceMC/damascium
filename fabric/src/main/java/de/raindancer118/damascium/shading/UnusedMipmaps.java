@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
  * in the order of the picture. See docs/proof/shading.md, 16.
  */
 final class UnusedMipmaps {
+	/** How a program looks at a texture */
 	enum Look {
 		/** Only at the full size, whatever the uniforms say */
 		NONE,
@@ -36,8 +37,13 @@ final class UnusedMipmaps {
 	private static final Pattern CALL = Pattern.compile("(?:.*\\W)?(\\w+)\\s*\\(\\s*", Pattern.DOTALL);
 	private static final Pattern ZERO = Pattern.compile("0+(?:\\.0*)?[uUfF]?|\\.0+[fF]?");
 	/** Longer than a declaration or the name of a function can be */
-	private static final int BEFORE = 100;
+	private static final int BEFORE_CHARACTERS = 100;
+	/** The argument with the size in the functions that have one */
+	private static final int SIZE_ARGUMENT = 2;
+
+	/** The smaller sizes that each texture has right now, null for none. First index: 1 for the second textures. */
 	private final Made[][] last;
+	/** By buffer, whether somebody may look at them without the filter */
 	private final boolean[] always;
 
 	UnusedMipmaps(int buffers) {
@@ -45,6 +51,7 @@ final class UnusedMipmaps {
 		always = new boolean[buffers];
 	}
 
+	/** A program has asked for the smaller sizes of a texture. */
 	Made make(int buffer, boolean second) {
 		return last[second ? 1 : 0][buffer] = new Made(buffer);
 	}
@@ -69,11 +76,12 @@ final class UnusedMipmaps {
 		}
 	}
 
+	/** @return the closest look that the source takes at a sampler */
 	static Look look(String source, String sampler) {
 		var look = Look.NONE;
 		var places = Pattern.compile("\\b" + Pattern.quote(sampler) + "\\b").matcher(source);
 		while (places.find() && look != Look.ANY) {
-			var before = source.substring(Math.max(0, places.start() - BEFORE), places.start());
+			var before = source.substring(Math.max(0, places.start() - BEFORE_CHARACTERS), places.start());
 			if (DECLARATION.matcher(before).matches()) {
 				continue;
 			}
@@ -84,6 +92,7 @@ final class UnusedMipmaps {
 		return look;
 	}
 
+	/** @param behind the end of the first argument, which is the sampler */
 	private static Look look(String function, String source, int behind) {
 		return switch (function) {
 			case "textureSize", "textureGather", "textureGatherOffset", "textureGatherOffsets" -> Look.NONE;
@@ -96,7 +105,7 @@ final class UnusedMipmaps {
 	}
 
 	/**
-	 * @param behind the end of the first argument.
+	 * @param behind the end of the first argument
 	 * @return whether the third one is a plain zero
 	 */
 	private static boolean isFullSize(String source, int behind) {
@@ -106,7 +115,7 @@ final class UnusedMipmaps {
 		for (int i = behind; i < source.length(); i++) {
 			char at = source.charAt(i);
 			if (depth == 0 && (at == ',' || at == ')')) {
-				if (argument++ == 2) {
+				if (argument++ == SIZE_ARGUMENT) {
 					return ZERO.matcher(source.substring(start, i).trim()).matches();
 				}
 				if (at == ')') {
@@ -114,7 +123,11 @@ final class UnusedMipmaps {
 				}
 				start = i + 1;
 			}
-			depth += at == '(' || at == '[' ? 1 : at == ')' || at == ']' ? -1 : 0;
+			if (at == '(' || at == '[') {
+				depth++;
+			} else if (at == ')' || at == ']') {
+				depth--;
+			}
 		}
 		return false;
 	}

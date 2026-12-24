@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Tells the shader pack that blocks have other tags now, its numbers for blocks may follow from them. */
 @Mixin(MappedRegistry.class)
 abstract class MappedRegistryMixin {
 	@Inject(method = "bindTags", at = @At("RETURN"))

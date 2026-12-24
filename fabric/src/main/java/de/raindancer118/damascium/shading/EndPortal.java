@@ -14,7 +14,9 @@ import net.minecraft.core.Direction;
  * <p>Looks like in Iris (MixinTheEndPortalRenderer, LGPL-3.0, https://github.com/IrisShaders/Iris).
  */
 public final class EndPortal {
+	/** How much of the texture is on a side */
 	private static final float SIZE = 0.2F;
+	/** Textures per second */
 	private static final float SPEED = 0.01F;
 
 	private EndPortal() {}
@@ -23,14 +25,15 @@ public final class EndPortal {
 	public static void draw(PoseStack pose, MultiBufferSource buffers, Predicate<Direction> isVisible, float down, float up, int light,
 			int overlay) {
 		var buffer = buffers.getBuffer(RenderType.entitySolid(TheEndPortalRenderer.END_PORTAL_LOCATION));
-		float way = Frame.seconds() * SPEED % 1;
+		float offset = Frame.seconds() * SPEED % 1;
 		for (var side : Direction.values()) {
 			if (isVisible.test(side)) {
-				side(pose.last(), buffer, side, corners(side, down, up), way, light, overlay);
+				side(pose.last(), buffer, side, corners(side, down, up), offset, light, overlay);
 			}
 		}
 	}
 
+	/** @return x, y and z of the four corners, one after another */
 	private static float[] corners(Direction side, float down, float up) {
 		return switch (side) {
 			case UP -> new float[] {0, up, 1, 1, up, 1, 1, up, 0, 0, up, 0};
@@ -42,11 +45,11 @@ public final class EndPortal {
 		};
 	}
 
-	private static void side(PoseStack.Pose pose, VertexConsumer buffer, Direction side, float[] corners, float way, int light,
+	private static void side(PoseStack.Pose pose, VertexConsumer buffer, Direction side, float[] corners, float offset, int light,
 			int overlay) {
 		for (int i = 0; i < 4; i++) {
 			buffer.addVertex(pose, corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2]).setColor(0.075F, 0.15F, 0.2F, 1)
-					.setUv(way + (i > 1 ? SIZE : 0), way + (i == 1 || i == 2 ? SIZE : 0)).setOverlay(overlay).setLight(light)
+					.setUv(offset + (i > 1 ? SIZE : 0), offset + (i == 1 || i == 2 ? SIZE : 0)).setOverlay(overlay).setLight(light)
 					.setNormal(pose, side.getStepX(), side.getStepY(), side.getStepZ());
 		}
 	}

@@ -25,6 +25,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.entity.LivingEntity;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,7 +36,7 @@ class EntityReplayTest {
 	private static List<RenderType> types;
 	private static ModelPart cow;
 	private FakePack pack;
-	private EntityReplay twice;
+	private EntityReplay replay;
 
 	/** Draws the same again and again. */
 	private record Animal(long seed) {
@@ -93,12 +94,12 @@ class EntityReplayTest {
 	void open() {
 		pack = new FakePack();
 		Batches.isPlain = true;
-		twice = new EntityReplay();
+		replay = new EntityReplay();
 	}
 
 	@AfterEach
 	void close() {
-		twice.delete();
+		replay.delete();
 		Batches.isPlain = false;
 		pack.close();
 	}
@@ -153,13 +154,13 @@ class EntityReplayTest {
 			for (int i = 1 + random.nextInt(12); i > 0; i--) {
 				animals.add(new Animal(random.nextLong()));
 			}
-			twice.begin(buffers);
+			replay.begin(buffers);
 			for (int i = 0; i < animals.size(); i++) {
 				if (random.nextInt(4) > 0) {
 					VertexMarks.entity(i % 3);
 					((Batching) buffers).damascium$next();
-					animals.get(i).draw(new PoseStack(), twice.listen(animals.get(i), i, 0, 0, 0, 0, 0));
-					assertTrue(twice.keep());
+					animals.get(i).draw(new PoseStack(), replay.record(animals.get(i), i, 0, 0, 0, 0, 0));
+					assertTrue(replay.finish());
 				}
 			}
 			finish(buffers);
@@ -167,7 +168,7 @@ class EntityReplayTest {
 				if (random.nextInt(4) > 0) {
 					VertexMarks.entity(i % 3);
 					((Batching) buffers).damascium$next();
-					if (twice.repeat(animals.get(i), i, 0, 0, 0, 0, 0, buffers)) {
+					if (replay.repeat(animals.get(i), i, 0, 0, 0, 0, 0, buffers)) {
 						repeats++;
 					} else {
 						animals.get(i).draw(new PoseStack(), buffers);
@@ -193,19 +194,19 @@ class EntityReplayTest {
 	void onlyRepeatsTheSame() {
 		var animal = new Animal(5);
 		var buffers = buffers();
-		twice.begin(buffers);
-		animal.draw(new PoseStack(), twice.listen(animal, 1, 2, 3, 4, 5, 6));
-		assertTrue(twice.keep());
+		replay.begin(buffers);
+		animal.draw(new PoseStack(), replay.record(animal, 1, 2, 3, 4, 5, 6));
+		assertTrue(replay.finish());
 		finish(buffers);
-		assertFalse(twice.repeat(new Animal(6), 1, 2, 3, 4, 5, 6, buffers));
-		assertFalse(twice.repeat(animal, Math.nextUp(1.0), 2, 3, 4, 5, 6, buffers));
-		assertFalse(twice.repeat(animal, 1, 2, 3.5, 4, 5, 6, buffers));
-		assertFalse(twice.repeat(animal, 1, 2, 3, 4.5F, 5, 6, buffers));
-		assertFalse(twice.repeat(animal, 1, 2, 3, 4, 5.5F, 6, buffers));
-		assertFalse(twice.repeat(animal, 1, 2, 3, 4, 5, 7, buffers));
-		assertTrue(twice.repeat(animal, 1, 2, 3, 4, 5, 6, buffers));
-		twice.forget();
-		assertFalse(twice.repeat(animal, 1, 2, 3, 4, 5, 6, buffers));
+		assertFalse(replay.repeat(new Animal(6), 1, 2, 3, 4, 5, 6, buffers));
+		assertFalse(replay.repeat(animal, Math.nextUp(1.0), 2, 3, 4, 5, 6, buffers));
+		assertFalse(replay.repeat(animal, 1, 2, 3.5, 4, 5, 6, buffers));
+		assertFalse(replay.repeat(animal, 1, 2, 3, 4.5F, 5, 6, buffers));
+		assertFalse(replay.repeat(animal, 1, 2, 3, 4, 5.5F, 6, buffers));
+		assertFalse(replay.repeat(animal, 1, 2, 3, 4, 5, 7, buffers));
+		assertTrue(replay.repeat(animal, 1, 2, 3, 4, 5, 6, buffers));
+		replay.forget();
+		assertFalse(replay.repeat(animal, 1, 2, 3, 4, 5, 6, buffers));
 	}
 
 	@Test
@@ -214,14 +215,14 @@ class EntityReplayTest {
 		var random = new Random(7);
 		var buffers = buffers();
 		var animal = new Animal(5);
-		twice.begin(buffers);
+		replay.begin(buffers);
 		VertexMarks.entity(1);
-		Animal.quad(random, twice.listen(animal, 0, 0, 0, 0, 0, 0).getBuffer(type));
-		assertTrue(twice.keep());
+		Animal.quad(random, replay.record(animal, 0, 0, 0, 0, 0, 0).getBuffer(type));
+		assertTrue(replay.finish());
 		finish(buffers);
 		VertexMarks.entity(2);
 		Animal.quad(random, buffers.getBuffer(type));
-		assertTrue(twice.repeat(animal, 0, 0, 0, 0, 0, 0, buffers));
+		assertTrue(replay.repeat(animal, 0, 0, 0, 0, 0, 0, buffers));
 		Animal.quad(random, buffers.getBuffer(type));
 		var stage = VertexMarks.stage;
 		assertEquals(List.of(new VertexMarks.Run(0, 2, 0, 0, stage), new VertexMarks.Run(4, 1, 0, 0, stage),
@@ -231,26 +232,26 @@ class EntityReplayTest {
 	@Test
 	void leavesOutWhatCannotBeCopied() {
 		var buffers = buffers();
-		twice.begin(buffers);
+		replay.begin(buffers);
 		var animal = new Animal(5);
-		var to = twice.listen(animal, 1, 2, 3, 4, 5, 6);
+		var to = replay.record(animal, 1, 2, 3, 4, 5, 6);
 		to.getBuffer(RenderType.lines()).addVertex(0, 0, 0).setColor(0).setNormal(0, 1, 0);
-		assertFalse(twice.keep());
+		assertFalse(replay.finish());
 
-		to = twice.listen(animal, 1, 2, 3, 4, 5, 6);
+		to = replay.record(animal, 1, 2, 3, 4, 5, 6);
 		((BufferBuilder) to.getBuffer(types.get(1))).build();
-		assertFalse(twice.keep());
+		assertFalse(replay.finish());
 
-		animal.draw(new PoseStack(), twice.listen(animal, 1, 2, 3, 4, 5, 6));
-		twice.spoil();
-		assertFalse(twice.keep());
-		assertFalse(twice.repeat(animal, 1, 2, 3, 4, 5, 6, buffers));
+		animal.draw(new PoseStack(), replay.record(animal, 1, 2, 3, 4, 5, 6));
+		replay.spoil();
+		assertFalse(replay.finish());
+		assertFalse(replay.repeat(animal, 1, 2, 3, 4, 5, 6, buffers));
 
-		animal.draw(new PoseStack(), twice.listen(animal, 1, 2, 3, 4, 5, 6));
-		assertTrue(twice.keep());
+		animal.draw(new PoseStack(), replay.record(animal, 1, 2, 3, 4, 5, 6));
+		assertTrue(replay.finish());
 	}
 
-	static class Strange extends HumanoidModel<net.minecraft.world.entity.LivingEntity> {
+	static class Strange extends HumanoidModel<LivingEntity> {
 		Strange(ModelPart root) {
 			super(root);
 		}

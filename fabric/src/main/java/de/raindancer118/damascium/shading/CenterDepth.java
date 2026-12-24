@@ -12,15 +12,21 @@ import java.util.Map;
  */
 final class CenterDepth {
 	private final PipelinePrograms.Handle program;
-	private final float halfLife;
+	/** One is read while the other one is drawn into. */
 	private final int[] textures = new int[2];
 	private final int[] framebuffers = new int[2];
-	private int now;
+	/** The texture with the depth of the last picture */
+	private int current;
 
+	/** @param halfLife tenths of a second until half of the way to another depth is done */
 	CenterDepth(PipelinePrograms programs, WorldUniforms world, float halfLife) {
-		this.halfLife = halfLife;
 		world.values.put("damascium_part",
-				UniformValue.floats(1, false, to -> to[0] = 1 - (float) Math.exp(-Math.log(2) / (this.halfLife * 0.1) * world.frameTime)));
+				UniformValue.floats(1, false, to -> to[0] = 1 - (float) Math.exp(-Math.log(2) / (halfLife * 0.1) * world.frameTime)));
+		var units = Map.of("depthtex0", TextureUnits.DEPTHS, "iris_centerDepthSmooth", TextureUnits.CENTER_DEPTH);
+		program = programs.add("the center depth", CenterDepth::shader, List.of(), any -> sampler -> units.get(sampler.name()));
+	}
+
+	private static Shader shader() {
 		var shader = new Shader();
 		shader.sources.put(Stage.VERTEX, """
 				#version 330 core
@@ -42,8 +48,7 @@ final class CenterDepth {
 				""");
 		shader.samplers.add(new Shader.Uniform("sampler2D", "depthtex0", 1, ""));
 		shader.samplers.add(new Shader.Uniform("sampler2D", "iris_centerDepthSmooth", 1, ""));
-		var units = Map.of("depthtex0", TextureUnits.DEPTHS, "iris_centerDepthSmooth", TextureUnits.CENTER_DEPTH);
-		program = programs.add("the center depth", () -> shader, List.of(), any -> sampler -> units.get(sampler.name()));
+		return shader;
 	}
 
 	void create() {
@@ -59,17 +64,18 @@ final class CenterDepth {
 	}
 
 	void begin(TextureUnits units) {
-		units.bind(TextureUnits.CENTER_DEPTH, textures[now]);
+		units.bind(TextureUnits.CENTER_DEPTH, textures[current]);
 	}
 
+	/** Goes a step towards the depth of this picture. */
 	void measure(TextureUnits units, int picture) {
 		ScreenQuad.start();
-		glBindFramebuffer(GL_FRAMEBUFFER, framebuffers[1 - now]);
+		glBindFramebuffer(GL_FRAMEBUFFER, framebuffers[1 - current]);
 		glViewport(0, 0, 1, 1);
 		program.linked.use(picture);
 		ScreenQuad.draw();
 		ScreenQuad.stop();
-		now = 1 - now;
+		current = 1 - current;
 		begin(units);
 	}
 

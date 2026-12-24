@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shading;
 
 import static org.lwjgl.opengl.GL45C.glBindTextureUnit;
 
+import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.PackProperties;
 import java.util.Arrays;
 
@@ -15,6 +16,8 @@ final class TextureUnits {
 	static final int OVERLAY = 1;
 	static final int LIGHT = 2;
 	static final int COLORS = 16;
+	/** Programs of the world cannot read the buffers before this one, their names mean the texture of the thing itself there. */
+	static final int WORLD_COLORS = 4;
 	static final int DEPTHS = 32;
 	static final int SHADOW_DEPTHS = 35;
 	/** The same textures again, but read with a comparison */
@@ -31,6 +34,7 @@ final class TextureUnits {
 	/** What OpenGL 4.5 promises */
 	static final int COUNT = 80;
 
+	/** By unit, -1 for an unknown one */
 	private final int[] bound = new int[COUNT];
 
 	TextureUnits() {
@@ -51,6 +55,7 @@ final class TextureUnits {
 		return unit >= SHADOW_DEPTHS && unit < NOISE;
 	}
 
+	/** Only tells the driver if another one was there. */
 	void bind(int unit, int texture) {
 		if (bound[unit] != texture) {
 			bound[unit] = texture;
@@ -61,7 +66,7 @@ final class TextureUnits {
 	/** The number of a color buffer, -1 if the name means something else */
 	static int color(String name) {
 		int old = PackProperties.OLD_COLORS.indexOf(name);
-		return old >= 0 ? old : numbered(name, "colortex", 16);
+		return old >= 0 ? old : numbered(name, "colortex", Directives.COLORS);
 	}
 
 	/** The number behind a prefix, -1 if there is none or it is too high */

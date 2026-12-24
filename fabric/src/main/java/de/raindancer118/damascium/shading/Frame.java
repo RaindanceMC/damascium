@@ -26,18 +26,20 @@ import org.joml.Matrix4fc;
 
 /** The places where Minecraft hands over to the shader pack while it draws a picture. Without a pack nothing happens in here. */
 public final class Frame {
+	/** A part of the picture that may fail */
 	private interface Work {
 		void run(Pipeline pipeline) throws IOException;
 	}
 
 	private static final int NOTHING = Integer.MIN_VALUE;
 
+	/** What this picture is drawn with, null for Minecraft's own look and between two pictures */
 	private static Pipeline pipeline;
-	/** While a block is drawn as an item */
+	/** What {@link VertexMarks} had before a block was drawn as an item, {@link #NOTHING} for the rest of the time */
 	private static int blockEntityBefore = NOTHING;
 	private static Camera camera;
 	private static float partialTick;
-	/** What the particle engine has to leave out, null for nothing */
+	/** Which half of the particles is being drawn, null for all of them */
 	private static Boolean solidParticles;
 
 	private Frame() {}
@@ -79,12 +81,12 @@ public final class Frame {
 		Frame.partialTick = partialTick;
 		run(pack -> {
 			pack.begin(partialTick, view, projection, RenderSystem.getShaderFogColor());
-			boolean isShadowFirst = pack.behind.isPossible();
+			boolean isShadowFirst = pack.skyBehindTerrain.isPossible();
 			if (isShadowFirst) {
 				drawShadow(pack);
 			}
 			if (pack.properties.flag("sky", true)) {
-				pack.behind.begin(pack.terrain.early, view, projection, camera.getPosition());
+				pack.skyBehindTerrain.begin(pack.terrain.early, view, projection, camera.getPosition());
 				VertexMarks.stage(RenderStage.SKY);
 				pack.horizon.draw(view, projection);
 			}
@@ -104,21 +106,23 @@ public final class Frame {
 	/** The sky is done, and whatever other mods add to it. */
 	public static void beforeTerrain() {
 		if (pipeline != null) {
-			pipeline.behind.end();
+			pipeline.skyBehindTerrain.end();
 		}
 	}
 
-	/** 0 without a pack */
+	/** By how many degrees the path of the sun is tilted, 0 without a pack */
 	public static float sunPathRotation() {
 		return pipeline == null ? 0 : pipeline.directives.sunPathRotation;
 	}
 
+	/** What is drawn from now on belongs to this part of the picture. */
 	public static void stage(RenderStage stage) {
 		if (pipeline != null) {
 			VertexMarks.stage(stage);
 		}
 	}
 
+	/** Everything solid is done but the hand. */
 	public static void beforeTranslucent() {
 		if (pipeline == null) {
 			return;
@@ -130,6 +134,7 @@ public final class Frame {
 		});
 	}
 
+	/** The world is done. */
 	public static void end() {
 		if (pipeline == null) {
 			return;
@@ -137,11 +142,12 @@ public final class Frame {
 		run(pack -> {
 			HandPass.draw(false, partialTick, camera, pack.world.projection);
 			pack.end();
-			pack.twice.forget();
+			pack.replay.forget();
 		});
 		stop();
 	}
 
+	/** Whether an item in the hand belongs to the other half than the one that is being drawn */
 	public static boolean skipsHand(ItemStack stack) {
 		return HandPass.skips(stack);
 	}
@@ -168,6 +174,7 @@ public final class Frame {
 		return !pipeline.particles.equals("before");
 	}
 
+	/** Whether particles of this type are drawn now */
 	public static boolean draws(ParticleRenderType type) {
 		return solidParticles == null
 				|| solidParticles == (type == ParticleRenderType.PARTICLE_SHEET_OPAQUE || type == ParticleRenderType.PARTICLE_SHEET_LIT
@@ -177,21 +184,25 @@ public final class Frame {
 	/** What is drawn from now on belongs to this entity. */
 	public static void entity(Entity entity) {
 		if (pipeline != null) {
-			VertexMarks.entity(pipeline.names.entity(entity, camera.getEntity()));
+			VertexMarks.entity(pipeline.packIds.entity(entity, camera.getEntity()));
 		}
 	}
 
+	/** Likewise for a block entity, which has the number of its block */
 	public static void blockEntity(BlockState state) {
 		if (pipeline != null) {
-			VertexMarks.blockEntity(pipeline.names.block(state));
+			VertexMarks.blockEntity(pipeline.packIds.block(state));
 		}
 	}
 
-	/** @return what {@link #restore} needs */
+	/**
+	 * For what belongs to an entity but is something else for a pack, like its fire.
+	 * @return what {@link #restore} needs
+	 */
 	public static int entity(String name) {
 		int before = VertexMarks.entity;
 		if (pipeline != null) {
-			VertexMarks.entity(pipeline.names.entity(name));
+			VertexMarks.entity(pipeline.packIds.entity(name));
 		}
 		return before;
 	}
@@ -202,6 +213,7 @@ public final class Frame {
 		}
 	}
 
+	/** What is drawn from now on belongs to nothing special. */
 	public static void noEntity() {
 		if (pipeline != null) {
 			VertexMarks.entity(0);
@@ -218,7 +230,7 @@ public final class Frame {
 		if (stack.getItem() instanceof BlockItem item && !(item instanceof SolidBucketItem)) {
 			blockEntityBefore = VertexMarks.blockEntity;
 			VertexMarks.blockEntity(1);
-			VertexMarks.item(Math.max(0, pipeline.names.block(item.getBlock().defaultBlockState())));
+			VertexMarks.item(Math.max(0, pipeline.packIds.block(item.getBlock().defaultBlockState())));
 		} else {
 			armor(stack);
 		}
@@ -227,14 +239,14 @@ public final class Frame {
 	/** Armor that is worn is an item, whatever else it is. */
 	public static void armor(ItemStack stack) {
 		if (pipeline != null) {
-			VertexMarks.item(pipeline.names.item(stack.getItem()));
+			VertexMarks.item(pipeline.packIds.item(stack.getItem()));
 		}
 	}
 
 	/** For what is worn and is no item, or not only */
 	public static void wear(String name) {
 		if (pipeline != null) {
-			VertexMarks.item(pipeline.names.item(name));
+			VertexMarks.item(pipeline.packIds.item(name));
 		}
 	}
 
@@ -247,12 +259,14 @@ public final class Frame {
 		return before;
 	}
 
+	/** @param before what {@link #trim} returned */
 	public static void noTrim(int before) {
 		if (pipeline != null) {
 			VertexMarks.item(before);
 		}
 	}
 
+	/** Behind {@link #item} */
 	public static void noItem() {
 		if (pipeline == null) {
 			return;
@@ -264,6 +278,7 @@ public final class Frame {
 		}
 	}
 
+	/** @param strength of the effect in the deep dark right now, 0 to 1 */
 	public static void darkness(float strength) {
 		WorldUniforms.darkness = strength;
 	}
@@ -299,13 +314,13 @@ public final class Frame {
 		return pipeline != null && "off".equals(pipeline.properties.clouds());
 	}
 
-	/** Whether the light looks at the world right now and not the player */
+	/** Whether the light looks at the world right now and not the player. What is drawn while somebody asks is not repeated. */
 	public static boolean isShadow() {
 		if (pipeline == null || !pipeline.terrain.isShadow) {
 			return false;
 		}
 		// Whoever asks draws something else for the picture
-		pipeline.twice.spoil();
+		pipeline.replay.spoil();
 		return true;
 	}
 
@@ -313,7 +328,7 @@ public final class Frame {
 	public static boolean repeat(Entity entity, double x, double y, double z, float yaw, float partialTick, PoseStack pose,
 			MultiBufferSource buffers, int light) {
 		return pipeline != null && (pose.last().pose().properties() & Matrix4fc.PROPERTY_IDENTITY) != 0
-				&& pipeline.twice.repeat(entity, x, y, z, yaw, partialTick, light, buffers);
+				&& pipeline.replay.repeat(entity, x, y, z, yaw, partialTick, light, buffers);
 	}
 
 	/** Whether the round shadows below entities are left out, because the pack throws real ones */
@@ -336,18 +351,18 @@ public final class Frame {
 		if (pipeline == null) {
 			return false;
 		}
-		var world = pipeline.world;
+		var draw = pipeline.world.draw;
 		var before = VertexMarks.stage;
 		VertexMarks.stage(Terrain.stage(type));
-		world.isMarked = true;
-		world.chunkOffset[0] = x;
-		world.chunkOffset[1] = y;
-		world.chunkOffset[2] = z;
+		draw.isMarked = true;
+		draw.chunkOffset[0] = x;
+		draw.chunkOffset[1] = y;
+		draw.chunkOffset[2] = z;
 		try {
 			return draw(buffer, List.of(), view, projection, shader);
 		} finally {
-			world.isMarked = false;
-			Arrays.fill(world.chunkOffset, 0);
+			draw.isMarked = false;
+			Arrays.fill(draw.chunkOffset, 0);
 			VertexMarks.stage(before);
 		}
 	}
@@ -357,7 +372,7 @@ public final class Frame {
 		if (pipeline == null) {
 			return false;
 		}
-		pipeline.twice.spoil();
+		pipeline.replay.spoil();
 		try {
 			return pipeline.draws.draw(buffer, runs, view, projection, shader);
 		} catch (RuntimeException broken) {

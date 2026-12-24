@@ -25,6 +25,7 @@ final class UniformValue {
 	private final Ints fillInts;
 	private final float[] nextFloats;
 	private final int[] nextInts;
+	/** The one that it was last asked for */
 	private int picture = -1;
 
 	private UniformValue(int size, boolean perDraw, Floats fillFloats, Ints fillInts) {
@@ -53,10 +54,11 @@ final class UniformValue {
 		return floats == null ? ints[index] : floats[index];
 	}
 
-	int whole(int index) {
+	int integer(int index) {
 		return ints == null ? (int) floats[index] : ints[index];
 	}
 
+	/** @param picture the number of the picture. Within the same one, only values that change per draw are asked for again. */
 	void refresh(int picture) {
 		if (!perDraw) {
 			if (this.picture == picture) {

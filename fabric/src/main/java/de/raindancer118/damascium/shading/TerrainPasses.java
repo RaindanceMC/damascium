@@ -8,22 +8,22 @@ import org.joml.Vector3f;
 /**
  * What the terrain has to know to draw itself with the programs of a shader pack.
  *
- * <p>For each layer: {@link #begin}, set the uniforms of the own {@link Inputs}, bind own buffers, draw, {@link #end}. The shadow
- * map comes to the terrain as calls of LevelRenderer.renderSectionLayer with the matrices of the light, {@link #isShadow} tells
- * them apart from the picture itself.
+ * <p>For each layer: {@link #begin}, set the uniforms of the own {@link Inputs}, bind own buffers, draw, {@link #end}. The shadow map comes
+ * to the terrain as calls of LevelRenderer.renderSectionLayer with the matrices of the light, {@link #isShadow} tells them apart from the
+ * picture itself.
  *
- * <p>A layer may begin and end several times in one picture, nothing is cleared by that. In between programs, the texture units
- * from 14 on, the image units and the storage bindings may be used for other things, begin binds everything again.
+ * <p>A layer may begin and end several times in one picture, nothing is cleared by that. In between programs, the texture units from 14 on,
+ * the image units and the storage bindings may be used for other things, begin binds everything again.
  */
 public interface TerrainPasses {
 	/**
 	 * Tells the vertex shader of a pack where a corner comes from. The names are those of the translated shaders.
 	 *
-	 * <p>The text declares, as global variables without "in" and only if the pack may use them: vec3 iris_Position (relative to
-	 * the camera), vec4 iris_Color, vec2 iris_UV0, ivec2 iris_UV2, vec3 iris_Normal, vec4 mc_Entity, vec4 mc_midTexCoord,
-	 * vec4 at_tangent, vec4 at_midBlock. It also has a function "void damascium_inputs()" that fills them, called before the main
-	 * function of the pack, and a function "void damascium_outputs()" that is called after it and may look at gl_Position.
-	 * Storage buffers have to use bindings from {@link #FIRST_STORAGE} on, textures none.
+	 * <p>The text declares, as global variables without "in" and only if the pack may use them: vec3 iris_Position (relative to the
+	 * camera), vec4 iris_Color, vec2 iris_UV0, ivec2 iris_UV2, vec3 iris_Normal, vec4 mc_Entity, vec4 mc_midTexCoord, vec4 at_tangent, vec4
+	 * at_midBlock. It also has a function "void damascium_inputs()" that fills them, called before the main function of the pack, and a
+	 * function "void damascium_outputs()" that is called after it and may look at gl_Position. Storage buffers have to use bindings from
+	 * {@link #FIRST_STORAGE} on, textures none.
 	 */
 	interface Inputs {
 		String text(int layer, boolean shadow);
@@ -62,6 +62,7 @@ public interface TerrainPasses {
 	 */
 	int begin(int layer, Matrix4f view, Matrix4f projection);
 
+	/** Puts back what {@link #begin} or {@link #beginDepth} has changed. */
 	void end();
 
 	/** Whether {@link #beginDepth} works for all opaque layers of the picture */
@@ -70,9 +71,8 @@ public interface TerrainPasses {
 	}
 
 	/**
-	 * Like {@link #begin} for the picture, with a program that throws away exactly the same pixels and puts the corners into
-	 * exactly the same places, but leaves out the colors. The terrain can draw its depth with it first, then the real program
-	 * runs only once per pixel.
+	 * Like {@link #begin} for the picture, with a program that throws away exactly the same pixels and puts the corners into exactly the
+	 * same places, but leaves out the colors. The terrain can draw its depth with it first, then the real program runs only once per pixel.
 	 */
 	default int beginDepth(int layer, Matrix4f view, Matrix4f projection) {
 		throw new UnsupportedOperationException();

@@ -12,16 +12,18 @@ import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
 
 /**
- * Leaves the sky out where the terrain of the same picture covers it, many packs paint it with one of their longest shaders.
- * See docs/proof/shading.md, 12.
+ * Leaves the sky out where the terrain of the same picture covers it, many packs paint it with one of their longest shaders. See
+ * docs/proof/shading.md, 12.
  */
 final class SkyBehindTerrain {
 	private final Pipeline pipeline;
 	/** The color buffers that the sky is drawn into, one bit for each. Minecraft's own shaders draw into the first one. */
-	private int sky = 1;
+	private int skyBuffers = 1;
+	/** Whether nobody can tell the difference */
 	private boolean isSafe;
 	/** Whether a whole picture went by without anything in the way */
 	private boolean hasWatched;
+	/** Whether the sky is being drawn */
 	private boolean isBeforeTerrain;
 	/** Whether the depth of the terrain is there already */
 	private boolean isEarly;
@@ -39,32 +41,33 @@ final class SkyBehindTerrain {
 		return (sky & ~terrain) == 0 && (sky & read) == 0 && !readsDepth;
 	}
 
-	/** Once all programs are linked */
-	void settle() {
-		var paints = pipeline.draws.variants(false).filter(this::isSky).toList();
-		for (var variant : paints) {
-			sky |= bits(variant.program().drawBuffers);
+	/** Once all programs are linked: finds out whether leaving the sky out goes unseen. */
+	void checkPrograms() {
+		var skyPrograms = pipeline.draws.variants(false).filter(this::isSky).toList();
+		for (var variant : skyPrograms) {
+			skyBuffers |= bits(variant.program().drawBuffers);
 		}
 		if (!GL.getCapabilities().GL_EXT_depth_bounds_test || !pipeline.isEmpty(Pass.PREPARE) || !pipeline.terrain.hasSteadyDepth()
-				|| paints.stream().anyMatch(SkyBehindTerrain::asksForShadow)) {
+				|| skyPrograms.stream().anyMatch(SkyBehindTerrain::asksForShadow)) {
 			return;
 		}
-		var before = Stream.of(paints.stream(), pipeline.draws.variants(true), pipeline.terrain.opaque(), pipeline.distant.variants())
+		var before = Stream.of(skyPrograms.stream(), pipeline.draws.variants(true), pipeline.terrain.opaque(), pipeline.distant.variants())
 				.flatMap(all -> all)
 				.map(variant -> variant.handle().linked);
 		var readers = Stream.concat(before, pipeline.linked(Pass.SHADOWCOMP)).toList();
-		isSafe = isSafe(sky, pipeline.terrain.covered(),
+		isSafe = isSafe(skyBuffers, pipeline.terrain.covered(),
 				readers.stream().mapToInt(LinkedProgram::allColors).reduce(0, (one, other) -> one | other),
 				readers.stream().anyMatch(linked -> linked.units.get(TextureUnits.DEPTHS)));
 	}
 
-	/** Without {@link SkyBehindTerrain}, the shadow comes after the horizon. */
+	/** The shadow comes before the sky now, and without this after it. So nothing of the sky may look at the shadow. */
 	private static boolean asksForShadow(ProgramVariant variant) {
 		var linked = variant.handle().linked;
 		return linked.usesImages || Pipeline.hasOwnStage(variant.handle().shader)
 				|| linked.units.stream().anyMatch(TextureUnits::isOfShadow);
 	}
 
+	/** @return one bit for each of the buffers */
 	static int bits(int[] buffers) {
 		int bits = 0;
 		for (int buffer : buffers) {
@@ -79,8 +82,8 @@ final class SkyBehindTerrain {
 				|| variant.program() == dimension.program(ProgramId.SKY_TEXTURED);
 	}
 
-	int sky() {
-		return sky;
+	int skyBuffers() {
+		return skyBuffers;
 	}
 
 	boolean isPossible() {
@@ -111,7 +114,7 @@ final class SkyBehindTerrain {
 		boolean isDeep = GlStateManager.DEPTH.mask;
 		var linked = variant.handle().linked;
 		// This picture already counts on it, the next one does not
-		isSafe &= !isDeep && isSafe(sky, sky, linked.allColors(), linked.units.get(TextureUnits.DEPTHS));
+		isSafe &= !isDeep && isSafe(skyBuffers, skyBuffers, linked.allColors(), linked.units.get(TextureUnits.DEPTHS));
 		if (!isEarly || isDeep || !Substitutes.SKY.contains(stage) || !isSky(variant)) {
 			return false;
 		}

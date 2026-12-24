@@ -11,21 +11,23 @@ import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 
 /**
  * The programs and the depth that a pack has for the terrain of Distant Horizons. {@link DistantHorizons} draws with them.
  *
- * <p>Which program draws what, into which textures and when the depth is copied is the way of Iris (DHCompatInternal,
- * IrisLodRenderProgram, LodRendererEvents, LGPL-3.0, https://github.com/IrisShaders/Iris).
+ * <p>Which program draws what, into which textures and when the depth is copied is the way of Iris (DHCompatInternal, IrisLodRenderProgram,
+ * LodRendererEvents, LGPL-3.0, https://github.com/IrisShaders/Iris).
  */
 final class DistantTerrain {
 	/** One of the programs, with its uniforms that change from draw to draw */
 	static final class Part {
 		final ProgramVariant variant;
 		private final List<String> uniforms;
-		private int[] places;
+		/** By the order of {@link #uniforms}, null until somebody asks */
+		private int[] locations;
 
 		private Part(ProgramVariant variant, List<String> uniforms) {
 			this.variant = variant;
@@ -36,15 +38,16 @@ final class DistantTerrain {
 			return variant.handle().linked.id;
 		}
 
-		/** @param uniform its place in the list */
-		int place(int uniform) {
-			if (places == null) {
-				places = uniforms.stream().mapToInt(name -> glGetUniformLocation(id(), name)).toArray();
+		/** @param uniform its place in the list of {@link #OFFSET} or {@link #GROUP} */
+		int location(int uniform) {
+			if (locations == null) {
+				locations = uniforms.stream().mapToInt(name -> glGetUniformLocation(id(), name)).toArray();
 			}
-			return places[uniform];
+			return locations[uniform];
 		}
 	}
 
+	private static final float[] FARTHEST = {1};
 	private static final List<String> OFFSET = List.of("iris_ModelOffset");
 	/** In the order of {@link DistantHorizons} */
 	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk",
@@ -61,8 +64,9 @@ final class DistantTerrain {
 	private final int[] depths = new int[2];
 	/** Holds nothing but the depth that is drawn into */
 	private int clearing;
+	/** Whether anything was drawn into the depth since it was cleared */
 	private boolean isDirty;
-	private boolean restores;
+	private boolean restoresBlending;
 
 	DistantTerrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
@@ -88,31 +92,30 @@ final class DistantTerrain {
 	}
 
 	/** @param translucent whether the deferred programs are done */
-	void tell(BufferLeftovers leftovers, boolean translucent) {
-		parts().forEach(part -> Draws.tell(pipeline, leftovers, part.variant, part == shadow, translucent));
+	void reportTo(BufferLeftovers leftovers, boolean translucent) {
+		parts().forEach(part -> Draws.report(pipeline, leftovers, part.variant, part == shadow, translucent));
 	}
 
 	private Part part(ProgramId id, Inputs inputs, List<String> attributes, List<String> uniforms, boolean isShadow) {
 		var program = pipeline.dimension.program(id);
 		var handle = pipeline.programs.add(program.name, () -> program.translate(inputs, AlphaTest.OFF), attributes,
-				shader -> pipeline.units(shader, false, true));
-		var before = isShadow
-				? pipeline.shadowColors.surface(program.drawBuffers, new boolean[pipeline.shadowColors.count()], pipeline::shadowDepth)
-				: pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, () -> depths[0]);
-		var after = isShadow ? before : pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, () -> depths[0]);
-		return new Part(new ProgramVariant(program, handle, before, after), uniforms);
+				shader -> pipeline.samplerUnits.ofWorld(shader, false, true));
+		if (isShadow) {
+			var surface = pipeline.shadowSurface(program);
+			return new Part(new ProgramVariant(program, handle, surface, surface), uniforms);
+		}
+		IntSupplier depth = () -> depths[0];
+		return new Part(new ProgramVariant(program, handle, pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, depth),
+				pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, depth)), uniforms);
 	}
 
 	/** Before the framebuffers are made */
 	void resize(int width, int height) {
 		glDeleteTextures(depths);
 		for (int i = 0; i < depths.length; i++) {
-			int texture = depths[i] = glCreateTextures(GL_TEXTURE_2D);
-			glTextureStorage2D(texture, 1, GL_DEPTH_COMPONENT32F, terrain == null ? 1 : width, terrain == null ? 1 : height);
-			glTextureParameteri(texture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-			glTextureParameteri(texture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-			glTextureParameteri(texture, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-			glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+			depths[i] = glCreateTextures(GL_TEXTURE_2D);
+			glTextureStorage2D(depths[i], 1, GL_DEPTH_COMPONENT32F, terrain == null ? 1 : width, terrain == null ? 1 : height);
+			GlTextures.setSampling(depths[i], GL_NEAREST);
 		}
 		if (clearing == 0) {
 			clearing = glCreateFramebuffers();
@@ -121,12 +124,13 @@ final class DistantTerrain {
 		isDirty = true;
 	}
 
+	/** At the start of each picture */
 	void begin() {
 		if (isDirty) {
 			// NVIDIA only skips what is hidden, before its shader runs, if the depth was cleared as part of a framebuffer
 			RenderSystem.depthMask(true);
-			glClearNamedFramebufferfv(clearing, GL_DEPTH, 0, new float[] {1});
-			glClearTexImage(depths[1], 0, GL_DEPTH_COMPONENT, GL_FLOAT, new float[] {1});
+			glClearNamedFramebufferfv(clearing, GL_DEPTH, 0, FARTHEST);
+			glClearTexImage(depths[1], 0, GL_DEPTH_COMPONENT, GL_FLOAT, FARTHEST);
 			isDirty = false;
 		}
 		for (int i = 0; i < depths.length; i++) {
@@ -136,8 +140,7 @@ final class DistantTerrain {
 
 	void beforeTranslucent() {
 		if (isDirty) {
-			glCopyImageSubData(depths[0], GL_TEXTURE_2D, 0, 0, 0, 0, depths[1], GL_TEXTURE_2D, 0, 0, 0, 0, pipeline.width(),
-					pipeline.height(), 1);
+			GlTextures.copy(depths[0], depths[1], pipeline.width(), pipeline.height());
 		}
 	}
 
@@ -146,12 +149,16 @@ final class DistantTerrain {
 	}
 
 	/** Whether this pass is drawn at all */
-	boolean draws() {
+	boolean isDrawn() {
 		return Frame.isDrawing() && (isShadow() ? shadow : terrain) != null;
 	}
 
+	/** The program that draws right now, null for none */
 	Part part(boolean translucent) {
-		return isShadow() ? shadow : translucent ? water : terrain;
+		if (isShadow()) {
+			return shadow;
+		}
+		return translucent ? water : terrain;
 	}
 
 	/** Whether the pack wants to have the clouds of Distant Horizons */
@@ -163,16 +170,15 @@ final class DistantTerrain {
 	/** Binds everything but the vertices. */
 	void use(Part part) {
 		var world = pipeline.world;
-		world.stage = RenderStage.NONE;
-		world.entity = world.blockEntity = world.item = 0;
-		world.drawView = isShadow() ? world.shadowView : world.view;
-		world.drawProjection = isShadow() ? world.shadowProjection : world.distance.projection;
+		world.draw.reset(RenderStage.NONE);
+		world.draw.view = isShadow() ? world.shadowView : world.view;
+		world.draw.projection = isShadow() ? world.shadowProjection : world.distance.projection;
 		Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
 		pipeline.textures.bindStorages();
 		BufferUploader.invalidate();
 		restoreBlending();
 		ScreenQuad.forgetBinding();
-		restores = part.variant.use(pipeline);
+		restoresBlending = part.variant.use(pipeline);
 		isDirty |= !isShadow();
 	}
 
@@ -200,9 +206,9 @@ final class DistantTerrain {
 	}
 
 	private void restoreBlending() {
-		if (restores) {
+		if (restoresBlending) {
 			Blending.restore();
-			restores = false;
+			restoresBlending = false;
 		}
 	}
 

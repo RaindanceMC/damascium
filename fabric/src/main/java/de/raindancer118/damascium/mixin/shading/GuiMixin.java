@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Leaves the vignette out if the pack darkens the corners itself. */
 @Mixin(Gui.class)
 abstract class GuiMixin {
 	@Inject(method = "renderVignette", at = @At("HEAD"), cancellable = true)

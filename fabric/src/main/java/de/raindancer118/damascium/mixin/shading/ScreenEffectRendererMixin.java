@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Leaves out the picture of water in front of the eyes if the pack paints its own. */
 @Mixin(ScreenEffectRenderer.class)
 abstract class ScreenEffectRendererMixin {
 	@Inject(method = "renderWater", at = @At("HEAD"), cancellable = true)

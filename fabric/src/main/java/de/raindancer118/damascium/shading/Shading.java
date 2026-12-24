@@ -3,7 +3,6 @@ package de.raindancer118.damascium.shading;
 import static org.lwjgl.opengl.GL30C.*;
 
 import de.raindancer118.damascium.batch.Batches;
-import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shaders.Feature;
 import de.raindancer118.damascium.shaders.ShaderPack;
@@ -13,12 +12,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.LongStream;
 import net.minecraft.ChatFormatting;
@@ -32,42 +28,36 @@ import org.lwjgl.opengl.GL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * The shader pack that is drawn with, if any.
- *
- * <p>Its name stands in config/damascium-shaders.properties. Who comes from Iris and has no such file yet keeps the pack chosen there.
- * The options of a pack are in a .txt next to it, just like in Iris and OptiFine.
- */
+/** The shader pack that is drawn with, if any: chooses it, brings it onto the screen and goes on without it when it is broken. */
 public final class Shading {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	private static final String KEY = "shaderPack";
-	private static final String LAST = "lastShaderPack";
-	/** The dimension that the chosen pack was last seen in, the next start makes it ready for this one */
-	private static final String PLACE = "lastDimension";
-	/** Packs that are prepared as well, with a character between them that no file name can have */
-	private static final String WISHED = "prepare";
 	/** The version that packs take us for */
 	private static final String IRIS = "1.8.8";
+	/** Between two of these the loading screen moves on. */
+	private static final long STEP_NANOS = 25_000_000;
+	private static final int PROBLEM_LINES = 4;
 
+	/** Null while nobody can draw the terrain with a pack */
 	private static TerrainPasses.Inputs terrainInputs;
 	/** Null until somebody asks */
 	private static String selected;
+	/** Both are null without a pack, or until it is ready. */
 	private static ShaderPack pack;
 	private static Pipeline pipeline;
+	/** Why the chosen pack does not run, null if it does */
 	private static String problem;
+	/** Whether the pack that is drawn with may not be the chosen one any more */
 	private static boolean isOutdated = true;
 	/** Whether Distant Horizons draws, packs are compiled for one of both */
 	private static boolean isDistant;
-	/** Between two of these the loading screen moves on. */
-	private static final long STEP = 25_000_000;
-
 	/** The pack whose options were changed since they were last read, null if there is none */
 	private static String changed;
+	/** The chosen pack while it is not ready yet, null for none */
 	private static PendingPack upcoming;
-	/** The upcoming pack is broken. */
-	private static boolean hasNoHope;
+	/** Whether the upcoming pack is broken, so there is no point in getting it ready */
+	private static boolean isUpcomingBroken;
 	/** The dimension of the last picture */
-	private static ResourceKey<Level> place;
+	private static ResourceKey<Level> drawnDimension;
 
 	private Shading() {}
 
@@ -89,23 +79,26 @@ public final class Shading {
 	}
 
 	public static Path folder() {
-		return Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
+		return PackConfig.folder();
 	}
 
 	/** The name of the pack, an empty text without one */
 	public static String selected() {
 		if (selected == null) {
-			String wish = System.getProperty("damascium." + KEY);
-			selected = wish == null ? stored() : wish;
+			String wish = System.getProperty("damascium." + PackConfig.SELECTED);
+			selected = wish == null ? PackConfig.selected() : wish;
 		}
 		return selected;
 	}
 
 	/** @param name one of {@link #packs}, an empty text for none. Counts from the next picture on. */
 	public static void select(String name) {
-		var last = !name.isEmpty() ? name : selected().isEmpty() ? last() : selected();
+		var last = name;
+		if (last.isEmpty()) {
+			last = selected().isEmpty() ? last() : selected();
+		}
 		selected = name;
-		keep(Map.of(LAST, last));
+		PackConfig.keep(selected, PackConfig.LAST, last);
 		if (!name.isEmpty()) {
 			Preparation.add(name);
 		}
@@ -114,7 +107,7 @@ public final class Shading {
 
 	/** The pack that was drawn with before there was none, an empty text if it is gone */
 	public static String last() {
-		var last = read(config()).getOrDefault(LAST, "");
+		var last = PackConfig.note(PackConfig.LAST, "");
 		return packs().contains(last) ? last : "";
 	}
 
@@ -132,21 +125,21 @@ public final class Shading {
 	static Opening opening(String name) {
 		var macros = StandardMacros.of(SharedConstants.getCurrentVersion().getName(), IRIS, system(), glGetString(GL_VERSION),
 				glGetString(GL_SHADING_LANGUAGE_VERSION), glGetString(GL_VENDOR), glGetString(GL_RENDERER), extensions());
-		WorldUniforms.biomeMacros().forEach(macros::define);
+		BiomeUniforms.biomeMacros().forEach(macros::define);
 		macros.define("MC_MIPMAP_LEVEL", String.valueOf(Minecraft.getInstance().options.mipmapLevels().get()));
 		if (Distance.isDrawn()) {
 			macros.define("DISTANT_HORIZONS", "");
 		}
 		// Neither the terrain nor the rest hands out patches
 		var usable = EnumSet.complementOf(EnumSet.of(Feature.TESSELLATION_SHADERS));
-		return () -> ShaderPack.open(folder().resolve(name), ShaderPack.settings(options(name)), macros, usable);
+		return () -> ShaderPack.open(folder().resolve(name), ShaderPack.settings(PackConfig.options(name)), macros, usable);
 	}
 
 	/** Changes options of a pack and keeps the others. They count from {@link #apply} on. */
 	public static void change(String name, Map<String, String> changes) throws IOException {
-		var options = new TreeMap<>(ShaderPack.settings(options(name)));
+		var options = new TreeMap<>(ShaderPack.settings(PackConfig.options(name)));
 		options.putAll(changes);
-		write(options(name), options);
+		PackConfig.write(PackConfig.options(name), options);
 		changed = name;
 	}
 
@@ -155,7 +148,7 @@ public final class Shading {
 		if (changed == null) {
 			return;
 		}
-		if (changed.equals(selected()) || wished().contains(changed)) {
+		if (changed.equals(selected()) || PackConfig.prepared().contains(changed)) {
 			Preparation.add(changed);
 		}
 		if (changed.equals(selected())) {
@@ -164,21 +157,17 @@ public final class Shading {
 		changed = null;
 	}
 
-	/** Names of the packs that the player wants to have prepared besides the chosen one */
-	static Set<String> wished() {
-		var names = read(config()).getOrDefault(WISHED, "");
-		return names.isEmpty() ? Set.of() : new LinkedHashSet<>(List.of(names.split("/")));
-	}
-
-	static void wish(String name, boolean on) {
-		var names = new LinkedHashSet<>(wished());
-		if (on ? names.add(name) : names.remove(name)) {
-			keep(Map.of(WISHED, String.join("/", names)));
-			if (on) {
-				Preparation.add(name);
-			} else {
-				Preparation.remove(name);
-			}
+	/** @param on whether a pack is prepared even while another one is chosen */
+	static void setPrepared(String name, boolean on) {
+		var names = new LinkedHashSet<>(PackConfig.prepared());
+		if (on ? !names.add(name) : !names.remove(name)) {
+			return;
+		}
+		PackConfig.keepPrepared(selected(), names);
+		if (on) {
+			Preparation.add(name);
+		} else {
+			Preparation.remove(name);
 		}
 	}
 
@@ -190,22 +179,22 @@ public final class Shading {
 		if (isOutdated && pipeline != null) {
 			close();
 		}
-		if (selected().isEmpty() || pipeline != null || hasNoHope || !canDraw()) {
+		if (selected().isEmpty() || pipeline != null || isUpcomingBroken || !canDraw()) {
 			return;
 		}
 		if (upcoming == null) {
-			upcoming = new PendingPack(selected(), lastPlace());
+			upcoming = new PendingPack(selected(), lastDimension());
 		}
 		try {
 			upcoming.advance(until);
 		} catch (IOException | RuntimeException broken) {
 			// The next world tells what is wrong with it
-			hasNoHope = true;
+			isUpcomingBroken = true;
 		}
 	}
 
-	static String lastPlace() {
-		return read(config()).getOrDefault(PLACE, "minecraft:overworld");
+	static String lastDimension() {
+		return PackConfig.note(PackConfig.DIMENSION, "minecraft:overworld");
 	}
 
 	/** Reads everything again before the next picture, also after an error. */
@@ -280,37 +269,53 @@ public final class Shading {
 		if (!isOutdated && pack == null && problem == null && upcoming == null) {
 			return;
 		}
-		var game = Minecraft.getInstance();
 		if (!selected().isEmpty() && isDistant != Distance.isDrawn()) {
 			isDistant = !isDistant;
 			isOutdated = true;
 		}
 		if (isOutdated) {
-			isOutdated = false;
-			problem = null;
-			boolean had = pipeline != null;
-			close();
-			if (!selected().isEmpty()) {
-				begin();
-			} else if (had) {
-				game.levelRenderer.allChanged();
-			}
-		} else if (problem != null && pipeline != null) {
-			close();
-			game.levelRenderer.allChanged();
-		} else if (pipeline != null && place != game.level.dimension()) {
-			place = game.level.dimension();
-			if (!pack.folder(dimension()).equals(pipeline.dimension.folder)) {
-				close();
-				begin();
-			}
-		} else if (pipeline != null && pipeline.names.refresh()) {
-			// The numbers are in the meshes
-			game.levelRenderer.allChanged();
+			replace();
+		} else if (pipeline != null) {
+			checkPipeline();
 		}
 		if (upcoming != null) {
 			advance();
 		}
+	}
+
+	/** Lets go of the old pack and begins with the chosen one. */
+	private static void replace() {
+		isOutdated = false;
+		problem = null;
+		boolean hadPipeline = pipeline != null;
+		close();
+		if (!selected().isEmpty()) {
+			begin();
+		} else if (hadPipeline) {
+			rebuildTerrain();
+		}
+	}
+
+	/** Whether the pack still runs and still fits to where the player is */
+	private static void checkPipeline() {
+		var level = Minecraft.getInstance().level;
+		if (problem != null) {
+			close();
+			rebuildTerrain();
+		} else if (drawnDimension != level.dimension()) {
+			drawnDimension = level.dimension();
+			if (!pack.folder(currentDimension()).equals(pipeline.dimension.folder)) {
+				close();
+				begin();
+			}
+		} else if (pipeline.packIds.refresh()) {
+			// The numbers are in the meshes
+			rebuildTerrain();
+		}
+	}
+
+	private static void rebuildTerrain() {
+		Minecraft.getInstance().levelRenderer.allChanged();
 	}
 
 	/**
@@ -326,7 +331,7 @@ public final class Shading {
 				.noneMatch(function -> function == 0);
 	}
 
-	private static String dimension() {
+	private static String currentDimension() {
 		return Minecraft.getInstance().level.dimension().location().toString();
 	}
 
@@ -336,36 +341,37 @@ public final class Shading {
 			fail(new IOException("Shader packs need the abilities of OpenGL 4.5, this graphics card has " + glGetString(GL_VERSION)));
 			return;
 		}
-		if (upcoming != null && !upcoming.isFor(selected(), dimension())) {
+		if (upcoming != null && !upcoming.isFor(selected(), currentDimension())) {
 			cancel();
 		}
 		if (upcoming == null) {
-			upcoming = new PendingPack(selected(), dimension());
+			upcoming = new PendingPack(selected(), currentDimension());
 		}
 	}
 
+	/** Forgets the upcoming pack. */
 	private static void cancel() {
-		hasNoHope = false;
+		isUpcomingBroken = false;
 		if (upcoming != null) {
 			upcoming.cancel();
 			upcoming = null;
 		}
 	}
 
+	/** Goes on with the upcoming pack, and draws with it from now on if it is ready. */
 	private static void advance() {
-		var game = Minecraft.getInstance();
 		try {
-			if (!upcoming.advance(System.nanoTime() + STEP)) {
+			if (!upcoming.advance(System.nanoTime() + STEP_NANOS)) {
 				return;
 			}
 			var next = upcoming.create();
 			pack = upcoming.pack();
 			pipeline = next;
 			upcoming = null;
-			place = game.level.dimension();
+			drawnDimension = Minecraft.getInstance().level.dimension();
 			pack.warnings().forEach(warning -> LOG.info("{}: {}", selected, warning));
 			if (!Preview.isDrawing()) {
-				keep(Map.of(PLACE, place.location().toString()));
+				PackConfig.keep(selected(), PackConfig.DIMENSION, drawnDimension.location().toString());
 			}
 		} catch (IOException | RuntimeException broken) {
 			cancel();
@@ -374,19 +380,15 @@ public final class Shading {
 			}
 		}
 		Batches.setPlain(pipeline != null);
-		game.levelRenderer.allChanged();
+		rebuildTerrain();
 	}
 
-	private static void stop() {
+	private static void close() {
 		if (pipeline != null) {
 			pipeline.delete();
 			pipeline = null;
 			Batches.setPlain(false);
 		}
-	}
-
-	private static void close() {
-		stop();
 		if (pack != null) {
 			pack.close();
 			pack = null;
@@ -399,7 +401,7 @@ public final class Shading {
 		LOG.error("The shader pack {} does not work, going on without it", selected, broken);
 		var game = Minecraft.getInstance();
 		game.getMainRenderTarget().bindWrite(true);
-		String first = problem.lines().limit(4).reduce((one, two) -> one + "\n" + two).orElse("");
+		String first = problem.lines().limit(PROBLEM_LINES).reduce((one, two) -> one + "\n" + two).orElse("");
 		game.gui.getChat().addMessage(Component.literal("Damascium: " + selected + "\n" + first).withStyle(ChatFormatting.RED));
 	}
 
@@ -419,61 +421,5 @@ public final class Shading {
 			names.add(glGetStringi(GL_EXTENSIONS, i));
 		}
 		return names;
-	}
-
-	// Files
-
-	private static Path config() {
-		return Platform.configFolder().resolve("damascium-shaders.properties");
-	}
-
-	/** Where finished programs are kept */
-	static Path cache() {
-		return Minecraft.getInstance().gameDirectory.toPath().resolve(".cache/damascium-shaders");
-	}
-
-	/** Changes some of our notes. The chosen pack is always one of them, without it we would ask Iris. */
-	private static void keep(Map<String, String> changes) {
-		var notes = new TreeMap<>(read(config()));
-		notes.put(KEY, selected());
-		notes.putAll(changes);
-		write(config(), notes);
-	}
-
-	private static Path options(String name) {
-		return folder().resolve(name + ".txt");
-	}
-
-	private static String stored() {
-		if (Files.exists(config())) {
-			return read(config()).getOrDefault(KEY, "");
-		}
-		var iris = read(Platform.configFolder().resolve("iris.properties"));
-		return "true".equals(iris.get("enableShaders")) ? iris.getOrDefault(KEY, "") : "";
-	}
-
-	private static Map<String, String> read(Path file) {
-		var values = new HashMap<String, String>();
-		if (Files.exists(file)) {
-			var stored = new Properties();
-			try (var reader = Files.newBufferedReader(file)) {
-				stored.load(reader);
-			} catch (IOException | IllegalArgumentException broken) {
-				LOG.warn("Cannot read {}", file, broken);
-			}
-			stored.stringPropertyNames().forEach(name -> values.put(name, stored.getProperty(name).trim()));
-		}
-		return values;
-	}
-
-	private static void write(Path file, Map<String, String> values) {
-		var text = new StringBuilder();
-		values.forEach((name, value) -> text.append(name).append('=').append(value).append('\n'));
-		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, text);
-		} catch (IOException broken) {
-			LOG.warn("Cannot write {}", file, broken);
-		}
 	}
 }

@@ -10,8 +10,8 @@ import java.util.TreeMap;
 
 /** Settings that a pack writes into its fragment shaders, like "const int shadowMapResolution = 2048;" */
 public final class Directives {
-	static final int COLORS = 16;
-	static final int SHADOW_COLORS = 8;
+	public static final int COLORS = 16;
+	public static final int SHADOW_COLORS = 8;
 	private static final String MIPMAP_ENABLED = "MipmapEnabled";
 	private static final String SHADOW_COLOR = "shadowcolor";
 	private static final Set<String> TYPES = Set.of("int", "float", "bool", "vec2", "ivec3", "vec4");

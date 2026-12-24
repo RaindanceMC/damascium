@@ -3,7 +3,6 @@ package de.raindancer118.damascium.shading;
 import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.Shader;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +12,7 @@ import org.slf4j.LoggerFactory;
 
 /**
  * No rain, no water in front of the eyes, the size of the window: some numbers stay the same for minutes. Programs for the whole screen are
- * made once more with these written down, so that the driver leaves out everything they switch off. See docs/proof/shading.md.
+ * made once more with these written down, so that the driver leaves out everything they switch off. See docs/proof/shading.md, 13.
  */
 public final class ConstantUniforms {
 	/** What changes because of the weather, a potion or a setting, and never all the time */
@@ -32,12 +31,16 @@ public final class ConstantUniforms {
 
 	private final Linker linker;
 	private final PipelinePrograms programs;
+	/** Whose programs ask for any of the numbers */
 	private final List<PipelinePrograms.Handle> handles;
+	/** Which numbers are asked for, their values, and those of this picture */
 	private final List<String> names;
 	private final List<UniformValue> values;
 	private final float[] numbers;
-	private final StableValues calm;
-	private final Queue<PipelinePrograms.Handle> left = new ArrayDeque<>();
+	private final StableValues stability;
+	/** Whose programs are still to be made for the numbers of now */
+	private final Queue<PipelinePrograms.Handle> waiting = new ArrayDeque<>();
+	/** What the driver is busy with, null for nothing */
 	private Work work;
 
 	/** @param handles the programs that it may replace, all of them linked */
@@ -45,16 +48,17 @@ public final class ConstantUniforms {
 		this.linker = linker;
 		this.programs = programs;
 		// Without the answer whether a program is ready, waiting for one would be seen
-		this.handles = linker.tellsProgress() ? handles.stream().filter(handle -> asks(handle.shader, NAMES)).toList() : List.of();
+		this.handles = linker.tellsProgress() ? handles.stream().filter(handle -> usesAny(handle.shader, NAMES)).toList() : List.of();
 		names = NAMES.stream()
-				.filter(name -> values.containsKey(name) && this.handles.stream().anyMatch(handle -> asks(handle.shader, List.of(name))))
+				.filter(name -> values.containsKey(name) && this.handles.stream().anyMatch(handle -> usesAny(handle.shader, List.of(name))))
 				.toList();
 		this.values = names.stream().map(values::get).toList();
 		numbers = new float[names.size()];
-		calm = new StableValues(numbers.length);
+		stability = new StableValues(numbers.length);
 	}
 
-	private static boolean asks(Shader shader, List<String> names) {
+	/** Whether a shader has a uniform with one of the names */
+	private static boolean usesAny(Shader shader, List<String> names) {
 		return shader.uniforms.stream().anyMatch(uniform -> names.contains(uniform.name()));
 	}
 
@@ -68,22 +72,23 @@ public final class ConstantUniforms {
 			value.refresh(picture);
 			numbers[i] = value.number(0);
 		}
-		calm.next(numbers, time);
-		boolean fits = on && calm.fits();
+		stability.next(numbers, time);
+		boolean fits = on && stability.fits();
 		for (var handle : handles) {
-			handle.current = fits && handle.steady != null ? handle.steady : handle.linked;
+			handle.current = fits && handle.constant != null ? handle.constant : handle.linked;
 		}
-		if (calm.wantsOthers(time)) {
+		if (stability.wantsOthers(time)) {
 			forget();
-			calm.write();
-			left.addAll(handles);
+			stability.write();
+			waiting.addAll(handles);
 		} else if (work != null) {
 			finish();
-		} else if (!left.isEmpty() && calm.fits()) {
-			begin(left.remove());
+		} else if (!waiting.isEmpty() && stability.fits()) {
+			begin(waiting.remove());
 		}
 	}
 
+	/** Hands a program with the numbers of now to the driver. */
 	private void begin(PipelinePrograms.Handle handle) {
 		var constants = new HashMap<String, Float>();
 		for (int i = 0; i < numbers.length; i++) {
@@ -95,6 +100,7 @@ public final class ConstantUniforms {
 		}
 	}
 
+	/** Takes the program from the driver if it is ready. */
 	private void finish() {
 		if (!work.program.isReady()) {
 			return;
@@ -104,7 +110,7 @@ public final class ConstantUniforms {
 			if (!work.program.finish()) {
 				return;
 			}
-			handle.steady = programs.link(handle, work.shader, work.program.program);
+			handle.constant = programs.link(handle, work.shader, work.program.program);
 		} catch (PackException refused) {
 			// The one with the uniforms goes on
 			LOG.debug("No constants for this one", refused);
@@ -112,17 +118,18 @@ public final class ConstantUniforms {
 		work = null;
 	}
 
+	/** Goes back to the programs that ask for the numbers. */
 	private void forget() {
-		left.clear();
+		waiting.clear();
 		if (work != null) {
 			work.program.delete();
 			work = null;
 		}
 		for (var handle : handles) {
 			handle.current = handle.linked;
-			if (handle.steady != null) {
-				handle.steady.delete();
-				handle.steady = null;
+			if (handle.constant != null) {
+				handle.constant.delete();
+				handle.constant = null;
 			}
 		}
 	}

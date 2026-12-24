@@ -35,6 +35,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Tells the shader pack where in the picture Minecraft is. */
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
+	/** Minecraft tells its profiler at the start of each part of the picture what comes next. */
+	private static final String NEXT_PART = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V";
+	private static final String SUNRISE_COLOR = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F";
+
 	@Inject(
 			method = "renderLevel",
 			at = @At(
@@ -55,9 +59,7 @@ abstract class LevelRendererMixin {
 
 	@Inject(
 			method = "renderSky",
-			at = @At(
-					value = "INVOKE",
-					target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
+			at = @At(value = "INVOKE", target = SUNRISE_COLOR))
 	private void damascium$sunset(CallbackInfo ci) {
 		Frame.stage(RenderStage.SUNSET);
 	}
@@ -104,9 +106,7 @@ abstract class LevelRendererMixin {
 
 	@ModifyExpressionValue(
 			method = "renderSky",
-			at = @At(
-					value = "INVOKE",
-					target = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F"))
+			at = @At(value = "INVOKE", target = SUNRISE_COLOR))
 	private float[] damascium$noSunsetInWater(float[] color) {
 		return Frame.isInFluid() ? null : color;
 	}
@@ -130,30 +130,21 @@ abstract class LevelRendererMixin {
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=fog"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=fog"))
 	private void damascium$afterSky(CallbackInfo ci) {
 		Frame.stage(RenderStage.NONE);
 	}
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=terrain"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=terrain"))
 	private void damascium$terrain(CallbackInfo ci) {
 		Frame.beforeTerrain();
 	}
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=entities"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=entities"))
 	private void damascium$entities(CallbackInfo ci) {
 		Frame.stage(RenderStage.ENTITIES);
 	}
@@ -172,30 +163,21 @@ abstract class LevelRendererMixin {
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=blockentities"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=blockentities"))
 	private void damascium$blockEntities(CallbackInfo ci) {
 		Frame.stage(RenderStage.BLOCK_ENTITIES);
 	}
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=destroyProgress"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=destroyProgress"))
 	private void damascium$cracks(CallbackInfo ci) {
 		Frame.stage(RenderStage.DESTROY);
 	}
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=outline"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=outline"))
 	private void damascium$outline(CallbackInfo ci) {
 		Frame.stage(RenderStage.OUTLINE);
 	}
@@ -212,40 +194,28 @@ abstract class LevelRendererMixin {
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=translucent"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=translucent"))
 	private void damascium$translucent(CallbackInfo ci) {
 		Frame.beforeTranslucent();
 	}
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=particles"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=particles"))
 	private void damascium$particles(CallbackInfo ci) {
 		Frame.stage(RenderStage.PARTICLES);
 	}
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=clouds"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=clouds"))
 	private void damascium$clouds(CallbackInfo ci) {
 		Frame.stage(RenderStage.CLOUDS);
 	}
 
 	@Inject(
 			method = "renderLevel",
-			at = @At(
-					value = "INVOKE_STRING",
-					target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V",
-					args = "ldc=weather"))
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=weather"))
 	private void damascium$weather(CallbackInfo ci) {
 		Frame.stage(RenderStage.RAIN_SNOW);
 	}

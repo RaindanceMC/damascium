@@ -53,6 +53,7 @@ final class Sources {
 						return iris_Marked == 0 ? 0u : iris_word(0, 7) >> 24 | iris_word(1, 7) >> 24 << 8 | iris_word(2, 7) >> 24 << 16 | iris_word(3, 7) >> 24 << 24;
 					}
 					""";
+	/** The elements of the formats of text and of terrain */
 	private static final List<String> TEXT = List.of("Position", "Color", "UV0", "UV2");
 	private static final List<String> BLOCK = List.of("Position", "Color", "UV0", "UV2", "Normal");
 
@@ -71,36 +72,61 @@ final class Sources {
 	 * @param bright whether the light of the place does not count
 	 */
 	static Inputs game(List<String> elements, int words, boolean bright) {
-		boolean textured = elements.contains("UV0");
-		boolean corners = textured && elements.getFirst().equals("Position");
-		int uv = elements.indexOf("UV0") > elements.indexOf("Color") && elements.contains("Color") ? 4 : 3;
-		// Text is lit like the side of a block that it stands on
-		boolean text = elements.equals(TEXT);
-		String normal = elements.contains("Normal") ? "iris_Normal" : text ? "iris_face()" : "vec3(0, 1, 0)";
-		// A fan or a strip has no quads either, but nothing that asks for tangents is drawn with these
-		boolean block = elements.equals(BLOCK);
-		var inputs = new Inputs(VERSION, GAME + (corners ? CORNERS.formatted(VERTICES, words, uv) : "") + (block ? MARKS : ""))
+		boolean isColored = elements.contains("Color");
+		boolean isTextured = elements.contains("UV0");
+		boolean hasOverlay = elements.contains("UV1");
+		// Then the other corners of a quad say what its middle and its tangent are. A fan or a strip has no quads either, but nothing that
+		// asks for tangents is drawn with these
+		boolean hasCorners = isTextured && elements.getFirst().equals("Position");
+		boolean isTerrain = elements.equals(BLOCK);
+		String normal = normal(elements);
+		var declarations = new StringBuilder(GAME);
+		if (hasCorners) {
+			declarations.append(CORNERS.formatted(VERTICES, words, wordOfTexture(elements)));
+		}
+		if (isTerrain) {
+			declarations.append(MARKS);
+		}
+		String middle = isTextured ? "vec4(iris_UV0, 0, 1)" : "vec4(0.5, 0.5, 0, 1)";
+		var inputs = new Inputs(VERSION, declarations.toString())
 				.vertex("gl_Vertex", "vec3", "iris_Position + iris_ChunkOffset")
-				.vertex("gl_Color", "vec4", elements.contains("Color") ? "iris_Color * iris_ColorModulator" : "iris_ColorModulator")
+				.vertex("gl_Color", "vec4", isColored ? "iris_Color * iris_ColorModulator" : "iris_ColorModulator")
 				.vertex("gl_Normal", "vec3", normal)
-				.vertex("gl_MultiTexCoord0", "vec2", textured ? "iris_UV0" : "vec2(0.5)")
+				.vertex("gl_MultiTexCoord0", "vec2", isTextured ? "iris_UV0" : "vec2(0.5)")
 				.vertex("gl_MultiTexCoord1", "ivec2", elements.contains("UV2") && !bright ? "iris_UV2" : "ivec2(240)")
-				.vertex("vaUV1", "ivec2", elements.contains("UV1") ? "iris_UV1" : "ivec2(0, 10)")
-				.vertex("mc_Entity", "vec4", block ? "iris_Marked == 0 ? vec4(0, 0, 0, 1) : iris_blockOf(iris_mark())" : "vec4(0, 0, 0, 1)")
-				.vertex("mc_midTexCoord", "vec4", corners ? "iris_middle()" : textured ? "vec4(iris_UV0, 0, 1)" : "vec4(0.5, 0.5, 0, 1)")
-				.vertex("at_tangent", "vec4", corners ? "iris_tangent(" + normal + ")" : "vec4(1, 0, 0, 1)")
-				.vertex("at_midBlock", "vec4", block ? "iris_Marked == 0 ? vec4(0) : iris_middleOf(iris_mark(), iris_Position)" : "vec4(0)")
+				.vertex("vaUV1", "ivec2", hasOverlay ? "iris_UV1" : "ivec2(0, 10)")
+				.vertex("mc_Entity", "vec4",
+						isTerrain ? "iris_Marked == 0 ? vec4(0, 0, 0, 1) : iris_blockOf(iris_mark())" : "vec4(0, 0, 0, 1)")
+				.vertex("mc_midTexCoord", "vec4", hasCorners ? "iris_middle()" : middle)
+				.vertex("at_tangent", "vec4", hasCorners ? "iris_tangent(" + normal + ")" : "vec4(1, 0, 0, 1)")
+				.vertex("at_midBlock", "vec4",
+						isTerrain ? "iris_Marked == 0 ? vec4(0) : iris_middleOf(iris_mark(), iris_Position)" : "vec4(0)")
 				.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelViewMat")
 				.everywhere("gl_NormalMatrix", "mat3", "iris_NormalMat")
 				.everywhere("gl_TextureMatrix[0]", "mat4", "iris_TextureMat")
-				.pass("entityColor", "vec4", elements.contains("UV1") ? "iris_overlayColor(iris_UV1)" : "vec4(0)");
+				.pass("entityColor", "vec4", hasOverlay ? "iris_overlayColor(iris_UV1)" : "vec4(0)");
 		projection(inputs);
-		if (elements.contains("Color")) {
+		if (isColored) {
 			inputs.pass(AlphaTest.VERTEX_ALPHA, "float", "iris_Color.a");
 		}
 		return inputs;
 	}
 
+	private static String normal(List<String> elements) {
+		if (elements.contains("Normal")) {
+			return "iris_Normal";
+		}
+		// Text is lit like the side of a block that it stands on
+		return elements.equals(TEXT) ? "iris_face()" : "vec3(0, 1, 0)";
+	}
+
+	/** @return how many words of a vertex come before its texture coordinates: the position, and the color if it is not behind them */
+	private static int wordOfTexture(List<String> elements) {
+		int color = elements.indexOf("Color");
+		return color >= 0 && color < elements.indexOf("UV0") ? 4 : 3;
+	}
+
+	/** What is the same for everything that is drawn */
 	private static void projection(Inputs inputs) {
 		inputs.everywhere("gl_ProjectionMatrix", "mat4", "iris_ProjMat").everywhere("gl_TextureMatrix[1]", "mat4", Inputs.LIGHT_MATRIX)
 				.everywhere("gl_TextureMatrix[2]", "mat4", Inputs.LIGHT_MATRIX);
@@ -139,23 +165,21 @@ final class Sources {
 	 */
 	static String lines(String text) {
 		Set<String> defined = new HashSet<>();
+		// Whether what stands in each of the conditions around a line counts
 		var open = new ArrayDeque<Boolean>();
 		var result = new StringBuilder();
 		for (String line : text.split("\n")) {
 			String[] words = line.trim().split("\\s+");
 			switch (words[0]) {
-				case "#define" -> {
-					if (!open.contains(false)) {
-						if (words.length > 2 || words[1].contains("(")) {
-							throw new IllegalArgumentException("Nothing puts in what this stands for: " + line);
-						}
-						defined.add(words[1]);
-					}
-				}
 				case "#ifdef" -> open.push(defined.contains(words[1]));
 				case "#ifndef" -> open.push(!defined.contains(words[1]));
 				case "#else" -> open.push(!open.pop());
 				case "#endif" -> open.pop();
+				case "#define" -> {
+					if (!open.contains(false)) {
+						defined.add(name(words, line));
+					}
+				}
 				default -> {
 					if (words[0].startsWith("#")) {
 						throw new IllegalArgumentException("Nothing follows this: " + line);
@@ -168,5 +192,13 @@ final class Sources {
 			}
 		}
 		return result.toString();
+	}
+
+	/** @param words those of a line that defines something */
+	private static String name(String[] words, String line) {
+		if (words.length > 2 || words[1].contains("(")) {
+			throw new IllegalArgumentException("Nothing puts in what this stands for: " + line);
+		}
+		return words[1];
 	}
 }

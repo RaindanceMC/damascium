@@ -7,6 +7,7 @@ import java.util.List;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+/** Lets a finished mesh remember what its vertices belong to. */
 @Mixin(MeshData.class)
 abstract class MeshDataMixin implements Marked {
 	@Unique

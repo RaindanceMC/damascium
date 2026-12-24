@@ -37,6 +37,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
+	/** How many blocks behind the terrain things still have to be seen with a pack */
+	private static final float BEHIND_TERRAIN = 1024;
 	@Shadow
 	@Final
 	Minecraft minecraft;
@@ -100,6 +102,7 @@ abstract class GameRendererMixin {
 		float scale = minecraft.options.screenEffectScale().get().floatValue();
 		float strength = kept.get() * scale * scale;
 		if (strength > 0) {
+			// Like Minecraft does it with the projection
 			float narrow = 5 / (strength * strength + 5) - strength * 0.04F;
 			var axis = new Vector3f(0, Mth.SQRT_OF_TWO / 2, Mth.SQRT_OF_TWO / 2);
 			float angle = (confusionAnimationTick + delta.getGameTimeDeltaPartialTick(true))
@@ -112,7 +115,7 @@ abstract class GameRendererMixin {
 	@Inject(method = "getDepthFar", at = @At("HEAD"), cancellable = true)
 	private void damascium$far(CallbackInfoReturnable<Float> result) {
 		if (Shading.isOn()) {
-			result.setReturnValue(((GameRenderer) (Object) this).getRenderDistance() + 1024);
+			result.setReturnValue(((GameRenderer) (Object) this).getRenderDistance() + BEHIND_TERRAIN);
 		}
 	}
 

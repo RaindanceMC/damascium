@@ -195,7 +195,7 @@ one for the same texture. `UnusedMipmaps` leaves a request out if both hold:
   size, `textureGather` and `textureSize`. Everything else counts as a look at smaller sizes, also if the name of the buffer is handed to a function of the pack.
 * No program of the pack at all could look at smaller sizes of this buffer without the filter: `texelFetch` with anything but a plain `0`, or a function of the pack.
 
-When the picture ends, `Buffers.sharpen` sets all filters back to the full size, so the first kind of reader sees no smaller size from an earlier picture. The second kind would, and then nothing is left out. With the size `0` the hardware reads the full
+When the picture ends, `Buffers.resetFilters` sets all filters back to the full size, so the first kind of reader sees no smaller size from an earlier picture. The second kind would, and then nothing is left out. With the size `0` the hardware reads the full
 size with the filter for enlarging, or with the one for shrinking at its largest size, which are the same here. ∎
 
 `UnusedMipmapsTest` runs random packs both ways with numbers instead of pixels and compares everything that any program reads. Complementary asks four times per picture and needs two of them.

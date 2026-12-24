@@ -7,8 +7,8 @@ import org.joml.Vector3f;
 /**
  * Where the sun or the moon looks at the world from.
  *
- * <p>The matrices are those of Iris (ShadowMatrices, LGPL-3.0, https://github.com/IrisShaders/Iris), so that a pack finds everything
- * where it expects it.
+ * <p>The matrices are those of Iris (ShadowMatrices, LGPL-3.0, https://github.com/IrisShaders/Iris), so that a pack finds everything where
+ * it expects it.
  */
 final class LightView {
 	private static final float PERSPECTIVE_NEAR = -100.05F;
@@ -21,6 +21,7 @@ final class LightView {
 		return sunAngle <= 0.5F ? sunAngle : sunAngle - 0.5F;
 	}
 
+	/** Turns the world so that the light looks along z. x, y and z are where the camera is. */
 	static Matrix4f view(Directives directives, float sunAngle, double x, double y, double z) {
 		float shadowAngle = shadowAngle(sunAngle);
 		float skyAngle = shadowAngle < 0.25F ? shadowAngle + 0.75F : shadowAngle - 0.25F;
@@ -30,6 +31,7 @@ final class LightView {
 		return grid == 0 ? view : view.translate((float) x % grid - grid / 2, (float) y % grid - grid / 2, (float) z % grid - grid / 2);
 	}
 
+	/** What of the world is on the map. Some packs want an angle of view, all others the same direction everywhere. */
 	static Matrix4f projection(Directives directives) {
 		if (directives.shadowFov > 0) {
 			float scale = (float) (1 / Math.tan(Math.toRadians(directives.shadowFov) * 0.5));
@@ -41,7 +43,7 @@ final class LightView {
 				directives.shadowFar);
 	}
 
-	/** Sun with 100, moon with -100: where it stands in the given view */
+	/** Where the sun stands in the given view, and with a negative distance the moon */
 	static Vector3f place(Matrix4f view, float sunPathRotation, float skyAngle, float distance) {
 		return new Matrix4f(view).rotateY(radians(-90)).rotateZ(radians(sunPathRotation)).rotateX(radians(skyAngle * 360))
 				.transformDirection(new Vector3f(0, distance, 0));

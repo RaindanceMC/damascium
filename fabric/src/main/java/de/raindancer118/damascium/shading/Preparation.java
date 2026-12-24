@@ -5,6 +5,7 @@ import static org.lwjgl.opengl.GL41C.GL_NUM_PROGRAM_BINARY_FORMATS;
 
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.platform.Platform;
+import de.raindancer118.damascium.shaders.ShaderPack;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -35,25 +36,29 @@ public final class Preparation {
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
+	/** The answer of the check for a pack whose programs are all on disk */
 	private static final String ALREADY = "";
 	/** At the end of the state in the list of a pack that does not run with this driver */
 	static final String REFUSED = " refused";
 
+	/** The packs in line, without the {@link #current} one */
 	private static final Set<String> WAITING = new LinkedHashSet<>();
 	private static final Map<String, Progress> PROGRESS = new HashMap<>();
+	/** The pack that is being worked on, null for none */
 	private static Preparation current;
 
 	private final long start = System.nanoTime();
 	private final String name;
 	private final boolean isDistant = Distance.isDrawn();
-	private final Linker linker = new Linker(Shading.cache());
+	private final Linker linker = new Linker(PackConfig.cache());
 	private final Shading.Opening opening;
-	/** The first line of the list for these programs, or {@link #ALREADY} if it is on disk with all of them */
+	/** The first line that the list of these programs is going to have, or {@link #ALREADY} or {@link #REFUSED} if it is on disk */
 	private final CompletableFuture<String> check;
 	/** The missing programs of each dimension, without those of the ones before it. The place of the player comes first. */
 	private CompletableFuture<List<List<Linker.Job>>> translation;
 	/** All programs of each dimension, also those that several of them share */
 	private final Map<String, Set<String>> files = new LinkedHashMap<>();
+	/** The programs that are on their way, by dimension like the {@link #translation}. Null until that is done. */
 	private List<Linking> parts;
 
 	private Preparation(String name) {
@@ -73,7 +78,7 @@ public final class Preparation {
 		if (!Shading.selected().isEmpty()) {
 			add(Shading.selected());
 		}
-		Shading.wished().forEach(Preparation::add);
+		PackConfig.prepared().forEach(Preparation::add);
 	}
 
 	/** Also for a pack that has changed */
@@ -156,27 +161,33 @@ public final class Preparation {
 		}
 	}
 
+	/**
+	 * Looks for the programs on disk, on any thread.
+	 * @param maker what the programs depend on besides the pack
+	 */
 	private String check(String maker) {
 		try (var pack = opening.open()) {
 			var state = pack.hash() + " " + maker;
-			var kept = Prepared.read(Shading.cache(), name, state);
-			boolean isBroken = kept == null;
-			if (isBroken) {
-				kept = Prepared.read(Shading.cache(), name, state + REFUSED);
+			var kept = Prepared.read(PackConfig.cache(), name, state);
+			if (kept != null) {
+				linker.keep(kept);
+				return ALREADY;
 			}
-			if (kept == null) {
-				return state;
+			kept = Prepared.read(PackConfig.cache(), name, state + REFUSED);
+			if (kept != null) {
+				linker.keep(kept);
+				return REFUSED;
 			}
-			linker.keep(kept);
-			return isBroken ? REFUSED : ALREADY;
+			return state;
 		} catch (IOException broken) {
 			throw new UncheckedIOException(broken);
 		}
 	}
 
+	/** Translates all dimensions, on any thread. */
 	private List<List<Linker.Job>> translate() {
 		try (var pack = opening.open()) {
-			var dimensions = new LinkedHashSet<>(List.of(Shading.lastPlace()));
+			var dimensions = new LinkedHashSet<>(List.of(Shading.lastDimension()));
 			dimensions.addAll(DIMENSIONS);
 			var folders = new HashMap<String, String>();
 			var known = new HashSet<String>();
@@ -189,17 +200,7 @@ public final class Preparation {
 				}
 				var all = new LinkedHashSet<String>();
 				files.put(dimension, all);
-				var pipeline = Pipeline.translate(pack, pack.dimension(dimension));
-				var jobs = new ArrayList<Linker.Job>();
-				for (var job : pipeline.programs.jobs()) {
-					var file = linker.file(job);
-					all.add(file);
-					if (known.add(file) && !linker.isKept(file)) {
-						jobs.add(job);
-					}
-				}
-				pipeline.delete();
-				missing.add(jobs);
+				missing.add(missing(pack, dimension, all, known));
 			}
 			return missing;
 		} catch (IOException broken) {
@@ -207,11 +208,31 @@ public final class Preparation {
 		}
 	}
 
+	/**
+	 * @param all gets the files of all programs of the dimension
+	 * @param known those of the dimensions before it, gets these as well
+	 * @return the programs that are neither known nor on disk
+	 */
+	private List<Linker.Job> missing(ShaderPack pack, String dimension, Set<String> all, Set<String> known) throws IOException {
+		var pipeline = Pipeline.translate(pack, pack.dimension(dimension));
+		var jobs = new ArrayList<Linker.Job>();
+		for (var job : pipeline.programs.jobs()) {
+			var file = linker.file(job);
+			all.add(file);
+			if (known.add(file) && !linker.isKept(file)) {
+				jobs.add(job);
+			}
+		}
+		pipeline.delete();
+		return jobs;
+	}
+
 	/** Whether there is nothing to do because it was done before */
 	private boolean isKnown() {
 		return !check.isCompletedExceptionally() && (check.join().equals(ALREADY) || check.join().equals(REFUSED));
 	}
 
+	/** Does a part of the work for this pack. */
 	private Stage step(long until, int most) {
 		try {
 			if (!check.isDone()) {
@@ -225,14 +246,7 @@ public final class Preparation {
 				LOG.warn("The driver has refused shaders of {} before", name);
 				return Stage.BROKEN;
 			}
-			if (translation == null) {
-				if (Minecraft.getInstance().gameRenderer.getShader("particle") == null) {
-					// There is a program for each shader of the game
-					return Stage.WORKING;
-				}
-				translation = CompletableFuture.supplyAsync(this::translate);
-			}
-			if (!translation.isDone()) {
+			if (!isTranslated()) {
 				return Stage.WORKING;
 			}
 			if (parts == null) {
@@ -245,11 +259,25 @@ public final class Preparation {
 			}
 			return finish();
 		} catch (IOException | RuntimeException failure) {
-			LOG.error("Cannot prepare the shaders of {}", name, failure instanceof CompletionException ? failure.getCause() : failure);
+			var cause = failure instanceof CompletionException ? failure.getCause() : failure;
+			LOG.error("Cannot prepare the shaders of {}", name, cause);
 			return Stage.BROKEN;
 		}
 	}
 
+	/** Begins with the translation if nobody has. */
+	private boolean isTranslated() {
+		if (translation == null) {
+			if (Minecraft.getInstance().gameRenderer.getShader("particle") == null) {
+				// There is a program for each shader of the game, and they are not loaded yet
+				return false;
+			}
+			translation = CompletableFuture.supplyAsync(this::translate);
+		}
+		return translation.isDone();
+	}
+
+	/** Notes down what is on disk now, and which programs the driver has refused. */
 	private Stage finish() throws IOException {
 		var stage = Stage.READY;
 		for (var part : parts) {
@@ -263,7 +291,7 @@ public final class Preparation {
 				}
 			}
 		}
-		Prepared.write(Shading.cache(), name, stage == Stage.BROKEN ? check.join() + REFUSED : check.join(), files);
+		Prepared.write(PackConfig.cache(), name, stage == Stage.BROKEN ? check.join() + REFUSED : check.join(), files);
 		var all = new HashSet<String>();
 		files.values().forEach(all::addAll);
 		linker.keep(all);

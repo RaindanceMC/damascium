@@ -9,6 +9,7 @@ import net.minecraft.core.SectionPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Marks the vertices of a section with the blocks they come from as soon as Minecraft has built it, see {@link Sections}. */
 @Mixin(SectionCompiler.class)
 abstract class SectionCompilerMixin {
 	/** NeoForge has a second one, and the first only calls it. The same marks twice do no harm. */

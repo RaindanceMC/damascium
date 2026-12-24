@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Offers shader packs in the settings, and turns the five pictures of fabulous graphics off while one draws. */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
 	@Inject(method = "<init>", at = @At("RETURN"))

@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lets a cube write all of its vertices at once instead of one by one, see {@link CubeWriter}. */
 @Mixin(ModelPart.Cube.class)
 abstract class CubeMixin {
 	/** Not if another mod bends the cubes. */

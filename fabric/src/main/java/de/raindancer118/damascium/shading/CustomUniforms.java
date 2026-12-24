@@ -14,16 +14,21 @@ import org.slf4j.LoggerFactory;
 /** The uniforms and variables that a pack calculates in shaders.properties */
 final class CustomUniforms {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	private final Map<String, PackProperties.Custom> wishes = new LinkedHashMap<>();
-	private final Map<String, UniformValue> values = new LinkedHashMap<>();
-	private final Map<String, Expression.Node> nodes = new HashMap<>();
-	private final Set<String> open = new HashSet<>();
+	private static final Set<String> INTEGERS = Set.of("int", "bool", "ivec2", "ivec3", "ivec4");
+
 	private final WorldUniforms world;
+	private final Map<String, PackProperties.Custom> customs = new LinkedHashMap<>();
+	/** Those that are read already */
+	private final Map<String, UniformValue> values = new LinkedHashMap<>();
+	/** What a name means in an expression, also for values that do not come from the pack */
+	private final Map<String, Expression.Node> nodes = new HashMap<>();
+	/** Those that have begun to be read. One that is met again before it has a value needs itself. */
+	private final Set<String> begun = new HashSet<>();
 
 	CustomUniforms(List<PackProperties.Custom> customs, WorldUniforms world) {
 		this.world = world;
-		customs.forEach(custom -> wishes.put(custom.name(), custom));
-		for (var name : wishes.keySet()) {
+		customs.forEach(custom -> this.customs.put(custom.name(), custom));
+		for (var name : this.customs.keySet()) {
 			try {
 				value(name);
 			} catch (PackException broken) {
@@ -36,45 +41,57 @@ final class CustomUniforms {
 		all.putAll(values);
 	}
 
-	/** One may use another that stands further down. */
+	/**
+	 * One may use another that stands further down.
+	 * @return null if the pack does not define it
+	 */
 	private UniformValue value(String name) {
 		var known = values.get(name);
-		var wish = wishes.get(name);
-		if (known != null || wish == null) {
+		var custom = customs.get(name);
+		if (known != null || custom == null) {
 			return known;
 		}
-		if (!open.add(name)) {
+		if (!begun.add(name)) {
 			throw new PackException(name + " needs itself or something broken");
 		}
-		var result = Expression.read(wish.expression(), this::node, () -> world.frameTime);
-		char last = wish.type().charAt(wish.type().length() - 1);
-		int size = Character.isDigit(last) ? last - '0' : 1;
-		boolean whole = Set.of("int", "bool", "ivec2", "ivec3", "ivec4").contains(wish.type());
-		var value = whole ? UniformValue.ints(size, false, to -> {
-			float[] numbers = result.get();
-			for (int i = 0; i < size; i++) {
-				to[i] = (int) numbers[Math.min(i, numbers.length - 1)];
-			}
-		}) : UniformValue.floats(size, false, to -> {
-			float[] numbers = result.get();
-			for (int i = 0; i < size; i++) {
-				to[i] = numbers[Math.min(i, numbers.length - 1)];
-			}
-		});
+		var result = Expression.read(custom.expression(), this::node, () -> world.frameTime);
+		int size = size(custom.type());
+		UniformValue value;
+		if (INTEGERS.contains(custom.type())) {
+			value = UniformValue.ints(size, false, to -> {
+				float[] numbers = result.get();
+				for (int i = 0; i < size; i++) {
+					to[i] = (int) numbers[Math.min(i, numbers.length - 1)];
+				}
+			});
+		} else {
+			value = UniformValue.floats(size, false, to -> {
+				float[] numbers = result.get();
+				for (int i = 0; i < size; i++) {
+					to[i] = numbers[Math.min(i, numbers.length - 1)];
+				}
+			});
+		}
 		values.put(name, value);
 		return value;
+	}
+
+	/** The last character of a vector says how many numbers it has. */
+	private static int size(String type) {
+		char last = type.charAt(type.length() - 1);
+		return Character.isDigit(last) ? last - '0' : 1;
 	}
 
 	private Expression.Node node(String name) {
 		var known = nodes.get(name);
 		if (known == null) {
-			known = read(name);
+			known = createNode(name);
 			nodes.put(name, known);
 		}
 		return known;
 	}
 
-	private Expression.Node read(String name) {
+	private Expression.Node createNode(String name) {
 		var own = value(name);
 		var value = own == null ? world.values.get(name) : own;
 		if (value == null) {

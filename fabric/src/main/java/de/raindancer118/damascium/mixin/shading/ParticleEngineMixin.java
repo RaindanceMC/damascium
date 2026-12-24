@@ -8,6 +8,7 @@ import net.minecraft.client.particle.ParticleRenderType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Lets the particle engine draw only a part of its particles, because a pack may want the solid ones earlier. */
 @Mixin(ParticleEngine.class)
 abstract class ParticleEngineMixin {
 	// With an asterisk, because NeoForge has two methods of that name

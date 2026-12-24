@@ -13,7 +13,7 @@ import java.util.function.ToIntFunction;
  * made of them.
  */
 final class PipelinePrograms {
-	/** A program that is there after {@link #link} */
+	/** Stands for a program from the moment it is asked for, {@link #linked} is there after {@link #take}. */
 	static final class Handle {
 		private final String name;
 		private final Supplier<Shader> translation;
@@ -21,10 +21,10 @@ final class PipelinePrograms {
 		private final Function<Shader, ToIntFunction<Shader.Uniform>> units;
 		Shader shader;
 		LinkedProgram linked;
-		/** The one to draw with right now, for programs that work on the whole screen: either {@link #linked} or {@link #steady} */
+		/** The one to draw with right now, for programs that work on the whole screen: either {@link #linked} or {@link #constant} */
 		LinkedProgram current;
 		/** The same with constants, null as long as {@link ConstantUniforms} has none */
-		LinkedProgram steady;
+		LinkedProgram constant;
 
 		private Handle(String name, Supplier<Shader> translation, List<String> attributes,
 				Function<Shader, ToIntFunction<Shader.Uniform>> units) {
@@ -43,6 +43,7 @@ final class PipelinePrograms {
 	private final Map<String, LinkedProgram.Picture> images;
 	/** In the order they were asked for */
 	private final List<Handle> handles = new ArrayList<>();
+	/** How many of {@link #handles} are translated */
 	private int translated;
 	private final List<LinkedProgram> linked = new ArrayList<>();
 

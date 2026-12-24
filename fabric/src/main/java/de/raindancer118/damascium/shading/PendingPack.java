@@ -20,13 +20,16 @@ final class PendingPack {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** The files of all programs that a pack used in a dimension, by both names */
 	private static final Map<String, List<String>> USED = new HashMap<>();
+
 	private final long start = System.nanoTime();
 	private final String name;
 	private final String dimension;
 	private final boolean isDistant = Distance.isDrawn();
-	private final Linker linker = new Linker(Shading.cache());
+	private final Linker linker = new Linker(PackConfig.cache());
 	private final CompletableFuture<Translated> translation;
+	/** Null until the translation is done, and after {@link #create} */
 	private Linking linking;
+	/** When the last program was there, 0 before */
 	private long linkedAt;
 
 	PendingPack(String name, String dimension) {
@@ -34,10 +37,11 @@ final class PendingPack {
 		this.dimension = dimension;
 		var opening = Shading.opening(name);
 		var used = USED.get(name + "/" + dimension);
-		linker.guess(used == null ? Prepared.guess(Shading.cache(), name, dimension) : used);
+		linker.guess(used == null ? Prepared.guess(PackConfig.cache(), name, dimension) : used);
 		translation = CompletableFuture.supplyAsync(() -> translate(opening, dimension));
 	}
 
+	/** On another thread */
 	private Translated translate(Shading.Opening opening, String dimension) {
 		ShaderPack pack = null;
 		try {
@@ -90,6 +94,7 @@ final class PendingPack {
 		return true;
 	}
 
+	/** Waits for the translation and tells what was wrong with it. */
 	private Translated translated() throws IOException {
 		try {
 			return translation.join();
@@ -113,12 +118,12 @@ final class PendingPack {
 		linker.keep(files);
 		LOG.info(
 				"Shader pack {} is ready after {} ms: translated in {} ms, {} programs compiled and {} from the disk in {} ms, set up in {} ms",
-				name, ms(System.nanoTime() - start), ms(translated.nanos), linker.compiled, linker.kept,
-				ms(linkedAt - start - translated.nanos), ms(System.nanoTime() - before));
+				name, millis(System.nanoTime() - start), millis(translated.nanos), linker.compiled, linker.kept,
+				millis(linkedAt - start - translated.nanos), millis(System.nanoTime() - before));
 		return translated.pipeline;
 	}
 
-	private static long ms(long nanos) {
+	private static long millis(long nanos) {
 		return nanos / 1_000_000;
 	}
 

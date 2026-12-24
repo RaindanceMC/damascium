@@ -1,0 +1,111 @@
+package de.raindancer118.damascium.shading;
+
+import de.raindancer118.damascium.shaders.Shader;
+import de.raindancer118.damascium.shaders.TextureStage;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
+
+/** Knows which of the {@link TextureUnits} the samplers of a program read, by their names and by what the program is for. */
+final class SamplerUnits {
+	private static final int NONE = -1;
+
+	private final Textures textures;
+	private final int shadowColors;
+
+	/** @param shadowColors how many color buffers the shadow has */
+	SamplerUnits(Textures textures, int shadowColors) {
+		this.textures = textures;
+		this.shadowColors = shadowColors;
+	}
+
+	/**
+	 * For programs that work on the whole screen.
+	 * @param written which color buffers a program of the same pass has already drawn into
+	 */
+	Function<Shader, ToIntFunction<Shader.Uniform>> ofScreen(TextureStage stage, boolean[] written) {
+		return shader -> sampler -> {
+			int unit = ofScreen(sampler.name(), shader, stage, written);
+			return unit == NONE ? TextureUnits.COLORS : unit;
+		};
+	}
+
+	private int ofScreen(String name, Shader shader, TextureStage stage, boolean[] written) {
+		int color = TextureUnits.color(name);
+		if (color >= 0 && written[color]) {
+			// Now it counts more than the texture that the pack has put in its place
+			return TextureUnits.COLORS + color;
+		}
+		int override = textures.override(stage, name);
+		if (override >= 0) {
+			return override;
+		}
+		return color >= 0 ? TextureUnits.COLORS + color : ofAll(name, shader);
+	}
+
+	/**
+	 * For programs that draw things of the world.
+	 * @param textured whether the vertices have texture coordinates, and light likewise
+	 */
+	ToIntFunction<Shader.Uniform> ofWorld(Shader shader, boolean textured, boolean lit) {
+		return sampler -> {
+			int unit = ofWorld(sampler.name(), shader, lit);
+			if (unit != NONE) {
+				return unit;
+			}
+			return textured ? TextureUnits.ALBEDO : TextureUnits.WHITE;
+		};
+	}
+
+	private int ofWorld(String name, Shader shader, boolean lit) {
+		int override = textures.override(TextureStage.GBUFFERS, name);
+		if (override >= 0) {
+			return override;
+		}
+		int color = TextureUnits.color(name);
+		if (color >= 0) {
+			return color < TextureUnits.WORLD_COLORS ? NONE : TextureUnits.COLORS + color;
+		}
+		return switch (name) {
+			case "lightmap" -> lit ? TextureUnits.LIGHT : TextureUnits.WHITE;
+			case "iris_overlay" -> TextureUnits.OVERLAY;
+			case "normals" -> TextureUnits.NORMALS;
+			case "specular" -> TextureUnits.SPECULAR;
+			default -> ofAll(name, shader);
+		};
+	}
+
+	/** What every program may read */
+	private int ofAll(String name, Shader shader) {
+		int custom = textures.custom(name);
+		if (custom >= 0) {
+			return custom;
+		}
+		return switch (name) {
+			case "noisetex" -> TextureUnits.NOISE;
+			case "iris_centerDepthSmooth" -> TextureUnits.CENTER_DEPTH;
+			case "gdepthtex", "depthtex0" -> TextureUnits.DEPTHS;
+			case "depthtex1" -> TextureUnits.DEPTHS + 1;
+			case "depthtex2" -> TextureUnits.DEPTHS + 2;
+			case "dhDepthTex", "dhDepthTex0" -> TextureUnits.DISTANT_DEPTHS;
+			case "dhDepthTex1" -> TextureUnits.DISTANT_DEPTHS + 1;
+			case "watershadow", "shadowtex0" -> TextureUnits.SHADOW_DEPTHS;
+			case "shadow" -> TextureUnits.SHADOW_DEPTHS + (hasSampler(shader, "watershadow") ? 1 : 0);
+			case "shadowtex1" -> TextureUnits.SHADOW_DEPTHS + 1;
+			case "shadowtex0HW" -> TextureUnits.SHADOW_COMPARED;
+			case "shadowtex1HW" -> TextureUnits.SHADOW_COMPARED + 1;
+			default -> {
+				int color = shadowColor(name);
+				yield color < 0 ? NONE : TextureUnits.SHADOW_COLORS + color;
+			}
+		};
+	}
+
+	private static boolean hasSampler(Shader shader, String name) {
+		return shader.samplers.stream().anyMatch(sampler -> sampler.name().equals(name));
+	}
+
+	/** The number of a color buffer of the shadow, -1 if the name means something else */
+	int shadowColor(String name) {
+		return name.equals("shadowcolor") ? 0 : TextureUnits.numbered(name, "shadowcolor", shadowColors);
+	}
+}

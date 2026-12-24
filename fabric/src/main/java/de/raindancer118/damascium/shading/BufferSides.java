@@ -10,6 +10,7 @@ import java.util.function.IntConsumer;
  */
 final class BufferSides {
 	private final boolean[] second;
+	/** By buffer, whether a program of this pass has changed it */
 	private final boolean[] touched;
 	private final IntConsumer needsBoth;
 
@@ -52,7 +53,10 @@ final class BufferSides {
 		return written;
 	}
 
-	/** @param flips what the pack says itself, that counts more. A buffer that is drawn into and also flipped by hand is swapped twice. */
+	/**
+	 * What a program has drawn is what the next one reads.
+	 * @param flips what the pack says itself, that counts more. A buffer that is drawn into and also flipped by hand is swapped twice.
+	 */
 	void after(int[] drawBuffers, Map<Integer, Boolean> flips) {
 		for (int buffer : drawBuffers) {
 			if (flips.get(buffer) != Boolean.FALSE) {

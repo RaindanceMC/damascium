@@ -11,7 +11,7 @@ class DistanceTest {
 	void onlyThePlanesDifferFromTheGame() {
 		var game = new Matrix4f().perspective(1.2F, 16 / 9F, 0.05F, 768);
 		var distance = new Distance();
-		distance.look(25, 2048, game);
+		distance.lookFar(25, 2048, game);
 
 		assertEquals((2048 + 512) * Math.sqrt(2), distance.far, 0.01);
 		assertEquals(new Matrix4f().perspective(1.2F, 16 / 9F, 25, distance.far).toString(), distance.projection.toString());
@@ -22,9 +22,9 @@ class DistanceTest {
 	@Test
 	void remembersThePictureBefore() {
 		var distance = new Distance();
-		distance.look(10, 512, new Matrix4f().perspective(1, 1, 0.05F, 100));
+		distance.lookFar(10, 512, new Matrix4f().perspective(1, 1, 0.05F, 100));
 		var before = new Matrix4f(distance.projection);
-		distance.look(10, 512, new Matrix4f().perspective(1.5F, 1, 0.05F, 100));
+		distance.lookFar(10, 512, new Matrix4f().perspective(1.5F, 1, 0.05F, 100));
 		assertEquals(before, distance.previousProjection);
 	}
 }
