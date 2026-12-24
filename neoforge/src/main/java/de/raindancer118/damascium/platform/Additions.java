@@ -38,15 +38,15 @@ public final class Additions {
 	private Additions() {
 	}
 
-	/** Whether a class does something else than the interface it got the method from. */
-	private static ClassValue<Boolean> overrides(String method, Class<?>... parameters) {
+	/** Whether a class does something else than the interface it got the method from. Where NeoForge is too old to have that method, none does. */
+	static ClassValue<Boolean> overrides(String method, Class<?>... parameters) {
 		return new ClassValue<>() {
 			@Override
 			protected Boolean computeValue(Class<?> type) {
 				try {
 					return !type.getMethod(method, parameters).getDeclaringClass().isInterface();
-				} catch (NoSuchMethodException impossible) {
-					throw new IllegalStateException(impossible);
+				} catch (NoSuchMethodException old) {
+					return false;
 				}
 			}
 		};
