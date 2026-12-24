@@ -72,7 +72,7 @@ public final class SkyProof {
 			query = glCreateQueries(GL_SAMPLES_PASSED);
 		}
 		var pipeline = Shading.pipeline();
-		Screen.start();
+		ScreenQuad.start();
 		glDepthMask(false);
 		glEnable(EXTDepthBoundsTest.GL_DEPTH_BOUNDS_TEST_EXT);
 		EXTDepthBoundsTest.glDepthBoundsEXT(0, NEAR);
@@ -100,7 +100,7 @@ public final class SkyProof {
 		}
 		glDisable(EXTDepthBoundsTest.GL_DEPTH_BOUNDS_TEST_EXT);
 		glDepthMask(GlStateManager.DEPTH.mask);
-		Screen.stop();
+		ScreenQuad.stop();
 		return pixels;
 	}
 

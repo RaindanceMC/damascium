@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.world.idle;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.world.Idle;
+import de.raindancer118.damascium.world.TickWait;
 import net.minecraft.server.MinecraftServer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,7 +31,7 @@ abstract class MinecraftServerMixin {
 	@WrapOperation(method = "waitForTasks", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/thread/ReentrantBlockableEventLoop;waitForTasks()V"))
 	private void damascium$sleep(MinecraftServer self, Operation<Void> original) {
 		if (damascium$waits) {
-			Idle.sleep(nextTickTimeNanos);
+			TickWait.sleep(nextTickTimeNanos);
 		} else {
 			original.call(self);
 		}

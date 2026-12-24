@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.world.biome;
 
-import de.raindancer118.damascium.world.Recent;
-import de.raindancer118.damascium.world.Settled;
+import de.raindancer118.damascium.world.RecentChunks;
+import de.raindancer118.damascium.world.SingleBiome;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.world.level.ChunkPos;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(ServerChunkCache.class)
-abstract class ServerChunkCacheMixin implements Settled.Loaded {
+abstract class ServerChunkCacheMixin implements SingleBiome.Loaded {
 	@Shadow
 	@Final
 	Thread mainThread;
@@ -29,7 +29,7 @@ abstract class ServerChunkCacheMixin implements Settled.Loaded {
 			return null;
 		}
 		long name = ChunkPos.asLong(x, z);
-		if ((Object) this instanceof Recent.Keeper keeper) {
+		if ((Object) this instanceof RecentChunks.Keeper keeper) {
 			var chunk = keeper.damascium$atHand(name);
 			if (chunk != null) {
 				return chunk;

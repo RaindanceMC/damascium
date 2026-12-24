@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world;
 
-import de.raindancer118.damascium.world.Kinds;
+import de.raindancer118.damascium.world.BlockKinds;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -16,20 +16,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LevelChunkSection.class)
-abstract class LevelChunkSectionMixin implements Kinds.SectionHolder {
+abstract class LevelChunkSectionMixin implements BlockKinds.SectionHolder {
 	@Shadow
 	@Final
 	private PalettedContainer<BlockState> states;
 	@Unique
-	private Kinds.Seen damascium$seen;
+	private BlockKinds.Seen damascium$seen;
 
 	@Override
-	public Kinds.Seen damascium$seen() {
+	public BlockKinds.Seen damascium$seen() {
 		return damascium$seen;
 	}
 
 	@Override
-	public void damascium$seen(Kinds.Seen seen) {
+	public void damascium$seen(BlockKinds.Seen seen) {
 		damascium$seen = seen;
 	}
 

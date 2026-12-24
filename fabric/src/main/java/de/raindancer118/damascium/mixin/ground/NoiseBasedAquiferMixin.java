@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.ground;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.ground.Springs;
+import de.raindancer118.damascium.ground.AquiferLevels;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import org.spongepowered.asm.mixin.Final;
@@ -12,15 +12,15 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Aquifer.NoiseBasedAquifer.class)
-abstract class NoiseBasedAquiferMixin implements Springs.User {
+abstract class NoiseBasedAquiferMixin implements AquiferLevels.User {
 	@Shadow
 	@Final
 	private NoiseChunk noiseChunk;
 	@Unique
-	private Springs damascium$springs;
+	private AquiferLevels damascium$springs;
 
 	@Override
-	public void damascium$use(Springs springs) {
+	public void damascium$use(AquiferLevels springs) {
 		damascium$springs = springs;
 	}
 
@@ -30,7 +30,7 @@ abstract class NoiseBasedAquiferMixin implements Springs.User {
 		if (damascium$springs == null) {
 			return original.call(aquifer, x, y, z);
 		}
-		boolean isStored = Springs.isStored(noiseChunk, x, z);
+		boolean isStored = AquiferLevels.isStored(noiseChunk, x, z);
 		var fluid = damascium$springs.find(x, y, z, isStored);
 		if (fluid == null) {
 			fluid = original.call(aquifer, x, y, z);

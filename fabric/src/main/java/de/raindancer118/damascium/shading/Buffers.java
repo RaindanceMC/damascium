@@ -85,7 +85,7 @@ final class Buffers {
 	/** Which ones swap their textures after each picture instead of copying the second into the first */
 	private final boolean[] swaps;
 	/** Null until {@link #skip} */
-	private Leftovers leftovers;
+	private BufferLeftovers leftovers;
 	/** Whether the textures of {@link #swaps} have swapped their roles right now */
 	private boolean odd;
 	private final int[][] textures;
@@ -160,7 +160,7 @@ final class Buffers {
 	 *
 	 * @param second where the picture ends
 	 */
-	void skip(Leftovers leftovers, boolean[] second) {
+	void skip(BufferLeftovers leftovers, boolean[] second) {
 		this.leftovers = leftovers;
 		for (int i = 0; i < count(); i++) {
 			swaps[i] = twice[i] && second[i] && !wishes[i].clear && leftovers.canSwap(i);

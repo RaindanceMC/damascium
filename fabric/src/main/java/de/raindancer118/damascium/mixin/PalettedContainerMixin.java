@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin;
 
-import de.raindancer118.damascium.engine.Counted;
+import de.raindancer118.damascium.engine.ChangeCounter;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Counts in the only three methods that write. Late, in case another mod replaces one of them. */
 @Mixin(value = PalettedContainer.class, priority = 1500)
-abstract class PalettedContainerMixin implements Counted {
+abstract class PalettedContainerMixin implements ChangeCounter {
 	@Unique
 	private int damascium$changes;
 

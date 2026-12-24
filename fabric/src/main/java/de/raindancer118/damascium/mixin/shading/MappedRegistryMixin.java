@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.shading;
 
-import de.raindancer118.damascium.shading.Names;
+import de.raindancer118.damascium.shading.PackIds;
 import java.util.Map;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,7 +14,7 @@ abstract class MappedRegistryMixin {
 	@Inject(method = "bindTags", at = @At("RETURN"))
 	private void damascium$bound(Map<?, ?> tags, CallbackInfo ci) {
 		if ((Object) this == BuiltInRegistries.BLOCK) {
-			Names.tagsChanged();
+			PackIds.tagsChanged();
 		}
 	}
 }

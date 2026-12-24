@@ -3,7 +3,7 @@ package de.raindancer118.damascium.batch;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import de.raindancer118.damascium.engine.Abilities;
+import de.raindancer118.damascium.engine.GpuFeatures;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +20,7 @@ import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceProvider;
 import org.slf4j.LoggerFactory;
 
-/** Minecraft's entity shaders, and those of resource packs, once more for {@link Parts}. */
+/** Minecraft's entity shaders, and those of resource packs, once more for {@link PartBatch}. */
 public final class PartShaders {
 	private static final String FOLDER = "shaders/core/";
 	private static final String OURS = "damascium_parts/";
@@ -35,9 +35,9 @@ public final class PartShaders {
 	private PartShaders() {
 	}
 
-	/** Whether {@link Parts} can draw this type. */
+	/** Whether {@link PartBatch} can draw this type. */
 	static boolean fit(RenderType type) {
-		if (Abilities.OLD || !(type instanceof RenderType.CompositeRenderType known) || type.format() != DefaultVertexFormat.NEW_ENTITY || type.mode() != VertexFormat.Mode.QUADS) {
+		if (GpuFeatures.OLD || !(type instanceof RenderType.CompositeRenderType known) || type.format() != DefaultVertexFormat.NEW_ENTITY || type.mode() != VertexFormat.Mode.QUADS) {
 			return false;
 		}
 		var shader = known.state().shaderState.shader;
@@ -91,7 +91,7 @@ public final class PartShaders {
 	}
 
 	private static String rewritten(String source) throws IOException {
-		var text = Pulling.rewrite(source, FMA);
+		var text = VertexPulling.rewrite(source, FMA);
 		if (text == null) {
 			throw new IOException("it reads something entities do not have");
 		}
@@ -104,6 +104,6 @@ public final class PartShaders {
 		COPIES.clear();
 		MINECRAFTS.clear();
 		Cubes.forget();
-		Still.forget();
+		StaticBlockEntities.forget();
 	}
 }

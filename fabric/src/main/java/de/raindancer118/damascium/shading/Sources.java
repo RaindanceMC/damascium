@@ -45,7 +45,7 @@ final class Sources {
 		}
 		""";
 	/** Only what {@link Sections} has seen has a mark. */
-	private static final String MARKS = Mark.DECODE + """
+	private static final String MARKS = BlockMark.DECODE + """
 		uniform int iris_Marked;
 		uint iris_mark() {
 			return iris_Marked == 0 ? 0u : iris_word(0, 7) >> 24 | iris_word(1, 7) >> 24 << 8 | iris_word(2, 7) >> 24 << 16 | iris_word(3, 7) >> 24 << 24;
@@ -113,7 +113,7 @@ final class Sources {
 			own = own.replaceAll("\\b" + name + "\\b", "iris_" + name);
 		}
 		var inputs = new Inputs(VERSION, "uniform mat4 iris_ModelViewMat; uniform mat4 iris_ProjMat; uniform mat3 iris_NormalMat; uniform vec4 iris_ColorModulator;\n"
-			+ Mark.DECODE + own)
+			+ BlockMark.DECODE + own)
 			.vertex("gl_Vertex", "vec3", "iris_Position")
 			.vertex("gl_Color", "vec4", "iris_Color * iris_ColorModulator")
 			.vertex("gl_Normal", "vec3", "iris_Normal")

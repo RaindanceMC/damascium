@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.world.save;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.world.Packing;
+import de.raindancer118.damascium.world.SectionPacking;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainer;
@@ -14,6 +14,6 @@ abstract class LevelChunkSectionMixin {
 	/** The counts are only added up, so their order does not matter. */
 	@WrapOperation(method = "recalcBlockCounts", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/PalettedContainer;count(Lnet/minecraft/world/level/chunk/PalettedContainer$CountConsumer;)V"))
 	private void damascium$count(PalettedContainer<BlockState> states, PalettedContainer.CountConsumer<BlockState> counts, Operation<Void> original) {
-		Packing.count(states, counts);
+		SectionPacking.count(states, counts);
 	}
 }

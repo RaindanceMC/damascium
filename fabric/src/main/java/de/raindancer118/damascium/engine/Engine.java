@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.slf4j.LoggerFactory;
 
-/** Renders the terrain of one world instead of Minecraft: {@link Landscape} has the sections built, {@link Card} keeps them and decides what to draw. */
+/** Renders the terrain of one world instead of Minecraft: {@link Landscape} has the sections built, {@link TerrainRenderer} keeps them and decides what to draw. */
 public final class Engine extends Landscape {
 	private static Boolean supported;
 	private static Engine current;
@@ -28,7 +28,7 @@ public final class Engine extends Landscape {
 	private static int holes;
 
 	private final LevelRenderer renderer;
-	private final Card card;
+	private final TerrainRenderer card;
 	/** Of the shader pack in use, or null. */
 	private final TerrainPasses passes;
 	private final int passesVersion;
@@ -46,12 +46,12 @@ public final class Engine extends Landscape {
 
 	private Engine(ClientLevel level, LevelRenderer renderer, int distance, TerrainPasses passes) {
 		// Some packs want to have everything on the map of their light
-		super(level, new Grid(distance, level.getMinSection(), level.getSectionsCount()), Style.of(passes), passes != null && passes.everyShadow());
+		super(level, new Grid(distance, level.getMinSection(), level.getSectionsCount()), MeshStyle.of(passes), passes != null && passes.everyShadow());
 		this.renderer = renderer;
 		this.passes = passes;
 		passesVersion = passes == null ? 0 : passes.version();
-		Traits.forget(passes);
-		card = Abilities.OLD ? new OldCard(grid) : new Gpu(grid, passes);
+		BlockTraits.forget(passes);
+		card = GpuFeatures.OLD ? new LegacyRenderer(grid) : new ComputeRenderer(grid, passes);
 		if (passes != null) {
 			passes.setEarly(this::drawEarly);
 		}
@@ -60,19 +60,19 @@ public final class Engine extends Landscape {
 	/** @return null if the graphics card lacks something or the player wants it that way, then Minecraft keeps rendering itself */
 	public static Engine create(ClientLevel level, LevelRenderer renderer, int distance) {
 		if (supported == null) {
-			supported = !Abilities.OLD || OldCard.supported();
+			supported = !GpuFeatures.OLD || LegacyRenderer.supported();
 		}
 		if (!supported || !Settings.get().renderer) {
 			return null;
 		}
 		// A shader pack replaces those of a resource pack, too
 		var passes = passes();
-		return passes == null && (Replaced.terrain() || Shading.isOn()) ? null : new Engine(level, renderer, distance, passes);
+		return passes == null && (ReplacedShaders.terrain() || Shading.isOn()) ? null : new Engine(level, renderer, distance, passes);
 	}
 
 	/** @return false if Minecraft draws the terrain itself, and nothing says that this is about to change */
 	public static boolean isUsual() {
-		return Settings.get().renderer && !Boolean.FALSE.equals(supported) && (!Replaced.terrain() || current != null);
+		return Settings.get().renderer && !Boolean.FALSE.equals(supported) && (!ReplacedShaders.terrain() || current != null);
 	}
 
 	/** @return up to how many chunks away the terrain can be drawn */
@@ -95,18 +95,18 @@ public final class Engine extends Landscape {
 
 	/** @return whether there is no engine because of a resource pack, but a shader pack was turned on since */
 	public static boolean isMissing() {
-		return Replaced.terrain() && Settings.get().renderer && Boolean.TRUE.equals(supported) && passes() != null;
+		return ReplacedShaders.terrain() && Settings.get().renderer && Boolean.TRUE.equals(supported) && passes() != null;
 	}
 
 	/** Tells shader packs how the terrain is drawn. Happens by itself with the first world, but they may want to know before. */
 	public static void introduce() {
-		if (Settings.get().renderer && Gpu.supportsPacks()) {
+		if (Settings.get().renderer && ComputeRenderer.supportsPacks()) {
 			PackPainter.introduce();
 		}
 	}
 
 	private static TerrainPasses passes() {
-		if (!Gpu.supportsPacks()) {
+		if (!ComputeRenderer.supportsPacks()) {
 			return null;
 		}
 		PackPainter.introduce();
@@ -242,7 +242,7 @@ public final class Engine extends Landscape {
 
 	@Override
 	boolean isBuildable(LevelChunk[] chunks, boolean first) {
-		return Edges.isBuildable(i -> chunks[i] != null);
+		return BorderColumns.isBuildable(i -> chunks[i] != null);
 	}
 
 	@Override
@@ -277,7 +277,7 @@ public final class Engine extends Landscape {
 		earlyView.set(view);
 		earlyProjection.set(projection);
 		earlyPlace = position;
-		return ((Gpu) card).drawEarly(view, projection, position);
+		return ((ComputeRenderer) card).drawEarly(view, projection, position);
 	}
 
 	private void look(Matrix4f view, Matrix4f projection, Vec3 position) {
@@ -298,7 +298,7 @@ public final class Engine extends Landscape {
 		earlyPlace = null;
 		if (!isSame) {
 			moves = true;
-			((Gpu) card).forgetEarly();
+			((ComputeRenderer) card).forgetEarly();
 		}
 		return isSame;
 	}
@@ -310,7 +310,7 @@ public final class Engine extends Landscape {
 		var position = new Vec3(x, y, z);
 		int layer = Layer.of(type);
 		if (passes != null && passes.isShadow()) {
-			((Gpu) card).drawShadow(layer, view, projection, position, picture);
+			((ComputeRenderer) card).drawShadow(layer, view, projection, position, picture);
 			return;
 		}
 		if (layer == Layer.SOLID) {

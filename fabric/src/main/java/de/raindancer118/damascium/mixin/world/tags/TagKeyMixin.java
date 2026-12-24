@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.tags;
 
-import de.raindancer118.damascium.world.Marks;
+import de.raindancer118.damascium.world.TagBits;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(TagKey.class)
-abstract class TagKeyMixin implements Marks.Numbered {
+abstract class TagKeyMixin implements TagBits.Numbered {
 	@Unique
 	private int damascium$number;
 
@@ -28,9 +28,9 @@ abstract class TagKeyMixin implements Marks.Numbered {
 
 	@Inject(method = "create", at = @At("RETURN"))
 	private static <T> void damascium$count(ResourceKey<? extends Registry<T>> registry, ResourceLocation name, CallbackInfoReturnable<TagKey<T>> cir) {
-		var tag = (Marks.Numbered) (Object) cir.getReturnValue();
+		var tag = (TagBits.Numbered) (Object) cir.getReturnValue();
 		if (tag.damascium$number() == 0) {
-			Marks.count(tag);
+			TagBits.count(tag);
 		}
 	}
 }

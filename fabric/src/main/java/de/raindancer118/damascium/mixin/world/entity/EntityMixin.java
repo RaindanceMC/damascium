@@ -2,10 +2,10 @@ package de.raindancer118.damascium.mixin.world.entity;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.Foreign;
-import de.raindancer118.damascium.world.Around;
-import de.raindancer118.damascium.world.Colliders;
-import de.raindancer118.damascium.world.Fluids;
+import de.raindancer118.damascium.ForeignMixins;
+import de.raindancer118.damascium.world.SurroundingBlocks;
+import de.raindancer118.damascium.world.BlockColliders;
+import de.raindancer118.damascium.world.FluidPresence;
 import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
 import java.util.List;
 import java.util.stream.Stream;
@@ -29,7 +29,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class EntityMixin {
 	/** Not if another mod adds something to run into. */
 	@Unique
-	private static final boolean damascium$COLLECTS = !Foreign.isChanged(Entity.class, "damascium$collect");
+	private static final boolean damascium$COLLECTS = !ForeignMixins.isChanged(Entity.class, "damascium$collect");
 
 	@Shadow
 	protected Object2DoubleMap<TagKey<Fluid>> fluidHeight;
@@ -55,7 +55,7 @@ abstract class EntityMixin {
 	/** Without fluids nearby the height is zero and nothing pushes. Every tick begins without heights, so there is hardly ever one to take back. */
 	@Inject(method = "updateFluidHeightAndDoFluidPushing(Lnet/minecraft/tags/TagKey;D)Z", at = @At("HEAD"), cancellable = true)
 	private void damascium$stayDry(TagKey<Fluid> fluid, double strength, CallbackInfoReturnable<Boolean> cir) {
-		if (Fluids.areFarFrom(level(), getBoundingBox())) {
+		if (FluidPresence.areFarFrom(level(), getBoundingBox())) {
 			if (fluidHeight.getDouble(fluid) != 0.0 && !touchingUnloadedChunk()) {
 				fluidHeight.put(fluid, 0.0);
 			}
@@ -66,14 +66,14 @@ abstract class EntityMixin {
 	@Inject(method = "collectColliders", at = @At("HEAD"), cancellable = true)
 	private static void damascium$collect(Entity entity, Level level, List<VoxelShape> others, AABB box, CallbackInfoReturnable<List<VoxelShape>> cir) {
 		if (damascium$COLLECTS) {
-			cir.setReturnValue(Colliders.around(level, entity, box, others));
+			cir.setReturnValue(BlockColliders.around(level, entity, box, others));
 		}
 	}
 
 	/** Hardly anything has touched fire lately. Without blocks, nothing burns. */
 	@WrapOperation(method = "move", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getBlockStatesIfLoaded(Lnet/minecraft/world/phys/AABB;)Ljava/util/stream/Stream;"))
 	private Stream<BlockState> damascium$askForFire(Level level, AABB box, Operation<Stream<BlockState>> original) {
-		return Around.asksForFire(wasOnFire, remainingFireTicks, getFireImmuneTicks()) ? original.call(level, box) : Stream.empty();
+		return SurroundingBlocks.asksForFire(wasOnFire, remainingFireTicks, getFireImmuneTicks()) ? original.call(level, box) : Stream.empty();
 	}
 
 	/** Asks the blocks first and only starts a stream if there is something to find. */

@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.world.roll;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.world.Restless;
+import de.raindancer118.damascium.world.RandomTickSections;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,13 +12,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelChunkSection.class)
-abstract class LevelChunkSectionMixin implements Restless.Section {
+abstract class LevelChunkSectionMixin implements RandomTickSections.Section {
 	/** Null while nobody ticks it. */
 	@Unique
-	private Restless damascium$chunk;
+	private RandomTickSections damascium$chunk;
 
 	@Override
-	public void damascium$isIn(Restless chunk) {
+	public void damascium$isIn(RandomTickSections chunk) {
 		damascium$chunk = chunk;
 	}
 

@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.entity;
 
-import de.raindancer118.damascium.world.Nearby;
+import de.raindancer118.damascium.world.NearbyEntities;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.util.AbortableIterationConsumer;
 import net.minecraft.world.level.entity.EntityAccess;
@@ -22,7 +22,7 @@ abstract class EntitySectionStorageMixin<T extends EntityAccess> {
 
 	@Inject(method = "forEachAccessibleNonEmptySection", at = @At("HEAD"), cancellable = true)
 	private void damascium$visit(AABB box, AbortableIterationConsumer<EntitySection<T>> visitor, CallbackInfo ci) {
-		if (Nearby.visit(sections, box, visitor)) {
+		if (NearbyEntities.visit(sections, box, visitor)) {
 			ci.cancel();
 		}
 	}

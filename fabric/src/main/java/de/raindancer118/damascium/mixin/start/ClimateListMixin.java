@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.start;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.start.Delayed;
+import de.raindancer118.damascium.start.DelayedClimates;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.Util;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
  * chunks look something up in it. So somebody else builds it meanwhile, and whoever comes too early waits for the rest of the work.
  */
 @Mixin(Climate.ParameterList.class)
-abstract class ClimateListMixin implements Delayed {
+abstract class ClimateListMixin implements DelayedClimates {
 	/** Shorter lists are done sooner than handed over. */
 	@Unique
 	private static final int LONG = 1000;

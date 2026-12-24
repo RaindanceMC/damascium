@@ -5,7 +5,7 @@ themselves. With `entity_model_features` installed, all of it stays out of the w
 
 **Without such a pack nothing is different.** `Shapes.read` finds no file, so `Shapes.active` is false (`ShapesTest.withoutAPackNothingIsTouched`). Then `EntityModelSetMixin` hands on
 the very part that Minecraft baked, every other hook ends at a test of that field or of `Shapes.noted` and `Shapes.changesAround`, which nobody sets, and `Shapes.headsMove` is false, so
-`Still` records heads as before. The switch `entityModels` leads to the same place.
+`StaticBlockEntities` records heads as before. The switch `entityModels` leads to the same place.
 
 **Models of a pack are drawn like Minecraft's.** `Rig` makes them of `ModelPart` and `ModelPart.Cube`, no classes of its own. Each side has four corners and a normal along an axis, which
 is all that lemma 4 asks for. A box is the one Minecraft would have made from the same numbers (`GeometryTest.boxesAreMinecrafts`, also with turned axes, mirrored and with a texture

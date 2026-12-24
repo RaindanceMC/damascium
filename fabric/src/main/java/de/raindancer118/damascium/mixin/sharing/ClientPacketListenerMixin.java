@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.sharing;
 
-import de.raindancer118.damascium.sharing.Once;
+import de.raindancer118.damascium.sharing.SharedChunks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -22,7 +22,7 @@ abstract class ClientPacketListenerMixin {
 		var server = Minecraft.getInstance().getSingleplayerServer();
 		var chunk = server == null ? null : level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false);
 		if (chunk != null) {
-			Once.blocks(server, chunk);
+			SharedChunks.blocks(server, chunk);
 		}
 	}
 }

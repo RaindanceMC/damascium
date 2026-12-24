@@ -4,17 +4,17 @@ A pack has to look like it does with Iris. These are the reasons why the same pi
 
 ## 1. A uniform is uploaded only when its value changed
 
-OpenGL keeps the uniforms of a program until somebody sets them again or links the program anew. Nobody but `Linked` knows the
-program, and it is linked once. So the value in the driver is always the last one that was uploaded. `Value.version` grows exactly when
-a value becomes another one, and `Linked` uploads when its own number differs. Skipping the upload of an equal value changes nothing.
+OpenGL keeps the uniforms of a program until somebody sets them again or links the program anew. Nobody but `LinkedProgram` knows the
+program, and it is linked once. So the value in the driver is always the last one that was uploaded. `UniformValue.version` grows exactly when
+a value becomes another one, and `LinkedProgram` uploads when its own number differs. Skipping the upload of an equal value changes nothing.
 
 Values that belong to the picture (time, camera, weather) are the same for all programs of a picture. They are calculated once, at the
 start of the picture, if any program uses them.
 
 ## 2. A texture is bound only when another one was there
 
-Every texture of a pack has its own unit from 16 on (`Units`). Minecraft only knows the units 0 to 11, the terrain uses 14 and 15. So
-nobody else changes these units, and `Units.bound` is what the driver has. A sampler is set once, when the program is linked. If
+Every texture of a pack has its own unit from 16 on (`TextureUnits`). Minecraft only knows the units 0 to 11, the terrain uses 14 and 15. So
+nobody else changes these units, and `TextureUnits.bound` is what the driver has. A sampler is set once, when the program is linked. If
 textures are deleted, their numbers can come back for others, so `forget` is called then.
 
 ## 3. Which texture of a buffer is read is known before the first picture
@@ -22,18 +22,18 @@ textures are deleted, their numbers can come back for others, so `forget` is cal
 A buffer has two textures, a pass reads one and writes the other. Which one is which only depends on the passes before and on the
 `flip` lines of the pack, both are known once the pack is loaded. So all framebuffers are made at the start. At the end of a picture
 the buffers that keep their content are copied back into the first texture, so every picture starts with the same sides.
-`SidesTest` compares this with a simulation that follows Iris' rules step by step.
+`BufferSidesTest` compares this with a simulation that follows Iris' rules step by step.
 
 ## 4. One draw per kind of thing
 
-Minecraft collects the vertices of many entities in one mesh. A pack wants to know the entity of each vertex. `Marks` notes the first
+Minecraft collects the vertices of many entities in one mesh. A pack wants to know the entity of each vertex. `VertexMarks` notes the first
 vertex of each run with the same entity, block entity, item and stage. The runs cover the mesh without gaps and in order, so
 drawing them one after another draws the same triangles in the same order as the single draw call. For quads that were sorted, the
 run of a quad is the one that its first index points into, because a quad never crosses the border of two runs.
-`MarksTest` checks both with random meshes.
+`VertexMarksTest` checks both with random meshes.
 
 Two runs next to each other can share a draw call if the program is the same and none of the uniforms that it reads differs: the only
-thing that a run changes are `entityId`, `blockEntityId`, `currentRenderedItemId` and `renderStage`. `Linked.tellsApart` looks at
+thing that a run changes are `entityId`, `blockEntityId`, `currentRenderedItemId` and `renderStage`. `LinkedProgram.tellsApart` looks at
 those that are left after linking.
 
 ## 5. Programs from the disk
@@ -44,10 +44,10 @@ decides about the program: the driver, the attributes and all sources. If the dr
 ## 6. Copies of the depth that nobody reads
 
 `depthtex1`, `depthtex2` and `shadowtex1` are copies of the depth at a certain moment. The only way to look at them is a sampler of a
-program. `Linked` knows the unit of every sampler that is left after linking, and all programs of a pack are linked before the first
+program. `LinkedProgram` knows the unit of every sampler that is left after linking, and all programs of a pack are linked before the first
 picture. If none of them reads the unit, no pixel depends on the copy.
 
-`shadowtex1` is `shadowtex0` without what is translucent. If nothing translucent of the terrain can be on the map, both are the same, and `shadowtex0` takes the place of the copy (`isShared`). `Gpu` knows that before it draws: no section with
+`shadowtex1` is `shadowtex0` without what is translucent. If nothing translucent of the terrain can be on the map, both are the same, and `shadowtex0` takes the place of the copy (`isShared`). `ComputeRenderer` knows that before it draws: no section with
 translucent quads, half a section larger on each side, is in the volume of lemma 7. The two also have to be read in the same way (`isReadLike`), and no program that draws the map may look at `shadowtex1`, as it would see the map it is drawing. Entities and particles
 come before the copy anyway. With Distant Horizons in the shadow there is always a copy.
 
@@ -63,7 +63,7 @@ before its shader runs. At the coast, with Complementary and Distant Horizons, a
 
 Iris clears both textures of a buffer before each picture, or copies the second into the first after it if the pack wants to keep the
 content. What such a clear or copy leaves in a texture matters only if a program reads the texture, or draws only a part of it, before
-some program has drawn all of it. `Leftovers` goes through the programs in the order of the picture and marks these textures as seen.
+some program has drawn all of it. `BufferLeftovers` goes through the programs in the order of the picture and marks these textures as seen.
 
 * A buffer that is cleared: only the seen textures are cleared.
 * A buffer that is kept and ends in its second texture: after the copy both textures hold the newest picture. If the second one is not
@@ -75,7 +75,7 @@ A program draws all of a texture for certain if its vertex shader puts the four 
 any branch and only once, its fragment shader has no `discard` and writes all outputs, nothing blends, the viewport is the whole screen
 and the buffers have the size of the screen. Everything that is drawn into the world counts as a part only.
 
-`LeftoversTest` runs random packs both ways, with numbers instead of pixels, and compares everything that any program reads.
+`BufferLeftoversTest` runs random packs both ways, with numbers instead of pixels, and compares everything that any program reads.
 
 ## 9. A cube in one go
 
@@ -89,16 +89,16 @@ Other formats, modes and consumers take Minecraft's way. `CubeWriterTest` compar
 ## 10. Built for the shadow, repeated for the picture
 
 `Shadow` draws an entity with the same call as `LevelRenderer.renderEntity`: the same renderer, place, yaw, partial tick and light, an empty pose stack and the same buffers. Between the two calls lie the sky and the
-terrain, no tick. So a renderer that reads nothing else writes the same bytes twice. `Twice` copies them during the first call and hands them out during the second.
+terrain, no tick. So a renderer that reads nothing else writes the same bytes twice. `EntityReplay` copies them during the first call and hands them out during the second.
 
 **What it copies.** Every `getBuffer` of the entity in its order, and behind each of them the vertices that went into this builder until the entity asked for the same builder again, or was done. The second time the same
-`getBuffer` calls run in the same order, and each is followed by its vertices. Within one entity `Order` (lemma 5) only looks at these calls: it gives out a builder a second time only if no other type was asked for in between. The order of
+`getBuffer` calls run in the same order, and each is followed by its vertices. Within one entity `DrawOrder` (lemma 5) only looks at these calls: it gives out a builder a second time only if no other type was asked for in between. The order of
 things is therefore the one that the entity would have caused itself. Along with the vertices go the marks, counted from the first copied one, and the next vertex of somebody else marks anew.
 
 **When it does not repeat.**
 
 * The numbers differ, compared bit by bit, or the pose is not empty, or the buffers are others, as for glowing outlines.
-* The renderer could read something else. Minecraft's own do not, but for the enderman, which shivers by chance. So `Twice` only knows renderers of Minecraft that no other mod has changed, and the same goes for
+* The renderer could read something else. Minecraft's own do not, but for the enderman, which shivers by chance. So `EntityReplay` only knows renderers of Minecraft that no other mod has changed, and the same goes for
   their models, their layers, `ModelPart` and `EntityRenderDispatcher`. Mixins of Damascium and Fabric API do not count, those of the latter only call what others add, like layers, and these are looked at.
 * Contraptions of Create read the contraption, the light and the partial tick. Its trains also write down where their couplings are and forget it before each drawing, so they stay out.
 * Something was drawn right away in between, a builder was finished, its last vertex is not complete, or it takes lines (whose vertices are doubled later on).
@@ -107,7 +107,7 @@ things is therefore the one that the entity would have caused itself. Along with
 **What is assumed.** An item or a piece of armor of another mod, held or worn by one of Minecraft's mobs, and whoever waits for NeoForge's events around a mob, writes to the buffers that it gets, and does not look at the clock in between.
 If it does, the picture shows it as it was a few milliseconds earlier. Letters that change all the time are drawn by lot, both passes now show the same lot.
 
-`TwiceTest` lets random entities draw to the real buffers, once directly and once repeated, and compares the builders, their order, every byte and every mark.
+`EntityReplayTest` lets random entities draw to the real buffers, once directly and once repeated, and compares the builders, their order, every byte and every mark.
 
 ## 11. The colors of the monitor
 
@@ -125,43 +125,43 @@ What remains is rounding to the 256 steps of the window. `ColorSpaceTest` checks
 
 ## 12. No sky where the terrain will be
 
-A pack paints the sky first, over the whole picture and often with one of its longest shaders. The terrain then covers most of it. If the terrain draws its depth first anyway (`docs/PROOF.md`, lemma 10), it can do so before the sky, and `Behind` leaves out
+A pack paints the sky first, over the whole picture and often with one of its longest shaders. The terrain then covers most of it. If the terrain draws its depth first anyway (`docs/PROOF.md`, lemma 10), it can do so before the sky, and `SkyBehindTerrain` leaves out
 the pixels that already have a depth in front of the far end: `GL_EXT_depth_bounds_test` lets only those through that still hold exactly 1. `gl_FragCoord.z` stays what it was, so the rest of the sky is the same.
 
-Let `Q` be the pixels with a depth below 1 after this first pass and `S` the color buffers that the programs of the sky draw into, always with the first one. *The picture after the opaque terrain is the same as without `Behind`*, because of these conditions:
+Let `Q` be the pixels with a depth below 1 after this first pass and `S` the color buffers that the programs of the sky draw into, always with the first one. *The picture after the opaque terrain is the same as without `SkyBehindTerrain`*, because of these conditions:
 
 * **All of it is covered.** The depth of a pixel in `Q` is that of an opaque face, whose layer draws the pixel again with the same depth (lemma 10). Each program of these layers draws into all of `S`, writes all of its outputs and does not blend
   there. So whatever the sky would have left in `S` is gone, and outside of `S` it left nothing.
 * **Nobody looked.** Between the first depth and the last color no program reads a buffer of `S` or the depth: not the sky, not Distant Horizons, not the terrain. There is no `prepare` program.
-* **The shadow can come first.** It is usually drawn behind the horizon, with `Behind` before it. The programs of the shadow and those that follow it do not read `S` or the depth, so the horizon makes no difference to them. Those of the sky sample
+* **The shadow can come first.** It is usually drawn behind the horizon, with `SkyBehindTerrain` before it. The programs of the shadow and those that follow it do not read `S` or the depth, so the horizon makes no difference to them. Those of the sky sample
   no shadow map, use no image and have no storage buffers of the pack, so the shadow makes none to the horizon. Neither draws into what the other one does.
 * **The depth is that of the usual place.** Everything the depth programs read is the same before the sky as behind it: they have no uniform for the fog, which changes in between, no storage buffers of the pack, no use for an image even if one is
-  declared, and sample only what `Units.isSteady` names. These are the textures of the blocks, the light, the noise and the shadow maps, which are finished by then. Drivers list the shadow maps even where only the lost colors needed them. All values
+  declared, and sample only what `TextureUnits.isSteady` names. These are the textures of the blocks, the light, the noise and the shadow maps, which are finished by then. Drivers list the shadow maps even where only the lost colors needed them. All values
   that belong to the picture are calculated once (1). `Engine` compares the matrices and the place of the camera with those that the colors are drawn with.
-* **Nothing gets in between.** What writes a depth before the terrain could hide it and be seen together with the sky behind. Neither Minecraft nor a pack does that. `Behind` looks at every draw up to the terrain, those of other mods
+* **Nothing gets in between.** What writes a depth before the terrain could hide it and be seen together with the sky behind. Neither Minecraft nor a pack does that. `SkyBehindTerrain` looks at every draw up to the terrain, those of other mods
   included, and stays off for good if one of them writes a depth or reads something of the above. It only starts after a whole picture without any. ∎
 
 Everything of this but the last point is known once the pack is linked. `-Dduel.proof=true` paints all of `S` in `Q` with a color that no program writes, right before the terrain gets its own, and counts how much of it is left behind it. It has to be 0.
 
 ## 13. Numbers that stand still
 
-Some uniforms stay the same for minutes: whether it rains, whether the eyes are under water, the size of the window. `Steady` makes the programs that work on the whole screen once more with these numbers written down, `const float rainStrength = 0.0;`
+Some uniforms stay the same for minutes: whether it rains, whether the eyes are under water, the size of the window. `ConstantUniforms` makes the programs that work on the whole screen once more with these numbers written down, `const float rainStrength = 0.0;`
 instead of `uniform float rainStrength;`. The driver then leaves out what they switch off.
 
 *Both programs compute the same.* A uniform cannot be written to and has one value during a draw, just like a constant. With the same value every expression has the same value too, so every branch goes the same way.
 
-* **The same value.** `Shader.settled` writes each number with as many digits as it takes to read back exactly the same one. Whole numbers and booleans become what `Linked` hands over for them. What is not finite stays a uniform.
-* **Never the wrong one.** `Steady.next` compares all of these numbers bit by bit with the written ones, once per picture and before the first program runs. If a single one differs, the usual programs draw this very picture. They stay until the numbers
+* **The same value.** `Shader.settled` writes each number with as many digits as it takes to read back exactly the same one. Whole numbers and booleans become what `LinkedProgram` hands over for them. What is not finite stays a uniform.
+* **Never the wrong one.** `ConstantUniforms.next` compares all of these numbers bit by bit with the written ones, once per picture and before the first program runs. If a single one differs, the usual programs draw this very picture. They stay until the numbers
   are the written ones again, or others have stood still for five seconds and got programs of their own. A uniform that belongs to the picture has one value for all of it (1).
 * **Nothing else changes.** Textures, images and all other uniforms are those of the usual program. If the driver refuses one with constants, the usual one goes on.
 * **Only for the whole screen.** Compilers may round differently once they know a number, in the last bit of a color. For things in the world that could be the last bit of a depth, and two programs that draw the same surface would
   no longer meet. So these keep their uniforms. ∎
 
-`CalmTest` checks with random numbers that the written ones only count while they are the current ones, `ShaderTest` that they are exact, and `RealPackTest` compiles them.
+`StableValuesTest` checks with random numbers that the written ones only count while they are the current ones, `ShaderTest` that they are exact, and `RealPackTest` compiles them.
 
 ## 14. A pack gets ready beside the game
 
-`Upcoming` reads and translates a pack on other threads while the game goes on, lets the driver have the programs in small portions, and only `Pipeline.create` happens in one go on the thread that draws. `Preparation` does the first two for packs that nobody has
+`PendingPack` reads and translates a pack on other threads while the game goes on, lets the driver have the programs in small portions, and only `Pipeline.create` happens in one go on the thread that draws. `Preparation` does the first two for packs that nobody has
 chosen yet and only keeps what the driver makes of them.
 
 *The picture is the same as if everything had happened at once.* The constructor of `Pipeline` calls no OpenGL and changes nothing outside of the pipeline. What comes out depends on
@@ -172,7 +172,7 @@ chosen yet and only keeps what the driver makes of them.
 4. the numbers of the blocks, which come from the registries and the tags.
 
 If the first or the second changes, `reload` or `update` lets go of the pack on its way and begins again. The same goes for the third, because `forget` is called before the game loads its shaders. The registries are closed before the first picture. Tags may change with every
-world, so `Names.refresh` reads them again before each picture and orders new meshes if a number differs. So whatever is on the screen was made from what holds at that moment. ∎
+world, so `PackIds.refresh` reads them again before each picture and orders new meshes if a number differs. So whatever is on the screen was made from what holds at that moment. ∎
 
 *Nothing unfinished is drawn.* `isLoading` is true from the moment the old pack is let go until `create` has returned, and as long as it is, no world is drawn at all. A program that the driver refuses ends the pack before `create`. ∎
 
@@ -189,7 +189,7 @@ the culling as Distant Horizons sets it before the listeners, which is the same 
 ## 16. Smaller sizes that nobody looks at
 
 With `const bool colortex0MipmapEnabled = true;` a program asks for all smaller sizes of a buffer before it runs. Often it does not need them any more, because the option they were meant for is off. The sizes from one request count until the next
-one for the same texture. `Smaller` leaves a request out if both hold:
+one for the same texture. `UnusedMipmaps` leaves a request out if both hold:
 
 * No program that reads this texture in between, in the order of the picture, looks at it through the filter at another size than the full one. A read of the full size for certain is `texelFetch` or `textureLod` with a plain `0` as the
   size, `textureGather` and `textureSize`. Everything else counts as a look at smaller sizes, also if the name of the buffer is handed to a function of the pack.
@@ -198,4 +198,4 @@ one for the same texture. `Smaller` leaves a request out if both hold:
 When the picture ends, `Buffers.sharpen` sets all filters back to the full size, so the first kind of reader sees no smaller size from an earlier picture. The second kind would, and then nothing is left out. With the size `0` the hardware reads the full
 size with the filter for enlarging, or with the one for shrinking at its largest size, which are the same here. ∎
 
-`SmallerTest` runs random packs both ways with numbers instead of pixels and compares everything that any program reads. Complementary asks four times per picture and needs two of them.
+`UnusedMipmapsTest` runs random packs both ways with numbers instead of pixels and compares everything that any program reads. Complementary asks four times per picture and needs two of them.

@@ -88,9 +88,9 @@ public final class TitleView {
 		if (goBack != null) {
 			put(goBack, MARGIN, y, ROOM, 60);
 			boolean over = goBack.isMouseOver(mouseX, mouseY) || goBack.isFocused();
-			canvas.box(MARGIN, y, ROOM, 60, 6, over ? Look.TEXT : Look.STEEL);
-			canvas.text(Words.of("title.continue"), MARGIN + 18, y + 26, 16, Type.STRONG, Look.ON_STEEL);
-			canvas.text(canvas.fit(LastPlace.name(), ROOM - 36, 13, Type.TEXT), MARGIN + 18, y + 45, 13, Type.TEXT, 0xFF3C4046);
+			canvas.box(MARGIN, y, ROOM, 60, 6, over ? Palette.TEXT : Palette.STEEL);
+			canvas.text(Words.of("title.continue"), MARGIN + 18, y + 26, 16, FontRaster.STRONG, Palette.ON_STEEL);
+			canvas.text(canvas.fit(LastPlace.name(), ROOM - 36, 13, FontRaster.TEXT), MARGIN + 18, y + 45, 13, FontRaster.TEXT, 0xFF3C4046);
 			y += 80;
 		}
 		float step = Math.clamp((bottom - y) / Math.max(1, rows.size()), 28, 42);
@@ -119,10 +119,10 @@ public final class TitleView {
 		put(widget, 0, y, SHEET, height);
 		boolean over = widget.active && (widget.isMouseOver(mouseX, mouseY) || widget.isFocused());
 		if (over) {
-			canvas.box(MARGIN - 16, y + height / 2 - 10, 3, 20, 1.5F, Look.STEEL);
+			canvas.box(MARGIN - 16, y + height / 2 - 10, 3, 20, 1.5F, Palette.STEEL);
 		}
-		int color = !widget.active ? Look.LINE_STRONG : over ? Look.TEXT : Look.TEXT_SOFT;
-		canvas.text(canvas.fit(Words.label(widget.getMessage().getString()), ROOM, 17, Type.TEXT), MARGIN, y + height / 2 + 6, 17, Type.TEXT, color);
+		int color = !widget.active ? Palette.LINE_STRONG : over ? Palette.TEXT : Palette.TEXT_SOFT;
+		canvas.text(canvas.fit(Words.label(widget.getMessage().getString()), ROOM, 17, FontRaster.TEXT), MARGIN, y + height / 2 + 6, 17, FontRaster.TEXT, color);
 	}
 
 	private void tools(Canvas canvas, int mouseX, int mouseY, float partialTick) {
@@ -144,24 +144,24 @@ public final class TitleView {
 				continue;
 			}
 			put(widget, x - 8, y - 8, 36, 36);
-			canvas.icon(icon, x, y, 20, widget.isMouseOver(mouseX, mouseY) || widget.isFocused() ? Look.TEXT : Look.TEXT_SOFT);
+			canvas.icon(icon, x, y, 20, widget.isMouseOver(mouseX, mouseY) || widget.isFocused() ? Palette.TEXT : Palette.TEXT_SOFT);
 			x += 44;
 		}
 		if (quit != null) {
 			var text = quit.getMessage().getString();
-			float w = canvas.width(text, 15, Type.TEXT) + 28;
+			float w = canvas.width(text, 15, FontRaster.TEXT) + 28;
 			put(quit, SHEET - MARGIN - w, y - 8, w + 8, 36);
-			int color = quit.isMouseOver(mouseX, mouseY) || quit.isFocused() ? Look.TEXT : Look.TEXT_SOFT;
+			int color = quit.isMouseOver(mouseX, mouseY) || quit.isFocused() ? Palette.TEXT : Palette.TEXT_SOFT;
 			canvas.icon(Icon.QUIT, SHEET - MARGIN - w, y + 1, 18, color);
-			canvas.rightAligned(text, SHEET - MARGIN, y + 15, 15, Type.TEXT, color);
+			canvas.rightAligned(text, SHEET - MARGIN, y + 15, 15, FontRaster.TEXT, color);
 		}
 		var versions = "Minecraft " + SharedConstants.getCurrentVersion().getName() + " · Damascium "
 			+ Platform.version();
-		canvas.text(versions, MARGIN, canvas.height - 36, 12, Type.TEXT, Look.TEXT_FAINT);
+		canvas.text(versions, MARGIN, canvas.height - 36, 12, FontRaster.TEXT, Palette.TEXT_FAINT);
 		if (credits != null) {
 			put(credits, MARGIN, canvas.height - 32, ROOM, 18);
-			canvas.text(canvas.fit(credits.getMessage().getString(), ROOM, 12, Type.TEXT), MARGIN, canvas.height - 18, 12, Type.TEXT,
-				credits.isMouseOver(mouseX, mouseY) ? Look.TEXT : Look.TEXT_FAINT);
+			canvas.text(canvas.fit(credits.getMessage().getString(), ROOM, 12, FontRaster.TEXT), MARGIN, canvas.height - 18, 12, FontRaster.TEXT,
+				credits.isMouseOver(mouseX, mouseY) ? Palette.TEXT : Palette.TEXT_FAINT);
 		}
 	}
 

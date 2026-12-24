@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.world.ticks;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.world.Due;
+import de.raindancer118.damascium.world.DueTicks;
 import it.unimi.dsi.fastutil.Hash;
 import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
 import java.util.List;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelChunkTicks.class)
-abstract class LevelChunkTicksMixin<T> implements Due.Source {
+abstract class LevelChunkTicksMixin<T> implements DueTicks.Source {
 	@Shadow
 	@Final
 	private Queue<ScheduledTick<T>> tickQueue;
@@ -51,7 +51,7 @@ abstract class LevelChunkTicksMixin<T> implements Due.Source {
 
 	@Inject(method = "<init>*", at = @At("RETURN"))
 	private void damascium$gatherLater(CallbackInfo ci) {
-		ticksPerPosition = new Due(this);
+		ticksPerPosition = new DueTicks(this);
 	}
 
 	@Override

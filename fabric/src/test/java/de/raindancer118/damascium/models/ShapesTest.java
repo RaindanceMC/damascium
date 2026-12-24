@@ -35,13 +35,13 @@ class ShapesTest {
 		Shapes.take(Map.of(), Runnable::run);
 	}
 
-	private Map<Names.Model, Family> read(Files files) {
+	private Map<ModelNames.Model, Family> read(Files files) {
 		var found = Shapes.read(files, Runnable::run, complaints::add);
 		Shapes.take(found, Runnable::run);
 		return found;
 	}
 
-	private static Family of(Map<Names.Model, Family> all, String name) {
+	private static Family of(Map<ModelNames.Model, Family> all, String name) {
 		return all.entrySet().stream().filter(entry -> entry.getKey().names().contains(name)).map(Map.Entry::getValue).findFirst().orElse(null);
 	}
 

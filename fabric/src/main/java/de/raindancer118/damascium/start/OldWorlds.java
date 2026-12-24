@@ -13,7 +13,7 @@ import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.world.level.storage.LevelStorageException;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
-/** Whoever has a world of an older version will need the {@link LateFixer} soon. */
+/** Whoever has a world of an older version will need the {@link LazyDataFixer} soon. */
 public final class OldWorlds {
 	private OldWorlds() {
 	}

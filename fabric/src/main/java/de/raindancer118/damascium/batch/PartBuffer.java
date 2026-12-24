@@ -13,7 +13,7 @@ public final class PartBuffer {
 	private final boolean strict;
 	private final boolean solid;
 	private Boolean fits;
-	private Parts parts;
+	private PartBatch parts;
 	private int thing;
 	private int verticesBefore;
 
@@ -53,14 +53,14 @@ public final class PartBuffer {
 		return true;
 	}
 
-	public Parts parts() {
+	public PartBatch parts() {
 		if (parts == null) {
-			parts = Parts.take();
+			parts = PartBatch.take();
 		}
 		return parts;
 	}
 
-	public Parts give() {
+	public PartBatch give() {
 		var given = parts;
 		parts = null;
 		return given;

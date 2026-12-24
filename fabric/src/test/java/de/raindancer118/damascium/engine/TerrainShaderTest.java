@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class TerrainShaderTest {
 	private static String text(String file, String... defines) {
-		return "#version " + (List.of(defines).contains("OLD") ? 330 : 430) + " core\n" + Texts.whole(file, defines);
+		return "#version " + (List.of(defines).contains("OLD") ? 330 : 430) + " core\n" + ShaderTexts.whole(file, defines);
 	}
 
 	@ParameterizedTest

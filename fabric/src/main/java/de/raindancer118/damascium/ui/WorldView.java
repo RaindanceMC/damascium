@@ -43,9 +43,9 @@ public final class WorldView {
 		var server = Minecraft.getInstance().getSingleplayerServer();
 		var title = server != null ? server.getWorldData().getLevelName() : message;
 		float y = canvas.height / 2 - (chunks == null ? 0 : MAP / 2);
-		canvas.text(canvas.fit(title, MAP, 24, Type.STRONG), MARGIN, y - 24, 24, Type.STRONG, Look.TEXT);
+		canvas.text(canvas.fit(title, MAP, 24, FontRaster.STRONG), MARGIN, y - 24, 24, FontRaster.STRONG, Palette.TEXT);
 		if (server != null && !message.isEmpty()) {
-			canvas.text(canvas.fit(message, MAP, 14, Type.TEXT), MARGIN, y, 14, Type.TEXT, Look.TEXT_SOFT);
+			canvas.text(canvas.fit(message, MAP, 14, FontRaster.TEXT), MARGIN, y, 14, FontRaster.TEXT, Palette.TEXT_SOFT);
 		}
 		if (chunks != null) {
 			map(canvas, MARGIN, y + 20);
@@ -60,15 +60,15 @@ public final class WorldView {
 		for (int z = 0; z < diameter; z++) {
 			for (int x = 0; x < diameter; x++) {
 				var status = chunks.getStatus(x, z);
-				int color = Look.SURFACE;
+				int color = Palette.SURFACE;
 				if (status == ChunkStatus.FULL) {
 					int index = z * diameter + x;
 					if (finished[index] == 0) {
 						finished[index] = now;
 					}
-					color = Look.mix(Look.EMBER, Look.STEEL, (now - finished[index]) / (float) COOLING_NANOS);
+					color = Palette.mix(Palette.EMBER, Palette.STEEL, (now - finished[index]) / (float) COOLING_NANOS);
 				} else if (status != null) {
-					color = Look.mix(Look.SURFACE, Look.EMBER, 0.2F + 0.8F * status.getIndex() / ChunkStatus.FULL.getIndex());
+					color = Palette.mix(Palette.SURFACE, Palette.EMBER, 0.2F + 0.8F * status.getIndex() / ChunkStatus.FULL.getIndex());
 				}
 				canvas.box(left + x * cell, top + z * cell, cell - 1, cell - 1, 0, color);
 			}

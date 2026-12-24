@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.engine;
 
-import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.ForeignMixins;
 import de.raindancer118.damascium.platform.View;
 import de.raindancer118.damascium.sharing.SharedLight;
 import java.util.Arrays;
@@ -35,7 +35,7 @@ final class Region extends View {
 	/** What {@link #rows} tells about the 20 blocks of a row, each of them in 21 bits of its own. */
 	static final int AIR = 0;
 	static final int SOLID = 21;
-	/** Those of {@link Traits#plain}. */
+	/** Those of {@link BlockTraits#plain}. */
 	static final int PLAIN = 42;
 	/** The most kinds of blocks in one section that get numbers all at once. */
 	private static final int LARGEST = 256;
@@ -65,7 +65,7 @@ final class Region extends View {
 	static final class Cache {
 		/** Which of the kinds each block is. Not the kind itself, storing thousands of references keeps the garbage collector busy. */
 		private final char[] blocks = new char[SIZE * SIZE * SIZE];
-		private Traits[] kinds = new Traits[1024];
+		private BlockTraits[] kinds = new BlockTraits[1024];
 		private long[] lanes = new long[1024];
 		private final long[] rows = new long[SIZE * SIZE];
 		/** The same for liquids, each row worked out on first use. */
@@ -73,22 +73,22 @@ final class Region extends View {
 		private final byte[][] light = new byte[2 * 27][];
 		private final long[] cells = new long[SIZE * SIZE * SIZE];
 		private final float[] shades = new float[2 * 6];
-		private final Tint tint = new Tint();
+		private final BiomeTint tint = new BiomeTint();
 		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	}
 
-	final Style style;
+	final MeshStyle style;
 	private final ClientLevel level;
 	private final int minX;
 	private final int minY;
 	private final int minZ;
-	private final Packed[] sections = new Packed[27];
+	private final PackedBlocks[] sections = new PackedBlocks[27];
 	@SuppressWarnings("unchecked")
 	private final Map<BlockPos, BlockEntity>[] blockEntities = new Map[9];
 	private final boolean[] filled;
 	private Cache cache;
 	private char[] blocks;
-	private Traits[] kinds;
+	private BlockTraits[] kinds;
 	private int known;
 	private long[] cells;
 	private boolean anyWet;
@@ -97,7 +97,7 @@ final class Region extends View {
 	 * @param chunks the chunk itself and its eight neighbours, by row. Missing diagonal ones count as air, as with Minecraft
 	 * @param filled in which of them leaves have no holes
 	 */
-	Region(ClientLevel level, Style style, int x, int y, int z, LevelChunk[] chunks, boolean[] filled, Copies copies) {
+	Region(ClientLevel level, MeshStyle style, int x, int y, int z, LevelChunk[] chunks, boolean[] filled, SectionCopies copies) {
 		super(level, x, y, z, chunks, copies.told(chunks));
 		this.level = level;
 		this.style = style;
@@ -138,8 +138,8 @@ final class Region extends View {
 		Arrays.fill(cache.light, null);
 		Arrays.fill(cache.rows, 0);
 		for (int side = 0; side < 6; side++) {
-			cache.shades[2 * side] = getShade(Baked.DIRECTIONS[side], false);
-			cache.shades[2 * side + 1] = getShade(Baked.DIRECTIONS[side], true);
+			cache.shades[2 * side] = getShade(PackedQuad.DIRECTIONS[side], false);
+			cache.shades[2 * side + 1] = getShade(PackedQuad.DIRECTIONS[side], true);
 		}
 		for (int column = 0; column < 9; column++) {
 			for (int offset = 0; offset < 3; offset++) {
@@ -149,7 +149,7 @@ final class Region extends View {
 	}
 
 	/** Reads the part of a section that lies in here. @param startX and the others where it begins */
-	private void unpack(Packed section, int startX, int startY, int startZ, boolean filled) {
+	private void unpack(PackedBlocks section, int startX, int startY, int startZ, boolean filled) {
 		int firstX = Math.max(0, startX);
 		int count = Math.min(SIZE, startX + 16) - firstX;
 		int endY = Math.min(SIZE, startY + 16);
@@ -182,7 +182,7 @@ final class Region extends View {
 	}
 
 	/** Each block becomes a kind of its own, unless it is the same as the last one. */
-	private long readMany(Packed section, int there, int count, int first, boolean filled) {
+	private long readMany(PackedBlocks section, int there, int count, int first, boolean filled) {
 		long row = 0;
 		int last = -1;
 		for (int i = 0; i < count; i++) {
@@ -203,7 +203,7 @@ final class Region extends View {
 			cache.kinds = kinds = Arrays.copyOf(kinds, 2 * known);
 			cache.lanes = Arrays.copyOf(cache.lanes, 2 * known);
 		}
-		var kind = Traits.of(state);
+		var kind = BlockTraits.of(state);
 		kinds[known] = filled ? kind.filled : kind;
 		cache.lanes[known] = kinds[known].lanes;
 		return known++;
@@ -272,7 +272,7 @@ final class Region extends View {
 		return data == null ? MISSING : data.isDefinitelyHomogenous() ? SharedLight.EVEN[data.get(0, 0, 0)] : SharedLight.read(data);
 	}
 
-	Traits traits(int index) {
+	BlockTraits traits(int index) {
 		return kinds[blocks[index]];
 	}
 
@@ -291,7 +291,7 @@ final class Region extends View {
 	}
 
 	static boolean isLitByOthers(Class<?> renderer) {
-		return Foreign.isIn(renderer, method -> Arrays.asList(method.getParameterTypes()).contains(BlockAndTintGetter.class));
+		return ForeignMixins.isIn(renderer, method -> Arrays.asList(method.getParameterTypes()).contains(BlockAndTintGetter.class));
 	}
 
 	private long look(int index) {
@@ -319,7 +319,7 @@ final class Region extends View {
 		long hidden = (row << 1 & row >>> 1 & rows[at - 1] & rows[at + 1] & rows[at - SIZE] & rows[at + SIZE]) >>> SOLID;
 		long liquids = row >>> PLAIN & ~(row >>> SOLID) & ROW;
 		if (liquids != 0) {
-			hidden = hidden & ~liquids | liquids & Liquids.hidden(wet(at), wet(at - SIZE), wet(at + SIZE), wet(at - 1), wet(at + 1));
+			hidden = hidden & ~liquids | liquids & HiddenLiquids.hidden(wet(at), wet(at - SIZE), wet(at + SIZE), wet(at - 1), wet(at + 1));
 		}
 		return (int) (~(row >>> AIR | row >>> PLAIN & hidden) >>> BORDER) & 0xFFFF;
 	}
@@ -333,7 +333,7 @@ final class Region extends View {
 		if (wet[at] == 0) {
 			long row = KNOWN_ROW;
 			for (int x = 0; x < SIZE; x++) {
-				row |= Liquids.lanes(traits(at * SIZE + x).liquid) << x;
+				row |= HiddenLiquids.lanes(traits(at * SIZE + x).liquid) << x;
 			}
 			wet[at] = row;
 		}
@@ -352,7 +352,7 @@ final class Region extends View {
 
 	/** @return true if no side of the liquid in this block shows */
 	boolean isSubmerged(int index) {
-		return Liquids.hidden(traits(index).liquid, traits(index - SIZE * SIZE).liquid, traits(index + SIZE * SIZE).liquid, traits(index - SIZE).liquid, traits(index + SIZE).liquid, traits(index - 1).liquid,
+		return HiddenLiquids.hidden(traits(index).liquid, traits(index - SIZE * SIZE).liquid, traits(index + SIZE * SIZE).liquid, traits(index - SIZE).liquid, traits(index + SIZE).liquid, traits(index - 1).liquid,
 			traits(index + 1).liquid);
 	}
 
@@ -367,7 +367,7 @@ final class Region extends View {
 	}
 
 	/** The same without asking the world each time. */
-	float shade(Baked quad) {
+	float shade(PackedQuad quad) {
 		return cache.shades[2 * quad.direction + (quad.shaded ? 1 : 0)];
 	}
 

@@ -38,7 +38,7 @@ final class Walk {
 	private double work(Term term) {
 		return switch (term.kind) {
 			case CONSTANT -> term.value();
-			case INPUT -> call(Arrays.stream(Moment.class.getMethods()).filter(method -> method.getName().equals(term.what)).findFirst().orElseThrow());
+			case INPUT -> call(Arrays.stream(EntityMoment.class.getMethods()).filter(method -> method.getName().equals(term.what)).findFirst().orElseThrow());
 			case CHOICE -> value(value(term.of[0]) != 0 ? term.of[1] : term.of[2]);
 			case LOAD -> load((Place) term.what);
 			case CALL -> operate(term);

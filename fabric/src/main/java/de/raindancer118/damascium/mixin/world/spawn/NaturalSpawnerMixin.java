@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.world.spawn;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.world.Draws;
+import de.raindancer118.damascium.world.SpawnDraws;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.MobCategory;
@@ -22,12 +22,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class NaturalSpawnerMixin {
 	@Inject(method = "spawnForChunk", at = @At("HEAD"))
 	private static void damascium$begin(CallbackInfo ci, @Local(argsOnly = true) NaturalSpawner.SpawnState state) {
-		((Draws.Holder) state).damascium$draws().begin();
+		((SpawnDraws.Holder) state).damascium$draws().begin();
 	}
 
 	@WrapOperation(method = "spawnForChunk", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/NaturalSpawner;spawnCategoryForChunk(Lnet/minecraft/world/entity/MobCategory;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/LevelChunk;Lnet/minecraft/world/level/NaturalSpawner$SpawnPredicate;Lnet/minecraft/world/level/NaturalSpawner$AfterSpawnCallback;)V"))
 	private static void damascium$skipQuietPlaces(MobCategory kind, ServerLevel level, LevelChunk chunk, NaturalSpawner.SpawnPredicate mayAppear, NaturalSpawner.AfterSpawnCallback appeared, Operation<Void> spawn, @Local(argsOnly = true) NaturalSpawner.SpawnState state) {
-		if (!Draws.isQuiet(((Draws.Holder) state).damascium$draws(), chunk, level.getRandom())) {
+		if (!SpawnDraws.isQuiet(((SpawnDraws.Holder) state).damascium$draws(), chunk, level.getRandom())) {
 			spawn.call(kind, level, chunk, mayAppear, appeared);
 		}
 	}

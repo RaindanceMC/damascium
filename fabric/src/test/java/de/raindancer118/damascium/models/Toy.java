@@ -14,15 +14,15 @@ import net.minecraft.core.BlockPos;
 
 /** One small model of Minecraft with a head that has a hat, a body, and what a pack makes of it */
 final class Toy {
-	static final Names.Model MODEL = new Names.Model(List.of("toy"), Map.of("root", new Names.Where("", "", List.of()), "head", new Names.Where("head", "head", List.of()),
-		"hat", new Names.Where("head/hat", "head/hat", List.of()), "body", new Names.Where("body", "body", List.of())));
+	static final ModelNames.Model MODEL = new ModelNames.Model(List.of("toy"), Map.of("root", new ModelNames.Where("", "", List.of()), "head", new ModelNames.Where("head", "head", List.of()),
+		"hat", new ModelNames.Where("head/hat", "head/hat", List.of()), "body", new ModelNames.Where("body", "body", List.of())));
 
 	final List<String> complaints = new ArrayList<>();
 	final Rig rig;
 	final Slots memory = new Slots();
 	final double[] shared;
 	final Family family;
-	final double[] around = new double[Around.values().length];
+	final double[] around = new double[EntityOffsets.values().length];
 
 	Toy(String jem) {
 		var variant = new Variant("toy", Shape.read(jem, file -> null), MODEL, complaints::add);
@@ -64,9 +64,9 @@ final class Toy {
 
 	/** Moves it like the game: Minecraft first, which does not know about sizes here. */
 	Toy move(Memory memory) {
-		Moment.memory = memory;
+		EntityMoment.memory = memory;
 		rig.move(around);
-		Moment.memory = null;
+		EntityMoment.memory = null;
 		return this;
 	}
 

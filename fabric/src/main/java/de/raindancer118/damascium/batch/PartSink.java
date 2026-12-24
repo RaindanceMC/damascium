@@ -25,7 +25,7 @@ public interface PartSink {
 	void damascium$append(Recording.Strip strip, float x, float y, float z);
 
 	/** @return the parts added so far, which are not drawn then. null if there are none */
-	Parts damascium$giveParts();
+	PartBatch damascium$giveParts();
 
 	/** Draws the parts. They come before the vertices. */
 	void damascium$drawParts();

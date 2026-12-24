@@ -2,8 +2,8 @@ package de.raindancer118.damascium.mixin.world.entity;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.world.Nearby;
-import de.raindancer118.damascium.world.Solids;
+import de.raindancer118.damascium.world.NearbyEntities;
+import de.raindancer118.damascium.world.SolidEntities;
 import java.util.Iterator;
 import net.minecraft.util.ClassInstanceMultiMap;
 import net.minecraft.world.level.entity.EntityAccess;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(EntitySection.class)
-abstract class EntitySectionMixin<T extends EntityAccess> implements Nearby.Counted {
+abstract class EntitySectionMixin<T extends EntityAccess> implements NearbyEntities.Counted {
 	@Unique
 	private int damascium$solids;
 
@@ -27,14 +27,14 @@ abstract class EntitySectionMixin<T extends EntityAccess> implements Nearby.Coun
 
 	@Inject(method = "add", at = @At("RETURN"))
 	private void damascium$countIn(T entity, CallbackInfo ci) {
-		if (Solids.isSolid(entity)) {
+		if (SolidEntities.isSolid(entity)) {
 			damascium$solids++;
 		}
 	}
 
 	@Inject(method = "remove", at = @At("RETURN"))
 	private void damascium$countOut(T entity, CallbackInfoReturnable<Boolean> cir) {
-		if (cir.getReturnValueZ() && Solids.isSolid(entity)) {
+		if (cir.getReturnValueZ() && SolidEntities.isSolid(entity)) {
 			damascium$solids--;
 		}
 	}

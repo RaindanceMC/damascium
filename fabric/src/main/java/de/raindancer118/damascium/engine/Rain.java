@@ -39,18 +39,18 @@ public final class Rain {
 	private final int vertexArray = GL30C.glGenVertexArrays();
 	private final int entries = GL15C.glGenBuffers();
 	/** By texture, empty for one that Minecraft has to draw */
-	private final Int2ObjectOpenHashMap<Optional<Streaks>> pictures = new Int2ObjectOpenHashMap<>();
+	private final Int2ObjectOpenHashMap<Optional<TextureStreaks>> pictures = new Int2ObjectOpenHashMap<>();
 	private long memory;
 	private long memoryBytes;
 
 	private Rain() {
-		Card.bindVertexArray(vertexArray);
+		TerrainRenderer.bindVertexArray(vertexArray);
 		GL15C.glBindBuffer(GL15C.GL_ARRAY_BUFFER, entries);
 		for (int i = 0; i < 3; i++) {
-			GL30C.glVertexAttribPointer(i, 4, GL11C.GL_FLOAT, false, Curtains.BYTES, 16L * i);
+			GL30C.glVertexAttribPointer(i, 4, GL11C.GL_FLOAT, false, RainColumns.BYTES, 16L * i);
 		}
-		GL30C.glVertexAttribPointer(3, 4, GL11C.GL_UNSIGNED_BYTE, true, Curtains.BYTES, 48);
-		GL30C.glVertexAttribIPointer(4, 2, GL11C.GL_SHORT, Curtains.BYTES, 52);
+		GL30C.glVertexAttribPointer(3, 4, GL11C.GL_UNSIGNED_BYTE, true, RainColumns.BYTES, 48);
+		GL30C.glVertexAttribIPointer(4, 2, GL11C.GL_SHORT, RainColumns.BYTES, 52);
 		for (int i = 0; i < 5; i++) {
 			GL30C.glEnableVertexAttribArray(i);
 			oncePerEntry(i);
@@ -74,7 +74,7 @@ public final class Rain {
 
 	private static boolean isOurs() {
 		var shader = RenderSystem.getShader();
-		return on && Abilities.INSTANCES && Settings.get().renderer && !Shading.isOn() && !Replaced.rain() && shader != null && shader == GameRenderer.getParticleShader() && RenderSystem.getShaderColor()[3] <= 1;
+		return on && GpuFeatures.INSTANCES && Settings.get().renderer && !Shading.isOn() && !ReplacedShaders.rain() && shader != null && shader == GameRenderer.getParticleShader() && RenderSystem.getShaderColor()[3] <= 1;
 	}
 
 	private static Matrix4f view() {
@@ -86,14 +86,14 @@ public final class Rain {
 		if (!isOurs()) {
 			return false;
 		}
-		Curtains.look(view());
+		RainColumns.look(view());
 		return true;
 	}
 
 	/** @param reach how many blocks up and down Minecraft lets it rain. @return false if nobody can see the rain in this column of blocks */
 	public static boolean isInView(int x, int z, double cameraX, double cameraY, double cameraZ, int reach) {
 		int middle = Mth.floor(cameraY);
-		return Curtains.isInView((float) (x + 0.5 - cameraX), (float) (z + 0.5 - cameraZ), (float) (middle - reach - cameraY), (float) (middle + reach - cameraY));
+		return RainColumns.isInView((float) (x + 0.5 - cameraX), (float) (z + 0.5 - cameraZ), (float) (middle - reach - cameraY), (float) (middle + reach - cameraY));
 	}
 
 	/** @return false if Minecraft has to do it */
@@ -113,11 +113,11 @@ public final class Rain {
 		if (streaks == null) {
 			return false;
 		}
-		if (memoryBytes < Curtains.most(curtains)) {
-			memoryBytes = Curtains.most(curtains);
+		if (memoryBytes < RainColumns.most(curtains)) {
+			memoryBytes = RainColumns.most(curtains);
 			memory = MemoryUtil.nmemReallocChecked(memory, memoryBytes);
 		}
-		int count = Curtains.read(mesh, curtains, view(), memory);
+		int count = RainColumns.read(mesh, curtains, view(), memory);
 		if (count < 0) {
 			return false;
 		}
@@ -139,18 +139,18 @@ public final class Rain {
 		program.set("FogEnd", RenderSystem.getShaderFogEnd());
 		program.set("FogColor", RenderSystem.getShaderFogColor());
 		program.set("Streaks", streaks.streaks());
-		Card.bindVertexArray(vertexArray);
+		TerrainRenderer.bindVertexArray(vertexArray);
 		GL15C.glBindBuffer(GL15C.GL_ARRAY_BUFFER, entries);
-		GL15C.nglBufferData(GL15C.GL_ARRAY_BUFFER, (long) count * Curtains.BYTES, memory, GL15C.GL_STREAM_DRAW);
+		GL15C.nglBufferData(GL15C.GL_ARRAY_BUFFER, (long) count * RainColumns.BYTES, memory, GL15C.GL_STREAM_DRAW);
 		var order = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
 		order.bind(6 * streaks.count());
 		GL31C.glDrawElementsInstanced(GL11C.GL_TRIANGLES, 6 * streaks.count(), order.type().asGLType, 0, count);
 		shader.clear();
-		Card.release();
+		TerrainRenderer.release();
 		return true;
 	}
 
-	private static Optional<Streaks> look(int texture) {
+	private static Optional<TextureStreaks> look(int texture) {
 		RenderSystem.activeTexture(GL33C.GL_TEXTURE0);
 		RenderSystem.bindTexture(texture);
 		int width = GlStateManager._getTexLevelParameter(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_WIDTH);
@@ -165,7 +165,7 @@ public final class Rain {
 			for (int i = 0; i < visible.length; i++) {
 				visible[i] = (picture.getPixelRGBA(i % width, i / width) >>> 24) >= VISIBLE;
 			}
-			return Optional.ofNullable(Streaks.of(visible, width, height));
+			return Optional.ofNullable(TextureStreaks.of(visible, width, height));
 		}
 	}
 

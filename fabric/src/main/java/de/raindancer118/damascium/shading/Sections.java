@@ -14,7 +14,7 @@ import net.minecraft.world.level.BlockAndTintGetter;
  * Terrain that Minecraft builds itself: all of it without the engine, otherwise what other mods add to it.
  *
  * <p>A pack wants to know which block a quad belongs to. Each vertex has one byte to spare behind its normal, and the four of a
- * quad together have room for a {@link Mark}.
+ * quad together have room for a {@link BlockMark}.
  */
 public final class Sections {
 	private static final int VERTEX = DefaultVertexFormat.BLOCK.getVertexSize();
@@ -36,20 +36,20 @@ public final class Sections {
 			var vertices = mesh.vertexBuffer();
 			for (int quad = mesh.drawState().vertexCount() / 4 - 1; quad >= 0; quad--) {
 				var block = block(vertices, quad);
-				put(vertices, quad, Mark.at(mark(pipeline.names, type, level, at.origin().offset(block)), block.getX(), block.getY(), block.getZ()));
+				put(vertices, quad, BlockMark.at(mark(pipeline.names, type, level, at.origin().offset(block)), block.getX(), block.getY(), block.getZ()));
 			}
 		});
 	}
 
-	private static int mark(Names names, RenderType type, BlockAndTintGetter level, BlockPos pos) {
+	private static int mark(PackIds names, RenderType type, BlockAndTintGetter level, BlockPos pos) {
 		var state = level.getBlockState(pos);
 		var fluid = state.getFluidState();
 		var liquid = fluid.createLegacyBlock();
 		// A plant in the water is in another layer than the water
 		if (!fluid.isEmpty() && ItemBlockRenderTypes.getRenderLayer(fluid) == type && (state == liquid || ItemBlockRenderTypes.getChunkRenderType(state) != type)) {
-			return Mark.of(names.block(liquid), true, state.getLightEmission());
+			return BlockMark.of(names.block(liquid), true, state.getLightEmission());
 		}
-		return state.isAir() ? 0 : Mark.of(names.block(state), false, state.getLightEmission());
+		return state.isAir() ? 0 : BlockMark.of(names.block(state), false, state.getLightEmission());
 	}
 
 	/** @return where in its section the block of a quad is */

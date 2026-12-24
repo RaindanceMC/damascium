@@ -44,20 +44,20 @@ final class Pipeline {
 	final Dimension dimension;
 	final Directives directives;
 	final PackProperties properties;
-	final Names names;
-	final World world;
-	final Units units;
+	final PackIds names;
+	final WorldUniforms world;
+	final TextureUnits units;
 	final Textures textures;
-	final Programs programs;
+	final PipelinePrograms programs;
 	final Buffers colors;
 	final Buffers shadowColors;
 	final Draws draws;
 	final Terrain terrain;
 	final Shadow shadow;
-	final Twice twice;
+	final EntityReplay twice;
 	final DistantTerrain distant;
-	final Horizon horizon = new Horizon();
-	final Behind behind;
+	final HorizonBox horizon = new HorizonBox();
+	final SkyBehindTerrain behind;
 	final boolean usesShadow;
 	/** "before", "mixed" or "after" the deferred programs */
 	final String particles;
@@ -68,15 +68,15 @@ final class Pipeline {
 	boolean translucent;
 
 	private final boolean separateSamplers;
-	private final Map<String, Linked.Picture> images = new HashMap<>();
-	private final Map<Pass, Chain> chains = new EnumMap<>(Pass.class);
-	private final Chain last;
+	private final Map<String, LinkedProgram.Picture> images = new HashMap<>();
+	private final Map<Pass, ScreenPasses> chains = new EnumMap<>(Pass.class);
+	private final ScreenPasses last;
 	private final Program finalProgram;
-	private final Programs.Handle finalHandle;
+	private final PipelinePrograms.Handle finalHandle;
 	private final Buffers.Surface result;
 	private final CenterDepth centerDepth;
 	/** Null until {@link #create} */
-	private Steady steady;
+	private ConstantUniforms steady;
 	private boolean isCreated;
 	private final int[] shadowDepths = new int[SHADOW_TEXTURES];
 	private final int[] comparing = new int[SHADOW_TEXTURES];
@@ -106,7 +106,7 @@ final class Pipeline {
 
 	/** Translates everything. Needs neither the graphics card nor the thread that belongs to it, {@link #create} does the rest. */
 	static Pipeline translate(ShaderPack pack, Dimension dimension) throws IOException {
-		var units = new Units();
+		var units = new TextureUnits();
 		var textures = new Textures(pack, units, dimension.directives.noiseResolution);
 		try {
 			return new Pipeline(pack, dimension, units, textures);
@@ -117,25 +117,25 @@ final class Pipeline {
 		}
 	}
 
-	private Pipeline(ShaderPack pack, Dimension dimension, Units units, Textures textures) throws IOException {
+	private Pipeline(ShaderPack pack, Dimension dimension, TextureUnits units, Textures textures) throws IOException {
 		this.dimension = dimension;
 		this.units = units;
 		this.textures = textures;
 		directives = dimension.directives;
 		properties = pack.properties();
 		knowsColorSpaces = properties.flag("supportsColorCorrection", false);
-		names = new Names(pack.ids());
+		names = new PackIds(pack.ids());
 		String ordering = properties.particles();
 		particles = ordering != null ? ordering : dimension.steps(Pass.DEFERRED).isEmpty() ? "mixed" : "after";
-		world = new World(directives, names, properties.flag("oldHandLight", true));
+		world = new WorldUniforms(directives, names, properties.flag("oldHandLight", true));
 		separateSamplers = pack.features().contains(Feature.SEPARATE_HARDWARE_SAMPLERS);
-		new Customs(properties.customs, world).addTo(world.values);
+		new CustomUniforms(properties.customs, world).addTo(world.values);
 		colors = new Buffers("colortex", directives.colors, properties.sizes);
 		shadowColors = new Buffers("shadowcolor", directives.shadowColors, Map.of());
 		reading = new boolean[colors.count()];
 		readingShadow = new boolean[shadowColors.count()];
 		addImages();
-		programs = new Programs(world.values, images);
+		programs = new PipelinePrograms(world.values, images);
 
 		var flipped = new boolean[colors.count()];
 		chain(Pass.SETUP, colors, flipped);
@@ -148,7 +148,7 @@ final class Pipeline {
 		chain(Pass.COMPOSITE, colors, flipped);
 		sidesAtEnd = flipped;
 		var untouched = new boolean[colors.count()];
-		last = new Chain(this, colors);
+		last = new ScreenPasses(this, colors);
 		if (!dimension.finalComputes.isEmpty()) {
 			dimension.finalComputes.forEach(compute -> last.add(compute, add(compute, TextureStage.COMPOSITE, untouched)));
 			last.then(null, null, null, sidesAtEnd);
@@ -163,10 +163,10 @@ final class Pipeline {
 		result = finalProgram == null ? colors.surface(new int[] {0}, sidesAtEnd, null) : null;
 		draws = new Draws(this);
 		terrain = new Terrain(this);
-		twice = new Twice();
+		twice = new EntityReplay();
 		shadow = new Shadow(this);
 		distant = new DistantTerrain(this);
-		behind = new Behind(this);
+		behind = new SkyBehindTerrain(this);
 
 		programs.translate().forEach(handle -> look(handle.shader));
 		terrain.prepare(false);
@@ -182,14 +182,14 @@ final class Pipeline {
 			programs.translate().forEach(handle -> look(handle.shader));
 		} else {
 			// Packs do not take care that these compile without a shadow
-			chains.put(Pass.SHADOWCOMP, new Chain(this, shadowColors));
+			chains.put(Pass.SHADOWCOMP, new ScreenPasses(this, shadowColors));
 		}
 		centerDepth = asksForCenterDepth ? new CenterDepth(programs, world, directives.centerDepthHalfLife) : null;
 		programs.translate();
 		draws.close();
 	}
 
-	/** Makes it ready to draw with. To be called once. @param ids the finished {@link Programs#jobs} */
+	/** Makes it ready to draw with. To be called once. @param ids the finished {@link PipelinePrograms#jobs} */
 	void create(Linker linker, int[] ids) {
 		isCreated = true;
 		textures.upload();
@@ -198,15 +198,15 @@ final class Pipeline {
 		}
 		programs.take(ids);
 		world.settle();
-		needsDepthOfSolid = programs.read(Units.DEPTHS + 1);
-		needsDepthWithoutHand = programs.read(Units.DEPTHS + 2);
-		needsShadowOfSolid = programs.read(Units.SHADOW_DEPTHS + 1) || programs.read(Units.SHADOW_COMPARED + 1);
-		steady = new Steady(linker, programs, Stream.concat(Stream.concat(chains.values().stream(), Stream.of(last)).flatMap(Chain::handles), Stream.ofNullable(finalHandle)).toList(), world.values);
+		needsDepthOfSolid = programs.read(TextureUnits.DEPTHS + 1);
+		needsDepthWithoutHand = programs.read(TextureUnits.DEPTHS + 2);
+		needsShadowOfSolid = programs.read(TextureUnits.SHADOW_DEPTHS + 1) || programs.read(TextureUnits.SHADOW_COMPARED + 1);
+		steady = new ConstantUniforms(linker, programs, Stream.concat(Stream.concat(chains.values().stream(), Stream.of(last)).flatMap(ScreenPasses::handles), Stream.ofNullable(finalHandle)).toList(), world.values);
 		colors.skip(leftovers(), sidesAtEnd);
 		behind.settle();
 		if (usesShadow) {
 			canShare = directives.shadowDepths[0].isReadLike(directives.shadowDepths[1])
-				&& draws.variants(true).map(variant -> variant.handle().linked.units).noneMatch(read -> read.get(Units.SHADOW_DEPTHS + 1) || read.get(Units.SHADOW_COMPARED + 1));
+				&& draws.variants(true).map(variant -> variant.handle().linked.units).noneMatch(read -> read.get(TextureUnits.SHADOW_DEPTHS + 1) || read.get(TextureUnits.SHADOW_COMPARED + 1));
 			createShadow();
 		}
 		if (Distance.isDrawn()) {
@@ -215,8 +215,8 @@ final class Pipeline {
 	}
 
 	/** Goes through a whole picture. The setup only runs after everything was cleared, so it is not part of it. */
-	private Leftovers leftovers() {
-		var leftovers = new Leftovers(colors.count());
+	private BufferLeftovers leftovers() {
+		var leftovers = new BufferLeftovers(colors.count());
 		chains.get(Pass.BEGIN).tell(leftovers, true, sidesBefore);
 		chains.get(Pass.SHADOWCOMP).tell(leftovers, false, sidesBefore);
 		chains.get(Pass.PREPARE).tell(leftovers, true, sidesBefore);
@@ -239,11 +239,11 @@ final class Pipeline {
 		textures.addTo(images);
 		for (int i = 0; i < colors.count(); i++) {
 			int buffer = i;
-			images.put("colorimg" + i, new Linked.Picture(() -> colors.texture(buffer, reading[buffer]), imageFormat(colors.format(i))));
+			images.put("colorimg" + i, new LinkedProgram.Picture(() -> colors.texture(buffer, reading[buffer]), imageFormat(colors.format(i))));
 		}
 		for (int i = 0; i < shadowColors.count(); i++) {
 			int buffer = i;
-			images.put("shadowcolorimg" + i, new Linked.Picture(() -> shadowColors.texture(buffer, readingShadow[buffer]), imageFormat(shadowColors.format(i))));
+			images.put("shadowcolorimg" + i, new LinkedProgram.Picture(() -> shadowColors.texture(buffer, readingShadow[buffer]), imageFormat(shadowColors.format(i))));
 		}
 	}
 
@@ -254,11 +254,11 @@ final class Pipeline {
 	/** Finds out which buffers a program needs before they are made. */
 	private void look(Shader shader) {
 		for (var image : shader.images) {
-			int color = Units.numbered(image.name(), "colorimg", colors.count());
+			int color = TextureUnits.numbered(image.name(), "colorimg", colors.count());
 			if (color >= 0) {
 				colors.use(color);
 			}
-			int shadow = Units.numbered(image.name(), "shadowcolorimg", shadowColors.count());
+			int shadow = TextureUnits.numbered(image.name(), "shadowcolorimg", shadowColors.count());
 			if (shadow >= 0) {
 				shadowColors.use(shadow);
 				asksForShadow = true;
@@ -266,11 +266,11 @@ final class Pipeline {
 		}
 		for (var sampler : shader.samplers) {
 			String name = sampler.name();
-			int color = Units.color(name);
+			int color = TextureUnits.color(name);
 			if (color >= 0) {
 				colors.use(color);
 			}
-			int shadow = name.equals("shadowcolor") ? 0 : Units.numbered(name, "shadowcolor", shadowColors.count());
+			int shadow = name.equals("shadowcolor") ? 0 : TextureUnits.numbered(name, "shadowcolor", shadowColors.count());
 			if (shadow >= 0) {
 				shadowColors.use(shadow);
 			}
@@ -281,9 +281,9 @@ final class Pipeline {
 
 	/** @param second where the pass before ended, afterwards where this one does */
 	private void chain(Pass pass, Buffers target, boolean[] second) {
-		var chain = new Chain(this, target);
+		var chain = new ScreenPasses(this, target);
 		var stage = TextureStage.valueOf(pass.name());
-		var sides = new Sides(second, target::useTwice);
+		var sides = new BufferSides(second, target::useTwice);
 		sides.start(properties.flips.getOrDefault(pass.name().toLowerCase(Locale.ROOT) + "_pre", Map.of()));
 		for (var step : dimension.steps(pass)) {
 			for (var compute : step.computes()) {
@@ -303,21 +303,21 @@ final class Pipeline {
 		chains.put(pass, chain);
 	}
 
-	private Programs.Handle add(Compute compute, TextureStage stage, boolean[] touched) {
+	private PipelinePrograms.Handle add(Compute compute, TextureStage stage, boolean[] touched) {
 		return add(compute.name, compute::translate, stage, touched);
 	}
 
-	private Programs.Handle add(Program program, TextureStage stage, boolean[] touched) {
+	private PipelinePrograms.Handle add(Program program, TextureStage stage, boolean[] touched) {
 		return add(program.name, () -> program.translate(Inputs.screen(), AlphaTest.OFF), stage, touched);
 	}
 
-	private Programs.Handle add(String name, Supplier<Shader> translation, TextureStage stage, boolean[] touched) {
+	private PipelinePrograms.Handle add(String name, Supplier<Shader> translation, TextureStage stage, boolean[] touched) {
 		return programs.add(name, translation, List.of(), shader -> sampler -> {
-			int color = Units.color(sampler.name());
+			int color = TextureUnits.color(sampler.name());
 			// Once a program wrote the buffer, it counts more than the texture that the pack put in its place
 			int override = color >= 0 && touched[color] ? -1 : textures.override(stage, sampler.name());
-			int unit = override >= 0 ? override : color >= 0 ? Units.COLORS + color : unit(sampler.name(), shader);
-			return unit < 0 ? Units.COLORS : unit;
+			int unit = override >= 0 ? override : color >= 0 ? TextureUnits.COLORS + color : unit(sampler.name(), shader);
+			return unit < 0 ? TextureUnits.COLORS : unit;
 		});
 	}
 
@@ -329,15 +329,15 @@ final class Pipeline {
 			if (override >= 0) {
 				return override;
 			}
-			int color = Units.color(name);
+			int color = TextureUnits.color(name);
 			int unit = switch (name) {
-				case "lightmap" -> lit ? Units.LIGHT : Units.WHITE;
-				case "iris_overlay" -> Units.OVERLAY;
-				case "normals" -> Units.NORMALS;
-				case "specular" -> Units.SPECULAR;
-				default -> color > 3 ? Units.COLORS + color : color >= 0 ? -1 : unit(name, shader);
+				case "lightmap" -> lit ? TextureUnits.LIGHT : TextureUnits.WHITE;
+				case "iris_overlay" -> TextureUnits.OVERLAY;
+				case "normals" -> TextureUnits.NORMALS;
+				case "specular" -> TextureUnits.SPECULAR;
+				default -> color > 3 ? TextureUnits.COLORS + color : color >= 0 ? -1 : unit(name, shader);
 			};
-			return unit >= 0 ? unit : textured ? Units.ALBEDO : Units.WHITE;
+			return unit >= 0 ? unit : textured ? TextureUnits.ALBEDO : TextureUnits.WHITE;
 		};
 	}
 
@@ -348,22 +348,22 @@ final class Pipeline {
 			return custom;
 		}
 		return switch (name) {
-			case "noisetex" -> Units.NOISE;
-			case "iris_centerDepthSmooth" -> Units.CENTER_DEPTH;
-			case "gdepthtex", "depthtex0" -> Units.DEPTHS;
-			case "depthtex1" -> Units.DEPTHS + 1;
-			case "depthtex2" -> Units.DEPTHS + 2;
-			case "dhDepthTex", "dhDepthTex0" -> Units.DISTANT_DEPTHS;
-			case "dhDepthTex1" -> Units.DISTANT_DEPTHS + 1;
-			case "watershadow", "shadowtex0" -> Units.SHADOW_DEPTHS;
-			case "shadow" -> Units.SHADOW_DEPTHS + (shader.samplers.stream().anyMatch(sampler -> sampler.name().equals("watershadow")) ? 1 : 0);
-			case "shadowtex1" -> Units.SHADOW_DEPTHS + 1;
-			case "shadowtex0HW" -> Units.SHADOW_COMPARED;
-			case "shadowtex1HW" -> Units.SHADOW_COMPARED + 1;
-			case "shadowcolor" -> Units.SHADOW_COLORS;
+			case "noisetex" -> TextureUnits.NOISE;
+			case "iris_centerDepthSmooth" -> TextureUnits.CENTER_DEPTH;
+			case "gdepthtex", "depthtex0" -> TextureUnits.DEPTHS;
+			case "depthtex1" -> TextureUnits.DEPTHS + 1;
+			case "depthtex2" -> TextureUnits.DEPTHS + 2;
+			case "dhDepthTex", "dhDepthTex0" -> TextureUnits.DISTANT_DEPTHS;
+			case "dhDepthTex1" -> TextureUnits.DISTANT_DEPTHS + 1;
+			case "watershadow", "shadowtex0" -> TextureUnits.SHADOW_DEPTHS;
+			case "shadow" -> TextureUnits.SHADOW_DEPTHS + (shader.samplers.stream().anyMatch(sampler -> sampler.name().equals("watershadow")) ? 1 : 0);
+			case "shadowtex1" -> TextureUnits.SHADOW_DEPTHS + 1;
+			case "shadowtex0HW" -> TextureUnits.SHADOW_COMPARED;
+			case "shadowtex1HW" -> TextureUnits.SHADOW_COMPARED + 1;
+			case "shadowcolor" -> TextureUnits.SHADOW_COLORS;
 			default -> {
-				int color = Units.numbered(name, "shadowcolor", shadowColors.count());
-				yield color < 0 ? -1 : Units.SHADOW_COLORS + color;
+				int color = TextureUnits.numbered(name, "shadowcolor", shadowColors.count());
+				yield color < 0 ? -1 : TextureUnits.SHADOW_COLORS + color;
 			}
 		};
 	}
@@ -407,7 +407,7 @@ final class Pipeline {
 			glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 			glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 			glSamplerParameteri(sampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-			glBindSampler(Units.SHADOW_COMPARED + i, sampler);
+			glBindSampler(TextureUnits.SHADOW_COMPARED + i, sampler);
 		}
 		shadowClearing = glCreateFramebuffers();
 		glNamedFramebufferTexture(shadowClearing, GL_DEPTH_ATTACHMENT, shadowDepths[0], 0);
@@ -452,14 +452,14 @@ final class Pipeline {
 	}
 
 	/** Only binds what is not there yet. */
-	void bindColors(Linked program) {
+	void bindColors(LinkedProgram program) {
 		for (int left = program.colors; left != 0; left &= left - 1) {
 			int buffer = Integer.numberOfTrailingZeros(left);
-			units.bind(Units.COLORS + buffer, colors.texture(buffer, reading[buffer]));
+			units.bind(TextureUnits.COLORS + buffer, colors.texture(buffer, reading[buffer]));
 		}
 		for (int left = program.shadowColors; left != 0; left &= left - 1) {
 			int buffer = Integer.numberOfTrailingZeros(left);
-			units.bind(Units.SHADOW_COLORS + buffer, shadowColors.texture(buffer, readingShadow[buffer]));
+			units.bind(TextureUnits.SHADOW_COLORS + buffer, shadowColors.texture(buffer, readingShadow[buffer]));
 		}
 	}
 
@@ -470,9 +470,9 @@ final class Pipeline {
 		world.begin(partialTick, view, projection);
 		steady.next(world.picture, System.nanoTime());
 		textures.begin();
-		units.bind(Units.DEPTHS, depth);
-		units.bind(Units.DEPTHS + 1, depths[0]);
-		units.bind(Units.DEPTHS + 2, depths[1]);
+		units.bind(TextureUnits.DEPTHS, depth);
+		units.bind(TextureUnits.DEPTHS + 1, depths[0]);
+		units.bind(TextureUnits.DEPTHS + 2, depths[1]);
 		distant.begin();
 		for (int i = 0; i < SHADOW_TEXTURES && usesShadow; i++) {
 			bindShadow(i, isShared ? 0 : i);
@@ -493,7 +493,7 @@ final class Pipeline {
 		return chains.get(pass).isEmpty();
 	}
 
-	Stream<Linked> linked(Pass pass) {
+	Stream<LinkedProgram> linked(Pass pass) {
 		return chains.get(pass).linked();
 	}
 
@@ -540,7 +540,7 @@ final class Pipeline {
 			glBlitNamedFramebuffer(result.id(), target.frameBufferId, 0, 0, result.width, result.height, 0, 0, width, height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 		} else {
 			target.bindWrite(true);
-			Screen.start();
+			ScreenQuad.start();
 			textures.bindStorages();
 			read(colors, sidesAtEnd);
 			for (int buffer : finalProgram.mipmaps) {
@@ -549,8 +549,8 @@ final class Pipeline {
 			bindColors(finalHandle.current);
 			Blending.replace(finalProgram);
 			finalHandle.current.use(world.picture);
-			Screen.draw();
-			Screen.stop();
+			ScreenQuad.draw();
+			ScreenQuad.stop();
 		}
 		colors.sharpen();
 		colors.settle(sidesAtEnd);
@@ -569,8 +569,8 @@ final class Pipeline {
 	}
 
 	private void bindShadow(int number, int depth) {
-		units.bind(Units.SHADOW_DEPTHS + number, shadowDepths[depth]);
-		units.bind(Units.SHADOW_COMPARED + number, shadowDepths[depth]);
+		units.bind(TextureUnits.SHADOW_DEPTHS + number, shadowDepths[depth]);
+		units.bind(TextureUnits.SHADOW_COMPARED + number, shadowDepths[depth]);
 	}
 
 	void beforeTranslucentShadow() {
@@ -621,7 +621,7 @@ final class Pipeline {
 		twice.delete();
 		horizon.delete();
 		for (int i = 0; i < SHADOW_TEXTURES; i++) {
-			glBindSampler(Units.SHADOW_COMPARED + i, 0);
+			glBindSampler(TextureUnits.SHADOW_COMPARED + i, 0);
 		}
 		glDeleteTextures(depths);
 		glDeleteTextures(shadowDepths);

@@ -20,7 +20,7 @@ import org.lwjgl.system.MemoryUtil;
  * need and get memory for them page by page: growing neither copies anything nor needs the memory twice.
  */
 final class Buffer {
-	private static final long PAGE = Abilities.OLD ? 0 : pageSize();
+	private static final long PAGE = GpuFeatures.OLD ? 0 : pageSize();
 	/** Large ones of the engine before this one. Getting hundreds of megabytes takes a while, and what is in them does not matter. */
 	private static final List<Buffer> LEFT = new ArrayList<>();
 	/** How much every driver reserves, or more once this one did */
@@ -114,7 +114,7 @@ final class Buffer {
 	}
 
 	private static int create(long size, int flags) {
-		if (Abilities.OLD) {
+		if (GpuFeatures.OLD) {
 			int id = GL15C.glGenBuffers();
 			GL15C.glBindBuffer(GL31C.GL_COPY_WRITE_BUFFER, id);
 			GL15C.glBufferData(GL31C.GL_COPY_WRITE_BUFFER, size, GL15C.GL_DYNAMIC_DRAW);
@@ -165,7 +165,7 @@ final class Buffer {
 	}
 
 	void write(long offset, ByteBuffer data) {
-		if (Abilities.OLD) {
+		if (GpuFeatures.OLD) {
 			GL15C.glBindBuffer(GL31C.GL_COPY_WRITE_BUFFER, id);
 			GL15C.glBufferSubData(GL31C.GL_COPY_WRITE_BUFFER, offset, data);
 		} else {
@@ -196,7 +196,7 @@ final class Buffer {
 	}
 
 	private static void copy(int from, int to, long length) {
-		if (Abilities.OLD) {
+		if (GpuFeatures.OLD) {
 			GL15C.glBindBuffer(GL31C.GL_COPY_READ_BUFFER, from);
 			GL15C.glBindBuffer(GL31C.GL_COPY_WRITE_BUFFER, to);
 			GL31C.glCopyBufferSubData(GL31C.GL_COPY_READ_BUFFER, GL31C.GL_COPY_WRITE_BUFFER, 0, 0, length);

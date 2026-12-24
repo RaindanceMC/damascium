@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.ai;
 
-import de.raindancer118.damascium.world.Routine;
+import de.raindancer118.damascium.world.VillagerRoutine;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
@@ -25,7 +25,7 @@ abstract class GateBehaviorMixin<E extends LivingEntity> {
 	/** Two streams per villager and tick for a list of about five. */
 	@Inject(method = "tickOrStop", at = @At("HEAD"), cancellable = true)
 	private void damascium$goOn(ServerLevel level, E entity, long time, CallbackInfo ci) {
-		if (!Routine.goOn(behaviors, level, entity, time)) {
+		if (!VillagerRoutine.goOn(behaviors, level, entity, time)) {
 			doStop(level, entity, time);
 		}
 		ci.cancel();

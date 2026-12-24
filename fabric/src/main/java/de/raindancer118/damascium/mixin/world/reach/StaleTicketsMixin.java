@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.ForeignMixins;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DistanceManager.class)
 abstract class StaleTicketsMixin {
 	@Unique
-	private static final boolean damascium$MINECRAFTS_TICKETS = !Foreign.isIn(Ticket.class);
+	private static final boolean damascium$MINECRAFTS_TICKETS = !ForeignMixins.isIn(Ticket.class);
 	@Shadow
 	@Final
 	Long2ObjectOpenHashMap<SortedArraySet<Ticket<?>>> tickets;

@@ -95,24 +95,24 @@ final class Tip {
 	private static void draw(Canvas canvas, Effect effect, int bars, List<String> lines, Place place, float opacity) {
 		var quality = Words.of("effect.quality");
 		var load = Words.of("effect.load");
-		float names = Math.max(bars > 1 ? canvas.width(quality, SIZE, Type.TEXT) : 0, canvas.width(load, SIZE, Type.TEXT));
+		float names = Math.max(bars > 1 ? canvas.width(quality, SIZE, FontRaster.TEXT) : 0, canvas.width(load, SIZE, FontRaster.TEXT));
 		float room = bars == 0 ? 0 : names + APART + Effect.MOST * BAR_STEP - (BAR_STEP - BAR_WIDTH);
 		for (var line : lines) {
-			room = Math.max(room, canvas.width(line, SIZE, Type.TEXT));
+			room = Math.max(room, canvas.width(line, SIZE, FontRaster.TEXT));
 		}
-		canvas.box(place.x, place.y, (float) Math.ceil(room) + 2 * PADDING, height(bars, lines.size()), 6, Look.fade(Look.RAISED, opacity), Look.fade(Look.LINE_STRONG, opacity), 1);
+		canvas.box(place.x, place.y, (float) Math.ceil(room) + 2 * PADDING, height(bars, lines.size()), 6, Palette.fade(Palette.RAISED, opacity), Palette.fade(Palette.LINE_STRONG, opacity), 1);
 		float left = place.x + PADDING;
 		float y = place.y + PADDING;
 		if (bars > 1) {
-			bars(canvas, quality, effect.quality(), Look.STEEL, left, left + names + APART, y, opacity);
+			bars(canvas, quality, effect.quality(), Palette.STEEL, left, left + names + APART, y, opacity);
 			y += BARS_HEIGHT;
 		}
 		if (bars > 0) {
-			bars(canvas, load, effect.load(), Look.BLANK, left, left + names + APART, y, opacity);
+			bars(canvas, load, effect.load(), Palette.BLANK, left, left + names + APART, y, opacity);
 			y += BARS_HEIGHT + BELOW_BARS;
 		}
 		for (var line : lines) {
-			canvas.text(line, left, y + 15, SIZE, Type.TEXT, Look.fade(Look.TEXT, opacity));
+			canvas.text(line, left, y + 15, SIZE, FontRaster.TEXT, Palette.fade(Palette.TEXT, opacity));
 			y += LINE_HEIGHT;
 		}
 	}
@@ -120,11 +120,11 @@ final class Tip {
 	/** @param color of the bars, or blank for those that turn from green to red */
 	private static void bars(Canvas canvas, String name, int level, int color, float left, float x, float y, float opacity) {
 		float baseline = y + 17;
-		canvas.text(name, left, baseline, SIZE, Type.TEXT, Look.fade(Look.TEXT, opacity));
+		canvas.text(name, left, baseline, SIZE, FontRaster.TEXT, Palette.fade(Palette.TEXT, opacity));
 		for (int i = 0; i < Effect.MOST; i++) {
 			float height = LOWEST_BAR + i * BAR_GROWTH;
-			int lit = color == Look.BLANK ? Look.LOAD[i] : color;
-			canvas.box(x + i * BAR_STEP, baseline - height, BAR_WIDTH, height, 1, Look.fade(i < level ? lit : Look.LINE_STRONG, i < level ? opacity : opacity * 0.4F));
+			int lit = color == Palette.BLANK ? Palette.LOAD[i] : color;
+			canvas.box(x + i * BAR_STEP, baseline - height, BAR_WIDTH, height, 1, Palette.fade(i < level ? lit : Palette.LINE_STRONG, i < level ? opacity : opacity * 0.4F));
 		}
 	}
 }

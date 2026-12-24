@@ -3,7 +3,7 @@ package de.raindancer118.damascium.engine;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.platform.Additions;
-import de.raindancer118.damascium.shading.Mark;
+import de.raindancer118.damascium.shading.BlockMark;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +35,7 @@ final class Mesher {
 	private final Function<RenderType, VertexConsumer> layers;
 	private int usual;
 	private final Region.Cache cache = new Region.Cache();
-	private final Surface surface = new Surface();
+	private final LiquidSurface surface = new LiquidSurface();
 	private final RandomSource random = RandomSource.createNewThreadLocalInstance();
 	private final BlockRenderDispatcher blocks = Minecraft.getInstance().getBlockRenderer();
 	private final BlockEntityRenderDispatcher blockEntities = Minecraft.getInstance().getBlockEntityRenderDispatcher();
@@ -103,17 +103,17 @@ final class Mesher {
 				mesh.free();
 			}
 		}
-		mesh.sight = Sight.through(opaque);
+		mesh.sight = SectionSight.through(opaque);
 		mesh.blockEntities = local.toArray(Mesh.NO_BLOCK_ENTITIES);
 		mesh.globalBlockEntities = global.toArray(Mesh.NO_BLOCK_ENTITIES);
 		return mesh;
 	}
 
-	private void block(Region region, Traits traits, BlockPos pos, int index, int x, int y, int z) {
+	private void block(Region region, BlockTraits traits, BlockPos pos, int index, int x, int y, int z) {
 		if (traits.fluid && (MINECRAFTS_WAY || traits.plain || !region.isSubmerged(index))) {
 			var fluid = traits.state.getFluidState();
 			sink.begin(Layer.of(ItemBlockRenderTypes.getRenderLayer(fluid)));
-			sink.mark(Mark.at(traits.liquidMark, x, y, z));
+			sink.mark(BlockMark.at(traits.liquidMark, x, y, z));
 			sink.closed(false);
 			var look = surface.of(region, traits, pos, index);
 			if (look != null && look.sure) {
@@ -129,7 +129,7 @@ final class Mesher {
 		if (traits.model == null || traits.solid && !traits.plain && region.isBuried(index)) {
 			return;
 		}
-		sink.mark(Mark.at(traits.mark, x, y, z));
+		sink.mark(BlockMark.at(traits.mark, x, y, z));
 		sink.closed(traits.solid);
 		if (MINECRAFTS_WAY || traits.drawsItself) {
 			sink.leak();
@@ -145,7 +145,7 @@ final class Mesher {
 
 	private <T extends BlockEntity> void collect(T blockEntity, ArrayList<BlockEntity> local, ArrayList<BlockEntity> global) {
 		var renderer = blockEntities.getRenderer(blockEntity);
-		if (renderer != null && !Visuals.take(blockEntity)) {
+		if (renderer != null && !FlywheelVisuals.take(blockEntity)) {
 			(renderer.shouldRenderOffScreen(blockEntity) ? global : local).add(blockEntity);
 		}
 	}

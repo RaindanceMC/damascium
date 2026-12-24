@@ -32,7 +32,7 @@ public final class Batches {
 	 *
 	 * @param patterns what the order knows them as when they lie on something solid. null if the type could not
 	 */
-	private record Kind(boolean blends, Choosing choosing, Object patterns) {
+	private record Kind(boolean blends, CutoutConsumer choosing, Object patterns) {
 	}
 
 	/** One buffer, and what was drawn to it. */
@@ -42,7 +42,7 @@ public final class Batches {
 		}
 	}
 
-	private final Order<Object> order = new Order<>();
+	private final DrawOrder<Object> order = new DrawOrder<>();
 	private final List<Batch> batches = new ArrayList<>();
 	private final List<ByteBufferBuilder> memory = new ArrayList<>();
 	private final Map<RenderType, Kind> kinds = new IdentityHashMap<>();
@@ -66,7 +66,7 @@ public final class Batches {
 	public static void plain(boolean isPlain) {
 		if (plain != isPlain) {
 			plain = isPlain;
-			Still.forget();
+			StaticBlockEntities.forget();
 		}
 	}
 
@@ -79,7 +79,7 @@ public final class Batches {
 	}
 
 	private Kind kind(RenderType type) {
-		return kinds.computeIfAbsent(type, known -> new Kind(blends(known), Choosing.couldBeSolid(known) ? new Choosing(this, known) : null, isPattern(known) ? new Object() : null));
+		return kinds.computeIfAbsent(type, known -> new Kind(blends(known), CutoutConsumer.couldBeSolid(known) ? new CutoutConsumer(this, known) : null, isPattern(known) ? new Object() : null));
 	}
 
 	/** @see Batching#damascium$sink */
@@ -113,7 +113,7 @@ public final class Batches {
 						var mode = mesh.drawState().mode();
 						repeatable &= mode == VertexFormat.Mode.QUADS || mode == VertexFormat.Mode.TRIANGLES;
 						count = mesh.drawState().vertexCount();
-						vertices = Parts.copy(MemoryUtil.memAddress(mesh.vertexBuffer()), count * mesh.drawState().format().getVertexSize() / 4);
+						vertices = PartBatch.copy(MemoryUtil.memAddress(mesh.vertexBuffer()), count * mesh.drawState().format().getVertexSize() / 4);
 					}
 				}
 				strips[i] = new Recording.Strip(batch.type, batch.solid, parts == null ? new int[0] : parts.copyParts(), parts == null ? new int[0] : parts.copyFaces(), vertices, count);
@@ -199,7 +199,7 @@ public final class Batches {
 				batch.parts().damascium$drawParts();
 				var mesh = batch.builder.build();
 				if (mesh != null) {
-					if (batch.type.sortOnUpload() && !FarToNear.sort(mesh, batch.room, RenderSystem.getVertexSorting())) {
+					if (batch.type.sortOnUpload() && !BackToFront.sort(mesh, batch.room, RenderSystem.getVertexSorting())) {
 						mesh.sortQuads(batch.room, RenderSystem.getVertexSorting());
 					}
 					batch.type.draw(mesh);

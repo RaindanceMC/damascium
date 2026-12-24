@@ -32,7 +32,7 @@ final class Textures {
 	}
 
 	private final ShaderPack pack;
-	private final Units units;
+	private final TextureUnits units;
 	private final List<Integer> own = new ArrayList<>();
 	/** Textures of the game may become others while it runs. */
 	private final Map<Integer, IntSupplier> borrowed = new HashMap<>();
@@ -43,26 +43,26 @@ final class Textures {
 	private final List<Image> images = new ArrayList<>();
 	private final List<Storage> storages = new ArrayList<>();
 	private final List<Upload> uploads = new ArrayList<>();
-	private int nextUnit = Units.CUSTOM;
+	private int nextUnit = TextureUnits.CUSTOM;
 
 	/** Pixels on their way to the graphics card. @param data lets go of them */
 	private record Upload(int unit, IntSupplier texture, Runnable data) {
 	}
 
 	/** Reads everything, {@link #upload} brings it to the graphics card. */
-	Textures(ShaderPack pack, Units units, int noiseResolution) throws IOException {
+	Textures(ShaderPack pack, TextureUnits units, int noiseResolution) throws IOException {
 		this.pack = pack;
 		this.units = units;
 		var properties = pack.properties();
 		if (properties.noise == null) {
 			noise(noiseResolution);
 		} else {
-			load(Units.NOISE, properties.noise);
+			load(TextureUnits.NOISE, properties.noise);
 		}
-		pixel(Units.WHITE, 0xFFFFFFFF);
+		pixel(TextureUnits.WHITE, 0xFFFFFFFF);
 		// Flat and without any special look, as if the resource pack had nothing for it
-		pixel(Units.NORMALS, 0xFFFF7F7F);
-		pixel(Units.SPECULAR, 0);
+		pixel(TextureUnits.NORMALS, 0xFFFF7F7F);
+		pixel(TextureUnits.SPECULAR, 0);
 		for (var entry : properties.customTextures.entrySet()) {
 			samplers.put(entry.getKey(), unit(entry.getValue()));
 		}
@@ -84,12 +84,12 @@ final class Textures {
 	}
 
 	private static String canonical(String sampler) {
-		int color = Units.color(sampler);
+		int color = TextureUnits.color(sampler);
 		return color < 0 ? sampler : "colortex" + color;
 	}
 
 	private int nextUnit() {
-		if (nextUnit == Units.COUNT) {
+		if (nextUnit == TextureUnits.COUNT) {
 			throw new PackException("The pack brings too many textures along");
 		}
 		return nextUnit++;
@@ -101,7 +101,7 @@ final class Textures {
 			unit = nextUnit();
 			known.put(source, unit);
 			if (source.isLightMap()) {
-				borrowed.put(unit, () -> RenderSystem.getShaderTexture(Units.LIGHT));
+				borrowed.put(unit, () -> RenderSystem.getShaderTexture(TextureUnits.LIGHT));
 			} else if (source.fromGame()) {
 				var id = ResourceLocation.parse(source.path());
 				borrowed.put(unit, () -> Minecraft.getInstance().getTextureManager().getTexture(id).getId());
@@ -123,9 +123,9 @@ final class Textures {
 	}
 
 	/** The images by their names in the shaders */
-	void addTo(Map<String, Linked.Picture> all) {
+	void addTo(Map<String, LinkedProgram.Picture> all) {
 		for (var image : images) {
-			all.put(image.wish.name(), new Linked.Picture(() -> image.texture[0], image.wish.format().id));
+			all.put(image.wish.name(), new LinkedProgram.Picture(() -> image.texture[0], image.wish.format().id));
 		}
 	}
 
@@ -165,7 +165,7 @@ final class Textures {
 				pixels.put(y * size + x, random.nextInt() | 0xFF000000);
 			}
 		}
-		uploads.add(new Upload(Units.NOISE, () -> {
+		uploads.add(new Upload(TextureUnits.NOISE, () -> {
 			int texture = own(texture(GL_TEXTURE_2D, true, false));
 			glTextureStorage2D(texture, 1, GL_RGBA8, size, size);
 			unpackTightly();

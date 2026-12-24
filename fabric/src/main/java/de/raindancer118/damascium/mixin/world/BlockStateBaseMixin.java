@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world;
 
-import de.raindancer118.damascium.world.Kinds;
+import de.raindancer118.damascium.world.BlockKinds;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
-abstract class BlockStateBaseMixin implements Kinds.Holder {
+abstract class BlockStateBaseMixin implements BlockKinds.Holder {
 	@Unique
 	private int damascium$kinds;
 

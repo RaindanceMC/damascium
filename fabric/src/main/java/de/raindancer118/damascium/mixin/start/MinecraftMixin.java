@@ -2,8 +2,8 @@ package de.raindancer118.damascium.mixin.start;
 
 import com.mojang.datafixers.DataFixer;
 import de.raindancer118.damascium.platform.Leftovers;
-import de.raindancer118.damascium.start.Exit;
-import de.raindancer118.damascium.start.LateFixer;
+import de.raindancer118.damascium.start.ProcessExit;
+import de.raindancer118.damascium.start.LazyDataFixer;
 import de.raindancer118.damascium.start.OldWorlds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.datafix.DataFixTypes;
@@ -28,7 +28,7 @@ abstract class MinecraftMixin {
 	@Inject(method = "onGameLoadFinished", at = @At("HEAD"))
 	private void damascium$afterTheStart(CallbackInfo ci) {
 		Leftovers.forgetNames();
-		if (fixerUpper instanceof LateFixer late) {
+		if (fixerUpper instanceof LazyDataFixer late) {
 			Thread.ofPlatform().name("Damascium old worlds").daemon().priority(Thread.MIN_PRIORITY).start(() -> {
 				if (OldWorlds.isThereOne(levelSource)) {
 					late.optimize(DataFixTypes.TYPES_FOR_LEVEL_LIST);
@@ -39,6 +39,6 @@ abstract class MinecraftMixin {
 
 	@Inject(method = "destroy", at = @At(value = "INVOKE", target = "Ljava/lang/System;exit(I)V", remap = false))
 	private void damascium$end(CallbackInfo ci) {
-		Exit.prepare();
+		ProcessExit.prepare();
 	}
 }

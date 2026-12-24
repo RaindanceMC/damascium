@@ -360,7 +360,7 @@ final class Expression {
 	/** smooth(value), smooth(value, up and down) or smooth(value, up, down), each also with a number in front */
 	private Node smooth(List<Node> with) {
 		int value = with.size() > 1 && with.getFirst() instanceof Literal ? 1 : 0;
-		var smooth = new Smooth();
+		var smooth = new SmoothedValue();
 		return number(() -> {
 			float up = with.size() > value + 1 ? with.get(value + 1).get()[0] : 1;
 			float down = with.size() > value + 2 ? with.get(value + 2).get()[0] : up;

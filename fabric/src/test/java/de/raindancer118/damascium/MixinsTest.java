@@ -60,11 +60,11 @@ class MixinsTest {
 	/** Otherwise every shortcut would be off without anybody noticing. */
 	@Test
 	void nobodyElseIsInTheWay() {
-		assertTrue(Foreign.isChanged(String.class, "length"));
+		assertTrue(ForeignMixins.isChanged(String.class, "length"));
 		assertTrue(Cubes.ARE_MINECRAFTS);
-		assertFalse(Foreign.isChanged(ModelPart.class, "damascium$draw"));
-		assertFalse(Foreign.isChanged(ModelPart.Cube.class, "damascium$write"));
-		assertFalse(Foreign.isChanged(Entity.class, "damascium$collect"));
+		assertFalse(ForeignMixins.isChanged(ModelPart.class, "damascium$draw"));
+		assertFalse(ForeignMixins.isChanged(ModelPart.Cube.class, "damascium$write"));
+		assertFalse(ForeignMixins.isChanged(Entity.class, "damascium$collect"));
 	}
 
 	private static List<String> targets(String mixin) throws IOException {

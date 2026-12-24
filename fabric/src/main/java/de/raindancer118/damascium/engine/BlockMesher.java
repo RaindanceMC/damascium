@@ -34,9 +34,9 @@ final class BlockMesher {
 	private int z;
 	/** null for blocks in the grid. Plants stand a bit beside it. */
 	private Vec3 offset;
-	private Faces.Look[] looks = new Faces.Look[8];
+	private StateQuads.Look[] looks = new StateQuads.Look[8];
 	/** For models that have to be asked each time. */
-	private final Faces.Look asked = new Faces.Look();
+	private final StateQuads.Look asked = new StateQuads.Look();
 	/** Which side the corners below belong to, and whether to its outside. */
 	private int cornersOf;
 	/** The index the sink has the colour of. */
@@ -46,7 +46,7 @@ final class BlockMesher {
 		this.sink = sink;
 	}
 
-	void build(Region region, Traits traits, BlockPos pos, int index, int x, int y, int z) {
+	void build(Region region, BlockTraits traits, BlockPos pos, int index, int x, int y, int z) {
 		this.region = region;
 		this.pos = pos;
 		this.x = x;
@@ -60,7 +60,7 @@ final class BlockMesher {
 		}
 		var model = traits.model;
 		var faces = traits.faces();
-		boolean asks = faces == Faces.UNKNOWN;
+		boolean asks = faces == StateQuads.UNKNOWN;
 		boolean smooth = traits.emission == 0 && Minecraft.useAmbientOcclusion() && (asks ? model.useAmbientOcclusion() : faces.smooth);
 		long seed = asks || faces.isRandom() ? state.getSeed(pos) : 0;
 		int parts = asks ? 1 : faces.parts();
@@ -68,19 +68,19 @@ final class BlockMesher {
 			looks[0] = asked;
 		} else {
 			if (looks.length < parts) {
-				looks = new Faces.Look[parts];
+				looks = new StateQuads.Look[parts];
 			}
 			faces.choose(seed, random, looks);
 		}
-		for (int side = 0; side <= Faces.ALWAYS; side++) {
-			boolean covers = side < Faces.ALWAYS;
+		for (int side = 0; side <= StateQuads.ALWAYS; side++) {
+			boolean covers = side < StateQuads.ALWAYS;
 			if (covers && !shows(index, side)) {
 				if (traits.solid && !region.traits(index + STEP[side]).solid) {
 					sink.leak();
 				}
 				continue;
 			}
-			var direction = covers ? Baked.DIRECTIONS[side] : null;
+			var direction = covers ? PackedQuad.DIRECTIONS[side] : null;
 			if (asks) {
 				random.setSeed(seed);
 				asked.set(side, model.getQuads(state, direction, random));
@@ -112,20 +112,20 @@ final class BlockMesher {
 			return true;
 		}
 		var own = region.traits(index);
-		return !(neighbour.solid && own.solid) && Cover.shows(state, own.cover, neighbour.state, neighbour.cover, side, region, pos, near);
+		return !(neighbour.solid && own.solid) && FaceOcclusion.shows(state, own.cover, neighbour.state, neighbour.cover, side, region, pos, near);
 	}
 
-	private void flat(Baked[] quads, int color) {
+	private void flat(PackedQuad[] quads, int color) {
 		for (var quad : quads) {
 			flat(quad, color);
 		}
 	}
 
 	/** @param color of the light, -1 to look for it */
-	private void flat(Baked quad, int color) {
+	private void flat(PackedQuad quad, int color) {
 		int here = color;
 		if (color == -1) {
-			here = LevelRenderer.getLightColor(region, state, lightFromOutside(quad) ? near.setWithOffset(pos, Baked.DIRECTIONS[quad.direction]) : pos);
+			here = LevelRenderer.getLightColor(region, state, lightFromOutside(quad) ? near.setWithOffset(pos, PackedQuad.DIRECTIONS[quad.direction]) : pos);
 		}
 		float brightness = brightness(quad);
 		for (int corner = 0; corner < 4; corner++) {
@@ -136,7 +136,7 @@ final class BlockMesher {
 	}
 
 	/** @return how bright the side is, unless that has to be kept apart from the occlusion */
-	private float brightness(Baked quad) {
+	private float brightness(PackedQuad quad) {
 		float brightness = region.shade(quad);
 		if (!region.style.occlusionInAlpha()) {
 			return brightness;
@@ -145,7 +145,7 @@ final class BlockMesher {
 		return 1;
 	}
 
-	private void smooth(int index, Baked[] quads) {
+	private void smooth(int index, PackedQuad[] quads) {
 		for (var quad : quads) {
 			if (quad.flat) {
 				flat(quad, -1);
@@ -162,7 +162,7 @@ final class BlockMesher {
 		}
 	}
 
-	private void emit(Baked quad) {
+	private void emit(PackedQuad quad) {
 		if (quad.tint != tint) {
 			tint = quad.tint;
 			sink.tint(tint == -1 ? -1 : colors.getColor(state, region, pos, tint));
@@ -177,14 +177,14 @@ final class BlockMesher {
 	}
 
 	/** @return whether the quad lies flat on the side of the block, so the light in front of it counts */
-	private boolean lightFromOutside(Baked baked) {
+	private boolean lightFromOutside(PackedQuad baked) {
 		return baked.onSide || baked.level && state.isCollisionShapeFullBlock(region, pos);
 	}
 
 	/** Light and shade at the four corners of a side, each the average of the four blocks that meet there. */
 	private void corners(int index, int side, boolean outside) {
 		int middle = outside ? index + STEP[side] : index;
-		int[] along = Baked.ALONG[side];
+		int[] along = PackedQuad.ALONG[side];
 		int a = middle + STEP[along[0]];
 		int b = middle + STEP[along[1]];
 		int c = middle + STEP[along[2]];
@@ -219,7 +219,7 @@ final class BlockMesher {
 	}
 
 	/** Between the corners of the block, light and shade change evenly. */
-	private void spread(Baked baked, float brightness) {
+	private void spread(PackedQuad baked, float brightness) {
 		if (baked.same != null) {
 			for (int i = 0; i < 4; i++) {
 				shade[i] = cornerShade[baked.same[i]] * brightness;

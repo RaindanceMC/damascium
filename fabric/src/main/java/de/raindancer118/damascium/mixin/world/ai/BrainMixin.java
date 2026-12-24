@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.ai;
 
-import de.raindancer118.damascium.world.Routine;
+import de.raindancer118.damascium.world.VillagerRoutine;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,12 +28,12 @@ abstract class BrainMixin<E extends LivingEntity> {
 	@Final
 	private Set<Activity> activeActivities;
 	@Unique
-	private Routine<BehaviorControl<? super E>> damascium$routine;
+	private VillagerRoutine<BehaviorControl<? super E>> damascium$routine;
 
 	@Unique
-	private Routine<BehaviorControl<? super E>> damascium$routine() {
+	private VillagerRoutine<BehaviorControl<? super E>> damascium$routine() {
 		if (damascium$routine == null) {
-			damascium$routine = new Routine<>(availableBehaviorsByPriority);
+			damascium$routine = new VillagerRoutine<>(availableBehaviorsByPriority);
 		}
 		return damascium$routine;
 	}

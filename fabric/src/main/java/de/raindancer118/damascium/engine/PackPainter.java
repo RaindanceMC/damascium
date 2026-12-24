@@ -23,7 +23,7 @@ final class PackPainter {
 	private static final float LOOSE_PIXELS = 2;
 
 	/** Known before other threads ask for the texts, because only the render thread can find out. */
-	private static final String TEXELS = Corners.isTexture() ? "#define DAMASCIUM_TEXELS\n" : "";
+	private static final String TEXELS = CornerViews.isTexture() ? "#define DAMASCIUM_TEXELS\n" : "";
 
 	static {
 		TerrainPasses.provide(PackPainter::inputs);
@@ -46,7 +46,7 @@ final class PackPainter {
 	private final long answer;
 	private long reported;
 	private final Trial trial = new Trial();
-	private final Stopwatch stopwatch = new Stopwatch(trial::took);
+	private final GpuStopwatch stopwatch = new GpuStopwatch(trial::took);
 	float loose = 0.25F;
 	private boolean isCut;
 	private long lastCut;
@@ -67,7 +67,7 @@ final class PackPainter {
 	}
 
 	static String inputs(int layer, boolean shadow) {
-		return TEXELS + (shadow ? "#define DAMASCIUM_SHADOW\n" : "") + (!shadow && layer < Layer.OPAQUE ? "#define DAMASCIUM_LISTED\n" : "") + Texts.read("pack.glsl");
+		return TEXELS + (shadow ? "#define DAMASCIUM_SHADOW\n" : "") + (!shadow && layer < Layer.OPAQUE ? "#define DAMASCIUM_LISTED\n" : "") + ShaderTexts.read("pack.glsl");
 	}
 
 	/** Binds everything but what the buffers of the draws are. @return null if the pack leaves this layer out */

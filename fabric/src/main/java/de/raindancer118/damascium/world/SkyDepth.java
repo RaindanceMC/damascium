@@ -59,17 +59,17 @@ public final class SkyDepth {
 			for (int i = 0; i < count; i++) {
 				int column = open[i];
 				var upperState = above[column];
-				int upperKinds = Kinds.of(upperState);
+				int upperKinds = BlockKinds.of(upperState);
 				int lastId = -1;
 				int y = 15;
 				for (; y >= 0; y--) {
 					int id = same ? 0 : ids[y << 8 | column];
-					if (id == lastId && (upperKinds & (Kinds.DIMS | Kinds.PLACED)) == 0 && Kinds.opens(upperKinds, Direction.UP) && Kinds.opens(upperKinds, Direction.DOWN)) {
+					if (id == lastId && (upperKinds & (BlockKinds.DIMS | BlockKinds.PLACED)) == 0 && BlockKinds.opens(upperKinds, Direction.UP) && BlockKinds.opens(upperKinds, Direction.DOWN)) {
 						continue;
 					}
 					lastId = id;
 					var state = palette.valueFor(id);
-					int kinds = Kinds.of(state);
+					int kinds = BlockKinds.of(state);
 					if (stops(chunk, upperState, upperKinds, state, kinds, column, bottom + y)) {
 						break;
 					}
@@ -90,11 +90,11 @@ public final class SkyDepth {
 
 	/** Whether light from above does not get into the block at this height. */
 	private boolean stops(BlockGetter level, BlockState upperState, int upperKinds, BlockState state, int kinds, int column, int y) {
-		if (((upperKinds | kinds) & Kinds.PLACED) == 0) {
-			if ((kinds & Kinds.DIMS) != 0) {
+		if (((upperKinds | kinds) & BlockKinds.PLACED) == 0) {
+			if ((kinds & BlockKinds.DIMS) != 0) {
 				return true;
 			}
-			if (Kinds.opens(upperKinds, Direction.DOWN) && Kinds.opens(kinds, Direction.UP)) {
+			if (BlockKinds.opens(upperKinds, Direction.DOWN) && BlockKinds.opens(kinds, Direction.UP)) {
 				return false;
 			}
 		}

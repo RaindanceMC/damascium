@@ -258,8 +258,8 @@ public final class SettingsScreen extends Screen {
 		double mouseY = Canvas.toUnits(minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight());
 		areas.clear();
 		window(canvas);
-		canvas.box(0, 0, SHEET, canvas.height, 0, Look.GROUND);
-		canvas.box(SHEET - 1, 0, 1, canvas.height, 0, Look.LINE);
+		canvas.box(0, 0, SHEET, canvas.height, 0, Palette.GROUND);
+		canvas.box(SHEET - 1, 0, 1, canvas.height, 0, Palette.LINE);
 		navigation(canvas, mouseX, mouseY);
 		list(canvas, mouseX, mouseY);
 		footer(canvas, mouseX, mouseY);
@@ -300,16 +300,16 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private void navigation(Canvas canvas, double mouseX, double mouseY) {
-		canvas.icon(Icon.DAMASCIUM, 24, 20, 28, Look.TEXT);
-		canvas.text("Damascium", 60, 40, 17, Type.STRONG, Look.TEXT);
-		canvas.box(20, HEADER, NAVIGATION - 32, 36, 6, Look.GROUND, search.isEmpty() ? Look.LINE_STRONG : Look.STEEL, 1);
-		canvas.icon(Icon.SEARCH, 30, HEADER + 10, 16, Look.TEXT_FAINT);
+		canvas.icon(Icon.DAMASCIUM, 24, 20, 28, Palette.TEXT);
+		canvas.text("Damascium", 60, 40, 17, FontRaster.STRONG, Palette.TEXT);
+		canvas.box(20, HEADER, NAVIGATION - 32, 36, 6, Palette.GROUND, search.isEmpty() ? Palette.LINE_STRONG : Palette.STEEL, 1);
+		canvas.icon(Icon.SEARCH, 30, HEADER + 10, 16, Palette.TEXT_FAINT);
 		if (search.isEmpty()) {
-			canvas.text(canvas.fit(Words.of("settings.search"), NAVIGATION - 76, 14, Type.TEXT), 54, HEADER + 23, 14, Type.TEXT, Look.TEXT_FAINT);
+			canvas.text(canvas.fit(Words.of("settings.search"), NAVIGATION - 76, 14, FontRaster.TEXT), 54, HEADER + 23, 14, FontRaster.TEXT, Palette.TEXT_FAINT);
 		} else {
-			float end = canvas.text(canvas.fit(search, NAVIGATION - 96, 14, Type.TEXT), 54, HEADER + 23, 14, Type.TEXT, Look.TEXT);
-			canvas.box(54 + end + 1, HEADER + 10, 1, 16, 0, Look.TEXT);
-			canvas.icon(Icon.CLOSE, NAVIGATION - 34, HEADER + 11, 14, Look.TEXT_SOFT);
+			float end = canvas.text(canvas.fit(search, NAVIGATION - 96, 14, FontRaster.TEXT), 54, HEADER + 23, 14, FontRaster.TEXT, Palette.TEXT);
+			canvas.box(54 + end + 1, HEADER + 10, 1, 16, 0, Palette.TEXT);
+			canvas.icon(Icon.CLOSE, NAVIGATION - 34, HEADER + 11, 14, Palette.TEXT_SOFT);
 			areas.add(new Area(NAVIGATION - 42, HEADER, 30, 36, () -> search("")));
 		}
 		float y = HEADER + 52;
@@ -321,16 +321,16 @@ public final class SettingsScreen extends Screen {
 				search("");
 			});
 			boolean active = search.isEmpty() && i == page;
-			int color = active ? Look.TEXT : area.has(mouseX, mouseY) ? Look.TEXT : Look.TEXT_SOFT;
+			int color = active ? Palette.TEXT : area.has(mouseX, mouseY) ? Palette.TEXT : Palette.TEXT_SOFT;
 			if (active) {
-				canvas.box(12, y + 8, 3, 20, 1.5F, Look.STEEL);
+				canvas.box(12, y + 8, 3, 20, 1.5F, Palette.STEEL);
 			}
 			canvas.icon(pages.get(i).icon(), 28, y + 9, 18, color);
-			canvas.text(pages.get(i).name(), 58, y + 23, 15, active ? Type.STRONG : Type.TEXT, color);
+			canvas.text(pages.get(i).name(), 58, y + 23, 15, active ? FontRaster.STRONG : FontRaster.TEXT, color);
 			areas.add(area);
 			y += 40;
 		}
-		canvas.box(NAVIGATION, 0, 1, canvas.height, 0, Look.LINE);
+		canvas.box(NAVIGATION, 0, 1, canvas.height, 0, Palette.LINE);
 	}
 
 	private void list(Canvas canvas, double mouseX, double mouseY) {
@@ -342,16 +342,16 @@ public final class SettingsScreen extends Screen {
 		if (search.isEmpty() && !inside.isEmpty()) {
 			title = button(canvas, Words.of("settings.back"), right, 16, false, this::back, mouseX, mouseY) - 16;
 		}
-		float named = canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, Type.STRONG), left, 42, 24, Type.STRONG, Look.TEXT);
-		boolean isBeside = canvas.width(note, 13, Type.TEXT) <= title - left - named - 24;
+		float named = canvas.text(canvas.fit(search.isEmpty() ? shown.name() : search, title - left, 24, FontRaster.STRONG), left, 42, 24, FontRaster.STRONG, Palette.TEXT);
+		boolean isBeside = canvas.width(note, 13, FontRaster.TEXT) <= title - left - named - 24;
 		float header = HEADER + (isBeside ? 0 : 12);
 		if (isBeside) {
-			canvas.rightAligned(note, title, 42, 13, Type.TEXT, Look.TEXT_SOFT);
+			canvas.rightAligned(note, title, 42, 13, FontRaster.TEXT, Palette.TEXT_SOFT);
 		} else {
-			canvas.text(canvas.fit(note, right - left, 13, Type.TEXT), left, 65, 13, Type.TEXT, Look.TEXT_SOFT);
+			canvas.text(canvas.fit(note, right - left, 13, FontRaster.TEXT), left, 65, 13, FontRaster.TEXT, Palette.TEXT_SOFT);
 		}
 		if (groups.isEmpty()) {
-			canvas.text(Words.of("settings.none", search), left, HEADER + 27, 15, Type.TEXT, Look.TEXT_SOFT);
+			canvas.text(Words.of("settings.none", search), left, HEADER + 27, 15, FontRaster.TEXT, Palette.TEXT_SOFT);
 		}
 		float content = -GROUP_GAP;
 		for (var group : groups) {
@@ -381,7 +381,7 @@ public final class SettingsScreen extends Screen {
 					if (row.top < bottom && row.top + row.height() > header) {
 						row.draw(canvas, mouseX, mouseY);
 						if (row != group.getLast()) {
-							canvas.box(left, row.top + row.height() - 1, right - left, 1, 0, Look.RAISED);
+							canvas.box(left, row.top + row.height() - 1, right - left, 1, 0, Palette.RAISED);
 						}
 					}
 				}
@@ -390,13 +390,13 @@ public final class SettingsScreen extends Screen {
 		if (scrollRoom > 0) {
 			float track = bottom - header;
 			float length = Math.max(24, track * track / (track + scrollRoom));
-			canvas.box(SHEET - 10, header + (track - length) * scroll / scrollRoom, 4, length, 2, Look.LINE);
+			canvas.box(SHEET - 10, header + (track - length) * scroll / scrollRoom, 4, length, 2, Palette.LINE);
 		}
 	}
 
 	private void footer(Canvas canvas, double mouseX, double mouseY) {
 		float top = canvas.height - FOOTER;
-		canvas.box(NAVIGATION + 1, top, SHEET - NAVIGATION - 2, 1, 0, Look.LINE);
+		canvas.box(NAVIGATION + 1, top, SHEET - NAVIGATION - 2, 1, 0, Palette.LINE);
 		float x = NAVIGATION + MARGIN;
 		if (Preview.coversWorld()) {
 			// These frames say nothing about the world
@@ -407,9 +407,9 @@ public final class SettingsScreen extends Screen {
 				Meter.restart();
 			}
 			var time = now > 0 ? Words.of("settings.frame", number(now)) : Words.of("settings.measuring");
-			x += canvas.text(time, x, top + 38, 15, Type.STRONG, now > 0 ? Look.TEXT : Look.TEXT_FAINT);
+			x += canvas.text(time, x, top + 38, 15, FontRaster.STRONG, now > 0 ? Palette.TEXT : Palette.TEXT_FAINT);
 			if (before > 0) {
-				canvas.text(Words.of("settings.before", number(before)), x + 12, top + 38, 14, Type.TEXT, Look.TEXT_FAINT);
+				canvas.text(Words.of("settings.before", number(before)), x + 12, top + 38, 14, FontRaster.TEXT, Palette.TEXT_FAINT);
 			}
 		}
 		float right = SHEET - MARGIN;
@@ -420,15 +420,15 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private float button(Canvas canvas, String text, float right, float y, boolean primary, Runnable action, double mouseX, double mouseY) {
-		float w = Math.round(canvas.width(text, 14, Type.STRONG)) + 48;
+		float w = Math.round(canvas.width(text, 14, FontRaster.STRONG)) + 48;
 		var area = new Area(right - w, y, w, 40, action);
 		boolean over = area.has(mouseX, mouseY);
 		if (primary) {
-			canvas.box(area.x, y, w, 40, 6, over ? Look.TEXT : Look.STEEL);
+			canvas.box(area.x, y, w, 40, 6, over ? Palette.TEXT : Palette.STEEL);
 		} else {
-			canvas.box(area.x, y, w, 40, 6, over ? Look.RAISED : Look.GROUND, Look.LINE_STRONG, 1);
+			canvas.box(area.x, y, w, 40, 6, over ? Palette.RAISED : Palette.GROUND, Palette.LINE_STRONG, 1);
 		}
-		canvas.centered(text, area.x + w / 2, y + 25, 14, Type.STRONG, primary ? Look.ON_STEEL : Look.TEXT);
+		canvas.centered(text, area.x + w / 2, y + 25, 14, FontRaster.STRONG, primary ? Palette.ON_STEEL : Palette.TEXT);
 		areas.add(area);
 		return area.x;
 	}

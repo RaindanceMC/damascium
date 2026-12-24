@@ -8,31 +8,31 @@ packs. The lists of two launches, one of them with `-Ddamascium.off=start,memory
 
 ## Theorem 1: the late DataFixer
 
-*`LateFixer` returns what Minecraft's DataFixer returns, for every type, input and pair of versions.*
+*`LazyDataFixer` returns what Minecraft's DataFixer returns, for every type, input and pair of versions.*
 
-`DataFixerUpper.update(type, input, version, newVersion)` consists of one `if (version < newVersion)` and returns `input` otherwise. `LateFixer` asks the same
+`DataFixerUpper.update(type, input, version, newVersion)` consists of one `if (version < newVersion)` and returns `input` otherwise. `LazyDataFixer` asks the same
 question first. If the answer is yes, it calls the real one, which is built by the same call as in Minecraft, only later. Building reads nothing that changes
 after the start: it is made of constants of `DataFixers`. `getSchema` always goes to the real one. Building happens under a lock, so it happens once.
 
 On 26.x the same call also builds the `FileFixerUpper`, which moves the files of older worlds. `LateFileFixer` hands everything to the real one, except the question whether a world of version `v` needs it. Minecraft
-answers `f(v) < latest`, where `f` is `v` or 0 and grows with `v`. For today's version the answer is no (`LateFixersTest`), so it is no for every later one, too, and only older ones need the real one.
+answers `f(v) < latest`, where `f` is `v` or 0 and grows with `v`. For today's version the answer is no (`LazyDataFixerTest`), so it is no for every later one, too, and only older ones need the real one.
 
 `DataFixers.optimize` only fills caches in advance. Whoever has a world of an older version gets that in the background once the title screen is there.
 
 Lost: warnings in the log about entities without a data fixer, which are meant for the developers of Minecraft. The first chunk, player or structure of an older
 version waits for the build (0.7 s) if it comes before the background is done.
 
-Checked by `LateFixerTest`.
+Checked by `LazyDataFixerTest`.
 
 ## Theorem 2: which sides carry something
 
-*`Sturdy.of(state)` has the bit of side `s` and type `t` exactly if `t.isSupporting(state, EmptyBlockGetter, 0, s)`.*
+*`SturdyFaces.of(state)` has the bit of side `s` and type `t` exactly if `t.isSupporting(state, EmptyBlockGetter, 0, s)`.*
 
 The three types ask the state for nothing but `getBlockSupportShape` and are functions of its result `S` and of `s`: the full type looks at the face shape of `S`, the
 other two join it with a constant. Shapes do not change. So equal `S` have equal answers, and `ShapePool.intern` replaces a shape only by one with the same cells and
 coordinates. A state that is asked for the same shape again gets the bits worked out for the first one.
 
-Checked by `SturdyTest` for every state of the game, all sides and types. Forgotten after `Blocks.rebuildCache`, on 26.x once the game is there, so nothing outlives the caches it was made for.
+Checked by `SturdyFacesTest` for every state of the game, all sides and types. Forgotten after `Blocks.rebuildCache`, on 26.x once the game is there, so nothing outlives the caches it was made for.
 
 ## Theorem 3: other time, same result
 
@@ -55,33 +55,33 @@ wait for a name a helper holds, which is a class of Minecraft or anything such a
 
 - Mixin and ASM. The loader gets both, and everything they use, from the class loader above, where nobody ever waits for the transformer.
 - MixinExtras. It uses only itself, Mixin and ASM. The part of it that classes of the game mention, `Operation` and the `Local...Ref`s, and what it needed in our launches is loaded before the first helper starts.
-- Plugins of mods. While the transformer changes a class, Mixin calls `preApply` and `postApply` of a plugin and nothing else. All other methods run while the configs are prepared, before `Main.main` and so before any helper. `Guests` reads
+- Plugins of mods. While the transformer changes a class, Mixin calls `preApply` and `postApply` of a plugin and nothing else. All other methods run while the configs are prepared, before `Main.main` and so before any helper. `TransformerGuests` reads
   the bytecode of every plugin: both methods have to be in the class itself and consist of one `return`. Fabric API's only plugin is like that.
-- Damascium's own plugin. It hangs `Foreign.Finished` into the transformer, which looks at finished classes with `Foreign`, its record `Change`, Java, ASM and Mixin. `onLoad` has all of them loaded, long before any helper. `ForeignTest` writes down what is loaded after that.
-- Other classes a config can name (`refmapWrapper`, `injectionPoints`, `dynamicSelectors`, the plugin of a `parent`), and extensions somebody has hung into the transformer. `Guests` and `Transformer` look for them.
+- Damascium's own plugin. It hangs `ForeignMixins.Finished` into the transformer, which looks at finished classes with `ForeignMixins`, its record `Change`, Java, ASM and Mixin. `onLoad` has all of them loaded, long before any helper. `ForeignMixinsTest` writes down what is loaded after that.
+- Other classes a config can name (`refmapWrapper`, `injectionPoints`, `dynamicSelectors`, the plugin of a `parent`), and extensions somebody has hung into the transformer. `TransformerGuests` and `Transformer` look for them.
 
 If any mod has something else than that, or something that cannot be read, there are no helpers and the game loads its classes as it does without Damascium. The lists only exist for Fabric, on NeoForge nobody helps at all.
 Not looked for, because it would mean reading every mixin of every mod: an `@At` that names a class of its own instead of one of Mixin's kinds.
 
 *Names.* The loader sets its table of names up when somebody asks for it first. After `Leftovers.forgetNames` (Fabric only, NeoForge has no such table) it is in the state it was in before that.
 
-Checked by `UnhurriedTest`, `ClassListTest`, `GuestsTest`.
+Checked by `BackgroundWorkTest`, `ClassListTest`, `TransformerGuestsTest`.
 
 ## Theorem 4: packed letters
 
-*`Glyphs.get(c)` has the same borders, width and 16 lines as the letter Minecraft has read, and exists for the same `c`.*
+*`CompactGlyphs.get(c)` has the same borders, width and 16 lines as the letter Minecraft has read, and exists for the same `c`.*
 
-A line of width 8, 16, 24 or 32 comes from Minecraft left aligned in 32 bits. For 8 and 16 bits, `Glyphs.of` checks that the rest is zero, so shifting it to the right and back loses nothing. For 24 and 32
+A line of width 8, 16, 24 or 32 comes from Minecraft left aligned in 32 bits. For 8 and 16 bits, `CompactGlyphs.of` checks that the rest is zero, so shifting it to the right and back loses nothing. For 24 and 32
 bits it is kept whole. Borders are checked to fit into a byte. If anything does not fit, everything stays as Minecraft made it.
 
-Checked by `GlyphsTest` on random letters of all widths.
+Checked by `CompactGlyphsTest` on random letters of all widths.
 
 ## Theorem 5: shared faces
 
 *Every list of faces of every model has the same number of faces in the same order, and each has the same corners, tint, side, sprite, shade and, on NeoForge, smooth or flat light.*
 
 A face is replaced only by one that is equal in all of these, compared in full and not by hash. Faces of other classes stay. Lists are replaced by ones with the same elements. Nobody writes to
-`BakedQuad.vertices` after baking: `FaceBakery` fills the array before the face exists, and the readers (`VertexConsumer.putBulkData`, `ModelBlockRenderer`, Damascium's own `Baked` and `MeshSink`) only read. The pool lives as long as
+`BakedQuad.vertices` after baking: `FaceBakery` fills the array before the face exists, and the readers (`VertexConsumer.putBulkData`, `ModelBlockRenderer`, Damascium's own `PackedQuad` and `MeshSink`) only read. The pool lives as long as
 `bakeModels`, so a resource reload starts with an empty one. A mod that writes into the
 corners of a finished model would change all equal faces with it, as it does with FerriteCore.
 
@@ -131,7 +131,7 @@ Checked by `ShapePoolTest` and `BlockCachesTest` for every state of the game.
 
 ## Theorem 10: models on all cores
 
-*`Oven` bakes the same models as `ModelBakery.bakeModels`, and states that shared one still do.*
+*`ModelOven` bakes the same models as `ModelBakery.bakeModels`, and states that shared one still do.*
 
 What comes out of a model is a function of the model, of those it is made of, of the rotation and of the textures. Nothing of that is written to while baking: all models and their parents were loaded and joined before, `ItemModelGenerator` has no memory, and each task
 builds its lists itself. So it makes no difference which thread bakes what, and when.
@@ -142,12 +142,12 @@ builds its lists itself. So it makes no difference which thread bakes what, and 
 Three things do have a memory. The cache of parts is a concurrent map now, and if two threads bake the same part, both go on with the one that was put in first, so there still is only one of each. `QuadPool` does the same for faces. The list of missing textures is only written
 to by one thread at a time, and every texture that is missing passes through it, because only the others are remembered.
 
-Minecraft bakes a model once for each state that has it, `Oven` once for all of them, and hands the same one to each. A baked model never changes.
+Minecraft bakes a model once for each state that has it, `ModelOven` once for all of them, and hands the same one to each. A baked model never changes.
 
-*Everybody else stays in charge.* If a mod has a mixin in one of the classes that take part, or takes part through the Fabric API, there is no `Oven`. Models of other classes, those with a geometry of a mod (NeoForge), those that need a model nobody has loaded and those that fail are left out,
+*Everybody else stays in charge.* If a mod has a mixin in one of the classes that take part, or takes part through the Fabric API, there is no `ModelOven`. Models of other classes, those with a geometry of a mod (NeoForge), those that need a model nobody has loaded and those that fail are left out,
 and Minecraft bakes them afterwards as always and says what is wrong with them.
 
-Checked by `OvenTest`: all 28,000 models, face by face.
+Checked by `ModelOvenTest`: all 28,000 models, face by face.
 
 ## Theorem 11: states on all cores
 
@@ -159,11 +159,11 @@ seen stays 0. ∎
 
 ## Theorem 12: letters that are there already
 
-*`Letters` hands out the table that reading the file again would make.*
+*`GlyphTables` hands out the table that reading the file again would make.*
 
 A table is a function of the bytes of the file and of the list of widths, and both are the key, the bytes as their SHA-256. Nothing changes a table once it is read: its letters are only looked up, and closing it does nothing (`GlyphProvider.close`, which `UnihexProvider` leaves as it is). ∎
 
-*Asking a table for its letters in advance does nothing.* `FontManager.finalizeProviderLoading` asks for each letter until one provider has it, and forgets the answer. That is there for providers that only begin to work when they are asked. Those in `Selection.TABLES` only look something up,
+*Asking a table for its letters in advance does nothing.* `FontManager.finalizeProviderLoading` asks for each letter until one provider has it, and forgets the answer. That is there for providers that only begin to work when they are asked. Those in `FontSelection.TABLES` only look something up,
 so without the questions they are as before. If a font has any other provider, all questions are asked. ∎
 
 ## Theorem 13: a new chunk
@@ -172,8 +172,8 @@ so without the questions they are as before. If a font has any other provider, a
 
 For each of the `n` sections of a new chunk, from bottom to top, Minecraft marks the section and all 26 around it. In the nine columns this reaches the heights `-1 ... n`, and in each of them section `i` marks the heights `i - 1`, `i` and `i + 1`.
 
-- `NewChunk` lets only every third section do it, beginning with the first, and the last one. Sections `0, 3, 6, ...` mark `-1 ... 1`, `2 ... 4`, `5 ... 7` and so on without a gap, up to at least `n - 2`. The last one marks `n - 2 ... n`. Together that is `-1 ... n`, and none of them marks anything else.
+- `ChunkArrival` lets only every third section do it, beginning with the first, and the last one. Sections `0, 3, 6, ...` mark `-1 ... 1`, `2 ... 4`, `5 ... 7` and so on without a gap, up to at least `n - 2`. The last one marks `n - 2 ... n`. Together that is `-1 ... n`, and none of them marks anything else.
 - Marking a section twice is the same as marking it once, in Minecraft's own renderer as in ours: a mark is set, and nothing takes it away before the loop is over, as it runs on the one thread that reads marks.
 - What else the loop does, telling the light engine which sections are empty, happens for every section as before, and does not look at marks. ∎
 
-With 24 sections, 243 marks are left of 648. `NewChunkTest` compares both sets for every height of a world.
+With 24 sections, 243 marks are left of 648. `ChunkArrivalTest` compares both sets for every height of a world.

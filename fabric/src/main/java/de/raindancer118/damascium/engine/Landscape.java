@@ -77,7 +77,7 @@ abstract class Landscape {
 	final ClientLevel level;
 	final Grid grid;
 	private final Reach finder;
-	private final Style style;
+	private final MeshStyle style;
 	final Matrix4f picture = new Matrix4f();
 	private final FrustumIntersection inPicture = new FrustumIntersection();
 	/** By slot, null for those without anything to know about. */
@@ -102,7 +102,7 @@ abstract class Landscape {
 	private final ConcurrentLinkedQueue<Looked> looked = new ConcurrentLinkedQueue<>();
 	/** First slots of columns whose unbuilt sections need to be looked through, so the search gets past them. */
 	private final IntOpenHashSet unseen = new IntOpenHashSet();
-	private final Edges edges = new Edges();
+	private final BorderColumns edges = new BorderColumns();
 	private final ReferenceLinkedOpenHashSet<Section> withBlockEntities = new ReferenceLinkedOpenHashSet<>();
 	private final ReferenceLinkedOpenHashSet<Section> sortable = new ReferenceLinkedOpenHashSet<>();
 	Reach.Result reach;
@@ -118,7 +118,7 @@ abstract class Landscape {
 	private final Backlog backlog = new Backlog();
 	/** Whether something was stored since the last {@link #rest} */
 	private boolean stored;
-	private final Copies copies = new Copies();
+	private final SectionCopies copies = new SectionCopies();
 	/** The view that nothing in the backlog was in. Until something changes, only what nobody looks at is left of it. */
 	private final Matrix4f finished = new Matrix4f();
 	private Vec3 finishedFrom;
@@ -143,7 +143,7 @@ abstract class Landscape {
 	private int looks;
 	private int mostJobs = LEAST_JOBS;
 	private int mostSpareJobs = LEAST_JOBS;
-	private final Pace pace = new Pace(System.nanoTime());
+	private final TravelDetector pace = new TravelDetector(System.nanoTime());
 	/** Something that nobody looks at has never been built. */
 	private boolean holes;
 	Vec3 camera = Vec3.ZERO;
@@ -158,7 +158,7 @@ abstract class Landscape {
 	private boolean cull = true;
 	private volatile boolean closed;
 
-	Landscape(ClientLevel level, Grid grid, Style style, boolean everywhere) {
+	Landscape(ClientLevel level, Grid grid, MeshStyle style, boolean everywhere) {
 		this.level = level;
 		this.grid = grid;
 		this.style = style;
@@ -307,7 +307,7 @@ abstract class Landscape {
 		if (!isBuildable(chunks, true)) {
 			return;
 		}
-		if (patient && !Edges.isComplete(i -> chunks[i] != null)) {
+		if (patient && !BorderColumns.isComplete(i -> chunks[i] != null)) {
 			edges.add(x, z, System.nanoTime());
 			return;
 		}
@@ -612,7 +612,7 @@ abstract class Landscape {
 			Workers.submitFirst(mesher -> {
 				var sight = new long[grid.height];
 				for (int i = 0; i < sight.length; i++) {
-					sight[i] = Sight.through(chunk.getSection(i));
+					sight[i] = SectionSight.through(chunk.getSection(i));
 				}
 				looked.add(new Looked(column, visit, sight));
 			});
@@ -975,8 +975,8 @@ abstract class Landscape {
 			float z = (float) (camera.z - (section.z << 4));
 			Workers.submit(mesher -> {
 				int[] to = new int[from.length];
-				var order = Blending.sort(from, to, from.length / Quads.INTS, x, y, z);
-				sorted.add(new Sorted(section, from, to, Blending.sort(marks, order)));
+				var order = TranslucentOrder.sort(from, to, from.length / Quads.INTS, x, y, z);
+				sorted.add(new Sorted(section, from, to, TranslucentOrder.sort(marks, order)));
 			});
 		}
 	}

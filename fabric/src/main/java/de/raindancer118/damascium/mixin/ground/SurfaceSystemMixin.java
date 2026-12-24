@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.ground;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import de.raindancer118.damascium.ground.Cover;
+import de.raindancer118.damascium.ground.SurfaceCover;
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -26,8 +26,8 @@ abstract class SurfaceSystemMixin {
 	@WrapMethod(method = "buildSurface")
 	private void damascium$cover(RandomState random, BiomeManager biomes, Registry<Biome> registry, boolean isFlat, WorldGenerationContext world, ChunkAccess chunk, NoiseChunk noise,
 		SurfaceRules.RuleSource rules, Operation<Void> original) {
-		if (Cover.isPossible(chunk, defaultBlock)) {
-			new Cover((SurfaceSystem) (Object) this, chunk).build(random, biomes, registry, isFlat, world, noise, rules);
+		if (SurfaceCover.isPossible(chunk, defaultBlock)) {
+			new SurfaceCover((SurfaceSystem) (Object) this, chunk).build(random, biomes, registry, isFlat, world, noise, rules);
 		} else {
 			original.call(random, biomes, registry, isFlat, world, chunk, noise, rules);
 		}

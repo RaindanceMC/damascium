@@ -1,15 +1,15 @@
 package de.raindancer118.damascium.mixin.sending;
 
-import de.raindancer118.damascium.sending.Seats;
+import de.raindancer118.damascium.sending.ConnectionSeats;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(ServerGamePacketListenerImpl.class)
-abstract class ServerGamePacketListenerImplMixin implements Seats.Seated {
+abstract class ServerGamePacketListenerImplMixin implements ConnectionSeats.Seated {
 	@Unique
-	private int damascium$seat = Seats.NEW;
+	private int damascium$seat = ConnectionSeats.NEW;
 
 	@Shadow
 	public abstract boolean isAcceptingMessages();

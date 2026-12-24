@@ -64,7 +64,7 @@ class SavingTest {
 			}
 
 			var found = new HashMap<BlockState, Integer>();
-			Packing.count(container, (state, count) -> found.merge(state, count, Integer::sum));
+			SectionPacking.count(container, (state, count) -> found.merge(state, count, Integer::sum));
 			assertEquals(expected, found);
 
 			// Counts anew when it is made

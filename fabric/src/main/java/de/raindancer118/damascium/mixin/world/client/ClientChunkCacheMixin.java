@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.world.client;
 
-import de.raindancer118.damascium.world.Ambience;
-import de.raindancer118.damascium.world.Haze;
+import de.raindancer118.damascium.world.BiomeAmbience;
+import de.raindancer118.damascium.world.SkyColors;
 import java.util.function.Consumer;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -43,19 +43,19 @@ abstract class ClientChunkCacheMixin {
 
 	@Inject(method = "drop", at = @At("RETURN"))
 	private void damascium$gone(ChunkPos pos, CallbackInfo ci) {
-		((Haze.Holding) level).damascium$haze().change(pos.x, pos.z);
+		((SkyColors.Holding) level).damascium$haze().change(pos.x, pos.z);
 	}
 
 	@Inject(method = {"updateViewCenter", "updateViewRadius"}, at = @At("RETURN"))
 	private void damascium$moved(CallbackInfo ci) {
-		((Haze.Holding) level).damascium$haze().change();
+		((SkyColors.Holding) level).damascium$haze().change();
 	}
 
 	@Unique
 	private void damascium$listen(int x, int z, LevelChunk chunk) {
-		((Haze.Holding) level).damascium$haze().change(x, z);
+		((SkyColors.Holding) level).damascium$haze().change(x, z);
 		if (chunk != null) {
-			((Ambience.Holding) level).damascium$ambience().arrive(chunk.getSections());
+			((BiomeAmbience.Holding) level).damascium$ambience().arrive(chunk.getSections());
 		}
 	}
 }

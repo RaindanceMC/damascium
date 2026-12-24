@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.save;
 
-import de.raindancer118.damascium.world.Packing;
+import de.raindancer118.damascium.world.SectionPacking;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +27,7 @@ abstract class PalettedContainerMixin<T> {
 	private void damascium$packSingle(IdMap<T> ids, PalettedContainer.Strategy strategy, CallbackInfoReturnable<PalettedContainerRO.PackedData<T>> cir) {
 		acquire();
 		try {
-			@SuppressWarnings("unchecked") var only = Packing.only((PalettedContainer<T>) (Object) this);
+			@SuppressWarnings("unchecked") var only = SectionPacking.only((PalettedContainer<T>) (Object) this);
 			if (only != null && strategy.calculateBitsForSerialization(ids, 1) == 0) {
 				cir.setReturnValue(new PalettedContainerRO.PackedData<>(new ArrayList<>(List.of(only)), Optional.empty()));
 			}
@@ -38,7 +38,7 @@ abstract class PalettedContainerMixin<T> {
 
 	@Inject(method = "swapPalette", at = @At("HEAD"), cancellable = true)
 	private static void damascium$renumber(int[] numbers, IntUnaryOperator renumbering, CallbackInfo ci) {
-		Packing.renumber(numbers, renumbering);
+		SectionPacking.renumber(numbers, renumbering);
 		ci.cancel();
 	}
 }

@@ -8,7 +8,7 @@ final class Term {
 
 	final int id;
 	final Kind kind;
-	/** CONSTANT: the value, 0 or 1 if it is a truth. INPUT: the method of {@link Moment}. LOAD: the {@link Place}. CALL: an operator, or a method of {@link Functions}. */
+	/** CONSTANT: the value, 0 or 1 if it is a truth. INPUT: the method of {@link EntityMoment}. LOAD: the {@link Place}. CALL: an operator, or a method of {@link Functions}. */
 	final Object what;
 	final Term[] of;
 	final boolean isTruth;

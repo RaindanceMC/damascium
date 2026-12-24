@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.poi;
 
-import de.raindancer118.damascium.world.Columns;
+import de.raindancer118.damascium.world.PoiColumns;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import java.util.Optional;
 import net.minecraft.core.SectionPos;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SectionStorage.class)
-abstract class SectionStorageMixin<R> implements Columns.Holder {
+abstract class SectionStorageMixin<R> implements PoiColumns.Holder {
 	@Shadow
 	@Final
 	private Long2ObjectMap<Optional<R>> storage;
@@ -28,12 +28,12 @@ abstract class SectionStorageMixin<R> implements Columns.Holder {
 	@Final
 	protected LevelHeightAccessor levelHeightAccessor;
 	@Unique
-	private Columns damascium$columns;
+	private PoiColumns damascium$columns;
 
 	@Override
-	public Columns damascium$columns() {
+	public PoiColumns damascium$columns() {
 		if (damascium$columns == null) {
-			damascium$columns = new Columns(levelHeightAccessor.getMinSection(), levelHeightAccessor.getSectionsCount());
+			damascium$columns = new PoiColumns(levelHeightAccessor.getMinSection(), levelHeightAccessor.getSectionsCount());
 		}
 		return damascium$columns;
 	}

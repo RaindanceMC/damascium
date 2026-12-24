@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.batch;
 
-import de.raindancer118.damascium.batch.Tasks;
+import de.raindancer118.damascium.batch.TaskCounter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.thread.BlockableEventLoop;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +13,7 @@ abstract class BlockableEventLoopMixin {
 	@Inject(method = "doRunTask", at = @At("HEAD"))
 	private void damascium$count(Runnable task, CallbackInfo ci) {
 		if ((Object) this instanceof Minecraft) {
-			Tasks.count++;
+			TaskCounter.count++;
 		}
 	}
 }

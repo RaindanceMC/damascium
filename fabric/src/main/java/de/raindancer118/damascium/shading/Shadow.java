@@ -25,7 +25,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class Shadow {
 	private final Pipeline pipeline;
-	private final Twice twice;
+	private final EntityReplay twice;
 	private final boolean terrain;
 	private final boolean translucent;
 	private final boolean entities;
@@ -87,7 +87,7 @@ final class Shadow {
 		} finally {
 			pipeline.distant.endShadow();
 			pipeline.terrain.isShadow = false;
-			Marks.stage(RenderStage.NONE);
+			VertexMarks.stage(RenderStage.NONE);
 			view.popMatrix();
 			RenderSystem.applyModelViewMatrix();
 			RenderSystem.setProjectionMatrix(projection, sorting);
@@ -109,11 +109,11 @@ final class Shadow {
 		map.prepare(at.x, at.y, at.z);
 		game.getEntityRenderDispatcher().prepare(game.level, game.gameRenderer.getMainCamera(), game.crosshairPickEntity);
 		game.getBlockEntityRenderDispatcher().prepare(game.level, game.gameRenderer.getMainCamera(), game.hitResult);
-		Marks.stage(RenderStage.ENTITIES);
+		VertexMarks.stage(RenderStage.ENTITIES);
 		batching.damascium$begin();
 		// What nobody sees is not worth a copy. Whoever does not collect finishes a buffer for each type, then there is nothing to copy
 		Frustum picture = null;
-		if (Twice.on && batching.damascium$collects()) {
+		if (EntityReplay.on && batching.damascium$collects()) {
 			picture = new Frustum(pipeline.world.view, pipeline.world.projection);
 			picture.prepare(at.x, at.y, at.z);
 			twice.begin(buffers);
@@ -137,7 +137,7 @@ final class Shadow {
 		batching.damascium$end();
 		buffers.endBatch();
 		if (blockEntities || lights) {
-			Marks.stage(RenderStage.BLOCK_ENTITIES);
+			VertexMarks.stage(RenderStage.BLOCK_ENTITIES);
 			batching.damascium$begin();
 			drawBlockEntities(map, at, partialTick, buffers, batching);
 			batching.damascium$end();

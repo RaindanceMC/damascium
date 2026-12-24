@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.start;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.start.Oven;
+import de.raindancer118.damascium.start.ModelOven;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import java.util.Collection;
@@ -53,7 +53,7 @@ abstract class ModelBakeryMixin {
 	@WrapOperation(method = "bakeModels", at = @At(value = "INVOKE", target = "Ljava/util/Map;forEach(Ljava/util/function/BiConsumer;)V"))
 	private void damascium$onAllCores(Map<ModelResourceLocation, UnbakedModel> models, BiConsumer<ModelResourceLocation, UnbakedModel> bake, Operation<Void> original,
 		ModelBakery.TextureGetter textures) {
-		var baked = Oven.isSafe() ? Oven.bake(models, unbakedCache, textures) : Map.<UnbakedModel, BakedModel>of();
+		var baked = ModelOven.isSafe() ? ModelOven.bake(models, unbakedCache, textures) : Map.<UnbakedModel, BakedModel>of();
 		original.call(models, (BiConsumer<ModelResourceLocation, UnbakedModel>) (name, model) -> {
 			var done = baked.get(model);
 			if (done == null) {

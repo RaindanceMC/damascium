@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.start;
 
-import de.raindancer118.damascium.start.Unhurried;
+import de.raindancer118.damascium.start.BackgroundWork;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -21,13 +21,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ChunkGeneratorStructureState.class)
 abstract class StructureStateMixin {
 	@Unique
-	private Unhurried damascium$later;
+	private BackgroundWork damascium$later;
 
 	@ModifyArg(method = "generateRingPositions", at = @At(value = "INVOKE",
 		target = "Ljava/util/concurrent/CompletableFuture;supplyAsync(Ljava/util/function/Supplier;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"))
 	private Executor damascium$later(Executor workers) {
 		if (damascium$later == null) {
-			damascium$later = new Unhurried("Damascium strongholds", Duration.ofSeconds(10), workers);
+			damascium$later = new BackgroundWork("Damascium strongholds", Duration.ofSeconds(10), workers);
 		}
 		return damascium$later;
 	}

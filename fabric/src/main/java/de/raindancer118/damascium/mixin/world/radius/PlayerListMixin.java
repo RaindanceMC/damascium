@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.world.radius;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.world.Reach;
+import de.raindancer118.damascium.world.PlayerReach;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSetChunkCacheRadiusPacket;
 import net.minecraft.server.MinecraftServer;
@@ -24,7 +24,7 @@ abstract class PlayerListMixin {
 
 	@WrapOperation(method = "setViewDistance", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/players/PlayerList;broadcastAll(Lnet/minecraft/network/protocol/Packet;)V"))
 	private void damascium$tellWhatThereIs(PlayerList self, Packet<?> packet, Operation<Void> broadcast, @Local(argsOnly = true) int viewDistance) {
-		if (viewDistance <= Reach.MINECRAFTS) {
+		if (viewDistance <= PlayerReach.MINECRAFTS) {
 			broadcast.call(self, packet);
 			return;
 		}

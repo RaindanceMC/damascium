@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.quality;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import de.raindancer118.damascium.engine.SmallWorld;
+import de.raindancer118.damascium.engine.ScaledWorld;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class MinecraftMixin {
 	@ModifyReturnValue(method = "getMainRenderTarget", at = @At("RETURN"))
 	private RenderTarget damascium$smallWorld(RenderTarget window) {
-		var target = SmallWorld.target();
+		var target = ScaledWorld.target();
 		return target == null ? window : target;
 	}
 }

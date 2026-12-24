@@ -4,10 +4,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import de.raindancer118.damascium.world.Close;
-import de.raindancer118.damascium.world.Roster;
-import de.raindancer118.damascium.world.Ticking;
-import de.raindancer118.damascium.world.Turns;
+import de.raindancer118.damascium.world.PlayerProximity;
+import de.raindancer118.damascium.world.TickingChunks;
+import de.raindancer118.damascium.world.TickingRules;
+import de.raindancer118.damascium.world.LivingChunks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -32,28 +32,28 @@ abstract class ServerChunkCacheMixin {
 	@Final
 	private DistanceManager distanceManager;
 	@Unique
-	private final Turns damascium$turns = new Turns();
+	private final LivingChunks damascium$turns = new LivingChunks();
 
 	@Unique
 	@SuppressWarnings("unchecked")
-	private Roster<ChunkHolder, ServerChunkCache.ChunkAndHolder> damascium$roster() {
-		return ((Roster.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunkMap).damascium$roster();
+	private TickingChunks<ChunkHolder, ServerChunkCache.ChunkAndHolder> damascium$roster() {
+		return ((TickingChunks.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunkMap).damascium$roster();
 	}
 
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Lcom/google/common/collect/Lists;newArrayListWithCapacity(I)Ljava/util/ArrayList;"))
 	private ArrayList<ServerChunkCache.ChunkAndHolder> damascium$call(int size, Operation<ArrayList<ServerChunkCache.ChunkAndHolder>> empty) {
-		return Ticking.IS_KNOWN ? damascium$roster().call() : empty.call(size);
+		return TickingRules.IS_KNOWN ? damascium$roster().call() : empty.call(size);
 	}
 
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;getChunks()Ljava/lang/Iterable;"))
 	private Iterable<ChunkHolder> damascium$nobodyIsMissing(ChunkMap chunks, Operation<Iterable<ChunkHolder>> all) {
-		return Ticking.IS_KNOWN ? List.of() : all.call(chunks);
+		return TickingRules.IS_KNOWN ? List.of() : all.call(chunks);
 	}
 
 	/** After this, only those that live are in the list. */
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Lnet/minecraft/Util;shuffle(Ljava/util/List;Lnet/minecraft/util/RandomSource;)V"))
 	private void damascium$turns(List<ServerChunkCache.ChunkAndHolder> chunks, RandomSource random, Operation<Void> shuffle, @Local LocalRef<List<ServerChunkCache.ChunkAndHolder>> list) {
-		var turns = !Ticking.IS_KNOWN || ((Turns.Forcing) distanceManager).damascium$forces() ? null : damascium$turns.draw(chunks, damascium$roster(), ((Close.Players) chunkMap).damascium$close(), random);
+		var turns = !TickingRules.IS_KNOWN || ((LivingChunks.Forcing) distanceManager).damascium$forces() ? null : damascium$turns.draw(chunks, damascium$roster(), ((PlayerProximity.Players) chunkMap).damascium$close(), random);
 		if (turns != null) {
 			list.set(turns);
 			return;
@@ -65,9 +65,9 @@ abstract class ServerChunkCacheMixin {
 	/** Most have nothing to say. */
 	@WrapOperation(method = "tickChunks", at = @At(value = "INVOKE", target = "Ljava/util/List;forEach(Ljava/util/function/Consumer;)V"))
 	private void damascium$onlyNews(List<ServerChunkCache.ChunkAndHolder> chunks, Consumer<ServerChunkCache.ChunkAndHolder> broadcast, Operation<Void> everybody) {
-		if (Ticking.ARE_NEWS_KNOWN) {
+		if (TickingRules.ARE_NEWS_KNOWN) {
 			damascium$roster().forNews(chunk -> {
-				((Roster.Member) chunk.holder()).damascium$isOld();
+				((TickingChunks.Member) chunk.holder()).damascium$isOld();
 				broadcast.accept(chunk);
 			});
 		} else {

@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.world.spawn;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.world.Close;
+import de.raindancer118.damascium.world.PlayerProximity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
@@ -24,8 +24,8 @@ abstract class NearestPlayerMixin {
 	private static final String damascium$SPAWN = "spawnCategoryForPosition(Lnet/minecraft/world/entity/MobCategory;Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/NaturalSpawner$SpawnPredicate;Lnet/minecraft/world/level/NaturalSpawner$AfterSpawnCallback;)V";
 
 	@Unique
-	private static Close damascium$close(ServerLevel level) {
-		return ((Close.Players) level.getChunkSource().chunkMap).damascium$close();
+	private static PlayerProximity damascium$close(ServerLevel level) {
+		return ((PlayerProximity.Players) level.getChunkSource().chunkMap).damascium$close();
 	}
 
 	@Inject(method = damascium$SPAWN, at = @At("HEAD"))
@@ -35,7 +35,7 @@ abstract class NearestPlayerMixin {
 
 	@WrapOperation(method = damascium$SPAWN, at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;getNearestPlayer(DDDDZ)Lnet/minecraft/world/entity/player/Player;"))
 	private static Player damascium$nearest(ServerLevel level, double x, double y, double z, double far, boolean isPicky, Operation<Player> find) {
-		return Close.isMinecraftsNearest() ? damascium$close(level).nearest.find(level.players(), EntitySelector.NO_SPECTATORS, x, y, z) : find.call(level, x, y, z, far, isPicky);
+		return PlayerProximity.isMinecraftsNearest() ? damascium$close(level).nearest.find(level.players(), EntitySelector.NO_SPECTATORS, x, y, z) : find.call(level, x, y, z, far, isPicky);
 	}
 
 	/** From here on others have their turn. */

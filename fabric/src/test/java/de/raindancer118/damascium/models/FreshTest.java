@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class FreshTest {
 	private static final Path PACK = Path.of("../run/lab/packs/fresh-animations/FreshAnimations.zip");
 	private static final List<String> COMPLAINTS = new ArrayList<>();
-	private static Map<Names.Model, Family> families;
+	private static Map<ModelNames.Model, Family> families;
 
 	@BeforeAll
 	static void read() throws Exception {
@@ -45,17 +45,17 @@ class FreshTest {
 		var random = new java.util.Random(1);
 		int[] count = new int[1];
 		families.forEach((model, family) -> {
-			var layer = LayerDefinitions.createRoots().entrySet().stream().filter(entry -> model.equals(Names.of(entry.getKey(), false)) || model.equals(Names.of(entry.getKey(), true))).findFirst().orElseThrow();
+			var layer = LayerDefinitions.createRoots().entrySet().stream().filter(entry -> model.equals(ModelNames.of(entry.getKey(), false)) || model.equals(ModelNames.of(entry.getKey(), true))).findFirst().orElseThrow();
 			for (var variant : family.variants) {
 				var rig = new Rig(layer.getValue().bakeRoot(), new Family(List.of(variant), Map.of(), model, null, ""));
 				var memory = Shapes.firstMemory().clone();
 				var walk = new Walk(variant);
 				for (int frame = 0; frame < 20; frame++) {
-					Moment.frame = frame;
-					Moment.set(null, random.nextFloat() * 10, random.nextFloat(), frame + random.nextFloat(), random.nextFloat() * 90 - 45, random.nextFloat() * 90 - 45, frame > 10 ? random.nextFloat() : 0);
+					EntityMoment.frame = frame;
+					EntityMoment.set(null, random.nextFloat() * 10, random.nextFloat(), frame + random.nextFloat(), random.nextFloat() * 90 - 45, random.nextFloat() * 90 - 45, frame > 10 ? random.nextFloat() : 0);
 					rig.root.getAllParts().forEach(ModelPart::resetPose);
 					var expected = walk.results(rig);
-					variant.motion().run(rig.parts(0), rig.left(0), memory, Shapes.shared(), new double[Around.values().length], variant.room);
+					variant.motion().run(rig.parts(0), rig.left(0), memory, Shapes.shared(), new double[EntityOffsets.values().length], variant.room);
 					expected.forEach((place, value) -> {
 						if (place.kind() == Place.Kind.PART) {
 							var part = rig.parts(0)[variant.bones.indexOf(place.bone())];
@@ -74,7 +74,7 @@ class FreshTest {
 		var wrong = new TreeMap<String, String>();
 		int[] count = new int[1];
 		LayerDefinitions.createRoots().forEach((layer, definition) -> {
-			var model = Names.of(layer, false);
+			var model = ModelNames.of(layer, false);
 			var family = model == null ? null : families.get(model);
 			if (family == null) {
 				return;
@@ -82,10 +82,10 @@ class FreshTest {
 			var rig = new Rig(definition.bakeRoot(), family);
 			var memory = new Memory(new Slots(), BlockPos.ZERO);
 			for (int frame = 0; frame < 3; frame++) {
-				Moment.frame = frame;
-				Moment.age = frame;
-				Moment.memory = null;
-				rig.move(new double[Around.values().length]);
+				EntityMoment.frame = frame;
+				EntityMoment.age = frame;
+				EntityMoment.memory = null;
+				rig.move(new double[EntityOffsets.values().length]);
 				count[0]++;
 			}
 			rig.root.getAllParts().forEach(part -> {

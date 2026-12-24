@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.sharing;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.sharing.Parcel;
+import de.raindancer118.damascium.sharing.ChunkParcel;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
@@ -16,12 +16,12 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ClientboundLevelChunkPacketData.class)
 abstract class ClientboundLevelChunkPacketDataMixin {
 	@Unique
-	private Parcel damascium$parcel;
+	private ChunkParcel damascium$parcel;
 
 	@WrapOperation(method = "<init>(Lnet/minecraft/world/level/chunk/LevelChunk;)V", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;calculateChunkSize(Lnet/minecraft/world/level/chunk/LevelChunk;)I"))
 	private int damascium$pack(LevelChunk chunk, Operation<Integer> original) {
-		damascium$parcel = Parcel.of(chunk);
+		damascium$parcel = ChunkParcel.of(chunk);
 		return damascium$parcel == null ? original.call(chunk) : 0;
 	}
 

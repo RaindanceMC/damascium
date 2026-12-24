@@ -4,8 +4,8 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
-import de.raindancer118.damascium.world.Ambience;
-import de.raindancer118.damascium.world.Haze;
+import de.raindancer118.damascium.world.BiomeAmbience;
+import de.raindancer118.damascium.world.SkyColors;
 import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -22,11 +22,11 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClientLevel.class)
-abstract class ClientLevelMixin implements Ambience.Holding, Haze.Holding {
+abstract class ClientLevelMixin implements BiomeAmbience.Holding, SkyColors.Holding {
 	@Unique
-	private Ambience damascium$ambience;
+	private BiomeAmbience damascium$ambience;
 	@Unique
-	private Haze damascium$haze;
+	private SkyColors damascium$haze;
 
 	/** Other mods bring chunk caches of their own, which do not tell what happens in them. */
 	@Unique
@@ -38,17 +38,17 @@ abstract class ClientLevelMixin implements Ambience.Holding, Haze.Holding {
 	public abstract Holder<Biome> getUncachedNoiseBiome(int x, int y, int z);
 
 	@Override
-	public Ambience damascium$ambience() {
+	public BiomeAmbience damascium$ambience() {
 		if (damascium$ambience == null) {
-			damascium$ambience = new Ambience(getUncachedNoiseBiome(0, 0, 0));
+			damascium$ambience = new BiomeAmbience(getUncachedNoiseBiome(0, 0, 0));
 		}
 		return damascium$ambience;
 	}
 
 	@Override
-	public Haze damascium$haze() {
+	public SkyColors damascium$haze() {
 		if (damascium$haze == null) {
-			damascium$haze = new Haze(damascium$hears());
+			damascium$haze = new SkyColors(damascium$hears());
 		}
 		return damascium$haze;
 	}

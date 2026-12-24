@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import de.raindancer118.damascium.shading.Frame;
 import de.raindancer118.damascium.shading.Marked;
-import de.raindancer118.damascium.shading.Marks;
+import de.raindancer118.damascium.shading.VertexMarks;
 import java.util.List;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;
@@ -18,11 +18,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(VertexBuffer.class)
 abstract class VertexBufferMixin {
 	@Unique
-	private List<Marks.Run> damascium$runs = List.of();
+	private List<VertexMarks.Run> damascium$runs = List.of();
 
 	@Inject(method = "upload", at = @At("HEAD"))
 	private void damascium$keepRuns(MeshData mesh, CallbackInfo ci) {
-		damascium$runs = Marks.byIndex(((Marked) (Object) mesh).damascium$runs(), mesh);
+		damascium$runs = VertexMarks.byIndex(((Marked) (Object) mesh).damascium$runs(), mesh);
 	}
 
 	@Inject(method = "_drawWithShader", at = @At("HEAD"), cancellable = true)

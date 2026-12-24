@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "de.raindancer118.damascium.engine.Card")
+@Mixin(targets = "de.raindancer118.damascium.engine.TerrainRenderer")
 abstract class CardMixin {
 	@Inject(method = "drawInView", at = @At("HEAD"))
 	private void duel$drawInView(CallbackInfo ci) {

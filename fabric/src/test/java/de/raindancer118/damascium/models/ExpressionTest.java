@@ -17,9 +17,9 @@ class ExpressionTest {
 	/** Names of inputs with a value that is easy to tell apart */
 	@BeforeEach
 	void set() {
-		Moment.set(null, 2, 3, 5, -7, 0.5f, 0);
-		Moment.rule = 0;
-		Moment.frame = 0;
+		EntityMoment.set(null, 2, 3, 5, -7, 0.5f, 0);
+		EntityMoment.rule = 0;
+		EntityMoment.frame = 0;
 	}
 
 	@ParameterizedTest

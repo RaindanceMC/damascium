@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.duel.check.mixin;
 
 import de.raindancer118.damascium.duel.check.Checks;
-import de.raindancer118.damascium.world.Nearest;
+import de.raindancer118.damascium.world.NearestPlayers;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = Nearest.class, remap = false)
+@Mixin(value = NearestPlayers.class, remap = false)
 abstract class NearestCheck {
 	@Inject(method = "find", at = @At("RETURN"))
 	private void damascium_duel$askEverybody(Iterable<? extends Entity> all, Predicate<? super Entity> counts, double x, double y, double z, CallbackInfoReturnable<Entity> cir) {

@@ -17,13 +17,13 @@ public final class FakePack implements AutoCloseable {
 
 	/** What is drawn next belongs to this. */
 	public void draws(int entity, int blockEntity) {
-		Marks.entity(entity);
-		Marks.blockEntity(blockEntity);
+		VertexMarks.entity(entity);
+		VertexMarks.blockEntity(blockEntity);
 	}
 
 	@Override
 	public void close() {
-		Marks.forget();
+		VertexMarks.forget();
 		try {
 			PIPELINE.set(null, null);
 		} catch (IllegalAccessException broken) {

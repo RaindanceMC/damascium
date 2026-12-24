@@ -10,8 +10,8 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import de.raindancer118.damascium.shading.CubeWriter;
 import de.raindancer118.damascium.shading.Frame;
 import de.raindancer118.damascium.shading.Marked;
-import de.raindancer118.damascium.shading.Marks;
-import de.raindancer118.damascium.shading.Twice;
+import de.raindancer118.damascium.shading.VertexMarks;
+import de.raindancer118.damascium.shading.EntityReplay;
 import java.util.List;
 import net.minecraft.client.model.geom.ModelPart;
 import org.lwjgl.system.MemoryUtil;
@@ -24,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 /** Notes which vertices belong to which entity. Costs one comparison per vertex, or per cube. */
 @Mixin(BufferBuilder.class)
-abstract class BufferBuilderMixin implements CubeWriter.Target, Marks.Target, Twice.Source {
+abstract class BufferBuilderMixin implements CubeWriter.Target, VertexMarks.Target, EntityReplay.Source {
 	@Shadow
 	@Final
 	private static boolean IS_LITTLE_ENDIAN;
@@ -51,7 +51,7 @@ abstract class BufferBuilderMixin implements CubeWriter.Target, Marks.Target, Tw
 	@Unique
 	private int damascium$stamp = -1;
 	@Unique
-	private List<Marks.Run> damascium$runs;
+	private List<VertexMarks.Run> damascium$runs;
 	@Unique
 	private int damascium$touched = -1;
 
@@ -103,15 +103,15 @@ abstract class BufferBuilderMixin implements CubeWriter.Target, Marks.Target, Tw
 	}
 
 	@Override
-	public List<Marks.Run> damascium$runs(int first, int count) {
-		return Marks.cut(damascium$runs, first, first + count);
+	public List<VertexMarks.Run> damascium$runs(int first, int count) {
+		return VertexMarks.cut(damascium$runs, first, first + count);
 	}
 
 	@Override
-	public void damascium$add(long from, int count, List<Marks.Run> runs) {
+	public void damascium$add(long from, int count, List<VertexMarks.Run> runs) {
 		ensureBuilding();
 		endLastVertex();
-		damascium$runs = Marks.add(damascium$runs, vertices, runs);
+		damascium$runs = VertexMarks.add(damascium$runs, vertices, runs);
 		// Whatever comes next has to say again what it is
 		damascium$stamp = -1;
 		long to = buffer.reserve(count * vertexSize);
@@ -129,10 +129,10 @@ abstract class BufferBuilderMixin implements CubeWriter.Target, Marks.Target, Tw
 
 	@ModifyExpressionValue(method = "beginVertex", at = @At(value = "FIELD", target = "Lcom/mojang/blaze3d/vertex/BufferBuilder;vertices:I", opcode = Opcodes.GETFIELD))
 	private int damascium$mark(int vertex) {
-		if (damascium$stamp != Marks.stamp) {
-			damascium$stamp = Marks.stamp;
+		if (damascium$stamp != VertexMarks.stamp) {
+			damascium$stamp = VertexMarks.stamp;
 			if (Frame.isDrawing()) {
-				damascium$runs = Marks.add(damascium$runs, vertex);
+				damascium$runs = VertexMarks.add(damascium$runs, vertex);
 			}
 		}
 		return vertex;

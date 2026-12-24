@@ -121,7 +121,7 @@ public final class Proof {
 			return;
 		}
 		try {
-			int[] head = new int[7 * Listing.COUNTER_BYTES / 4];
+			int[] head = new int[7 * QuadLists.COUNTER_BYTES / 4];
 			GL45C.glGetNamedBufferSubData(((Buffer) get(get(gpu, "last"), "frame")).id(), 0, head);
 			System.out.printf("NUMBERS sections %d, blocks %,d, drawn before %,d, new %,d%n", ((int[]) get(gpu, "listed")).length, head[3], total(head, 0), total(head, Layer.OPAQUE));
 		} catch (ReflectiveOperationException failure) {
@@ -130,7 +130,7 @@ public final class Proof {
 	}
 
 	private static int total(int[] head, int from) {
-		return IntStream.range(from, from + Layer.OPAQUE).map(kind -> head[(kind + 1) * Listing.COUNTER_BYTES / 4]).sum();
+		return IntStream.range(from, from + Layer.OPAQUE).map(kind -> head[(kind + 1) * QuadLists.COUNTER_BYTES / 4]).sum();
 	}
 
 	public static List<String> meshes() {
@@ -183,11 +183,11 @@ public final class Proof {
 	public static void end(Object gpu, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		try {
 			if (pack(gpu) == null) {
-				check((Gpu) gpu, view, projection, camera);
+				check((ComputeRenderer) gpu, view, projection, camera);
 			} else {
 				frames++;
 				SkyProof.afterColors(isEarly);
-				checkPacked((Gpu) gpu, 0, Layer.OPAQUE, view, projection, camera);
+				checkPacked((ComputeRenderer) gpu, 0, Layer.OPAQUE, view, projection, camera);
 			}
 		} catch (ReflectiveOperationException failure) {
 			throw new IllegalStateException(failure);
@@ -200,7 +200,7 @@ public final class Proof {
 			return;
 		}
 		try {
-			checkPacked((Gpu) gpu, Layer.TRANSLUCENT, Layer.TRANSLUCENT + 1, view, projection, camera);
+			checkPacked((ComputeRenderer) gpu, Layer.TRANSLUCENT, Layer.TRANSLUCENT + 1, view, projection, camera);
 		} catch (ReflectiveOperationException failure) {
 			throw new IllegalStateException(failure);
 		}
@@ -227,13 +227,13 @@ public final class Proof {
 	 * A pack paints into textures of its own, and whatever it likes. But its programs put a corner into the same place every time, so
 	 * no quad of all sections in reach may be in front of what is there. Every pixel in which one is counts as missing.
 	 */
-	private static void checkPacked(Gpu gpu, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void checkPacked(ComputeRenderer gpu, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		if (list == null) {
 			list = new Buffer(1 << 20);
 		}
 		order = sections(gpu, from < Layer.OPAQUE ? "listed" : "listedBlended");
 		var pack = pack(gpu);
-		Method bind = Gpu.class.getDeclaredMethod("bindPacked", Program.class);
+		Method bind = ComputeRenderer.class.getDeclaredMethod("bindPacked", Program.class);
 		bind.setAccessible(true);
 		int query = GL15C.glGenQueries();
 		long before = missing;
@@ -281,7 +281,7 @@ public final class Proof {
 		badFrames += missing > before ? 1 : 0;
 		width = pack.passes.width();
 		height = pack.passes.height();
-		Card.release();
+		TerrainRenderer.release();
 	}
 
 	/**
@@ -289,7 +289,7 @@ public final class Proof {
 	 * the sides of those that are on the map, if the light does not fall on them.
 	 */
 	public static void shadow(Object of, int layer, Matrix4f view, Matrix4f projection, Vec3 camera) {
-		var gpu = (Gpu) of;
+		var gpu = (ComputeRenderer) of;
 		var pack = pack(gpu);
 		if (layer == Layer.TRIPWIRE || pack.passes.everyShadow()) {
 			return;
@@ -297,10 +297,10 @@ public final class Proof {
 		try {
 			boolean water = layer == Layer.TRANSLUCENT;
 			var homes = (int[]) get(get(gpu, water ? "blendedCasters" : "casters"), "entries");
-			var thrown = Arrays.stream(homes).map(Casters::home).boxed().collect(Collectors.toSet());
+			var thrown = Arrays.stream(homes).map(ShadowCasters::home).boxed().collect(Collectors.toSet());
 			float reach = pack.passes.shadowReach() < 0 ? 1E9F : pack.passes.shadowReach();
 			// Those of an engine before this one do not count
-			var living = (Homes) get(gpu, "homes");
+			var living = (SectionIds) get(gpu, "homes");
 			SECTIONS.values().removeIf(section -> section.home >= living.most() || section.home < 0 || living.at(section.home) != section);
 			// Sections still come in while the search stays the same
 			if (layer == Layer.SOLID) {
@@ -365,7 +365,7 @@ public final class Proof {
 	}
 
 	/** @return in how many pixels one of these quads is in front of what is there */
-	private static int nearer(Gpu gpu, int layer, int[] quads, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	private static int nearer(ComputeRenderer gpu, int layer, int[] quads, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (quads.length == 0) {
 			return 0;
 		}
@@ -378,7 +378,7 @@ public final class Proof {
 		var program = pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
 		if (program != null) {
 			try {
-				Method bind = Gpu.class.getDeclaredMethod("bindPacked", Program.class);
+				Method bind = ComputeRenderer.class.getDeclaredMethod("bindPacked", Program.class);
 				bind.setAccessible(true);
 				bind.invoke(gpu, program);
 			} catch (ReflectiveOperationException renamed) {
@@ -406,14 +406,14 @@ public final class Proof {
 			RenderSystem.colorMask(true, true, true, true);
 		}
 		pack.end(layer);
-		Card.release();
+		TerrainRenderer.release();
 		GL15C.glDeleteQueries(query);
 		return holes;
 	}
 
-	private static int[] sections(Gpu gpu, String listed) throws ReflectiveOperationException {
+	private static int[] sections(ComputeRenderer gpu, String listed) throws ReflectiveOperationException {
 		if (!System.getProperty("duel.proof").equals("all")) {
-			var homes = (Homes) get(gpu, "homes");
+			var homes = (SectionIds) get(gpu, "homes");
 			return Arrays.stream((int[]) get(gpu, listed)).mapToObj(homes::at).filter(Objects::nonNull).mapToInt(section -> section.slot).toArray();
 		}
 		int distance = Minecraft.getInstance().options.getEffectiveRenderDistance();
@@ -422,7 +422,7 @@ public final class Proof {
 			.mapToInt(section -> section.slot).toArray();
 	}
 
-	private static void check(Gpu gpu, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void check(ComputeRenderer gpu, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		if (list == null) {
 			list = new Buffer(1 << 20);
 			result = new Buffer(28);
@@ -451,7 +451,7 @@ public final class Proof {
 		if (counted[2] > 0 && (frames % 40 == 3) && NOTES.length() < 3000) {
 			explain(gpu, counted[4] & 0xFFFF, counted[4] >>> 16, view, projection, camera);
 		}
-		Card.release();
+		TerrainRenderer.release();
 		boolean again = (boolean) get(gpu, "repeated");
 		boolean direct = (boolean) get(gpu, "direct");
 		repeated += again ? 1 : 0;
@@ -469,9 +469,9 @@ public final class Proof {
 		}
 	}
 
-	private static void draw(Gpu gpu, Picture picture, int[] sections, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void draw(ComputeRenderer gpu, Picture picture, int[] sections, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		var programs = (Program[]) get(gpu, "opaque");
-		Method prepare = Card.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
+		Method prepare = TerrainRenderer.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
@@ -481,10 +481,10 @@ public final class Proof {
 			list.write(quads);
 			types[layer].setupRenderState();
 			prepare.invoke(gpu, programs[layer], view, projection, camera);
-			((Corners) get(gpu, "corners")).buffer.bindStorage(0);
+			((CornerViews) get(gpu, "corners")).buffer.bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
-			Card.bindVertexArray((int) get(gpu, "listArray"));
+			TerrainRenderer.bindVertexArray((int) get(gpu, "listArray"));
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture.id);
 			for (int first = 0; first < quads.length; first += CHUNK) {
 				GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * Math.min(CHUNK, quads.length - first), GL11C.GL_UNSIGNED_INT, 0, 4 * first);
@@ -495,7 +495,7 @@ public final class Proof {
 	}
 
 	/** Names all quads that are nearest in a pixel. */
-	private static void explain(Gpu gpu, int x, int y, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+	private static void explain(ComputeRenderer gpu, int x, int y, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
 		int[] color = new int[1];
 		int[] full = new int[1];
 		GL45C.glGetTextureSubImage(Minecraft.getInstance().getMainRenderTarget().getColorTextureId(), 0, x, y, 0, 1, 1, 1, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, color);
@@ -517,8 +517,8 @@ public final class Proof {
 	}
 
 	/** All quads exactly as deep as the given picture is there. */
-	private static void name(Gpu gpu, int x, int y, int picture, Way way, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
-		Method prepare = Card.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
+	private static void name(ComputeRenderer gpu, int x, int y, int picture, Way way, Matrix4f view, Matrix4f projection, Vec3 camera) throws ReflectiveOperationException {
+		Method prepare = TerrainRenderer.class.getDeclaredMethod("prepare", Program.class, Matrix4f.class, Matrix4f.class, Vec3.class);
 		prepare.setAccessible(true);
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
 		int query = GL11C.glGetInteger(GL11C.GL_DEPTH_FUNC);
@@ -532,10 +532,10 @@ public final class Proof {
 				case IN_VIEW -> ((Program[]) get(gpu, "plain"))[layer];
 			};
 			prepare.invoke(gpu, program, view, projection, camera);
-			((Corners) get(gpu, "corners")).buffer.bindStorage(0);
+			((CornerViews) get(gpu, "corners")).buffer.bindStorage(0);
 			((Buffer) get(gpu, "blocks")).bindStorage(1);
 			list.bindStorage(2);
-			Card.bindVertexArray((int) get(gpu, way == Way.IN_VIEW ? "vertexArray" : "listArray"));
+			TerrainRenderer.bindVertexArray((int) get(gpu, way == Way.IN_VIEW ? "vertexArray" : "listArray"));
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture);
 			GL11C.glDepthFunc(GL11C.GL_EQUAL);
 			GL11C.glColorMask(false, false, false, false);
@@ -569,7 +569,7 @@ public final class Proof {
 		}
 	}
 
-	private static void name(Gpu gpu, int[] quads, int from, int to, int layer, int query, Way way) throws ReflectiveOperationException {
+	private static void name(ComputeRenderer gpu, int[] quads, int from, int to, int layer, int query, Way way) throws ReflectiveOperationException {
 		if (from == to) {
 			return;
 		}
@@ -595,7 +595,7 @@ public final class Proof {
 		}
 		int quad = quads[from];
 		int[] corners = new int[16];
-		GL45C.glGetNamedBufferSubData(((Corners) get(gpu, "corners")).buffer.id(), 64L * quad, corners);
+		GL45C.glGetNamedBufferSubData(((CornerViews) get(gpu, "corners")).buffer.id(), 64L * quad, corners);
 		int[] block = new int[4];
 		GL45C.glGetNamedBufferSubData(((Buffer) get(gpu, "blocks")).id(), 16L * (quad / 32), block);
 		NOTES.append(String.format("%n      layer %d quad %d section %d %d %d:", layer, quad, block[0] >> 4, block[1] >> 4, block[2] >> 4));

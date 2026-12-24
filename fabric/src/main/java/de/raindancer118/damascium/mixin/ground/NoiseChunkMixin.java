@@ -5,9 +5,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import de.raindancer118.damascium.ground.Blueprint;
-import de.raindancer118.damascium.ground.Rules;
-import de.raindancer118.damascium.ground.Springs;
-import de.raindancer118.damascium.ground.Upwards;
+import de.raindancer118.damascium.ground.GroundRules;
+import de.raindancer118.damascium.ground.AquiferLevels;
+import de.raindancer118.damascium.ground.ColumnCache;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -27,7 +27,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NoiseChunk.class)
-abstract class NoiseChunkMixin implements Rules {
+abstract class NoiseChunkMixin implements GroundRules {
 	@Shadow
 	@Final
 	private Aquifer aquifer;
@@ -76,15 +76,15 @@ abstract class NoiseChunkMixin implements Rules {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void damascium$share(int cells, RandomState world, int x, int z, NoiseSettings heights, DensityFunctions.BeardifierOrMarker structures, NoiseGeneratorSettings settings, Aquifer.FluidPicker fluids,
 			Blender blender, CallbackInfo ci) {
-		if (aquifer instanceof Springs.User user) {
-			user.damascium$use(Springs.of(world, settings, heights, fluids, blender));
+		if (aquifer instanceof AquiferLevels.User user) {
+			user.damascium$use(AquiferLevels.of(world, settings, heights, fluids, blender));
 		}
 		Blueprint.keep((NoiseChunk) (Object) this, world, damascium$functions);
 	}
 
 	@ModifyReturnValue(method = "wrapNew", at = @At("RETURN"))
 	private DensityFunction damascium$upwards(DensityFunction function) {
-		return Upwards.of(function);
+		return ColumnCache.of(function);
 	}
 
 	@Override

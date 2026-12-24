@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.light;
 
-import de.raindancer118.damascium.world.Places;
+import de.raindancer118.damascium.world.SectionBytes;
 import it.unimi.dsi.fastutil.longs.Long2ByteMap;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import org.spongepowered.asm.mixin.Final;
@@ -20,6 +20,6 @@ abstract class LayerLightSectionStorageMixin {
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void damascium$sortByPlace(CallbackInfo ci) {
-		sectionStates = new Places();
+		sectionStates = new SectionBytes();
 	}
 }

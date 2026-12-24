@@ -5,10 +5,10 @@ import de.raindancer118.damascium.Details;
 import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
-import de.raindancer118.damascium.batch.Still;
+import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.models.Shapes;
 import de.raindancer118.damascium.engine.Engine;
-import de.raindancer118.damascium.engine.Replaced;
+import de.raindancer118.damascium.engine.ReplacedShaders;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Preparation;
 import java.util.ArrayList;
@@ -133,7 +133,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 		return new Pages(Words.of("page.extras"), Icon.EXTRAS, List.of(List.of(
 			own("christmasChests", 0, 2, 1, n -> Words.of(List.of("value.christmas", "value.always", "value.never").get(n)), () -> own.christmasChests, n -> {
 				own.christmasChests = n;
-				Still.forget();
+				StaticBlockEntities.forget();
 			}),
 			own("entityModels", () -> own.entityModels, value -> {
 				own.entityModels = value;
@@ -317,7 +317,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				Option.toggle("autosave", options.showAutosaveIndicator()),
 				own("calmDebug", () -> own.calmDebug, value -> own.calmDebug = value)),
 			corner(own), notes(own))));
-		pages.add(new Pages("Damascium", Replaced.terrain() ? Words.of("note.replaced") : "", Icon.DAMASCIUM, List.of(
+		pages.add(new Pages("Damascium", ReplacedShaders.terrain() ? Words.of("note.replaced") : "", Icon.DAMASCIUM, List.of(
 			List.of(
 				own("renderer", () -> own.renderer, value -> {
 					own.renderer = value;

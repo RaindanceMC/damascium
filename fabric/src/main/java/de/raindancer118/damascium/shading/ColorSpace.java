@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.shading;
 
 import de.raindancer118.damascium.Settings;
-import de.raindancer118.damascium.engine.Painter;
+import de.raindancer118.damascium.engine.InterfacePainter;
 import org.joml.Vector4f;
 
 /**
@@ -105,6 +105,6 @@ enum ColorSpace {
 				rows[row] = new Vector4f((float) exact[row][0], (float) exact[row][1], (float) exact[row][2], 0);
 			}
 		}
-		Painter.recolor(picture, rows, (float) curve);
+		InterfacePainter.recolor(picture, rows, (float) curve);
 	}
 }

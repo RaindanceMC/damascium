@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world;
 
-import de.raindancer118.damascium.Nice;
+import de.raindancer118.damascium.ThreadPriority;
 import java.util.concurrent.ForkJoinPool;
 import net.minecraft.Util;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +13,6 @@ abstract class UtilMixin {
 	@ModifyArg(method = "makeExecutor", require = 0, at = @At(value = "INVOKE", remap = false,
 		target = "Ljava/util/concurrent/ForkJoinPool;<init>(ILjava/util/concurrent/ForkJoinPool$ForkJoinWorkerThreadFactory;Ljava/lang/Thread$UncaughtExceptionHandler;Z)V"))
 	private static ForkJoinPool.ForkJoinWorkerThreadFactory damascium$stepBack(ForkJoinPool.ForkJoinWorkerThreadFactory original) {
-		return Nice.helpers(original);
+		return ThreadPriority.helpers(original);
 	}
 }

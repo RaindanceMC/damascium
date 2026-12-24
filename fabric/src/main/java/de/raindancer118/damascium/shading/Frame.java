@@ -62,7 +62,7 @@ public final class Frame {
 		pipeline = null;
 		solidParticles = null;
 		blockEntityBefore = NOTHING;
-		Marks.forget();
+		VertexMarks.forget();
 	}
 
 	private static void fail(Exception broken) {
@@ -86,7 +86,7 @@ public final class Frame {
 			}
 			if (pack.properties.flag("sky", true)) {
 				pack.behind.begin(pack.terrain.early, view, projection, camera.getPosition());
-				Marks.stage(RenderStage.SKY);
+				VertexMarks.stage(RenderStage.SKY);
 				pack.horizon.draw(view, projection);
 			}
 			if (!isShadowFirst) {
@@ -116,7 +116,7 @@ public final class Frame {
 
 	public static void stage(RenderStage stage) {
 		if (pipeline != null) {
-			Marks.stage(stage);
+			VertexMarks.stage(stage);
 		}
 	}
 
@@ -126,7 +126,7 @@ public final class Frame {
 		}
 		run(pack -> {
 			pack.beforeHand();
-			Hand.draw(true, partialTick, camera, pack.world.projection);
+			HandPass.draw(true, partialTick, camera, pack.world.projection);
 			pack.beforeTranslucent();
 		});
 	}
@@ -136,7 +136,7 @@ public final class Frame {
 			return;
 		}
 		run(pack -> {
-			Hand.draw(false, partialTick, camera, pack.world.projection);
+			HandPass.draw(false, partialTick, camera, pack.world.projection);
 			pack.end();
 			pack.twice.forget();
 		});
@@ -144,7 +144,7 @@ public final class Frame {
 	}
 
 	public static boolean skipsHand(ItemStack stack) {
-		return Hand.skips(stack);
+		return HandPass.skips(stack);
 	}
 
 	/** Before the entities: particles without transparency, or all of them if the pack says so */
@@ -152,12 +152,12 @@ public final class Frame {
 		if (pipeline == null || pipeline.particles.equals("after")) {
 			return;
 		}
-		var before = Marks.stage;
-		Marks.stage(RenderStage.PARTICLES);
+		var before = VertexMarks.stage;
+		VertexMarks.stage(RenderStage.PARTICLES);
 		solidParticles = pipeline.particles.equals("mixed") ? true : null;
 		Minecraft.getInstance().particleEngine.render(light, camera, partialTick);
 		solidParticles = null;
-		Marks.stage(before);
+		VertexMarks.stage(before);
 	}
 
 	/** @return whether anything is left for the usual place, behind the translucent terrain */
@@ -177,36 +177,36 @@ public final class Frame {
 	/** What is drawn from now on belongs to this entity. */
 	public static void entity(Entity entity) {
 		if (pipeline != null) {
-			Marks.entity(pipeline.names.entity(entity, camera.getEntity()));
+			VertexMarks.entity(pipeline.names.entity(entity, camera.getEntity()));
 		}
 	}
 
 	public static void blockEntity(BlockState state) {
 		if (pipeline != null) {
-			Marks.blockEntity(pipeline.names.block(state));
+			VertexMarks.blockEntity(pipeline.names.block(state));
 		}
 	}
 
 	/** @return what {@link #restore} needs */
 	public static int entity(String name) {
-		int before = Marks.entity;
+		int before = VertexMarks.entity;
 		if (pipeline != null) {
-			Marks.entity(pipeline.names.entity(name));
+			VertexMarks.entity(pipeline.names.entity(name));
 		}
 		return before;
 	}
 
 	public static void restore(int entity) {
 		if (pipeline != null) {
-			Marks.entity(entity);
+			VertexMarks.entity(entity);
 		}
 	}
 
 	public static void noEntity() {
 		if (pipeline != null) {
-			Marks.entity(0);
-			Marks.blockEntity(0);
-			Marks.item(0);
+			VertexMarks.entity(0);
+			VertexMarks.blockEntity(0);
+			VertexMarks.item(0);
 		}
 	}
 
@@ -216,9 +216,9 @@ public final class Frame {
 			return;
 		}
 		if (stack.getItem() instanceof BlockItem item && !(item instanceof SolidBucketItem)) {
-			blockEntityBefore = Marks.blockEntity;
-			Marks.blockEntity(1);
-			Marks.item(Math.max(0, pipeline.names.block(item.getBlock().defaultBlockState())));
+			blockEntityBefore = VertexMarks.blockEntity;
+			VertexMarks.blockEntity(1);
+			VertexMarks.item(Math.max(0, pipeline.names.block(item.getBlock().defaultBlockState())));
 		} else {
 			armor(stack);
 		}
@@ -227,20 +227,20 @@ public final class Frame {
 	/** Armor that is worn is an item, whatever else it is. */
 	public static void armor(ItemStack stack) {
 		if (pipeline != null) {
-			Marks.item(pipeline.names.item(stack.getItem()));
+			VertexMarks.item(pipeline.names.item(stack.getItem()));
 		}
 	}
 
 	/** For what is worn and is no item, or not only */
 	public static void wear(String name) {
 		if (pipeline != null) {
-			Marks.item(pipeline.names.item(name));
+			VertexMarks.item(pipeline.names.item(name));
 		}
 	}
 
 	/** @return what {@link #noTrim} needs */
 	public static int trim(ArmorTrim trim) {
-		int before = Marks.item;
+		int before = VertexMarks.item;
 		if (pipeline != null) {
 			wear("minecraft:trim_" + trim.material().value().assetName());
 		}
@@ -249,7 +249,7 @@ public final class Frame {
 
 	public static void noTrim(int before) {
 		if (pipeline != null) {
-			Marks.item(before);
+			VertexMarks.item(before);
 		}
 	}
 
@@ -257,15 +257,15 @@ public final class Frame {
 		if (pipeline == null) {
 			return;
 		}
-		Marks.item(0);
+		VertexMarks.item(0);
 		if (blockEntityBefore != NOTHING) {
-			Marks.blockEntity(blockEntityBefore);
+			VertexMarks.blockEntity(blockEntityBefore);
 			blockEntityBefore = NOTHING;
 		}
 	}
 
 	public static void darkness(float strength) {
-		World.darkness = strength;
+		WorldUniforms.darkness = strength;
 	}
 
 	/** Whether water or something else is right in front of the camera, no pack wants the glow of the sunset in there */
@@ -335,8 +335,8 @@ public final class Frame {
 			return false;
 		}
 		var world = pipeline.world;
-		var before = Marks.stage;
-		Marks.stage(Terrain.stage(type));
+		var before = VertexMarks.stage;
+		VertexMarks.stage(Terrain.stage(type));
 		world.isMarked = true;
 		world.chunkOffset[0] = x;
 		world.chunkOffset[1] = y;
@@ -346,12 +346,12 @@ public final class Frame {
 		} finally {
 			world.isMarked = false;
 			Arrays.fill(world.chunkOffset, 0);
-			Marks.stage(before);
+			VertexMarks.stage(before);
 		}
 	}
 
 	/** @return whether Minecraft has nothing left to do */
-	public static boolean draw(VertexBuffer buffer, List<Marks.Run> runs, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
+	public static boolean draw(VertexBuffer buffer, List<VertexMarks.Run> runs, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
 		if (pipeline == null) {
 			return false;
 		}

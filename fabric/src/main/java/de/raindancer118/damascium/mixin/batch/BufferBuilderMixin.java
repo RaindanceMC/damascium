@@ -6,9 +6,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.batch.CubeHolder;
 import de.raindancer118.damascium.batch.PartBuffer;
 import de.raindancer118.damascium.batch.PartSink;
-import de.raindancer118.damascium.batch.Parts;
+import de.raindancer118.damascium.batch.PartBatch;
 import de.raindancer118.damascium.batch.Recording;
-import de.raindancer118.damascium.shading.Marks;
+import de.raindancer118.damascium.shading.VertexMarks;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.lwjgl.system.MemoryUtil;
@@ -66,7 +66,7 @@ abstract class BufferBuilderMixin implements PartSink {
 		}
 		if (strip.vertexCount() > 0) {
 			endLastVertex();
-			if (this instanceof Marks.Target marking) {
+			if (this instanceof VertexMarks.Target marking) {
 				marking.damascium$mark();
 			}
 			long to = buffer.reserve(4 * strip.vertices().length);
@@ -82,7 +82,7 @@ abstract class BufferBuilderMixin implements PartSink {
 	}
 
 	@Override
-	public Parts damascium$giveParts() {
+	public PartBatch damascium$giveParts() {
 		return damascium$parts == null ? null : damascium$parts.give();
 	}
 

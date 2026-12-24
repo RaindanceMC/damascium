@@ -22,7 +22,7 @@ final class InView {
 	private static final int NUMBERS = 7;
 	private static final int LEANS_OUT = 1 << 24;
 
-	/** Per home (see {@link Homes}): where the section is, its box and its first quad. */
+	/** Per home (see {@link SectionIds}): where the section is, its box and its first quad. */
 	private int[] places = {};
 	private char[] counts = {};
 	/** Quads per home and layer, so empty layers cost nothing. */
@@ -83,11 +83,11 @@ final class InView {
 		/**
 		 * Finds the sections in view, in the given order but for the clear ones, which come first.
 		 *
-		 * @param eye     from the camera, see {@link Lens#eye}
+		 * @param eye     from the camera, see {@link CameraPrecision#eye}
 		 * @param glance  at the same view, or null
 		 * @param clearTo sections count as clear if no point of them is further away from the camera
 		 */
-		void look(int[] homes, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, Glance glance, float clearTo) {
+		void look(int[] homes, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, ViewReach glance, float clearTo) {
 			if (seen.length < count) {
 				seen = new int[count + count / 2];
 				sides = new byte[seen.length];

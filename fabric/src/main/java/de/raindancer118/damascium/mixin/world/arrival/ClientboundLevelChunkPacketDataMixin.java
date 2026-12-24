@@ -1,13 +1,13 @@
 package de.raindancer118.damascium.mixin.world.arrival;
 
-import de.raindancer118.damascium.world.Arrival;
+import de.raindancer118.damascium.world.UnpackedChunk;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(ClientboundLevelChunkPacketData.class)
-abstract class ClientboundLevelChunkPacketDataMixin implements Arrival.Holder {
+abstract class ClientboundLevelChunkPacketDataMixin implements UnpackedChunk.Holder {
 	@Unique
 	private LevelChunk damascium$arrival;
 

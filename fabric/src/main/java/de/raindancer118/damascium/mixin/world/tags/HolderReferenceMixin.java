@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.tags;
 
-import de.raindancer118.damascium.world.Marks;
+import de.raindancer118.damascium.world.TagBits;
 import java.util.Collection;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.TagKey;
@@ -18,15 +18,15 @@ abstract class HolderReferenceMixin<T> {
 
 	@Inject(method = "bindTags", at = @At("RETURN"))
 	private void damascium$mark(Collection<TagKey<T>> tags, CallbackInfo ci) {
-		damascium$marks = Marks.of(tags);
+		damascium$marks = TagBits.of(tags);
 	}
 
 	@Inject(method = "is(Lnet/minecraft/tags/TagKey;)Z", at = @At("HEAD"), cancellable = true)
 	private void damascium$isMarked(TagKey<T> tag, CallbackInfoReturnable<Boolean> cir) {
 		var marks = damascium$marks;
-		int number = Marks.number(tag);
+		int number = TagBits.number(tag);
 		if (marks != null && number != 0) {
-			cir.setReturnValue(Marks.contain(marks, number));
+			cir.setReturnValue(TagBits.contain(marks, number));
 		}
 	}
 }

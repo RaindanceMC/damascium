@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.sending;
 
-import de.raindancer118.damascium.sending.Longs;
+import de.raindancer118.damascium.sending.LongArrays;
 import net.minecraft.network.FriendlyByteBuf;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +13,7 @@ abstract class FriendlyByteBufMixin {
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/FriendlyByteBuf;writeVarInt(I)Lnet/minecraft/network/FriendlyByteBuf;", shift = At.Shift.AFTER))
 	private void damascium$writeAll(long[] numbers, CallbackInfoReturnable<FriendlyByteBuf> cir) {
 		var self = (FriendlyByteBuf) (Object) this;
-		if (Longs.write(self, numbers)) {
+		if (LongArrays.write(self, numbers)) {
 			cir.setReturnValue(self);
 		}
 	}
@@ -26,7 +26,7 @@ abstract class FriendlyByteBufMixin {
 		}
 		var self = (FriendlyByteBuf) (Object) this;
 		int start = self.readerIndex();
-		if (Longs.read(self, numbers, self.readVarInt())) {
+		if (LongArrays.read(self, numbers, self.readVarInt())) {
 			cir.setReturnValue(numbers);
 		} else {
 			self.readerIndex(start);

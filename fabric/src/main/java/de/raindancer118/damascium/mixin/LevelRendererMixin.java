@@ -12,8 +12,8 @@ import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import de.raindancer118.damascium.batch.Batches;
 import de.raindancer118.damascium.batch.Batching;
-import de.raindancer118.damascium.batch.Still;
-import de.raindancer118.damascium.engine.Ahead;
+import de.raindancer118.damascium.batch.StaticBlockEntities;
+import de.raindancer118.damascium.engine.FramePacing;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.platform.Platform;
@@ -265,7 +265,7 @@ abstract class LevelRendererMixin {
 
 	@Inject(method = "renderSectionLayer", at = @At("HEAD"), cancellable = true)
 	private void damascium$draw(RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
-		Ahead.mark();
+		FramePacing.mark();
 		if (damascium$engine != null) {
 			damascium$engine.draw(type, view, projection, x, y, z);
 			if (damascium$GUESTS) {
@@ -303,14 +303,14 @@ abstract class LevelRendererMixin {
 		float partialTick = delta.getGameTimeDeltaPartialTick(false);
 		var renderer = (LevelRenderer) (Object) this;
 		var batching = Batching.of(buffers);
-		Still.look(ticks, damascium$changes, minecraft.screen != null);
+		StaticBlockEntities.look(ticks, damascium$changes, minecraft.screen != null);
 		boolean isUsual = destructionProgress.isEmpty() && !Batches.plain;
 		damascium$engine.blockEntities(frustum, blockEntity -> {
 			if (!Stages.shows(blockEntity, renderer, blockEntityRenderDispatcher, frustum)) {
 				return;
 			}
 			batching.damascium$next();
-			if (isUsual && Still.again(blockEntity, at, partialTick, batching)) {
+			if (isUsual && StaticBlockEntities.again(blockEntity, at, partialTick, batching)) {
 				return;
 			}
 			var pos = blockEntity.getBlockPos();

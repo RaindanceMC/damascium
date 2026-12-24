@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 /** The expressions of one model in the order they are worked out, each with the results of those before instead of their names. */
 final class Program {
 	/** What can be asked about the entity, by the name in packs */
-	private static final Map<String, Method> INPUTS = Arrays.stream(Moment.class.getDeclaredMethods()).filter(method -> Modifier.isPublic(method.getModifiers()))
+	private static final Map<String, Method> INPUTS = Arrays.stream(EntityMoment.class.getDeclaredMethods()).filter(method -> Modifier.isPublic(method.getModifiers()))
 		.collect(Collectors.toUnmodifiableMap(method -> method.getName().replaceAll("([A-Z])", "_$1").toLowerCase(Locale.ROOT), method -> method));
 
 	interface Bones {
@@ -90,7 +90,7 @@ final class Program {
 				return Place.of(Place.Kind.SHARED, rest, true);
 			}
 			case "render" -> {
-				return Around.of(rest) == null ? null : Place.of(Place.Kind.AROUND, rest, false);
+				return EntityOffsets.of(rest) == null ? null : Place.of(Place.Kind.AROUND, rest, false);
 			}
 			default -> {
 			}

@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.world.flow;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.world.Flows;
+import de.raindancer118.damascium.world.FluidFlow;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -33,9 +33,9 @@ abstract class FlowingFluidMixin {
 
 	@Inject(method = "canPassThroughWall", at = @At("HEAD"), cancellable = true)
 	private void damascium$simpleWalls(Direction direction, BlockGetter level, BlockPos from, BlockState here, BlockPos to, BlockState there, CallbackInfoReturnable<Boolean> cir) {
-		var way = Flows.between(level, from, here, to, there);
-		if (way != Flows.Way.UNKNOWN) {
-			cir.setReturnValue(way == Flows.Way.OPEN);
+		var way = FluidFlow.between(level, from, here, to, there);
+		if (way != FluidFlow.Way.UNKNOWN) {
+			cir.setReturnValue(way == FluidFlow.Way.OPEN);
 		}
 	}
 
@@ -43,7 +43,7 @@ abstract class FlowingFluidMixin {
 		+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
 	private FluidState damascium$toTheSide(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount, @Local(argsOnly = true) BlockPos from,
 		@Local(argsOnly = true) BlockState here, @Local Direction direction) {
-		if (Flows.areKnown(self) && (isSourceBlockOfThisType(there.getFluidState()) || !canPassThroughWall(direction, level, from, here, to, there))) {
+		if (FluidFlow.areKnown(self) && (isSourceBlockOfThisType(there.getFluidState()) || !canPassThroughWall(direction, level, from, here, to, there))) {
 			return Fluids.EMPTY.defaultFluidState();
 		}
 		return amount.call(self, level, to, there);
@@ -53,7 +53,7 @@ abstract class FlowingFluidMixin {
 		+ "getNewLiquid(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/level/material/FluidState;"))
 	private FluidState damascium$down(FlowingFluid self, Level level, BlockPos to, BlockState there, Operation<FluidState> amount, @Local(argsOnly = true) BlockPos from,
 		@Local(ordinal = 0) BlockState here) {
-		if (Flows.areKnown(self) && !canPassThroughWall(Direction.DOWN, level, from, here, to, there)) {
+		if (FluidFlow.areKnown(self) && !canPassThroughWall(Direction.DOWN, level, from, here, to, there)) {
 			return Fluids.EMPTY.defaultFluidState();
 		}
 		return amount.call(self, level, to, there);

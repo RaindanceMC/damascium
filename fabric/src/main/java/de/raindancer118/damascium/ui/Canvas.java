@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.ui;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import de.raindancer118.damascium.engine.Painter;
+import de.raindancer118.damascium.engine.InterfacePainter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -72,22 +72,22 @@ final class Canvas {
 		settle();
 		float left = snap(x);
 		float top = snap(y);
-		Painter.box(left, top, snap(x + w) - left, snap(y + h) - top, radius * unit, fill, edge, edgeWidth == 0 ? 0 : Math.max(1, Math.round(edgeWidth * unit)));
+		InterfacePainter.box(left, top, snap(x + w) - left, snap(y + h) - top, radius * unit, fill, edge, edgeWidth == 0 ? 0 : Math.max(1, Math.round(edgeWidth * unit)));
 	}
 
-	void steel(Forge forge, float opacity) {
+	void steel(SteelForge forge, float opacity) {
 		settle();
-		Painter.steel(unit, forge.blows(), opacity);
+		InterfacePainter.steel(unit, forge.blows(), opacity);
 	}
 
 	void mark(float x, float y, float size, int color) {
 		settle();
-		Painter.mark(snap(x), snap(y), snap(size), color);
+		InterfacePainter.mark(snap(x), snap(y), snap(size), color);
 	}
 
 	void still(int texture, float x, float y, float w, float h, float shade) {
 		settle();
-		Painter.still(texture, snap(x), snap(y), snap(w), snap(h), shade);
+		InterfacePainter.still(texture, snap(x), snap(y), snap(w), snap(h), shade);
 	}
 
 	/** One big pane of Minecraft's glass from there to the right edge. Only its middle gets longer, so its pixels stay square. */
@@ -121,7 +121,7 @@ final class Canvas {
 		pose.popPose();
 	}
 
-	float text(String text, float x, float baseline, float size, Type type, int color) {
+	float text(String text, float x, float baseline, float size, FontRaster type, int color) {
 		float length = width(text, size, type);
 		if (color >>> 24 < 4 || text.isEmpty()) {
 			return length;
@@ -141,21 +141,21 @@ final class Canvas {
 		return length;
 	}
 
-	float width(String text, float size, Type type) {
+	float width(String text, float size, FontRaster type) {
 		var cut = type.at(size, unit);
 		return cut.covers(text) ? cut.font().getSplitter().stringWidth(text) : Minecraft.getInstance().font.width(text) * size / 10;
 	}
 
-	void centered(String text, float middle, float baseline, float size, Type type, int color) {
+	void centered(String text, float middle, float baseline, float size, FontRaster type, int color) {
 		text(text, middle - width(text, size, type) / 2, baseline, size, type, color);
 	}
 
-	void rightAligned(String text, float right, float baseline, float size, Type type, int color) {
+	void rightAligned(String text, float right, float baseline, float size, FontRaster type, int color) {
 		text(text, right - width(text, size, type), baseline, size, type, color);
 	}
 
 	/** Cuts off with an ellipsis what does not fit. */
-	String fit(String text, float room, float size, Type type) {
+	String fit(String text, float room, float size, FontRaster type) {
 		if (width(text, size, type) <= room) {
 			return text;
 		}
@@ -179,7 +179,7 @@ final class Canvas {
 		var words = text.strip().split("\\s+");
 		for (int i = 0; i < words.length; i++) {
 			var longer = line.isEmpty() ? words[i] : line + " " + words[i];
-			if (line.isEmpty() || width(longer, size, Type.TEXT) <= room) {
+			if (line.isEmpty() || width(longer, size, FontRaster.TEXT) <= room) {
 				line = longer;
 			} else if (lines.size() == most - 1) {
 				line += " " + String.join(" ", Arrays.asList(words).subList(i, words.length));
@@ -190,12 +190,12 @@ final class Canvas {
 			}
 		}
 		lines.add(line);
-		lines.replaceAll(each -> fit(each, room, size, Type.TEXT));
+		lines.replaceAll(each -> fit(each, room, size, FontRaster.TEXT));
 		return lines;
 	}
 
 	void icon(Icon icon, float x, float y, float size, int color) {
-		text(icon.text, x, y + size, size, Type.ICONS, color);
+		text(icon.text, x, y + size, size, FontRaster.ICONS, color);
 	}
 
 	void clip(float x, float y, float w, float h, Runnable content) {

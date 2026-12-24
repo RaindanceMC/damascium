@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.world.entity;
 
-import de.raindancer118.damascium.world.Nearby;
-import de.raindancer118.damascium.world.Solids;
+import de.raindancer118.damascium.world.NearbyEntities;
+import de.raindancer118.damascium.world.SolidEntities;
 import java.util.List;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -22,8 +22,8 @@ abstract class SolidEntitiesMixin implements LevelAccessor {
 	/** Minecraft inherits this one. Without solid entities nearby its answer is an empty list. */
 	@Override
 	public List<VoxelShape> getEntityCollisions(Entity entity, AABB box) {
-		if ((entity == null || !Solids.chooses(entity)) && getEntities() instanceof LevelEntityGetterAdapter<Entity> known
-			&& !Nearby.mayHaveSolids(known.sectionStorage.sections, box.inflate(1.0E-7))) {
+		if ((entity == null || !SolidEntities.chooses(entity)) && getEntities() instanceof LevelEntityGetterAdapter<Entity> known
+			&& !NearbyEntities.mayHaveSolids(known.sectionStorage.sections, box.inflate(1.0E-7))) {
 			return List.of();
 		}
 		return LevelAccessor.super.getEntityCollisions(entity, box);

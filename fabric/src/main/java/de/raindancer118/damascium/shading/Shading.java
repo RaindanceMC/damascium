@@ -63,7 +63,7 @@ public final class Shading {
 
 	/** The pack whose options were changed since they were last read, null if there is none */
 	private static String changed;
-	private static Upcoming upcoming;
+	private static PendingPack upcoming;
 	/** The upcoming pack is broken. */
 	private static boolean hasNoHope;
 	/** The dimension of the last picture */
@@ -132,7 +132,7 @@ public final class Shading {
 	static Opening opening(String name) {
 		var macros = StandardMacros.of(SharedConstants.getCurrentVersion().getName(), IRIS, system(), glGetString(GL_VERSION),
 			glGetString(GL_SHADING_LANGUAGE_VERSION), glGetString(GL_VENDOR), glGetString(GL_RENDERER), extensions());
-		World.biomeMacros().forEach(macros::define);
+		WorldUniforms.biomeMacros().forEach(macros::define);
 		macros.define("MC_MIPMAP_LEVEL", String.valueOf(Minecraft.getInstance().options.mipmapLevels().get()));
 		if (Distance.isDrawn()) {
 			macros.define("DISTANT_HORIZONS", "");
@@ -191,7 +191,7 @@ public final class Shading {
 			return;
 		}
 		if (upcoming == null) {
-			upcoming = new Upcoming(selected(), lastPlace());
+			upcoming = new PendingPack(selected(), lastPlace());
 		}
 		try {
 			upcoming.advance(until);
@@ -332,7 +332,7 @@ public final class Shading {
 			cancel();
 		}
 		if (upcoming == null) {
-			upcoming = new Upcoming(selected(), dimension());
+			upcoming = new PendingPack(selected(), dimension());
 		}
 	}
 

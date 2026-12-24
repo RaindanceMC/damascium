@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.batch;
 
-import de.raindancer118.damascium.batch.Still;
+import de.raindancer118.damascium.batch.StaticBlockEntities;
 import net.minecraft.client.gui.font.FontSet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FontSetMixin {
 	@Inject(method = "resetTextures", at = @At("HEAD"))
 	private void damascium$forget(CallbackInfo ci) {
-		Still.forget();
+		StaticBlockEntities.forget();
 	}
 }

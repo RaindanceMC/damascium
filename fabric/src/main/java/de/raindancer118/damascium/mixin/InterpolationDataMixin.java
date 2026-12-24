@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin;
 
-import de.raindancer118.damascium.engine.Moving;
+import de.raindancer118.damascium.engine.AnimatedTextures;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,7 +20,7 @@ abstract class InterpolationDataMixin {
 
 	@Inject(method = "uploadInterpolatedFrame", at = @At("HEAD"), cancellable = true)
 	private void damascium$blend(int x, int y, SpriteContents.Ticker ticker, CallbackInfo ci) {
-		if (Moving.blends(damascium$contents, ticker, x, y)) {
+		if (AnimatedTextures.blends(damascium$contents, ticker, x, y)) {
 			ci.cancel();
 		}
 	}

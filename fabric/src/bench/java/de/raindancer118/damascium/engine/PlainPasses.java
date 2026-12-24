@@ -2,7 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import de.raindancer118.damascium.shading.Mark;
+import de.raindancer118.damascium.shading.BlockMark;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -106,7 +106,7 @@ public final class PlainPasses implements TerrainPasses {
 				void main() {
 					if (texture(Sampler0, texCoord0).a * vertexColor.a <= ALPHA_TEST) discard;
 				}
-				""" : Texts.read("terrain.fsh").replace("	fragColor = color;", """
+				""" : ShaderTexts.read("terrain.fsh").replace("	fragColor = color;", """
 				#ifdef SHADOWED
 					vec3 at = lightPlace * 0.5 + 0.5;
 					if (at.z - 0.002 > texture(Map, at.xy).r) color.rgb *= 0.4;
@@ -116,7 +116,7 @@ public final class PlainPasses implements TerrainPasses {
 			if (colorless) {
 				fragment = fragment.replace("out vec4 fragColor;", "vec4 fragColor;");
 			}
-			programs[layer] = Program.link("plain", Program.compile(GL20C.GL_VERTEX_SHADER, head(layer) + Mark.DECODE + PackPainter.inputs(layer, lit) + """
+			programs[layer] = Program.link("plain", Program.compile(GL20C.GL_VERTEX_SHADER, head(layer) + BlockMark.DECODE + PackPainter.inputs(layer, lit) + """
 				uniform mat4 ModelViewMat;
 				uniform mat4 ProjMat;
 				uniform mat4 Light;

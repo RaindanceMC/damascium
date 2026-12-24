@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.batch;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
-import de.raindancer118.damascium.batch.Sharp;
+import de.raindancer118.damascium.batch.CutoutTextures;
 import de.raindancer118.damascium.engine.Rain;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,6 +27,6 @@ abstract class NativeImageMixin {
 		boolean readable = level == 0 && format == NativeImage.Format.RGBA;
 		int texture = GlStateManager.TEXTURES[GlStateManager.activeTexture].binding;
 		Rain.uploaded(texture);
-		Sharp.uploaded(texture, readable ? pixels + 4L * ((long) skipY * this.width + skipX) : 0, width, height, this.width);
+		CutoutTextures.uploaded(texture, readable ? pixels + 4L * ((long) skipY * this.width + skipX) : 0, width, height, this.width);
 	}
 }

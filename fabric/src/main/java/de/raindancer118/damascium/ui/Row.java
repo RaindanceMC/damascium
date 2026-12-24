@@ -86,10 +86,10 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 
 	void draw(Canvas canvas, double mouseX, double mouseY) {
 		if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
-			canvas.box(left - 12, top + 2, right - left + 24, height() - 4, 6, Look.BLANK, Look.STEEL, 2);
+			canvas.box(left - 12, top + 2, right - left + 24, height() - 4, 6, Palette.BLANK, Palette.STEEL, 2);
 		}
 		float room = control(canvas, mouseX, mouseY);
-		canvas.text(canvas.fit(option.name(), room - left - 16, 15, Type.TEXT), left, top + HEIGHT / 2 + 5, 15, Type.TEXT, Look.TEXT);
+		canvas.text(canvas.fit(option.name(), room - left - 16, 15, FontRaster.TEXT), left, top + HEIGHT / 2 + 5, 15, FontRaster.TEXT, Palette.TEXT);
 	}
 
 	/** @return the left edge of the text, or that of the control if there is none */
@@ -97,8 +97,8 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		if (state.isEmpty()) {
 			return control;
 		}
-		canvas.rightAligned(state, control - 16, top + HEIGHT / 2 + 5, 14, Type.TEXT, Look.TEXT_SOFT);
-		return control - 16 - canvas.width(state, 14, Type.TEXT);
+		canvas.rightAligned(state, control - 16, top + HEIGHT / 2 + 5, 14, FontRaster.TEXT, Palette.TEXT_SOFT);
+		return control - 16 - canvas.width(state, 14, FontRaster.TEXT);
 	}
 
 	/** @return of the value below the mouse, or of the current one. null if it has none */
@@ -149,11 +149,11 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			float x = right - 44;
 			float y = top + (HEIGHT - 24) / 2;
 			if (on) {
-				canvas.box(x, y, 44, 24, 12, Look.STEEL);
+				canvas.box(x, y, 44, 24, 12, Palette.STEEL);
 			} else {
-				canvas.box(x, y, 44, 24, 12, Look.GROUND, Look.LINE_STRONG, 1);
+				canvas.box(x, y, 44, 24, 12, Palette.GROUND, Palette.LINE_STRONG, 1);
 			}
-			canvas.box(on ? x + 23 : x + 3, y + 3, 18, 18, 9, on ? Look.ON_STEEL : Look.TEXT_SOFT);
+			canvas.box(on ? x + 23 : x + 3, y + 3, 18, 18, 9, on ? Palette.ON_STEEL : Palette.TEXT_SOFT);
 			return beside(canvas, option.state().get(), x);
 		}
 
@@ -201,12 +201,12 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			int range = Math.max(1, option.most() - option.least());
 			float share = Math.clamp((shown() - option.least()) / (float) range, 0, 1);
 			float knob = x + 8 + share * (TRACK - 16);
-			canvas.box(x, middle - 2, TRACK, 4, 2, Look.LINE);
-			canvas.box(x, middle - 2, knob - x, 4, 2, Look.STEEL);
-			canvas.box(knob - 8, middle - 8, 16, 16, 8, Look.STEEL, Look.GROUND, 2);
+			canvas.box(x, middle - 2, TRACK, 4, 2, Palette.LINE);
+			canvas.box(x, middle - 2, knob - x, 4, 2, Palette.STEEL);
+			canvas.box(knob - 8, middle - 8, 16, 16, 8, Palette.STEEL, Palette.GROUND, 2);
 			var label = option.label().apply(shown());
-			canvas.rightAligned(label, x - 16, middle + 5, 14, Type.TEXT, Look.TEXT_SOFT);
-			return x - 16 - canvas.width(label, 14, Type.TEXT);
+			canvas.rightAligned(label, x - 16, middle + 5, 14, FontRaster.TEXT, Palette.TEXT_SOFT);
+			return x - 16 - canvas.width(label, 14, FontRaster.TEXT);
 		}
 
 		@Override
@@ -274,17 +274,17 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			var choices = option.choices();
 			edges = new float[choices.size() + 1];
 			for (int i = 0; i < choices.size(); i++) {
-				edges[i + 1] = edges[i] + Math.round(canvas.width(option.label().apply(choices.get(i)), 14, Type.TEXT));
+				edges[i + 1] = edges[i] + Math.round(canvas.width(option.label().apply(choices.get(i)), 14, FontRaster.TEXT));
 			}
 			// Long words move closer together before the name loses its end
-			float room = right - left - canvas.width(option.name(), 15, Type.TEXT) - 24 - edges[choices.size()];
+			float room = right - left - canvas.width(option.name(), 15, FontRaster.TEXT) - 24 - edges[choices.size()];
 			int around = Math.clamp((int) room / choices.size(), 12, 24);
 			for (int i = 1; i < edges.length; i++) {
 				edges[i] += i * around;
 			}
 			float x = right - edges[choices.size()] - 4;
 			float y = top + (HEIGHT - 32) / 2;
-			canvas.box(x, y, edges[choices.size()] + 4, 32, 6, Look.RAISED);
+			canvas.box(x, y, edges[choices.size()] + 4, 32, 6, Palette.RAISED);
 			for (int i = 0; i < choices.size(); i++) {
 				edges[i] += x + 2;
 			}
@@ -294,10 +294,10 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 				boolean chosen = choices.get(i).equals(value);
 				boolean over = mouseX >= edges[i] && mouseX < edges[i + 1] && mouseY >= y && mouseY < y + 32;
 				if (chosen) {
-					canvas.box(edges[i], y + 2, edges[i + 1] - edges[i], 28, 4, Look.STEEL);
+					canvas.box(edges[i], y + 2, edges[i + 1] - edges[i], 28, 4, Palette.STEEL);
 				}
-				canvas.centered(option.label().apply(choices.get(i)), (edges[i] + edges[i + 1]) / 2, y + 21, 14, Type.TEXT,
-					chosen ? Look.ON_STEEL : over ? Look.TEXT : Look.TEXT_SOFT);
+				canvas.centered(option.label().apply(choices.get(i)), (edges[i] + edges[i + 1]) / 2, y + 21, 14, FontRaster.TEXT,
+					chosen ? Palette.ON_STEEL : over ? Palette.TEXT : Palette.TEXT_SOFT);
 			}
 			return x;
 		}
@@ -357,7 +357,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			float x = right - 20;
 			float y = top + (HEIGHT - 20) / 2;
 			boolean chosen = isChosen();
-			canvas.box(x, y, 20, 20, 10, Look.GROUND, chosen ? Look.STEEL : Look.LINE_STRONG, chosen ? 6 : 1);
+			canvas.box(x, y, 20, 20, 10, Palette.GROUND, chosen ? Palette.STEEL : Palette.LINE_STRONG, chosen ? 6 : 1);
 			return beside(canvas, option.state().get(), x);
 		}
 
@@ -388,11 +388,11 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 
 		@Override
 		float control(Canvas canvas, double mouseX, double mouseY) {
-			float w = Math.round(canvas.width(option.label(), 14, Type.TEXT)) + 32;
+			float w = Math.round(canvas.width(option.label(), 14, FontRaster.TEXT)) + 32;
 			float y = top + (HEIGHT - 32) / 2;
 			boolean over = mouseX >= right - w && mouseX < right && mouseY >= y && mouseY < y + 32;
-			canvas.box(right - w, y, w, 32, 6, over ? Look.RAISED : Look.GROUND, Look.LINE_STRONG, 1);
-			canvas.centered(option.label(), right - w / 2, y + 21, 14, Type.TEXT, Look.TEXT);
+			canvas.box(right - w, y, w, 32, 6, over ? Palette.RAISED : Palette.GROUND, Palette.LINE_STRONG, 1);
+			canvas.centered(option.label(), right - w / 2, y + 21, 14, FontRaster.TEXT, Palette.TEXT);
 			return right - w;
 		}
 

@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.ground;
 
-import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.ForeignMixins;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -33,9 +33,9 @@ public final class Blueprint {
 		DensityFunction build(NoiseChunk chunk, DensityFunction[] built);
 	}
 
-	private static final boolean MINECRAFTS = Filling.MINECRAFTS && Stream.of(RandomState.class, NoiseRouter.class, NoiseChunk.FlatCache.class, DensityFunction.class, DensityFunctions.class,
+	private static final boolean MINECRAFTS = NoiseFill.MINECRAFTS && Stream.of(RandomState.class, NoiseRouter.class, NoiseChunk.FlatCache.class, DensityFunction.class, DensityFunctions.class,
 		DensityFunctions.TwoArgumentSimpleFunction.class, DensityFunctions.Marker.class, DensityFunctions.ShiftedNoise.class, DensityFunctions.BlendDensity.class, DensityFunctions.WeirdScaledSampler.class,
-		DensityFunctions.Spline.class, DensityFunctions.Spline.Coordinate.class, CubicSpline.class, CubicSpline.Multipoint.class, CubicSpline.Constant.class).noneMatch(Foreign::isIn);
+		DensityFunctions.Spline.class, DensityFunctions.Spline.Coordinate.class, CubicSpline.class, CubicSpline.Multipoint.class, CubicSpline.Constant.class).noneMatch(ForeignMixins::isIn);
 	/** One with structures around, one without, and nobody should be able to fill the memory with more. */
 	private static final int MOST = 4;
 
@@ -176,7 +176,7 @@ public final class Blueprint {
 					int inside = add(it.wrapped());
 					yield (chunk, built) -> chunk.new CacheAllInCell(built[inside]);
 				}
-				case Upwards it -> upwards(it.original());
+				case ColumnCache it -> upwards(it.original());
 				case DensityFunctions.Spline it -> spline(it);
 				case DensityFunctions.Ap2(var type, var first, var second, var low, var high) -> {
 					int a = add(first);
@@ -232,14 +232,14 @@ public final class Blueprint {
 		private Part upwards(DensityFunction original) {
 			if (original instanceof DensityFunctions.WeirdScaledSampler(var input, var noise, var rarity)) {
 				int inside = add(input);
-				return (chunk, built) -> Upwards.of(new DensityFunctions.WeirdScaledSampler(built[inside], noise, rarity));
+				return (chunk, built) -> ColumnCache.of(new DensityFunctions.WeirdScaledSampler(built[inside], noise, rarity));
 			}
-			return (chunk, built) -> Upwards.of(original);
+			return (chunk, built) -> ColumnCache.of(original);
 		}
 
 		private Part spline(DensityFunctions.Spline spline) {
 			var asked = new ArrayList<DensityFunction>();
-			var plan = Curve.plan(spline, asked);
+			var plan = SharedSpline.plan(spline, asked);
 			if (plan == null) {
 				return unknown();
 			}

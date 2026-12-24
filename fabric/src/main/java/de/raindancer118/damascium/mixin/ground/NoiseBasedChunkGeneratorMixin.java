@@ -5,8 +5,8 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.ground.Columns;
-import de.raindancer118.damascium.ground.Filling;
+import de.raindancer118.damascium.ground.BiomeColumns;
+import de.raindancer118.damascium.ground.NoiseFill;
 import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.StructureManager;
@@ -41,17 +41,17 @@ abstract class NoiseBasedChunkGeneratorMixin {
 	@WrapMethod(method = "doFill")
 	private ChunkAccess damascium$fill(Blender blender, StructureManager structures, RandomState random, ChunkAccess chunk, int bottom, int cells, Operation<ChunkAccess> original) {
 		var noise = chunk.getOrCreateNoiseChunk(any -> createNoiseChunk(any, structures, blender, random));
-		if (!Filling.isPossible(noise, chunk, settings.value())) {
+		if (!NoiseFill.isPossible(noise, chunk, settings.value())) {
 			return original.call(blender, structures, random, chunk, bottom, cells);
 		}
-		new Filling(noise, chunk, settings.value(), globalFluidPicker.get(), bottom, cells).fill();
+		new NoiseFill(noise, chunk, settings.value(), globalFluidPicker.get(), bottom, cells).fill();
 		return chunk;
 	}
 
 	@WrapOperation(method = "doCreateBiomes", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/world/level/chunk/ChunkAccess;fillBiomesFromNoise(Lnet/minecraft/world/level/biome/BiomeResolver;Lnet/minecraft/world/level/biome/Climate$Sampler;)V"))
 	private void damascium$byColumns(ChunkAccess chunk, BiomeResolver biomes, Climate.Sampler climate, Operation<Void> original) {
-		var columns = Columns.of(biomes, climate, chunk.getPos());
+		var columns = BiomeColumns.of(biomes, climate, chunk.getPos());
 		if (columns == null) {
 			original.call(chunk, biomes, climate);
 		} else {

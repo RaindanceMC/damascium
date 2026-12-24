@@ -23,11 +23,11 @@ import net.minecraft.client.Minecraft;
 final class DistantTerrain {
 	/** One of the programs, with its uniforms that change from draw to draw */
 	static final class Part {
-		final Variant variant;
+		final ProgramVariant variant;
 		private final List<String> uniforms;
 		private int[] places;
 
-		private Part(Variant variant, List<String> uniforms) {
+		private Part(ProgramVariant variant, List<String> uniforms) {
 			this.variant = variant;
 			this.uniforms = uniforms;
 		}
@@ -81,12 +81,12 @@ final class DistantTerrain {
 		return Stream.of(terrain, water, boxes, shadow).filter(Objects::nonNull);
 	}
 
-	Stream<Variant> variants() {
+	Stream<ProgramVariant> variants() {
 		return parts().map(part -> part.variant);
 	}
 
 	/** @param translucent whether the deferred programs are done */
-	void tell(Leftovers leftovers, boolean translucent) {
+	void tell(BufferLeftovers leftovers, boolean translucent) {
 		parts().forEach(part -> Draws.tell(pipeline, leftovers, part.variant, part == shadow, translucent));
 	}
 
@@ -96,7 +96,7 @@ final class DistantTerrain {
 		var before = isShadow ? pipeline.shadowColors.surface(program.drawBuffers, new boolean[pipeline.shadowColors.count()], pipeline::shadowDepth)
 			: pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, () -> depths[0]);
 		var after = isShadow ? before : pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, () -> depths[0]);
-		return new Part(new Variant(program, handle, before, after), uniforms);
+		return new Part(new ProgramVariant(program, handle, before, after), uniforms);
 	}
 
 	/** Before the framebuffers are made */
@@ -126,7 +126,7 @@ final class DistantTerrain {
 			isDirty = false;
 		}
 		for (int i = 0; i < depths.length; i++) {
-			pipeline.units.bind(Units.DISTANT_DEPTHS + i, depths[i]);
+			pipeline.units.bind(TextureUnits.DISTANT_DEPTHS + i, depths[i]);
 		}
 	}
 
@@ -166,7 +166,7 @@ final class DistantTerrain {
 		pipeline.textures.bindStorages();
 		BufferUploader.invalidate();
 		restoreBlending();
-		Screen.forgetBinding();
+		ScreenQuad.forgetBinding();
 		restores = part.variant.use(pipeline);
 		isDirty |= !isShadow();
 	}
@@ -212,7 +212,7 @@ final class DistantTerrain {
 		RenderSystem.disableBlend();
 		RenderSystem.defaultBlendFunc();
 		Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();
-		Screen.forgetBinding();
+		ScreenQuad.forgetBinding();
 	}
 
 	void delete() {

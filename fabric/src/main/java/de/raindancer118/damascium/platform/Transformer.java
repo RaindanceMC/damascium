@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.platform;
 
-import de.raindancer118.damascium.start.Guests;
+import de.raindancer118.damascium.start.TransformerGuests;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.util.List;
@@ -34,6 +34,6 @@ public final class Transformer {
 	private static boolean mayLoadClasses(ModContainer mod) {
 		// The same question the loader itself asks for the list of configs
 		var configs = ((LoaderModMetadata) mod.getMetadata()).getMixinConfigs(FabricLoader.getInstance().getEnvironmentType());
-		return Guests.mayLoadClasses(configs, path -> Files.readAllBytes(mod.findPath(path).orElseThrow(() -> new NoSuchFileException(path))));
+		return TransformerGuests.mayLoadClasses(configs, path -> Files.readAllBytes(mod.findPath(path).orElseThrow(() -> new NoSuchFileException(path))));
 	}
 }

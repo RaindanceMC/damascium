@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.spawn;
 
-import de.raindancer118.damascium.world.Close;
+import de.raindancer118.damascium.world.PlayerProximity;
 import net.minecraft.server.level.PlayerMap;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,12 +10,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerMap.class)
-abstract class PlayerMapMixin implements Close.Players {
+abstract class PlayerMapMixin implements PlayerProximity.Players {
 	@Unique
-	private final Close damascium$close = new Close();
+	private final PlayerProximity damascium$close = new PlayerProximity();
 
 	@Override
-	public Close damascium$close() {
+	public PlayerProximity damascium$close() {
 		return damascium$close;
 	}
 

@@ -71,7 +71,7 @@ public final class ShaderOverlay extends Overlay {
 	public static Overlay next() {
 		boolean follows = follows();
 		wasThere = true;
-		return follows ? new ShaderOverlay(new LoadingView(Forge.FINISHED)) : null;
+		return follows ? new ShaderOverlay(new LoadingView(SteelForge.FINISHED)) : null;
 	}
 
 	/** The game goes on for whoever is just joining a world. */

@@ -2,7 +2,7 @@ package de.raindancer118.damascium.batch;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.ForeignMixins;
 import java.io.Serializable;
 import java.util.List;
 import net.minecraft.client.model.geom.ModelPart;
@@ -19,7 +19,7 @@ public final class Cubes {
 	}
 
 	/** Not if another mod bends them or draws something else. See docs/PROOF.md, lemma 4 */
-	public static final boolean ARE_MINECRAFTS = !Foreign.isChanged(ModelPart.class, "damascium$draw") && !Foreign.isChanged(ModelPart.Cube.class, Foreign.name((Drawing) ModelPart.Cube::compile));
+	public static final boolean ARE_MINECRAFTS = !ForeignMixins.isChanged(ModelPart.class, "damascium$draw") && !ForeignMixins.isChanged(ModelPart.Cube.class, ForeignMixins.name((Drawing) ModelPart.Cube::compile));
 	private static final int START_BYTES = 1 << 20;
 
 	/** Where the quads of all parts lie. Starts over when the models are loaded again. */
@@ -54,9 +54,9 @@ public final class Cubes {
 			grow(used + bytes);
 		}
 		GL45C.glNamedBufferSubData(buffer, used, quads);
-		int first = used / (4 * Pulling.QUAD_INTS);
+		int first = used / (4 * VertexPulling.QUAD_INTS);
 		used += bytes;
-		return new Cubes(first, quads.length / Pulling.QUAD_INTS, cubes.size());
+		return new Cubes(first, quads.length / VertexPulling.QUAD_INTS, cubes.size());
 	}
 
 	/** @return null for anything but plain cubes */
@@ -68,7 +68,7 @@ public final class Cubes {
 			}
 			count += cube.polygons.length;
 		}
-		int[] quads = new int[count * Pulling.QUAD_INTS];
+		int[] quads = new int[count * VertexPulling.QUAD_INTS];
 		int at = 0;
 		for (var cube : cubes) {
 			for (var polygon : cube.polygons) {

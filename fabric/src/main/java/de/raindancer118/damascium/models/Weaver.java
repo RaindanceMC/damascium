@@ -328,7 +328,7 @@ final class Weaver implements Opcodes {
 
 	private void work(Term term) {
 		switch (term.kind) {
-			case INPUT -> code.visitMethodInsn(INVOKESTATIC, Type.getInternalName(Moment.class), (String) term.what, term.isTruth ? "()Z" : "()D", false);
+			case INPUT -> code.visitMethodInsn(INVOKESTATIC, Type.getInternalName(EntityMoment.class), (String) term.what, term.isTruth ? "()Z" : "()D", false);
 			case LOAD -> load((Place) term.what);
 			case CHOICE -> {
 				var no = new Label();
@@ -424,7 +424,7 @@ final class Weaver implements Opcodes {
 		switch (place.kind()) {
 			case MEMORY -> loadFrom(MEMORY, wiring.memory.get(place.name()), place.isTruth());
 			case SHARED -> loadFrom(SHARED, wiring.shared.get(place.name()), place.isTruth());
-			case AROUND -> loadFrom(AROUND, Around.of(place.name()).ordinal(), place.isTruth());
+			case AROUND -> loadFrom(AROUND, EntityOffsets.of(place.name()).ordinal(), place.isTruth());
 			case PART -> loadPart(place);
 		}
 	}
@@ -495,7 +495,7 @@ final class Weaver implements Opcodes {
 		switch (place.kind()) {
 			case MEMORY -> storeTo(MEMORY, wiring.memory.get(place.name()), local, isTruth);
 			case SHARED -> storeTo(SHARED, wiring.shared.get(place.name()), local, isTruth);
-			case AROUND -> storeTo(AROUND, Around.of(place.name()).ordinal(), local, isTruth);
+			case AROUND -> storeTo(AROUND, EntityOffsets.of(place.name()).ordinal(), local, isTruth);
 			case PART -> writePart(place, local);
 		}
 	}

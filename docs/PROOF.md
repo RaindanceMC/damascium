@@ -34,7 +34,7 @@ Not claimed: anything about sections that are not built yet. How soon they are i
   mobs are off by a few units in the last place instead of equal, about a hundred thousandth of a pixel.
 
 *The eye.* Walking, getting hurt and mods move the picture on top of where the camera is, up to 0.1 blocks in Minecraft. What counts for every argument below is the point all lines of sight run
-through: the one that `P V` sends to `x = y = w = 0`. `Lens.eye` solves these three equations, and "the camera" means that point.
+through: the one that `P V` sends to `x = y = w = 0`. `CameraPrecision.eye` solves these three equations, and "the camera" means that point.
 
 No proof can establish these, they describe hardware. The exact count below checks what follows from them.
 
@@ -84,7 +84,7 @@ and `w (1 - e)` is a lower bound for what the vertex shader had. What remains, i
 | test: `a + b/w`, to 0..1 | `5u` |
 | test: adding the margin | `2u` |
 
-Together `19.5u`. The code uses `SLACK = 24u`. If the projection does not have this form, `Gpu` turns the test off.
+Together `19.5u`. The code uses `SLACK = 24u`. If the projection does not have this form, `ComputeRenderer` turns the test off.
 
 *Pyramid.* Each texel holds at least the farthest depth of all pixels it covers (`pyramid.csh`: maxima only, pixels outside of the
 screen never matter). The texels read cover the whole widened rectangle. So `HIDDEN` means: at every pixel the face could cover,
@@ -100,7 +100,7 @@ Where one face covers another in the same place (the coloured overlay on a side 
   nearest depth is not nearer, and the texels it reads are covered by those that the other one reads, on the same level of the pyramid or a coarser one. So whenever the
   overlay is visible, the face below is, and the overlay is never drawn before the test while the face below comes after it.
 - In different layers, the layers decide, in every step the same way.
-- In the same layer they are in the same block of 32 (`Packer`, `PackerTest.overlaysOfOneBlockStayTogether`). `pick.csh` writes a block in ascending
+- In the same layer they are in the same block of 32 (`QuadPacker`, `QuadPackerTest.overlaysOfOneBlockStayTogether`). `pick.csh` writes a block in ascending
   order, and the draws of a layer read the list in ascending order. ∎
 
 ## Lemma 3: the search reaches every section with a visible face
@@ -118,7 +118,7 @@ Where one face covers another in the same place (the coloured overlay on a side 
   pair of axes and both ways along them. So a section is crossed straight only if it is at most two further away on every other axis than along the way. `straight` forbids the rest.
 - Nothing leaves through the side where it entered.
 - Inside of each section on the way, the line connects the side where it enters with the one where it leaves, through blocks that are not opaque.
-  `Sight` fills all connected such blocks, so these sides see each other. Sections that are not built are looked through the same way, and until then
+  `SectionSight` fills all connected such blocks, so these sides see each other. Sections that are not built are looked through the same way, and until then
   they count as open, like those that are not loaded.
 - A section is walked through again whenever another entrance turns up. So the search ends only when every way allowed by these rules was followed,
   and by induction over the chain each of its sections is reached.
@@ -161,16 +161,16 @@ the farthest depth there and passes the test, no matter whether it was in `L`. S
 
 `T` holds no face of a section outside of the view, so its quads may be replaced meanwhile without anybody drawing them.
 
-*Sections that got their first faces* are listed at once if they touch the view (`Gpu.isInView`, with the planes of this very frame and a box half a section larger on each side, farther than any
+*Sections that got their first faces* are listed at once if they touch the view (`ComputeRenderer.isInView`, with the planes of this very frame and a box half a section larger on each side, farther than any
 face reaches). Those outside may wait: until they are listed nothing of them is drawn, and nothing would be seen. `Engine.draw` asks again for every new view before anything is drawn.
 
-Enforced by `tested` and `changed` in `Gpu`: `changed` is set by `choose`, by `store`, `free` and `describe` for sections in view, and by `SpriteContentsMixin` when an animated texture with holes
+Enforced by `tested` and `changed` in `ComputeRenderer`: `changed` is set by `choose`, by `store`, `free` and `describe` for sections in view, and by `SpriteContentsMixin` when an animated texture with holes
 gets its next picture. Light and colours are read anew in every frame and do not decide what is nearest.
 
 ## Lemma 4: body parts get the vertices Minecraft would have written
 
-Minecraft multiplies every corner of every cube with the pose of the body part and writes 36 bytes. `Parts` hands the pose to the graphics card, which does the same
-(`Pulling`). Both results are equal to the last bit:
+Minecraft multiplies every corner of every cube with the pose of the body part and writes 36 bytes. `PartBatch` hands the pose to the graphics card, which does the same
+(`VertexPulling`). Both results are equal to the last bit:
 
 1. **Place.** JOML computes `m00*x + (m10*y + (m20*z + m30))` in single precision, or the same with fused steps if somebody switched that on. The shader computes the same steps in the
    same order. `precise` forbids the compiler to regroup or fuse them, and by A5 each step is rounded like on the processor. The
@@ -181,7 +181,7 @@ Minecraft multiplies every corner of every cube with the pose of the body part a
 4. **Texture.** `u0 + (u1-u0)*u` like `TextureAtlasSprite.getU`, with the difference taken on the processor. Without an atlas `u0 = 0` and `u1-u0 = 1`, which changes nothing.
 
 Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms Minecraft does not have, and types whose quads are sorted keep Minecraft's way (`Cubes.read`, `PartShaders.fit`).
-So does everything as soon as another mod changes how `ModelPart` or its cubes are written. `Foreign` reads that from the finished classes: a method counts as changed if a handler of a foreign mixin is called in it or in a piece of it that the compiler
+So does everything as soon as another mod changes how `ModelPart` or its cubes are written. `ForeignMixins` reads that from the finished classes: a method counts as changed if a handler of a foreign mixin is called in it or in a piece of it that the compiler
 or MixinExtras has moved into a method of its own. It looks once all of them are done (`IExtension.export`), as plugins would still miss half of what MixinExtras does. ∎
 
 The shader may still round `ProjMat * ModelViewMat * Position` differently than its original, as any two shaders of Minecraft may. That decides what is in front where a layer of vertices lies on a
@@ -190,7 +190,7 @@ layer of parts, and it can move a corner by one step of the grid the graphics ca
 
 ## Lemma 5: the order that may change does not matter
 
-Minecraft draws in the order of the calls. `Order` puts a draw into the first batch of its type that does not come before the last batch of the same thing (one entity or block entity), and,
+Minecraft draws in the order of the calls. `DrawOrder` puts a draw into the first batch of its type that does not come before the last batch of the same thing (one entity or block entity), and,
 if it blends, not before the last batch that blends. If a solid one needs a new batch, it gets it right behind the last one of the same thing. So these orders stay as they are: everything within one thing, and everything that blends among itself.
 What may change places is a solid draw `A` with any draw `B` of another thing. For a pixel both cover:
 
@@ -207,22 +207,22 @@ then needs 128 draws instead of 2.
 
 Within a batch all parts come before all vertices. `PartBuffer` therefore refuses a part once the same thing wrote vertices there, and in batches that blend once anybody did. ∎
 
-`OrderTest` checks the rule on random sequences. `-Dduel.twin=batch` draws the same frozen scene both ways and counts the pixels that differ, next to those that change by themselves. For the lemmas 7 and 8, `-Dduel.twin=pack` reads the terrain
+`DrawOrderTest` checks the rule on random sequences. `-Dduel.twin=batch` draws the same frozen scene both ways and counts the pixels that differ, next to those that change by themselves. For the lemmas 7 and 8, `-Dduel.twin=pack` reads the terrain
 the way of shader packs, `shadows` compares with a map of everything, and `sway` moves all corners and compares with a picture without culling.
 
 ## Lemma 6: sharp skins do not blend
 
-Players, and whatever else wears `entity_translucent`, are drawn with blending, as skins may have glass in them. Hardly any has. `Choosing` draws a body part as solid if
+Players, and whatever else wears `entity_translucent`, are drawn with blending, as skins may have glass in them. Hardly any has. `CutoutConsumer` draws a body part as solid if
 
 - the shader is Minecraft's `rendertype_entity_translucent(_cull)`, whose colour is `texel * vertex colour * ColorModulator`, thrown away below an alpha of 0.1, then mixed with overlay, light and fog, none of
   which touches the alpha,
 - the alpha of the part's colour and of the modulator is 1, and
-- every texel of the texture has an alpha of 0 or 255 (`Sharp` looks at each upload, anything drawn into the texture later spoils it), read without smoothing or smaller versions.
+- every texel of the texture has an alpha of 0 or 255 (`CutoutTextures` looks at each upload, anything drawn into the texture later spoils it), read without smoothing or smaller versions.
 
 So each pixel is thrown away, or has alpha 1. Then blending gives `1 * new + 0 * old`, which is the new colour: the same as without blending. Depth is written and tested the same way in both cases. So the draw
 is solid in the sense of lemma 5, and everything there holds for it. ∎
 
-`Choosing` only asks once until everything is drawn: what counts is the texture, the shader and the modulator at that moment, and all parts share it. Not covered: somebody who draws first, makes the modulator see-through
+`CutoutConsumer` only asks once until everything is drawn: what counts is the texture, the shader and the modulator at that moment, and all parts share it. Not covered: somebody who draws first, makes the modulator see-through
 afterwards and only then lets Minecraft draw what has gathered.
 
 ## Lemma 7: what throws a shadow into the picture
@@ -265,7 +265,7 @@ loaded, and places above or below the world, count as reached.
 
 ## Lemma 10: depth first, then every pixel once
 
-With shader packs the terrain may draw only its depth first, then the culling, then the colors of everything in the list of this frame (`Gpu.drawOpaque`, `PackPainter.Step`).
+With shader packs the terrain may draw only its depth first, then the culling, then the colors of everything in the list of this frame (`ComputeRenderer.drawOpaque`, `PackPainter.Step`).
 
 - Both programs have the same vertex shader and are compiled with `invariant(all)`, so every corner lands on the same bits. The program for the depth is the one for the colors without its outputs: it throws away the same pixels.
 - So the depth buffer holds the nearest depth `d` of every pixel before any color is drawn. The second pass lets through what is not behind `d` and changes no depth. What passes has the depth `d` itself.
@@ -276,14 +276,14 @@ Which way is faster is measured (`Trial`), both draw the same picture.
 
 ## Lemma 11: blocks that stand still
 
-`Still` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `Look` holds everything its code reads: the state of the block, both texts of a sign, the light, for
+`StaticBlockEntities` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `Palette` holds everything its code reads: the state of the block, both texts of a sign, the light, for
 double chests and beds the light of the other half. Lids, wobbling pots and skulls that move have no look and are drawn as usual, so are glowing texts (their outline depends on the distance) and letters that change all the time.
-Same look, same reads, same vertices. Textures, models and letters only change where `Still.forget` is called. A renderer that another mod changed is never repeated. Its model may be another one as well. So nothing is repeated any more from the moment on
-somebody makes a part that is no plain `ModelPart` (`Strangers`), nor at all if a foreign mixin has a say in `render` or `translateAndRotate`, nor for heads of a kind Minecraft does not have.
+Same look, same reads, same vertices. Textures, models and letters only change where `StaticBlockEntities.forget` is called. A renderer that another mod changed is never repeated. Its model may be another one as well. So nothing is repeated any more from the moment on
+somebody makes a part that is no plain `ModelPart` (`ModdedParts`), nor at all if a foreign mixin has a say in `render` or `translateAndRotate`, nor for heads of a kind Minecraft does not have.
 
-*Until the next moment one look is enough.* What `Look` holds is written by the render thread only, and between two frames it does that in four ways: in a tick, in a task that waited for it (all that the server sends), as light, which marks its section
-as changed, or while a screen is open, where keys work at once. `Still.look` counts all four, the last one as a change in every frame. As long as none of them came, every look is the same as before, so the block is
-played from its tape without asking for it (`Still.again`). For that a look must be good for a whole tick: a lid counts as closed if it is at the start and at the end of the tick, as in between it goes straight from one to the other. Whether the block is near
+*Until the next moment one look is enough.* What `Palette` holds is written by the render thread only, and between two frames it does that in four ways: in a tick, in a task that waited for it (all that the server sends), as light, which marks its section
+as changed, or while a screen is open, where keys work at once. `StaticBlockEntities.look` counts all four, the last one as a change in every frame. As long as none of them came, every look is the same as before, so the block is
+played from its tape without asking for it (`StaticBlockEntities.again`). For that a look must be good for a whole tick: a lid counts as closed if it is at the start and at the end of the tick, as in between it goes straight from one to the other. Whether the block is near
 enough is asked in every frame. If another mod changed the class that decides what is drawn, there is no short way.
 
 *The place* is added afterwards instead of at the start of the matrices. Both are sums of the same numbers in another order, rounded to 24 bits: within 64 blocks that is less than 2^-16 blocks, a hundredth of a pixel from one block away. ∎
@@ -293,11 +293,11 @@ a single pixel differs. 64 banners are scaled by 2/3 and wave, and 42 of 2,073,6
 
 With a shader pack the tape holds finished vertices instead of parts, and it is played twice, for the shadow map and for the picture. What a pack asks for besides the vertices is which block they belong to. That
 does not come from the tape: whoever plays it back marks the vertices with the block at hand, like the first one that Minecraft writes. So a drawing that belongs to more than one thing never gets on tape
-(`Marks.stamp` has moved then), and switching packs throws all tapes away. `StillTest` compares every byte and every mark with what Minecraft's renderer writes.
+(`VertexMarks.stamp` has moved then), and switching packs throws all tapes away. `StaticBlockEntitiesTest` compares every byte and every mark with what Minecraft's renderer writes.
 
 ## Lemma 12: one finished picture may wait
 
-The driver takes in up to three frames before it stops the game. Every frame that waits there is older by the time it can be seen. So `Ahead` starts frame `n` only when the card is done with frame `n-2`: one frame in work, one waiting.
+The driver takes in up to three frames before it stops the game. Every frame that waits there is older by the time it can be seen. So `FramePacing` starts frame `n` only when the card is done with frame `n-2`: one frame in work, one waiting.
 Let the processor need `c` per frame and the card `g`. For the first `s` = 150 µs the game looks all the time, after that in naps, and then it notices the end by up to `w` too late (a nap of 50 µs, about 110 µs with Linux).
 
 - *While `c >= g` nothing is ever waited for.* Frame `n-2` was handed over at least `c` before frame `n-1` was, and the card needs only `g <= c` for it.
@@ -310,7 +310,7 @@ Let the processor need `c` per frame and the card `g`. For the first `s` = 150 �
 *When `c` jumps around `g`,* as beside a large Create factory, the second point fails: `c < g` on average, but a frame with `c > g` finds the card with nothing to do, and one waiting frame is too little to make up for it.
 `Lateness` counts these. A frame that finds the card idle adds 16, every other one takes 1 away, and above 32 a second frame may wait for the next 0.1 s, then for 0.2 s if it comes back within a second, and for up to 1.6 s. So one late frame
 changes nothing, three within a few frames do, and a hiccup is over after a tenth of a second, however long the frames are. Until then the picture is at most `3g` old, still less than the driver's own `4g`. While `c >= g` the count is high too, but then nothing waits anyway.
-`AheadTest` plays it with `c` between 6 and 14 ms and `g` = 11 ms: one waiting frame costs 5 % of all frames, the rule less than 1 %.
+`FramePacingTest` plays it with `c` between 6 and 14 ms and `g` = 11 ms: one waiting frame costs 5 % of all frames, the rule less than 1 %.
 
 The card writes the number of each finished frame into memory that the game reads. Asking the driver instead (`glClientWaitSync`) would make its own thread finish first.
 
@@ -319,17 +319,17 @@ The card writes the number of each finished frame into memory that the game read
 *Claim.* Every column that Minecraft builds is built, at most two seconds after it could be.
 
 Minecraft builds a column when its four direct neighbours are loaded (`hasAllNeighbors`), and what is missing diagonally counts as air.
-`Edges.isBuildable` asks for the same four. The server sends every chunk with `l² + max(0, k - 1)² < d²`, where `k` and `l` are the larger
+`BorderColumns.isBuildable` asks for the same four. The server sends every chunk with `l² + max(0, k - 1)² < d²`, where `k` and `l` are the larger
 and the smaller of the two distances to the player's chunk, each less one. In view are those with `l² + k² < d²`. One step along an axis
 raises only `k` by one, or `l` by one while `l < k`, and both keep the sum below `d²`. So the direct neighbours of a column in view always
 come. A diagonal step raises both, and `(l + 1)² + k²` may reach `d²`: at view distance 8 this happens to 16 of 257 columns.
 
 With all eight neighbours a column opens at once. If only diagonal ones are missing, it opens after two seconds. Should one
-arrive later, Minecraft marks all sections around it as changed, and they are built again. In flight nearly all arrive within the two seconds, so hardly any column is built twice. `EdgesTest` goes through all view distances.
+arrive later, Minecraft marks all sections around it as changed, and they are built again. In flight nearly all arrive within the two seconds, so hardly any column is built twice. `BorderColumnsTest` goes through all view distances.
 
 ## Lemma 14: frames that only look at sections
 
-Where little is hidden, the test of every face costs more than it saves. While the view moves, `Gpu.drawInView` may instead draw all faces of
+Where little is hidden, the test of every face costs more than it saves. While the view moves, `ComputeRenderer.drawInView` may instead draw all faces of
 every section in reach that a line of sight can meet (Lemma 25) and whose box is in view, without the sides that face away. `InView` works that out from the same boxes and planes.
 
 - A face that is visible belongs to a section in reach (Lemma 3). Its box holds the face, so it is not outside of any plane of the view by more than the
@@ -338,9 +338,9 @@ every section in reach that a line of sight can meet (Lemma 25) and whose box is
 - So every visible face is drawn, with Lemma 25 for the sections left out. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
 - Faces on top of each other have the same side, so they are in the same run. Runs are drawn in ascending order (Lemma 2).
 - What the last tested frame found stays as it is meanwhile. Removed faces lose their bits as always, and which faces are in `L` does not matter to the next tested frame (Theorem 1).
-  Only a tested frame may be repeated (`tested` in `Gpu`), so Theorem 2 stays true. ∎
+  Only a tested frame may be repeated (`tested` in `ComputeRenderer`), so Theorem 2 stays true. ∎
 
-All of this is about Minecraft's own picture. Somebody who lets the level be drawn into another one, for a panorama or a mirror, gets every section in view this way at once (`Target`): the depth and the last tested frame
+All of this is about Minecraft's own picture. Somebody who lets the level be drawn into another one, for a panorama or a mirror, gets every section in view this way at once (`DrawTarget`): the depth and the last tested frame
 belong to the main picture and say nothing about any other.
 
 Which way is faster is measured (`Trial`), only in the main picture. `InViewTest` compares the choice with every single face of random sections.
@@ -348,7 +348,7 @@ Which way is faster is measured (`Trial`), only in the main picture. `InViewTest
 ## Lemma 15: the way into the window
 
 At the end of a frame Minecraft draws its finished picture into the window: two triangles over everything, no blending, no depth test, a texture read without
-filtering. `Window` lets the card copy it instead (`glBlitNamedFramebuffer`), but only if both have the same size.
+filtering. `WindowCopy` lets the card copy it instead (`glBlitNamedFramebuffer`), but only if both have the same size.
 
 - With the same size the centre of pixel `(i, j)` of the window reads exactly texel `(i, j)`. So Minecraft's way writes `picture(i, j)` there, and so does the copy.
 - Minecraft leaves out the alpha of the window, the copy does not. Nobody sees it: Minecraft never asks for a window one can look through.
@@ -360,7 +360,7 @@ filtering. `Window` lets the card copy it instead (`glBlitNamedFramebuffer`), bu
 ## Lemma 16: two faces in one
 
 Minecraft gives the two planes of a flower and the surface of water a second face each, with the same four corners in opposite order, so that they can be seen from both sides.
-The camera is in front of at most one of them. `MeshSink` stores such a pair as one quad (`Pairs`), and `facing` in `terrain.vsh` turns it towards the camera.
+The camera is in front of at most one of them. `MeshSink` stores such a pair as one quad (`QuadPairs`), and `facing` in `terrain.vsh` turns it towards the camera.
 
 *Which pairs.* `A` and `B` follow each other directly in the same group, `A_j` and `B_j` are their corners.
 
@@ -382,10 +382,10 @@ corners compute the same thing from the same numbers, so they agree (A4). A wron
 other faces keep their order relative to both. ∎
 
 *With a shader pack* each quad has marks of its own, so pairs stay two. But if all translucent quads of a section lie on one level, as on a lake, none of them covers another one that faces the same side without
-doing so in the list as well, and nobody sees both sides at once. So those that face up go first, those that face down after them, both in their old order (`Blending.upFirst`), and `cull.csh` draws only the part on the camera's side.
+doing so in the list as well, and nobody sees both sides at once. So those that face up go first, those that face down after them, both in their old order (`TranslucentOrder.upFirst`), and `cull.csh` draws only the part on the camera's side.
 Which side that is follows from the bounds of the section, as for opaque sides. At the coast that leaves half of the triangles.
 
-`PairsTest` checks what may be joined, `BlendingTest` what may be split, `-Dduel.twin=pairs` compares pictures with and without.
+`QuadPairsTest` checks what may be joined, `TranslucentOrderTest` what may be split, `-Dduel.twin=pairs` compares pictures with and without.
 
 ## Lemma 17: an edge too faint to see
 
@@ -400,7 +400,7 @@ fades towards 0 but stays above it, so all pixels are blended for nothing. `Vign
 
 ## Lemma 18: all moving textures at once
 
-Fire, water, magma and about fifty others get new pictures while the game runs. In every tick Minecraft sends each size of each of them on its own, 210 rectangles with seven commands each. `Moving` collects the
+Fire, water, magma and about fifty others get new pictures while the game runs. In every tick Minecraft sends each size of each of them on its own, 210 rectangles with seven commands each. `AnimatedTextures` collects the
 rectangles and lets the card write all of them with a single command (`moving.csh`). After the tick every texel of the atlas holds the same four bytes.
 
 - *The same rectangles.* `SpriteContents.upload` runs as before, only its last step is another one: the pixels go into memory of ours right away, so nobody can change them in between.
@@ -413,11 +413,11 @@ rectangles and lets the card write all of them with a single command (`moving.cs
 *Pictures in between.* 23 of them blend from one picture into the next with `(int) (d a + (1 - d) b)` for each colour. `a` and `b` are bytes, so all products `d a` and `(1 - d) b` of a tick fit into two tables of 256
 doubles. The sum of two entries is the sum of the same two rounded products, and therefore the same double.
 
-`MovingTest` compares both with Minecraft's rules. The first time an atlas is written, `Moving` reads the first 128 tiles back; if a single byte is wrong there, that atlas stays with single uploads. `-Dduel.check=true` compares the whole atlas after every tick.
+`AnimatedTexturesTest` compares both with Minecraft's rules. The first time an atlas is written, `AnimatedTextures` reads the first 128 tiles back; if a single byte is wrong there, that atlas stays with single uploads. `-Dduel.check=true` compares the whole atlas after every tick.
 
 ## Lemma 19: a copy that serves again
 
-A worker reads copies of a section and of the 26 around it. Neighbours share most of them, so `Copies` keeps the last 4096 as long as there is work left. What a worker gets always equals the section at the moment the job starts.
+A worker reads copies of a section and of the 26 around it. Neighbours share most of them, so `SectionCopies` keeps the last 4096 as long as there is work left. What a worker gets always equals the section at the moment the job starts.
 
 - A section keeps its blocks in a `PalettedContainer`, and three of its methods write there: `set`, `getAndSet` and `read`, all others go through these or keep every block. `PalettedContainerMixin` counts the calls.
 - Sections of the client are written and copied by the same thread, so no write falls between reading the count and copying.
@@ -425,14 +425,14 @@ A worker reads copies of a section and of the 26 around it. Neighbours share mos
 
 A copy takes the numbers of the section along instead of copying them, by theorem 1 in `docs/proof/sharing.md`: whoever writes into the section makes new ones first.
 
-Mods may write past these methods. They have to ask for a new picture of the section then, as Minecraft would not notice either, and that throws the copy away. `CopiesTest` writes in all ways and compares.
+Mods may write past these methods. They have to ask for a new picture of the section then, as Minecraft would not notice either, and that throws the copy away. `SectionCopiesTest` writes in all ways and compares.
 
 ## Lemma 20: banners
 
 A banner looks different in every frame, but only its cloth moves. Pole and bar follow from what lemma 11 calls the look (state, patterns, colour, light). The cloth and all patterns on it share one pose, which follows from the state,
-the place and the time. `Cloth` works it out with the steps of `BannerRenderer`, in the same order and with the same types, and writes it into the tape before that is played.
+the place and the time. `BannerCloth` works it out with the steps of `BannerRenderer`, in the same order and with the same types, and writes it into the tape before that is played.
 
-*Which parts are the cloth* is not assumed. When a banner goes on tape, `Cloth` works out the pose for that very moment and looks for it: a part belongs to the cloth if all fifteen numbers of its pose are the same to the last bit. If
+*Which parts are the cloth* is not assumed. When a banner goes on tape, `BannerCloth` works out the pose for that very moment and looks for it: a part belongs to the cloth if all fifteen numbers of its pose are the same to the last bit. If
 none does, or if a pattern has another pose, the banner is drawn as usual. So this only repeats what it has understood.
 
 *Patterns count as solid.* They blend, and Minecraft sorts their quads by distance. But each of them lies on a face of the bare cloth, which has the same corners, is opaque, writes depth and is drawn first. Let `D` be the depth in the
@@ -443,16 +443,16 @@ picture when a pattern is drawn, and `d` that of the pattern. `D <= d` everywher
 - whatever is solid and nearer covers the pattern later or keeps it from being painted, so both orders give the same,
 - something else that blends finds the pattern where it finds the cloth, so it is blended over both or hidden behind both. Minecraft loses the pattern if that thing was drawn first and wrote depth.
 
-So `Order` may treat a pattern like something solid that follows its own cloth. ∎
+So `DrawOrder` may treat a pattern like something solid that follows its own cloth. ∎
 
 Minecraft has a buffer of its own for all patterns, drawn after the last block entity. Patterns from the tape do not go there but behind their cloth, unless another mod gave the cloth such a buffer as well: then the pattern
 would come first, so the banner is drawn as usual (`BatchingTest.patternsAreDrawnWithTheirCloth`).
 
-`ClothTest` compares the pose with what Minecraft's renderer writes for all states and over all of the 100 ticks after which it repeats.
+`BannerClothTest` compares the pose with what Minecraft's renderer writes for all states and over all of the 100 ticks after which it repeats.
 
 ## Lemma 21: what blends comes from far to near
 
-Whatever is see-through has to be painted after everything behind it. Within a section `Blending` sorts by distance, with the same rule as Minecraft. Between sections the steps count that lie between a section and the one
+Whatever is see-through has to be painted after everything behind it. Within a section `TranslucentOrder` sorts by distance, with the same rule as Minecraft. Between sections the steps count that lie between a section and the one
 of the camera, `|x| + |y| + |z|`, and `Reach` returns them in that order.
 
 Let a line from the camera meet section `A` and later section `B`. Along the line each coordinate only grows or only shrinks, away from the camera. So none of `|x|`, `|y|` and `|z|` gets smaller from `A` to `B`, and as the sections
@@ -481,7 +481,7 @@ The one exception are sections that were never shown. They wait for their neighb
 
 ## Lemma 25: lines of sight of a single view
 
-The narrow search of Lemma 3 holds for every place of the eye in `M` and every direction. A frame that only looks at sections (Lemma 14) knows both, so `Glance` walks once more, with fewer ways to go. Let a point be visible in this view.
+The narrow search of Lemma 3 holds for every place of the eye in `M` and every direction. A frame that only looks at sections (Lemma 14) knows both, so `ViewReach` walks once more, with fewer ways to go. Let a point be visible in this view.
 
 - *It stays in the view.* The four planes of the view that run through the eye enclose a convex set. The eye and the point are in it, so the whole line between them is, and each section it passes touches the set. `look` goes on only
   from sections that do. The near plane does not count, as the line begins in front of it.
@@ -494,10 +494,10 @@ The narrow search of Lemma 3 holds for every place of the eye in `M` and every d
 
 Sections with faces that lean out are never left out. If the eye is not in `M` or outside of the world, there is no glance and all of the reach is taken. ∎
 
-*When it is worth it.* Looking takes time on the processor and saves some on the card. If the card is done with all frames before (`Ahead.isCardWaiting`), it is the processor everybody waits for, and there is no glance either. That is the same case as above, so the picture stays the same. While a world is being built,
-the reach changes with nearly every frame and the glance would have to be repeated each time, just when the processor has the most to do. It also rests for some frames after it took several times as long as usual (`Pause`), as in the first seconds, before Java has translated it.
+*When it is worth it.* Looking takes time on the processor and saves some on the card. If the card is done with all frames before (`FramePacing.isCardWaiting`), it is the processor everybody waits for, and there is no glance either. That is the same case as above, so the picture stays the same. While a world is being built,
+the reach changes with nearly every frame and the glance would have to be repeated each time, just when the processor has the most to do. It also rests for some frames after it took several times as long as usual (`Backoff`), as in the first seconds, before Java has translated it.
 
-`GlanceTest` sends 600,000 lines through random worlds and views, also right along the borders of sections.
+`ViewReachTest` sends 600,000 lines through random worlds and views, also right along the borders of sections.
 
 ## Lemma 26: there is only one sorted order
 
@@ -507,14 +507,14 @@ compares `d(j)` with `d(i)` by `Float.compare` and leaves equal ones in their or
 `Float.compare` is a total order of all floats: `-0` is less than `0`, and `NaN` is equal to itself and more than anything else. So "`i` comes first if `d(i)` is more than `d(j)`, or if they are equal and `i < j`" is a total order of the numbers
 in which no two are equal. Only one arrangement of `n` numbers follows such an order, and Minecraft's stable sort finds it. So does any other sort by that order, down to the last index. ∎
 
-`Ranks` writes this order into one integer. Let `b` be the bits of a distance, where all `NaN` have the same. As signed integers, the bits of positive floats are in the order of the floats, those of negative ones in the reverse order and below. Turning all but
+`DepthSort` writes this order into one integer. Let `b` be the bits of a distance, where all `NaN` have the same. As signed integers, the bits of positive floats are in the order of the floats, those of negative ones in the reverse order and below. Turning all but
 the sign of the negative ones around puts them right, and turning all bits of the result around reverses the order. The upper half of the integer is the rank and the lower half is `i`, which decides between equal ranks.
 A long list goes through a radix sort by the rank alone, which leaves equal ones in the order of `i`.
 
 The distances have the same bits as Minecraft's: the same additions, divisions and `distanceSquared` in the same order, which Java computes the same everywhere. This is for the two distances Minecraft has, from the camera and along
 the line of sight. For any other, for vertices that do not begin with their position, and as soon as another mod works on `MeshData`, `SortState` or `VertexSorting`, Minecraft sorts.
 
-`FarToNearTest` compares the indices with Minecraft's, byte by byte: random distances, many equal ones, `NaN`, `-0` and infinity, short and long lists.
+`BackToFrontTest` compares the indices with Minecraft's, byte by byte: random distances, many equal ones, `NaN`, `-0` and infinity, short and long lists.
 
 ## Lemma 27: a layer with nothing in it
 
@@ -543,7 +543,7 @@ Calculated in single precision for 1.2 million edges between two sections, 1920 
 
 ## Lemma 29: graphics cards without storage buffers
 
-Every Mac and many older cards stop before OpenGL 4.3: no compute shaders, no storage buffers, no indirect draws. `OldCard` draws the terrain there with what OpenGL 3.3 has, and only in the way of Lemma 14.
+Every Mac and many older cards stop before OpenGL 4.3: no compute shaders, no storage buffers, no indirect draws. `LegacyRenderer` draws the terrain there with what OpenGL 3.3 has, and only in the way of Lemma 14.
 
 - *The same draws.* `InView` writes the same runs in the same order, as pairs of a length and a first vertex instead of whole commands. `glMultiDrawElementsBaseVertex` draws them one after the other like the indirect call does.
 - *The same corners.* They come from the same buffer. `gl_VertexID` counts from the first vertex of the run, so `gl_VertexID / 4` is the number of the quad in the buffer, for every way to draw.
@@ -579,8 +579,8 @@ A tested frame draws the list of the frame before, works out its own and draws w
 
 ## Lemma 32: numbers for those that have something to draw
 
-`Grid` has a place, a *slot*, for every section around the player, and most of them are air or stone that nobody sees. So everything that is only needed for drawing goes by a second number, the *home*. `Homes` gives it to a section when
-its first quads arrive and takes it back when the last ones leave. The lists of `Card.choose` name homes, and a frame reads through them where a section is and which quads it has. No list may ever show a section other than the one it means.
+`Grid` has a place, a *slot*, for every section around the player, and most of them are air or stone that nobody sees. So everything that is only needed for drawing goes by a second number, the *home*. `SectionIds` gives it to a section when
+its first quads arrive and takes it back when the last ones leave. The lists of `TerrainRenderer.choose` name homes, and a frame reads through them where a section is and which quads it has. No list may ever show a section other than the one it means.
 
 - *One home, one section.* `moveIn` takes a number nobody has, a new one or one from `free`. A number gets into `free` once per `moveOut`, and there `Section.home` forgets it, so it cannot get there twice.
 - *A list keeps its meaning.* It names homes of sections that lived there when it was made. Until the next list, a home that is given back waits in `left`, so whoever moves in gets another one. What the list then finds there is either the section it means,
@@ -588,7 +588,7 @@ its first quads arrive and takes it back when the last ones leave. The lists of 
 - *The next list names none of them.* A slot is in it only if `Grid.content` says that it has quads. Every way to lose the last quads sets that to 0 before the next list: an empty mesh in `accept`, another position in `Grid.center`,
   and a graphics card without any room left in `Engine.store`. So a slot in the list always has a section with a home, and what waited in `left` is free. ∎
 
-`HomesTest` moves sections in and out at random and compares what every list finds with what it meant.
+`SectionIdsTest` moves sections in and out at random and compares what every list finds with what it meant.
 
 ## Lemma 33: 128 chunks
 
@@ -596,9 +596,9 @@ Everything above holds for any render distance as long as no number runs out of 
 
 - *Places stay exact.* `(origin - CameraBlock) * 2048 + place - 16384` is a whole number below `(2048 + 32) * 2048 + 2^16 < 2^23`. A `float` holds every whole number up to 2^24, so Lemma 28 needs nothing else.
 - *Quads can be counted.* There are at most `2^28` of them. The first corner of the last one is number `2^30`, and 31 bits are enough for the draws. `cull.csh` puts blocks of 32 next to a layer into one number, with 27 bits for the block: it needs 23.
-- *Pages fit together.* Shaders see at most 2 GB of a buffer. Farther than 45 chunks `Corners` therefore binds 4 or 8 parts of the same buffer, each `PAGE` corners long, and corner `i` is number `i % PAGE` of part `i / PAGE`. The parts follow each other without a
+- *Pages fit together.* Shaders see at most 2 GB of a buffer. Farther than 45 chunks `CornerViews` therefore binds 4 or 8 parts of the same buffer, each `PAGE` corners long, and corner `i` is number `i % PAGE` of part `i / PAGE`. The parts follow each other without a
   gap, so that is the corner the whole buffer has there. A part that begins behind the end of the buffer is never read: no section has quads there. `PAGE` is a multiple of 128, so a quad and its block of 32 lie in one part.
-- *A full card shows a smaller world, not a broken one.* `Card.store` says no before anything is written: when the arena has reached `most`, or when `VideoMemory` finds less than a 16th of the card free. The section stays empty until the frame ends, and the next one
+- *A full card shows a smaller world, not a broken one.* `TerrainRenderer.store` says no before anything is written: when the arena has reached `most`, or when `VideoMemory` finds less than a 16th of the card free. The section stays empty until the frame ends, and the next one
   starts over with a render distance for as many columns as did fit. An arena begins with a gigabyte at most, however large the last one was, so everything beyond has been asked for. The window next to the settings has a limit of its own.
 - *Nobody relies on more than the driver gives.* Mesa makes no buffer beyond 4 GB at all. `Buffer.reservable` tries how large one can get, and `most` ends there. ∎
 
@@ -606,7 +606,7 @@ Everything above holds for any render distance as long as no number runs out of 
 
 ## Lemma 34: what hangs in a frame
 
-An item frame is two models that Minecraft writes quad by quad in every picture. `Hung` keeps the vertices of each and repeats them.
+An item frame is two models that Minecraft writes quad by quad in every picture. `ItemFrames` keeps the vertices of each and repeats them.
 
 What `ModelBlockRenderer.renderModel` writes for the frame follows from its pose, the model, the light and the overlay; the colour is white and there is no block state. What `ItemRenderer.renderStatic` writes for the item follows from
 
@@ -614,14 +614,14 @@ What `ModelBlockRenderer.renderModel` writes for the frame follows from its pose
   of other mods are drawn as usual;
 - the kind of item, which picks the buffer, and whether the picture is drawn in "Fabulous!", which picks another one for what blends;
 - whether it shines. A compass or a clock that does is left out, as its shine is worked out from the pose;
-- the colours of the quads that ask for one. There are few different numbers among the quads of a model, and `Hung` asks for each of them in every picture;
+- the colours of the quads that ask for one. There are few different numbers among the quads of a model, and `ItemFrames` asks for each of them in every picture;
 - light, overlay and pose.
 
 `Tape` holds all of that. The upper three columns of the pose and its normal matrix are compared bit by bit, so turning the item in the frame or a mod that leans it makes a new tape. The fourth column is the place of the frame seen from the camera. The tape is written with
-zero there, and the place is added when it is repeated. For a corner `v` Minecraft calculates `R v + t`, and so does `Hung`, only that the sum is rounded once in between: as in Lemma 11 that is less than 2^-16 blocks within 64 blocks. The shine lies on corners
+zero there, and the place is added when it is repeated. For a corner `v` Minecraft calculates `R v + t`, and so does `ItemFrames`, only that the sum is rounded once in between: as in Lemma 11 that is less than 2^-16 blocks within 64 blocks. The shine lies on corners
 that went the same way, so both still have the same depth to the last bit. ∎
 
-A frame that shows its name, a map in it and the events that other mods listen to are outside of both calls and stay what they are. If a foreign mixin has a say in one of the methods that the calls go through, nothing is repeated. `HungTest` compares every vertex.
+A frame that shows its name, a map in it and the events that other mods listen to are outside of both calls and stay what they are. If a foreign mixin has a say in one of the methods that the calls go through, nothing is repeated. `ItemFramesTest` compares every vertex.
 
 ## Lemma 35: rain without the air in between
 
@@ -630,7 +630,7 @@ write its curtains as always, reads them again, and draws of each only *streaks*
 
 Let `T` be the picture with `W x H` texels, repeated without end and read without smoothing, and `alpha` at most 1 in the colours of the curtains. A texel is *visible* if its own alpha is at least 0.1, because Minecraft's shader throws everything below away.
 
-- *Nothing is missing.* `Streaks` puts every visible texel into a streak and moves each border `1/16` texel outwards, except at the edge of the picture. A curtain covers a range of the picture, cut at whole numbers into *tiles*. `Curtains` makes one entry for every
+- *Nothing is missing.* `TextureStreaks` puts every visible texel into a streak and moves each border `1/16` texel outwards, except at the edge of the picture. A curtain covers a range of the picture, cut at whole numbers into *tiles*. `RainColumns` makes one entry for every
   tile that the curtain touches, and the vertex shader cuts each streak to the range of the curtain. So a pixel of the curtain that shows a visible texel lies in a streak. What is left out besides lies in no view: a curtain is kept between the heights at which,
   for each of the six planes, at least one of its two upright edges is on the inner side, with 0.01 blocks to spare.
   Columns of blocks that are behind one of the planes with all of the curtain, whichever way it hangs, are left out before Minecraft writes them. In the column around the camera Minecraft divides 0 by 0 for the direction of its curtain, so that one has no
@@ -640,14 +640,14 @@ Let `T` be the picture with `W x H` texels, repeated without end and read withou
   fragment shader works out just that, from the same four distances. Pixels of a streak that show an empty texel are thrown away here as there.
 - *The order stays.* Blending depends on it. Entries follow each other as the curtains did, and within a curtain no pixel is drawn twice.
 
-All of this is meant up to rounding: Minecraft interpolates over the whole curtain, `Rain` over a part of it. `Curtains` takes the whole numbers off the place in the picture first, which loses nothing, so the last bit counts for less than it does in Minecraft. ∎
+All of this is meant up to rounding: Minecraft interpolates over the whole curtain, `Rain` over a part of it. `RainColumns` takes the whole numbers off the place in the picture first, which loses nothing, so the last bit counts for less than it does in Minecraft. ∎
 
 How much that is can be counted. `-Dduel.show=true -Dduel.prices=rain -Dduel.rainproof=true` draws every picture both ways, in rain and in snow, and compares them pixel by pixel. At 1920 x 1080 about 800 of 400,000 pixels with rain differ, 0.2 %, where the border of
 a drop falls on one side of the middle of a pixel or on the other. As a ruler it also moves the whole rain aside: by 1/256 of a pixel, and 0.45 % differ, by 1/64, and 1.5 % do. So both ways are less than half of 1/256 of a pixel apart, and the graphics card itself
 places corners no finer than that.
 
-Minecraft draws by itself if the shader or the picture is not what this needs: a shader pack, a resource pack with another `particle` or `fog.glsl`, a smoothed picture, a curtain that is no upright rectangle, or a picture that is too full. `StreaksTest` and
-`CurtainsTest` compare both ways at random places, and `-Dduel.show=true -Dduel.prices=rain` measures what it brings.
+Minecraft draws by itself if the shader or the picture is not what this needs: a shader pack, a resource pack with another `particle` or `fog.glsl`, a smoothed picture, a curtain that is no upright rectangle, or a picture that is too full. `TextureStreaksTest` and
+`RainColumnsTest` compare both ways at random places, and `-Dduel.show=true -Dduel.prices=rain` measures what it brings.
 
 ## The count
 
@@ -668,7 +668,7 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 - When the camera crosses into another section, the edge of the render distance follows one search later. Sections there are at the far end of the fog, which hides them completely.
 - The order of what blends follows one search later as well, and within a section as soon as a worker sorted it. Minecraft does both in the background too.
 - More than 65535 faces of one side in one layer of one section do not fit and are left out. A section of full blocks has at most 4096.
-- All corners lie in one buffer. If they need more than the card allows (`Corners.most`: at least 128 MB as a storage buffer, and where that is below 1 GB as many as a buffer texture may have), nothing is left out: Damascium says so in the
+- All corners lie in one buffer. If they need more than the card allows (`CornerViews.most`: at least 128 MB as a storage buffer, and where that is below 1 GB as many as a buffer texture may have), nothing is left out: Damascium says so in the
   log and Minecraft draws the terrain from then on.
 - Translucent faces are tested per section (Lemma 1) and otherwise all drawn.
 
@@ -676,8 +676,8 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 
 With a shader pack the card needs `g` = 14 ms and the processor `c` = 1.5 ms. By lemma 12 a frame is begun `g` before the card gets to it, and then lies there for `g - c`. It might as well be begun later, and know more of what the player does.
 
-A picture has marks: before each layer of the terrain and before each program that a pack runs over the whole screen. Let `r(k)` be how long the card works from mark `k` to the end. `Stamps` measures it every 32nd frame, `Rest` keeps the smaller of the
-last values and follows larger ones slowly. Then `Ahead` begins frame `n` once the card gets to mark `k` of frame `n-1`, the last one with `r(k) >= 5/4 c + 0.5 ms`. Here `c` is the longest that the processor needed for any of the last frames, apart from
+A picture has marks: before each layer of the terrain and before each program that a pack runs over the whole screen. Let `r(k)` be how long the card works from mark `k` to the end. `GpuTimestamps` measures it every 32nd frame, `FrameStart` keeps the smaller of the
+last values and follows larger ones slowly. Then `FramePacing` begins frame `n` once the card gets to mark `k` of frame `n-1`, the last one with `r(k) >= 5/4 c + 0.5 ms`. Here `c` is the longest that the processor needed for any of the last frames, apart from
 single hiccups. Without such a mark lemma 12 stays in charge.
 
 - *The card never stands still because of it.* Frame `n` is handed over at most `w + c` after the card got to the mark, where `w` is how late the game notices, see lemma 37. That is less than `r(k)`, so the card is still busy with frame `n-1`, and goes on with `n` at once.
@@ -686,15 +686,15 @@ single hiccups. Without such a mark lemma 12 stays in charge.
 - *A wrong mark does no harm.* If a frame has fewer marks than the ones before, it is not marked at all, and lemma 12 decides about the next one. If its marks are others, the next one begins too early, or too late as above.
 - Each mark is a write of four bytes on the card, and only one per frame. Frames below 4 ms have none. ∎
 
-`RestTest` plays it with the times of a real pack: the same number of frames as before, to the last digit, with a delay of 1.2 instead of 2 frames. With ticks, and with chunks that take the processor 4 ms more in one of a hundred frames, it costs less than 0.2 %.
+`FrameStartTest` plays it with the times of a real pack: the same number of frames as before, to the last digit, with a delay of 1.2 instead of 2 frames. With ticks, and with chunks that take the processor 4 ms more in one of a hundred frames, it costs less than 0.2 %.
 
-Whoever chooses a number at *Frames prepared ahead* gets exactly that many instead (`FramesAhead`). The game waits before it looks at mouse and keyboard there as well.
+Whoever chooses a number at *Frames prepared ahead* gets exactly that many instead (`FrameLimit`). The game waits before it looks at mouse and keyboard there as well.
 
 ## Lemma 37: asleep while the card works
 
 The game waits for a number that the card writes. Asking for it every 50 µs wakes the processor about 90 times in each frame with a shader pack, and that takes 0.5 ms of its time.
 
-`Naps` knows how long the last waits took: `E` follows shorter ones at once and longer ones slowly. After waiting for `t` it sleeps for `(E - t) / 4`, but at least 50 µs and at most 1 ms.
+`GpuWait` knows how long the last waits took: `E` follows shorter ones at once and longer ones slowly. After waiting for `t` it sleeps for `(E - t) / 4`, but at least 50 µs and at most 1 ms.
 
 - *Late by a quarter of the surprise.* Let the number be there after `A`, in the middle of a nap that began at `t <= A`. If the nap is longer than 50 µs, it ends at `t + (E - t) / 4 = 3/4 t + E/4 <= 3/4 A + E/4`, so it is late by at most `(E - A) / 4`. Otherwise by at most 50 µs. How late the system wakes it comes on top, about 60 µs on Linux.
 - Lemma 36 leaves 0.5 ms and a quarter of `c`. That is used up only if a wait is 1.6 ms shorter than all of the last ones.
@@ -758,10 +758,10 @@ lies in front of the fog. In a frame that is 1 to 2 % while looking around at a 
 distance per corner, either the length or, with fog shaped like a cylinder, the longer one of the way along the ground and the way up, which is never more than the length. What a pixel gets lies between those of its three corners. So with `D < F - 0.05` every pixel has a distance of at most `F`, the 0.05 being
 far more than what is lost by rounding to 24 bits below 2048 blocks (a few 2^-13). Beyond that no fog begins, except where there is none, and then `F` is larger than anything by far.
 
-*When there is a list* (`Gpu.drawList`), the processor does not know what is on it. All of it is clear if the box around all sections in reach is (`Extent`): in caves, with the fog switched off, and with Distant Horizons, which brings its own.
+*When there is a list* (`ComputeRenderer.drawList`), the processor does not know what is on it. All of it is clear if the box around all sections in reach is (`Extent`): in caves, with the fog switched off, and with Distant Horizons, which brings its own.
 
 *Alpha.* It is the product of three: what is stored with the corner, the light, and `ColorModulator`. The texture of the light has full alpha everywhere (`LightTexture` writes `0xFF000000 | ...`). The other two are looked at: a quad of the opaque layers counts as sheer if one of its corners has less than full
-alpha (`Quads.isSheer`, `MeshSink.store`). From the first one on, and as long as the modulator has less, nothing counts as clear (`Card.clearTo`). Minecraft has no such block, a mod may have. Quads that only get moved into place (`MeshSink.quad` with whole numbers) have the alpha that `color` gives them, which is 255.
+alpha (`Quads.isSheer`, `MeshSink.store`). From the first one on, and as long as the modulator has less, nothing counts as clear (`TerrainRenderer.clearTo`). Minecraft has no such block, a mod may have. Quads that only get moved into place (`MeshSink.quad` with whole numbers) have the alpha that `color` gives them, which is 255.
 
 *When the fog moves.* What is clear is decided together with what is in view. If the fog is closer when a layer gets drawn, all of it is drawn with the program for everything.
 

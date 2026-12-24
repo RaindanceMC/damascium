@@ -2,15 +2,15 @@ package de.raindancer118.damascium.duel;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.damascium.batch.Batches;
-import de.raindancer118.damascium.engine.Ahead;
-import de.raindancer118.damascium.engine.Moving;
+import de.raindancer118.damascium.engine.FramePacing;
+import de.raindancer118.damascium.engine.AnimatedTextures;
 import de.raindancer118.damascium.engine.Outlines;
 import de.raindancer118.damascium.engine.PlainPasses;
 import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.engine.Vignette;
-import de.raindancer118.damascium.engine.Window;
-import de.raindancer118.damascium.shading.Steady;
-import de.raindancer118.damascium.shading.Twice;
+import de.raindancer118.damascium.engine.WindowCopy;
+import de.raindancer118.damascium.shading.ConstantUniforms;
+import de.raindancer118.damascium.shading.EntityReplay;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
@@ -42,16 +42,16 @@ public final class Twin {
 			case "depth" -> PlainPasses.depth(on);
 			case "sway" -> PlainPasses.sway(on);
 			case "first" -> PlainPasses.depthOfPack = on;
-			case "ahead" -> Ahead.on = on;
+			case "ahead" -> FramePacing.on = on;
 			// With a real pack that has shadows
-			case "twice" -> Twice.on = on;
-			case "steady" -> Steady.on = on;
+			case "twice" -> EntityReplay.on = on;
+			case "steady" -> ConstantUniforms.on = on;
 			case "direct" -> PlainPasses.everythingInView = on;
-			case "window" -> Window.on = on;
+			case "window" -> WindowCopy.on = on;
 			case "pairs" -> PlainPasses.pairs(on);
 			case "vignette" -> Vignette.on = on;
 			case "rain" -> Rain.on = on;
-			case "moving" -> Moving.on = on;
+			case "moving" -> AnimatedTextures.on = on;
 			case "outlines" -> Outlines.on = on;
 			default -> throw new IllegalArgumentException(WANTED);
 		}
@@ -74,9 +74,9 @@ public final class Twin {
 		if (WANTED.equals("window")) {
 			// Both from the same picture, otherwise the water has moved meanwhile
 			before.close();
-			Window.on = false;
+			WindowCopy.on = false;
 			before = shoot();
-			Window.on = true;
+			WindowCopy.on = true;
 		}
 		ours = shoot();
 	}
@@ -104,7 +104,7 @@ public final class Twin {
 	private static NativeImage shootWindow() {
 		var picture = Minecraft.getInstance().getMainRenderTarget();
 		picture.unbindWrite();
-		if (!Window.show(picture, picture.width, picture.height)) {
+		if (!WindowCopy.show(picture, picture.width, picture.height)) {
 			picture.blitToScreen(picture.width, picture.height);
 		}
 		var image = new NativeImage(picture.width, picture.height, false);

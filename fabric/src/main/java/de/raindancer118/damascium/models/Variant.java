@@ -25,7 +25,7 @@ final class Variant {
 	final Program program;
 	/** All that expressions ask for or move */
 	final List<Bone> bones;
-	private final Names.Model model;
+	private final ModelNames.Model model;
 	/** Those of Minecraft's model, by where they are */
 	private final Map<String, Bone> parts = new HashMap<>();
 	private CompletableFuture<Motion> weaving;
@@ -33,7 +33,7 @@ final class Variant {
 	double[] room = {};
 
 	/** @param complain about lines that cannot be read. The others still count */
-	Variant(String name, Shape shape, Names.Model model, Consumer<String> complain) {
+	Variant(String name, Shape shape, ModelNames.Model model, Consumer<String> complain) {
 		this.name = name;
 		this.shape = shape;
 		this.model = model;

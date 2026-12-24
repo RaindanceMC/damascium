@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import de.raindancer118.damascium.batch.Hung;
+import de.raindancer118.damascium.batch.ItemFrames;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
@@ -28,7 +28,7 @@ abstract class ItemFrameRendererMixin {
 		target = "Lnet/minecraft/client/renderer/block/ModelBlockRenderer;renderModel(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/client/resources/model/BakedModel;FFFII)V"))
 	private void damascium$repeatFrame(ModelBlockRenderer renderer, PoseStack.Pose pose, VertexConsumer to, BlockState state, BakedModel model, float red, float green, float blue, int light, int overlay,
 		Operation<Void> render, @Local(argsOnly = true) ItemFrame frame, @Local(argsOnly = true) MultiBufferSource buffers) {
-		if (!Hung.draw((Hung.Holder) frame, 0, model, null, false, light, null, pose, buffers,
+		if (!ItemFrames.draw((ItemFrames.Holder) frame, 0, model, null, false, light, null, pose, buffers,
 			(here, tape) -> render.call(renderer, here.last(), tape.getBuffer(Sheets.solidBlockSheet()), state, model, red, green, blue, light, overlay))) {
 			render.call(renderer, pose, to, state, model, red, green, blue, light, overlay);
 		}
@@ -40,7 +40,7 @@ abstract class ItemFrameRendererMixin {
 		Operation<Void> render, @Local(argsOnly = true) ItemFrame frame) {
 		boolean shines = stack.hasFoil();
 		if (shines && (stack.is(ItemTags.COMPASSES) || stack.is(Items.CLOCK))
-			|| !Hung.draw((Hung.Holder) frame, 1, renderer.getModel(stack, level, null, seed), stack.getItem(), shines, light, tint -> ((ItemRendererAccessor) renderer).damascium$colors().getColor(stack, tint), pose.last(), buffers,
+			|| !ItemFrames.draw((ItemFrames.Holder) frame, 1, renderer.getModel(stack, level, null, seed), stack.getItem(), shines, light, tint -> ((ItemRendererAccessor) renderer).damascium$colors().getColor(stack, tint), pose.last(), buffers,
 				(here, tape) -> render.call(renderer, stack, context, light, overlay, here, tape, level, seed))) {
 			render.call(renderer, stack, context, light, overlay, pose, buffers, level, seed);
 		}

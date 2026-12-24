@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.world.idle;
 
 import com.mojang.datafixers.util.Pair;
-import de.raindancer118.damascium.world.Idle;
+import de.raindancer118.damascium.world.TickWait;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.server.level.ThreadedLevelLightEngine;
 import net.minecraft.world.level.chunk.LightChunkGetter;
@@ -22,7 +22,7 @@ abstract class ThreadedLevelLightEngineMixin extends LevelLightEngine {
 	@Final
 	private ObjectList<Pair<?, Runnable>> lightTasks;
 	@Unique
-	private final Idle damascium$idle = new Idle();
+	private final TickWait damascium$idle = new TickWait();
 
 	private ThreadedLevelLightEngineMixin(LightChunkGetter chunks, boolean hasBlockLight, boolean hasSkyLight) {
 		super(chunks, hasBlockLight, hasSkyLight);

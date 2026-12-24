@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.start;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import de.raindancer118.damascium.start.Letters;
+import de.raindancer118.damascium.start.GlyphTables;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -19,6 +19,6 @@ abstract class UnihexDefinitionMixin {
 
 	@WrapMethod(method = "loadData")
 	private UnihexProvider damascium$readOnce(InputStream file, Operation<UnihexProvider> original) throws IOException {
-		return Letters.read(file, sizeOverrides, original::call);
+		return GlyphTables.read(file, sizeOverrides, original::call);
 	}
 }

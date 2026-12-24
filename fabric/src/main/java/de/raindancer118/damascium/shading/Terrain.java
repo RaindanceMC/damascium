@@ -23,15 +23,15 @@ final class Terrain implements TerrainPasses {
 	private static int versions;
 
 	private final Pipeline pipeline;
-	private final Variant[] picture = new Variant[STAGES.length];
-	private final Variant[] light = new Variant[STAGES.length];
+	private final ProgramVariant[] picture = new ProgramVariant[STAGES.length];
+	private final ProgramVariant[] light = new ProgramVariant[STAGES.length];
 	/** The programs of the picture without their colors, one for each opaque layer, or null */
-	private Variant[] depth;
+	private ProgramVariant[] depth;
 	private final int version = ++versions;
 	/** Null until somebody asks, because the shaders have to be translated for it */
 	private Boolean everything;
 	private RenderStage before;
-	private Variant current;
+	private ProgramVariant current;
 	private boolean restores;
 	boolean isShadow;
 	/** Whether anything translucent of the terrain may be on the map of the light this time */
@@ -64,7 +64,7 @@ final class Terrain implements TerrainPasses {
 
 	/** Once the programs of the picture are translated */
 	void prepareDepth() {
-		var all = new Variant[WATER];
+		var all = new ProgramVariant[WATER];
 		for (int layer = 0; layer < WATER; layer++) {
 			var colored = picture[layer];
 			var shader = colored == null ? null : colored.handle().shader.depthOnly();
@@ -73,13 +73,13 @@ final class Terrain implements TerrainPasses {
 			}
 			var handle = layer > 1 && colored == picture[layer - 1] ? all[layer - 1].handle() : pipeline.programs.add(colored.program().name + " for the depth",
 				() -> shader, List.of(), any -> pipeline.units(any, true, true));
-			all[layer] = new Variant(colored.program(), handle, colored.before(), colored.after());
+			all[layer] = new ProgramVariant(colored.program(), handle, colored.before(), colored.after());
 		}
 		depth = all;
 	}
 
 	/** The programs of the picture that cover what is behind them */
-	Stream<Variant> opaque() {
+	Stream<ProgramVariant> opaque() {
 		return Arrays.stream(picture, 0, WATER);
 	}
 
@@ -88,23 +88,23 @@ final class Terrain implements TerrainPasses {
 		return opaque().mapToInt(Terrain::covered).reduce(-1, (one, other) -> one & other);
 	}
 
-	private static int covered(Variant variant) {
+	private static int covered(ProgramVariant variant) {
 		var program = variant.program();
 		if (program.blend != null && !program.blend.equals(Blend.OFF) || variant.handle().shader.outputs.size() != program.drawBuffers.length) {
 			return 0;
 		}
-		return Behind.bits(Arrays.stream(program.drawBuffers).filter(buffer -> program.bufferBlends.getOrDefault(buffer, Blend.OFF).equals(Blend.OFF)).toArray());
+		return SkyBehindTerrain.bits(Arrays.stream(program.drawBuffers).filter(buffer -> program.bufferBlends.getOrDefault(buffer, Blend.OFF).equals(Blend.OFF)).toArray());
 	}
 
 	/** Whether the depth can be drawn first, and before the sky it is the same as behind it */
 	boolean hasSteadyDepth() {
 		return depth != null && Stream.of(depth).allMatch(variant -> {
 			var linked = variant.handle().linked;
-			return !linked.asksForFog && !linked.usesImages && !Pipeline.hasOwnStage(variant.handle().shader) && linked.units.stream().allMatch(Units::isSteady);
+			return !linked.asksForFog && !linked.usesImages && !Pipeline.hasOwnStage(variant.handle().shader) && linked.units.stream().allMatch(TextureUnits::isSteady);
 		});
 	}
 
-	private Variant variant(ProgramId id, AlphaTest test, String text, boolean shadow) {
+	private ProgramVariant variant(ProgramId id, AlphaTest test, String text, boolean shadow) {
 		var program = pipeline.dimension.program(id);
 		var inputs = Sources.terrain(text);
 		if (!shadow && id != ProgramId.WATER) {
@@ -138,13 +138,13 @@ final class Terrain implements TerrainPasses {
 		early = terrain;
 	}
 
-	private int begin(Variant variant, int layer, Matrix4f view, Matrix4f projection) {
+	private int begin(ProgramVariant variant, int layer, Matrix4f view, Matrix4f projection) {
 		current = Frame.isDrawing() ? variant : null;
 		if (current == null) {
 			return 0;
 		}
-		before = Marks.stage;
-		Marks.stage(STAGES[layer]);
+		before = VertexMarks.stage;
+		VertexMarks.stage(STAGES[layer]);
 		var world = pipeline.world;
 		world.stage = STAGES[layer];
 		world.entity = world.blockEntity = world.item = 0;
@@ -155,7 +155,7 @@ final class Terrain implements TerrainPasses {
 		}
 		pipeline.textures.bindStorages();
 		// The terrain works with other framebuffers in between
-		Screen.forgetBinding();
+		ScreenQuad.forgetBinding();
 		restores = current.use(pipeline);
 		return current.handle().linked.id;
 	}
@@ -171,8 +171,8 @@ final class Terrain implements TerrainPasses {
 		if (isShadow) {
 			RenderSystem.enableCull();
 		}
-		Marks.stage(before);
-		Screen.forgetBinding();
+		VertexMarks.stage(before);
+		ScreenQuad.forgetBinding();
 		current = null;
 	}
 

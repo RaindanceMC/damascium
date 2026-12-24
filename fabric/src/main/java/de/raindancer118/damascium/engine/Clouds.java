@@ -26,9 +26,9 @@ final class Clouds {
 	private static final float MARGIN = 1;
 
 	private final CloudCells cells = read();
-	private final Program program = Program.draw("clouds", Abilities.OLD ? new String[]{"OLD"} : new String[0]);
+	private final Program program = Program.draw("clouds", GpuFeatures.OLD ? new String[]{"OLD"} : new String[0]);
 	private final Buffer faces = new Buffer(1 << 16);
-	private final Texels texels = Abilities.OLD ? new Texels(GL30C.GL_RG32UI, 0) : null;
+	private final BufferTexture texels = GpuFeatures.OLD ? new BufferTexture(GL30C.GL_RG32UI, 0) : null;
 	private final int vertexArray = GL30C.glGenVertexArrays();
 	private int count;
 	private int lastX = Integer.MIN_VALUE;
@@ -84,9 +84,9 @@ final class Clouds {
 		} else {
 			texels.bind(program, "Faces", faces);
 		}
-		Card.bindVertexArray(vertexArray);
+		TerrainRenderer.bindVertexArray(vertexArray);
 		GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 6 * count);
-		Card.release();
+		TerrainRenderer.release();
 		RenderType.clouds().clearRenderState();
 		return true;
 	}

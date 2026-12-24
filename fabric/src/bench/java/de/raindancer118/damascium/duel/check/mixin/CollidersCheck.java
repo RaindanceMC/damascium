@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.duel.check.mixin;
 
 import de.raindancer118.damascium.duel.check.Compare;
-import de.raindancer118.damascium.world.Colliders;
+import de.raindancer118.damascium.world.BlockColliders;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value = Colliders.class, remap = false)
+@Mixin(value = BlockColliders.class, remap = false)
 abstract class CollidersCheck {
 	@Inject(method = "around", at = @At("RETURN"))
 	private static void damascium_duel$around(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others, CallbackInfoReturnable<List<VoxelShape>> cir) {

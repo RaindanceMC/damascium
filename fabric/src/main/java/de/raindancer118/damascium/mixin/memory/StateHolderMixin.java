@@ -3,8 +3,8 @@ package de.raindancer118.damascium.mixin.memory;
 import com.google.common.collect.Table;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.memory.Indexed;
-import de.raindancer118.damascium.memory.States;
+import de.raindancer118.damascium.memory.IndexedState;
+import de.raindancer118.damascium.memory.StateTable;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
 import net.minecraft.world.level.block.state.StateHolder;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -16,13 +16,13 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(StateHolder.class)
-abstract class StateHolderMixin implements Indexed {
+abstract class StateHolderMixin implements IndexedState {
 	@Shadow
 	@Final
 	@Mutable
 	private Reference2ObjectArrayMap<Property<?>, Comparable<?>> values;
 	@Unique
-	private States damascium$states;
+	private StateTable damascium$states;
 	@Unique
 	private int damascium$index;
 
@@ -32,7 +32,7 @@ abstract class StateHolderMixin implements Indexed {
 	}
 
 	@Override
-	public void damascium$join(States states, int index) {
+	public void damascium$join(StateTable states, int index) {
 		damascium$states = states;
 		damascium$index = index;
 		values = states.slim(values);

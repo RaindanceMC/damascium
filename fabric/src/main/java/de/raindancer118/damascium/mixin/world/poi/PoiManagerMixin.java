@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.world.poi;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import de.raindancer118.damascium.world.Columns;
+import de.raindancer118.damascium.world.PoiColumns;
 import java.util.ArrayList;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -22,7 +22,7 @@ abstract class PoiManagerMixin {
 	private Stream<PoiRecord> damascium$skipEmptySections(Predicate<Holder<PoiType>> type, ChunkPos pos, PoiManager.Occupancy occupancy, Operation<Stream<PoiRecord>> original) {
 		var storage = (SectionStorage<PoiSection>) (Object) this;
 		var sections = new ArrayList<PoiSection>(0);
-		if (!((Columns.Holder) this).damascium$columns().visit(pos.x, pos.z, section -> storage.getOrLoad(section).ifPresent(sections::add))) {
+		if (!((PoiColumns.Holder) this).damascium$columns().visit(pos.x, pos.z, section -> storage.getOrLoad(section).ifPresent(sections::add))) {
 			return original.call(type, pos, occupancy);
 		}
 		return sections.isEmpty() ? Stream.empty() : sections.stream().flatMap(section -> section.getRecords(type, occupancy));

@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import de.raindancer118.damascium.engine.Outlines;
-import de.raindancer118.damascium.engine.Target;
+import de.raindancer118.damascium.engine.DrawTarget;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class GlStateManagerMixin {
 	@Inject(method = "_glBindFramebuffer", at = @At("HEAD"))
 	private static void damascium$bound(int target, int framebuffer, CallbackInfo ci) {
-		Target.bound(target, framebuffer);
+		DrawTarget.bound(target, framebuffer);
 		Outlines.bound(framebuffer);
 	}
 }

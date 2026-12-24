@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.world.chunk;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.world.Recent;
+import de.raindancer118.damascium.world.RecentChunks;
 import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.DistanceManager;
@@ -23,7 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerChunkCache.class)
-abstract class ServerChunkCacheMixin implements Recent.Keeper {
+abstract class ServerChunkCacheMixin implements RecentChunks.Keeper {
 	@Unique
 	private static final int damascium$TICKS = ChunkLevel.byStatus(FullChunkStatus.BLOCK_TICKING);
 	@Shadow
@@ -33,7 +33,7 @@ abstract class ServerChunkCacheMixin implements Recent.Keeper {
 	@Final
 	private DistanceManager distanceManager;
 	@Unique
-	private final Recent damascium$recent = new Recent();
+	private final RecentChunks damascium$recent = new RecentChunks();
 	@Unique
 	private int damascium$changes;
 

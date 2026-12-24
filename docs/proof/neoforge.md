@@ -19,10 +19,10 @@ render thread, so `View` takes a snapshot there, with the same call as NeoForge.
 
 `Block.shouldRenderFace` has one more question in it: a neighbour may hide a side with `hidesNeighborFace`.
 
-**N3.** `Cover` gives the same answer. The method of the interface always says no. Blocks whose class overrides it are marked, and next to them the engine asks `Block.shouldRenderFace` itself. Between two full blocks it does not
+**N3.** `FaceOcclusion` gives the same answer. The method of the interface always says no. Blocks whose class overrides it are marked, and next to them the engine asks `Block.shouldRenderFace` itself. Between two full blocks it does not
 have to: there the side is hidden either way.
 
-**N4.** `Liquids` leaves out only liquids without a visible side. NeoForge asks the neighbour with `shouldHideAdjacentFluidFace`, and the method of the interface says yes exactly for the same liquid, like Minecraft. Blocks that override
+**N4.** `HiddenLiquids` leaves out only liquids without a visible side. NeoForge asks the neighbour with `shouldHideAdjacentFluidFace`, and the method of the interface says yes exactly for the same liquid, like Minecraft. Blocks that override
 it, and liquids whose extension draws them (`renderFluid`), do not take part and are always drawn.
 
 ## Light
@@ -42,7 +42,7 @@ are left out like Minecraft does it. Other mods that hook into the same methods 
 
 ## Flywheel
 
-With Flywheel some block entities have two pictures: one of Minecraft's renderer and one of Flywheel's instances. Flywheel decides in `SectionCompiler.handleBlockEntity`, which the engine does not call. `Visuals`
+With Flywheel some block entities have two pictures: one of Minecraft's renderer and one of Flywheel's instances. Flywheel decides in `SectionCompiler.handleBlockEntity`, which the engine does not call. `FlywheelVisuals`
 asks the same method of Flywheel at the same moment, so every block entity is drawn by exactly the one who would draw it in Minecraft.
 
 Flywheel draws with its own shaders into Minecraft's target, which a pack overwrites at the end. With Iris both of its backends step back once `isShaderPackInUse` says yes, and Minecraft's renderers draw everything. `FlywheelMixin`
@@ -54,7 +54,7 @@ It draws its own picture before the terrain, and later fades Minecraft's picture
 Minecraft's projection and fog, and the fog that Distant Horizons switches off stays off because it is read from the same place.
 
 **N8 (NeoForge).** Distant Horizons waits at the start of `renderSectionLayer`: before the first layer, at `cutout` and at `tripwire`. Its hooks run before the engine takes over. At each of these moments the target holds what it
-would hold in Minecraft. The first one comes before anything is drawn. At the start of `cutout`, solid and mipped terrain have to be there, but no plants yet: they would be faded twice. So with Distant Horizons `Gpu` keeps the last
+would hold in Minecraft. The first one comes before anything is drawn. At the start of `cutout`, solid and mipped terrain have to be there, but no plants yet: they would be faded twice. So with Distant Horizons `ComputeRenderer` keeps the last
 opaque layer back until its own turn (`AT_ONCE`). It draws the same two lists, of which nothing changes in between. The visibility test before it knows less depth then, and less depth can only make more quads visible. At the start
 of `tripwire` everything else has been drawn in both cases.
 

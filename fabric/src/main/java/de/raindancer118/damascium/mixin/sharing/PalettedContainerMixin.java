@@ -2,8 +2,8 @@ package de.raindancer118.damascium.mixin.sharing;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import de.raindancer118.damascium.sharing.Alike;
-import de.raindancer118.damascium.sharing.Shared;
+import de.raindancer118.damascium.sharing.UniformSections;
+import de.raindancer118.damascium.sharing.SharedContainer;
 import net.minecraft.core.IdMap;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import org.spongepowered.asm.mixin.Final;
@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Late, in case another mod replaces one of the methods that write. */
 @Mixin(value = PalettedContainer.class, priority = 1500)
-abstract class PalettedContainerMixin<T> implements Shared<T> {
+abstract class PalettedContainerMixin<T> implements SharedContainer<T> {
 	@Shadow
 	public volatile PalettedContainer.Data<T> data;
 	@Shadow
@@ -52,7 +52,7 @@ abstract class PalettedContainerMixin<T> implements Shared<T> {
 			return;
 		}
 		synchronized (this) {
-			data = Shared.copy(data, registry, (PalettedContainer<T>) (Object) this);
+			data = SharedContainer.copy(data, registry, (PalettedContainer<T>) (Object) this);
 			// Would keep the old ones alive
 			damascium$shared = null;
 		}
@@ -63,13 +63,13 @@ abstract class PalettedContainerMixin<T> implements Shared<T> {
 	private PalettedContainer<T> damascium$copyLater(Operation<PalettedContainer<T>> original) {
 		var shared = damascium$share();
 		var copy = new PalettedContainer<>(registry, strategy, shared);
-		((Shared<T>) copy).damascium$take(shared);
+		((SharedContainer<T>) copy).damascium$take(shared);
 		return copy;
 	}
 
 	@Inject(method = {"<init>*", "read"}, at = @At("RETURN"))
 	private void damascium$likeOthers(CallbackInfo ci) {
-		var alike = Alike.of(data, registry);
+		var alike = UniformSections.of(data, registry);
 		if (alike != null) {
 			damascium$take(alike);
 		}

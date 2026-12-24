@@ -5,12 +5,12 @@ import net.minecraft.client.model.geom.ModelPart;
 /** All expressions of one model, as a class that {@link Weaver} makes. */
 public abstract class Motion {
 	/**
-	 * Moves the parts for the entity that {@link Moment} tells about.
+	 * Moves the parts for the entity that {@link EntityMoment} tells about.
 	 *
 	 * @param left what this wrote into Minecraft's parts the last time, for whichever entity, and behind all that what they had in the beginning
 	 * @param memory of the entity
 	 * @param shared what all entities remember together
-	 * @param around the entity: shadow and leash, see {@link Around}
+	 * @param around the entity: shadow and leash, see {@link EntityOffsets}
 	 * @param room for what several steps need, with anything in it
 	 */
 	public abstract void run(ModelPart[] parts, float[] left, double[] memory, double[] shared, double[] around, double[] room);

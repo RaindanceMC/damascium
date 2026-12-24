@@ -18,7 +18,7 @@ final class Family {
 	/** For each variant, null for the usual one */
 	final List<ResourceLocation> textures = new ArrayList<>();
 	final boolean changesAround;
-	private final Names.Model model;
+	private final ModelNames.Model model;
 	private final String folder;
 	/** By the number in the name of the file */
 	private final Map<Integer, Integer> numbers;
@@ -28,7 +28,7 @@ final class Family {
 	private final Map<String, String> others = new HashMap<>();
 	private double[] nobody;
 
-	Family(List<Variant> variants, Map<Integer, Integer> numbers, Names.Model model, Rules rules, String folder) {
+	Family(List<Variant> variants, Map<Integer, Integer> numbers, ModelNames.Model model, Rules rules, String folder) {
 		this.variants = variants;
 		this.numbers = numbers;
 		this.model = model;

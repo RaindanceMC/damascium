@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.duel.check;
 
-import de.raindancer118.damascium.engine.Moving;
+import de.raindancer118.damascium.engine.AnimatedTextures;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -45,9 +45,9 @@ public final class Atlas {
 			each.ticker.frame = each.frame;
 			each.ticker.subFrame = each.subFrame;
 		}
-		Moving.on = false;
+		AnimatedTextures.on = false;
 		cycle.run();
-		Moving.on = true;
+		AnimatedTextures.on = true;
 		var single = read(id, levels);
 		for (int level = 0; level < levels; level++) {
 			int size = level;

@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.ticking;
 
-import de.raindancer118.damascium.world.Turns;
+import de.raindancer118.damascium.world.LivingChunks;
 import net.minecraft.server.level.DistanceManager;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(DistanceManager.class)
-abstract class DistanceManagerMixin implements Turns.Forcing {
+abstract class DistanceManagerMixin implements LivingChunks.Forcing {
 	@Unique
 	private boolean damascium$forces;
 

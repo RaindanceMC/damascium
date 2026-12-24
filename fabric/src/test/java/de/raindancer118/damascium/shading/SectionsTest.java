@@ -68,7 +68,7 @@ class SectionsTest {
 	void aMarkFitsIntoTheSpareBytes() {
 		var buffer = side(1, 2, 3, Direction.UP);
 		var before = side(1, 2, 3, Direction.UP);
-		int mark = Mark.at(Mark.of(10_071, true, 13), 1, 2, 3);
+		int mark = BlockMark.at(BlockMark.of(10_071, true, 13), 1, 2, 3);
 		Sections.put(buffer, 2, mark);
 		int read = 0;
 		for (int corner = 0; corner < 4; corner++) {

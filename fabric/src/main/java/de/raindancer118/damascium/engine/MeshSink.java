@@ -20,20 +20,20 @@ final class MeshSink implements VertexConsumer {
 	/** One {@link Mark} per quad, null unless a shader pack wants them. */
 	private int[][] marks;
 	private int mark;
-	private Style style = Style.MINECRAFT;
+	private MeshStyle style = MeshStyle.MINECRAFT;
 	private float red = 1;
 	private float green = 1;
 	private float blue = 1;
 	/** What darkens the next quad besides the occlusion of its corners. Only used if that goes into the alpha. */
 	float brightness = 1;
-	/** Whether to store both sides of a plane as one quad, see {@link Pairs}. */
+	/** Whether to store both sides of a plane as one quad, see {@link QuadPairs}. */
 	static boolean pairing = true;
 	/** See {@link Mesh#leaks}. */
 	private int leaks;
 	private boolean closed;
 	/** See {@link Mesh#sheer}. */
 	private boolean sheer;
-	private final Packer packer = new Packer();
+	private final QuadPacker packer = new QuadPacker();
 	private int layer;
 	private int corners;
 	private float x;
@@ -46,7 +46,7 @@ final class MeshSink implements VertexConsumer {
 	private float v;
 	private int light;
 
-	void start(Style style) {
+	void start(MeshStyle style) {
 		this.style = style;
 		recorded = null;
 		marks = !style.marks() ? null : marks == null ? new int[Mesh.GROUPS][256] : marks;
@@ -200,7 +200,7 @@ final class MeshSink implements VertexConsumer {
 				(int) r & 255 | ((int) g & 255) << 8 | ((int) b & 255) << 16 | (style.occlusionInAlpha() ? (int) (brightness[i] * 255.0F) : cornerAlpha) << 24,
 				Float.intBitsToFloat(data[at + 4]), Float.intBitsToFloat(data[at + 5]), Additions.light(lights[i], data[at + 6]));
 		}
-		store(Baked.of(baked));
+		store(PackedQuad.of(baked));
 	}
 
 	/** @param color 0xRRGGBB, what all quads get from now on that look at it */
@@ -211,7 +211,7 @@ final class MeshSink implements VertexConsumer {
 	}
 
 	/** Somewhere between the blocks. @param shade and light one value per corner */
-	void quad(Baked baked, float x, float y, float z, float[] shade, int[] light) {
+	void quad(PackedQuad baked, float x, float y, float z, float[] shade, int[] light) {
 		int[] data = baked.quad.getVertices();
 		int[] from = baked.corners;
 		for (int i = 0; i < 4; i++) {
@@ -229,7 +229,7 @@ final class MeshSink implements VertexConsumer {
 	}
 
 	/** The same for a block without offset, which only has to be moved. */
-	void quad(Baked baked, int x, int y, int z, float[] shade, int[] light) {
+	void quad(PackedQuad baked, int x, int y, int z, float[] shade, int[] light) {
 		int group = group(layerOf(baked), baked.side);
 		note(group, baked);
 		int move = x << 5 | y << 15 | z << 25;
@@ -263,7 +263,7 @@ final class MeshSink implements VertexConsumer {
 		return r & 255 | (g & 255) << 8 | (b & 255) << 16 | alpha << 24;
 	}
 
-	private int layerOf(Baked baked) {
+	private int layerOf(PackedQuad baked) {
 		return layer == Layer.MIPPED && baked.opaque ? Layer.SOLID : layer;
 	}
 
@@ -274,7 +274,7 @@ final class MeshSink implements VertexConsumer {
 	/** Makes room for one more. @return where, or -1 if there are too many */
 	private int add(int group, int low, int high) {
 		int count = counts[group];
-		if (count == Packer.MOST) {
+		if (count == QuadPacker.MOST) {
 			return -1;
 		}
 		if (groups[group].length < (count + 1) * Quads.INTS) {
@@ -293,13 +293,13 @@ final class MeshSink implements VertexConsumer {
 		return count * Quads.INTS;
 	}
 
-	private void note(int group, Baked baked) {
+	private void note(int group, PackedQuad baked) {
 		if (group < Quads.SIDES && !(closed && baked != null && baked.whole)) {
 			leaks |= 1 << group;
 		}
 	}
 
-	private void store(Baked baked) {
+	private void store(PackedQuad baked) {
 		int layer = baked == null ? this.layer : layerOf(baked);
 		int group = group(layer, layer < Layer.OPAQUE ? Quads.side(quad, 0) : 0);
 		note(group, baked);
@@ -316,9 +316,9 @@ final class MeshSink implements VertexConsumer {
 			return;
 		}
 		int last = (counts[group] - 1) * Quads.INTS;
-		Pairs.disguise(groups[group], last);
-		int kind = Pairs.kind(group);
-		if (kind != Pairs.NONE && last > 0 && pairing && Pairs.join(groups[group], last, kind)) {
+		QuadPairs.disguise(groups[group], last);
+		int kind = QuadPairs.kind(group);
+		if (kind != QuadPairs.NONE && last > 0 && pairing && QuadPairs.join(groups[group], last, kind)) {
 			counts[group]--;
 		}
 	}
@@ -339,15 +339,15 @@ final class MeshSink implements VertexConsumer {
 			return;
 		}
 		int translucent = mesh.counts[Mesh.TRANSLUCENT];
-		if (translucent > 1 && Blending.dependsOnCamera(groups[Mesh.TRANSLUCENT], translucent)) {
+		if (translucent > 1 && TranslucentOrder.dependsOnCamera(groups[Mesh.TRANSLUCENT], translucent)) {
 			mesh.sortable = Arrays.copyOf(groups[Mesh.TRANSLUCENT], translucent * Quads.INTS);
-			var order = Blending.sort(mesh.sortable, groups[Mesh.TRANSLUCENT], translucent, cameraX, cameraY, cameraZ);
+			var order = TranslucentOrder.sort(mesh.sortable, groups[Mesh.TRANSLUCENT], translucent, cameraX, cameraY, cameraZ);
 			if (marks != null) {
 				mesh.sortableMarks = Arrays.copyOf(marks[Mesh.TRANSLUCENT], translucent);
-				System.arraycopy(Blending.sort(mesh.sortableMarks, order), 0, marks[Mesh.TRANSLUCENT], 0, translucent);
+				System.arraycopy(TranslucentOrder.sort(mesh.sortableMarks, order), 0, marks[Mesh.TRANSLUCENT], 0, translucent);
 			}
 			} else if (translucent > 0 && marks != null) {
-			mesh.up = Blending.upFirst(groups[Mesh.TRANSLUCENT], marks[Mesh.TRANSLUCENT], translucent);
+			mesh.up = TranslucentOrder.upFirst(groups[Mesh.TRANSLUCENT], marks[Mesh.TRANSLUCENT], translucent);
 		}
 		packer.start(total, marks != null);
 		var bounds = new Bounds();

@@ -1,8 +1,8 @@
 package de.raindancer118.damascium.mixin.world.load;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import de.raindancer118.damascium.Foreign;
-import de.raindancer118.damascium.world.Sooner;
+import de.raindancer118.damascium.ForeignMixins;
+import de.raindancer118.damascium.world.PreparedTag;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.registries.Registries;
@@ -22,9 +22,9 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(ChunkMap.class)
 abstract class ChunkMapMixin {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !Foreign.isChanged(ChunkSerializer.class, "damascium$takePrepared");
+	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takePrepared");
 	@Unique
-	private static final boolean damascium$MINECRAFTS_STARTS = !Foreign.isChanged(ChunkSerializer.class, "damascium$takeStart") && !Foreign.isIn(StructureStart.class);
+	private static final boolean damascium$MINECRAFTS_STARTS = !ForeignMixins.isChanged(ChunkSerializer.class, "damascium$takeStart") && !ForeignMixins.isIn(StructureStart.class);
 	@Shadow
 	@Final
 	ServerLevel level;
@@ -40,9 +40,9 @@ abstract class ChunkMapMixin {
 		var context = StructurePieceSerializationContext.fromLevel(level);
 		return read.thenApply(chunk -> {
 			chunk.ifPresent(tag -> {
-				Sooner.prepare(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes);
+				PreparedTag.prepare(tag, ChunkSerializer.BLOCK_STATE_CODEC, biomes);
 				if (damascium$MINECRAFTS_STARTS) {
-					Sooner.prepareStructures(tag, name -> structures.containsKey(ResourceLocation.tryParse(name)), start -> StructureStart.loadStaticStart(context, start, level.getSeed()));
+					PreparedTag.prepareStructures(tag, name -> structures.containsKey(ResourceLocation.tryParse(name)), start -> StructureStart.loadStaticStart(context, start, level.getSeed()));
 				}
 			});
 			return chunk;

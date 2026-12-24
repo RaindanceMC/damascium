@@ -9,15 +9,15 @@ import java.util.Map;
 
 /** How far away the middle of the picture is, for lenses that focus slowly. One pixel follows the depth without leaving the graphics card. */
 final class CenterDepth {
-	private final Programs.Handle program;
+	private final PipelinePrograms.Handle program;
 	private final float halfLife;
 	private final int[] textures = new int[2];
 	private final int[] framebuffers = new int[2];
 	private int now;
 
-	CenterDepth(Programs programs, World world, float halfLife) {
+	CenterDepth(PipelinePrograms programs, WorldUniforms world, float halfLife) {
 		this.halfLife = halfLife;
-		world.values.put("damascium_part", Value.floats(1, false, to -> to[0] = 1 - (float) Math.exp(-Math.log(2) / (this.halfLife * 0.1) * world.frameTime)));
+		world.values.put("damascium_part", UniformValue.floats(1, false, to -> to[0] = 1 - (float) Math.exp(-Math.log(2) / (this.halfLife * 0.1) * world.frameTime)));
 		var shader = new Shader();
 		shader.sources.put(Stage.VERTEX, """
 			#version 330 core
@@ -39,7 +39,7 @@ final class CenterDepth {
 			""");
 		shader.samplers.add(new Shader.Uniform("sampler2D", "depthtex0", 1, ""));
 		shader.samplers.add(new Shader.Uniform("sampler2D", "iris_centerDepthSmooth", 1, ""));
-		var units = Map.of("depthtex0", Units.DEPTHS, "iris_centerDepthSmooth", Units.CENTER_DEPTH);
+		var units = Map.of("depthtex0", TextureUnits.DEPTHS, "iris_centerDepthSmooth", TextureUnits.CENTER_DEPTH);
 		program = programs.add("the center depth", () -> shader, List.of(), any -> sampler -> units.get(sampler.name()));
 	}
 
@@ -55,17 +55,17 @@ final class CenterDepth {
 		}
 	}
 
-	void begin(Units units) {
-		units.bind(Units.CENTER_DEPTH, textures[now]);
+	void begin(TextureUnits units) {
+		units.bind(TextureUnits.CENTER_DEPTH, textures[now]);
 	}
 
-	void measure(Units units, int picture) {
-		Screen.start();
+	void measure(TextureUnits units, int picture) {
+		ScreenQuad.start();
 		glBindFramebuffer(GL_FRAMEBUFFER, framebuffers[1 - now]);
 		glViewport(0, 0, 1, 1);
 		program.linked.use(picture);
-		Screen.draw();
-		Screen.stop();
+		ScreenQuad.draw();
+		ScreenQuad.stop();
 		now = 1 - now;
 		begin(units);
 	}

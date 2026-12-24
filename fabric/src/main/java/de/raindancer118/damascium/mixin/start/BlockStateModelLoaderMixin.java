@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.start;
 
-import de.raindancer118.damascium.start.Oven;
+import de.raindancer118.damascium.start.ModelOven;
 import de.raindancer118.damascium.start.StateModels;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.List;
@@ -58,7 +58,7 @@ abstract class BlockStateModelLoaderMixin implements StateModels.Loader {
 
 	@Inject(method = "loadAllBlockStates", at = @At("HEAD"), cancellable = true)
 	private void damascium$onAllCores(CallbackInfo ci) {
-		if (Oven.isSafe()) {
+		if (ModelOven.isSafe()) {
 			ci.cancel();
 			nextModelGroup = StateModels.load(STATIC_DEFINITIONS,
 				output -> new BlockStateModelLoader(blockStateResources, InactiveProfiler.INSTANCE, damascium$missing, blockColors, output), discoveredModelOutput, modelGroups, nextModelGroup);

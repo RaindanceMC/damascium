@@ -2,7 +2,7 @@ package de.raindancer118.damascium.models;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.Settings;
-import de.raindancer118.damascium.batch.Still;
+import de.raindancer118.damascium.batch.StaticBlockEntities;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ public final class Shapes {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Damascium");
 	private static final List<String> FOLDERS = List.of("optifine/cem/", "emf/cem/");
 	private static final Pattern NUMBERED = Pattern.compile("(.*?)([2-9]|[1-9]\\d{1,4})");
-	private static final double[] USUAL = new double[Around.values().length];
+	private static final double[] USUAL = new double[EntityOffsets.values().length];
 
 	/** Whether a pack brings any. Everything else here is only asked if so. */
 	public static boolean active;
@@ -49,12 +49,12 @@ public final class Shapes {
 	public static boolean headsMove;
 	/** Whether a block is going to be drawn with the model that is baked. Entities share some of theirs with blocks, but packs have different names for them. */
 	public static boolean forBlock;
-	private static Map<Names.Model, Family> families = Map.of();
+	private static Map<ModelNames.Model, Family> families = Map.of();
 	private static Slots memory = new Slots();
 	private static double[] firstMemory = {};
 	private static double[] shared = {};
 	/** Of the entity that is drawn */
-	private static final double[] AROUND = new double[Around.values().length];
+	private static final double[] AROUND = new double[EntityOffsets.values().length];
 	private static Entity current;
 	private static float usualSize;
 	/** The model that said something about it, or null */
@@ -72,7 +72,7 @@ public final class Shapes {
 		if (isWanted) {
 			Mushrooms.load(resources);
 		}
-		Still.forget();
+		StaticBlockEntities.forget();
 	}
 
 	/** Lets everybody make their models anew, like when resource packs change, but without all the rest of that. */
@@ -84,7 +84,7 @@ public final class Shapes {
 		game.getEntityRenderDispatcher().onResourceManagerReload(resources);
 	}
 
-	static void take(Map<Names.Model, Family> found, Executor executor) {
+	static void take(Map<ModelNames.Model, Family> found, Executor executor) {
 		families = found;
 		active = !found.isEmpty();
 		headsMove = found.entrySet().stream().anyMatch(entry -> entry.getKey().names().getFirst().startsWith("head_") && entry.getValue().variants.stream().anyMatch(Variant::isRestless));
@@ -101,7 +101,7 @@ public final class Shapes {
 	}
 
 	/** @param complain about files that cannot be read, once for each */
-	static Map<Names.Model, Family> read(ResourceManager resources, Executor executor, Consumer<String> complain) {
+	static Map<ModelNames.Model, Family> read(ResourceManager resources, Executor executor, Consumer<String> complain) {
 		var files = new HashMap<String, Map<Integer, ResourceLocation>>();
 		// What is in the first folder counts more
 		for (var folder : FOLDERS.reversed()) {
@@ -111,12 +111,12 @@ public final class Shapes {
 			}
 			files.putAll(here);
 		}
-		var waiting = new LinkedHashMap<Names.Model, CompletableFuture<Family>>();
-		for (var model : new LinkedHashSet<>(Names.all().values())) {
+		var waiting = new LinkedHashMap<ModelNames.Model, CompletableFuture<Family>>();
+		for (var model : new LinkedHashSet<>(ModelNames.all().values())) {
 			model.names().stream().filter(files::containsKey).findFirst()
 				.ifPresent(name -> waiting.put(model, CompletableFuture.supplyAsync(() -> family(name, model, files.get(name), resources, complain), executor)));
 		}
-		var families = new LinkedHashMap<Names.Model, Family>();
+		var families = new LinkedHashMap<ModelNames.Model, Family>();
 		waiting.forEach((model, future) -> {
 			var family = future.join();
 			if (family != null) {
@@ -139,7 +139,7 @@ public final class Shapes {
 	}
 
 	/** @return null if none of it can be used */
-	private static Family family(String name, Names.Model model, Map<Integer, ResourceLocation> files, ResourceManager resources, Consumer<String> complain) {
+	private static Family family(String name, ModelNames.Model model, Map<Integer, ResourceLocation> files, ResourceManager resources, Consumer<String> complain) {
 		var variants = new ArrayList<Variant>();
 		var numbers = new HashMap<Integer, Integer>();
 		var first = files.get(1);
@@ -177,7 +177,7 @@ public final class Shapes {
 		return new Family(variants, numbers, model, rules, folder);
 	}
 
-	private static Variant variant(String name, ResourceLocation file, Names.Model model, ResourceManager resources, Consumer<String> complain) {
+	private static Variant variant(String name, ResourceLocation file, ModelNames.Model model, ResourceManager resources, Consumer<String> complain) {
 		var folder = file.getPath().substring(0, file.getPath().lastIndexOf('/') + 1);
 		Function<String, String> files = other -> text(resources, ResourceLocation.parse(file(other, folder)));
 		var complaints = new LinkedHashSet<String>();
@@ -224,7 +224,7 @@ public final class Shapes {
 	}
 
 	public static ModelPart bake(ModelLayerLocation layer, ModelPart root) {
-		var model = Names.of(layer, forBlock);
+		var model = ModelNames.of(layer, forBlock);
 		var family = model == null ? null : families.get(model);
 		if (family == null) {
 			return root;
@@ -257,14 +257,14 @@ public final class Shapes {
 	}
 
 	public static void begin(Minecraft game) {
-		Moment.begin(game);
+		EntityMoment.begin(game);
 	}
 
 	/** An entity is about to be drawn. */
 	public static void enter(Entity entity, float shadowSize, float shadowOpacity) {
 		System.arraycopy(USUAL, 0, AROUND, 0, AROUND.length);
-		AROUND[Around.SHADOW_SIZE.ordinal()] = shadowSize;
-		AROUND[Around.SHADOW_OPACITY.ordinal()] = shadowOpacity;
+		AROUND[EntityOffsets.SHADOW_SIZE.ordinal()] = shadowSize;
+		AROUND[EntityOffsets.SHADOW_OPACITY.ordinal()] = shadowOpacity;
 		usualSize = shadowSize;
 		current = entity;
 		changesAround = null;
@@ -274,7 +274,7 @@ public final class Shapes {
 	public static void note(Model model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
 		noted = active ? ((Rig.Holder) model).damascium$rig() : null;
 		if (noted != null) {
-			Moment.set(entity, limbSwing, limbSpeed, age, headYaw, headPitch, model instanceof EntityModel<?> living ? living.attackTime : 0);
+			EntityMoment.set(entity, limbSwing, limbSpeed, age, headYaw, headPitch, model instanceof EntityModel<?> living ? living.attackTime : 0);
 		}
 	}
 
@@ -285,13 +285,13 @@ public final class Shapes {
 			return;
 		}
 		noted = null;
-		Moment.memory = Moment.entity == null ? null : Memory.of(Moment.entity, memory);
+		EntityMoment.memory = EntityMoment.entity == null ? null : Memory.of(EntityMoment.entity, memory);
 		rig.move(AROUND);
 		if (rig.changesAround()) {
 			changesAround = rig;
 		}
-		Moment.entity = null;
-		Moment.memory = null;
+		EntityMoment.entity = null;
+		EntityMoment.memory = null;
 	}
 
 	public static void move(Model model, Entity entity, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
@@ -301,9 +301,9 @@ public final class Shapes {
 
 	/** Parrots that sit there are no entities, so the player remembers for them. */
 	public static void moveOnShoulder(Model model, float limbSwing, float limbSpeed, float age, float headYaw, float headPitch) {
-		Moment.onShoulder = true;
+		EntityMoment.onShoulder = true;
 		move(model, current, limbSwing, limbSpeed, age, headYaw, headPitch);
-		Moment.onShoulder = false;
+		EntityMoment.onShoulder = false;
 	}
 
 	/** @return the texture that the pack wants for the whole model */
@@ -334,21 +334,21 @@ public final class Shapes {
 		if (changesAround == null) {
 			return usual;
 		}
-		double wanted = AROUND[Around.SHADOW_SIZE.ordinal()];
+		double wanted = AROUND[EntityOffsets.SHADOW_SIZE.ordinal()];
 		return wanted != usualSize ? (float) wanted : changesAround.shadow() >= 0 && renderer > 0 ? changesAround.shadow() * usual / renderer : usual;
 	}
 
 	public static float shadowOpacity(float usual) {
-		return changesAround == null ? usual : (float) AROUND[Around.SHADOW_OPACITY.ordinal()];
+		return changesAround == null ? usual : (float) AROUND[EntityOffsets.SHADOW_OPACITY.ordinal()];
 	}
 
 	public static void shiftShadow(PoseStack pose, int way) {
 		if (changesAround != null) {
-			pose.translate(way * AROUND[Around.SHADOW_OFFSET_X.ordinal()], 0, way * AROUND[Around.SHADOW_OFFSET_Z.ordinal()]);
+			pose.translate(way * AROUND[EntityOffsets.SHADOW_OFFSET_X.ordinal()], 0, way * AROUND[EntityOffsets.SHADOW_OFFSET_Z.ordinal()]);
 		}
 	}
 
 	public static Vec3 leash(Vec3 usual) {
-		return changesAround == null ? usual : usual.add(AROUND[Around.LEASH_OFFSET_X.ordinal()], AROUND[Around.LEASH_OFFSET_Y.ordinal()], AROUND[Around.LEASH_OFFSET_Z.ordinal()]);
+		return changesAround == null ? usual : usual.add(AROUND[EntityOffsets.LEASH_OFFSET_X.ordinal()], AROUND[EntityOffsets.LEASH_OFFSET_Y.ordinal()], AROUND[EntityOffsets.LEASH_OFFSET_Z.ordinal()]);
 	}
 }

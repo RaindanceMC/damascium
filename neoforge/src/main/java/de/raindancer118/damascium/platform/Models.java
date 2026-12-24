@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.platform;
 
-import de.raindancer118.damascium.start.Oven;
+import de.raindancer118.damascium.start.ModelOven;
 import java.util.function.Function;
 import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** What the loader adds to the making of models. */
 public final class Models {
-	public record Baker(Oven oven, Function<Material, TextureAtlasSprite> sprites) implements ModelBaker {
+	public record Baker(ModelOven oven, Function<Material, TextureAtlasSprite> sprites) implements ModelBaker {
 		@Override
 		public UnbakedModel getModel(ResourceLocation id) {
 			return oven.model(id);
@@ -64,7 +64,7 @@ public final class Models {
 		return !model.customData.hasCustomGeometry();
 	}
 
-	public static Baker baker(Oven oven, Function<Material, TextureAtlasSprite> sprites) {
+	public static Baker baker(ModelOven oven, Function<Material, TextureAtlasSprite> sprites) {
 		return new Baker(oven, sprites);
 	}
 }

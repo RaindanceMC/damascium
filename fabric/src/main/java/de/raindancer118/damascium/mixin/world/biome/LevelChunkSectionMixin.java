@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.biome;
 
-import de.raindancer118.damascium.world.Settled;
+import de.raindancer118.damascium.world.SingleBiome;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -18,6 +18,6 @@ abstract class LevelChunkSectionMixin {
 
 	@Inject(method = "fillBiomesFromNoise", at = @At("RETURN"))
 	private void damascium$onlyWhatIsThere(CallbackInfo ci) {
-		biomes = Settled.simplest(biomes);
+		biomes = SingleBiome.simplest(biomes);
 	}
 }

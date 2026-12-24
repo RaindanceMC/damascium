@@ -218,13 +218,13 @@ public final class Rig {
 		return parts.length > 1 || shown.length > 0 || !scaled.isEmpty() || !painted.isEmpty() || shadow() >= 0 || texture() != null || !family.variants.getFirst().program.results.isEmpty();
 	}
 
-	/** Moves everything for the entity in {@link Moment}. */
+	/** Moves everything for the entity in {@link EntityMoment}. */
 	void move(double[] around) {
-		if (Moment.memory != null) {
-			show(family.choose(Moment.entity, Moment.memory));
-			Moment.rule = Moment.memory.rule;
+		if (EntityMoment.memory != null) {
+			show(family.choose(EntityMoment.entity, EntityMoment.memory));
+			EntityMoment.rule = EntityMoment.memory.rule;
 		} else {
-			Moment.rule = 0;
+			EntityMoment.rule = 0;
 		}
 		for (var part : shown) {
 			part.visible = true;
@@ -233,7 +233,7 @@ public final class Rig {
 			scaled.forEach((part, scale) -> part.xScale = part.yScale = part.zScale = scale);
 		}
 		var chosen = family.variants.get(variant);
-		chosen.motion().run(parts[variant], left[variant], Moment.memory == null ? family.nobody() : Moment.memory.values, Shapes.shared(), around, chosen.room);
+		chosen.motion().run(parts[variant], left[variant], EntityMoment.memory == null ? family.nobody() : EntityMoment.memory.values, Shapes.shared(), around, chosen.room);
 	}
 
 	/** @return what the pack draws the whole model with, or null */

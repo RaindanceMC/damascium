@@ -89,7 +89,7 @@ class ChunkTimeTest {
 					Collections.shuffle(places, random);
 					long start = System.nanoTime();
 					for (var pos : places) {
-						var only = ours ? Settled.find((x, z) -> chunks.get(ChunkPos.asLong(x, z)), pos.getX(), pos.getY(), pos.getZ()) : null;
+						var only = ours ? SingleBiome.find((x, z) -> chunks.get(ChunkPos.asLong(x, z)), pos.getX(), pos.getY(), pos.getZ()) : null;
 						sink += System.identityHashCode(only == null ? minecraft.getBiome(pos) : only);
 					}
 					times[tick] = System.nanoTime() - start;
@@ -119,12 +119,12 @@ class ChunkTimeTest {
 
 	private void tick(List<ChunkAccess> chunks, String way, int seed) {
 		var random = new LegacyRandomSource(seed);
-		var draws = new Draws();
+		var draws = new SpawnDraws();
 		boolean ours = !way.equals("minecraft");
 		int value = seed;
 		Iterator<ChunkAccess> all = chunks.iterator();
 		if (way.equals("ahead")) {
-			all = new Ahead<>(chunks, all, chunk -> chunk, chunk -> true, chunk -> {
+			all = new ChunkPrefetch<>(chunks, all, chunk -> chunk, chunk -> true, chunk -> {
 			});
 		}
 		while (all.hasNext()) {

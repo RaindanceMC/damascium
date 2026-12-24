@@ -53,10 +53,10 @@ class MemoryTest {
 	void numbersThatAreNoneDoNotStay() {
 		var toy = Toy.moving("\"var.a\": \"if(age > 1, 1 / 0, var.a + 1)\", \"head.sx\": \"var.a\"");
 		var memory = toy.remembers();
-		Moment.age = 2;
+		EntityMoment.age = 2;
 		toy.move(memory);
 		assertEquals(0, toy.head().xScale);
-		Moment.age = 0;
+		EntityMoment.age = 0;
 		assertEquals(1, toy.move(memory).head().xScale);
 	}
 
@@ -93,10 +93,10 @@ class MemoryTest {
 	@Test
 	void whatIsAroundTheEntityCanChange() {
 		var toy = Toy.moving("\"render.shadow_size\": \"render.shadow_size * 2\", \"render.leash_offset_y\": \"0.5\"");
-		toy.around[Around.SHADOW_SIZE.ordinal()] = 0.7;
+		toy.around[EntityOffsets.SHADOW_SIZE.ordinal()] = 0.7;
 		toy.move(toy.remembers());
-		assertEquals(1.4, toy.around[Around.SHADOW_SIZE.ordinal()], 1e-6);
-		assertEquals(0.5, toy.around[Around.LEASH_OFFSET_Y.ordinal()]);
+		assertEquals(1.4, toy.around[EntityOffsets.SHADOW_SIZE.ordinal()], 1e-6);
+		assertEquals(0.5, toy.around[EntityOffsets.LEASH_OFFSET_Y.ordinal()]);
 		assertTrue(toy.rig.changesAround());
 	}
 }

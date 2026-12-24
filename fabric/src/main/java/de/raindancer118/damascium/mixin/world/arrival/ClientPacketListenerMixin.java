@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.arrival;
 
-import de.raindancer118.damascium.world.Arrival;
+import de.raindancer118.damascium.world.UnpackedChunk;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -23,17 +23,17 @@ abstract class ClientPacketListenerMixin {
 	private void damascium$unpack(ClientboundLevelChunkWithLightPacket packet, CallbackInfo ci) {
 		var current = level;
 		if (current != null && !Minecraft.getInstance().isSameThread()) {
-			Arrival.unpack(packet.getChunkData(), current, new ChunkPos(packet.getX(), packet.getZ()));
+			UnpackedChunk.unpack(packet.getChunkData(), current, new ChunkPos(packet.getX(), packet.getZ()));
 		}
 	}
 
 	@Inject(method = "updateLevelChunk", at = @At("HEAD"))
 	private void damascium$begin(int x, int z, ClientboundLevelChunkPacketData data, CallbackInfo ci) {
-		Arrival.begin(data);
+		UnpackedChunk.begin(data);
 	}
 
 	@Inject(method = "updateLevelChunk", at = @At("RETURN"))
 	private void damascium$end(int x, int z, ClientboundLevelChunkPacketData data, CallbackInfo ci) {
-		Arrival.end();
+		UnpackedChunk.end();
 	}
 }

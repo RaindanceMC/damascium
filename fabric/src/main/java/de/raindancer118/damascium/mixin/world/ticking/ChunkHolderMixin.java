@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.mixin.world.ticking;
 
-import de.raindancer118.damascium.world.Roster;
-import de.raindancer118.damascium.world.Ticking;
+import de.raindancer118.damascium.world.TickingChunks;
+import de.raindancer118.damascium.world.TickingRules;
 import java.util.BitSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ChunkHolder.class)
-abstract class ChunkHolderMixin implements Roster.Member {
+abstract class ChunkHolderMixin implements TickingChunks.Member {
 	@Shadow
 	@Final
 	private static CompletableFuture<ChunkResult<LevelChunk>> UNLOADED_LEVEL_CHUNK_FUTURE;
@@ -55,9 +55,9 @@ abstract class ChunkHolderMixin implements Roster.Member {
 
 	@Inject(method = {"blockChanged", "sectionLightChanged"}, at = @At("RETURN"))
 	private void damascium$tell(CallbackInfo ci) {
-		if (damascium$isCalled && !damascium$isNew && Ticking.ARE_NEWS_KNOWN && (hasChangedSections || !skyChangedLightSectionFilter.isEmpty() || !blockChangedLightSectionFilter.isEmpty())) {
+		if (damascium$isCalled && !damascium$isNew && TickingRules.ARE_NEWS_KNOWN && (hasChangedSections || !skyChangedLightSectionFilter.isEmpty() || !blockChangedLightSectionFilter.isEmpty())) {
 			damascium$isNew = true;
-			((Roster.Keeper<?, ?>) playerProvider).damascium$roster().tell(damascium$number);
+			((TickingChunks.Keeper<?, ?>) playerProvider).damascium$roster().tell(damascium$number);
 		}
 	}
 
@@ -66,11 +66,11 @@ abstract class ChunkHolderMixin implements Roster.Member {
 	@SuppressWarnings("unchecked")
 	private void damascium$comeOrGo(ChunkMap chunks, Executor main, CallbackInfo ci) {
 		boolean ticks = tickingChunkFuture != UNLOADED_LEVEL_CHUNK_FUTURE;
-		if (ticks == damascium$isCalled || !Ticking.IS_KNOWN) {
+		if (ticks == damascium$isCalled || !TickingRules.IS_KNOWN) {
 			return;
 		}
 		damascium$isCalled = ticks;
-		var roster = ((Roster.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunks).damascium$roster();
+		var roster = ((TickingChunks.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunks).damascium$roster();
 		if (ticks) {
 			var self = (ChunkHolder) (Object) this;
 			roster.enter(damascium$number, self.getPos().x, self.getPos().z, self);

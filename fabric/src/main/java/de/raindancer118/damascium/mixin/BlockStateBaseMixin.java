@@ -1,22 +1,22 @@
 package de.raindancer118.damascium.mixin;
 
-import de.raindancer118.damascium.engine.Traits;
+import de.raindancer118.damascium.engine.BlockTraits;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
-abstract class BlockStateBaseMixin implements Traits.Holder {
+abstract class BlockStateBaseMixin implements BlockTraits.Holder {
 	@Unique
-	private Traits damascium$traits;
+	private BlockTraits damascium$traits;
 
 	@Override
-	public Traits damascium$traits() {
+	public BlockTraits damascium$traits() {
 		return damascium$traits;
 	}
 
 	@Override
-	public void damascium$traits(Traits traits) {
+	public void damascium$traits(BlockTraits traits) {
 		damascium$traits = traits;
 	}
 }

@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.entity;
 
-import de.raindancer118.damascium.world.Colliders;
+import de.raindancer118.damascium.world.BlockColliders;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.Mixin;
 abstract class LevelMixin implements LevelAccessor {
 	@Override
 	public Optional<BlockPos> findSupportingBlock(Entity entity, AABB box) {
-		return Colliders.supporting(this, entity, box);
+		return BlockColliders.supporting(this, entity, box);
 	}
 }

@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.reach;
 
-import de.raindancer118.damascium.world.Reach;
+import de.raindancer118.damascium.world.PlayerReach;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,6 +16,6 @@ abstract class ServerPlayerMixin {
 
 	@Inject(method = "updateOptions", at = @At("TAIL"))
 	private void damascium$seeFurther(CallbackInfo ci) {
-		((Reach.Keeper) serverLevel().getChunkSource().chunkMap.getDistanceManager()).damascium$look((ServerPlayer) (Object) this);
+		((PlayerReach.Keeper) serverLevel().getChunkSource().chunkMap.getDistanceManager()).damascium$look((ServerPlayer) (Object) this);
 	}
 }

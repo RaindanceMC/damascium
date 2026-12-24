@@ -32,7 +32,7 @@ final class Draws {
 		final boolean isGray;
 		final boolean isParticle;
 		/** By stage, with the shadow behind the picture. Null for those that stay Minecraft's. */
-		private final Variant[] variants = new Variant[LATE_PARTICLES + 1];
+		private final ProgramVariant[] variants = new ProgramVariant[LATE_PARTICLES + 1];
 		private final boolean[] isChosen = new boolean[LATE_PARTICLES + 1];
 
 		Known(String name) {
@@ -51,7 +51,7 @@ final class Draws {
 	private static final RenderStage[] SHADOW_KINDS = {RenderStage.ENTITIES, RenderStage.BLOCK_ENTITIES};
 
 	private final Pipeline pipeline;
-	private final Map<Key, Variant> variants = new HashMap<>();
+	private final Map<Key, ProgramVariant> variants = new HashMap<>();
 	private final Map<ShaderInstance, Known> known = new IdentityHashMap<>();
 	/** Whether a part of the particles comes after the deferred programs */
 	private final boolean mixesParticles;
@@ -99,11 +99,11 @@ final class Draws {
 	}
 
 	/** @return null if Minecraft's shader stays */
-	private Variant choose(ShaderInstance shader, RenderStage stage, boolean shadow) {
+	private ProgramVariant choose(ShaderInstance shader, RenderStage stage, boolean shadow) {
 		return choose(shader, Substitutes.of(shader.getName(), stage, shadow), shadow);
 	}
 
-	private Variant choose(ShaderInstance shader, Substitutes.Choice choice, boolean shadow) {
+	private ProgramVariant choose(ShaderInstance shader, Substitutes.Choice choice, boolean shadow) {
 		var program = choice == null ? null : pipeline.dimension.program(choice.program());
 		if (program == null) {
 			return null;
@@ -126,30 +126,30 @@ final class Draws {
 	 * @param key what makes the inputs differ from others
 	 * @return null if it is too late for a new one
 	 */
-	Variant variant(Program program, Inputs inputs, AlphaTest test, List<String> attributes, boolean textured, boolean lit, boolean shadow, String key) {
+	ProgramVariant variant(Program program, Inputs inputs, AlphaTest test, List<String> attributes, boolean textured, boolean lit, boolean shadow, String key) {
 		var full = new Key(program, test, key, shadow);
 		return isClosed ? variants.get(full) : variants.computeIfAbsent(full, any -> {
 			var handle = pipeline.programs.add(program.name, () -> program.translate(inputs, test), attributes, shader -> pipeline.units(shader, textured, lit));
 			if (shadow) {
 				var surface = pipeline.shadowColors.surface(program.drawBuffers, new boolean[pipeline.shadowColors.count()], pipeline::shadowDepth);
-				return new Variant(program, handle, surface, surface);
+				return new ProgramVariant(program, handle, surface, surface);
 			}
-			return new Variant(program, handle, pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, pipeline::depth),
+			return new ProgramVariant(program, handle, pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, pipeline::depth),
 				pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, pipeline::depth));
 		});
 	}
 
-	Stream<Variant> variants(boolean shadow) {
+	Stream<ProgramVariant> variants(boolean shadow) {
 		return variants.entrySet().stream().filter(entry -> entry.getKey().shadow == shadow).map(Map.Entry::getValue);
 	}
 
 	/** @param translucent whether the deferred programs are done */
-	void tell(Leftovers leftovers, boolean translucent) {
+	void tell(BufferLeftovers leftovers, boolean translucent) {
 		leftovers.draw(new int[] {0}, (translucent ? after : before).second, false);
 		variants.forEach((key, variant) -> tell(pipeline, leftovers, variant, key.shadow, translucent));
 	}
 
-	static void tell(Pipeline pipeline, Leftovers leftovers, Variant variant, boolean shadow, boolean translucent) {
+	static void tell(Pipeline pipeline, BufferLeftovers leftovers, ProgramVariant variant, boolean shadow, boolean translucent) {
 		leftovers.read(variant.handle(), shadow || !translucent ? pipeline.sidesBefore : pipeline.sidesAfter);
 		if (!shadow) {
 			leftovers.draw(variant.program().drawBuffers, (translucent ? variant.after() : variant.before()).second, false);
@@ -165,7 +165,7 @@ final class Draws {
 		return found;
 	}
 
-	private Variant find(ShaderInstance shader, Known known, RenderStage stage, boolean shadow) {
+	private ProgramVariant find(ShaderInstance shader, Known known, RenderStage stage, boolean shadow) {
 		boolean late = stage == RenderStage.PARTICLES && !shadow && mixesParticles && known.isParticle && pipeline.translucent;
 		int index = late ? LATE_PARTICLES : stage.ordinal() + (shadow ? STAGES : 0);
 		if (!known.isChosen[index]) {
@@ -182,18 +182,18 @@ final class Draws {
 	}
 
 	/** @return false if Minecraft has to draw it itself, the right framebuffer is bound then */
-	boolean draw(VertexBuffer buffer, List<Marks.Run> runs, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
+	boolean draw(VertexBuffer buffer, List<VertexMarks.Run> runs, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
 		var known = known(shader);
 		if (known.isOutline) {
 			return false;
 		}
-		if (hidden.contains(Marks.stage)) {
+		if (hidden.contains(VertexMarks.stage)) {
 			return true;
 		}
 		boolean shadow = pipeline.terrain.isShadow;
-		if (find(shader, known, Marks.stage, shadow) == null) {
+		if (find(shader, known, VertexMarks.stage, shadow) == null) {
 			if (!shadow) {
-				Screen.bind(pipeline.translucent ? after : before);
+				ScreenQuad.bind(pipeline.translucent ? after : before);
 			}
 			return shadow;
 		}
@@ -208,11 +208,11 @@ final class Draws {
 		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, Sources.VERTICES, buffer.vertexBufferId);
 		pipeline.textures.bindStorages();
 		if (runs.isEmpty()) {
-			runs = List.of(new Marks.Run(0, Marks.entity, Marks.blockEntity, Marks.item, Marks.stage));
+			runs = List.of(new VertexMarks.Run(0, VertexMarks.entity, VertexMarks.blockEntity, VertexMarks.item, VertexMarks.stage));
 		}
 		boolean restores = false;
 		boolean leavesOut = false;
-		Variant current = null;
+		ProgramVariant current = null;
 		int next;
 		for (int i = 0; i < runs.size(); i = next) {
 			var run = runs.get(i);

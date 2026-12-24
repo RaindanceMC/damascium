@@ -155,9 +155,9 @@ class PlanetTest {
 	void isMadeByDamascium() throws ClassNotFoundException {
 		Planet.prepare();
 		Class.forName(ChunkStatusTasks.class.getName());
-		assertTrue(Aside.MINECRAFTS);
-		assertTrue(Cover.MINECRAFTS);
-		assertTrue(Filling.MINECRAFTS);
+		assertTrue(ParallelSurface.MINECRAFTS);
+		assertTrue(SurfaceCover.MINECRAFTS);
+		assertTrue(NoiseFill.MINECRAFTS);
 	}
 
 	@Test

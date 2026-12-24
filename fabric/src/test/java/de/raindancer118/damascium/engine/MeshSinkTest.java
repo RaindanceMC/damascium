@@ -22,7 +22,7 @@ class MeshSinkTest {
 	private static final int[] LIGHT = {0xF00000, 0xE00010, 0x700070, 0x0000F0};
 
 	/** Stands in for what mixins add in the game. */
-	private static final class Texture extends SpriteContents implements Opacity.Known {
+	private static final class Texture extends SpriteContents implements SpriteOpacity.Known {
 		private Texture() {
 			super(null, null, null, null);
 		}
@@ -48,20 +48,20 @@ class MeshSinkTest {
 		}
 	}
 
-	private static final class Quad extends BakedQuad implements Baked.Holder {
-		private Baked baked;
+	private static final class Quad extends BakedQuad implements PackedQuad.Holder {
+		private PackedQuad baked;
 
 		private Quad(int[] corners) {
 			super(corners, 0, Direction.UP, bare(Sprite.class), true);
 		}
 
 		@Override
-		public Baked damascium$baked() {
+		public PackedQuad damascium$baked() {
 			return baked;
 		}
 
 		@Override
-		public void damascium$baked(Baked baked) {
+		public void damascium$baked(PackedQuad baked) {
 			this.baked = baked;
 		}
 	}
@@ -76,12 +76,12 @@ class MeshSinkTest {
 		}
 	}
 
-	private static Baked top() {
+	private static PackedQuad top() {
 		return top(1);
 	}
 
 	/** @param width how far it goes along x, starting at the block */
-	private static Baked top(float width) {
+	private static PackedQuad top(float width) {
 		int[] corners = new int[32];
 		for (int i = 0; i < 4; i++) {
 			corners[8 * i] = Float.floatToRawIntBits((i >> 1) * width);
@@ -91,10 +91,10 @@ class MeshSinkTest {
 			corners[8 * i + 4] = Float.floatToRawIntBits(i / 8F);
 			corners[8 * i + 5] = Float.floatToRawIntBits(i / 16F);
 		}
-		return Baked.of(new Quad(corners));
+		return PackedQuad.of(new Quad(corners));
 	}
 
-	private static int[] stored(Style style, boolean beside) {
+	private static int[] stored(MeshStyle style, boolean beside) {
 		var sink = new MeshSink();
 		sink.start(style);
 		sink.begin(Layer.SOLID);
@@ -117,7 +117,7 @@ class MeshSinkTest {
 	@ParameterizedTest
 	@CsvSource({"false, 1", "true, 1", "true, 0.7"})
 	void quadsBesideTheGridLookLikeThoseInIt(boolean occlusionInAlpha, float occlusion) {
-		var style = new Style(false, false, occlusionInAlpha, occlusion);
+		var style = new MeshStyle(false, false, occlusionInAlpha, occlusion);
 		assertArrayEquals(stored(style, false), stored(style, true));
 	}
 
@@ -137,13 +137,13 @@ class MeshSinkTest {
 		}
 	}
 
-	/** The shader looks for {@link Pairs} in everything that can have holes. */
+	/** The shader looks for {@link QuadPairs} in everything that can have holes. */
 	@ParameterizedTest
 	@ValueSource(ints = {Layer.MIPPED, Layer.CUTOUT, Layer.TRANSLUCENT})
 	void nothingInvisibleLooksLikeAPair(int layer) {
 		for (int[] plane : new int[][]{{0, 1, 0, 0, 0, 1}, {1, 0, 0, 0, 0, 1}, {1, 0, 0, 0, 1, 0}, {1, 0, 1, 0, 1, 0}}) {
 			var sink = new MeshSink();
-			sink.start(Style.MINECRAFT);
+			sink.start(MeshStyle.MINECRAFT);
 			sink.begin(layer);
 			for (int i = 0; i < 4; i++) {
 				int one = i >> 1;
@@ -156,7 +156,7 @@ class MeshSinkTest {
 			mesh.quads.asIntBuffer().get(quads);
 			mesh.free();
 			for (int at = 0; at < quads.length; at += Quads.INTS) {
-				assertFalse(Pairs.isPair(quads, at), () -> Arrays.toString(plane));
+				assertFalse(QuadPairs.isPair(quads, at), () -> Arrays.toString(plane));
 			}
 		}
 	}
@@ -165,7 +165,7 @@ class MeshSinkTest {
 	@Test
 	void tellsWhenAlphaMatters() {
 		var sink = new MeshSink();
-		sink.start(Style.MINECRAFT);
+		sink.start(MeshStyle.MINECRAFT);
 		for (int layer = 0; layer < Layer.COUNT; layer++) {
 			for (int alpha : new int[]{255, 254, 0, 255}) {
 				for (int corner = 0; corner < 4; corner++) {
@@ -199,7 +199,7 @@ class MeshSinkTest {
 			}
 			int layer = random.nextInt(Layer.COUNT);
 			var sink = new MeshSink();
-			sink.start(Style.MINECRAFT);
+			sink.start(MeshStyle.MINECRAFT);
 			sink.begin(layer);
 			sink.record(true);
 			draw(sink, corners, 9, 14, 3);

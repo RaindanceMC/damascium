@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.sharing.light;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.sharing.Once;
+import de.raindancer118.damascium.sharing.SharedChunks;
 import de.raindancer118.damascium.sharing.SharedLight;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -37,12 +37,12 @@ abstract class ClientPacketListenerMixin {
 	private void damascium$collect(LevelLightEngine engine, LightLayer which, SectionPos section, DataLayer layer, Operation<Void> original) {
 		original.call(engine, which, section, layer);
 		if (!layer.isDefinitelyHomogenous()) {
-			Once.collect(which, section, SharedLight.read(layer));
+			SharedChunks.collect(which, section, SharedLight.read(layer));
 		}
 	}
 
 	@Inject(method = "applyLightData", at = @At("RETURN"))
 	private void damascium$haveItOnce(CallbackInfo ci) {
-		Once.light(Minecraft.getInstance().getSingleplayerServer(), level.dimension());
+		SharedChunks.light(Minecraft.getInstance().getSingleplayerServer(), level.dimension());
 	}
 }

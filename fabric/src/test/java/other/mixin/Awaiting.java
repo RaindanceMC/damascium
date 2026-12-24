@@ -1,6 +1,6 @@
 package other.mixin;
 
-import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.ForeignMixins;
 import java.util.List;
 import java.util.Set;
 import org.objectweb.asm.tree.ClassNode;
@@ -38,6 +38,6 @@ public final class Awaiting implements IMixinConfigPlugin {
 
 	@Override
 	public void postApply(String name, ClassNode target, String mixin, IMixinInfo info) {
-		Foreign.await(target);
+		ForeignMixins.await(target);
 	}
 }

@@ -3,7 +3,7 @@ package de.raindancer118.damascium.mixin.start;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.font.GlyphInfo;
-import de.raindancer118.damascium.memory.Glyphs;
+import de.raindancer118.damascium.memory.CompactGlyphs;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.client.gui.font.CodepointMap;
 import net.minecraft.client.gui.font.providers.UnihexProvider;
@@ -23,11 +23,11 @@ abstract class UnihexProviderMixin {
 	@Mutable
 	private CodepointMap<UnihexProvider.Glyph> glyphs;
 	@Unique
-	private Glyphs damascium$glyphs;
+	private CompactGlyphs damascium$glyphs;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void damascium$pack(CallbackInfo ci) {
-		damascium$glyphs = Glyphs.of(glyphs);
+		damascium$glyphs = CompactGlyphs.of(glyphs);
 		if (damascium$glyphs != null) {
 			glyphs = null;
 		}

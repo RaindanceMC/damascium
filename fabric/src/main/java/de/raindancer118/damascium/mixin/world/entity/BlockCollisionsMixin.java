@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.world.entity;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.world.Sweep;
+import de.raindancer118.damascium.world.CollisionSweep;
 import java.util.function.BiFunction;
 import net.minecraft.core.Cursor3D;
 import net.minecraft.world.entity.Entity;
@@ -23,11 +23,11 @@ abstract class BlockCollisionsMixin {
 	@Final
 	private Cursor3D cursor;
 	@Unique
-	private Sweep damascium$sweep;
+	private CollisionSweep damascium$sweep;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void damascium$prepare(CollisionGetter blocks, Entity entity, AABB box, boolean onlySuffocating, BiFunction<?, ?, ?> result, CallbackInfo ci) {
-		damascium$sweep = new Sweep(blocks, cursor, box);
+		damascium$sweep = new CollisionSweep(blocks, cursor, box);
 	}
 
 	@WrapOperation(method = "computeNext", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/Cursor3D;advance()Z"))

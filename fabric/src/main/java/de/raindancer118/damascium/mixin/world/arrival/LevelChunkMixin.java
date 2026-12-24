@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.world.arrival;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.world.Arrival;
+import de.raindancer118.damascium.world.UnpackedChunk;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(LevelChunk.class)
-abstract class LevelChunkMixin implements Arrival.Unpacked {
+abstract class LevelChunkMixin implements UnpackedChunk.Unpacked {
 	@Unique
 	private boolean damascium$unpacked;
 

@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Pseudo
-@Mixin(targets = "de.raindancer118.damascium.shading.Linked", remap = false)
+@Mixin(targets = "de.raindancer118.damascium.shading.LinkedProgram", remap = false)
 public interface LinkedAccessor {
 	@Accessor(value = "name", remap = false)
 	String duel$name();

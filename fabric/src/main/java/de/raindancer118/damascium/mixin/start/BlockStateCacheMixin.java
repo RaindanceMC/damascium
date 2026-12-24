@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import de.raindancer118.damascium.memory.Sturdy;
+import de.raindancer118.damascium.memory.SturdyFaces;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -20,8 +20,8 @@ abstract class BlockStateCacheMixin {
 		target = "Lnet/minecraft/world/level/block/SupportType;isSupporting(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;)Z"))
 	private boolean damascium$askOnce(SupportType type, BlockState state, BlockGetter level, BlockPos pos, Direction side, Operation<Boolean> original, @Share("answers") LocalRef<Integer> answers) {
 		if (answers.get() == null) {
-			answers.set(Sturdy.of(state, level, pos));
+			answers.set(SturdyFaces.of(state, level, pos));
 		}
-		return (answers.get() & Sturdy.bit(side, type)) != 0;
+		return (answers.get() & SturdyFaces.bit(side, type)) != 0;
 	}
 }

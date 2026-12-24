@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.shading;
 
-import de.raindancer118.damascium.shading.Atlases;
+import de.raindancer118.damascium.shading.AtlasSizes;
 import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class TextureAtlasMixin {
 	@Inject(method = "upload", at = @At("TAIL"))
 	private void damascium$measure(SpriteLoader.Preparations stitched, CallbackInfo ci) {
-		Atlases.stitched(((TextureAtlas) (Object) this).getId(), stitched.width(), stitched.height());
+		AtlasSizes.stitched(((TextureAtlas) (Object) this).getId(), stitched.width(), stitched.height());
 	}
 }

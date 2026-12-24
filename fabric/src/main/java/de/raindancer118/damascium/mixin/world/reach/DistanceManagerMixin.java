@@ -2,9 +2,9 @@ package de.raindancer118.damascium.mixin.world.reach;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.Foreign;
-import de.raindancer118.damascium.world.Reach;
-import de.raindancer118.damascium.world.Tickets;
+import de.raindancer118.damascium.ForeignMixins;
+import de.raindancer118.damascium.world.PlayerReach;
+import de.raindancer118.damascium.world.PlayerTickets;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ChunkTaskPriorityQueue;
 import net.minecraft.server.level.ChunkTaskPriorityQueueSorter;
@@ -17,24 +17,24 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(DistanceManager.class)
-abstract class DistanceManagerMixin implements Reach.Keeper {
+abstract class DistanceManagerMixin implements PlayerReach.Keeper {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !Foreign.isIn(DistanceManager.PlayerTicketTracker.class) && !Foreign.isIn(DistanceManager.FixedPlayerDistanceChunkTracker.class)
-		&& !Foreign.isIn(ChunkTaskPriorityQueue.class) && !Foreign.isIn(ChunkTaskPriorityQueueSorter.class);
+	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isIn(DistanceManager.PlayerTicketTracker.class) && !ForeignMixins.isIn(DistanceManager.FixedPlayerDistanceChunkTracker.class)
+		&& !ForeignMixins.isIn(ChunkTaskPriorityQueue.class) && !ForeignMixins.isIn(ChunkTaskPriorityQueueSorter.class);
 	/** Null if another mod has a say in it. */
 	@Unique
-	private Tickets damascium$tickets;
+	private PlayerTickets damascium$tickets;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void damascium$make(CallbackInfo ci) {
 		if (damascium$MINECRAFTS) {
-			damascium$tickets = new Tickets((DistanceManager) (Object) this);
+			damascium$tickets = new PlayerTickets((DistanceManager) (Object) this);
 		}
 	}
 
 	@Override
 	public int damascium$most() {
-		return damascium$MINECRAFTS ? Reach.MOST : Reach.MINECRAFTS;
+		return damascium$MINECRAFTS ? PlayerReach.MOST : PlayerReach.MINECRAFTS;
 	}
 
 	@Override

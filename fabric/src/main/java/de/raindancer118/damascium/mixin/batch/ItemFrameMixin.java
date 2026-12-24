@@ -1,19 +1,19 @@
 package de.raindancer118.damascium.mixin.batch;
 
-import de.raindancer118.damascium.batch.Hung;
+import de.raindancer118.damascium.batch.ItemFrames;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(ItemFrame.class)
-abstract class ItemFrameMixin implements Hung.Holder {
+abstract class ItemFrameMixin implements ItemFrames.Holder {
 	@Unique
-	private Hung.Tape[] damascium$tapes;
+	private ItemFrames.Tape[] damascium$tapes;
 
 	@Override
-	public Hung.Tape[] damascium$tapes() {
+	public ItemFrames.Tape[] damascium$tapes() {
 		if (damascium$tapes == null) {
-			damascium$tapes = new Hung.Tape[2];
+			damascium$tapes = new ItemFrames.Tape[2];
 		}
 		return damascium$tapes;
 	}

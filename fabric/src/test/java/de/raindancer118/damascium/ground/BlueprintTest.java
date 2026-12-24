@@ -42,7 +42,7 @@ class BlueprintTest {
 	}
 
 	private static Blueprint.Functions functions(NoiseChunk chunk) {
-		return ((Rules) chunk).damascium$functions();
+		return ((GroundRules) chunk).damascium$functions();
 	}
 
 	/** Two chunks that have to be built alike, although the noises in them are different objects. */
@@ -95,7 +95,7 @@ class BlueprintTest {
 				assertEquals(Double.doubleToLongBits(expected.compute(place)), Double.doubleToLongBits(found.compute(place)));
 			}
 			if (expected instanceof DensityFunctions.Spline) {
-				assertInstanceOf(Curve.class, found);
+				assertInstanceOf(SharedSpline.class, found);
 				return;
 			}
 			assertEquals(expected.getClass(), found.getClass());

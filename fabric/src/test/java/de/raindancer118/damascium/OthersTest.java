@@ -8,7 +8,7 @@ import java.lang.reflect.Modifier;
 import org.junit.jupiter.api.Test;
 import other.Toy;
 
-/** With the real Mixin and MixinExtras: whatever another mod builds into a method, Foreign knows about it, and suspects no other one. */
+/** With the real Mixin and MixinExtras: whatever another mod builds into a method, ForeignMixins knows about it, and suspects no other one. */
 class OthersTest {
 	@Test
 	void knowsWhatOthersChange() throws ReflectiveOperationException {
@@ -17,7 +17,7 @@ class OthersTest {
 		for (var method : Toy.class.getDeclaredMethods()) {
 			if (Modifier.isPublic(method.getModifiers()) && !method.isSynthetic()) {
 				boolean isChanged = !method.invoke(toy, 0).equals(3);
-				assertEquals(isChanged, Foreign.isChanged(Toy.class, method.getName()), method.getName());
+				assertEquals(isChanged, ForeignMixins.isChanged(Toy.class, method.getName()), method.getName());
 				found += isChanged ? 1 : 0;
 			}
 		}
@@ -27,8 +27,8 @@ class OthersTest {
 	/** Of the three that wrap the same call only the outermost is called where it was. */
 	@Test
 	void knowsWhoseHandlersAreNextToTheirs() {
-		assertTrue(Foreign.isChanged(Toy.class, "ownEarly"));
-		assertTrue(Foreign.isChanged(Toy.class, "ownLate"));
-		assertFalse(Foreign.isChanged(Toy.class, "ownAlone"));
+		assertTrue(ForeignMixins.isChanged(Toy.class, "ownEarly"));
+		assertTrue(ForeignMixins.isChanged(Toy.class, "ownLate"));
+		assertFalse(ForeignMixins.isChanged(Toy.class, "ownAlone"));
 	}
 }

@@ -12,7 +12,7 @@ class FrameTest {
 	/** All of these run for every entity, item or picture, whether there is a pack or not. */
 	@Test
 	void nothingHappensWithoutAPack() {
-		int stamp = Marks.stamp;
+		int stamp = VertexMarks.stamp;
 		Frame.begin(0, null, null, null);
 		Frame.stage(RenderStage.ENTITIES);
 		Frame.earlyParticles(null);
@@ -28,17 +28,17 @@ class FrameTest {
 		assertFalse(Frame.draw(null, null, null, null, null));
 		Frame.end();
 		assertFalse(Frame.isDrawing());
-		assertEquals(stamp, Marks.stamp);
+		assertEquals(stamp, VertexMarks.stamp);
 	}
 
 	@Test
 	void aBrokenPictureLeavesNoMarksBehind() {
-		Marks.entity(7);
-		Marks.blockEntity(8);
-		Marks.item(9);
-		Marks.stage(RenderStage.ENTITIES);
-		Marks.forget();
-		assertEquals(0, Marks.entity + Marks.blockEntity + Marks.item);
-		assertSame(RenderStage.NONE, Marks.stage);
+		VertexMarks.entity(7);
+		VertexMarks.blockEntity(8);
+		VertexMarks.item(9);
+		VertexMarks.stage(RenderStage.ENTITIES);
+		VertexMarks.forget();
+		assertEquals(0, VertexMarks.entity + VertexMarks.blockEntity + VertexMarks.item);
+		assertSame(RenderStage.NONE, VertexMarks.stage);
 	}
 }

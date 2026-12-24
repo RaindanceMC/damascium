@@ -8,13 +8,13 @@ public final class LoadingView {
 	public static final float FADE_SECONDS = 0.15F;
 	private static final float MARK = 132;
 	private static final float BAR = 240;
-	private final Forge forge;
+	private final SteelForge forge;
 
 	public LoadingView() {
-		this(new Forge());
+		this(new SteelForge());
 	}
 
-	LoadingView(Forge forge) {
+	LoadingView(SteelForge forge) {
 		this.forge = forge;
 	}
 
@@ -43,16 +43,16 @@ public final class LoadingView {
 		canvas.steel(forge, opacity);
 		float middle = canvas.width / 2;
 		float top = canvas.height / 2 - MARK / 2 - 16;
-		canvas.mark(middle - MARK / 2, top, MARK, Look.fade(0xFFFFFFFF, opacity));
+		canvas.mark(middle - MARK / 2, top, MARK, Palette.fade(0xFFFFFFFF, opacity));
 		float y = top + MARK + 40;
-		canvas.box(middle - BAR / 2, y, BAR, 3, 1.5F, Look.fade(Look.LINE, opacity));
-		canvas.box(middle - BAR / 2, y, Math.max(3, BAR * progress), 3, 1.5F, Look.fade(progress < 1 ? Look.EMBER : Look.STEEL, opacity));
+		canvas.box(middle - BAR / 2, y, BAR, 3, 1.5F, Palette.fade(Palette.LINE, opacity));
+		canvas.box(middle - BAR / 2, y, Math.max(3, BAR * progress), 3, 1.5F, Palette.fade(progress < 1 ? Palette.EMBER : Palette.STEEL, opacity));
 		if (!label.isEmpty()) {
 			// The pattern behind it would run through the letters
-			float room = canvas.width(label, 14, Type.TEXT) + 24;
-			canvas.box(middle - room / 2, y + 14, room, 28, 6, Look.fade(Look.GROUND, opacity));
+			float room = canvas.width(label, 14, FontRaster.TEXT) + 24;
+			canvas.box(middle - room / 2, y + 14, room, 28, 6, Palette.fade(Palette.GROUND, opacity));
 		}
-		canvas.centered(label, middle, y + 33, 14, Type.TEXT, Look.fade(Look.TEXT_SOFT, opacity));
+		canvas.centered(label, middle, y + 33, 14, FontRaster.TEXT, Palette.fade(Palette.TEXT_SOFT, opacity));
 		canvas.settle();
 	}
 }

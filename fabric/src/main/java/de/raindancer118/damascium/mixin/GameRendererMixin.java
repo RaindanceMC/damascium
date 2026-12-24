@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin;
 
-import de.raindancer118.damascium.engine.Replaced;
+import de.raindancer118.damascium.engine.ReplacedShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.server.packs.PackType;
@@ -22,6 +22,6 @@ abstract class GameRendererMixin {
 	@Inject(method = "reloadShaders", at = @At("HEAD"))
 	private void damascium$look(ResourceProvider resources, CallbackInfo ci) {
 		var minecrafts = minecraft.getVanillaPackResources();
-		Replaced.look(resources, file -> minecrafts.getResource(PackType.CLIENT_RESOURCES, file));
+		ReplacedShaders.look(resources, file -> minecrafts.getResource(PackType.CLIENT_RESOURCES, file));
 	}
 }

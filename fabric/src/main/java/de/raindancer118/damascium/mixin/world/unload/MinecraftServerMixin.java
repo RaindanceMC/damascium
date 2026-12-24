@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.mixin.world.unload;
 
-import de.raindancer118.damascium.world.Pause;
+import de.raindancer118.damascium.world.IdleSaving;
 import net.minecraft.Util;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -22,7 +22,7 @@ abstract class MinecraftServerMixin {
 	@Inject(method = "waitUntilNextTick", at = @At("HEAD"))
 	private void damascium$saveChanged(CallbackInfo ci) {
 		for (var level : getAllLevels()) {
-			((Pause.Saving) level.getChunkSource().chunkMap).damascium$saveChanged(() -> Util.getNanos() < nextTickTimeNanos);
+			((IdleSaving.Saving) level.getChunkSource().chunkMap).damascium$saveChanged(() -> Util.getNanos() < nextTickTimeNanos);
 		}
 	}
 }

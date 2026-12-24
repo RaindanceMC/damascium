@@ -10,10 +10,10 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
  * @param strips null if it has to be drawn anew every time
  * @param cloth what moves on it, or null
  */
-public record Recording(BlockEntityRenderer<?> renderer, Look look, Strip[] strips, Cloth cloth, int generation) {
+public record Recording(BlockEntityRenderer<?> renderer, Look look, Strip[] strips, BannerCloth cloth, int generation) {
 	/** Everything the picture of a block follows from. The same again means the same picture. */
 	static final class Look {
-		/** When it was last compared with the block, see {@link Still#look}. */
+		/** When it was last compared with the block, see {@link StaticBlockEntities#look}. */
 		int seen;
 		private Object state;
 		private Object first;
@@ -41,7 +41,7 @@ public record Recording(BlockEntityRenderer<?> renderer, Look look, Strip[] stri
 	}
 
 	/**
-	 * What went into one buffer: first the parts, as {@link Parts} writes them, then the vertices.
+	 * What went into one buffer: first the parts, as {@link PartBatch} writes them, then the vertices.
 	 *
 	 * @param solid whether these are parts of a type that blends which count as solid
 	 */

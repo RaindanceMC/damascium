@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.shading;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.shading.Frame;
-import de.raindancer118.damascium.shading.Portal;
+import de.raindancer118.damascium.shading.EndPortal;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.TheEndPortalRenderer;
 import net.minecraft.world.level.block.entity.TheEndPortalBlockEntity;
@@ -25,7 +25,7 @@ abstract class TheEndPortalRendererMixin {
 	private void damascium$draw(TheEndPortalBlockEntity portal, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay,
 		CallbackInfo ci) {
 		if (Frame.isDrawing()) {
-			Portal.draw(pose, buffers, portal::shouldRenderFace, getOffsetDown(), getOffsetUp(), light, overlay);
+			EndPortal.draw(pose, buffers, portal::shouldRenderFace, getOffsetDown(), getOffsetUp(), light, overlay);
 			ci.cancel();
 		}
 	}

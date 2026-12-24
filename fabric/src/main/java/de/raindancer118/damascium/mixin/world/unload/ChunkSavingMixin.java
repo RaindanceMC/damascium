@@ -2,8 +2,8 @@ package de.raindancer118.damascium.mixin.world.unload;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
-import de.raindancer118.damascium.Foreign;
-import de.raindancer118.damascium.world.Pause;
+import de.raindancer118.damascium.ForeignMixins;
+import de.raindancer118.damascium.world.IdleSaving;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import it.unimi.dsi.fastutil.objects.ObjectSets;
@@ -18,16 +18,16 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ChunkMap.class)
-abstract class ChunkSavingMixin implements Pause.Saving {
+abstract class ChunkSavingMixin implements IdleSaving.Saving {
 	@Unique
-	private static final boolean damascium$MINECRAFTS = !Foreign.isChanged(ChunkMap.class, "damascium$searchLater");
+	private static final boolean damascium$MINECRAFTS = !ForeignMixins.isChanged(ChunkMap.class, "damascium$searchLater");
 	@Shadow
 	@Final
 	ServerLevel level;
 	@Shadow
 	private volatile Long2ObjectLinkedOpenHashMap<ChunkHolder> visibleChunkMap;
 	@Unique
-	private final Pause damascium$pause = new Pause();
+	private final IdleSaving damascium$pause = new IdleSaving();
 
 	@Shadow
 	private boolean saveChunkIfNeeded(ChunkHolder chunk) {

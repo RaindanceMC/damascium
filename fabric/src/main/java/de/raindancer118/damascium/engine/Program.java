@@ -69,7 +69,7 @@ final class Program {
 	}
 
 	static Program draw(String name, String... defines) {
-		int version = Abilities.OLD ? 330 : 430;
+		int version = GpuFeatures.OLD ? 330 : 430;
 		return OWN.computeIfAbsent("draw " + name + Arrays.toString(defines),
 			key -> link(name, compile(version, GL20C.GL_VERTEX_SHADER, name + ".vsh", defines), compile(version, GL20C.GL_FRAGMENT_SHADER, name + ".fsh", defines)));
 	}
@@ -81,7 +81,7 @@ final class Program {
 
 	private static int compile(int version, int type, String file, String... defines) {
 		try {
-			return compile(type, "#version " + version + " core\n" + Texts.whole(file, defines));
+			return compile(type, "#version " + version + " core\n" + ShaderTexts.whole(file, defines));
 		} catch (IllegalStateException failure) {
 			throw new IllegalStateException(file + " " + failure.getMessage());
 		}

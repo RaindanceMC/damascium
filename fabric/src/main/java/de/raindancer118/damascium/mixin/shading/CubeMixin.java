@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.shading;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.ForeignMixins;
 import de.raindancer118.damascium.shading.CubeWriter;
 import de.raindancer118.damascium.shading.Frame;
 import net.minecraft.client.model.geom.ModelPart;
@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class CubeMixin {
 	/** Not if another mod bends the cubes. */
 	@Unique
-	private static final boolean damascium$ALONE = !Foreign.isChanged(ModelPart.Cube.class, "damascium$write");
+	private static final boolean damascium$ALONE = !ForeignMixins.isChanged(ModelPart.Cube.class, "damascium$write");
 	@Shadow
 	@Final
 	private ModelPart.Polygon[] polygons;

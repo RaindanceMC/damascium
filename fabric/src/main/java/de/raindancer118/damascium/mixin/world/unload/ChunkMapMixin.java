@@ -2,7 +2,7 @@ package de.raindancer118.damascium.mixin.world.unload;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import de.raindancer118.damascium.world.OneRound;
+import de.raindancer118.damascium.world.SingleRound;
 import java.util.Queue;
 import java.util.function.BooleanSupplier;
 import net.minecraft.server.level.ChunkMap;
@@ -18,11 +18,11 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class ChunkMapMixin {
 	/** Null outside of a tick: whoever closes the world has to wait until everything is saved. */
 	@Unique
-	private OneRound damascium$round;
+	private SingleRound damascium$round;
 
 	@WrapOperation(method = "tick(Ljava/util/function/BooleanSupplier;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ChunkMap;processUnloads(Ljava/util/function/BooleanSupplier;)V"))
 	private void damascium$oneTurnPerTick(ChunkMap self, BooleanSupplier hasTime, Operation<Void> original) {
-		damascium$round = new OneRound();
+		damascium$round = new SingleRound();
 		try {
 			original.call(self, hasTime);
 		} finally {

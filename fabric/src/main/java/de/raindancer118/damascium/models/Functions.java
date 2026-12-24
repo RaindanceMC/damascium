@@ -141,7 +141,7 @@ public final class Functions {
 	}
 
 	public static double print(double id, double every, double x) {
-		if (every <= 1 || Moment.frame % (int) every == 0) {
+		if (every <= 1 || EntityMoment.frame % (int) every == 0) {
 			LoggerFactory.getLogger("Damascium").info("print({}) {}", (long) id, x);
 		}
 		return x;
