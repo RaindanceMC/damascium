@@ -15,16 +15,28 @@ final class Reach {
 	/**
 	 * @param all every reachable slot, near first
 	 * @param slots the same as one bit per slot
+	 * @param visible those that are not only there for their shadows
 	 * @param near those that are enough as long as the eye stays in the middle section
 	 * @param way the same, near first, or null if lines of sight do not matter or begin outside of the world
+	 * @param light what throws shadows, null without any or if everything does
+	 * @param lit what has to be on the map of this light
 	 */
-	record Result(int x, int y, int z, int[] all, long[] slots, long[] near, int[] way) {
+	record Result(int x, int y, int z, int[] all, long[] slots, long[] visible, long[] near, int[] way, Rays.Light light, Rays.Found lit) {
 		boolean contains(int slot) {
 			return (slots[slot >> 6] >>> slot & 1) != 0;
 		}
 
+		boolean isVisible(int slot) {
+			return (visible[slot >> 6] >>> slot & 1) != 0;
+		}
+
 		boolean isNear(int slot) {
 			return (near[slot >> 6] >>> slot & 1) != 0;
+		}
+
+		/** @return whether the section can throw a shadow, false if nobody asked */
+		boolean throwsShadow(int slot) {
+			return lit != null && lit.has(slot);
 		}
 
 		/** @return true if nothing visible from here is missing, wherever walking moves the eye */
@@ -114,6 +126,7 @@ final class Reach {
 	private final long[] seen;
 	private int tail;
 	private int againCount;
+	private Rays rays;
 
 	Reach(Grid grid) {
 		this.grid = grid;
@@ -127,18 +140,39 @@ final class Reach {
 
 	/**
 	 * @param cull false shows everything connected in any way, for spectators inside of blocks
-	 * @param around also whatever can throw a shadow on something visible. Light may turn back, see docs/PROOF.md, lemma 6
+	 * @param around everything that has any connection to the sky as well, for shader packs that follow light around corners
+	 * @param light also whatever can throw a shadow in it. Null without shadows
 	 */
-	Result find(int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, InView inView) {
+	Result find(int cameraX, int cameraY, int cameraZ, boolean cull, boolean around, Rays.Light light, InView inView) {
 		// The neighbours count as start too. The camera may cross over before the next search is done.
 		walk(cameraX, cameraY, cameraZ, cull, around, 1, inView);
+		long[] visible = seen.clone();
+		var lit = light == null || around || !cull ? null : addLit(cameraX, cameraY, cameraZ, light, inView);
 		int[] all = nearFirst();
 		long[] slots = seen.clone();
 		if (around || !cull) {
-			return new Result(cameraX, cameraY, cameraZ, all, slots, slots, null);
+			return new Result(cameraX, cameraY, cameraZ, all, slots, visible, slots, null, null, null);
 		}
 		walk(cameraX, cameraY, cameraZ, true, false, 0, inView);
-		return new Result(cameraX, cameraY, cameraZ, all, slots, seen.clone(), grid.slot(cameraX, cameraY, cameraZ) < 0 ? null : nearFirst());
+		return new Result(cameraX, cameraY, cameraZ, all, slots, visible, seen.clone(), grid.slot(cameraX, cameraY, cameraZ) < 0 ? null : nearFirst(), light, lit);
+	}
+
+	private Rays.Found addLit(int cameraX, int cameraY, int cameraZ, Rays.Light light, InView inView) {
+		if (rays == null) {
+			rays = new Rays(grid);
+		}
+		var lit = rays.find(cameraX, cameraY, cameraZ, light, seen, inView);
+		for (int i = 0; i < seen.length; i++) {
+			for (long left = lit.all()[i] & ~seen[i]; left != 0; left &= left - 1) {
+				add(i * 64 + Long.numberOfTrailingZeros(left), cameraX, cameraY, cameraZ);
+			}
+		}
+		return lit;
+	}
+
+	private void add(int slot, int cameraX, int cameraY, int cameraZ) {
+		steps[tail] = Math.abs(grid.x(slot) - cameraX) + Math.abs(grid.y(slot) - cameraY) + Math.abs(grid.z(slot) - cameraZ);
+		visit(slot, START);
 	}
 
 	private int[] nearFirst() {
@@ -240,8 +274,7 @@ final class Reach {
 			int y = grid.y(slot);
 			int z = grid.z(slot);
 			if (inView.test(x, z) && isAnySeenAround(x, y, z, inView)) {
-				steps[tail] = Math.abs(x - cameraX) + Math.abs(y - cameraY) + Math.abs(z - cameraZ);
-				visit(slot, START);
+				add(slot, cameraX, cameraY, cameraZ);
 			}
 		}
 	}

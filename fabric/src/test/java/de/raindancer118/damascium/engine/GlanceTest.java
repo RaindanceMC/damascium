@@ -105,7 +105,7 @@ class GlanceTest {
 	@Test
 	void hasNoAnswerFromOutsideOfTheWorld() {
 		var grid = ReachTest.grid(Grid.READY, Grid.OPEN);
-		var reach = new Reach(grid).find(100, 60, -50, true, false, (x, z) -> true);
+		var reach = new Reach(grid).find(100, 60, -50, true, false, null, (x, z) -> true);
 		assertFalse(new Glance(grid).look(reach, planes(new Matrix4f()), new Vec3(X, 970, Z), new Vector3f()));
 	}
 }

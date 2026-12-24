@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.Random;
 import java.util.function.IntPredicate;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class ReachTest {
@@ -30,7 +31,7 @@ class ReachTest {
 	}
 
 	static Reach.Result find(Grid grid) {
-		return new Reach(grid).find(100, 5, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+		return new Reach(grid).find(100, 5, -50, true, false, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 	}
 
 	@Test
@@ -120,7 +121,7 @@ class ReachTest {
 		grid.sight[grid.slot(103, 6, -50)] = 1L << WEST * 6 + WEST;
 		int above = grid.slot(102, 7, -50);
 		assertFalse(find(grid).contains(above));
-		assertTrue(new Reach(grid).find(100, 5, -50, true, true, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6).contains(above));
+		assertTrue(new Reach(grid).find(100, 5, -50, true, true, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6).contains(above));
 	}
 
 	/** Lemma 3 of docs/PROOF.md, for the section of the search and everywhere the camera may be before the next one is done. */
@@ -137,7 +138,7 @@ class ReachTest {
 				}
 			}
 			int height = random.nextInt(28) - 6;
-			var result = new Reach(grid).find(100, height, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+			var result = new Reach(grid).find(100, height, -50, true, false, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 			var places = new int[grid.slots()];
 			for (int i = 0; i < result.all().length; i++) {
 				places[result.all()[i]] = i;
@@ -239,7 +240,7 @@ class ReachTest {
 			boolean around = random.nextInt(4) == 0;
 			Reach.InView inView = (columnX, columnZ) -> Math.abs(columnX - x) + Math.abs(columnZ - z) <= 8;
 			int[] expected = plain(grid, x, y, z, cull, around, 1, inView);
-			var result = new Reach(grid).find(x, y, z, cull, around, inView);
+			var result = new Reach(grid).find(x, y, z, cull, around, null, inView);
 			assertArrayEquals(expected, result.all());
 			for (int slot : expected) {
 				assertTrue(result.contains(slot));
@@ -278,7 +279,11 @@ class ReachTest {
 
 	/** @param at the section where the line begins. @param next how far it is to the next section, for each axis */
 	static int follow(Grid grid, IntPredicate found, int[] at, double[] way, double[] next) {
-		int entered = -1;
+		return follow(grid, found, at, way, next, -1);
+	}
+
+	/** @param entered the side that the line comes in through, -1 if it begins inside */
+	static int follow(Grid grid, IntPredicate found, int[] at, double[] way, double[] next, int entered) {
 		int sections = 0;
 		while (Math.abs(at[0] - 100) <= 6 && Math.abs(at[2] + 50) <= 6 && at[1] >= grid.bottom - 8 && at[1] < grid.bottom + grid.height + 8) {
 			int slot = grid.slot(at[0], at[1], at[2]);
@@ -306,6 +311,42 @@ class ReachTest {
 		assertTrue(result.contains(grid.slot(100, 5, -50)));
 		assertTrue(result.contains(grid.slot(102, 5, -50)));
 		assertFalse(result.contains(grid.slot(103, 5, -50)));
+	}
+
+	/** Behind a wall, where the camera sees nothing, but the light does. */
+	@Test
+	void whatThrowsShadowsIsFoundAsWell() {
+		var grid = grid(Grid.READY, Grid.OPEN);
+		for (int y = grid.bottom; y < grid.bottom + grid.height; y++) {
+			for (int z = -56; z <= -44; z++) {
+				grid.sight[grid.slot(102, y, z)] = 0;
+			}
+		}
+		for (int x = 103; x <= 106; x++) {
+			for (int z = -52; z <= -50; z++) {
+				grid.sight[grid.slot(x, 9, z)] = 0;
+			}
+		}
+		int behind = grid.slot(104, 5, -47);
+		int below = grid.slot(104, 5, -51);
+		int farther = grid.slot(106, 5, -47);
+		for (int slot : new int[]{behind, below, farther}) {
+			grid.content[slot] = Grid.HAS_OPAQUE;
+			assertFalse(find(grid).contains(slot));
+		}
+		var noon = new Vector3f(0, 1, 0);
+		Reach.InView inView = (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6;
+		var result = new Reach(grid).find(100, 5, -50, true, false, new Rays.Light(noon, 60, 1E9F), inView);
+		assertTrue(result.contains(behind));
+		assertFalse(result.contains(farther));
+		result = new Reach(grid).find(100, 5, -50, true, false, new Rays.Light(noon, 1E9F, 1E9F), inView);
+		assertTrue(result.contains(behind));
+		assertTrue(result.throwsShadow(behind));
+		assertFalse(result.isNear(behind));
+		assertFalse(result.isVisible(behind));
+		assertFalse(result.contains(below));
+		assertArrayEquals(new int[]{behind, farther}, result.opaque(grid.content));
+		assertArrayEquals(find(grid).near(find(grid).all()), result.near(result.all()));
 	}
 
 	@Test
@@ -348,7 +389,7 @@ class ReachTest {
 	@Test
 	void everythingCountsAsNearForPacks() {
 		var grid = grid(Grid.READY, Grid.OPEN);
-		var result = new Reach(grid).find(100, 5, -50, true, true, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+		var result = new Reach(grid).find(100, 5, -50, true, true, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 		assertEquals(result.all().length, result.countNear(result.all()));
 	}
 
@@ -366,7 +407,7 @@ class ReachTest {
 	@Test
 	void seesTheGroundFromAboveTheWorld() {
 		var grid = grid(Grid.READY, Grid.OPEN);
-		var result = new Reach(grid).find(100, 60, -50, true, false, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
+		var result = new Reach(grid).find(100, 60, -50, true, false, null, (x, z) -> Math.abs(x - 100) <= 6 && Math.abs(z + 50) <= 6);
 		assertEquals(13 * 13 * 24, result.all().length);
 	}
 
