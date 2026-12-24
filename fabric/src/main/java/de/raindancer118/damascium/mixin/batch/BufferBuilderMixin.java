@@ -4,9 +4,9 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import de.raindancer118.damascium.batch.CubeHolder;
+import de.raindancer118.damascium.batch.PartBatch;
 import de.raindancer118.damascium.batch.PartBuffer;
 import de.raindancer118.damascium.batch.PartSink;
-import de.raindancer118.damascium.batch.PartBatch;
 import de.raindancer118.damascium.batch.Recording;
 import de.raindancer118.damascium.shading.VertexMarks;
 import net.minecraft.client.renderer.RenderType;
@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
+/** Lets a buffer take whole body parts besides vertices, and repeat recorded ones. See {@link PartSink}. */
 @Mixin(BufferBuilder.class)
 abstract class BufferBuilderMixin implements PartSink {
 	@Shadow
@@ -29,19 +30,19 @@ abstract class BufferBuilderMixin implements PartSink {
 	private int vertices;
 	@Shadow
 	private long vertexPointer;
-	/** Only for buffers that end in a way that draws the parts too. */
+	/** Null for buffers whose owner knows nothing about body parts and would not draw them. */
 	@Unique
 	private PartBuffer damascium$parts;
 
 	@Override
-	public void damascium$accept(RenderType type, boolean strict, boolean solid) {
+	public void damascium$enableParts(RenderType type, boolean strict, boolean solid) {
 		damascium$parts = new PartBuffer(type, strict, solid);
 	}
 
 	@Override
-	public void damascium$enter(int thing) {
+	public void damascium$beginThing(int thing) {
 		if (damascium$parts != null) {
-			damascium$parts.enter(thing, vertices);
+			damascium$parts.beginThing(thing, vertices);
 		}
 	}
 
@@ -54,8 +55,8 @@ abstract class BufferBuilderMixin implements PartSink {
 	private void endLastVertex() {}
 
 	@Override
-	public boolean damascium$takesParts() {
-		return damascium$parts != null && damascium$parts.takes(vertices);
+	public boolean damascium$canAddParts() {
+		return damascium$parts != null && damascium$parts.canAdd(vertices);
 	}
 
 	@Override
@@ -70,6 +71,7 @@ abstract class BufferBuilderMixin implements PartSink {
 			}
 			long to = buffer.reserve(4 * strip.vertices().length);
 			MemoryUtil.memIntBuffer(to, strip.vertices().length).put(strip.vertices());
+			// The position is the first thing in each vertex
 			for (int i = 0; i < strip.vertexCount(); i++, to += vertexSize) {
 				MemoryUtil.memPutFloat(to, MemoryUtil.memGetFloat(to) + x);
 				MemoryUtil.memPutFloat(to + 4, MemoryUtil.memGetFloat(to + 4) + y);
@@ -81,8 +83,8 @@ abstract class BufferBuilderMixin implements PartSink {
 	}
 
 	@Override
-	public PartBatch damascium$giveParts() {
-		return damascium$parts == null ? null : damascium$parts.give();
+	public PartBatch damascium$takePartBatch() {
+		return damascium$parts == null ? null : damascium$parts.takeParts();
 	}
 
 	@Override

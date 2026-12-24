@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Collects everything that entities and block entities draw in a frame, see {@link Batching}. */
 @Mixin(value = LevelRenderer.class, priority = 900)
 abstract class LevelRendererMixin {
 	@Shadow

@@ -35,7 +35,7 @@ public final class Twin {
 	static void set(boolean on) {
 		// Only names Damascium's classes, the others play without them
 		switch (WANTED) {
-			case "batch" -> Batches.on = on;
+			case "batch" -> Batches.isOn = on;
 			case "pack" -> PlainPasses.pack(on);
 			case "shadows" -> PlainPasses.shadows(on);
 			case "depth" -> PlainPasses.depth(on);

@@ -5,6 +5,7 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+/** Lets each item frame keep its tapes, see {@link ItemFrames}. */
 @Mixin(ItemFrame.class)
 abstract class ItemFrameMixin implements ItemFrames.Holder {
 	@Unique

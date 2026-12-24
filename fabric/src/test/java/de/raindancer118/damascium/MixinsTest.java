@@ -61,7 +61,7 @@ class MixinsTest {
 	@Test
 	void nobodyElseIsInTheWay() {
 		assertTrue(ForeignMixins.isChanged(String.class, "length"));
-		assertTrue(Cubes.ARE_MINECRAFTS);
+		assertTrue(Cubes.ARE_UNCHANGED);
 		assertFalse(ForeignMixins.isChanged(ModelPart.class, "damascium$draw"));
 		assertFalse(ForeignMixins.isChanged(ModelPart.Cube.class, "damascium$write"));
 		assertFalse(ForeignMixins.isChanged(Entity.class, "damascium$collect"));

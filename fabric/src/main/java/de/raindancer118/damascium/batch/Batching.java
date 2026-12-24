@@ -3,9 +3,12 @@ package de.raindancer118.damascium.batch;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 
-/** A buffer source that can collect draws for a while. Outside of that it works like Minecraft's. */
+/**
+ * A source of buffers that can collect draws for a while. The rest of the time it works like Minecraft's. Implemented by
+ * {@code BufferSource}.
+ */
 public interface Batching {
-	/** For buffers that nobody taught to collect, because this part of the mod is off or another mod does it. */
+	/** For sources that cannot collect, because this part of the mod is off or the source belongs to another mod. */
 	Batching NOTHING = new Batching() {
 		@Override
 		public void damascium$begin() {}
@@ -31,16 +34,20 @@ public interface Batching {
 		return buffers instanceof Batching batching ? batching : NOTHING;
 	}
 
+	/** Collects from now on. */
 	void damascium$begin();
 
-	/** Another entity or block entity draws from now on. Only what a single one draws has to stay in its order. */
+	/** Has to be called before the next entity or block entity draws. Only what a single one draws has to stay in its order. */
 	void damascium$next();
 
 	boolean damascium$collects();
 
-	/** @return where things of this type go, or the solid parts of a type that blends. null if those cannot be told apart now */
+	/**
+	 * @param solid whether the things are the opaque parts of a type that blends
+	 * @return where things of this type go, or null if the opaque parts cannot be told apart now
+	 */
 	PartSink damascium$sink(RenderType type, boolean solid);
 
-	/** Draws what is left. */
+	/** Draws what is left, and collects no more. */
 	void damascium$end();
 }

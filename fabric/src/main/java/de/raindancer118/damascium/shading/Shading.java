@@ -373,7 +373,7 @@ public final class Shading {
 				fail(broken);
 			}
 		}
-		Batches.plain(pipeline != null);
+		Batches.setPlain(pipeline != null);
 		game.levelRenderer.allChanged();
 	}
 
@@ -381,7 +381,7 @@ public final class Shading {
 		if (pipeline != null) {
 			pipeline.delete();
 			pipeline = null;
-			Batches.plain(false);
+			Batches.setPlain(false);
 		}
 	}
 

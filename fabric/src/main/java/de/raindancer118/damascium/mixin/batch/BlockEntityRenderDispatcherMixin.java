@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Draws block entities from their recordings while nothing about them changes, see {@link StaticBlockEntities}. */
 @Mixin(BlockEntityRenderDispatcher.class)
 abstract class BlockEntityRenderDispatcherMixin {
 	@WrapOperation(
@@ -31,7 +32,7 @@ abstract class BlockEntityRenderDispatcherMixin {
 	}
 
 	@Inject(method = "onResourceManagerReload", at = @At("HEAD"))
-	private void damascium$forget(ResourceManager resources, CallbackInfo ci) {
-		StaticBlockEntities.forget();
+	private void damascium$invalidateRecordings(ResourceManager resources, CallbackInfo ci) {
+		StaticBlockEntities.invalidate();
 	}
 }

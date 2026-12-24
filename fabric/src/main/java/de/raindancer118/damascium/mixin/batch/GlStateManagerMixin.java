@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Tells {@link CutoutTextures} which textures are new. */
 @Mixin(GlStateManager.class)
 abstract class GlStateManagerMixin {
 	@Inject(method = "_genTexture", at = @At("RETURN"))

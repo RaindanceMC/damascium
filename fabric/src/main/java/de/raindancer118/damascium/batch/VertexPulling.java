@@ -5,10 +5,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Rewrites a vertex shader for entities so that it works out its vertices itself, from a cube that stays on the graphics card
- * and the pose of the body part. Everything else in the shader stays, also if it comes from a resource pack.
+ * Rewrites a vertex shader for entities so that it works out its vertices itself, from a cube that stays on the graphics card and the pose
+ * of the body part. Everything else in the shader stays, also if it comes from a resource pack.
  *
- * <p>The numbers have to be the ones Minecraft would have written, to the last bit: docs/PROOF.md, lemma 4.
+ * <p>The numbers have to be the ones that Minecraft would have written, to the last bit. Lemma 4 of docs/PROOF.md.
  */
 final class VertexPulling {
 	/** Four corners with place and texture coordinates, and the side: axis * 2, plus 1 if it faces the other way. */
@@ -22,8 +22,10 @@ final class VertexPulling {
 	private static final Pattern INPUT = Pattern.compile("(?m)^[ \\t]*in[ \\t]+(\\w+)[ \\t]+(\\w+)[ \\t]*;");
 	private static final Pattern ANY_INPUT = Pattern.compile("(?m)^[^/\\n]*\\bin\\s+\\w+\\s+\\w+\\s*(\\[.*])?;");
 	private static final Pattern MAIN = Pattern.compile("\\bvoid\\s+main\\s*\\(\\s*(?:void\\s*)?\\)");
+	/** The inputs that an entity has, and their types. */
 	private static final Map<String, String> TYPES = Map.of("Position", "vec3", "Color", "vec4", "UV0", "vec2", "UV1", "ivec2", "UV2",
 			"ivec2", "Normal", "vec3");
+	/** What takes their place. The numbers after damascium_part are places within {@link #PART_INTS}. */
 	private static final Map<String, String> VALUES = Map.of(
 			"Position", "damascium_place()",
 			"Color", "unpackUnorm4x8(damascium_parts[damascium_part + 15u])",
@@ -31,6 +33,7 @@ final class VertexPulling {
 			"UV1", "damascium_pair(damascium_parts[damascium_part + 16u])",
 			"UV2", "damascium_pair(damascium_parts[damascium_part + 17u])",
 			"Normal", "damascium_normal()");
+	/** Goes in front of the shader, with {@code STEP} replaced by one step of a sum. */
 	private static final String FETCH = """
 			layout(std430, binding = 0) readonly buffer DamasciumCubes { uint damascium_cubes[]; };
 			layout(std430, binding = 1) readonly buffer DamasciumParts { uint damascium_parts[]; };
@@ -70,8 +73,8 @@ final class VertexPulling {
 	private VertexPulling() {}
 
 	/**
-	 * @param fma how JOML adds up, see its Math.fma.
-	 * @return null for a shader that needs more than an entity's vertices have
+	 * @param fma whether JOML adds up without rounding in between, see its {@code Math.fma}
+	 * @return null for a shader that needs more than the vertices of an entity have
 	 */
 	static String rewrite(String source, boolean fma) {
 		var version = VERSION.matcher(source);
@@ -82,12 +85,13 @@ final class VertexPulling {
 		var values = new StringBuilder();
 		for (var input : INPUT.matcher(source).results().toList()) {
 			var name = input.group(2);
-			if (Pattern.compile("\\b" + name + "\\b").matcher(source).results().count() == 1) {
+			boolean isUsed = Pattern.compile("\\b" + name + "\\b").matcher(source).results().count() > 1;
+			if (!isUsed) {
 				continue;
 			}
 			var value = VALUES.get(name);
 			if (name.matches("UV[12]") && input.group(1).equals("vec2")) {
-				// Minecraft's armour shader does that. What arrives there is undefined, it only must not stop the rest
+				// Minecraft's shader for armour does that. The numbers it gets are undefined anyway, but it has to compile.
 				value = "vec2(" + value + ")";
 			} else if (!input.group(1).equals(TYPES.get(name))) {
 				return null;
@@ -99,6 +103,7 @@ final class VertexPulling {
 			return null;
 		}
 		text = MAIN.matcher(text).replaceFirst("void damascium_main()");
+		// The first version with storage buffers
 		int number = Math.max(430, Integer.parseInt(version.group(1)));
 		text = VERSION.matcher(text).replaceFirst(
 				Matcher.quoteReplacement("#version " + number + "\n" + FETCH.replace("STEP", fma ? "fma(a, b, c)" : "a * b + c")));

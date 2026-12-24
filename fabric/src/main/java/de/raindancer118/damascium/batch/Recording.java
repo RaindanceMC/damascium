@@ -5,37 +5,38 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 
 /**
- * What a block drew, seen from its own corner.
+ * What a block entity drew, seen from its own corner.
  *
  * @param strips null if it has to be drawn anew every time
- * @param cloth what moves on it, or null
+ * @param cloth the part of a banner that moves, or null
+ * @param generation of {@link StaticBlockEntities} in which it was made
  */
 public record Recording(BlockEntityRenderer<?> renderer, Look look, Strip[] strips, BannerCloth cloth, int generation) {
-	/** Everything the picture of a block follows from. The same again means the same picture. */
+	/** Everything that the picture of a block entity follows from. The same again means the same picture. */
 	static final class Look {
-		/** When it was last compared with the block, see {@link StaticBlockEntities#look}. */
-		int seen;
+		/** The moment in which it was last compared with the block, see {@link StaticBlockEntities#beginFrame}. */
+		int checkedAt;
 		private Object state;
 		private Object first;
 		private Object second;
-		private long more;
+		private long bits;
 
-		/** @return true, because there is something to see */
-		boolean set(Object state, Object first, Object second, long more) {
+		/** @return true, so that callers can end with it */
+		boolean set(Object state, Object first, Object second, long bits) {
 			this.state = state;
 			this.first = first;
 			this.second = second;
-			this.more = more;
+			this.bits = bits;
 			return true;
 		}
 
 		boolean isLike(Look other) {
-			return state == other.state && more == other.more && Objects.equals(first, other.first) && Objects.equals(second, other.second);
+			return state == other.state && bits == other.bits && Objects.equals(first, other.first) && Objects.equals(second, other.second);
 		}
 
 		Look copy() {
 			var copy = new Look();
-			copy.set(state, first, second, more);
+			copy.set(state, first, second, bits);
 			return copy;
 		}
 	}
@@ -43,14 +44,15 @@ public record Recording(BlockEntityRenderer<?> renderer, Look look, Strip[] stri
 	/**
 	 * What went into one buffer: first the parts, as {@link PartBatch} writes them, then the vertices.
 	 *
-	 * @param solid whether these are parts of a type that blends which count as solid
+	 * @param solid whether these are opaque parts of a type that blends
 	 */
 	public record Strip(RenderType type, boolean solid, int[] parts, int[] faces, int[] vertices, int vertexCount) {}
 
-	/** Whatever can remember one */
+	/** Something that keeps its recording. Implemented by {@code BlockEntity}. */
 	public interface Holder {
+		/** @return null if there is none yet */
 		Recording damascium$recording();
 
-		void damascium$remember(Recording recording);
+		void damascium$setRecording(Recording recording);
 	}
 }

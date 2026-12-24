@@ -13,82 +13,93 @@ import net.minecraft.world.level.block.state.properties.RotationSegment;
 import org.joml.Quaternionf;
 import org.lwjgl.system.MemoryUtil;
 
-/** The part of a banner that waves, and all patterns on it. The rest of the tape stays. See docs/PROOF.md, lemma 20. */
+/**
+ * The part of a recorded banner that waves, and all patterns on it. Before each repetition it gets the pose of the moment, everything else
+ * in the {@link Recording} stays. Lemma 20 of docs/PROOF.md.
+ */
 final class BannerCloth {
-	private static final Quaternionf TURN = new Quaternionf();
-	private static final PoseStack.Pose POSE = new PoseStack().last();
-	private static final long WRITTEN = MemoryUtil.nmemAllocChecked(4L * VertexPulling.POSE_INTS);
+	/** All three are written anew for every banner. Only for the render thread. */
+	private static final Quaternionf ROTATION = new Quaternionf();
+	private static final PoseStack.Pose TURNED = new PoseStack().last();
+	private static final long POSE_MEMORY = MemoryUtil.nmemAllocChecked(4L * VertexPulling.POSE_INTS);
 
-	/** Where it hangs, before it turns. */
-	private final PoseStack.Pose hanging;
-	private final int[][] tapes;
-	/** By tape: the first number of each part that belongs to it. */
-	private final int[][] parts;
+	/** Where the cloth hangs, before it turns. */
+	private final PoseStack.Pose hangingPose;
+	/** The parts of each strip, as {@link PartBatch} writes them. */
+	private final int[][] strips;
+	/** By strip: the index of the first number of each part that belongs to the cloth. */
+	private final int[][] clothParts;
 
-	private BannerCloth(PoseStack.Pose hanging, int[][] tapes, int[][] parts) {
-		this.hanging = hanging;
-		this.tapes = tapes;
-		this.parts = parts;
+	private BannerCloth(PoseStack.Pose hangingPose, int[][] strips, int[][] clothParts) {
+		this.hangingPose = hangingPose;
+		this.strips = strips;
+		this.clothParts = clothParts;
 	}
 
-	static boolean isKnown(BlockState state) {
+	static boolean isBanner(BlockState state) {
 		return state.getBlock() instanceof BannerBlock || state.getBlock() instanceof WallBannerBlock;
 	}
 
-	/** @return null if this is not what Minecraft's banners look like */
-	static BannerCloth find(Recording.Strip[] strips, BlockState state, float turn) {
-		var hanging = hanging(state);
-		int[] now = new int[VertexPulling.POSE_INTS];
-		write(hanging, turn);
-		copy(now, 0);
-		int[][] tapes = new int[strips.length][];
-		int[][] parts = new int[strips.length][];
-		boolean isBare = false;
+	/**
+	 * @param strips what the banner has just drawn
+	 * @param angle that the cloth had meanwhile
+	 * @return null if this is not what Minecraft's banners look like
+	 */
+	static BannerCloth find(Recording.Strip[] strips, BlockState state, float angle) {
+		var hangingPose = hangingPose(state);
+		var current = new int[VertexPulling.POSE_INTS];
+		writePose(hangingPose, angle);
+		copyPose(current, 0);
+		var parts = new int[strips.length][];
+		var clothParts = new int[strips.length][];
+		boolean hasBareCloth = false;
 		for (int i = 0; i < strips.length; i++) {
-			tapes[i] = strips[i].parts();
-			parts[i] = same(tapes[i], now);
-			isBare |= !strips[i].solid() && parts[i].length > 0;
-			if (strips[i].vertexCount() > 0 || strips[i].solid() && parts[i].length * VertexPulling.PART_INTS != tapes[i].length) {
+			parts[i] = strips[i].parts();
+			clothParts[i] = findParts(parts[i], current);
+			hasBareCloth |= !strips[i].solid() && clothParts[i].length > 0;
+			boolean hasOtherPatterns = strips[i].solid() && clothParts[i].length * VertexPulling.PART_INTS != parts[i].length;
+			if (strips[i].vertexCount() > 0 || hasOtherPatterns) {
 				return null;
 			}
 		}
-		return isBare ? new BannerCloth(hanging, tapes, parts) : null;
+		return hasBareCloth ? new BannerCloth(hangingPose, parts, clothParts) : null;
 	}
 
-	private static int[] same(int[] tape, int[] pose) {
+	private static int[] findParts(int[] parts, int[] pose) {
 		var found = new IntArrayList();
-		for (int first = 0; first < tape.length; first += VertexPulling.PART_INTS) {
-			if (Arrays.equals(tape, first, first + pose.length, pose, 0, pose.length)) {
+		for (int first = 0; first < parts.length; first += VertexPulling.PART_INTS) {
+			if (Arrays.equals(parts, first, first + pose.length, pose, 0, pose.length)) {
 				found.add(first);
 			}
 		}
 		return found.toIntArray();
 	}
 
-	void wave(float turn) {
-		write(hanging, turn);
-		for (int i = 0; i < tapes.length; i++) {
-			for (int first : parts[i]) {
-				copy(tapes[i], first);
+	/** Turns the recorded cloth to this angle. */
+	void wave(float angle) {
+		writePose(hangingPose, angle);
+		for (int i = 0; i < strips.length; i++) {
+			for (int first : clothParts[i]) {
+				copyPose(strips[i], first);
 			}
 		}
 	}
 
-	private static void write(PoseStack.Pose hanging, float turn) {
-		PartBatch.write(turned(hanging, turn), WRITTEN);
+	private static void writePose(PoseStack.Pose hangingPose, float angle) {
+		PartBatch.writePose(turnedPose(hangingPose, angle), POSE_MEMORY);
 	}
 
-	private static void copy(int[] to, int first) {
-		MemoryUtil.memIntBuffer(WRITTEN, VertexPulling.POSE_INTS).get(to, first, VertexPulling.POSE_INTS);
+	private static void copyPose(int[] to, int first) {
+		MemoryUtil.memIntBuffer(POSE_MEMORY, VertexPulling.POSE_INTS).get(to, first, VertexPulling.POSE_INTS);
 	}
 
-	/** The next three are what BannerRenderer.render does. */
-	static float turn(BlockPos pos, long gameTime, float partialTick) {
-		float way = (Math.floorMod(pos.getX() * 7 + pos.getY() * 9 + pos.getZ() * 13 + gameTime, 100L) + partialTick) / 100.0F;
-		return (-0.0125F + 0.01F * Mth.cos((float) Math.PI * 2 * way)) * (float) Math.PI;
+	/** Calculates like {@code BannerRenderer.render}, as do the two methods below. */
+	static float angle(BlockPos pos, long gameTime, float partialTick) {
+		float phase = (Math.floorMod(pos.getX() * 7 + pos.getY() * 9 + pos.getZ() * 13 + gameTime, 100L) + partialTick) / 100.0F;
+		return (-0.0125F + 0.01F * Mth.cos((float) Math.PI * 2 * phase)) * (float) Math.PI;
 	}
 
-	static PoseStack.Pose hanging(BlockState state) {
+	static PoseStack.Pose hangingPose(BlockState state) {
 		var pose = new PoseStack();
 		if (state.getBlock() instanceof BannerBlock) {
 			pose.translate(0.5F, 0.5F, 0.5F);
@@ -103,14 +114,14 @@ final class BannerCloth {
 		return pose.last();
 	}
 
-	/** @return the same one every time */
-	static PoseStack.Pose turned(PoseStack.Pose hanging, float turn) {
-		POSE.pose().set(hanging.pose());
-		POSE.normal().set(hanging.normal());
-		// The same bits as Minecraft's rotationZYX(0, 0, turn), without the sines of nothing
-		TURN.rotationX(turn);
-		POSE.pose().rotate(TURN);
-		POSE.normal().rotate(TURN);
-		return POSE;
+	/** @return the same object every time */
+	static PoseStack.Pose turnedPose(PoseStack.Pose hangingPose, float angle) {
+		TURNED.pose().set(hangingPose.pose());
+		TURNED.normal().set(hangingPose.normal());
+		// The same bits as Minecraft's rotationZYX(0, 0, angle), without the sines of nothing
+		ROTATION.rotationX(angle);
+		TURNED.pose().rotate(ROTATION);
+		TURNED.normal().rotate(ROTATION);
+		return TURNED;
 	}
 }

@@ -170,7 +170,7 @@ class BannerClothTest {
 				renderer.render(banner, partialTick, new PoseStack(), type -> seen.computeIfAbsent(type, none -> new Seen()), 0, 0);
 				assertEquals(2, seen.size(), "the bare cloth and one colour");
 				var ours = new Seen();
-				cloth.compile(BannerCloth.turned(BannerCloth.hanging(state), BannerCloth.turn(pos, time.getGameTime(), partialTick)), ours,
+				cloth.compile(BannerCloth.turnedPose(BannerCloth.hangingPose(state), BannerCloth.angle(pos, time.getGameTime(), partialTick)), ours,
 						0, 0, -1);
 				for (var theirs : seen.values()) {
 					assertArrayEquals(theirs.last(CLOTH_VERTICES), ours.last(CLOTH_VERTICES));
@@ -185,10 +185,10 @@ class BannerClothTest {
 		for (var state : states()) {
 			for (float turn = -0.08F; turn < 0; turn += 0.0001F) {
 				var theirs = new PoseStack();
-				theirs.mulPose(BannerCloth.hanging(state).pose());
-				theirs.last().normal().set(BannerCloth.hanging(state).normal());
+				theirs.mulPose(BannerCloth.hangingPose(state).pose());
+				theirs.last().normal().set(BannerCloth.hangingPose(state).normal());
 				theirs.mulPose(new Quaternionf().rotationZYX(0, 0, turn));
-				assertArrayEquals(bits(theirs.last()), bits(BannerCloth.turned(BannerCloth.hanging(state), turn)));
+				assertArrayEquals(bits(theirs.last()), bits(BannerCloth.turnedPose(BannerCloth.hangingPose(state), turn)));
 			}
 		}
 	}
@@ -205,7 +205,7 @@ class BannerClothTest {
 		int[] parts = new int[turns.length * VertexPulling.PART_INTS];
 		long pose = MemoryUtil.nmemAllocChecked(4L * VertexPulling.POSE_INTS);
 		for (int i = 0; i < turns.length; i++) {
-			PartBatch.write(BannerCloth.turned(BannerCloth.hanging(state), turns[i]), pose);
+			PartBatch.writePose(BannerCloth.turnedPose(BannerCloth.hangingPose(state), turns[i]), pose);
 			MemoryUtil.memIntBuffer(pose, VertexPulling.POSE_INTS).get(parts, i * VertexPulling.PART_INTS, VertexPulling.POSE_INTS);
 			parts[i * VertexPulling.PART_INTS + VertexPulling.POSE_INTS] = 118 + i;
 		}

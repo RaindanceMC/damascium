@@ -92,14 +92,14 @@ class EntityReplayTest {
 	@BeforeEach
 	void open() {
 		pack = new FakePack();
-		Batches.plain = true;
+		Batches.isPlain = true;
 		twice = new EntityReplay();
 	}
 
 	@AfterEach
 	void close() {
 		twice.delete();
-		Batches.plain = false;
+		Batches.isPlain = false;
 		pack.close();
 	}
 

@@ -5,6 +5,7 @@ import de.raindancer118.damascium.ForeignMixins;
 import de.raindancer118.damascium.shading.VertexMarks;
 import java.util.Arrays;
 import java.util.function.IntUnaryOperator;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
@@ -19,15 +20,17 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 /**
- * Item frames and what is in them look the same in every picture, so they are written once and repeated from there. See docs/PROOF.md,
- * lemma 34.
+ * Records the vertices of item frames and of what is in them, and repeats them until something about them changes, because they look the
+ * same in nearly every picture. Lemma 34 of docs/PROOF.md.
  */
 public final class ItemFrames {
-	/** Whatever can remember them: one for the frame, one for the item. */
+	/** Implemented by {@code ItemFrame}. */
 	public interface Holder {
+		/** @return two places, one for the frame and one for the item */
 		Tape[] damascium$tapes();
 	}
 
+	/** Draws in Minecraft's way. */
 	public interface Drawing {
 		void draw(PoseStack pose, MultiBufferSource buffers);
 	}
@@ -37,60 +40,69 @@ public final class ItemFrames {
 		private final BakedModel model;
 		private final Object kind;
 		private final long light;
-		private final Matrix3f turn;
+		private final Matrix3f rotation;
 		private final Matrix3f normal;
-		private final int[] tints;
+		/** What the quads ask a colour for, and the colours they got. */
+		private final int[] tintIndices;
 		private final int[] colors;
-		private final int generation;
+		private final int generation = StaticBlockEntities.generation();
+		/** Null if the model has to be drawn in the usual way. */
 		private final Recording.Strip[] strips;
 
-		private Tape(BakedModel model, Object kind, long light, PoseStack.Pose pose, int[] tints, int[] colors, Recording.Strip[] strips) {
+		private Tape(BakedModel model, Object kind, long light, PoseStack.Pose pose, int[] tintIndices, int[] colors,
+				Recording.Strip[] strips) {
 			this.model = model;
 			this.kind = kind;
 			this.light = light;
-			turn = new Matrix3f(pose.pose());
+			rotation = new Matrix3f(pose.pose());
 			normal = new Matrix3f(pose.normal());
-			this.tints = tints;
+			this.tintIndices = tintIndices;
 			this.colors = colors;
 			this.strips = strips;
-			generation = StaticBlockEntities.generation();
 		}
 
 		private boolean fits(BakedModel model, Object kind, long light, PoseStack.Pose pose, IntUnaryOperator colors) {
 			if (this.model != model || this.kind != kind || this.light != light || generation != StaticBlockEntities.generation()
-					|| !isTurnedLike(pose.pose()) || !normal.equals(pose.normal())) {
+					|| !hasSameRotation(pose.pose()) || !normal.equals(pose.normal())) {
 				return false;
 			}
-			for (int i = 0; i < tints.length; i++) {
-				if (this.colors[i] != colors.applyAsInt(tints[i])) {
+			for (int i = 0; i < tintIndices.length; i++) {
+				if (this.colors[i] != colors.applyAsInt(tintIndices[i])) {
 					return false;
 				}
 			}
 			return true;
 		}
 
-		private boolean isTurnedLike(Matrix4f pose) {
-			return turn.m00 == pose.m00() && turn.m01 == pose.m01() && turn.m02 == pose.m02() && turn.m10 == pose.m10()
-					&& turn.m11 == pose.m11() && turn.m12 == pose.m12()
-					&& turn.m20 == pose.m20() && turn.m21 == pose.m21() && turn.m22 == pose.m22();
+		private boolean hasSameRotation(Matrix4f pose) {
+			return rotation.m00 == pose.m00() && rotation.m01 == pose.m01() && rotation.m02 == pose.m02()
+					&& rotation.m10 == pose.m10() && rotation.m11 == pose.m11() && rotation.m12 == pose.m12()
+					&& rotation.m20 == pose.m20() && rotation.m21 == pose.m21() && rotation.m22 == pose.m22();
 		}
 	}
 
-	private static final Batches TAPE = new Batches();
+	/** Looked at only once there are frames, when all mixins are applied. */
+	private static final class Participants {
+		private static final boolean ARE_UNCHANGED = areUnchanged(ItemRenderer.class, ModelBlockRenderer.class, SimpleBakedModel.class);
+	}
+
+	private static final long SHINES_BIT = 1L << 32;
+	private static final long FABULOUS_BIT = 1L << 33;
+	/** The seed that Minecraft uses for the quads of items. */
+	private static final long QUAD_SEED = 42;
+	private static final int[] NOTHING = {};
+	private static final Batches RECORDER = new Batches();
 
 	private ItemFrames() {}
 
-	/** @return false if another mod has a say in how the models are written */
-	public static boolean areMinecrafts(Class<?>... types) {
+	/** @return false if another mod has a mixin in one of the classes */
+	public static boolean areUnchanged(Class<?>... types) {
 		return Arrays.stream(types).noneMatch(ForeignMixins::isIn);
 	}
 
-	/** Only asked once there are frames, when all mixins are done. */
-	private static final class Items {
-		private static final boolean STAY = areMinecrafts(ItemRenderer.class, ModelBlockRenderer.class, SimpleBakedModel.class);
-	}
-
 	/**
+	 * Draws a model from its tape, which is written first if it is missing or does not fit any longer.
+	 *
 	 * @param which of the tapes
 	 * @param kind what else the picture follows from, compared by identity
 	 * @param colors for the quads that ask for one, or null if they get none
@@ -98,9 +110,11 @@ public final class ItemFrames {
 	 */
 	public static boolean draw(Holder holder, int which, BakedModel model, Object kind, boolean shines, int light, IntUnaryOperator colors,
 			PoseStack.Pose pose, MultiBufferSource buffers, Drawing drawing) {
-		return Items.STAY && repeat(holder, which, model, kind,
-				light & 0xFFFFFFFFL | (shines ? 1L << 32 : 0) | (Minecraft.useShaderTransparency() ? 1L << 33 : 0), colors, pose,
-				Batching.of(buffers), drawing);
+		if (!Participants.ARE_UNCHANGED) {
+			return false;
+		}
+		long lightAndFlags = light & 0xFFFFFFFFL | (shines ? SHINES_BIT : 0) | (Minecraft.useShaderTransparency() ? FABULOUS_BIT : 0);
+		return repeat(holder, which, model, kind, lightAndFlags, colors, pose, Batching.of(buffers), drawing);
 	}
 
 	static boolean repeat(Holder holder, int which, BakedModel model, Object kind, long light, IntUnaryOperator colors, PoseStack.Pose pose,
@@ -113,36 +127,37 @@ public final class ItemFrames {
 		var tapes = holder.damascium$tapes();
 		var tape = tapes[which];
 		if (tape == null || !tape.fits(model, kind, light, pose, colors)) {
-			var tints = colors == null ? new int[0] : tints(model);
-			tapes[which] = tape = new Tape(model, kind, light, pose, tints,
-					Arrays.stream(tints).map(colors == null ? tint -> tint : colors).toArray(), strips(pose, drawing));
+			var tintIndices = colors == null ? NOTHING : tintIndices(model);
+			var currentColors = colors == null ? NOTHING : Arrays.stream(tintIndices).map(colors).toArray();
+			tape = new Tape(model, kind, light, pose, tintIndices, currentColors, record(pose, drawing));
+			tapes[which] = tape;
 		}
 		return tape.strips != null && StaticBlockEntities.append(tape.strips, to, place.m30(), place.m31(), place.m32());
 	}
 
-	private static int[] tints(BakedModel model) {
-		var tints = java.util.stream.IntStream.builder();
+	private static int[] tintIndices(BakedModel model) {
 		var random = RandomSource.create();
-		for (int side = 0; side <= Direction.values().length; side++) {
-			random.setSeed(42);
-			model.getQuads(null, side == Direction.values().length ? null : Direction.from3DDataValue(side), random).stream()
-					.filter(BakedQuad::isTinted).forEach(quad -> tints.add(quad.getTintIndex()));
-		}
-		return tints.build().distinct().toArray();
+		// Null stands for the quads that belong to no side
+		return Stream.concat(Arrays.stream(Direction.values()), Stream.of((Direction) null)).flatMap(side -> {
+			random.setSeed(QUAD_SEED);
+			return model.getQuads(null, side, random).stream();
+		}).filter(BakedQuad::isTinted).mapToInt(BakedQuad::getTintIndex).distinct().toArray();
 	}
 
-	private static Recording.Strip[] strips(PoseStack.Pose pose, Drawing drawing) {
-		var here = new PoseStack();
-		here.last().pose().set(pose.pose()).setTranslation(0, 0, 0);
-		here.last().normal().set(pose.normal());
+	/** @return null if it cannot be repeated */
+	private static Recording.Strip[] record(PoseStack.Pose pose, Drawing drawing) {
+		var atOrigin = new PoseStack();
+		atOrigin.last().pose().set(pose.pose()).setTranslation(0, 0, 0);
+		atOrigin.last().normal().set(pose.normal());
 		int stamp = VertexMarks.stamp;
 		Recording.Strip[] strips = null;
-		TAPE.next();
+		RECORDER.next();
 		try {
-			drawing.draw(here, TAPE::get);
+			drawing.draw(atOrigin, RECORDER::getBuffer);
 		} finally {
-			strips = TAPE.takeAll();
+			strips = RECORDER.record();
 		}
+		// Marks for a shader pack say what the vertices belong to, and whoever repeats them sets its own
 		return stamp == VertexMarks.stamp ? strips : null;
 	}
 }

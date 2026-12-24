@@ -46,13 +46,13 @@ class ItemFramesTest {
 
 	@BeforeEach
 	void plain() {
-		Batches.plain = true;
+		Batches.isPlain = true;
 	}
 
 	@AfterEach
 	void usual() {
-		Batches.plain = false;
-		StaticBlockEntities.forget();
+		Batches.isPlain = false;
+		StaticBlockEntities.invalidate();
 	}
 
 	private BakedQuad quad(int tint) {
@@ -108,9 +108,9 @@ class ItemFramesTest {
 				(here, buffers) -> write(model, colors, here, buffers)));
 		boolean isWritten = drawn > 0;
 		theirs.next();
-		write(model, colors, pose, theirs::get);
-		try (var repeated = ((BufferBuilder) ours.get(type)).buildOrThrow();
-				var written = ((BufferBuilder) theirs.get(type)).buildOrThrow()) {
+		write(model, colors, pose, theirs::getBuffer);
+		try (var repeated = ((BufferBuilder) ours.getBuffer(type)).buildOrThrow();
+				var written = ((BufferBuilder) theirs.getBuffer(type)).buildOrThrow()) {
 			assertEquals(written.drawState(), repeated.drawState());
 			var expected = MemoryUtil.memAddress(written.vertexBuffer());
 			var actual = MemoryUtil.memAddress(repeated.vertexBuffer());
@@ -153,7 +153,7 @@ class ItemFramesTest {
 		assertTrue(isWritten(model, "stick", LIGHT, tint -> tint + 5, hung(1)));
 		assertTrue(isWritten(model, "stone", LIGHT, tint -> tint + 5, hung(1)));
 		assertTrue(isWritten(model, "stone", LIGHT | 1L << 32, tint -> tint + 5, hung(1)));
-		StaticBlockEntities.forget();
+		StaticBlockEntities.invalidate();
 		assertTrue(isWritten(model, "stone", LIGHT | 1L << 32, tint -> tint + 5, hung(1)));
 		assertFalse(isWritten(model, "stone", LIGHT | 1L << 32, tint -> tint + 5, hung(1)));
 	}

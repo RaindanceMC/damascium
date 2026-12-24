@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Counts the tasks of the client for {@link TaskCounter}. */
 @Mixin(BlockableEventLoop.class)
 abstract class BlockableEventLoopMixin {
 	@Inject(method = "doRunTask", at = @At("HEAD"))

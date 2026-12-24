@@ -74,7 +74,7 @@ public final class Shapes {
 		if (isWanted) {
 			Mushrooms.load(resources);
 		}
-		StaticBlockEntities.forget();
+		StaticBlockEntities.invalidate();
 	}
 
 	/** Lets everybody make their models anew, like when resource packs change, but without all the rest of that. */

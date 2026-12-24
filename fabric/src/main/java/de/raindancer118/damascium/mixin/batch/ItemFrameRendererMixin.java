@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Repeats item frames and what is in them from tape, see {@link ItemFrames}. */
 @Mixin(ItemFrameRenderer.class)
 abstract class ItemFrameRendererMixin {
 	@WrapOperation(
@@ -48,6 +49,7 @@ abstract class ItemFrameRendererMixin {
 			PoseStack pose, MultiBufferSource buffers, Level level, int seed, Operation<Void> render,
 			@Local(argsOnly = true) ItemFrame frame) {
 		boolean shines = stack.hasFoil();
+		// Minecraft works out the shine of these two from the whole pose, so it changes with the place
 		if (shines && (stack.is(ItemTags.COMPASSES) || stack.is(Items.CLOCK))
 				|| !ItemFrames.draw((ItemFrames.Holder) frame, 1, renderer.getModel(stack, level, null, seed), stack.getItem(), shines,
 						light, tint -> ((ItemRendererAccessor) renderer).damascium$colors().getColor(stack, tint), pose.last(), buffers,

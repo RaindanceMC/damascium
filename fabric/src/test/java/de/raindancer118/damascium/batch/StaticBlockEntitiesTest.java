@@ -83,13 +83,13 @@ class StaticBlockEntitiesTest {
 
 	@BeforeEach
 	void plain() {
-		Batches.plain = true;
+		Batches.isPlain = true;
 	}
 
 	@AfterEach
 	void usual() {
-		Batches.plain = false;
-		StaticBlockEntities.forget();
+		Batches.isPlain = false;
+		StaticBlockEntities.invalidate();
 		ModdedParts.present = false;
 	}
 
@@ -125,7 +125,7 @@ class StaticBlockEntitiesTest {
 					ours.next();
 					assertTrue(StaticBlockEntities.draw(renderer, head, 0.5F, pose, new Collecting(ours), light, 0));
 					theirs.next();
-					renderer.render(head, 0.5F, pose, theirs::get, light, 0);
+					renderer.render(head, 0.5F, pose, theirs::getBuffer, light, 0);
 				}
 				try (var repeated = mesh(ours, head); var drawn = mesh(theirs, head)) {
 					compare(drawn, repeated);
@@ -137,7 +137,7 @@ class StaticBlockEntitiesTest {
 	}
 
 	private static MeshData mesh(Batches batches, SkullBlockEntity head) {
-		return ((BufferBuilder) batches.get(type(head))).buildOrThrow();
+		return ((BufferBuilder) batches.getBuffer(type(head))).buildOrThrow();
 	}
 
 	private static List<VertexMarks.Run> runs(MeshData mesh) {
@@ -169,9 +169,9 @@ class StaticBlockEntitiesTest {
 			var head = head(random);
 			var ours = new Batches();
 			var theirs = new Batches();
-			assertFalse(StaticBlockEntities.again(head, camera, 0.5F, new Collecting(ours)), "never seen");
+			assertFalse(StaticBlockEntities.repeatUnchanged(head, camera, 0.5F, new Collecting(ours)), "never seen");
 			assertTrue(StaticBlockEntities.draw(renderer, head, 0.5F, place, new Collecting(theirs), 0x50, 0));
-			assertTrue(StaticBlockEntities.again(head, camera, 0.7F, new Collecting(ours)));
+			assertTrue(StaticBlockEntities.repeatUnchanged(head, camera, 0.7F, new Collecting(ours)));
 			try (var repeated = mesh(ours, head); var drawn = mesh(theirs, head)) {
 				compare(drawn, repeated);
 			}
@@ -182,19 +182,19 @@ class StaticBlockEntitiesTest {
 	void whateverMayChangeABlockEndsTheShortWay() {
 		var head = head(new Random(2));
 		var to = new Collecting(new Batches());
-		var changes = List.<Runnable>of(() -> StaticBlockEntities.look(1, 0, false), () -> StaticBlockEntities.look(1, 1, false), () -> {
+		var changes = List.<Runnable>of(() -> StaticBlockEntities.beginFrame(1, 0, false), () -> StaticBlockEntities.beginFrame(1, 1, false), () -> {
 			TaskCounter.count++;
-			StaticBlockEntities.look(1, 1, false);
-		}, () -> StaticBlockEntities.look(1, 1, true), () -> StaticBlockEntities.look(1, 1, true), StaticBlockEntities::forget);
+			StaticBlockEntities.beginFrame(1, 1, false);
+		}, () -> StaticBlockEntities.beginFrame(1, 1, true), () -> StaticBlockEntities.beginFrame(1, 1, true), StaticBlockEntities::invalidate);
 		for (var change : changes) {
 			assertTrue(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
-			assertTrue(StaticBlockEntities.again(head, Vec3.ZERO, 0, to));
+			assertTrue(StaticBlockEntities.repeatUnchanged(head, Vec3.ZERO, 0, to));
 			change.run();
-			assertFalse(StaticBlockEntities.again(head, Vec3.ZERO, 0, to));
+			assertFalse(StaticBlockEntities.repeatUnchanged(head, Vec3.ZERO, 0, to));
 		}
 		assertTrue(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
-		StaticBlockEntities.look(1, 1, false);
-		assertTrue(StaticBlockEntities.again(head, Vec3.ZERO, 0, to), "a frame alone changes nothing");
+		StaticBlockEntities.beginFrame(1, 1, false);
+		assertTrue(StaticBlockEntities.repeatUnchanged(head, Vec3.ZERO, 0, to), "a frame alone changes nothing");
 	}
 
 	/** Parts are final until a mod opens them, as others.accesswidener does here. */
@@ -219,9 +219,9 @@ class StaticBlockEntitiesTest {
 		var head = head(new Random(5));
 		var to = new Collecting(new Batches());
 		assertTrue(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
-		assertTrue(StaticBlockEntities.again(head, Vec3.ZERO, 0, to));
+		assertTrue(StaticBlockEntities.repeatUnchanged(head, Vec3.ZERO, 0, to));
 		stranger();
-		assertFalse(StaticBlockEntities.again(head, Vec3.ZERO, 0, to));
+		assertFalse(StaticBlockEntities.repeatUnchanged(head, Vec3.ZERO, 0, to));
 		assertFalse(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
 	}
 
@@ -230,17 +230,17 @@ class StaticBlockEntitiesTest {
 		var head = head(new Random(3));
 		var batches = new Batches();
 		assertTrue(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
-		assertTrue(StaticBlockEntities.again(head, new Vec3(65, 0, 0), 0, new Collecting(batches)));
+		assertTrue(StaticBlockEntities.repeatUnchanged(head, new Vec3(65, 0, 0), 0, new Collecting(batches)));
 		assertTrue(batches.isEmpty());
 	}
 
 	/** Closed at this very moment is not enough, the next frame of the same tick does not look again. */
 	@Test
 	void aLidThatMovesIsNotClosed() {
-		assertTrue(StaticBlockEntities.isClosed((LidBlockEntity) partialTick -> 0));
-		assertFalse(StaticBlockEntities.isClosed((LidBlockEntity) partialTick -> 0.1F * partialTick));
-		assertFalse(StaticBlockEntities.isClosed((LidBlockEntity) partialTick -> 0.1F * (1 - partialTick)));
-		assertFalse(StaticBlockEntities.isClosed(head(new Random(4))));
+		assertTrue(BlockEntityLooks.isClosed((LidBlockEntity) partialTick -> 0));
+		assertFalse(BlockEntityLooks.isClosed((LidBlockEntity) partialTick -> 0.1F * partialTick));
+		assertFalse(BlockEntityLooks.isClosed((LidBlockEntity) partialTick -> 0.1F * (1 - partialTick)));
+		assertFalse(BlockEntityLooks.isClosed(head(new Random(4))));
 	}
 
 	/** Parts and vertices are not the same tape. */
@@ -251,7 +251,7 @@ class StaticBlockEntitiesTest {
 		var holder = (Recording.Holder) head;
 		var known = holder.damascium$recording();
 		var parts = new Recording.Strip(type(head), false, new int[VertexPulling.PART_INTS], new int[2], new int[0], 0);
-		holder.damascium$remember(new Recording(known.renderer(), known.look(), new Recording.Strip[] {parts}, null, known.generation()));
+		holder.damascium$setRecording(new Recording(known.renderer(), known.look(), new Recording.Strip[] {parts}, null, known.generation()));
 		assertFalse(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
 	}
 
@@ -260,10 +260,10 @@ class StaticBlockEntitiesTest {
 	void typesOfOneFrameAreForgotten() {
 		var batches = new Batches();
 		var texture = ResourceLocation.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
-		for (int frame = 0; frame < 3 * Batches.KNOWN_TYPES; frame++) {
-			batches.get(RenderType.energySwirl(texture, frame, 0));
-			batches.takeAll();
-			assertTrue(batches.knownTypes() <= Batches.KNOWN_TYPES + 1);
+		for (int frame = 0; frame < 3 * Batches.MAX_KNOWN_TYPES; frame++) {
+			batches.getBuffer(RenderType.energySwirl(texture, frame, 0));
+			batches.record();
+			assertTrue(batches.knownTypeCount() <= Batches.MAX_KNOWN_TYPES + 1);
 		}
 	}
 }

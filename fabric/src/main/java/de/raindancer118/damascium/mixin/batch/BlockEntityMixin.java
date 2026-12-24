@@ -5,6 +5,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
+/** Lets each block entity keep its {@link Recording}. */
 @Mixin(BlockEntity.class)
 abstract class BlockEntityMixin implements Recording.Holder {
 	@Unique
@@ -16,7 +17,7 @@ abstract class BlockEntityMixin implements Recording.Holder {
 	}
 
 	@Override
-	public void damascium$remember(Recording recording) {
+	public void damascium$setRecording(Recording recording) {
 		damascium$recording = recording;
 	}
 }

@@ -143,7 +143,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				own("christmasChests", 0, 2, 1, n -> Words.of(List.of("value.christmas", "value.always", "value.never").get(n)),
 						() -> own.christmasChests, n -> {
 							own.christmasChests = n;
-							StaticBlockEntities.forget();
+							StaticBlockEntities.invalidate();
 						}),
 				own("entityModels", () -> own.entityModels, value -> {
 					own.entityModels = value;

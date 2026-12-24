@@ -330,14 +330,14 @@ abstract class LevelRendererMixin {
 		float partialTick = delta.getGameTimeDeltaPartialTick(false);
 		var renderer = (LevelRenderer) (Object) this;
 		var batching = Batching.of(buffers);
-		StaticBlockEntities.look(ticks, damascium$changes, minecraft.screen != null);
-		boolean isUsual = destructionProgress.isEmpty() && !Batches.plain;
+		StaticBlockEntities.beginFrame(ticks, damascium$changes, minecraft.screen != null);
+		boolean isUsual = destructionProgress.isEmpty() && !Batches.isPlain;
 		damascium$engine.blockEntities(frustum, blockEntity -> {
 			if (!Stages.shows(blockEntity, renderer, blockEntityRenderDispatcher, frustum)) {
 				return;
 			}
 			batching.damascium$next();
-			if (isUsual && StaticBlockEntities.again(blockEntity, at, partialTick, batching)) {
+			if (isUsual && StaticBlockEntities.repeatUnchanged(blockEntity, at, partialTick, batching)) {
 				return;
 			}
 			var pos = blockEntity.getBlockPos();

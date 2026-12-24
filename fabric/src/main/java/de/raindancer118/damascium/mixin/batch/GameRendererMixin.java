@@ -8,10 +8,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Throws the copies of {@link PartShaders} away before the shaders are loaded again. */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Inject(method = "reloadShaders", at = @At("HEAD"))
-	private void damascium$forgetCopies(ResourceProvider resources, CallbackInfo ci) {
-		PartShaders.forget();
+	private void damascium$clearCopies(ResourceProvider resources, CallbackInfo ci) {
+		PartShaders.clear();
 	}
 }

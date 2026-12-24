@@ -180,7 +180,7 @@ Minecraft multiplies every corner of every cube with the pose of the body part a
 3. **Colour, light, overlay** are the same integers. Unpacking them is defined like the conversion of vertex attributes: `c/255` and `max(c/127, -1)`.
 4. **Texture.** `u0 + (u1-u0)*u` like `TextureAtlasSprite.getU`, with the difference taken on the processor. Without an atlas `u0 = 0` and `u1-u0 = 1`, which changes nothing.
 
-Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms Minecraft does not have, and types whose quads are sorted keep Minecraft's way (`Cubes.read`, `PartShaders.fit`).
+Enforced: slanted sides, other kinds of cubes, shaders with inputs or uniforms Minecraft does not have, and types whose quads are sorted keep Minecraft's way (`Cubes.read`, `PartShaders.isSupported`).
 So does everything as soon as another mod changes how `ModelPart` or its cubes are written. `ForeignMixins` reads that from the finished classes: a method counts as changed if a handler of a foreign mixin is called in it or in a piece of it that the compiler
 or MixinExtras has moved into a method of its own. It looks once all of them are done (`IExtension.export`), as plugins would still miss half of what MixinExtras does. ∎
 
@@ -276,14 +276,14 @@ Which way is faster is measured (`Trial`), both draw the same picture.
 
 ## Lemma 11: blocks that stand still
 
-`StaticBlockEntities` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `Palette` holds everything its code reads: the state of the block, both texts of a sign, the light, for
+`StaticBlockEntities` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `BlockEntityLooks` notes everything its code reads: the state of the block, both texts of a sign, the light, for
 double chests and beds the light of the other half. Lids, wobbling pots and skulls that move have no look and are drawn as usual, so are glowing texts (their outline depends on the distance) and letters that change all the time.
-Same look, same reads, same vertices. Textures, models and letters only change where `StaticBlockEntities.forget` is called. A renderer that another mod changed is never repeated. Its model may be another one as well. So nothing is repeated any more from the moment on
+Same look, same reads, same vertices. Textures, models and letters only change where `StaticBlockEntities.invalidate` is called. A renderer that another mod changed is never repeated. Its model may be another one as well. So nothing is repeated any more from the moment on
 somebody makes a part that is no plain `ModelPart` (`ModdedParts`), nor at all if a foreign mixin has a say in `render` or `translateAndRotate`, nor for heads of a kind Minecraft does not have.
 
-*Until the next moment one look is enough.* What `Palette` holds is written by the render thread only, and between two frames it does that in four ways: in a tick, in a task that waited for it (all that the server sends), as light, which marks its section
-as changed, or while a screen is open, where keys work at once. `StaticBlockEntities.look` counts all four, the last one as a change in every frame. As long as none of them came, every look is the same as before, so the block is
-played from its tape without asking for it (`StaticBlockEntities.again`). For that a look must be good for a whole tick: a lid counts as closed if it is at the start and at the end of the tick, as in between it goes straight from one to the other. Whether the block is near
+*Until the next moment one look is enough.* What `BlockEntityLooks` notes is written by the render thread only, and between two frames it does that in four ways: in a tick, in a task that waited for it (all that the server sends), as light, which marks its section
+as changed, or while a screen is open, where keys work at once. `StaticBlockEntities.beginFrame` counts all four, the last one as a change in every frame. As long as none of them came, every look is the same as before, so the block is
+played from its tape without asking for it (`StaticBlockEntities.repeatUnchanged`). For that a look must be good for a whole tick: a lid counts as closed if it is at the start and at the end of the tick, as in between it goes straight from one to the other. Whether the block is near
 enough is asked in every frame. If another mod changed the class that decides what is drawn, there is no short way.
 
 *The place* is added afterwards instead of at the start of the matrices. Both are sums of the same numbers in another order, rounded to 24 bits: within 64 blocks that is less than 2^-16 blocks, a hundredth of a pixel from one block away. ∎

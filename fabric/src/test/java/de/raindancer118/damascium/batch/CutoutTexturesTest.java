@@ -37,15 +37,15 @@ class CutoutTexturesTest {
 
 	@Test
 	void needsAnImageAndASize() {
-		assertFalse(CutoutTextures.is(TEXTURE));
+		assertFalse(CutoutTextures.isCutout(TEXTURE));
 		upload();
-		assertFalse(CutoutTextures.is(TEXTURE), "who knows what else is in there");
+		assertFalse(CutoutTextures.isCutout(TEXTURE), "who knows what else is in there");
 		CutoutTextures.prepared(TEXTURE);
-		assertFalse(CutoutTextures.is(TEXTURE));
+		assertFalse(CutoutTextures.isCutout(TEXTURE));
 		upload();
-		assertTrue(CutoutTextures.is(TEXTURE));
+		assertTrue(CutoutTextures.isCutout(TEXTURE));
 		CutoutTextures.created(TEXTURE);
-		assertFalse(CutoutTextures.is(TEXTURE));
+		assertFalse(CutoutTextures.isCutout(TEXTURE));
 	}
 
 	@Test
@@ -54,10 +54,10 @@ class CutoutTexturesTest {
 			alpha(5, 6, alpha);
 			CutoutTextures.prepared(TEXTURE);
 			upload();
-			assertFalse(CutoutTextures.is(TEXTURE), "alpha " + alpha);
+			assertFalse(CutoutTextures.isCutout(TEXTURE), "alpha " + alpha);
 			alpha(5, 6, 255);
 			upload();
-			assertFalse(CutoutTextures.is(TEXTURE), "the first image may still show");
+			assertFalse(CutoutTextures.isCutout(TEXTURE), "the first image may still show");
 		}
 	}
 
@@ -66,14 +66,14 @@ class CutoutTexturesTest {
 		alpha(7, 0, 100);
 		CutoutTextures.prepared(TEXTURE);
 		CutoutTextures.uploaded(TEXTURE, pixels, 4, 4, SIZE);
-		assertTrue(CutoutTextures.is(TEXTURE));
+		assertTrue(CutoutTextures.isCutout(TEXTURE));
 	}
 
 	@Test
 	void otherFormatsAreUnknown() {
 		CutoutTextures.prepared(TEXTURE);
 		CutoutTextures.uploaded(TEXTURE, 0, SIZE, SIZE, SIZE);
-		assertFalse(CutoutTextures.is(TEXTURE));
+		assertFalse(CutoutTextures.isCutout(TEXTURE));
 	}
 
 	@Test
@@ -82,6 +82,6 @@ class CutoutTexturesTest {
 		for (int i = 0; i < 20; i++) {
 			upload();
 		}
-		assertFalse(CutoutTextures.is(TEXTURE));
+		assertFalse(CutoutTextures.isCutout(TEXTURE));
 	}
 }

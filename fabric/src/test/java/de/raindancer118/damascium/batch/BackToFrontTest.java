@@ -89,7 +89,7 @@ class BackToFrontTest {
 		for (int i = 0; i < 1_000_000; i++) {
 			float one = i < 121 ? ODD[i % 11] : Float.intBitsToFloat(random.nextInt());
 			float other = i < 121 ? ODD[i / 11] : random.nextInt(4) == 0 ? Math.nextUp(one) : Float.intBitsToFloat(random.nextInt());
-			assertEquals(Integer.signum(Float.compare(other, one)), Integer.compare(DepthSort.of(one), DepthSort.of(other)),
+			assertEquals(Integer.signum(Float.compare(other, one)), Integer.compare(DepthSort.rankOf(one), DepthSort.rankOf(other)),
 					one + " and " + other);
 		}
 	}
