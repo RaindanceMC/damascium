@@ -69,7 +69,14 @@ public final class Moment {
 		Moment.headYaw = headYaw;
 		Moment.headPitch = headPitch;
 		Moment.swing = swing;
-		between = entity instanceof LivingEntity ? Mth.clamp(age - entity.tickCount, 0, 1) : partial;
+		if (entity instanceof LivingEntity) {
+			// Chickens, wolves, parrots and squids have the angle of something there instead
+			float part = age - entity.tickCount;
+			between = part >= 0 && part <= 1 ? part : partial;
+			Moment.age = entity.tickCount + between;
+		} else {
+			between = partial;
+		}
 	}
 
 	private static LivingEntity living() {
