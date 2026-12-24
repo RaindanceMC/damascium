@@ -7,8 +7,8 @@ import org.joml.Vector4f;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Draws for everything in view, worked out by the processor from the boxes of the sections alone. See docs/PROOF.md, lemma 14.
- * The arithmetic is the one of cull.csh.
+ * Draws for everything in view, worked out by the processor from the boxes of the sections alone. See docs/PROOF.md, lemma 14. The
+ * arithmetic is the one of cull.csh.
  */
 final class InView {
 	static final int COMMAND_BYTES = 20;

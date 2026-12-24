@@ -2,7 +2,6 @@ package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.batch.RingBuffer;
 import de.raindancer118.damascium.shading.TerrainPasses;
-import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -10,9 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
-import org.lwjgl.opengl.ARBIndirectParameters;
-import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL30C;
@@ -26,11 +22,10 @@ import org.lwjgl.system.MemoryStack;
 /**
  * Everything that lives on the graphics card: the geometry of all sections, and the shaders that choose and draw it.
  *
- * <p>In a forest nine out of ten quads that face the camera are hidden by others. So each frame first draws exactly the
- * quads that were visible in the last one, then tests every other quad against their depth and draws what turned out to be
- * visible, too. Nothing is ever missing, and hardly anything is drawn in vain. While neither the view nor the world changes,
- * the same draws give the same picture and all of the testing is skipped. Where so little is hidden that the testing costs more
- * than it saves, frames go without it.
+ * <p>In a forest nine out of ten quads that face the camera are hidden by others. So each frame first draws exactly the quads that were
+ * visible in the last one, then tests every other quad against their depth and draws what turned out to be visible, too. Nothing is ever
+ * missing, and hardly anything is drawn in vain. While neither the view nor the world changes, the same draws give the same picture and all
+ * of the testing is skipped. Where so little is hidden that the testing costs more than it saves, frames go without it.
  */
 final class ComputeRenderer extends TerrainRenderer {
 	private static final int SECTION_BYTES = 80;
@@ -39,85 +34,15 @@ final class ComputeRenderer extends TerrainRenderer {
 	/** Beyond the texture units Minecraft keeps track of, and those in {@link TerrainRenderer}. */
 	private static final int PYRAMID_UNIT = 14;
 	private static final int DEPTH_UNIT = 15;
-	private static final int LEVELS = 6;
-	/** Two runs of the solid layer, then one per layer. See cull.csh */
-	private static final int SHADOW_LISTS = 5;
-	/** How many blocks faces can reach out of their section at most, see the bounds in cull.csh */
-	private static final int LEANING = 8;
+	/** Storage buffers a pack's vertex shader reads, and one that it writes. */
+	private static final int PACK_BUFFERS = 6;
 	private static Boolean supportsPacks;
 
-	private final Buffer boxes;
-	private final Buffer sections;
-	/** One {@link Mark} per quad, only for shader packs. */
-	private final Buffer marks;
-	private final Buffer shadowCommands = new Buffer(1 << 12);
-	private final Buffer opaqueOrder = new Buffer(1 << 16);
-	private final Buffer translucentOrder = new Buffer(1 << 14);
-	private final Buffer work = new Buffer(1 << 16);
-	/** The visible quads of the last tested frame, until this one writes its own. */
-	private final Buffer list;
-	/** What the last frame found visible, and what this one does. They take turns. */
-	private Found last;
-	private Found next;
-	private final Buffer emptyFrame = new Buffer(1 << 12);
-	private final Buffer blendedCommands = new Buffer(1 << 16);
-	private final int listArray = GL45C.glCreateVertexArrays();
-	private final Program cullOpaque;
-	private final Program cullBlended;
-	private final Program pick;
-	private final Program tally = Program.compute("tally");
-	private final Program shrink = Program.compute("pyramid");
-	private final Program shrinkFurther = Program.compute("pyramid", "CONTINUED");
-	private final Program[] opaque;
-	/** For the list of the last frame if some of its quads are gone since. */
-	private final Program[] changedOpaque;
-	/** The same two for frames in which everything is in front of the fog. */
-	private final Program[] clearOpaque;
-	private final Program[] clearChangedOpaque;
-	/** null as long as there is no shader pack. Those bring their own programs in place of the last ones. */
-	private final PackPainter pack;
-	private PackPainter.Step step = PackPainter.Step.BOTH;
-	/** Whether {@link #drawEarly} has chosen the step of this picture already */
-	private boolean isChosen;
-	private final Program cullShadow;
-	private final Buffer shadowOrder = new Buffer(1 << 12);
-	private final ShadowCasters casters = new ShadowCasters();
-	private final ShadowCasters blendedCasters = new ShadowCasters();
-	private boolean blendsShadow;
-	private int shadowCount;
-	/** The card can read how many draws there are, so those with nothing to draw do not even get into the list. */
-	private final boolean counted;
-	private final Buffer shadowLengths = new Buffer(QuadLists.COUNTER_BYTES * SHADOW_LISTS);
-	/** For frames without any test. null with shader packs. */
-	private final RingBuffer draws;
-	private final long[] drawsOf = new long[Layer.COUNT];
-	private final Trial trial = new Trial();
-	private final GpuStopwatch stopwatch;
-	private int pyramid;
-	private int pyramidWidth;
-	private int pyramidHeight;
-	private final QuadLists listing = new QuadLists();
-	/** Whether the last list holds all that is visible in the last view, and how this frame uses it: draws just that or does without. */
-	private boolean tested;
-	private boolean repeated;
-	private boolean direct;
-	/** By home the last list that had it. */
-	private int[] listOf = {};
-	private int lists;
-	/** Around everything opaque that may be drawn. */
-	private final Extent extent = new Extent();
-	/** Its list may even contain quads that are gone. */
-	private boolean removed;
-	/** Something waits for {@link #drawLeftovers}, and whether quads of it were gone. */
-	private boolean leftovers;
-	private float[] magnitude;
-	private Matrix4f projection;
-	private float[] depthOf;
-	private final float snap = 1F / (1 << GL11C.glGetInteger(GL11C.GL_SUBPIXEL_BITS));
-
+	/** What one frame found visible. */
 	private final class Found {
 		/** One bit per quad. */
 		final Buffer visible = new Buffer((long) arena.capacity() / Quads.BLOCK * 4);
+		/** Counters and draws, see frame.glsl. */
 		final Buffer frame = new Buffer(1 << 12);
 		int chunks;
 
@@ -126,6 +51,83 @@ final class ComputeRenderer extends TerrainRenderer {
 		}
 	}
 
+	// About each quad or section
+
+	private final Buffer boxes;
+	/** One {@link Mark} per quad, only for shader packs. */
+	private final Buffer marks;
+	final Buffer sections = new Buffer(1 << 16);
+	/** Homes of the sections in reach. */
+	private final Buffer opaqueOrder = new Buffer(1 << 16);
+	final Buffer translucentOrder = new Buffer(1 << 14);
+
+	// What the shaders tell each other, and the draws
+
+	private final Buffer work = new Buffer(1 << 16);
+	/** The visible quads of the last tested frame, until this one writes its own. */
+	private final Buffer list;
+	/** What the last frame found, and what this one does. They take turns. */
+	private Found last;
+	private Found next;
+	private final Buffer emptyFrame = new Buffer(1 << 12);
+	private final Buffer blendedCommands = new Buffer(1 << 16);
+	private final int listArray = GL45C.glCreateVertexArrays();
+	private final QuadLists listing = new QuadLists();
+	private final DepthPyramid pyramid = new DepthPyramid(DEPTH_UNIT, PYRAMID_UNIT);
+
+	private final Program cullOpaque;
+	private final Program cullBlended;
+	private final Program pick;
+	private final Program tally = Program.compute("tally");
+	/** One per layer. The programs to draw with are null with a shader pack, which brings its own. */
+	private final Program[] opaque;
+	/** For the list of the last frame if some of its quads are gone since. */
+	private final Program[] changedOpaque;
+	/** The same two for frames in which everything is in front of the fog. */
+	private final Program[] clearOpaque;
+	private final Program[] clearChangedOpaque;
+
+	// With a shader pack, null without
+
+	private final PackPainter pack;
+	private final ShadowMapRenderer shadows;
+	private PackPainter.Step step = PackPainter.Step.BOTH;
+	/** Whether {@link #drawEarly} has chosen the step of this picture already. */
+	private boolean isChosen;
+
+	// Frames without any test, only without a shader pack
+
+	/** Draws that the processor wrote, null with a shader pack. */
+	private final RingBuffer draws;
+	/** Where those of each layer begin. */
+	private final long[] drawsOf = new long[Layer.COUNT];
+	private final Trial trial = new Trial();
+	private final GpuStopwatch stopwatch;
+
+	// The frame at hand
+
+	/** The last list holds all that is visible in the last view. */
+	private boolean isTested;
+	/** The frame draws just what the last list says. */
+	private boolean isRepeated;
+	/** The frame draws everything in view, hidden or not. */
+	private boolean isDirect;
+	/** The last list may contain quads that are gone. */
+	private boolean isAnyGone;
+	/** The last opaque layer still waits for {@link #drawLeftovers}. */
+	private boolean hasLeftovers;
+	private Matrix4f projection;
+	private float[] magnitude;
+	private float[] depthOf;
+	/** What the card rounds corners to, in pixels. */
+	private final float snap = 1F / (1 << GL11C.glGetInteger(GL11C.GL_SUBPIXEL_BITS));
+
+	/** By home the number of the last list that had it. */
+	private int[] listOf = {};
+	private int lists;
+	/** Around everything opaque that may be drawn. */
+	private final Extent extent = new Extent();
+
 	ComputeRenderer(Grid grid, TerrainPasses passes) {
 		super(grid, Buffer.limit() / BOX_BYTES, GL45C.glCreateVertexArrays(), passes == null);
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) most * BOX_BYTES);
@@ -133,13 +135,11 @@ final class ComputeRenderer extends TerrainRenderer {
 		last = new Found();
 		next = new Found();
 		pack = passes == null ? null : new PackPainter(passes);
+		shadows = pack == null ? null : new ShadowMapRenderer(this, pack);
 		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4L * most);
 		String[] loose = pack == null ? new String[0] : new String[] {"LOOSE"};
 		cullOpaque = Program.compute("cull", with("OPAQUE", loose));
 		cullBlended = Program.compute("cull", with("BLENDED", loose));
-		// Minecraft asks for OpenGL 3.2 and gets exactly that number, whatever the driver can do
-		counted = GL.getCapabilities().GL_ARB_indirect_parameters;
-		cullShadow = pack == null ? null : Program.compute("cull", "SHADOW", counted ? "COUNTED" : "UNCOUNTED");
 		pick = Program.compute("pick", loose);
 		opaque = pack == null ? opaque(pages, "LISTED") : null;
 		changedOpaque = pack == null ? opaque(pages, "LISTED", "CHANGED") : null;
@@ -147,7 +147,12 @@ final class ComputeRenderer extends TerrainRenderer {
 		clearChangedOpaque = pack == null ? opaque(pages, "LISTED", "CHANGED", "CLEAR") : null;
 		draws = pack == null ? new RingBuffer(1 << 18) : null;
 		stopwatch = pack == null ? new GpuStopwatch(trial::took) : null;
-		sections = new Buffer(1 << 16);
+		describeCorners();
+		index(QuadLists.CHUNK);
+	}
+
+	/** Attribute 0 is a corner, attribute 1 the place of its section, the same for a whole draw. */
+	private void describeCorners() {
 		GL45C.glEnableVertexArrayAttrib(vertexArray, 0);
 		GL45C.glVertexArrayAttribIFormat(vertexArray, 0, 4, GL11C.GL_UNSIGNED_INT, 0);
 		GL45C.glVertexArrayAttribBinding(vertexArray, 0, 0);
@@ -155,7 +160,6 @@ final class ComputeRenderer extends TerrainRenderer {
 		GL45C.glVertexArrayAttribIFormat(vertexArray, 1, 3, GL11C.GL_INT, 0);
 		GL45C.glVertexArrayAttribBinding(vertexArray, 1, 1);
 		GL45C.glVertexArrayBindingDivisor(vertexArray, 1, 1);
-		index(QuadLists.CHUNK);
 	}
 
 	@Override
@@ -176,8 +180,8 @@ final class ComputeRenderer extends TerrainRenderer {
 	static boolean supportsPacks() {
 		// Asked every frame, and the driver would finish everything that is still queued before each answer
 		if (supportsPacks == null) {
-			supportsPacks = !GpuFeatures.OLD && GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) >= 6
-					&& GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) > TerrainPasses.FIRST_STORAGE + 5;
+			supportsPacks = !GpuFeatures.OLD && GL11C.glGetInteger(GL43C.GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) >= PACK_BUFFERS
+					&& GL11C.glGetInteger(GL43C.GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS) >= TerrainPasses.FIRST_STORAGE + PACK_BUFFERS;
 		}
 		return supportsPacks;
 	}
@@ -231,7 +235,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	private void forget(Section section) {
 		if (section.opaque > 0) {
 			last.visible.clear((long) section.base / Quads.BLOCK * 4, 4L * Quads.whole(section.opaque) / Quads.BLOCK);
-			removed = true;
+			isAnyGone = true;
 		}
 	}
 
@@ -317,29 +321,27 @@ final class ComputeRenderer extends TerrainRenderer {
 			drawWithPack(view, projection, camera);
 			return;
 		}
+		hasLeftovers = true;
 		// The pyramid and what the last tested frame found belong to Minecraft's main target
 		boolean isMain = DrawTarget.isMain();
-		boolean same = sameView && !changed && isMain;
-		repeated = same && tested;
-		if (repeated) {
+		boolean isSame = sameView && !changed && isMain;
+		isRepeated = isSame && isTested;
+		if (isRepeated) {
 			drawKnown(last, false, 0, AT_ONCE, view, projection, camera);
-			leftovers = true;
 			release();
 			return;
 		}
 		trial.look(view);
-		direct = !isMain || !same && trial.second();
-		if (!same && isMain) {
+		isDirect = !isMain || !isSame && trial.second();
+		isTested = !isDirect;
+		if (!isSame && isMain) {
 			startTrial();
 		}
-		leftovers = true;
-		if (direct) {
-			tested = false;
+		if (isDirect) {
 			changed = false;
 			listInView(camera);
 			drawInView(0, AT_ONCE, view, projection, camera);
 		} else {
-			tested = true;
 			find(view, projection, camera);
 			keep();
 		}
@@ -389,7 +391,7 @@ final class ComputeRenderer extends TerrainRenderer {
 			GL44C.glClearTexImage(pack.passes.depthTexture(), 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, new float[] {1});
 		}
 		// Between the two some of what was found may have gone
-		removed = true;
+		isAnyGone = true;
 		isChosen = false;
 	}
 
@@ -398,9 +400,9 @@ final class ComputeRenderer extends TerrainRenderer {
 		magnitude = CameraPrecision.magnitude(view, projection);
 		this.projection = projection;
 		depthOf = CameraPrecision.depthOf(projection);
-		drawKnown(last, removed, 0, AT_ONCE, view, projection, camera);
+		drawKnown(last, isAnyGone, 0, AT_ONCE, view, projection, camera);
 		changed = false;
-		removed = false;
+		isAnyGone = false;
 		int[] empty = listing.renew();
 		if (empty != null) {
 			work.ensure(8L * listing.blocks, false);
@@ -432,11 +434,11 @@ final class ComputeRenderer extends TerrainRenderer {
 	/** By now it is known what of it can be seen. Packs get all layers at once. */
 	@Override
 	void drawLeftovers(Matrix4f view, Matrix4f projection, Vec3 camera) {
-		if (!leftovers || AT_ONCE == Layer.OPAQUE || pack != null) {
+		if (!hasLeftovers || AT_ONCE == Layer.OPAQUE || pack != null) {
 			return;
 		}
-		leftovers = false;
-		if (direct && !repeated) {
+		hasLeftovers = false;
+		if (isDirect && !isRepeated) {
 			drawInView(AT_ONCE, Layer.OPAQUE, view, projection, camera);
 		} else {
 			drawKnown(last, false, AT_ONCE, Layer.OPAQUE, view, projection, camera);
@@ -447,7 +449,7 @@ final class ComputeRenderer extends TerrainRenderer {
 
 	private void startTrial() {
 		if (trial.wantsTime()) {
-			stopwatch.start(direct);
+			stopwatch.start(isDirect);
 		}
 	}
 
@@ -470,7 +472,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	@Override
 	void drawRuns(int layer, int from, int to) {
 		GL15C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, draws.id());
-		drawLayer(layer, drawsOf[layer] + (long) from * COMMAND_BYTES, to - from);
+		drawIndirect(drawsOf[layer] + (long) from * COMMAND_BYTES, to - from);
 	}
 
 	/** First step: which sections could be seen? */
@@ -535,13 +537,13 @@ final class ComputeRenderer extends TerrainRenderer {
 		program.set("Snap", snap);
 		program.set("ScreenSize", (float) screenWidth(), screenHeight());
 		program.set("Pyramid", PYRAMID_UNIT);
-		program.set("Levels", LEVELS);
+		program.set("Levels", DepthPyramid.LEVELS);
 	}
 
 	/** Everything an earlier frame found. */
-	private void drawKnown(Found found, boolean removed, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	private void drawKnown(Found found, boolean isAnyGone, int from, int to, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (found.chunks > 0 || pack != null) {
-			drawList(found, removed, 0, 2 * found.chunks, from, to, view, projection, camera);
+			drawList(found, isAnyGone, 0, 2 * found.chunks, from, to, view, projection, camera);
 		}
 	}
 
@@ -549,15 +551,15 @@ final class ComputeRenderer extends TerrainRenderer {
 		drawList(found, false, found.chunks, found.chunks, from, to, view, projection, camera);
 	}
 
-	private void drawList(Found found, boolean removed, int firstDraw, int draws, int from, int to, Matrix4f view, Matrix4f projection,
+	private void drawList(Found found, boolean isAnyGone, int firstDraw, int draws, int from, int to, Matrix4f view, Matrix4f projection,
 			Vec3 camera) {
 		if (pack != null) {
-			drawPacked(found, removed, firstDraw, draws, view, projection, camera);
+			drawPacked(found, isAnyGone, firstDraw, draws, view, projection, camera);
 			return;
 		}
 		RenderType[] types = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout()};
 		boolean isClear = extent.farthest(camera) < clearTo();
-		var programs = isClear ? removed ? clearChangedOpaque : clearOpaque : removed ? changedOpaque : opaque;
+		var programs = isClear ? (isAnyGone ? clearChangedOpaque : clearOpaque) : (isAnyGone ? changedOpaque : opaque);
 		for (int layer = from; layer < to; layer++) {
 			types[layer].setupRenderState();
 			prepare(programs[layer], view, projection, camera);
@@ -566,141 +568,46 @@ final class ComputeRenderer extends TerrainRenderer {
 			found.visible.bindStorage(3);
 			bindVertexArray(listArray);
 			found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
-			drawLayer(layer, QuadLists.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
+			drawIndirect(QuadLists.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
 			types[layer].clearRenderState();
 		}
 	}
 
-	private void drawPacked(Found found, boolean removed, int firstDraw, int draws, Matrix4f view, Matrix4f projection, Vec3 camera) {
+	private void drawPacked(Found found, boolean isAnyGone, int firstDraw, int draws, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			var program = pack.begin(layer, step, view, projection, camera);
 			if (program != null && draws > 0) {
-				program.set("damascium_Changed", removed ? 1 : 0);
-				bindPacked(program);
+				program.set("damascium_Changed", isAnyGone ? 1 : 0);
+				bindForPack(program);
 				list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
 				found.visible.bindStorage(TerrainPasses.FIRST_STORAGE + 4);
 				found.frame.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
-				drawLayer(layer, QuadLists.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
+				drawIndirect(QuadLists.offset(layer, found.chunks) + (long) firstDraw * COMMAND_BYTES, draws);
 			}
 			pack.end(layer);
 		}
 	}
 
-	private void bindPacked(Program program) {
+	/** Shows a program of the pack where all quads are, and how draws reach them. */
+	void bindForPack(Program program) {
 		corners.bind(program, TerrainPasses.FIRST_STORAGE, "damascium_Corners");
 		blocks.bindStorage(TerrainPasses.FIRST_STORAGE + 1);
 		marks.bindStorage(TerrainPasses.FIRST_STORAGE + 2);
 		bindVertexArray(listArray);
 	}
 
-	/** One layer as the light of a shader pack sees it. The first one works out for all of them which sections matter. */
+	/** One layer as the light of a shader pack sees it, see {@link ShadowMapRenderer#draw}. */
 	void drawShadow(int layer, Matrix4f view, Matrix4f projection, Vec3 camera, Matrix4f picture) {
-		if (layer == Layer.TRIPWIRE) {
-			return;
-		}
-		if (layer == Layer.SOLID) {
-			cullShadow(camera, picture);
-		}
-		int count = layer != Layer.TRANSLUCENT ? shadowCount : blendsShadow ? translucentCount : 0;
-		var program = count == 0 ? null : pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
-		if (program != null) {
-			bindPacked(program);
-			shadowCommands.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
-			for (int list = layer == Layer.SOLID ? 0 : layer + 1; list <= layer + 1; list++) {
-				long offset = (long) list * shadowCount * COMMAND_BYTES;
-				if (counted) {
-					shadowLengths.bind(ARBIndirectParameters.GL_PARAMETER_BUFFER_ARB);
-					ARBIndirectParameters.glMultiDrawElementsIndirectCountARB(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset,
-							(long) QuadLists.COUNTER_BYTES * list, count, COMMAND_BYTES);
-				} else {
-					GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, count, COMMAND_BYTES);
-				}
-			}
-			if (counted) {
-				// As long as it is bound, Mesa also cuts off the lists of draws that do not ask for it
-				GL15C.glBindBuffer(ARBIndirectParameters.GL_PARAMETER_BUFFER_ARB, 0);
-			}
-		}
-		if (count > 0) {
-			pack.end(layer);
-		}
-		release();
+		shadows.draw(layer, view, projection, camera, picture);
 	}
 
 	@Override
 	Rays.Light light() {
-		if (pack == null || pack.passes.everyShadow() || pack.passes.shadowReach() == 0) {
-			return null;
-		}
-		return new Rays.Light(pack.passes.lightDirection(), shadowReach(), pack.shadowDepth());
+		return shadows == null ? null : shadows.light();
 	}
 
-	private float shadowReach() {
-		float reach = pack.passes.shadowReach();
-		return reach < 0 ? 1E9F : reach;
-	}
-
-	private boolean isAnyIn(Vector4f[] volume, int[] found, Vec3 camera) {
-		float more = LEANING + pack.loose;
-		for (int entry : found) {
-			var section = homes.at(ShadowCasters.home(entry));
-			if (section == null) {
-				continue;
-			}
-			float x = (float) (section.x * 16 - camera.x) - more;
-			float y = (float) (section.y * 16 - camera.y) - more;
-			float z = (float) (section.z * 16 - camera.z) - more;
-			float size = 16 + 2 * more;
-			if (InView.isInView(volume, volume.length, x, y, z, x + size, y + size, z + size)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private void cullShadow(Vec3 camera, Matrix4f picture) {
-		var passes = pack.passes;
-		var volume = passes.everyShadow() ? new Vector4f[0] : ShadowVolume.planes(picture, passes.lightDirection());
-		// Whatever the search counts on stays on the map until the next one, even if the camera is already next door
-		float reach = shadowReach() + (this.reach.isIn(camera.x, camera.y, camera.z) ? 0 : 16);
-		var lit = this.reach.light() != null && this.reach.light().holdsFor(light()) ? this.reach.lit() : null;
-		int far = Rays.Light.sections(reach);
-		blendedCasters.update(listedBlended, homes::at, camera, far, lit);
-		blendsShadow = isAnyIn(volume, blendedCasters.entries, camera);
-		if (!blendsShadow) {
-			passes.noBlendedShadow();
-		}
-		if (casters.update(listed, homes::at, camera, far, lit)) {
-			shadowCount = casters.entries.length;
-			shadowOrder.ensure(4L * shadowCount, false);
-			shadowOrder.write(casters.entries);
-		}
-		shadowCommands.ensure(((SHADOW_LISTS - 1L) * shadowCount + translucentCount) * COMMAND_BYTES, false);
-		shadowLengths.clear();
-		sections.bindStorage(0);
-		shadowLengths.bindStorage(2);
-		cullShadow.use();
-		place(cullShadow, camera);
-		cullShadow.set("PlaneCount", volume.length);
-		cullShadow.set("Planes", volume);
-		cullShadow.set("Reach", reach);
-		cullShadow.set("Spare", pack.loose);
-		cullShadow.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection()));
-		for (int water = 0; water < 2; water++) {
-			int count = water == 0 ? shadowCount : blendsShadow ? translucentCount : 0;
-			if (count > 0) {
-				(water == 0 ? shadowOrder : translucentOrder).bindStorage(1);
-				shadowCommands.bindStorage(3);
-				cullShadow.set("Total", count);
-				cullShadow.set("Region", shadowCount);
-				cullShadow.set("Water", water);
-				GL43C.glDispatchCompute((count + 63) / 64, 1, 1);
-			}
-		}
-		GL42C.glMemoryBarrier(GL42C.GL_COMMAND_BARRIER_BIT);
-	}
-
-	private void drawLayer(int layer, long offset, int draws) {
+	/** @param offset of the first draw in the buffer that is bound for them */
+	private static void drawIndirect(long offset, int draws) {
 		GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, draws, COMMAND_BYTES);
 	}
 
@@ -712,19 +619,19 @@ final class ComputeRenderer extends TerrainRenderer {
 		if (pack != null) {
 			var program = pack.begin(layer, PackPainter.Step.BOTH, view, projection, camera);
 			if (program != null) {
-				bindPacked(program);
+				bindForPack(program);
 				drawBlended(layer);
 			}
 			pack.end(layer);
 			release();
 			return;
 		}
-		if (direct && drawCounts[layer] == 0) {
+		if (isDirect && drawCounts[layer] == 0) {
 			return;
 		}
 		type.setupRenderState();
 		prepareBlended(layer, view, projection, camera);
-		if (direct) {
+		if (isDirect) {
 			drawRuns(layer, 0, drawCounts[layer]);
 		} else {
 			drawBlended(layer);
@@ -736,7 +643,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	private void drawBlended(int layer) {
 		blendedCommands.bind(GL40C.GL_DRAW_INDIRECT_BUFFER);
 		long offset = (long) (layer - Layer.TRANSLUCENT) * translucentCount * COMMAND_BYTES;
-		GL43C.glMultiDrawElementsIndirect(GL11C.GL_TRIANGLES, GL11C.GL_UNSIGNED_INT, offset, translucentCount, COMMAND_BYTES);
+		drawIndirect(offset, translucentCount);
 	}
 
 	private int screenWidth() {
@@ -747,53 +654,17 @@ final class ComputeRenderer extends TerrainRenderer {
 		return pack == null ? Minecraft.getInstance().getMainRenderTarget().height : pack.passes.height();
 	}
 
-	/** Six levels in two steps, three each. A texel of the first covers 8x8 pixels. */
 	private void buildPyramid() {
-		int fromWidth = screenWidth();
-		int fromHeight = screenHeight();
-		int width = (fromWidth + 7) / 8;
-		int height = (fromHeight + 7) / 8;
-		if (width != pyramidWidth || height != pyramidHeight) {
-			GL11C.glDeleteTextures(pyramid);
-			pyramidWidth = width;
-			pyramidHeight = height;
-			// Powers of two halve evenly, so every texel covers exactly four of the level below
-			int size = Math.max(1 << LEVELS - 1, Integer.highestOneBit(Math.max(width, height) * 2 - 1));
-			pyramid = GL45C.glCreateTextures(GL11C.GL_TEXTURE_2D);
-			GL45C.glTextureStorage2D(pyramid, LEVELS, GL30C.GL_R32F, size, size);
-			GL45C.glTextureParameteri(pyramid, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST_MIPMAP_NEAREST);
-			GL45C.glTextureParameteri(pyramid, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
-			for (int level = 0; level < LEVELS; level++) {
-				GL44C.glClearTexImage(pyramid, level, GL11C.GL_RED, GL11C.GL_FLOAT, (ByteBuffer) null);
-			}
-		}
-		GL45C.glBindTextureUnit(DEPTH_UNIT,
-				pack == null ? Minecraft.getInstance().getMainRenderTarget().getDepthTextureId() : pack.passes.depthTexture());
-		GL45C.glBindTextureUnit(PYRAMID_UNIT, pyramid);
-		reduce(shrink, DEPTH_UNIT, 0, fromWidth, fromHeight, width, height);
-		reduce(shrinkFurther, PYRAMID_UNIT, 2, width + 3 >> 2, height + 3 >> 2, width + 7 >> 3, height + 7 >> 3);
-	}
-
-	private void reduce(Program program, int source, int level, int fromWidth, int fromHeight, int toWidth, int toHeight) {
-		program.use();
-		program.set("Source", source);
-		program.set("Level", level);
-		program.set("SourceSize", fromWidth, fromHeight);
-		int first = source == DEPTH_UNIT ? 0 : level + 1;
-		for (int i = 0; i < 3; i++) {
-			GL42C.glBindImageTexture(i, pyramid, first + i, false, 0, GL15C.GL_WRITE_ONLY, GL30C.GL_R32F);
-		}
-		GL43C.glDispatchCompute((toWidth + 3) / 4, (toHeight + 3) / 4, 1);
-		GL42C.glMemoryBarrier(GL42C.GL_TEXTURE_FETCH_BARRIER_BIT);
+		int depth = pack == null ? Minecraft.getInstance().getMainRenderTarget().getDepthTextureId() : pack.passes.depthTexture();
+		pyramid.build(depth, screenWidth(), screenHeight());
 	}
 
 	@Override
 	Stream<Buffer> buffers() {
-		return Stream
-				.concat(super.buffers(),
-						Stream.of(boxes, sections, marks, shadowCommands, shadowLengths, shadowOrder, opaqueOrder, translucentOrder, work,
-								emptyFrame, blendedCommands, list, last.visible, last.frame, next.visible, next.frame)
-								.filter(Objects::nonNull));
+		var own = Stream.of(boxes, marks, sections, opaqueOrder, translucentOrder, work, list, last.visible, last.frame, next.visible,
+				next.frame, emptyFrame, blendedCommands);
+		var ofShadows = shadows == null ? Stream.<Buffer>empty() : shadows.buffers();
+		return Stream.of(super.buffers(), own, ofShadows).flatMap(buffers -> buffers).filter(Objects::nonNull);
 	}
 
 	@Override
@@ -807,6 +678,6 @@ final class ComputeRenderer extends TerrainRenderer {
 			pack.delete();
 		}
 		GL30C.glDeleteVertexArrays(listArray);
-		GL11C.glDeleteTextures(pyramid);
+		pyramid.delete();
 	}
 }

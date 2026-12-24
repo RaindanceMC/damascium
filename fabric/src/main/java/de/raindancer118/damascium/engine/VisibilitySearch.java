@@ -7,8 +7,8 @@ import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Keeps up to date what {@link Reach} says about the sections around the camera. It searches in the background and the last result stays
- * in use meanwhile, unless something could be missing in the picture. Then the frame waits for the search.
+ * Keeps up to date what {@link Reach} says about the sections around the camera. It searches in the background and the last result stays in
+ * use meanwhile, unless something could be missing in the picture. Then the frame waits for the search.
  */
 final class VisibilitySearch {
 	private static final ExecutorService THREAD = Executors.newSingleThreadExecutor(job -> {

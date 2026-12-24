@@ -5,9 +5,9 @@ import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL43C;
 
 /**
- * The corners of all quads, as the shaders see them. Some drivers let a shader see only 128 megabytes of a buffer, but much more if
- * the buffer is a texture. That is slower elsewhere, so only those get it. Two gigabytes are the most for the others, so whoever wants to
- * see farther than those reach has the shaders look at several pages of the buffer.
+ * The corners of all quads, as the shaders see them. Some drivers let a shader see only 128 megabytes of a buffer, but much more if the
+ * buffer is a texture. That is slower elsewhere, so only those get it. Two gigabytes are the most for the others, so whoever wants to see
+ * farther than those reach has the shaders look at several pages of the buffer.
  */
 final class CornerViews {
 	/** What a view distance of 32 chunks may need. */

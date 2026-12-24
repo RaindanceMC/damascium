@@ -3,8 +3,8 @@ package de.raindancer118.damascium.engine;
 import de.raindancer118.damascium.Preset;
 
 /**
- * In which columns leaves are drawn without their holes. Trees far away hide a lot more then, and nobody sees the holes anyway.
- * Close columns are built exactly like Minecraft's.
+ * In which columns leaves are drawn without their holes. Trees far away hide a lot more then, and nobody sees the holes anyway. Close
+ * columns are built exactly like Minecraft's.
  */
 final class Foliage {
 	/** Chunks between losing the holes and getting them back, so nothing is built again and again on the border. */

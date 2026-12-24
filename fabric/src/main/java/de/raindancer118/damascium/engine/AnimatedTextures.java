@@ -59,8 +59,8 @@ public final class AnimatedTextures {
 	}
 
 	/**
-	 * Minecraft asks for just any format with four colours, which Mesa does not let shaders write. Everybody makes this one of it.
-	 * The new atlas is bound and still empty.
+	 * Minecraft asks for just any format with four colours, which Mesa does not let shaders write. Everybody makes this one of it. The new
+	 * atlas is bound and still empty.
 	 */
 	public static void create(int levels, int width, int height) {
 		if (isSupported()) {

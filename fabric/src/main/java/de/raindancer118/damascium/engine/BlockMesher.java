@@ -10,8 +10,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Builds the quads of one block, lit like Minecraft lights them. Smooth light looks at up to nine blocks per quad, which
- * {@link Region} keeps in plain arrays here instead of asking the world and several hash maps each time.
+ * Builds the quads of one block, lit like Minecraft lights them. Smooth light looks at up to nine blocks per quad, which {@link Region}
+ * keeps in plain arrays here instead of asking the world and several hash maps each time.
  */
 final class BlockMesher {
 	private static final int NO_TINT = Integer.MIN_VALUE;

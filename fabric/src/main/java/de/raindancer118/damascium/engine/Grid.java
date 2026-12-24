@@ -4,9 +4,9 @@ import java.util.Arrays;
 import net.minecraft.world.phys.AABB;
 
 /**
- * The sections around the camera, in slots that wrap around: moving only replaces the columns that left the view.
- * Plain arrays, because the search in {@link Reach} reads them from another thread. It may see a change late, never a
- * broken value, and every change starts a new search.
+ * The sections around the camera, in slots that wrap around: moving only replaces the columns that left the view. Plain arrays, because the
+ * search in {@link Reach} reads them from another thread. It may see a change late, never a broken value, and every change starts a new
+ * search.
  */
 final class Grid {
 	/** Not loaded, or nobody looked through it yet. Counts as open, or built sections behind it would go missing. */

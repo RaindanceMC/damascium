@@ -23,8 +23,8 @@ final class TranslucentOrder {
 	}
 
 	/**
-	 * Puts the quads of a level surface that face up before those that face down, in the same order otherwise. Nobody sees both
-	 * at once, so only the ones on the side of the camera have to be drawn.
+	 * Puts the quads of a level surface that face up before those that face down, in the same order otherwise. Nobody sees both at once, so
+	 * only the ones on the side of the camera have to be drawn.
 	 *
 	 * @param marks something that belongs to each quad
 	 * @return how many face up, or -1 if there is anything else, then nothing is moved

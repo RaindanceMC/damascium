@@ -4,8 +4,8 @@ import java.util.Arrays;
 import net.minecraft.util.LinearCongruentialGenerator;
 
 /**
- * Which cell of 4x4x4 blocks a block takes its biome from. The same as BiomeManager, which moves the eight cells around
- * every block anew. Here each cell of the grid is only moved once, and blocks that choose between the same ones share the rest, too.
+ * Which cell of 4x4x4 blocks a block takes its biome from. The same as BiomeManager, which moves the eight cells around every block anew.
+ * Here each cell of the grid is only moved once, and blocks that choose between the same ones share the rest, too.
  */
 final class BiomeZoom {
 	private final int width;

@@ -8,8 +8,8 @@ import net.minecraft.world.level.chunk.Palette;
 import net.minecraft.world.level.chunk.PalettedContainer;
 
 /**
- * The blocks of one section the way Minecraft stores them: small numbers, and a list of what they stand for. A copy for a worker
- * consists of just these two, and shares the numbers with the section until that changes.
+ * The blocks of one section the way Minecraft stores them: small numbers, and a list of what they stand for. A copy for a worker consists
+ * of just these two, and shares the numbers with the section until that changes.
  */
 final class PackedBlocks {
 	/** A section has no more blocks. Whoever offers more kinds means those of the whole game, and they never change. */

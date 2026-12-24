@@ -1,8 +1,8 @@
 package de.raindancer118.damascium.engine;
 
 /**
- * Where the processor needs about as long as the card, one waiting frame is not enough: whenever the next one takes a little
- * longer, the card has nothing to do. Lemma 12.
+ * Where the processor needs about as long as the card, one waiting frame is not enough: whenever the next one takes a little longer, the
+ * card has nothing to do. Lemma 12.
  */
 final class Lateness {
 	/** A frame that comes too late for the card counts as much as this many that come in time. */

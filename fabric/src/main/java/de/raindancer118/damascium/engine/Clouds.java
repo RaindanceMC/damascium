@@ -14,8 +14,8 @@ import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
 
 /**
- * Minecraft's clouds with the same look. Minecraft draws them twice, as grids that reach across the whole sky and are mostly
- * holes. Here only faces exist that can be seen, near ones first, so one pass is enough.
+ * Minecraft's clouds with the same look. Minecraft draws them twice, as grids that reach across the whole sky and are mostly holes. Here
+ * only faces exist that can be seen, near ones first, so one pass is enough.
  */
 final class Clouds {
 	private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");

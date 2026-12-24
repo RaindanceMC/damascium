@@ -9,8 +9,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Whether the side of a block shows next to another block, by {@link Block#shouldRenderFace}. That compares two shapes, or finds
- * them in a hash map. For nearly all pairs a few bits per state give the same answer.
+ * Whether the side of a block shows next to another block, by {@link Block#shouldRenderFace}. That compares two shapes, or finds them in a
+ * hash map. For nearly all pairs a few bits per state give the same answer.
  */
 final class FaceOcclusion {
 	/** The lowest six bits: the block has nothing on this side that could be covered. */

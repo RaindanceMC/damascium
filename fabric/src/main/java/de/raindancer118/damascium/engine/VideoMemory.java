@@ -47,8 +47,8 @@ final class VideoMemory {
 
 	/**
 	 * Up to half of the card nobody asks, other programs make room if they have to. Beyond that a 16th stays free for pictures and shadows.
-	 * With a gigabyte
-	 * or less it is a card inside of a processor, which also takes ordinary memory and only tells about the part set aside for it.
+	 * With a gigabyte or less it is a card inside of a processor, which also takes ordinary memory and only tells about the part set aside
+	 * for it.
 	 */
 	static boolean hasRoom(long used, long all, long free) {
 		return all > 0 && (all <= GIGABYTE || used < all / 2) || free > Math.max(all / 16, GIGABYTE / 4);

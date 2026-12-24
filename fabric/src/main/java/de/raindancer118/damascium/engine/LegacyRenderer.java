@@ -12,8 +12,8 @@ import org.lwjgl.system.MemoryUtil;
 import org.slf4j.LoggerFactory;
 
 /**
- * Terrain with nothing newer than OpenGL 3.3. The processor finds out what is in view, and one call per layer draws all of it.
- * See docs/PROOF.md, lemma 29.
+ * Terrain with nothing newer than OpenGL 3.3. The processor finds out what is in view, and one call per layer draws all of it. See
+ * docs/PROOF.md, lemma 29.
  */
 final class LegacyRenderer extends TerrainRenderer {
 	/** With less room than this, a view distance of a few chunks would already be too much. */

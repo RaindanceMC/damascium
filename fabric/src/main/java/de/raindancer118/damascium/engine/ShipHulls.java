@@ -12,8 +12,8 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import org.slf4j.LoggerFactory;
 
 /**
- * Sable, with which Create Aeronautics moves ships, keeps the sea out of their hulls. It draws where they begin and where they end
- * and tells Minecraft's shader for water, so that one is asked for it.
+ * Sable, with which Create Aeronautics moves ships, keeps the sea out of their hulls. It draws where they begin and where they end and
+ * tells Minecraft's shader for water, so that one is asked for it.
  */
 final class ShipHulls {
 	private static final String BEGIN = "SableCloseSampler";

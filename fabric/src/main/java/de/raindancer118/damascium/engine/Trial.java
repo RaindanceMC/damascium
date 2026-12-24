@@ -5,9 +5,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Picks between two ways to the same picture. Which one is faster depends on the graphics card, the shader pack and the place.
- * So now and then a frame is timed, and once the time does not fit any more a few frames take turns. Only frames right next to each other
- * can be compared, while a world is still being built every one takes longer than the last.
+ * Picks between two ways to the same picture. Which one is faster depends on the graphics card, the shader pack and the place. So now and
+ * then a frame is timed, and once the time does not fit any more a few frames take turns. Only frames right next to each other can be
+ * compared, while a world is still being built every one takes longer than the last.
  */
 final class Trial {
 	/** This many frames of each way are enough for a median. */

@@ -4,12 +4,12 @@ import java.util.Arrays;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Finds the sections the camera can possibly see, by walking from section to section through open sides and never turning
- * back. The result holds for every place in the middle section and its neighbours and does not depend on where the camera
- * looks, so it is only needed again after crossing into another section. The exact culling happens on the GPU.
+ * Finds the sections the camera can possibly see, by walking from section to section through open sides and never turning back. The result
+ * holds for every place in the middle section and its neighbours and does not depend on where the camera looks, so it is only needed again
+ * after crossing into another section. The exact culling happens on the GPU.
  *
- * <p>Sections come out ordered by their distance in steps, so whatever is behind another comes later. docs/PROOF.md, lemma 3 says
- * why none is missing, lemma 21 why that order is enough to blend them.
+ * <p>Sections come out ordered by their distance in steps, so whatever is behind another comes later. docs/PROOF.md, lemma 3 says why none
+ * is missing, lemma 21 why that order is enough to blend them.
  */
 final class Reach {
 	/**

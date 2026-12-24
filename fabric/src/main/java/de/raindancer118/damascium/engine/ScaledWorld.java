@@ -13,8 +13,7 @@ import org.lwjgl.opengl.GL14C;
 
 /**
  * Draws the world of a shader pack with fewer pixels than the window has and enlarges the finished picture, the interface keeps all of
- * them.
- * Without a pack most of the time does not depend on the number of pixels, half of them in each direction saved 5 %.
+ * them. Without a pack most of the time does not depend on the number of pixels, half of them in each direction saved 5 %.
  */
 public final class ScaledWorld {
 	private static RenderTarget small;

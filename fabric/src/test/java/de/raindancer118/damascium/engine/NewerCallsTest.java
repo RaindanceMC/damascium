@@ -21,8 +21,7 @@ import org.objectweb.asm.Opcodes;
 
 /**
  * Minecraft asks for OpenGL 3.2 and gets just that from many drivers. LWJGL then only finds a newer function if an extension has one with
- * the very
- * same name, and calling one it did not find ends the game without a word to the player.
+ * the very same name, and calling one it did not find ends the game without a word to the player.
  */
 class NewerCallsTest {
 	/** These look first. */

@@ -278,8 +278,7 @@ final class Rays {
 
 	/**
 	 * Something in the way of the light may be missing on the map, because it is too far away or because the terrain ends there. If the
-	 * light
-	 * comes in through the ground then, the first face it meets can be any.
+	 * light comes in through the ground then, the first face it meets can be any.
 	 */
 	private boolean isCut(int slot) {
 		if (cut[slot] == 0) {

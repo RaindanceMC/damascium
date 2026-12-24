@@ -5,8 +5,8 @@ import java.util.Arrays;
 import java.util.BitSet;
 
 /**
- * Small numbers for the sections that have something to draw. Most of a world is air or solid stone, so tables by these numbers take
- * a fraction of what tables with a place for every section would. See docs/PROOF.md, lemma 32.
+ * Small numbers for the sections that have something to draw. Most of a world is air or solid stone, so tables by these numbers take a
+ * fraction of what tables with a place for every section would. See docs/PROOF.md, lemma 32.
  */
 final class SectionIds {
 	private Section[] residents = new Section[256];

@@ -3,8 +3,7 @@ package de.raindancer118.damascium.engine;
 import com.mojang.blaze3d.platform.GlStateManager;
 
 /**
- * The layer with the outlines of glowing things. Minecraft lays it over every picture, even with nothing in it: docs/PROOF.md,
- * lemma 27.
+ * The layer with the outlines of glowing things. Minecraft lays it over every picture, even with nothing in it: docs/PROOF.md, lemma 27.
  */
 public final class Outlines {
 	/** Off only to compare. */

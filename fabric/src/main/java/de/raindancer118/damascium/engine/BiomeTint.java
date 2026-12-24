@@ -10,8 +10,8 @@ import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.biome.Biome;
 
 /**
- * Colours of grass, leaves and water in one section, blended between biomes like Minecraft does it. Works on whole layers:
- * neighbouring blocks share nearly all biomes they blend, and most sections only have a single one anyway.
+ * Colours of grass, leaves and water in one section, blended between biomes like Minecraft does it. Works on whole layers: neighbouring
+ * blocks share nearly all biomes they blend, and most sections only have a single one anyway.
  */
 final class BiomeTint {
 	private static final int RESOLVERS = 4;
@@ -27,8 +27,8 @@ final class BiomeTint {
 	private final Holder<?>[] cells = new Holder<?>[CELLS * CELLS * LAYERS];
 	private final BiomeZoom zoom = new BiomeZoom(CELLS, LAYERS);
 	/**
-	 * The biome of every block of the last layer, and what colours came of them. The height only matters for the biome, so
-	 * layers with the same ones look the same.
+	 * The biome of every block of the last layer, and what colours came of them. The height only matters for the biome, so layers with the
+	 * same ones look the same.
 	 */
 	private final Biome[] biomes = new Biome[WIDEST * WIDEST];
 	private final Biome[][] colored = new Biome[RESOLVERS][WIDEST * WIDEST];

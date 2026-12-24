@@ -6,8 +6,8 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 /**
- * Follows the lines of sight of a single view from section to section. {@link Reach} does that for all views at once, so this
- * one finds less, but has to look again for every picture. See docs/PROOF.md, lemma 25.
+ * Follows the lines of sight of a single view from section to section. {@link Reach} does that for all views at once, so this one finds
+ * less, but has to look again for every picture. See docs/PROOF.md, lemma 25.
  */
 final class ViewReach {
 	/** In blocks. The places of eye, planes and sections are off by far less. */

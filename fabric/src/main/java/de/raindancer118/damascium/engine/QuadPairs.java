@@ -1,8 +1,8 @@
 package de.raindancer118.damascium.engine;
 
 /**
- * The two sides of a flower's plane or of a lake's surface, stored as one quad that terrain.vsh turns towards the camera.
- * See docs/PROOF.md, lemma 16.
+ * The two sides of a flower's plane or of a lake's surface, stored as one quad that terrain.vsh turns towards the camera. See
+ * docs/PROOF.md, lemma 16.
  */
 final class QuadPairs {
 	static final int NONE = 0;

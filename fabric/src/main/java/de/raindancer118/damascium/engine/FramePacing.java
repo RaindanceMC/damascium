@@ -10,9 +10,9 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Lets only one finished frame wait for the graphics card instead of the three that drivers take in, so what is on the
- * screen follows the mouse sooner. If the card has much more to do than the processor, not even that one is begun before
- * it is needed. Lemmas 12 and 36 say why that costs no frames.
+ * Lets only one finished frame wait for the graphics card instead of the three that drivers take in, so what is on the screen follows the
+ * mouse sooner. If the card has much more to do than the processor, not even that one is begun before it is needed. Lemmas 12 and 36 say
+ * why that costs no frames.
  */
 public final class FramePacing {
 	/** Longer than a nap can be late */

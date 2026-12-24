@@ -5,11 +5,11 @@ import java.util.Arrays;
 /**
  * Lines up the quads of a section for the graphics card, one group after the other.
  *
- * <p>Quads of one side go front to back. Whoever sees them at all looks against their side, so outer planes cover inner ones
- * from everywhere. Leaves profit the most: what lies behind them does not get shaded in vain.
+ * <p>Quads of one side go front to back. Whoever sees them at all looks against their side, so outer planes cover inner ones from
+ * everywhere. Leaves profit the most: what lies behind them does not get shaded in vain.
  *
- * <p>The card handles blocks of 32 quads in any order. Quads that lie on top of each other, like the parts of one model, have to
- * be in the same one to keep theirs.
+ * <p>The card handles blocks of 32 quads in any order. Quads that lie on top of each other, like the parts of one model, have to be in the
+ * same one to keep theirs.
  */
 final class QuadPacker {
 	/** Quads per group beyond this would not fit the 16 bit counters on the graphics card. */

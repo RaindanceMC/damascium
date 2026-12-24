@@ -16,8 +16,8 @@ import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * A buffer on the graphics card that can grow. Where the card can do it, large ones reserve addresses for all they may ever
- * need and get memory for them page by page: growing neither copies anything nor needs the memory twice.
+ * A buffer on the graphics card that can grow. Where the card can do it, large ones reserve addresses for all they may ever need and get
+ * memory for them page by page: growing neither copies anything nor needs the memory twice.
  */
 final class Buffer {
 	private static final long PAGE = GpuFeatures.OLD ? 0 : pageSize();

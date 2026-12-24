@@ -14,8 +14,8 @@ import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Draws terrain with the programs of a shader pack. They may move the corners: leaves in the wind, or the whole picture by a
- * part of a pixel. The culling allows for {@link #loose} blocks, and every drawn corner reports if that was too little.
+ * Draws terrain with the programs of a shader pack. They may move the corners: leaves in the wind, or the whole picture by a part of a
+ * pixel. The culling allows for {@link #loose} blocks, and every drawn corner reports if that was too little.
  */
 final class PackPainter {
 	private static final RenderType[] TYPES = {RenderType.solid(), RenderType.cutoutMipped(), RenderType.cutout(), RenderType.translucent(),

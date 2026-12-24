@@ -8,8 +8,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.slf4j.LoggerFactory;
 
 /**
- * Flywheel, with which Create draws, shows many block entities itself. It waits for Minecraft's chunk builder to come across
- * them, so it has to hear of them here as well.
+ * Flywheel, with which Create draws, shows many block entities itself. It waits for Minecraft's chunk builder to come across them, so it
+ * has to hear of them here as well.
  */
 final class FlywheelVisuals {
 	/** Asks in the way made for other mods. null without Flywheel. */

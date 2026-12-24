@@ -6,8 +6,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
 
 /**
- * The surface of still liquids away from any shore. Its blocks only differ in light and colour, and those are the same for most of
- * them. So Minecraft draws the first two, and if these are equal all others are copies.
+ * The surface of still liquids away from any shore. Its blocks only differ in light and colour, and those are the same for most of them. So
+ * Minecraft draws the first two, and if these are equal all others are copies.
  */
 final class LiquidSurface {
 	private static final int LAYER = Region.SIZE * Region.SIZE;

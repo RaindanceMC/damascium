@@ -4,8 +4,8 @@ import java.util.ArrayDeque;
 import java.util.function.IntPredicate;
 
 /**
- * Columns that only lack a diagonal neighbour. The server never sends some of those at the edge of the view, and Minecraft builds
- * without them. Most arrive a moment later though, and waiting for them saves building twice. See docs/PROOF.md, lemma 13.
+ * Columns that only lack a diagonal neighbour. The server never sends some of those at the edge of the view, and Minecraft builds without
+ * them. Most arrive a moment later though, and waiting for them saves building twice. See docs/PROOF.md, lemma 13.
  */
 final class BorderColumns {
 	interface Opener {
