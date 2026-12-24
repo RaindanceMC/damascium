@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.Batching;
+import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.RenderStage;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -53,6 +54,19 @@ final class Shadow {
 	static float reach() {
 		int chunks = Settings.get().shadowDistance;
 		return chunks == Preset.EVERYWHERE ? Float.MAX_VALUE : chunks * 16;
+	}
+
+	/**
+	 * Small shadows are lost in the distance anyway, so packs can give entities a shorter one than the terrain.
+	 *
+	 * @return the box around the camera that an entity has to touch, an endless one without a limit
+	 */
+	static AABB entityRange(Directives directives, Vec3 camera) {
+		double reach = directives.shadowDistance * directives.shadowDistanceRenderMul * directives.entityShadowDistanceMul;
+		// A negative distance of the terrain means that it has no limit
+		boolean isEndless = reach < 0 || directives.entityShadowDistanceMul == 1;
+		double size = isEndless ? Double.POSITIVE_INFINITY : 2 * reach;
+		return AABB.ofSize(camera, size, size, size);
 	}
 
 	void draw(Camera camera, float partialTick) {
@@ -146,8 +160,10 @@ final class Shadow {
 		}
 		if (hasEntities) {
 			double farthest = (double) reach() * reach();
+			var range = entityRange(pipeline.directives, at);
 			for (var entity : game.level.entitiesForRendering()) {
 				if (!entity.isSpectator() && entity.distanceToSqr(at) < farthest
+						&& (entity.noCulling || range.intersects(entity.getBoundingBoxForCulling().inflate(0.5)))
 						&& game.getEntityRenderDispatcher().shouldRender(entity, map, at.x, at.y, at.z)) {
 					draw(entity, at, buffers, batching, picture);
 				}

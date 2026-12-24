@@ -83,7 +83,7 @@ public final class Directives {
 	public float shadowFar = 156;
 	/** How far terrain is drawn into the shadow, as a part of {@link #shadowDistance}. Negative if the pack does not limit it. */
 	public float shadowDistanceRenderMul = -1;
-	/** Read, but nothing obeys it yet: how far entities throw a shadow, as a part of the distance of the terrain */
+	/** How far away entities throw a shadow, as a part of the distance of the terrain */
 	public float entityShadowDistanceMul = 1;
 	/** The shadow map only moves in steps of so many blocks */
 	public float shadowIntervalSize = 2;

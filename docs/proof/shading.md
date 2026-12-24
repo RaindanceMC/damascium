@@ -199,3 +199,13 @@ When the picture ends, `Buffers.resetFilters` sets all filters back to the full 
 size with the filter for enlarging, or with the one for shrinking at its largest size, which are the same here. ∎
 
 `UnusedMipmapsTest` runs random packs both ways with numbers instead of pixels and compares everything that any program reads. Complementary asks four times per picture and needs two of them.
+
+## 17. Shadows of mobs end earlier
+
+A pack can say how far away entities still throw a shadow: `const float entityShadowDistanceMul`, as a part of the distance of the terrain, which is `shadowDistance` times `shadowDistanceRenderMul`. Call it `r`. Complementary asks for an eighth
+of 192 blocks. `Shadow.entityRange` is the box of `r` blocks around the camera along each axis, and an entity stays off the map if its own box does not touch that.
+
+*Nothing inside of the distance is missing.* Whether a pack means a ball, a cylinder or a box of `r` blocks, each of them lies in this box. So whatever has a part in there touches the box and is on the map with everything it has. Without a limit for the
+terrain, or with the factor 1, the box is endless. The same goes for entities that the game never leaves out (`noCulling`). ∎
+
+Block entities keep the distance of the terrain, as the documentation of the constant only speaks of entities.
