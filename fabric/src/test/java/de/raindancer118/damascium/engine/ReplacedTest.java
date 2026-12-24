@@ -12,9 +12,11 @@ import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackResources;
@@ -35,7 +37,7 @@ class ReplacedTest {
 
 	@BeforeEach
 	void fill() {
-		Replaced.FILES.forEach(file -> minecrafts.put(file, "text of\n" + file));
+		Stream.of(Replaced.TERRAIN, Replaced.RAIN).flatMap(List::stream).forEach(file -> minecrafts.put(file, "text of\n" + file));
 		now.putAll(minecrafts);
 	}
 
@@ -57,11 +59,12 @@ class ReplacedTest {
 
 	@Test
 	void everyFileCounts() {
-		for (var file : Replaced.FILES) {
+		for (var file : minecrafts.keySet()) {
 			now.put(file, "something else");
-			assertTrue(look(now), file::toString);
+			assertEquals(Replaced.TERRAIN.contains(file), look(now), file::toString);
+			assertEquals(Replaced.RAIN.contains(file), Replaced.rain(), file::toString);
 			now.put(file, minecrafts.get(file));
-			assertFalse(look(now), file::toString);
+			assertFalse(look(now) || Replaced.rain(), file::toString);
 		}
 	}
 
@@ -81,14 +84,19 @@ class ReplacedTest {
 		return Minecraft.class.getResource("/assets/minecraft/shaders/core/rendertype_solid.json") != null;
 	}
 
-	/** Nothing the terrain is drawn with is missing in the list. */
 	@Test
 	@EnabledIf("hasResources")
-	void theListIsComplete() throws IOException {
+	void theListsAreComplete() throws IOException {
+		assertComplete(Replaced.TERRAIN);
+		assertComplete(Replaced.RAIN);
+	}
+
+	/** Nothing it is drawn with is missing in the list. */
+	private static void assertComplete(List<ResourceLocation> files) throws IOException {
 		var used = new HashSet<ResourceLocation>();
 		var includes = Pattern.compile("#moj_import\\s*<([^>]+)>");
 		var programs = Pattern.compile("\"(vertex|fragment)\"\\s*:\\s*\"([^\"]+)\"");
-		for (var file : Replaced.FILES) {
+		for (var file : files) {
 			String text;
 			try (var stream = Minecraft.class.getResourceAsStream(path(file))) {
 				assertNotNull(stream, file::toString);
@@ -104,6 +112,6 @@ class ReplacedTest {
 				used.add(file);
 			}
 		}
-		assertEquals(new HashSet<>(Replaced.FILES), used);
+		assertEquals(new HashSet<>(files), used);
 	}
 }

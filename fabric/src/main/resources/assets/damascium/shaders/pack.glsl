@@ -16,8 +16,8 @@ uniform bool damascium_Changed;
 #endif
 uniform ivec3 damascium_CameraBlock;
 uniform vec3 damascium_CameraOffset;
+layout(std430, binding = 14) buffer DamasciumMoved { uint damascium_moved; uint damascium_cut; };
 #ifndef DAMASCIUM_SHADOW
-layout(std430, binding = 14) buffer DamasciumMoved { uint damascium_moved; };
 uniform mat4 damascium_Back; // from gl_Position to where the corner was
 uniform vec2 damascium_Loose; // how far a corner may move: blocks, and blocks per block of distance
 #endif
@@ -102,6 +102,11 @@ void damascium_outputs() {
 		if (moved > damascium_Loose.x) {
 			atomicMax(damascium_moved, uint(min(moved, 1000.0) * 1024.0));
 		}
+	}
+#else
+	// Almost closer to the light than the map begins
+	if (gl_Position.z < -0.9 * gl_Position.w) {
+		damascium_cut = 1u;
 	}
 #endif
 }

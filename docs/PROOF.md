@@ -235,10 +235,10 @@ picture. `ShadowVolumeTest` tries 50,000 random places.
 
 *Sections.* The map keeps what is nearest to the light. That is the first opaque face the light meets on its way down from the sky, and up to there it only passes blocks that are not opaque. So the section of this face is
 connected to the uppermost layer of the world through sides that see each other, though not on a straight line. With a pack, `Reach` therefore starts from that layer as well and follows every direction (`around`), not only those of
-lemma 3. A cave without any opening is never in there, and does not have to be.
+lemma 3. A cave without any opening is never in there, and does not have to be. Lemma 38 narrows this down for most packs.
 
 *Sides.* Take a full block without holes: light can only enter it through a side it falls on. That side is drawn, or it is hidden by the next block. If that is a full one too, the light has passed that one before, so the first
-of them in its way has its side drawn. So a side the light does not fall on is never the first face of such blocks, and the solid layer leaves these out. Every section notes which sides
+of them in its way has its side drawn. So a side the light does not fall on is never the first face of such blocks, and the solid layer leaves these out. That takes for granted that the first of them is on the map. Where it may not be, all sides are drawn (lemma 38). Every section notes which sides
 have faces of anything else (`MeshSink.note`), or whether a full block is hidden by another kind or lacks a side (`leak`), and then draws them all.
 
 *Not covered:* packs that read the map for other places or want to know what is in it, to follow light through blocks. They say so (`everyShadow`), and then nothing is left out. ∎
@@ -308,9 +308,9 @@ Let the processor need `c` per frame and the card `g`. For the first `s` = 150 �
 - A single frame with `c` far above the others was hidden by up to two more waiting frames before. That one shows, all others are newer. ∎
 
 *When `c` jumps around `g`,* as beside a large Create factory, the second point fails: `c < g` on average, but a frame with `c > g` finds the card with nothing to do, and one waiting frame is too little to make up for it.
-`Ahead.lateness` counts these. A frame that finds the card idle adds 16, every other one takes 1 away, and above 32 a second frame may wait for the next 600 frames or more. So one late frame changes nothing, three within a few
-frames do, and as soon as the card stays busy the short way to the screen comes back. Until then the picture is at most `3g` old, still less than the driver's own `4g`. While `c >= g` the count is high too, but then nothing waits anyway.
-`AheadTest` plays it with `c` between 6 and 14 ms and `g` = 11 ms: one waiting frame costs 5 % of all frames, the rule 0.1 %.
+`Lateness` counts these. A frame that finds the card idle adds 16, every other one takes 1 away, and above 32 a second frame may wait for the next 0.1 s, then for 0.2 s if it comes back within a second, and for up to 1.6 s. So one late frame
+changes nothing, three within a few frames do, and a hiccup is over after a tenth of a second, however long the frames are. Until then the picture is at most `3g` old, still less than the driver's own `4g`. While `c >= g` the count is high too, but then nothing waits anyway.
+`AheadTest` plays it with `c` between 6 and 14 ms and `g` = 11 ms: one waiting frame costs 5 % of all frames, the rule less than 1 %.
 
 The card writes the number of each finished frame into memory that the game reads. Asking the driver instead (`glClientWaitSync`) would make its own thread finish first.
 
@@ -381,7 +381,11 @@ corners compute the same thing from the same numbers, so they agree (A4). A wron
 *The order.* Nothing lies between `A` and `B` in the list. Sorting goes by the middle between corners 0 and 2, which both have in common, and keeps the order of what is equally far. So all
 other faces keep their order relative to both. ∎
 
-`PairsTest` checks what may be joined, `-Dduel.twin=pairs` compares pictures with and without.
+*With a shader pack* each quad has marks of its own, so pairs stay two. But if all translucent quads of a section lie on one level, as on a lake, none of them covers another one that faces the same side without
+doing so in the list as well, and nobody sees both sides at once. So those that face up go first, those that face down after them, both in their old order (`Blending.upFirst`), and `cull.csh` draws only the part on the camera's side.
+Which side that is follows from the bounds of the section, as for opaque sides. At the coast that leaves half of the triangles.
+
+`PairsTest` checks what may be joined, `BlendingTest` what may be split, `-Dduel.twin=pairs` compares pictures with and without.
 
 ## Lemma 17: an edge too faint to see
 
@@ -490,6 +494,9 @@ The narrow search of Lemma 3 holds for every place of the eye in `M` and every d
 
 Sections with faces that lean out are never left out. If the eye is not in `M` or outside of the world, there is no glance and all of the reach is taken. ∎
 
+*When it is worth it.* Looking takes time on the processor and saves some on the card. If the card is done with all frames before (`Ahead.isCardWaiting`), it is the processor everybody waits for, and there is no glance either. That is the same case as above, so the picture stays the same. While a world is being built,
+the reach changes with nearly every frame and the glance would have to be repeated each time, just when the processor has the most to do. It also rests for some frames after it took several times as long as usual (`Pause`), as in the first seconds, before Java has translated it.
+
 `GlanceTest` sends 600,000 lines through random worlds and views, also right along the borders of sections.
 
 ## Lemma 26: there is only one sorted order
@@ -546,6 +553,102 @@ Every Mac and many older cards stop before OpenGL 4.3: no compute shaders, no st
 
 `InViewTest` compares both kinds of lists, `ArenaTest` looks at the blocks, and the startup test draws with a driver that hides everything after OpenGL 3.3 and compares the picture.
 
+## Lemma 30: memory that goes back
+
+The corners, boxes and marks of all quads each lie in one buffer that the driver fills page by page (`GL_ARB_sparse_buffer`). It grows by eight megabytes, or a 32nd if that is more, and once everything around the
+player is built, `Arena.enough` gives back what lies behind the last range in use, except for an eighth of such a step. Reading a page that is gone gives any value and does nothing else, so no such value may reach the picture.
+
+- *Only free quads go.* `enough` ends behind the last range in use, and `Arena` never hands out a range twice.
+- *Free quads do not show.* Every draw and every test takes its quads from the ranges of sections that are stored now, with one exception: the list of the last frame. Freeing a section clears its bits in `visible`,
+  which never shrinks, and the programs for a list with gone quads look at the bit. All four corners of such a quad then land on the same point, which covers no pixel, whatever a shader pack read for them before.
+- *Later commands do not reach back.* OpenGL runs commands in the order they were given, so a draw from before still finds the page.
+- *It does not swing.* Memory goes back only if more than a quarter of a step is free, and an eighth stays. So between going back and growing again there are always at least 16,384 new quads behind the last range, and placing a block
+  makes neither of the two happen. ∎
+
+`ArenaTest` checks the bounds with random sizes, and the pixel count flies through a world where sections come and go.
+
+## Lemma 31: one list is enough
+
+A tested frame draws the list of the frame before, works out its own and draws what is new in it. Both lists lie in the same buffer `list`, one after the other in time. Only the bits in `visible` and the draws in `frame` exist twice.
+
+- *The old one is not needed any more.* `drawKnown` is the only one that reads it, before anything is tested. The tests ask the bits of the last frame whether a quad was drawn, never its list.
+- *Nobody writes too early.* `pick` starts with `glMemoryBarrier` for storage buffers, which puts every access from before in front of every access after it, reading as well as writing. The depth it tests against comes from that very
+  draw anyway.
+- *Frames that repeat.* The buffer holds the list of the last tested frame, together with the draws in `last.frame`, until the next tested frame comes to its `pick`. Frames without a test do not touch it.
+- *Its size.* A quad gets at most one place per frame, so four bytes for each opaque one are enough. When that number grows or shrinks, the buffer follows right before `pick`, where its content is not needed. ∎
+
+## Lemma 32: numbers for those that have something to draw
+
+`Grid` has a place, a *slot*, for every section around the player, and most of them are air or stone that nobody sees. So everything that is only needed for drawing goes by a second number, the *home*. `Homes` gives it to a section when
+its first quads arrive and takes it back when the last ones leave. The lists of `Card.choose` name homes, and a frame reads through them where a section is and which quads it has. No list may ever show a section other than the one it means.
+
+- *One home, one section.* `moveIn` takes a number nobody has, a new one or one from `free`. A number gets into `free` once per `moveOut`, and there `Section.home` forgets it, so it cannot get there twice.
+- *A list keeps its meaning.* It names homes of sections that lived there when it was made. Until the next list, a home that is given back waits in `left`, so whoever moves in gets another one. What the list then finds there is either the section it means,
+  perhaps with newer quads, or nothing: `leave` sets all counts to 0 for the processor as for the graphics card, and no count, no draw.
+- *The next list names none of them.* A slot is in it only if `Grid.content` says that it has quads. Every way to lose the last quads sets that to 0 before the next list: an empty mesh in `accept`, another position in `Grid.center`,
+  and a graphics card without any room left in `Engine.store`. So a slot in the list always has a section with a home, and what waited in `left` is free. ∎
+
+`HomesTest` moves sections in and out at random and compares what every list finds with what it meant.
+
+## Lemma 33: 128 chunks
+
+Everything above holds for any render distance as long as no number runs out of room. `D` is at most 128 chunks, 2048 blocks.
+
+- *Places stay exact.* `(origin - CameraBlock) * 2048 + place - 16384` is a whole number below `(2048 + 32) * 2048 + 2^16 < 2^23`. A `float` holds every whole number up to 2^24, so Lemma 28 needs nothing else.
+- *Quads can be counted.* There are at most `2^28` of them. The first corner of the last one is number `2^30`, and 31 bits are enough for the draws. `cull.csh` puts blocks of 32 next to a layer into one number, with 27 bits for the block: it needs 23.
+- *Pages fit together.* Shaders see at most 2 GB of a buffer. Farther than 45 chunks `Corners` therefore binds 4 or 8 parts of the same buffer, each `PAGE` corners long, and corner `i` is number `i % PAGE` of part `i / PAGE`. The parts follow each other without a
+  gap, so that is the corner the whole buffer has there. A part that begins behind the end of the buffer is never read: no section has quads there. `PAGE` is a multiple of 128, so a quad and its block of 32 lie in one part.
+- *A full card shows a smaller world, not a broken one.* `Card.store` says no before anything is written: when the arena has reached `most`, or when `VideoMemory` finds less than a 16th of the card free. The section stays empty until the frame ends, and the next one
+  starts over with a render distance for as many columns as did fit. An arena begins with a gigabyte at most, however large the last one was, so everything beyond has been asked for. The window next to the settings has a limit of its own.
+- *Nobody relies on more than the driver gives.* Mesa makes no buffer beyond 4 GB at all. `Buffer.reservable` tries how large one can get, and `most` ends there. ∎
+
+`TerrainShaderTest` compiles the programs with pages, and the pixel count runs once with pages of 131,072 quads, so that every picture needs several.
+
+## Lemma 34: what hangs in a frame
+
+An item frame is two models that Minecraft writes quad by quad in every picture. `Hung` keeps the vertices of each and repeats them.
+
+What `ModelBlockRenderer.renderModel` writes for the frame follows from its pose, the model, the light and the overlay; the colour is white and there is no block state. What `ItemRenderer.renderStatic` writes for the item follows from
+
+- the model that `getModel` finds for the stack, which is asked for in every picture, so a compass still turns. Only plain `SimpleBakedModel`s count: their quads are fields that nobody writes. Items with a renderer of their own (shields, heads, tridents) and models
+  of other mods are drawn as usual;
+- the kind of item, which picks the buffer, and whether the picture is drawn in "Fabulous!", which picks another one for what blends;
+- whether it shines. A compass or a clock that does is left out, as its shine is worked out from the pose;
+- the colours of the quads that ask for one. There are few different numbers among the quads of a model, and `Hung` asks for each of them in every picture;
+- light, overlay and pose.
+
+`Tape` holds all of that. The upper three columns of the pose and its normal matrix are compared bit by bit, so turning the item in the frame or a mod that leans it makes a new tape. The fourth column is the place of the frame seen from the camera. The tape is written with
+zero there, and the place is added when it is repeated. For a corner `v` Minecraft calculates `R v + t`, and so does `Hung`, only that the sum is rounded once in between: as in Lemma 11 that is less than 2^-16 blocks within 64 blocks. The shine lies on corners
+that went the same way, so both still have the same depth to the last bit. ∎
+
+A frame that shows its name, a map in it and the events that other mods listen to are outside of both calls and stay what they are. If a foreign mixin has a say in one of the methods that the calls go through, nothing is repeated. `HungTest` compares every vertex.
+
+## Lemma 35: rain without the air in between
+
+Minecraft hangs a *curtain* into every column of blocks around the player: a standing rectangle with the picture of rain or snow on it. 97 of 100 pixels of that picture are empty, and 21 curtains stand behind each other. `Rain` lets Minecraft
+write its curtains as always, reads them again, and draws of each only *streaks*: rectangles of the picture that together hold everything visible in it.
+
+Let `T` be the picture with `W x H` texels, repeated without end and read without smoothing, and `alpha` at most 1 in the colours of the curtains. A texel is *visible* if its own alpha is at least 0.1, because Minecraft's shader throws everything below away.
+
+- *Nothing is missing.* `Streaks` puts every visible texel into a streak and moves each border `1/16` texel outwards, except at the edge of the picture. A curtain covers a range of the picture, cut at whole numbers into *tiles*. `Curtains` makes one entry for every
+  tile that the curtain touches, and the vertex shader cuts each streak to the range of the curtain. So a pixel of the curtain that shows a visible texel lies in a streak. What is left out besides lies in no view: a curtain is kept between the heights at which,
+  for each of the six planes, at least one of its two upright edges is on the inner side, with 0.01 blocks to spare.
+  Columns of blocks that are behind one of the planes with all of the curtain, whichever way it hangs, are left out before Minecraft writes them. In the column around the camera Minecraft divides 0 by 0 for the direction of its curtain, so that one has no
+  place at all and nobody ever saw it.
+- *Nothing is drawn twice.* Two streaks of one tile lie at least one texel apart, as those that touch, even with a corner, are joined until none do. `1/16` on both sides leaves a gap.
+- *What a pixel gets is the same.* A streak lies in the plane of its curtain and has the picture, the light and the colour of it at every place. Minecraft's fog follows from the distances of the four corners, straight between them in each of the two triangles, so the
+  fragment shader works out just that, from the same four distances. Pixels of a streak that show an empty texel are thrown away here as there.
+- *The order stays.* Blending depends on it. Entries follow each other as the curtains did, and within a curtain no pixel is drawn twice.
+
+All of this is meant up to rounding: Minecraft interpolates over the whole curtain, `Rain` over a part of it. `Curtains` takes the whole numbers off the place in the picture first, which loses nothing, so the last bit counts for less than it does in Minecraft. ∎
+
+How much that is can be counted. `-Dduel.show=true -Dduel.prices=rain -Dduel.rainproof=true` draws every picture both ways, in rain and in snow, and compares them pixel by pixel. At 1920 x 1080 about 800 of 400,000 pixels with rain differ, 0.2 %, where the border of
+a drop falls on one side of the middle of a pixel or on the other. As a ruler it also moves the whole rain aside: by 1/256 of a pixel, and 0.45 % differ, by 1/64, and 1.5 % do. So both ways are less than half of 1/256 of a pixel apart, and the graphics card itself
+places corners no finer than that.
+
+Minecraft draws by itself if the shader or the picture is not what this needs: a shader pack, a resource pack with another `particle` or `fog.glsl`, a smoothed picture, a curtain that is no upright rectangle, or a picture that is too full. `StreaksTest` and
+`CurtainsTest` compare both ways at random places, and `-Dduel.show=true -Dduel.prices=rain` measures what it brings.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count
@@ -568,3 +671,79 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 - All corners lie in one buffer. If they need more than the card allows (`Corners.most`: at least 128 MB as a storage buffer, and where that is below 1 GB as many as a buffer texture may have), nothing is left out: Damascium says so in the
   log and Minecraft draws the terrain from then on.
 - Translucent faces are tested per section (Lemma 1) and otherwise all drawn.
+
+## Lemma 36: no picture before its time
+
+With a shader pack the card needs `g` = 14 ms and the processor `c` = 1.5 ms. By lemma 12 a frame is begun `g` before the card gets to it, and then lies there for `g - c`. It might as well be begun later, and know more of what the player does.
+
+A picture has marks: before each layer of the terrain and before each program that a pack runs over the whole screen. Let `r(k)` be how long the card works from mark `k` to the end. `Stamps` measures it every 32nd frame, `Rest` keeps the smaller of the
+last values and follows larger ones slowly. Then `Ahead` begins frame `n` once the card gets to mark `k` of frame `n-1`, the last one with `r(k) >= 5/4 c + 0.5 ms`. Here `c` is the longest that the processor needed for any of the last frames, apart from
+single hiccups. Without such a mark lemma 12 stays in charge.
+
+- *The card never stands still because of it.* Frame `n` is handed over at most `w + c` after the card got to the mark, where `w` is how late the game notices, see lemma 37. That is less than `r(k)`, so the card is still busy with frame `n-1`, and goes on with `n` at once.
+- From the last look at mouse and keyboard to the finished picture it takes `r(k) + g`. With enough marks that is little more than `c + g`, instead of `2g`, and `4g` as the driver has it.
+- *If `r` or `c` change,* a frame can come too late. The card then waits for less than `c`, and `Lateness` counts it like any other: three within a few frames bring back the longer queue.
+- *A wrong mark does no harm.* If a frame has fewer marks than the ones before, it is not marked at all, and lemma 12 decides about the next one. If its marks are others, the next one begins too early, or too late as above.
+- Each mark is a write of four bytes on the card, and only one per frame. Frames below 4 ms have none. ∎
+
+`RestTest` plays it with the times of a real pack: the same number of frames as before, to the last digit, with a delay of 1.2 instead of 2 frames. With ticks, and with chunks that take the processor 4 ms more in one of a hundred frames, it costs less than 0.2 %.
+
+Whoever chooses a number at *Frames prepared ahead* gets exactly that many instead (`FramesAhead`). The game waits before it looks at mouse and keyboard there as well.
+
+## Lemma 37: asleep while the card works
+
+The game waits for a number that the card writes. Asking for it every 50 µs wakes the processor about 90 times in each frame with a shader pack, and that takes 0.5 ms of its time.
+
+`Naps` knows how long the last waits took: `E` follows shorter ones at once and longer ones slowly. After waiting for `t` it sleeps for `(E - t) / 4`, but at least 50 µs and at most 1 ms.
+
+- *Late by a quarter of the surprise.* Let the number be there after `A`, in the middle of a nap that began at `t <= A`. If the nap is longer than 50 µs, it ends at `t + (E - t) / 4 = 3/4 t + E/4 <= 3/4 A + E/4`, so it is late by at most `(E - A) / 4`. Otherwise by at most 50 µs. How late the system wakes it comes on top, about 60 µs on Linux.
+- Lemma 36 leaves 0.5 ms and a quarter of `c`. That is used up only if a wait is 1.6 ms shorter than all of the last ones.
+- *A few naps.* As long as `E - t` is above 0.2 ms, each nap takes a quarter of it or a whole millisecond. For 8 ms these are 4 naps of 1 ms and 11 shorter ones, and then one or two of 50 µs. ∎
+
+Waits below 0.3 ms are not worth a nap, the game asks all the time there for the first 0.15 ms.
+
+## Lemma 38: the straight way of the light
+
+Lemma 7 finds the sections for the map of a pack's light through everything that has any connection to the sky. That is most of the caves. But the light comes straight from one direction `L`, and only places in sight are ever looked up on the map. So `Rays` asks
+for less: a section `S` has to be on the map if some line with the direction `L` goes from something in sight up to `S`, and on from there up to the sky.
+
+*What the map says.* Take a place `P` in sight and the line `P + t L`. The map keeps the face on it that is nearest to the light. Call its section `S`. All of the following holds for `S`, so nothing that decides what the map says there is missing.
+
+- *Down to `P`.* The line goes from `S` to `P` through a chain of sections, each sharing a side with the next. What is in them does not matter: whatever is between `S` and `P` would only be on the map if `S` was not. (`isAbove`)
+- *Up to the sky.* Nothing on the line is nearer to the light than the face in `S`, so from there on it meets no face that is on the map. If everything on this part is on the map, the line only passes blocks that are not opaque, and within a section it connects two sides that see each
+  other, as in lemma 3. `S` itself is exempt, as the face may be on its side, or right behind it. (`isLit`)
+
+Both parts only move along `L`, so they leave a section only through sides that `L` points out of, or on the way down into (`towards`, `back`). And every section `N` on them meets `S` moved along `L`: for two boxes of 16 blocks, `d` sections apart along an axis,
+this means `16 (d - 1) <= t L <= 16 (d + 1)` on each axis with one common `t` (`isOnTheWay`). `Rays` follows all ways that these rules allow, and goes through a section again when it turns up at another entrance. A section that no light gets into cannot be on the way to
+another one, so those found to be dark end the search early.
+
+*Where the map ends.* A mountain in the way of the light may not be on the map: because the terrain ends there, because it is further away than the pack wants to have shadows, or because it is closer to the light than the map begins. Then the light comes in through the ground. Nothing has a face in
+there, so the first one the map gets may be any, a ceiling as well, and the section around it need not see the sky at all. With all of these on the map a cave deep down stays dark. (Iris has only those on it that
+were in sight at some time, as it has nothing built for its map. Whoever teleports into such a cave with Iris stands in the sun there, minutes later too.)
+
+- *How far* (`isMissing`). `cull.csh` keeps what begins less than `R` blocks away from the camera along each axis, `R` being the pack's distance and the 1.125 blocks that Sodium adds to each section. The camera is somewhere in its own section, so a section `d` further
+  begins between `16 (d - 1)` and `16 d` blocks away: up to `d = ceil(R / 16) - 1` it is on the map for certain. While the camera is already next door and the next search not done, `R` is 16 blocks more, so that still holds. `S` itself can be up to `ceil(R / 16) + 1` away then. If `N` is too far away
+  along an axis and `S` just as far, both are on the map or none.
+- *How close* (`closest`). Something at `Q` is on the map if `(Q - C) . L` is not more than what the map covers towards the light (`shadowDepth`), `C` being the camera, which may be next door. But many packs squeeze the map along the light,
+  and then much more is on it. So this only counts while a corner comes close to where the map begins: every corner on the map looks for that (`damascium_cut`), and what would be cut off is on the map or it would not matter.
+- If the line comes from a section that may be missing or from outside, into one that is not only air, it may be inside of a block there. From there down to `P` every section counts, whatever its sides see (`comesThroughGround`), and with all its sides (`whole`), as lemma 7 leaves out those the light does
+  not fall on only because something else is in front. If it comes into air, the face it meets next is one the light falls on, and the rules above go on from there.
+
+*Around `P`.* Packs smooth the edges of shadows, so they also read what is next to `P`. All places up to 16 blocks away from a section in sight count as in sight (`widen`). Beyond the end of the terrain there may be that of Distant Horizons, so a line that leaves through an open side counts as well.
+
+*Far away.* For sections more than twelve columns away it is enough that light only ever goes on: `flood` goes once from the sky and the ends of the map through all sections, only against `L`. That finds more than the ways above, never less, so whatever it does not find is dark for the
+close ones as well.
+
+*The light moves.* All of this is done for every direction up to three degrees away from `L`: two such vectors of length 1 differ by less than 0.055 along each axis (`SPREAD`), so `t L` becomes anything from `t (L - 0.055)` to `t (L + 0.055)`. After about two and a half
+degrees, that is ten seconds, the next search begins on another thread, and those that are new get built before the light reaches them. If it jumps, the picture waits for the search, as after a jump of the camera. Near the horizon sun and moon take turns, and they stand across from each other, so
+there both count.
+
+*Faces that lean out* of their section can be in any of the sections around it, so they count as soon as one of those does. *Mobs* throw shadows as well: `Landscape.mayShow` leaves out those in sections that were looked at and are not needed. Sections without any face are not looked at, so whoever is
+in there is drawn.
+
+*A block in empty air* gives a section its first face. Nobody has looked at that one, so until the next search is done it is on the map with all of its sides.
+
+So with a pack the sections in reach are those of lemma 3, and these. For the packs that want to have everything on the map (`everyShadow`) it stays as in lemma 7, and so it does if the light has an angle of view, as `L` is not the same everywhere then. ∎
+
+`RaysTest.everyRayMeetsTheSameFace` sends lines up from places in sight through random worlds, with the light up to three degrees off and the camera anywhere next door. With `-Dduel.proof=shadow` the game builds everything, also what nobody needs, and counts the pixels of the
+map in which anything that was left out would be nearer to the light.

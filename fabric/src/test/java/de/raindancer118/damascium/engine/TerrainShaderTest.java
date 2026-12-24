@@ -26,7 +26,7 @@ class TerrainShaderTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"SINGLE,OPAQUE", "FLOWERS,ALPHA_TEST 0.5", "FLOWERS,ALPHA_TEST 0.1", "LISTED,SINGLE,OPAQUE", "LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "WATER",
-		"WATER,HULLS", "OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER", "OLD,TEXELS,WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
+		"WATER,HULLS", "PAGES 4,PAGE 134213632u,LISTED,SINGLE,OPAQUE", "PAGES 8,PAGE 134213632u,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "PAGES 8,PAGE 134213632u,WATER,HULLS", "OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER", "OLD,TEXELS,WATER,HULLS", "TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
 	void everyVariantCompiles(String defines, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = defines.split(",");
@@ -48,6 +48,13 @@ class TerrainShaderTest {
 	void cloudsCompile(String define, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		assertNull(Glslang.check(folder, Map.of("vert", text("clouds.vsh", define), "frag", text("clouds.fsh", define))));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"NEW", "OLD"})
+	void rainCompiles(String define, @TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		assertNull(Glslang.check(folder, Map.of("vert", text("rain.vsh", define), "frag", text("rain.fsh", define))));
 	}
 
 	/** glslang lets it pass, drivers do not. */

@@ -8,6 +8,8 @@ import org.lwjgl.opengl.GL43C;
 public final class Abilities {
 	/** Without compute shaders, storage buffers or changing things without binding them, like every Mac. {@link OldCard} draws the terrain then. */
 	public static final boolean OLD = Boolean.getBoolean("damascium.old") || !isModern();
+	/** Whether an attribute can stay the same for a whole instance. Minecraft asks for OpenGL 3.2, and many drivers then offer what is newer only as an extension. */
+	static final boolean INSTANCES = GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_instanced_arrays;
 
 	private Abilities() {
 	}

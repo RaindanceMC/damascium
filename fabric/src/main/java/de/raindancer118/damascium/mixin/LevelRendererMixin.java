@@ -2,14 +2,19 @@ package de.raindancer118.damascium.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.SheetedDecalTextureGenerator;
 import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import de.raindancer118.damascium.batch.Batches;
 import de.raindancer118.damascium.batch.Batching;
 import de.raindancer118.damascium.batch.Still;
+import de.raindancer118.damascium.engine.Ahead;
 import de.raindancer118.damascium.engine.Engine;
+import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.platform.Stages;
 import de.raindancer118.damascium.shading.TerrainPasses;
@@ -98,6 +103,9 @@ abstract class LevelRendererMixin {
 	/** How often blocks or their light changed. */
 	@Unique
 	private int damascium$changes;
+	/** Whether the rain that nobody can see may be left out */
+	@Unique
+	private boolean damascium$knowsView;
 	/**
 	 * Sable keeps the sections of its ships beside Minecraft's and builds and draws them from inside of these methods. For it they
 	 * run to their end, with nothing left to do for the world itself.
@@ -135,6 +143,7 @@ abstract class LevelRendererMixin {
 	@Inject(method = "setLevel", at = @At("HEAD"))
 	private void damascium$leave(ClientLevel next, CallbackInfo ci) {
 		damascium$close();
+		Engine.nextWorld();
 		if (next == null) {
 			Engine.tidy();
 		}
@@ -192,20 +201,38 @@ abstract class LevelRendererMixin {
 		}
 	}
 
+	/** A shader pack may leave out the sky behind the terrain, but only if it knows where that is. */
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", remap = false))
+	private void damascium$updateEarly(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light, Matrix4f view, Matrix4f projection, CallbackInfo ci,
+		@Local Frustum frustum) {
+		if (damascium$engine != null && damascium$engine.wantsEarly() && !damascium$isOutdated()) {
+			damascium$engine.updateEarly(camera.getPosition(), frustum, damascium$prepareUpdate(camera, minecraft.player.isSpectator()));
+		}
+	}
+
+	@Unique
+	private boolean damascium$isOutdated() {
+		return minecraft.options.getEffectiveRenderDistance() != lastViewDistance || damascium$engine.isOutdated();
+	}
+
+	/** @return whether walls hide what is behind them */
+	@Unique
+	private boolean damascium$prepareUpdate(Camera camera, boolean spectator) {
+		Entity.setViewScale(Mth.clamp(minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5) * minecraft.options.entityDistanceScaling().get());
+		damascium$engine.hurry(minecraft.options.prioritizeChunkUpdates().get());
+		var pos = camera.getBlockPosition();
+		return minecraft.smartCull && !(spectator && level.getBlockState(pos).isSolidRender(level, pos));
+	}
+
 	/** Does not end the method, because Fabric API tells other mods at its end that the terrain can be drawn. What is left of it does nothing. */
 	@Inject(method = "setupRender", at = @At("HEAD"))
 	private void damascium$update(Camera camera, Frustum frustum, boolean captured, boolean spectator, CallbackInfo ci) {
-		if (damascium$engine == null ? Engine.isMissing() : minecraft.options.getEffectiveRenderDistance() != lastViewDistance || damascium$engine.isOutdated()) {
+		if (damascium$engine == null ? Engine.isMissing() : damascium$isOutdated()) {
 			allChanged();
 		}
-		if (damascium$engine == null) {
-			return;
+		if (damascium$engine != null) {
+			damascium$engine.update(camera.getPosition(), frustum, damascium$prepareUpdate(camera, spectator));
 		}
-		Entity.setViewScale(Mth.clamp(minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5) * minecraft.options.entityDistanceScaling().get());
-		var pos = camera.getBlockPosition();
-		boolean inside = spectator && level.getBlockState(pos).isSolidRender(level, pos);
-		damascium$engine.hurry(minecraft.options.prioritizeChunkUpdates().get());
-		damascium$engine.update(camera.getPosition(), frustum, minecraft.smartCull && !inside);
 	}
 
 	@WrapWithCondition(method = "setupRender", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ViewArea;repositionCamera(DD)V"))
@@ -237,6 +264,7 @@ abstract class LevelRendererMixin {
 
 	@Inject(method = "renderSectionLayer", at = @At("HEAD"), cancellable = true)
 	private void damascium$draw(RenderType type, double x, double y, double z, Matrix4f view, Matrix4f projection, CallbackInfo ci) {
+		Ahead.mark();
 		if (damascium$engine != null) {
 			damascium$engine.draw(type, view, projection, x, y, z);
 			if (damascium$GUESTS) {
@@ -353,6 +381,27 @@ abstract class LevelRendererMixin {
 	private void damascium$statistics(CallbackInfoReturnable<String> result) {
 		if (damascium$engine != null) {
 			result.setReturnValue(damascium$engine.statistics());
+		}
+	}
+
+	@Inject(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setShader(Ljava/util/function/Supplier;)V", shift = At.Shift.AFTER, remap = false))
+	private void damascium$beginRain(CallbackInfo info) {
+		damascium$knowsView = Rain.begin();
+	}
+
+	/** The place is the column, and Minecraft goes on with the next one if it never rains there. */
+	@ModifyExpressionValue(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/biome/Biome;hasPrecipitation()Z"))
+	private boolean damascium$rainInView(boolean rains, @Local(argsOnly = true, ordinal = 0) double x, @Local(argsOnly = true, ordinal = 1) double y, @Local(argsOnly = true, ordinal = 2) double z,
+		@Local(ordinal = 3) int reach, @Local BlockPos.MutableBlockPos column) {
+		return rains && (!damascium$knowsView || Rain.isInView(column.getX(), column.getZ(), x, y, z, reach));
+	}
+
+	@WrapOperation(method = "renderSnowAndRain", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/BufferUploader;drawWithShader(Lcom/mojang/blaze3d/vertex/MeshData;)V"))
+	private void damascium$rain(MeshData mesh, Operation<Void> draw) {
+		if (Rain.draw(mesh)) {
+			mesh.close();
+		} else {
+			draw.call(mesh);
 		}
 	}
 }
