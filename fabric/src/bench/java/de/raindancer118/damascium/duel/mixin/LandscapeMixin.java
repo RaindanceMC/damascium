@@ -22,7 +22,7 @@ abstract class LandscapeMixin {
 	/** The proof wants to know what is in the sections nobody can see. */
 	@ModifyExpressionValue(
 			method = "buildInView",
-			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/Reach$Result;all()[I"))
+			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/Reachable;all()[I"))
 	private int[] duel$buildEverything(int[] all) {
 		return Proof.SHADOW ? IntStream.range(0, dirty.length).toArray() : all;
 	}
@@ -42,16 +42,6 @@ abstract class LandscapeMixin {
 	@Inject(method = "takeResult", at = @At("HEAD"))
 	private void duel$searched(CallbackInfo ci) {
 		Causes.SEARCH.happened();
-	}
-
-	@Inject(method = "upload", at = @At("HEAD"))
-	private void duel$uploads(CallbackInfo ci) {
-		Parts.UPLOAD.begin();
-	}
-
-	@Inject(method = "upload", at = @At("RETURN"))
-	private void duel$uploaded(CallbackInfo ci) {
-		Parts.UPLOAD.end();
 	}
 
 	@Inject(method = {"search", "listSections"}, at = @At("HEAD"))

@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.shading.ScreenPasses", remap = false)
 abstract class ChainMixin {
-	@WrapOperation(method = "run(II)V", at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/shading/Linked;use(I)V"))
+	@WrapOperation(method = "run(II)V", at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/shading/LinkedProgram;use(I)V"))
 	private void duel$begin(@Coerce Object program, int picture, Operation<Void> use) {
 		GpuTimer.beginPass(((LinkedAccessor) program).duel$name());
 		use.call(program, picture);
@@ -22,7 +22,7 @@ abstract class ChainMixin {
 
 	@Inject(
 			method = "run(II)V",
-			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/shading/Screen;draw()V", shift = At.Shift.AFTER))
+			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/shading/ScreenQuad;draw()V", shift = At.Shift.AFTER))
 	private void duel$end(CallbackInfo ci) {
 		GpuTimer.endPass();
 	}

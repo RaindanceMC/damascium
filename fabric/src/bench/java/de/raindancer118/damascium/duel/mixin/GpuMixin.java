@@ -120,7 +120,7 @@ abstract class GpuMixin {
 	}
 
 	@Inject(
-			method = {"cullOpaque", "cullTranslucent", "pick", "drawKnown", "drawNew", "drawInView", "drawShadow", "buildPyramid"},
+			method = {"cullOpaque", "cullTranslucent", "pick", "drawKnown", "drawNew", "drawShadow", "buildPyramid"},
 			at = @At("RETURN"))
 	private void duel$done(CallbackInfo ci) {
 		GpuTimer.endPass();

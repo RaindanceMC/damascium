@@ -103,6 +103,9 @@ test {
 	useJUnitPlatform()
 	// Mixins of a mod that only exists for tests, nobody may load them
 	exclude 'other/**', '**/toys/**'
+	// BenchMixinsTest looks into them. On the class path the loader would take them for a mod
+	inputs.files sourceSets.bench.output
+	systemProperty 'damascium.benchClasses', sourceSets.bench.output.classesDirs.asPath
 }
 
 processResources {
