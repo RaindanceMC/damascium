@@ -2,8 +2,8 @@
  * Draws the world with a shader pack.
  *
  * <p>{@link de.raindancer118.damascium.shading.Shading} holds the chosen pack, {@link de.raindancer118.damascium.shading.PendingPack} gets
- * the next one ready in the background, and a {@link de.raindancer118.damascium.shading.Pipeline} has everything
- * that one dimension needs. {@link de.raindancer118.damascium.shading.Frame} is where Minecraft hands over during a picture:
+ * the next one ready in the background, and a {@link de.raindancer118.damascium.shading.Pipeline} has everything that one dimension needs.
+ * {@link de.raindancer118.damascium.shading.Frame} is where Minecraft hands over during a picture:
  * <ol>
  * <li>{@link de.raindancer118.damascium.shading.Shadow} draws the map of what the sun sees,
  * <li>the world goes into the {@link de.raindancer118.damascium.shading.Buffers} of the pack, terrain through
