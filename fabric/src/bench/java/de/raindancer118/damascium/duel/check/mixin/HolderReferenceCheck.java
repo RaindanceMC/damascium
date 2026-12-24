@@ -9,6 +9,7 @@ import net.minecraft.tags.TagKey;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** Whether something has a tag */
 @Mixin(value = Holder.Reference.class, priority = 2000)
 abstract class HolderReferenceCheck<T> {
 	@Shadow
@@ -16,7 +17,7 @@ abstract class HolderReferenceCheck<T> {
 
 	/** Around the whole method. An injection at its returns would not see those of the shortcut. */
 	@WrapMethod(method = "is(Lnet/minecraft/tags/TagKey;)Z")
-	private boolean damascium_duel$tagged(TagKey<T> tag, Operation<Boolean> is) {
+	private boolean duel$tagged(TagKey<T> tag, Operation<Boolean> is) {
 		boolean found = is.call(tag);
 		Compare.tag(tags, tag, found);
 		return found;

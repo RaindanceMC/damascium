@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+/** The long ways that the mixins of {@link Checks} compare the shortcuts with */
 public final class Compare {
 	private Compare() {}
 

@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** How long drawing everything in view takes, without any test of what is hidden */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.engine.TerrainRenderer")
 abstract class CardMixin {

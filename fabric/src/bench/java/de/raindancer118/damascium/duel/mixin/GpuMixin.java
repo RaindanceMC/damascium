@@ -3,7 +3,10 @@ package de.raindancer118.damascium.duel.mixin;
 import de.raindancer118.damascium.duel.Causes;
 import de.raindancer118.damascium.duel.GpuTimer;
 import de.raindancer118.damascium.duel.Reveal;
+import de.raindancer118.damascium.engine.CullingNumbers;
+import de.raindancer118.damascium.engine.MeshPrints;
 import de.raindancer118.damascium.engine.Proof;
+import de.raindancer118.damascium.engine.ShadowProof;
 import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,7 +34,7 @@ abstract class GpuMixin {
 			Proof.stored(section, mesh);
 		}
 		if (MESHES) {
-			Proof.built(section, mesh);
+			MeshPrints.add(section, mesh);
 		}
 	}
 
@@ -47,8 +50,8 @@ abstract class GpuMixin {
 
 	@Inject(method = "drawOpaque", at = @At("RETURN"))
 	private void duel$afterOpaque(@Coerce Object viewpoint, CallbackInfo ci) {
-		if (Boolean.getBoolean("duel.numbers")) {
-			Proof.numbers(this);
+		if (CullingNumbers.ARE_WANTED) {
+			CullingNumbers.frame(this);
 		}
 		if (PROOF) {
 			Proof.end(this, viewpoint);
@@ -109,8 +112,8 @@ abstract class GpuMixin {
 
 	@Inject(method = "drawShadow", at = @At("RETURN"))
 	private void duel$shadowed(int layer, @Coerce Object light, Matrix4f picture, CallbackInfo ci) {
-		if (Proof.SHADOW) {
-			Proof.shadow(this, layer, light);
+		if (ShadowProof.IS_WANTED) {
+			ShadowProof.check(this, layer, light);
 		}
 	}
 

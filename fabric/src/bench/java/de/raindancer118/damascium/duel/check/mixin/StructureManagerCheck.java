@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** Which structures are at a block, and whether one of their pieces is */
 @Mixin(value = StructureManager.class, priority = 2000)
 abstract class StructureManagerCheck {
 	@Shadow
@@ -22,7 +23,7 @@ abstract class StructureManagerCheck {
 	private LevelAccessor level;
 
 	@WrapMethod(method = "structureHasPieceAt")
-	private boolean damascium_duel$pieces(BlockPos pos, StructureStart start, Operation<Boolean> has) {
+	private boolean duel$pieces(BlockPos pos, StructureStart start, Operation<Boolean> has) {
 		boolean found = has.call(pos, start);
 		Checks.same("pieces of structures", found == start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().isInside(pos)),
 				() -> pos + " in " + start.getBoundingBox());
@@ -30,7 +31,7 @@ abstract class StructureManagerCheck {
 	}
 
 	@WrapMethod(method = "getAllStructuresAt")
-	private Map<Structure, LongSet> damascium_duel$references(BlockPos pos, Operation<Map<Structure, LongSet>> find) {
+	private Map<Structure, LongSet> duel$references(BlockPos pos, Operation<Map<Structure, LongSet>> find) {
 		var found = find.call(pos);
 		Checks.same("structures",
 				found.equals(level.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences()),

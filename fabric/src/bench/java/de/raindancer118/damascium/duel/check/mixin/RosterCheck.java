@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** The list of all chunks that tick */
 @Mixin(ServerChunkCache.class)
 abstract class RosterCheck {
 	@Shadow
@@ -23,7 +24,7 @@ abstract class RosterCheck {
 	@Inject(
 			method = "tickChunks",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/DistanceManager;getNaturalSpawnChunkCount()I"))
-	private void damascium_duel$walkThroughAll(CallbackInfo ci, @Local List<ServerChunkCache.ChunkAndHolder> called) {
+	private void duel$walkThroughAll(CallbackInfo ci, @Local List<ServerChunkCache.ChunkAndHolder> called) {
 		var all = new ArrayList<ServerChunkCache.ChunkAndHolder>();
 		for (var holder : chunkMap.getChunks()) {
 			var chunk = holder.getTickingChunk();

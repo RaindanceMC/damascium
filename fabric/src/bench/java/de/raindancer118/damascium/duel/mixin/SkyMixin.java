@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lets {@link SkyProbe} look at the picture after each step of a frame. */
 @Mixin(LevelRenderer.class)
 abstract class SkyMixin {
 	@Inject(method = "renderLevel", at = @At("HEAD"))

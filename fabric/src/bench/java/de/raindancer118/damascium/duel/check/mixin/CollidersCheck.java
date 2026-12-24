@@ -14,16 +14,17 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** What an entity bumps into and what it stands on */
 @Mixin(value = BlockColliders.class, remap = false)
 abstract class CollidersCheck {
 	@Inject(method = "around", at = @At("RETURN"))
-	private static void damascium_duel$around(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others,
+	private static void duel$around(CollisionGetter level, Entity entity, AABB box, List<VoxelShape> others,
 			CallbackInfoReturnable<List<VoxelShape>> cir) {
 		Compare.around(level, entity, box, others, cir.getReturnValue());
 	}
 
 	@Inject(method = "supporting", at = @At("RETURN"))
-	private static void damascium_duel$supporting(CollisionGetter level, Entity entity, AABB box,
+	private static void duel$supporting(CollisionGetter level, Entity entity, AABB box,
 			CallbackInfoReturnable<Optional<BlockPos>> cir) {
 		Compare.supporting(level, entity, box, cir.getReturnValue());
 	}

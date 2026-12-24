@@ -5,6 +5,7 @@ import de.raindancer118.damascium.engine.PlainPasses;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Holds the engine to one of its two ways to draw the terrain, see {@link PlainPasses#everythingInView}. */
 @Mixin(targets = "de.raindancer118.damascium.engine.Trial", remap = false)
 abstract class TrialMixin {
 	@ModifyReturnValue(method = "second", at = @At("RETURN"))

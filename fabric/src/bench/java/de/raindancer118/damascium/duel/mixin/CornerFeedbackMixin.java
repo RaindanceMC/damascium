@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lets {@link PlainPasses} switch off the culling of single quads. */
 @Mixin(targets = "de.raindancer118.damascium.engine.CornerFeedback", remap = false)
 abstract class CornerFeedbackMixin {
 	@Shadow

@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
+/** A chunk that somebody has just asked for is still the right one. */
 @Mixin(value = ServerChunkCache.class, priority = 2000)
 abstract class ServerChunkCacheCheck {
 	@Shadow
@@ -26,7 +27,7 @@ abstract class ServerChunkCacheCheck {
 
 	/** Around the whole method. An injection at its returns would not see those of the shortcut. */
 	@WrapMethod(method = "getChunk")
-	private ChunkAccess damascium_duel$recent(int x, int z, ChunkStatus status, boolean create, Operation<ChunkAccess> getChunk) {
+	private ChunkAccess duel$recent(int x, int z, ChunkStatus status, boolean create, Operation<ChunkAccess> getChunk) {
 		var chunk = getChunk.call(x, z, status, create);
 		if (status == ChunkStatus.FULL && Thread.currentThread() == mainThread && chunk instanceof LevelChunk found) {
 			var holder = getVisibleChunkIfPresent(ChunkPos.asLong(x, z));

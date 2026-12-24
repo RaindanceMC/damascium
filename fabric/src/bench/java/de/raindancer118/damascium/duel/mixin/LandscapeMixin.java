@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import de.raindancer118.damascium.duel.Causes;
 import de.raindancer118.damascium.duel.Parts;
 import de.raindancer118.damascium.duel.Reveal;
-import de.raindancer118.damascium.engine.Proof;
+import de.raindancer118.damascium.engine.ShadowProof;
 import java.util.stream.IntStream;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** What the engine does between frames: how often it searches and lists, and how long that takes. */
 @Mixin(targets = "de.raindancer118.damascium.engine.Landscape", remap = false)
 abstract class LandscapeMixin {
 	@Shadow
@@ -24,7 +25,7 @@ abstract class LandscapeMixin {
 			method = "buildInView",
 			at = @At(value = "INVOKE", target = "Lde/raindancer118/damascium/engine/Reachable;all()[I"))
 	private int[] duel$buildEverything(int[] all) {
-		return Proof.SHADOW ? IntStream.range(0, dirty.length).toArray() : all;
+		return ShadowProof.IS_WANTED ? IntStream.range(0, dirty.length).toArray() : all;
 	}
 
 	@Inject(method = {"update", "listSections"}, at = @At("HEAD"), cancellable = true)

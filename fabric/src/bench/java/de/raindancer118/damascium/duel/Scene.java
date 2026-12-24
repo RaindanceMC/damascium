@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.duel;
 
-import de.raindancer118.damascium.engine.Proof;
+import de.raindancer118.damascium.engine.MeshPrints;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -214,7 +214,7 @@ final class Scene {
 	}
 
 	private void compareMeshes(boolean isFirst, boolean isLast) {
-		var meshes = Proof.meshes();
+		var meshes = MeshPrints.all();
 		if (!isFirst) {
 			var before = Set.copyOf(MESHES);
 			var changed = meshes.stream().filter(mesh -> !before.contains(mesh)).toList();

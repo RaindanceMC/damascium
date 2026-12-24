@@ -8,15 +8,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Tells {@link Host} how long each tick of the server takes. */
 @Mixin(MinecraftServer.class)
 abstract class HostMixin {
 	@Inject(method = "tickServer", at = @At("HEAD"))
-	private void damascium$begin(BooleanSupplier hasTime, CallbackInfo info) {
+	private void duel$begin(BooleanSupplier hasTime, CallbackInfo info) {
 		Host.beginTick();
 	}
 
 	@Inject(method = "tickServer", at = @At("RETURN"))
-	private void damascium$end(BooleanSupplier hasTime, CallbackInfo info) {
+	private void duel$end(BooleanSupplier hasTime, CallbackInfo info) {
 		Host.endTick((MinecraftServer) (Object) this);
 	}
 }

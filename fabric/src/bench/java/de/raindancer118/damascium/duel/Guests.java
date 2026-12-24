@@ -40,7 +40,7 @@ final class Guests {
 			guest.setYHeadRot(guest.getYRot());
 			guest.setYBodyRot(guest.getYRot());
 			guest.setOldPosAndRot();
-			guest.getEntityData().set(PlayerAccessor.damascium$layers(), (byte) 127);
+			guest.getEntityData().set(PlayerAccessor.duel$layers(), (byte) 127);
 			guest.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(i % 2 == 0 ? Items.DIAMOND_SWORD : Items.OAK_LOG));
 			if (i % 3 == 0) {
 				guest.setItemSlot(EquipmentSlot.CHEST, new ItemStack(i % 2 == 0 ? Items.IRON_CHESTPLATE : Items.ELYTRA));

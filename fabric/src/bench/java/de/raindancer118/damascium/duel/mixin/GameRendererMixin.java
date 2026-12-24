@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Marks where a frame begins and ends for the clock of the graphics card. */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Unique

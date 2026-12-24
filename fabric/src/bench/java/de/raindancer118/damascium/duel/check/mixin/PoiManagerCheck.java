@@ -16,6 +16,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.SectionStorage;
 import org.spongepowered.asm.mixin.Mixin;
 
+/** Beds, bells and workplaces in a chunk */
 @Mixin(value = PoiManager.class, priority = 2000)
 abstract class PoiManagerCheck extends SectionStorage<PoiSection> {
 	private PoiManagerCheck() {
@@ -24,7 +25,7 @@ abstract class PoiManagerCheck extends SectionStorage<PoiSection> {
 
 	/** Around the whole method. An injection at its returns would not see those of the shortcut. */
 	@WrapMethod(method = "getInChunk")
-	private Stream<PoiRecord> damascium_duel$places(Predicate<Holder<PoiType>> type, ChunkPos pos, PoiManager.Occupancy occupancy,
+	private Stream<PoiRecord> duel$places(Predicate<Holder<PoiType>> type, ChunkPos pos, PoiManager.Occupancy occupancy,
 			Operation<Stream<PoiRecord>> getInChunk) {
 		var found = getInChunk.call(type, pos, occupancy).toList();
 		var expected = new ArrayList<PoiRecord>();

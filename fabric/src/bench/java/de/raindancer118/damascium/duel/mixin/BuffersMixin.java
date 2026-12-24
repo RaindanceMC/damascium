@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** How long the smaller copies of the pictures of a shader pack take */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.shading.Buffers", remap = false)
 abstract class BuffersMixin {

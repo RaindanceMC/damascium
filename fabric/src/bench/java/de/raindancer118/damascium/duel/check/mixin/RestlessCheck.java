@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Which sections of a chunk have blocks with random ticks */
 @Mixin(value = RandomTickSections.class, remap = false)
 abstract class RestlessCheck {
 	@Shadow
@@ -17,7 +18,7 @@ abstract class RestlessCheck {
 	private LevelChunkSection[] sections;
 
 	@Inject(method = "has", at = @At("RETURN"))
-	private void damascium_duel$askTheSection(int section, CallbackInfoReturnable<Boolean> cir) {
+	private void duel$askTheSection(int section, CallbackInfoReturnable<Boolean> cir) {
 		Checks.same("sections with random ticks", cir.getReturnValue() == sections[section].isRandomlyTicking(),
 				() -> "section " + section);
 	}

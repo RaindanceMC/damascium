@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** No fog in the pictures of {@link Reveal}. */
 @Mixin(FogRenderer.class)
 abstract class FogRendererMixin {
 	@Inject(method = "setupFog", at = @At("RETURN"))

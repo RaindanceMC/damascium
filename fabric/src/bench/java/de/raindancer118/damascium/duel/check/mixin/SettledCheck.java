@@ -11,10 +11,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** The biome of a block that has only one kind around it */
 @Mixin(value = SingleBiome.class, remap = false)
 abstract class SettledCheck {
 	@Inject(method = "find", at = @At("RETURN"))
-	private static void damascium_duel$found(SingleBiome.Loaded chunks, int x, int y, int z, CallbackInfoReturnable<Holder<Biome>> cir) {
+	private static void duel$found(SingleBiome.Loaded chunks, int x, int y, int z, CallbackInfoReturnable<Holder<Biome>> cir) {
 		Compare.biome((ServerChunkCache) chunks, new BlockPos(x, y, z), cir.getReturnValue());
 	}
 }

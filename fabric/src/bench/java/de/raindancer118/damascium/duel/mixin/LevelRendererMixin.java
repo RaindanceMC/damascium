@@ -23,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Splits up a frame into sky, terrain and clouds, and keeps still what would make two pictures differ. */
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
 	/** With -Dduel.flat=true no terrain gets any pixels, what remains is the price of its corners. */

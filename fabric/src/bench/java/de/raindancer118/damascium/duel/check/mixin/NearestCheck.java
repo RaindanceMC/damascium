@@ -9,10 +9,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Who is the nearest player */
 @Mixin(value = NearestPlayers.class, remap = false)
 abstract class NearestCheck {
 	@Inject(method = "find", at = @At("RETURN"))
-	private void damascium_duel$askEverybody(Iterable<? extends Entity> all, Predicate<? super Entity> counts, double x, double y, double z,
+	private void duel$askEverybody(Iterable<? extends Entity> all, Predicate<? super Entity> counts, double x, double y, double z,
 			CallbackInfoReturnable<Entity> cir) {
 		Entity nearest = null;
 		for (var one : all) {

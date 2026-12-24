@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Puts the camera where {@link Reveal} wants to take its picture from. */
 @Mixin(Camera.class)
 abstract class CameraMixin {
 	@Shadow

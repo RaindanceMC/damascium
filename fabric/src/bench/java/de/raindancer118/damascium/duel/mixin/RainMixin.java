@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Lets {@link RainProof} see the rain before Minecraft draws it once more. */
 @Mixin(value = Rain.class, remap = false)
 abstract class RainMixin {
 	@Inject(method = "draw(Lcom/mojang/blaze3d/vertex/MeshData;)Z", at = @At("HEAD"))

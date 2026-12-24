@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Hands the engine a shader pack that looks like Minecraft, see {@link PlainPasses}. */
 @Mixin(targets = "de.raindancer118.damascium.engine.Engine", remap = false)
 abstract class EngineMixin {
 	@Inject(method = "passes", at = @At("RETURN"), cancellable = true)

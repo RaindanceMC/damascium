@@ -7,10 +7,11 @@ import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.level.ChunkPos;
 import org.spongepowered.asm.mixin.Mixin;
 
+/** Whether somebody is close enough to a chunk for mobs */
 @Mixin(value = ChunkMap.class, priority = 2000)
 abstract class CloseCheck {
 	@WrapMethod(method = "anyPlayerCloseEnoughForSpawning")
-	private boolean damascium_duel$anybody(ChunkPos chunk, Operation<Boolean> isAnybody) {
+	private boolean duel$anybody(ChunkPos chunk, Operation<Boolean> isAnybody) {
 		boolean found = isAnybody.call(chunk);
 		Checks.same("chunks with somebody close", found == !((ChunkMap) (Object) this).getPlayersCloseForSpawning(chunk).isEmpty(),
 				chunk::toString);

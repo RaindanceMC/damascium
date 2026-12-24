@@ -11,10 +11,11 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 import org.spongepowered.asm.mixin.Mixin;
 
+/** Structures that were read ahead are the same as those read now. */
 @Mixin(value = ChunkSerializer.class, priority = 2000)
 abstract class ChunkSerializerCheck {
 	@WrapMethod(method = "unpackStructureStart")
-	private static Map<Structure, StructureStart> damascium_duel$loadAgain(StructurePieceSerializationContext context,
+	private static Map<Structure, StructureStart> duel$loadAgain(StructurePieceSerializationContext context,
 			CompoundTag structures, long seed, Operation<Map<Structure, StructureStart>> unpack) {
 		var found = unpack.call(context, structures, seed);
 		// Nothing is prepared in a copy
