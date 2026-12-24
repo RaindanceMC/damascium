@@ -29,6 +29,8 @@ final class Mesh {
 	boolean leaves;
 	BlockEntity[] blockEntities = NO_BLOCK_ENTITIES;
 	BlockEntity[] globalBlockEntities = NO_BLOCK_ENTITIES;
+	/** How many of the translucent quads face up, those come first and all others face down. -1 if it is not like that. */
+	int up = -1;
 	/** The translucent quads, if their order depends on the camera. */
 	int[] sortable;
 	int[] sortableMarks;

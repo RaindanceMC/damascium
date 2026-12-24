@@ -21,6 +21,37 @@ final class Blending {
 		return !(sameX || sameY || sameZ);
 	}
 
+	/**
+	 * Puts the quads of a level surface that face up before those that face down, in the same order otherwise. Nobody sees both
+	 * at once, so only the ones on the side of the camera have to be drawn.
+	 *
+	 * @param marks something that belongs to each quad
+	 * @return how many face up, or -1 if there is anything else, then nothing is moved
+	 */
+	static int upFirst(int[] quads, int[] marks, int count) {
+		int up = 0;
+		for (int at = 0; at < count * Quads.INTS; at += Quads.INTS) {
+			int side = Quads.side(quads, at);
+			if (side != Quads.UP && side != Quads.DOWN || Quads.y(quads, at) != Quads.y(quads, 0)) {
+				return -1;
+			}
+			up += side == Quads.UP ? 1 : 0;
+		}
+		int[] down = new int[(count - up) * Quads.INTS];
+		int[] downMarks = new int[count - up];
+		int ups = 0;
+		int downs = 0;
+		for (int i = 0; i < count; i++) {
+			boolean isUp = Quads.side(quads, i * Quads.INTS) == Quads.UP;
+			int to = isUp ? ups++ : downs++;
+			System.arraycopy(quads, i * Quads.INTS, isUp ? quads : down, to * Quads.INTS, Quads.INTS);
+			(isUp ? marks : downMarks)[to] = marks[i];
+		}
+		System.arraycopy(down, 0, quads, up * Quads.INTS, down.length);
+		System.arraycopy(downMarks, 0, marks, up, downMarks.length);
+		return up;
+	}
+
 	/** @return something that belongs to each quad in their new order */
 	static int[] sort(int[] marks, long[] order) {
 		if (marks == null) {

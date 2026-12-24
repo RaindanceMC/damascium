@@ -13,7 +13,7 @@ struct Section {
 	uint base;
 	uint counts[(LAYERS * 7 + BLENDS + 1) / 2]; // two per word: opaque layers with seven sides each, then those that blend
 	uint leaks; // sides of the solid layer that have faces of something else than closed blocks
-	uint spare;
+	int up; // how many of the translucent quads face up, those come first and all others face down, or -1
 };
 
 layout(std430, binding = 0) readonly buffer Sections { Section sections[]; };
@@ -40,6 +40,7 @@ uniform float Reach;
 uniform float Spare;
 uniform bool Water; // only the translucent layer, or only the others
 uniform int Lit; // the sides the light falls on
+const float MARGIN = 1.125; // as in Rays.Light
 #else
 #ifndef VULKAN
 uniform vec4 Planes[6];
@@ -141,17 +142,22 @@ void main() {
 		return;
 	}
 	uint slot = order[index];
+#ifdef SHADOW
+	bool whole = slot >> 31 != 0u; // see Casters
+	slot &= 0x7FFFFFFFu;
+#endif
 	vec3 origin = vec3(ivec3(sections[slot].x, sections[slot].y, sections[slot].z) - CameraBlock) - CameraOffset;
 	vec3 low = origin + vec3(sections[slot].low & 0xFFu, (sections[slot].low >> 8) & 0xFFu, (sections[slot].low >> 16) & 0xFFu) / 4.0 - 8.0;
 	vec3 high = origin + vec3(sections[slot].high & 0xFFu, (sections[slot].high >> 8) & 0xFFu, (sections[slot].high >> 16) & 0xFFu) / 4.0 - 8.0;
 #ifdef SHADOW
 	low -= Spare;
 	high += Spare;
-	bool could = all(lessThan(low, vec3(Reach))) && all(greaterThan(high, vec3(-Reach))) && inView(low, high);
+	bool isClose = all(lessThan(origin - MARGIN, vec3(Reach))) && all(greaterThan(origin + 16.0 + MARGIN, vec3(-Reach)));
+	bool could = isClose && inView(low, high);
 	uint first = sections[slot].base;
 	for (int layer = 0; layer < LAYERS; layer++) {
 		// Only the solid layer leaves out sides. What the light falls on makes at most two runs, a third one joins the second
-		uint wanted = layer == 0 ? uint(Lit) | sections[slot].leaks : 127u;
+		uint wanted = layer == 0 && !whole ? uint(Lit) | sections[slot].leaks : 127u;
 		uint starts[2] = uint[2](first, first);
 		uint quads[2] = uint[2](0u, 0u);
 		int run = 0;
@@ -187,6 +193,10 @@ void main() {
 		handOver(LAYERS + 1, first, count(slot, LAYERS * 7), could, slot);
 	}
 #else
+#ifdef BLENDED
+	bool above = high.y < Eye.y - EDGE_ON;
+	bool below = low.y > Eye.y + EDGE_ON;
+#endif
 #ifdef LOOSE
 	float more = spare(low, high - low);
 	low -= more;
@@ -207,7 +217,14 @@ void main() {
 	}
 	for (int i = 0; i < BLENDS; i++) {
 		uint quads = count(slot, LAYERS * 7 + i);
-		commands[i * Region + index] = Command(quads * 6u, could && quads != 0u ? 1u : 0u, 0u, int(first * 4u), slot);
+		uint from = first;
+		uint shown = quads;
+		if (i == 0 && sections[slot].up >= 0) {
+			uint up = uint(sections[slot].up);
+			shown = above ? up : below ? quads - up : quads;
+			from += below ? up : 0u;
+		}
+		commands[i * Region + index] = Command(shown * 6u, could && shown != 0u ? 1u : 0u, 0u, int(from * 4u), slot);
 		first += quads;
 	}
 #endif

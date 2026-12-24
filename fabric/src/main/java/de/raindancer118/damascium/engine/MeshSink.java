@@ -341,6 +341,8 @@ final class MeshSink implements VertexConsumer {
 				mesh.sortableMarks = Arrays.copyOf(marks[Mesh.TRANSLUCENT], translucent);
 				System.arraycopy(Blending.sort(mesh.sortableMarks, order), 0, marks[Mesh.TRANSLUCENT], 0, translucent);
 			}
+			} else if (translucent > 0 && marks != null) {
+			mesh.up = Blending.upFirst(groups[Mesh.TRANSLUCENT], marks[Mesh.TRANSLUCENT], translucent);
 		}
 		packer.start(total, marks != null);
 		var bounds = new Bounds();
