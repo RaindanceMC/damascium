@@ -263,6 +263,9 @@ terms only grow with *j*, so a row of the circle has no holes and is as long to 
 only ever appears in `getTickets`, which makes it, or when somebody takes out the last one, and then it leaves the list at once. `getTickets` notes the chunk whenever it hands out an empty set. So all chunks at which Minecraft would do something are among the noted ones, and its own code goes through these instead of all. A chunk is forgotten once it has neither a limit nor an empty set. If another mod changes
 when a ticket ends, Minecraft looks through all of them. ∎
 
+**Theorem 32 (heights that are there).** Minecraft looks for the heights that a stored chunk does not bring along by going down every column until it has found them all. Mostly none is missing, and then it still goes through the air to the first block of all 256 columns. In `primeHeightmaps` a found height is written if its kind is in the set of missing ones, and nothing else is. With an empty set nothing is written, no
+map is made, and asking a chunk for a block changes nothing. So the search can stay out. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
