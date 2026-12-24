@@ -66,8 +66,8 @@ public final class Additions {
 	}
 
 	/**
-	 * Minecraft's own classes only look at the state and the random number. Two of them pass every question on to the models
-	 * they consist of, so all of those have to agree.
+	 * Minecraft's own classes only look at the state and the random number. Two of them pass every question on to the models they consist
+	 * of, so all of those have to agree.
 	 *
 	 * @return the only layer of a model that does not draw itself, otherwise null
 	 */

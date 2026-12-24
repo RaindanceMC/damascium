@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
 
 /** The part of the loader that changes classes with mixins, one after the other. */
 public final class Transformer {
-	/** Damascium's only looks at finished classes, see Foreign. */
+	/** Extensions that load no classes. Damascium's own one only looks at finished ones, see ForeignMixins. */
 	private static final List<String> FAMILIAR = List.of("org.spongepowered.asm.", "com.llamalad7.mixinextras.",
 			"de.raindancer118.damascium.");
 

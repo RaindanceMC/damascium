@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 /**
- * NeoForge draws solid particles before the water and the others after it, packs expect all of them in Minecraft's place.
- * Of the three calls the first is for Fabulous graphics, the second for the solid ones and the third for the others.
+ * NeoForge draws solid particles before the water and the others after it, packs expect all of them in Minecraft's place. Of the three
+ * calls the first is for Fabulous graphics, the second for the solid ones and the third for the others.
  */
 @Mixin(LevelRenderer.class)
 abstract class ParticlesMixin {

@@ -29,23 +29,23 @@ import org.slf4j.LoggerFactory;
  * worker.
  */
 public abstract class View implements BlockAndTintGetter {
-	/** Whether it is worth to {@link #ask}. NeoForge has {@link ModelData} for that. */
+	/** Whether block entities have render data to {@link #ask} for. On NeoForge they use {@link ModelData} instead. */
 	public static final boolean ASKS = false;
-	/** Reported once, they would fail in every section. */
+	/** Whose failure was reported already. They would fail again in every section. */
 	private static final Set<Class<?>> BROKEN = ConcurrentHashMap.newKeySet();
 	private final ClientLevel level;
 	private final LevelChunk[] chunks;
-	/** Block entities tell only the render thread what their models need to know. */
+	/** What block entities tell their models, collected on the render thread because they expect no other one. */
 	private final Long2ObjectFunction<ModelData> modelData;
 	private final List<AdditionalSectionRenderer> extras;
-	/** Mods get the class they know. Only made for them, it copies all blocks once more. */
+	/** The view of Minecraft that mods expect, null without extras because it copies all blocks once more. */
 	private final RenderChunkRegion forExtras;
 
 	/**
 	 * @param chunks the chunk itself and its eight neighbours, by row
-	 * @param told always null here
+	 * @param renderData always null here
 	 */
-	protected View(ClientLevel level, int x, int y, int z, LevelChunk[] chunks, Map<BlockPos, Object>[] told) {
+	protected View(ClientLevel level, int x, int y, int z, LevelChunk[] chunks, Map<BlockPos, Object>[] renderData) {
 		this.level = level;
 		this.chunks = chunks;
 		modelData = level.getModelDataManager().snapshotSectionRegion(x - 1, y - 1, z - 1, x + 1, y + 1, z + 1);

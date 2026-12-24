@@ -24,17 +24,19 @@ import org.slf4j.LoggerFactory;
  */
 public final class Engine extends Landscape {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+	/** Null until the first world asks. Turns false for good if the terrain does not fit the graphics card at all. */
 	private static Boolean supported;
+	/** The one for the world the player is in, null while Minecraft draws the terrain. */
 	private static Engine current;
 	/** Less than the player wants if the terrain of a world does not fit the graphics card. The server in this game asks as well. */
 	private static volatile int farthest = Distance.MOST;
 	private static int farthestInPreview = Distance.MOST;
-	/** Counts up whenever holes in textures move. */
+	/** Counts how often an animation moved the holes of a texture, because other blocks may be visible through them since. */
 	private static int textureVersion;
 
 	private final LevelRenderer renderer;
 	private final TerrainRenderer terrain;
-	/** Of the shader pack in use, or null. */
+	/** How the shader pack in use wants the terrain, null without one. */
 	private final TerrainPasses passes;
 	private final int passesVersion;
 	private final Clouds clouds = new Clouds();

@@ -19,34 +19,34 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * worker.
  */
 public abstract class View implements BlockAndTintGetter {
-	/** Whether it is worth to {@link #ask}. */
+	/** Whether block entities may have render data at all. If not, nobody has to {@link #ask} for it. */
 	public static final boolean ASKS = Platform.isLoaded("fabric-block-view-api-v2");
 	private final ClientLevel level;
 	private final int x;
 	private final int z;
-	private final Map<BlockPos, Object>[] told;
+	private final Map<BlockPos, Object>[] renderData;
 
 	/**
 	 * @param chunks the chunk itself and its eight neighbours, by row
-	 * @param told what the block entities in there said when asked, null if nothing
+	 * @param renderData what {@link #ask} returned for each of these chunks, null if nothing
 	 */
-	protected View(ClientLevel level, int x, int y, int z, LevelChunk[] chunks, Map<BlockPos, Object>[] told) {
+	protected View(ClientLevel level, int x, int y, int z, LevelChunk[] chunks, Map<BlockPos, Object>[] renderData) {
 		this.level = level;
 		this.x = x;
 		this.z = z;
-		this.told = told;
+		this.renderData = renderData;
 	}
 
-	/** Block entities tell only the render thread what their models need to know. */
+	/** @return what each block entity has to tell its model. Only on the render thread, because they expect no other one */
 	public static Map<BlockPos, Object> ask(Map<BlockPos, BlockEntity> blockEntities) {
-		var told = new HashMap<BlockPos, Object>();
+		var renderData = new HashMap<BlockPos, Object>();
 		blockEntities.forEach((pos, blockEntity) -> {
 			var data = ((RenderDataBlockEntity) blockEntity).getRenderData();
 			if (data != null) {
-				told.put(pos, data);
+				renderData.put(pos, data);
 			}
 		});
-		return told;
+		return renderData;
 	}
 
 	/** @return true if a mod draws something in this section that belongs to no block */
@@ -57,14 +57,14 @@ public abstract class View implements BlockAndTintGetter {
 	/** Draws what belongs to no block. */
 	public void drawExtras(Function<RenderType, VertexConsumer> layers) {}
 
-	/** The API gives every view these three questions, and answers them badly where nobody else does. */
+	// Fabric API adds these three questions to every view, with answers that only fit an empty world
 	public Object getBlockEntityRenderData(BlockPos pos) {
 		int column = (pos.getX() >> 4) - x + 1;
 		int row = (pos.getZ() >> 4) - z + 1;
-		if (told == null || column < 0 || column > 2 || row < 0 || row > 2 || told[row * 3 + column] == null) {
+		if (renderData == null || column < 0 || column > 2 || row < 0 || row > 2 || renderData[row * 3 + column] == null) {
 			return null;
 		}
-		return told[row * 3 + column].get(pos);
+		return renderData[row * 3 + column].get(pos);
 	}
 
 	public boolean hasBiomes() {
