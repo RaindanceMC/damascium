@@ -46,6 +46,8 @@ public final class LastPlace {
 	private static boolean isScreenshotDue;
 	/** The picture from the disk, for the time until this game has taken one itself. */
 	private static DynamicTexture storedPicture;
+	/** Otherwise every frame would try to read it again. */
+	private static boolean isStoredPictureBroken;
 
 	/** @param address of a server, or the folder of a world */
 	private record Place(boolean isServer, String address, String name) {}
@@ -119,6 +121,7 @@ public final class LastPlace {
 		}
 		place = current != null ? current : screenshotPlace;
 		isLoaded = true;
+		isStoredPictureBroken = false;
 		var picture = isScreenshotOfPlace() ? Screenshot.takeScreenshot(screenshot) : null;
 		if (picture == null) {
 			freePictures();
@@ -168,7 +171,7 @@ public final class LastPlace {
 		if (isScreenshotOfPlace()) {
 			return screenshot.getColorTextureId();
 		}
-		if (storedPicture == null && load() != null && Files.exists(PICTURE_FILE)) {
+		if (storedPicture == null && !isStoredPictureBroken && load() != null && Files.exists(PICTURE_FILE)) {
 			loadPicture();
 		}
 		return storedPicture == null ? 0 : storedPicture.getId();
@@ -182,8 +185,7 @@ public final class LastPlace {
 			storedPicture.setFilter(true, false);
 		} catch (IOException broken) {
 			LOG.warn("Cannot read {}", PICTURE_FILE, broken);
-			// Otherwise every frame would try it again
-			place = null;
+			isStoredPictureBroken = true;
 		}
 	}
 
