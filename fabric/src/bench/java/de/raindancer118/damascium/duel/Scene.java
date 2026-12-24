@@ -294,8 +294,12 @@ final class Scene {
 		if (Twin.WANTED != null) {
 			compareTwins();
 		}
+		var picture = spot.name() + "-rd" + distance;
+		Steps.add(() -> Output.screenshot(picture));
+		if (Upheaval.IS_WANTED) {
+			Upheaval.plan(picture);
+		}
 		Steps.add(() -> {
-			Output.screenshot(spot.name() + "-rd" + distance);
 			if (Boolean.getBoolean("duel.panorama")) {
 				// Six pictures that never see the window
 				var folder = Output.FOLDER.resolve(spot.name() + "-panorama").toFile();

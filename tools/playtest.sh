@@ -35,7 +35,12 @@ grep -aq ' 0 without a test' "$out/report.txt" || fail "nothing was tested for b
 
 # The same picture from a driver without anything newer than OpenGL 3.3, as every Mac and many old cards have it
 out=$all/new; mkdir -p "$out"
-SPOTS=land start
+SPOTS=land start -Dduel.upheaval=true
+# Which one of two faces in the same place is on top may change when they are listed anew
+for picture in resized reloaded; do
+	different=$(java tools/playtest/Different.java "$out/land-rd4.png" "$out/land-rd4-$picture.png")
+	[ "$different" -le 50 ] || fail "$different pixels look different in land-rd4-$picture"
+done
 out=$all/old; mkdir -p "$out"
 ( . tools/playtest/old.sh; SPOTS=land start "-Dduel.jvm=$OLD_LWJGL" )
 if grep -aq 'Minecraft draws the terrain' "$out/run.log"; then fail "old graphics cards do not get their terrain"; fi
@@ -44,8 +49,8 @@ echo "$different pixels look different on an old graphics card"
 [ "$different" -le 50 ] || fail "old graphics cards show another picture"
 
 painted() {
-	pink=$(java tools/playtest/Pink.java "$out/$1-rd4.png")
-	echo "$pink % of the picture are from the shader pack"
+	pink=$(java tools/playtest/Pink.java "$out/$1.png")
+	echo "$pink % of the picture $1 are from the shader pack"
 	[ "$pink" -ge "$2" ] || fail "the shader pack did not draw all of the terrain"
 }
 mkdir -p "$all/game/shaderpacks" "$all/game/config"
@@ -53,14 +58,14 @@ cp -r tools/playtest/pack "$all/game/shaderpacks/"
 printf 'enableShaders=true\nshaderPack=pack\n' > "$all/game/config/iris.properties"
 
 out=$all/pack; mkdir -p "$out"
-start -Dduel.proof=true
+start -Dduel.proof=true -Dduel.upheaval=true
 proof
 grep -aq ' 0 without a test' "$out/report.txt" || fail "the shader pack did not draw the terrain"
-painted down 100
+for picture in down-rd4 down-rd4-small down-rd4-resized down-rd4-reloaded; do painted "$picture" 100; done
 
 out=$all/minecraft; mkdir -p "$out"
 echo renderer=false > "$all/game/config/damascium.properties"
 start
-painted start 20
-painted down 100
+painted start-rd4 20
+painted down-rd4 100
 echo "startup test passed"
