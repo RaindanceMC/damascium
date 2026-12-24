@@ -117,16 +117,16 @@ final class Parade {
 		Show.step(0.7, () -> command("tick freeze"));
 		Show.step(0.1, Parade::blowAway);
 		Show.step(0.1, () -> {
-			Show.shoot("row-%02d-minecraft".formatted(number));
+			Output.screenshot("row-%02d-minecraft".formatted(number));
 			use(true);
 		});
-		Show.step(0.7, () -> Show.shoot("row-%02d-pack".formatted(number)));
+		Show.step(0.7, () -> Output.screenshot("row-%02d-pack".formatted(number)));
 		// Some movements take their time
-		Show.step(0.1, () -> Show.shoot("row-%02d-pack-later".formatted(number)));
+		Show.step(0.1, () -> Output.screenshot("row-%02d-pack-later".formatted(number)));
 		Show.step(0.3, () -> command("execute as @e[type=!player] at @s run tp @s ~ ~ ~ 60 0"));
 		Show.step(0.3, () -> command("tick step 20"));
 		Show.step(1.2, Parade::blowAway);
-		Show.step(0.1, () -> Show.shoot("row-%02d-pack-side".formatted(number)));
+		Show.step(0.1, () -> Output.screenshot("row-%02d-pack-side".formatted(number)));
 		Show.step(0.5, Parade::clear);
 	}
 
@@ -145,10 +145,10 @@ final class Parade {
 		Show.step(0.5, () -> command("tick freeze"));
 		Show.step(0.5, Parade::blowAway);
 		Show.step(0.5, () -> {
-			Show.shoot("heads-minecraft");
+			Output.screenshot("heads-minecraft");
 			use(true);
 		});
-		Show.step(0.2, () -> Show.shoot("heads-pack"));
+		Show.step(0.2, () -> Output.screenshot("heads-pack"));
 		Show.step(0.5, () -> use(false));
 		Show.step(0.5, () -> first = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget()));
 		Show.step(0.5, () -> use(true));
@@ -187,7 +187,7 @@ final class Parade {
 		});
 		for (int i = 0; i < 12; i++) {
 			int number = i;
-			Show.step(0.5, () -> Show.shoot("walk-%02d".formatted(number)));
+			Show.step(0.5, () -> Output.screenshot("walk-%02d".formatted(number)));
 		}
 		Show.step(0.5, Parade::clear);
 	}

@@ -11,10 +11,8 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.stream.Collectors;
 import javax.management.JMException;
 import javax.management.ObjectName;
@@ -45,7 +43,7 @@ public final class Host {
 	private static long measuredSince;
 	private static long processTime;
 	private static long collected;
-	private static Map<Long, Long> threadTimes = Map.of();
+	private static CpuTimes threadTimes;
 	private static Process bots;
 
 	private Host() {}
@@ -124,6 +122,22 @@ public final class Host {
 
 	private static void play(String scene, int players, int view, int port) {
 		var place = Place.of(scene);
+		var key = scene + "/" + players;
+		build(scene, place);
+		if (players > 0) {
+			letIn(scene, players, place, view, port);
+		}
+		measure(scene, key);
+		sendHome(scene, key);
+		once(server -> {
+			System.gc();
+			System.out.printf("DUEL %-22s heap %d MB, process %s%n", key, usedHeap(), resident());
+			command(server, "kill @e[type=!player]");
+			command(server, "forceload remove all");
+		});
+	}
+
+	private static void build(String scene, Place place) {
 		// Without commands of its own a scene still needs something to stand on
 		var stage = Stage.commands(place.isFlying ? "" : scene.equals("farm") ? "farm" : "players", place.x, place.z - 14);
 		if (!stage.isEmpty()) {
@@ -131,18 +145,23 @@ public final class Host {
 			STEPS.add(server -> isLoaded(server, place.x, place.z - 14));
 			once(server -> stage.stream().skip(1).forEach(line -> command(server, line)));
 		}
-		if (players > 0) {
-			once(server -> bots = new ProcessBuilder(ProcessHandle.current().info().command().orElse("java"), BOTS, "" + port, "" + players,
-					place.isFlying ? "fly" : "circle", "" + place.speed, "" + view).redirectOutput(output(scene).toFile())
-					.redirectErrorStream(true).start());
-			STEPS.add(server -> {
-				if (!bots.isAlive()) {
-					throw new IOException("The players ended: " + Files.readString(output(scene)));
-				}
-				return server.getPlayerList().getPlayerCount() == players;
-			});
-			once(server -> seat(server.getPlayerList().getPlayers(), place));
-		}
+	}
+
+	/** Another process plays all of them. */
+	private static void letIn(String scene, int players, Place place, int view, int port) {
+		once(server -> bots = new ProcessBuilder(ProcessHandle.current().info().command().orElse("java"), BOTS, "" + port, "" + players,
+				place.isFlying ? "fly" : "circle", "" + place.speed, "" + view).redirectOutput(output(scene).toFile())
+				.redirectErrorStream(true).start());
+		STEPS.add(server -> {
+			if (!bots.isAlive()) {
+				throw new IOException("The players ended: " + Files.readString(output(scene)));
+			}
+			return server.getPlayerList().getPlayerCount() == players;
+		});
+		once(server -> seat(server.getPlayerList().getPlayers(), place));
+	}
+
+	private static void measure(String scene, String key) {
 		pause(SETTLE);
 		once(server -> say("go"));
 		pause(3);
@@ -152,10 +171,16 @@ public final class Host {
 		});
 		pause(SECONDS);
 		once(server -> {
-			finish(scene + "/" + players, scene);
+			finish(key, scene);
 			if (scene.equals("alone")) {
-				weigh(server, scene + "/" + players);
+				weigh(server, key);
 			}
+		});
+	}
+
+	/** The players say what they saw before they go. */
+	private static void sendHome(String scene, String key) {
+		once(server -> {
 			if (bots != null) {
 				bots.getOutputStream().close();
 			}
@@ -164,19 +189,12 @@ public final class Host {
 		once(server -> {
 			if (bots != null) {
 				for (var line : Files.readAllLines(output(scene))) {
-					System.out.printf("DUEL %-22s %s%n", scene + "/" + players, line);
+					System.out.printf("DUEL %-22s %s%n", key, line);
 				}
 				bots = null;
 			}
 		});
 		STEPS.add(server -> server.getPlayerList().getPlayerCount() == 0);
-		once(server -> {
-			System.gc();
-			System.out.printf("DUEL %-22s heap %d MB, process %s%n", scene + "/" + players,
-					ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20, resident());
-			command(server, "kill @e[type=!player]");
-			command(server, "forceload remove all");
-		});
 	}
 
 	/** Distant Horizons builds far terrain where nobody has been, as fast as it can. */
@@ -212,7 +230,7 @@ public final class Host {
 
 	private static void measure() {
 		tickCount = 0;
-		threadTimes = threadTimes();
+		threadTimes = CpuTimes.now();
 		processTime = PROCESS.getProcessCpuTime();
 		collected = collected();
 		Profile.begin();
@@ -233,26 +251,19 @@ public final class Host {
 		System.out.printf(
 				"DUEL %-22s tick %.3f ms  p50 %.3f ms  p99 %.3f ms  worst %.1f ms  %.2f tps | cpu %.3f ms per tick, collecting garbage %d ms%n",
 				key, mean, at(sorted, .5), at(sorted, .99), at(sorted, 1), tickCount / seconds, all / tickCount, collected() - collected);
-		var groups = new TreeMap<String, Double>();
-		var bean = ManagementFactory.getThreadMXBean();
-		threadTimes().forEach((id, time) -> {
-			var info = bean.getThreadInfo(id);
-			if (info != null) {
-				groups.merge(info.getThreadName().replaceAll("[0-9]+", "#"), (time - threadTimes.getOrDefault(id, 0L)) / 1e6 / tickCount,
-						Double::sum);
-			}
-		});
-		System.out.printf("DUEL %-22s cpu ms per tick: %s%n", key, groups.entrySet().stream().filter(group -> group.getValue() >= .01)
-				.sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-				.map(group -> String.format("%s %.2f", group.getKey(), group.getValue())).collect(Collectors.joining("; ")));
+		double perTick = 1e3 / tickCount;
+		System.out.printf("DUEL %-22s cpu ms per tick: %s%n", key,
+				CpuTimes.now().since(threadTimes).entrySet().stream().filter(group -> group.getValue() * perTick >= .01)
+						.sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+						.map(group -> String.format("%s %.2f", group.getKey(), group.getValue() * perTick))
+						.collect(Collectors.joining("; ")));
 	}
 
 	/** What the loaded chunks take, and which classes take most of it. */
 	private static void weigh(MinecraftServer server, String key) {
 		System.gc();
 		var chunks = server.overworld().getChunkSource();
-		System.out.printf("DUEL %-22s %d chunks loaded, heap %d MB%n", key, chunks.getLoadedChunksCount(),
-				ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20);
+		System.out.printf("DUEL %-22s %d chunks loaded, heap %d MB%n", key, chunks.getLoadedChunksCount(), usedHeap());
 		try {
 			var histogram = (String) ManagementFactory.getPlatformMBeanServer().invoke(
 					new ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", new Object[] {new String[0]},
@@ -263,17 +274,12 @@ public final class Host {
 		}
 	}
 
-	private static double at(long[] sorted, double share) {
-		return sorted[(int) (share * (sorted.length - 1))] / 1e6;
+	private static long usedHeap() {
+		return ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20;
 	}
 
-	private static Map<Long, Long> threadTimes() {
-		var bean = ManagementFactory.getThreadMXBean();
-		var times = new HashMap<Long, Long>();
-		for (long id : bean.getAllThreadIds()) {
-			times.put(id, Math.max(0, bean.getThreadCpuTime(id)));
-		}
-		return times;
+	private static double at(long[] sorted, double share) {
+		return sorted[(int) (share * (sorted.length - 1))] / 1e6;
 	}
 
 	private static long collected() {

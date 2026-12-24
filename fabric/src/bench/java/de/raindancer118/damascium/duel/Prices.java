@@ -8,6 +8,7 @@ import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -16,6 +17,7 @@ import java.util.function.Consumer;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
@@ -26,7 +28,6 @@ import net.minecraft.world.level.block.Blocks;
  * The values take turns, so a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
-	private static final String GARDEN = "execute positioned 1300 200 1000 run ";
 	private static final int ROUNDS = 3;
 	private static final double SECONDS = 1.2;
 	/** Names of settings, -Dduel.only=sky,fog leaves out all others. */
@@ -49,10 +50,6 @@ final class Prices {
 			BUILDING.frame(now, !Minecraft.getInstance().levelRenderer.hasRenderedAllSections());
 		}
 		everyFrame.run();
-	}
-
-	private static void command(String command) {
-		Duel.command(GARDEN + command);
 	}
 
 	/** @param rebuild whether chunks have to be built again for it, then that is timed as well */
@@ -105,37 +102,42 @@ final class Prices {
 		var options = game.options;
 		var own = Settings.get();
 		Show.step(1, () -> {
-			for (var rule : new String[] {"doDaylightCycle", "doWeatherCycle", "doMobSpawning", "doFireTick", "randomTickSpeed"}) {
-				command("gamerule " + rule + (rule.startsWith("random") ? " 0" : " false"));
-			}
-			command("time set 6000");
-			command("weather clear");
-			command("gamemode creative @a");
+			Garden.calmDown();
 			options.framerateLimit().set(260);
 			options.enableVsync().set(false);
 			options.pauseOnLostFocus = false;
 			options.renderDistance().set(12);
 		});
 		Show.step(12, () -> {});
-		Show.step(0, () -> Show.shoot("prices-landscape"));
-		if (System.getProperty("duel.prices").equals("again")) {
-			planAgain(game);
-			return;
+		Show.step(0, () -> Output.screenshot("prices-landscape"));
+		switch (System.getProperty("duel.prices")) {
+			case "again" -> planAgain(game);
+			case "rain" -> planRain(own);
+			case "crowd" -> planCrowd(game, own, true);
+			default -> {
+				if (Shading.selected().isEmpty()) {
+					planDistances(game, own);
+					planLandscape(options, own);
+					planMovingTextures(own);
+					planNight(own);
+					planRain(own);
+					planCrowd(game, own, false);
+					planParticles(game, own);
+				} else {
+					planShaders(own);
+				}
+			}
 		}
-		if (System.getProperty("duel.prices").equals("rain")) {
-			planRain(own);
-			return;
-		}
-		if (System.getProperty("duel.prices").equals("crowd")) {
-			planCrowd(game, own, true);
-			return;
-		}
-		if (!Shading.selected().isEmpty()) {
-			compare("shaderResolution", false, value -> own.shaderResolution = value, 50, 65, 80, 100);
-			Show.step(1, () -> own.shaderResolution = 100);
-			compare("shadowDistance", false, value -> own.shadowDistance = value, 0, 2, 4, 8, 33);
-			return;
-		}
+	}
+
+	private static void planShaders(Settings own) {
+		compare("shaderResolution", false, value -> own.shaderResolution = value, 50, 65, 80, 100);
+		Show.step(1, () -> own.shaderResolution = 100);
+		compare("shadowDistance", false, value -> own.shadowDistance = value, 0, 2, 4, 8, 33);
+	}
+
+	private static void planDistances(Minecraft game, Settings own) {
+		var options = game.options;
 		compare("renderDistance", true, value -> options.renderDistance().set(value), 2, 4, 8, 12, 16);
 		Show.step(4, () -> options.renderDistance().set(12));
 		compare("simulationDistance", false, value -> options.simulationDistance().set(value), 5, 8, 12, 16);
@@ -145,6 +147,9 @@ final class Prices {
 			own.renderer = true;
 			game.levelRenderer.allChanged();
 		});
+	}
+
+	private static void planLandscape(Options options, Settings own) {
 		compare("clouds", false, value -> options.cloudStatus().set(value), CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY);
 		compare("graphics", true, value -> options.graphicsMode().set(value), GraphicsStatus.FAST, GraphicsStatus.FANCY,
 				GraphicsStatus.FABULOUS);
@@ -161,27 +166,23 @@ final class Prices {
 		toggle("vignette", false, value -> own.vignette = value);
 		toggle("skyColors", false, value -> own.skyColors = value);
 		toggle("animations", false, value -> own.animations = value);
-		for (var kind : List.<Consumer<Boolean>>of(value -> own.movingWater = value, value -> own.movingLava = value,
-				value -> own.movingFire = value, value -> own.movingPortals = value, value -> own.movingSculk = value,
-				value -> own.movingBlocks = value)) {
+	}
+
+	/** One kind after the other, while all others stand still. */
+	private static void planMovingTextures(Settings own) {
+		var kinds = new LinkedHashMap<String, Consumer<Boolean>>();
+		kinds.put("movingWater", value -> own.movingWater = value);
+		kinds.put("movingLava", value -> own.movingLava = value);
+		kinds.put("movingFire", value -> own.movingFire = value);
+		kinds.put("movingPortals", value -> own.movingPortals = value);
+		kinds.put("movingSculk", value -> own.movingSculk = value);
+		kinds.put("movingBlocks", value -> own.movingBlocks = value);
+		Show.step(0, () -> kinds.values().forEach(kind -> kind.accept(false)));
+		kinds.forEach((name, kind) -> {
+			compare(name, false, kind, false, true);
 			Show.step(0, () -> kind.accept(false));
-		}
-		compare("movingWater", false, value -> own.movingWater = value, false, true);
-		Show.step(0, () -> own.movingWater = false);
-		compare("movingLava", false, value -> own.movingLava = value, false, true);
-		Show.step(0, () -> own.movingLava = false);
-		compare("movingFire", false, value -> own.movingFire = value, false, true);
-		Show.step(0, () -> own.movingFire = false);
-		compare("movingPortals", false, value -> own.movingPortals = value, false, true);
-		Show.step(0, () -> own.movingPortals = false);
-		compare("movingSculk", false, value -> own.movingSculk = value, false, true);
-		Show.step(0, () -> own.movingSculk = false);
-		compare("movingBlocks", false, value -> own.movingBlocks = value, false, true);
-		Show.step(0, () -> own.movingWater = own.movingLava = own.movingFire = own.movingPortals = own.movingSculk = true);
-		planNight(own);
-		planRain(own);
-		planCrowd(game, own, false);
-		planParticles(game, own);
+		});
+		Show.step(0, () -> kinds.values().forEach(kind -> kind.accept(true)));
 	}
 
 	/** Whether the picture is as fast as before after building everything anew, again and again. */
@@ -232,21 +233,21 @@ final class Prices {
 
 	private static void planNight(Settings own) {
 		Show.step(3, () -> {
-			command("time set 14000");
+			Garden.command("time set 14000");
 			Duel.command("execute as @a at @s run tp @s ~ ~ ~ -90 -10");
 		});
 		toggle("moon", false, value -> own.moon = value);
 		toggle("stars", false, value -> own.stars = value);
-		Show.step(3, () -> command("time set 1000"));
+		Show.step(3, () -> Garden.command("time set 1000"));
 		toggle("sun", false, value -> own.sun = value);
 		Show.step(2, () -> {
-			command("time set 6000");
+			Garden.command("time set 6000");
 			Duel.command("execute as @a at @s run tp @s ~ ~ ~ 135 8");
 		});
 	}
 
 	private static void planRain(Settings own) {
-		Show.step(9, () -> command("weather rain"));
+		Show.step(9, () -> Garden.command("weather rain"));
 		if (RainProof.WANTED) {
 			proveRain();
 			return;
@@ -256,7 +257,7 @@ final class Prices {
 		compare("rainReach", false, value -> own.rainReach = value, 1, 2);
 		Show.step(0, () -> own.rainReach = 0);
 		toggle("rainSplashes", false, value -> own.rainSplashes = value);
-		Show.step(9, () -> command("weather clear"));
+		Show.step(9, () -> Garden.command("weather clear"));
 	}
 
 	/** Looks around in rain and then in snow, while every picture is drawn both ways. */
@@ -264,13 +265,13 @@ final class Prices {
 		for (var weather : new String[] {"rain", "snow"}) {
 			if (weather.equals("snow")) {
 				Show.step(4, () -> {
-					command("gamerule commandModificationBlockLimit 10000000");
-					command("fillbiome ~-24 ~-24 ~-24 ~24 ~40 ~24 minecraft:snowy_plains");
+					Garden.command("gamerule commandModificationBlockLimit 10000000");
+					Garden.command("fillbiome ~-24 ~-24 ~-24 ~24 ~40 ~24 minecraft:snowy_plains");
 				});
 			}
 			for (var look : new String[] {"135 8", "20 -40", "250 60", "300 0"}) {
 				Show.step(4, () -> Duel.command("execute as @a at @s run tp @s ~0.3 ~ ~0.7 " + look));
-				Show.step(0, () -> Show.shoot("proof-" + weather + "-" + look.replace(' ', '-')));
+				Show.step(0, () -> Output.screenshot("proof-" + weather + "-" + look.replace(' ', '-')));
 			}
 		}
 	}
@@ -278,31 +279,33 @@ final class Prices {
 	/** A room with a lot of everything, as in a hall of a base */
 	private static void planCrowd(Minecraft game, Settings own, boolean isShort) {
 		var options = game.options;
-		Show.step(6, () -> command("tp @a ~0.5 ~ ~0.5 0 5"));
+		Show.step(6, () -> Garden.command("tp @a ~0.5 ~ ~0.5 0 5"));
 		Show.step(2, () -> {
-			command("fill ~-12 ~-1 ~-3 ~12 ~-1 ~26 minecraft:smooth_stone");
-			command("fill ~-12 ~ ~26 ~12 ~12 ~26 minecraft:white_concrete");
-			command("fill ~-12 ~ ~-3 ~-12 ~12 ~26 minecraft:white_concrete");
-			command("fill ~12 ~ ~-3 ~12 ~12 ~26 minecraft:white_concrete");
+			Garden.command("fill ~-12 ~-1 ~-3 ~12 ~-1 ~26 minecraft:smooth_stone");
+			Garden.command("fill ~-12 ~ ~26 ~12 ~12 ~26 minecraft:white_concrete");
+			Garden.command("fill ~-12 ~ ~-3 ~-12 ~12 ~26 minecraft:white_concrete");
+			Garden.command("fill ~12 ~ ~-3 ~12 ~12 ~26 minecraft:white_concrete");
 			for (int i = 0; i < 100; i++) {
-				command("summon minecraft:item_frame ~%d ~%d ~25 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:%s\",count:1}}"
+				Garden.command("summon minecraft:item_frame ~%d ~%d ~25 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:%s\",count:1}}"
 						.formatted(i % 20 - 10, i / 20, i % 2 == 0 ? "diamond" : "oak_stairs"));
 			}
 			for (int i = 0; i < 40; i++) {
-				command("summon minecraft:painting ~%d ~%d ~25 {facing:2b,variant:\"minecraft:kebab\"}".formatted(i % 20 - 10, 6 + i / 20));
-				command("summon minecraft:armor_stand ~%d ~ ~%d {NoGravity:1b,ArmorItems:[{},{},{id:\"minecraft:diamond_chestplate\",count:1},{id:\"minecraft:diamond_helmet\",count:1}]}"
-						.formatted(i % 20 - 10, 20 + i / 20 * 2));
-				command("setblock ~%d ~ ~%d minecraft:enchanting_table".formatted(i % 20 - 10, 16 + i / 20 * 2));
-				command("summon minecraft:pig ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 8 + i / 20 * 3));
-				command("summon minecraft:chicken ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 9 + i / 20 * 3));
+				Garden.command(
+						"summon minecraft:painting ~%d ~%d ~25 {facing:2b,variant:\"minecraft:kebab\"}".formatted(i % 20 - 10, 6 + i / 20));
+				Garden.command(
+						"summon minecraft:armor_stand ~%d ~ ~%d {NoGravity:1b,ArmorItems:[{},{},{id:\"minecraft:diamond_chestplate\",count:1},{id:\"minecraft:diamond_helmet\",count:1}]}"
+								.formatted(i % 20 - 10, 20 + i / 20 * 2));
+				Garden.command("setblock ~%d ~ ~%d minecraft:enchanting_table".formatted(i % 20 - 10, 16 + i / 20 * 2));
+				Garden.command("summon minecraft:pig ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 8 + i / 20 * 3));
+				Garden.command("summon minecraft:chicken ~%d ~ ~%d {NoAI:1b,Silent:1b}".formatted(i % 20 - 10, 9 + i / 20 * 3));
 			}
 			for (int i = 0; i < 6; i++) {
-				command("fill ~%d ~-3 ~29 ~%d ~-3 ~31 minecraft:iron_block".formatted(4 * i - 12, 4 * i - 10));
-				command("setblock ~%d ~-2 ~30 minecraft:beacon".formatted(4 * i - 11));
+				Garden.command("fill ~%d ~-3 ~29 ~%d ~-3 ~31 minecraft:iron_block".formatted(4 * i - 12, 4 * i - 10));
+				Garden.command("setblock ~%d ~-2 ~30 minecraft:beacon".formatted(4 * i - 11));
 			}
 		});
 		Show.step(12, () -> {});
-		Show.step(0, () -> Show.shoot("prices-crowd"));
+		Show.step(0, () -> Output.screenshot("prices-crowd"));
 		// Only chosen at the start, so the other one is another run with -Dduel.prices=crowd
 		compare("batching", false, value -> {}, own.batching);
 		if (isShort) {
@@ -319,20 +322,20 @@ final class Prices {
 		compare("entityDistance", false, value -> options.entityDistanceScaling().set(value), 0.5, 1.0, 2.0, 5.0);
 		Show.step(0, () -> options.entityDistanceScaling().set(1.0));
 		// Behind a wall
-		Show.step(2, () -> command("fill ~-12 ~ ~4 ~12 ~12 ~4 minecraft:white_concrete"));
+		Show.step(2, () -> Garden.command("fill ~-12 ~ ~4 ~12 ~12 ~4 minecraft:white_concrete"));
 		toggle("hiddenMobs", false, value -> own.hiddenMobs = value);
-		Show.step(2, () -> command("fill ~-12 ~ ~4 ~12 ~12 ~4 minecraft:air"));
+		Show.step(2, () -> Garden.command("fill ~-12 ~ ~4 ~12 ~12 ~4 minecraft:air"));
 	}
 
 	private static void planParticles(Minecraft game, Settings own) {
 		var options = game.options;
 		Show.step(4, () -> {
 			for (int i = 0; i < 40; i++) {
-				command("setblock ~%d ~ ~%d minecraft:campfire".formatted(i % 20 - 10, 5 + i / 20));
-				command("setblock ~%d ~ ~7 minecraft:torch".formatted(i % 20 - 10));
+				Garden.command("setblock ~%d ~ ~%d minecraft:campfire".formatted(i % 20 - 10, 5 + i / 20));
+				Garden.command("setblock ~%d ~ ~7 minecraft:torch".formatted(i % 20 - 10));
 			}
 		});
-		Show.step(0, () -> Show.shoot("prices-particles"));
+		Show.step(0, () -> Output.screenshot("prices-particles"));
 		compare("particles", false, value -> options.particles().set(value), ParticleStatus.MINIMAL, ParticleStatus.DECREASED,
 				ParticleStatus.ALL);
 		toggle("anyParticles", false, value -> {

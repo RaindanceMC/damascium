@@ -34,12 +34,12 @@ final class PackSwitches {
 		Show.step(0.2, ColorProof::compare);
 		for (int chunks : new int[] {32, 4, 1, 0, 32}) {
 			Show.step(2, () -> Settings.get().shadowDistance = chunks);
-			Show.step(0.2, () -> Show.shoot("shadow-" + chunks));
+			Show.step(0.2, () -> Output.screenshot("shadow-" + chunks));
 		}
 		for (int space = 1; space <= 4; space++) {
 			int next = space;
 			Show.step(1, () -> Settings.get().colorSpace = next);
-			Show.step(0.2, () -> Show.shoot("colors-" + next));
+			Show.step(0.2, () -> Output.screenshot("colors-" + next));
 		}
 		Show.step(1, () -> Settings.get().colorSpace = 0);
 		Show.step(2, () -> press(InputConstants.KEY_K));
@@ -54,12 +54,12 @@ final class PackSwitches {
 		Show.step(1, () -> game.screen.onFilesDrop(List.of(settings())));
 		Show.step(0.2, () -> {
 			System.out.println("SWITCH settings from a file: " + read(Shading.folder().resolve(pack + ".txt")));
-			Show.shoot("pack-from-file");
+			Output.screenshot("pack-from-file");
 		});
 		Show.step(1, () -> game.screen.onFilesDrop(List.of(copy())));
 		Show.step(0.2, () -> {
 			System.out.println("SWITCH dropped pack: " + Shading.packs());
-			Show.shoot("pack-dropped");
+			Output.screenshot("pack-dropped");
 		});
 		Show.step(4, () -> game.setScreen(null));
 		Show.step(0, () -> {

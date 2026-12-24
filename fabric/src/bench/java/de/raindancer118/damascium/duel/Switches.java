@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.damascium.Settings;
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 import net.minecraft.client.CloudStatus;
@@ -22,9 +23,9 @@ import net.minecraft.world.level.block.piston.MovingPistonBlock;
  * -Dduel.switches=true. Each line says how many differ without touching anything, with the switch flipped, and after it is back.
  */
 final class Switches {
-	private static final String GARDEN = "execute positioned 1300 200 1000 run ";
 	/** Light flickers, that alone changes everything around by this much. */
 	private static final int FLICKER = 3;
+	private static final List<String> MOVING = List.of("Water", "Lava", "Fire", "Portals", "Sculk", "Blocks");
 	private static final BlockPos STONE = new BlockPos(1300, 200, 1006);
 	private static NativeImage before;
 	private static int noise;
@@ -32,10 +33,6 @@ final class Switches {
 	private static Object usual;
 
 	private Switches() {}
-
-	private static void command(String command) {
-		Duel.command(GARDEN + command);
-	}
 
 	private static void set(String name, Object value) {
 		try {
@@ -70,7 +67,7 @@ final class Switches {
 	}
 
 	private static void view(double seconds, float yaw, float pitch) {
-		Show.step(seconds, () -> command("tp @a ~0.5 ~ ~0.5 " + yaw + " " + pitch));
+		Show.step(seconds, () -> Garden.command("tp @a ~0.5 ~ ~0.5 " + yaw + " " + pitch));
 	}
 
 	/** @param rebuild whether chunks have to be built again to show it */
@@ -87,7 +84,7 @@ final class Switches {
 		});
 		Show.step(0.1, () -> {
 			changed = differentFrom(before);
-			Show.shoot("switch-" + name);
+			Output.screenshot("switch-" + name);
 		});
 		Show.step(patience, () -> {
 			set(name, usual);
@@ -147,36 +144,48 @@ final class Switches {
 	}
 
 	static void plan(Minecraft game) {
+		plantGarden(game);
+		checkThings();
+		checkCorner();
+		checkMovingTextures();
+		checkFromOtherPlaces();
+		checkParticles(game);
+		checkRain();
+		checkNotes(game);
+		checkSneaking(game);
+		checkSky(game);
+		checkVignette();
+		checkFramesAhead(game);
+	}
+
+	private static void plantGarden(Minecraft game) {
 		Show.step(1, () -> {
-			for (var rule : new String[] {"doDaylightCycle", "doWeatherCycle", "doMobSpawning", "doFireTick", "randomTickSpeed"}) {
-				command("gamerule " + rule + (rule.startsWith("random") ? " 0" : " false"));
-			}
-			command("time set 6000");
-			command("weather clear");
-			command("gamemode creative @a");
+			Garden.calmDown();
 			game.options.cloudStatus().set(CloudStatus.OFF);
 			game.options.renderDistance().set(8);
 			set("animations", false);
 		});
 		view(6, 0, 5);
 		Show.step(1, () -> {
-			command("fill ~-10 ~-3 ~-4 ~10 ~-1 ~12 minecraft:smooth_stone");
-			command("fill ~-10 ~ ~11 ~10 ~6 ~11 minecraft:white_concrete");
-			command("fill ~-9 ~-1 ~4 ~-6 ~-1 ~6 minecraft:water");
-			command("fill ~-9 ~-1 ~8 ~-6 ~-1 ~9 minecraft:lava");
-			command("fill ~6 ~-1 ~7 ~8 ~-1 ~9 minecraft:iron_block");
-			command("setblock ~7 ~ ~8 minecraft:beacon");
-			command("setblock ~3 ~ ~7 minecraft:enchanting_table");
-			command("fill ~4 ~ ~5 ~4 ~1 ~5 minecraft:jungle_leaves[persistent=true]");
-			command("fill ~7 ~-1 ~3 ~9 ~-1 ~5 minecraft:grass_block");
-			command("setblock ~-1 ~ ~10 minecraft:sculk_sensor");
-			command("setblock ~1 ~ ~10 minecraft:sculk");
-			command("setblock ~3 ~ ~10 minecraft:magma_block");
-			command("setblock ~5 ~ ~10 minecraft:nether_portal");
-			command("summon minecraft:item_frame ~-5 ~2 ~10 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:diamond\",count:1,components:{\"minecraft:custom_name\":'\"Shiny\"'}}}");
-			command("summon minecraft:painting ~-2 ~3 ~10 {facing:2b,variant:\"minecraft:kebab\"}");
-			command("summon minecraft:armor_stand ~-2 ~ ~7 {NoGravity:1b,ArmorItems:[{},{},{},{id:\"minecraft:diamond_helmet\",count:1}]}");
-			command("summon minecraft:pig ~4 ~ ~14 {NoAI:1b,NoGravity:1b,Silent:1b}");
+			Garden.command("fill ~-10 ~-3 ~-4 ~10 ~-1 ~12 minecraft:smooth_stone");
+			Garden.command("fill ~-10 ~ ~11 ~10 ~6 ~11 minecraft:white_concrete");
+			Garden.command("fill ~-9 ~-1 ~4 ~-6 ~-1 ~6 minecraft:water");
+			Garden.command("fill ~-9 ~-1 ~8 ~-6 ~-1 ~9 minecraft:lava");
+			Garden.command("fill ~6 ~-1 ~7 ~8 ~-1 ~9 minecraft:iron_block");
+			Garden.command("setblock ~7 ~ ~8 minecraft:beacon");
+			Garden.command("setblock ~3 ~ ~7 minecraft:enchanting_table");
+			Garden.command("fill ~4 ~ ~5 ~4 ~1 ~5 minecraft:jungle_leaves[persistent=true]");
+			Garden.command("fill ~7 ~-1 ~3 ~9 ~-1 ~5 minecraft:grass_block");
+			Garden.command("setblock ~-1 ~ ~10 minecraft:sculk_sensor");
+			Garden.command("setblock ~1 ~ ~10 minecraft:sculk");
+			Garden.command("setblock ~3 ~ ~10 minecraft:magma_block");
+			Garden.command("setblock ~5 ~ ~10 minecraft:nether_portal");
+			Garden.command(
+					"summon minecraft:item_frame ~-5 ~2 ~10 {Facing:2b,Fixed:1b,Item:{id:\"minecraft:diamond\",count:1,components:{\"minecraft:custom_name\":'\"Shiny\"'}}}");
+			Garden.command("summon minecraft:painting ~-2 ~3 ~10 {facing:2b,variant:\"minecraft:kebab\"}");
+			Garden.command(
+					"summon minecraft:armor_stand ~-2 ~ ~7 {NoGravity:1b,ArmorItems:[{},{},{},{id:\"minecraft:diamond_helmet\",count:1}]}");
+			Garden.command("summon minecraft:pig ~4 ~ ~14 {NoAI:1b,NoGravity:1b,Silent:1b}");
 		});
 		// The beacon needs four seconds, the note about it ten
 		Show.step(14, () -> {
@@ -185,7 +194,7 @@ final class Switches {
 			other.setPos(1299, 200, 1005);
 			game.level.addEntity(other);
 		});
-		Show.step(1, () -> command("tick freeze"));
+		Show.step(1, () -> Garden.command("tick freeze"));
 		// The server only tells the client about these when it sends the whole chunk
 		Show.step(1, () -> {
 			var block = Blocks.MOVING_PISTON.defaultBlockState();
@@ -195,7 +204,10 @@ final class Switches {
 			// Usually the block that was pushed away does that
 			game.levelRenderer.setBlocksDirty(STONE.getX(), STONE.getY(), STONE.getZ(), STONE.getX(), STONE.getY(), STONE.getZ());
 		});
-		Show.step(0.5, () -> Show.shoot("switches-garden"));
+		Show.step(0.5, () -> Output.screenshot("switches-garden"));
+	}
+
+	private static void checkThings() {
 		for (var name : new String[] {"itemFrames", "paintings", "armorStands", "beaconBeams", "enchantingBooks", "movingPistons",
 			"playerNames", "hiddenMobs"}) {
 			check(name, false);
@@ -203,6 +215,9 @@ final class Switches {
 		check("biomeColors", false, true);
 		check("leaves", 1, true);
 		check("leafDistance", 0, true);
+	}
+
+	private static void checkCorner() {
 		for (int corner = 0; corner < 4; corner++) {
 			int at = corner;
 			Show.step(0.3, () -> set("corner", at));
@@ -210,34 +225,43 @@ final class Switches {
 		}
 		Show.step(0.3, () -> set("cornerShade", false));
 		check("frameRate", 2);
+	}
+
+	private static void checkMovingTextures() {
 		Show.step(1, () -> {
-			command("setblock ~5 ~-1 ~5 minecraft:netherrack");
-			command("setblock ~5 ~ ~5 minecraft:fire");
+			Garden.command("setblock ~5 ~-1 ~5 minecraft:netherrack");
+			Garden.command("setblock ~5 ~ ~5 minecraft:fire");
 			set("cornerShade", true);
 			set("corner", 0);
 			set("animations", true);
-			for (var kind : new String[] {"Water", "Lava", "Fire", "Portals", "Sculk", "Blocks"}) {
+			for (var kind : MOVING) {
 				set("moving" + kind, false);
 			}
 		});
-		for (var kind : new String[] {"Water", "Lava", "Fire", "Portals", "Sculk", "Blocks"}) {
+		for (var kind : MOVING) {
 			motion("moving" + kind);
 		}
 		Show.step(0.3, () -> {
 			set("animations", false);
-			for (var kind : new String[] {"Water", "Lava", "Fire", "Portals", "Sculk", "Blocks"}) {
+			for (var kind : MOVING) {
 				set("moving" + kind, true);
 			}
 		});
-		Show.step(1, () -> command("tp @a ~-5 ~0.9 ~7 0 0"));
+	}
+
+	private static void checkFromOtherPlaces() {
+		Show.step(1, () -> Garden.command("tp @a ~-5 ~0.9 ~7 0 0"));
 		check("itemFrameNames", false);
 
 		view(1, -40, -60);
 		check("beaconHeight", 16);
 		view(1, 0, 40);
-		Runnable flames = () -> command("particle minecraft:flame ~ ~1 ~4 0.5 0.5 0.5 0 50 force");
+	}
+
+	private static void checkParticles(Minecraft game) {
+		Runnable flames = () -> Garden.command("particle minecraft:flame ~ ~1 ~4 0.5 0.5 0.5 0 50 force");
 		Show.step(0.2, Switches::clearParticles);
-		Show.step(0.5, () -> command("tick unfreeze"));
+		Show.step(0.5, () -> Garden.command("tick unfreeze"));
 		count("anyParticles", false, flames, Switches::particles);
 		count("hiddenParticles", "minecraft:flame", flames, Switches::particles);
 		count("breakingBlocks", false, () -> {
@@ -246,18 +270,27 @@ final class Switches {
 			}
 		}, Switches::particles);
 		count("brokenBlocks", false, () -> game.particleEngine.destroy(STONE, Blocks.STONE.defaultBlockState()), Switches::particles);
-		Show.step(8, () -> command("weather rain"));
+	}
+
+	private static void checkRain() {
+		Show.step(8, () -> Garden.command("weather rain"));
 		count("rainSplashes", false, () -> {}, Switches::particles);
 		view(1, 0, -5);
 		check("rain", false);
 		check("rainReach", 1);
-		Show.step(8, () -> command("weather clear"));
+		Show.step(8, () -> Garden.command("weather clear"));
+	}
+
+	private static void checkNotes(Minecraft game) {
 		count("systemNotes", false, () -> {
 			game.getToasts().clear();
 			SystemToast.add(game.getToasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, Component.literal("Switches"),
 					Component.literal("Note"));
 		}, () -> game.getToasts().getToast(SystemToast.class, SystemToast.SystemToastId.PERIODIC_NOTIFICATION) == null ? 0 : 1);
 		Show.step(0.5, () -> game.getToasts().clear());
+	}
+
+	private static void checkSneaking(Minecraft game) {
 		for (boolean atOnce : new boolean[] {false, true}) {
 			Show.step(0.13, () -> {
 				set("instantSneak", atOnce);
@@ -270,47 +303,55 @@ final class Switches {
 			});
 		}
 		Show.step(1, () -> set("instantSneak", false));
-		Show.step(1, () -> command("tick freeze"));
+		Show.step(1, () -> Garden.command("tick freeze"));
+	}
 
-		// Over the edge, to the jungle far below
-		Show.step(6, () -> command("tp @a ~0.5 ~ ~-3 180 40"));
+	/** Looks over the edge, to the jungle far below, and then up. */
+	private static void checkSky(Minecraft game) {
+		Show.step(6, () -> Garden.command("tp @a ~0.5 ~ ~-3 180 40"));
 		check("fog", false);
 		check("fogStart", 20);
-		Show.step(1, () -> command("tp @a ~0.5 ~ ~-3 180 -20"));
+		Show.step(1, () -> Garden.command("tp @a ~0.5 ~ ~-3 180 -20"));
 		check("sky", false);
 		// Above the jungle the sky is almost the usual one, in the End it is black
-		Show.step(1, () -> command("fillbiome ~-15 ~-15 ~-18 ~15 ~15 ~12 minecraft:the_end"));
+		Show.step(1, () -> Garden.command("fillbiome ~-15 ~-15 ~-18 ~15 ~15 ~12 minecraft:the_end"));
 		check("skyColors", false);
 		Show.step(1, () -> {
-			command("fillbiome ~-15 ~-15 ~-18 ~15 ~15 ~12 minecraft:plains");
+			Garden.command("fillbiome ~-15 ~-15 ~-18 ~15 ~15 ~12 minecraft:plains");
 			game.options.cloudStatus().set(CloudStatus.FANCY);
 		});
 		check("cloudHeight", 240);
 		Show.step(1, () -> {
 			game.options.cloudStatus().set(CloudStatus.OFF);
-			command("time set 1000");
-			command("tp @a ~0.5 ~ ~-3 -90 -20");
+			Garden.command("time set 1000");
+			Garden.command("tp @a ~0.5 ~ ~-3 -90 -20");
 		});
 		check("sun", false);
-		Show.step(2, () -> command("time set 13500"));
+		Show.step(2, () -> Garden.command("time set 13500"));
 		check("moon", false);
 		Show.step(2, () -> {
-			command("time set 18000");
-			command("tp @a ~0.5 ~ ~-3 0 -60");
+			Garden.command("time set 18000");
+			Garden.command("tp @a ~0.5 ~ ~-3 0 -60");
 		});
 		check("stars", false);
+	}
+
+	private static void checkVignette() {
 		// The corners get dark in dark places, and night vision shows them
 		Show.step(8, () -> {
-			command("fill ~-5 ~30 ~-5 ~5 ~36 ~5 minecraft:smooth_stone hollow");
-			command("effect give @a minecraft:night_vision infinite 0 true");
-			command("tp @a ~0.5 ~31 ~0.5 0 20");
+			Garden.command("fill ~-5 ~30 ~-5 ~5 ~36 ~5 minecraft:smooth_stone hollow");
+			Garden.command("effect give @a minecraft:night_vision infinite 0 true");
+			Garden.command("tp @a ~0.5 ~31 ~0.5 0 20");
 		});
 		check("vignette", false);
 		Show.step(1, () -> {
-			command("effect clear @a");
-			command("tp @a ~0.5 ~ ~0.5 0 5");
+			Garden.command("effect clear @a");
+			Garden.command("tp @a ~0.5 ~ ~0.5 0 5");
 		});
-		Show.step(1, () -> command("time set 6000"));
+		Show.step(1, () -> Garden.command("time set 6000"));
+	}
+
+	private static void checkFramesAhead(Minecraft game) {
 		for (int ahead : new int[] {0, 1, 3}) {
 			Show.step(2, () -> set("framesAhead", ahead));
 			Show.step(0, () -> System.out.println("SWITCH framesAhead " + ahead + ", " + game.getFps() + " FPS"));
@@ -318,7 +359,8 @@ final class Switches {
 		Show.step(0.5, () -> {
 			set("framesAhead", 0);
 			set("animations", true);
-			command("tick unfreeze");
+			Garden.command("tick unfreeze");
 		});
 	}
+
 }
