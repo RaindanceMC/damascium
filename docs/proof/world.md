@@ -275,6 +275,11 @@ the places of all chunks with this first, eight at a time and without looking at
 list and the random numbers only, not on what is in it. `Turns` does the same swaps with the same random numbers in a list of numbers, where everybody who is far away is a zero, and takes what is left in this order. The generator has the same state afterwards. *The list itself* stays as it was and is still right in the next tick
 if nobody has come or gone. At the end of the tick, chunks with news come from `Roster` (theorem 19) and not from it. If another mod has a say in this loop, in how lists are shuffled or in the distance, Minecraft does it itself, and so it does in a world where a mod for NeoForge has made chunks tick without a player. ∎
 
+**Theorem 34 (wrapped chunks).** Whoever makes new land next to a finished chunk gets that one inside a wrapper. Every finished chunk has one for as long as it is loaded. Minecraft fills it with 24 empty sections, 48 containers in all, that nobody ever sees. With Damascium it holds the sections of the chunk inside.
+
+*Nobody reads them.* The field is protected. Apart from the constructor, two methods look at it, `getSections` and `getNoiseBiome` in `ChunkAccess`, and the wrapper has its own of both, which ask the chunk inside. Everything else goes through `getSections` and `getSection`. `WrappedTest` looks for this in Minecraft's own classes. *Even if somebody does:* another mod
+that reads the field finds what `getSections` answers, and not air as before. The array of the chunk inside is copied, its sections are not, and a chunk keeps its sections as long as it is there. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the
