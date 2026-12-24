@@ -44,7 +44,7 @@ class StillTest {
 	private static SkullBlockRenderer renderer;
 
 	/** What the level's buffers do between the first and the last block entity */
-	private record Collecting(Batches batches) implements Batching {
+	record Collecting(Batches batches) implements Batching {
 		@Override
 		public void damascium$begin() {
 		}

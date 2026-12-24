@@ -194,7 +194,15 @@ public final class Still {
 		if (known.cloth() != null) {
 			known.cloth().wave(turn(block, partialTick));
 		}
-		var strips = known.strips();
+		return append(known.strips(), to, x, y, z);
+	}
+
+	static int generation() {
+		return generation;
+	}
+
+	/** @return false if some of it cannot go there now, then nothing did */
+	static boolean append(Recording.Strip[] strips, Batching to, float x, float y, float z) {
 		if (sinks.length < strips.length) {
 			sinks = new PartSink[strips.length];
 		}
