@@ -23,13 +23,16 @@ record StageText(Stage stage, int version, boolean invariant, Collection<String>
 	String print(boolean depthOnly) {
 		var out = new StringBuilder(1 << 14).append("#version ").append(version).append(" core\n");
 		if (invariant) {
-			// NVIDIA does not take "invariant gl_Position;" behind the first use of it
 			out.append("#pragma STDGL invariant(all)\n");
 		}
 		for (var extension : extensions) {
 			if (!OLD_EXTENSIONS.contains(extension.split("[ :]")[0])) {
 				out.append("#extension ").append(extension).append('\n');
 			}
+		}
+		if (invariant && stage != Stage.CONTROL) {
+			// For Mesa the pragma does not cover what is built in. NVIDIA only takes this in front of the first use
+			out.append("invariant gl_Position;\n");
 		}
 		// A geometry shader works per vertex that it emits, there is nothing to do around its main()
 		boolean wrapped = repeated || stage != Stage.GEOMETRY && !(prologue.isEmpty() && epilogue.isEmpty());

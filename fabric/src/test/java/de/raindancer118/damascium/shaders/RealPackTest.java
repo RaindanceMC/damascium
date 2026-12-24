@@ -129,6 +129,7 @@ class RealPackTest {
 						assertNull(Glslang.check(folder, depth));
 						assertEquals(shader.sources.get(Stage.VERTEX), depth.sources.get(Stage.VERTEX));
 						assertTrue(shader.sources.get(Stage.VERTEX).contains("#pragma STDGL invariant(all)"));
+						assertTrue(shader.sources.get(Stage.VERTEX).contains("\ninvariant gl_Position;"));
 						assertTrue(depth.sources.get(Stage.FRAGMENT).contains("discard"));
 						assertFalse(depth.sources.get(Stage.FRAGMENT).contains("layout(location"));
 					}

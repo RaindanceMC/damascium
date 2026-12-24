@@ -276,7 +276,7 @@ class TranslatorTest {
 		assertTrue(source.contains("out float gl_FragDepth;") && source.contains("void change(out vec4 to)") && source.contains("discard"),
 				source);
 		assertEquals(shader.sources.get(Stage.VERTEX), depth.sources.get(Stage.VERTEX));
-		assertTrue(shader.sources.get(Stage.VERTEX).startsWith("#version 330 core\n#pragma STDGL invariant(all)\n"));
+		assertTrue(shader.sources.get(Stage.VERTEX).startsWith("#version 330 core\n#pragma STDGL invariant(all)\ninvariant gl_Position;\n"));
 		assertEquals(Set.of(), depth.outputs);
 		assertNotEquals(shader.hash(), depth.hash());
 
