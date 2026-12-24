@@ -13,11 +13,14 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** The folder shader packs are put into, and who draws with them. */
 final class PackFolder {
-	/** null until somebody can */
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+
+	/** Null as long as nobody can draw with a pack. */
 	static ShaderPacks packs;
 
 	/** Everything the page shows that can change without a click. */
@@ -25,6 +28,7 @@ final class PackFolder {
 
 	private PackFolder() {}
 
+	/** @return null as long as nobody can draw with a pack */
 	static State state() {
 		return packs == null ? null
 				: new State(List.copyOf(packs.packs()), packs.selected(), packs.problem(), Settings.get().prepareShaders);
@@ -34,7 +38,7 @@ final class PackFolder {
 		return pack.replaceFirst("(?i)\\.zip$", "");
 	}
 
-	/** How far its shaders are, an empty text for a pack that is not prepared */
+	/** @return how far its shaders are, an empty text for a pack that is not prepared */
 	static String progress(String pack) {
 		var progress = Preparation.of(pack);
 		if (progress == null) {
@@ -62,20 +66,8 @@ final class PackFolder {
 			return name;
 		}
 		Files.createDirectories(folder);
-		var free = name;
-		for (int i = 2; Files.exists(folder.resolve(free)); i++) {
-			free = label(name) + " " + i + name.substring(label(name).length());
-		}
-		var to = folder.resolve(free);
-		if (Files.isDirectory(pack)) {
-			try (var files = Files.walk(pack)) {
-				for (var file : (Iterable<Path>) files::iterator) {
-					Files.copy(file, to.resolve(pack.relativize(file).toString()));
-				}
-			}
-		} else {
-			Files.copy(pack, to);
-		}
+		var free = freeName(name, folder);
+		copy(pack, folder.resolve(free));
 		return free;
 	}
 
@@ -94,15 +86,44 @@ final class PackFolder {
 		}
 	}
 
-	/** Asks for a file in the window that the system has for that. It holds up whoever opens it, so the game must not. */
-	static void choose(boolean save, String name, Consumer<Path> then) {
-		var title = Words.of(save ? "option.savePack" : "option.loadPack");
+	/** @return the same name if there is no such file yet, otherwise with a number in front of the ending */
+	private static String freeName(String name, Path folder) {
+		var label = label(name);
+		var ending = name.substring(label.length());
+		var free = name;
+		for (int i = 2; Files.exists(folder.resolve(free)); i++) {
+			free = label + " " + i + ending;
+		}
+		return free;
+	}
+
+	private static void copy(Path pack, Path to) throws IOException {
+		if (!Files.isDirectory(pack)) {
+			Files.copy(pack, to);
+			return;
+		}
+		try (var files = Files.walk(pack)) {
+			for (var file : (Iterable<Path>) files::iterator) {
+				Files.copy(file, to.resolve(pack.relativize(file).toString()));
+			}
+		}
+	}
+
+	/**
+	 * Asks for a file in the window that the system has for that. It holds up whoever opens it, so it gets a thread of its own.
+	 *
+	 * @param isSaving false to choose a file that exists
+	 * @param name that is suggested for a new file
+	 * @param then runs on the render thread, and not at all if the player closes the window
+	 */
+	static void chooseFile(boolean isSaving, String name, Consumer<Path> then) {
+		var title = Words.of(isSaving ? "option.savePack" : "option.loadPack");
 		Thread.ofPlatform().daemon().name("Damascium file window").start(() -> {
 			String chosen;
 			try (var stack = MemoryStack.stackPush()) {
 				var filter = stack.pointers(stack.UTF8("*.txt"));
 				var start = Shading.folder().resolve(name).toString();
-				chosen = save ? TinyFileDialogs.tinyfd_saveFileDialog(title, start, filter, null)
+				chosen = isSaving ? TinyFileDialogs.tinyfd_saveFileDialog(title, start, filter, null)
 						: TinyFileDialogs.tinyfd_openFileDialog(title, Shading.folder() + "/", filter, null, false);
 			}
 			if (chosen != null) {
@@ -111,13 +132,14 @@ final class PackFolder {
 		});
 	}
 
-	static void open() {
+	/** Shows the folder in the file manager of the system. */
+	static void openFolder() {
 		var folder = Shading.folder();
 		try {
 			Files.createDirectories(folder);
 			Util.getPlatform().openPath(folder);
 		} catch (IOException failure) {
-			LoggerFactory.getLogger("Damascium").warn("Cannot create {}", folder, failure);
+			LOG.warn("Cannot create {}", folder, failure);
 		}
 	}
 }

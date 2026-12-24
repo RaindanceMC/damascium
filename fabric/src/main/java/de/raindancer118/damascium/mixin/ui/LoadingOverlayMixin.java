@@ -17,8 +17,21 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Draws {@link LoadingView} instead of {@link LoadingOverlay}, which waits and fades for longer than it has to. What has to happen at the
+ * end of loading happens here as well.
+ */
 @Mixin(LoadingOverlay.class)
 abstract class LoadingOverlayMixin {
+	/** So much of the way that is left the bar goes per second, while loading and afterwards. */
+	@Unique
+	private static final float damascium$SPEED = 8;
+	@Unique
+	private static final float damascium$FINAL_SPEED = 14;
+	/** After a long frame the bar does not jump. */
+	@Unique
+	private static final float damascium$MAX_STEP_SECONDS = 0.1F;
+
 	@Shadow
 	@Final
 	private Minecraft minecraft;
@@ -32,10 +45,12 @@ abstract class LoadingOverlayMixin {
 	private float currentProgress;
 	@Unique
 	private final LoadingView damascium$view = new LoadingView();
+	/** Nanoseconds, or 0 as long as the game still loads. */
 	@Unique
-	private long damascium$finished;
+	private long damascium$finishedAt;
+	/** Nanoseconds of the last frame, or 0 before the first one. */
 	@Unique
-	private long damascium$last;
+	private long damascium$lastFrame;
 
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void damascium$render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
@@ -44,30 +59,44 @@ abstract class LoadingOverlayMixin {
 		}
 		ci.cancel();
 		long now = System.nanoTime();
-		float seconds = damascium$last == 0 ? 0 : Math.min(0.1F, (now - damascium$last) / 1e9F);
-		damascium$last = now;
-		boolean done = damascium$finished != 0;
-		float goal = done ? 1 : reload.getActualProgress();
-		currentProgress += (goal - currentProgress) * (1 - (float) Math.exp(-seconds * (done ? 14 : 8)));
-		float faded = done ? (now - damascium$finished) / 1e9F / LoadingView.FADE_SECONDS : 0;
+		boolean isFinished = damascium$finishedAt != 0;
+		float progress = damascium$moveBar(now, isFinished);
+		float faded = isFinished ? (now - damascium$finishedAt) / 1e9F / LoadingView.FADE_SECONDS : 0;
 		if (faded > 0) {
-			LoadingView.behind(graphics, partialTick);
+			LoadingView.drawNextScreen(graphics, partialTick);
 		}
-		damascium$view.draw(graphics, goal > 0.999F && currentProgress > 0.97F ? 1 : currentProgress, Math.clamp(1 - faded, 0, 1));
-		if (faded >= 1 || done && ShaderOverlay.follows()) {
+		damascium$view.draw(graphics, progress, Math.clamp(1 - faded, 0, 1));
+		if (faded >= 1 || isFinished && ShaderOverlay.isNeeded()) {
 			minecraft.setOverlay(null);
 		}
-		if (!done && reload.isDone()) {
-			damascium$finished = System.nanoTime();
-			try {
-				reload.checkExceptions();
-				onFinish.accept(Optional.empty());
-			} catch (Throwable failure) {
-				onFinish.accept(Optional.of(failure));
-			}
-			if (minecraft.screen != null) {
-				minecraft.screen.init(minecraft, graphics.guiWidth(), graphics.guiHeight());
-			}
+		if (!isFinished && reload.isDone()) {
+			damascium$finishLoading(graphics);
+		}
+	}
+
+	/** @return how much of the bar is full. It follows the real progress smoothly, and the last bit is not worth waiting for */
+	@Unique
+	private float damascium$moveBar(long now, boolean isFinished) {
+		float seconds = damascium$lastFrame == 0 ? 0 : Math.min(damascium$MAX_STEP_SECONDS, (now - damascium$lastFrame) / 1e9F);
+		damascium$lastFrame = now;
+		float goal = isFinished ? 1 : reload.getActualProgress();
+		float speed = isFinished ? damascium$FINAL_SPEED : damascium$SPEED;
+		currentProgress += (goal - currentProgress) * (1 - (float) Math.exp(-seconds * speed));
+		return goal > 0.999F && currentProgress > 0.97F ? 1 : currentProgress;
+	}
+
+	/** Tells the game how it went and prepares the screen behind this one. */
+	@Unique
+	private void damascium$finishLoading(GuiGraphics graphics) {
+		damascium$finishedAt = System.nanoTime();
+		try {
+			reload.checkExceptions();
+			onFinish.accept(Optional.empty());
+		} catch (Throwable failure) {
+			onFinish.accept(Optional.of(failure));
+		}
+		if (minecraft.screen != null) {
+			minecraft.screen.init(minecraft, graphics.guiWidth(), graphics.guiHeight());
 		}
 	}
 }

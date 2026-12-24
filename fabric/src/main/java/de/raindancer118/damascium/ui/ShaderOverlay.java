@@ -6,26 +6,32 @@ import de.raindancer118.damascium.shading.Shading;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ConnectScreen;
-import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.gui.screens.Overlay;
 
 /**
  * Stands in front of the game while it waits for shaders: at the first start of all, and when the player chooses another pack in a world.
+ *
+ * <p>Also gives {@link Preparation} its time. That compiles packs on the render thread, in small portions between the frames of the menus.
  */
 public final class ShaderOverlay extends Overlay {
 	/** Whoever has very slow chunks sees them come in. */
-	private static final float MOST_SECONDS_FOR_CHUNKS = 3;
+	private static final float MAX_CHUNK_WAIT_SECONDS = 3;
 	/** Of each frame for shaders. Behind the title nobody notices, and the resources need the same thread. */
-	private static final long BESIDE = 4_000_000;
-	private static final long ALONE = 25_000_000;
-	/** Enough for the driver to be busy, and few enough to be done soon after a world was opened */
-	private static final int FEW = 16;
+	private static final long SHARED_BUDGET_NANOS = 4_000_000;
+	/** The same while this overlay is there and nothing else has to be done. */
+	private static final long FULL_BUDGET_NANOS = 25_000_000;
+	/** Enough for the driver to be busy, and few enough to be done soon after a world was opened. */
+	private static final int MAX_PENDING_IN_MENU = 16;
 
 	private static boolean isStarted;
-	private static boolean wasThere;
+	/** Whether the first loading screen is over. Only right behind that one does the start of the game wait for shaders. */
+	private static boolean hadItsTurn;
+
 	private final LoadingView view;
-	private long ready;
-	private long shown;
+	/** Nanoseconds since when there was nothing to wait for but chunks, or 0. */
+	private long readySince;
+	/** Nanoseconds since when the game shows through, or 0. */
+	private long fadingSince;
 
 	private ShaderOverlay(LoadingView view) {
 		this.view = view;
@@ -43,19 +49,21 @@ public final class ShaderOverlay extends Overlay {
 			Preparation.start();
 		}
 		long now = System.nanoTime();
-		if (game.getSingleplayerServer() == null && !(game.screen instanceof ConnectScreen)) {
-			boolean alone = game.getOverlay() instanceof ShaderOverlay;
-			Preparation.advance(now + (alone ? ALONE : BESIDE), game.getOverlay() == null ? FEW : Integer.MAX_VALUE);
+		boolean isJoining = game.getSingleplayerServer() != null || game.screen instanceof ConnectScreen;
+		if (!isJoining) {
+			long budget = game.getOverlay() instanceof ShaderOverlay ? FULL_BUDGET_NANOS : SHARED_BUDGET_NANOS;
+			Preparation.advance(now + budget, game.getOverlay() == null ? MAX_PENDING_IN_MENU : Integer.MAX_VALUE);
 		}
 		var chosen = Preparation.of(Shading.selected());
 		if (chosen != null && chosen.stage() == Preparation.Stage.READY) {
-			Shading.getReady(now + BESIDE);
+			Shading.getReady(now + SHARED_BUDGET_NANOS);
 		}
 	}
 
 	/**
-	 * Before each picture of the world.
-	 * @return whether there is one, otherwise the pack is not there yet
+	 * Before each picture of the world. Brings the chosen pack up to date, and puts this overlay in front if that takes longer.
+	 *
+	 * @return whether the world can be drawn, otherwise the pack is not there yet
 	 */
 	public static boolean isWorldShown() {
 		Shading.update();
@@ -67,16 +75,16 @@ public final class ShaderOverlay extends Overlay {
 		return !Shading.isLoading();
 	}
 
-	/** Whether there is more to do after the first loading screen */
-	public static boolean follows() {
-		return !wasThere && Preparation.holdsUp();
+	/** Whether there is more to do after the first loading screen. */
+	public static boolean isNeeded() {
+		return !hadItsTurn && Preparation.holdsUp();
 	}
 
 	/** @return what comes after a loading screen, null for the game itself */
 	public static Overlay next() {
-		boolean follows = follows();
-		wasThere = true;
-		return follows ? new ShaderOverlay(new LoadingView(SteelForge.FINISHED)) : null;
+		boolean isNeeded = isNeeded();
+		hadItsTurn = true;
+		return isNeeded ? new ShaderOverlay(new LoadingView(SteelForge.FINISHED)) : null;
 	}
 
 	/** The game goes on for whoever is just joining a world. */
@@ -89,30 +97,34 @@ public final class ShaderOverlay extends Overlay {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		var game = Minecraft.getInstance();
-		if (game.level == null) {
-			if (Preparation.holdsUp()) {
-				var progress = Preparation.first();
-				view.drawShaders(graphics, progress.done(), progress.total());
-				return;
-			}
-		} else if (Shading.isLoading()) {
-			ready = shown = 0;
+		if (game.level == null && Preparation.holdsUp()) {
+			var progress = Preparation.first();
+			view.drawShaders(graphics, progress.done(), progress.total());
+			return;
+		}
+		if (game.level != null && Shading.isLoading()) {
+			readySince = fadingSince = 0;
 			view.drawShaders(graphics, Shading.done(), Shading.total());
 			return;
 		}
 		long now = System.nanoTime();
-		ready = ready == 0 ? now : ready;
-		if (shown == 0
-				&& (game.level == null || game.levelRenderer.hasRenderedAllSections() || now - ready > MOST_SECONDS_FOR_CHUNKS * 1e9)) {
-			shown = now;
+		if (readySince == 0) {
+			readySince = now;
 		}
-		float faded = shown == 0 ? 0 : (now - shown) / 1e9F / LoadingView.FADE_SECONDS;
+		if (fadingSince == 0 && isPictureComplete(game, now)) {
+			fadingSince = now;
+		}
+		float faded = fadingSince == 0 ? 0 : (now - fadingSince) / 1e9F / LoadingView.FADE_SECONDS;
 		if (faded > 0) {
-			LoadingView.behind(graphics, partialTick);
+			LoadingView.drawNextScreen(graphics, partialTick);
 		}
 		view.draw(graphics, 1, Math.clamp(1 - faded, 0, 1));
 		if (faded >= 1) {
 			game.setOverlay(null);
 		}
+	}
+
+	private boolean isPictureComplete(Minecraft game, long now) {
+		return game.level == null || game.levelRenderer.hasRenderedAllSections() || now - readySince > MAX_CHUNK_WAIT_SECONDS * 1e9;
 	}
 }

@@ -16,6 +16,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.world.level.storage.LevelResource;
@@ -24,45 +25,53 @@ import org.lwjgl.opengl.GL30C;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Where the player was last, with a picture of it. The title screen shows it and leads back there. */
+/**
+ * Where the player was last, with a picture of it. The title screen shows it and leads back there.
+ *
+ * <p>The picture is taken when the pause menu opens, because the world is still drawn then. Both are written to the disk when the player
+ * leaves.
+ */
 public final class LastPlace {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final Path FOLDER = Platform.configFolder().resolve("damascium");
-	private static final Path PLACE = FOLDER.resolve("last-place.properties");
-	private static final Path PICTURE = FOLDER.resolve("last-place.png");
+	private static final Path PLACE_FILE = FOLDER.resolve("last-place.properties");
+	private static final Path PICTURE_FILE = FOLDER.resolve("last-place.png");
+
+	/** Null if there is none, or if {@link #load} was not called yet. */
+	private static Place place;
+	private static boolean isLoaded;
+	/** Taken when the game was paused, on disk only once the player really leaves. */
+	private static RenderTarget screenshot;
+	private static Place screenshotPlace;
+	private static boolean isScreenshotDue;
+	/** The picture from the disk, for the time until this game has taken one itself. */
+	private static DynamicTexture storedPicture;
 
 	/** @param address of a server, or the folder of a world */
-	private record Place(boolean server, String address, String name) {}
-
-	private static Place place;
-	private static boolean read;
-	/** Taken when the game was paused, on disk only once the player really leaves. */
-	private static RenderTarget taken;
-	private static Place takenAt;
-	private static boolean wanted;
-	private static DynamicTexture stored;
+	private record Place(boolean isServer, String address, String name) {}
 
 	private LastPlace() {}
 
-	private static Place here() {
+	/** @return null if nobody wants to know, or if there is no way back: Realms have no address */
+	private static Place currentPlace() {
 		if (!Settings.get().titleScreen && !Settings.get().worldScreens) {
 			return null;
 		}
 		var game = Minecraft.getInstance();
-		var server = game.getSingleplayerServer();
-		if (server != null) {
-			return new Place(false, server.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString(),
-					server.getWorldData().getLevelName());
+		var world = game.getSingleplayerServer();
+		if (world != null) {
+			return new Place(false, world.getWorldPath(LevelResource.ROOT).normalize().getFileName().toString(),
+					world.getWorldData().getLevelName());
 		}
-		var remote = game.getCurrentServer();
-		return remote == null || remote.isRealm() ? null : new Place(true, remote.ip, remote.name);
+		var server = game.getCurrentServer();
+		return server == null || server.isRealm() ? null : new Place(true, server.ip, server.name);
 	}
 
-	private static Place place() {
-		if (!read) {
-			read = true;
+	private static Place load() {
+		if (!isLoaded) {
+			isLoaded = true;
 			var stored = new Properties();
-			try (var reader = Files.newBufferedReader(PLACE)) {
+			try (var reader = Files.newBufferedReader(PLACE_FILE)) {
 				stored.load(reader);
 				place = new Place(Boolean.parseBoolean(stored.getProperty("server")), stored.getProperty("address", ""),
 						stored.getProperty("name", ""));
@@ -74,74 +83,80 @@ public final class LastPlace {
 	}
 
 	/** The pause menu opens, so the next finished picture of the world is a candidate. */
-	public static void paused() {
-		takenAt = here();
-		wanted = takenAt != null;
+	public static void onPause() {
+		screenshotPlace = currentPlace();
+		isScreenshotDue = screenshotPlace != null;
 	}
 
 	/** Called when the world is drawn, but neither hand nor interface. */
-	public static void worldDrawn() {
-		if (wanted) {
-			wanted = false;
-			take(Minecraft.getInstance().getMainRenderTarget());
+	public static void onWorldDrawn() {
+		if (isScreenshotDue) {
+			isScreenshotDue = false;
+			takeScreenshot(Minecraft.getInstance().getMainRenderTarget());
 		}
 	}
 
-	private static void take(RenderTarget from) {
-		if (taken == null || taken.width != from.width || taken.height != from.height) {
-			if (taken != null) {
-				taken.destroyBuffers();
+	private static void takeScreenshot(RenderTarget from) {
+		if (screenshot == null || screenshot.width != from.width || screenshot.height != from.height) {
+			if (screenshot != null) {
+				screenshot.destroyBuffers();
 			}
-			taken = new TextureTarget(from.width, from.height, false, Minecraft.ON_OSX);
-			taken.setFilterMode(GL11C.GL_LINEAR);
+			screenshot = new TextureTarget(from.width, from.height, false, Minecraft.ON_OSX);
+			screenshot.setFilterMode(GL11C.GL_LINEAR);
 		}
 		GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, from.frameBufferId);
-		GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, taken.frameBufferId);
-		GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, taken.width, taken.height, GL11C.GL_COLOR_BUFFER_BIT,
-				GL11C.GL_NEAREST);
+		GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, screenshot.frameBufferId);
+		GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, screenshot.width, screenshot.height,
+				GL11C.GL_COLOR_BUFFER_BIT, GL11C.GL_NEAREST);
 		from.bindWrite(false);
 	}
 
-	public static void leaving() {
-		var now = here();
-		if (now == null && takenAt == null) {
+	/** The player leaves a world or a server. */
+	public static void onLeave() {
+		var current = currentPlace();
+		if (current == null && screenshotPlace == null) {
 			return;
 		}
-		place = now != null ? now : takenAt;
-		read = true;
-		var picture = taken != null && place.equals(takenAt) ? Screenshot.takeScreenshot(taken) : null;
+		place = current != null ? current : screenshotPlace;
+		isLoaded = true;
+		var picture = isScreenshotOfPlace() ? Screenshot.takeScreenshot(screenshot) : null;
 		if (picture == null) {
-			forgetPicture();
+			freePictures();
 		}
-		var goal = place;
-		Util.ioPool().execute(() -> write(goal, picture));
+		var written = place;
+		Util.ioPool().execute(() -> write(written, picture));
 	}
 
-	private static void forgetPicture() {
-		if (taken != null) {
-			taken.destroyBuffers();
-			taken = null;
+	private static boolean isScreenshotOfPlace() {
+		return screenshot != null && place != null && place.equals(screenshotPlace);
+	}
+
+	private static void freePictures() {
+		if (screenshot != null) {
+			screenshot.destroyBuffers();
+			screenshot = null;
 		}
-		if (stored != null) {
-			stored.close();
-			stored = null;
+		if (storedPicture != null) {
+			storedPicture.close();
+			storedPicture = null;
 		}
 	}
 
+	/** @param picture null if there is none. Is closed afterwards */
 	private static void write(Place place, NativeImage picture) {
 		try (picture) {
 			Files.createDirectories(FOLDER);
 			var text = new Properties();
-			text.setProperty("server", Boolean.toString(place.server));
+			text.setProperty("server", Boolean.toString(place.isServer));
 			text.setProperty("address", place.address);
 			text.setProperty("name", place.name);
-			try (var writer = Files.newBufferedWriter(PLACE)) {
+			try (var writer = Files.newBufferedWriter(PLACE_FILE)) {
 				text.store(writer, null);
 			}
 			if (picture == null) {
-				Files.deleteIfExists(PICTURE);
+				Files.deleteIfExists(PICTURE_FILE);
 			} else {
-				picture.writeToFile(PICTURE);
+				picture.writeToFile(PICTURE_FILE);
 			}
 		} catch (IOException failure) {
 			LOG.warn("Cannot remember the last place", failure);
@@ -150,38 +165,47 @@ public final class LastPlace {
 
 	/** @return a texture with its first row at the bottom, or 0 */
 	static int picture() {
-		if (taken != null && place != null && place.equals(takenAt)) {
-			return taken.getColorTextureId();
+		if (isScreenshotOfPlace()) {
+			return screenshot.getColorTextureId();
 		}
-		if (stored == null && place() != null && Files.exists(PICTURE)) {
-			try (var stream = Files.newInputStream(PICTURE)) {
-				var image = NativeImage.read(stream);
-				image.flipY();
-				stored = new DynamicTexture(image);
-				stored.setFilter(true, false);
-			} catch (IOException broken) {
-				LOG.warn("Cannot read {}", PICTURE, broken);
-				place = null;
-			}
+		if (storedPicture == null && load() != null && Files.exists(PICTURE_FILE)) {
+			loadPicture();
 		}
-		return stored == null ? 0 : stored.getId();
+		return storedPicture == null ? 0 : storedPicture.getId();
+	}
+
+	private static void loadPicture() {
+		try (var stream = Files.newInputStream(PICTURE_FILE)) {
+			var image = NativeImage.read(stream);
+			image.flipY();
+			storedPicture = new DynamicTexture(image);
+			storedPicture.setFilter(true, false);
+		} catch (IOException broken) {
+			LOG.warn("Cannot read {}", PICTURE_FILE, broken);
+			// Otherwise every frame would try it again
+			place = null;
+		}
 	}
 
 	/** @return null if there is no way back, for example because the world was deleted */
 	static String name() {
-		var last = place();
-		if (last == null || !last.server && !Minecraft.getInstance().getLevelSource().levelExists(last.address)) {
+		var last = load();
+		if (last == null) {
 			return null;
 		}
-		return last.server && (last.name.isBlank() || Words.tellsAddress(last.name, last.address)) ? Words.of("title.server") : last.name;
+		if (last.isServer) {
+			return last.name.isBlank() || Words.containsAddress(last.name, last.address) ? Words.of("title.server") : last.name;
+		}
+		return Minecraft.getInstance().getLevelSource().levelExists(last.address) ? last.name : null;
 	}
 
-	static void goBack(Screen from) {
+	/** @param from the screen to return to if it does not work */
+	static void rejoin(Screen from) {
 		var game = Minecraft.getInstance();
-		var last = place();
-		if (last.server) {
+		var last = load();
+		if (last.isServer) {
 			// The list knows whether the player accepted the resource pack
-			var servers = new net.minecraft.client.multiplayer.ServerList(game);
+			var servers = new ServerList(game);
 			servers.load();
 			var known = servers.get(last.address);
 			var server = known != null ? known : new ServerData(last.name, last.address, ServerData.Type.OTHER);

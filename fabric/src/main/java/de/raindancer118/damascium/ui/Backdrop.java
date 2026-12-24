@@ -4,12 +4,13 @@ package de.raindancer118.damascium.ui;
 final class Backdrop {
 	private Backdrop() {}
 
+	/** @param sheet width of the sheet, or 0 without one */
 	static void draw(Canvas canvas, float sheet) {
 		int picture = LastPlace.picture();
 		if (picture == 0) {
 			canvas.steel(SteelForge.FINISHED, 1);
 		} else {
-			canvas.still(picture, 0, 0, canvas.width, canvas.height, 1);
+			canvas.picture(picture, 0, 0, canvas.width, canvas.height, 1);
 		}
 		if (sheet > 0) {
 			canvas.box(0, 0, sheet, canvas.height, 0, Palette.GROUND);

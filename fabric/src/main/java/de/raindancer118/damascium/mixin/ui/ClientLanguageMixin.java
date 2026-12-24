@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
+/** Adds the names of our keys to the texts of {@link ClientLanguage}, which does not read language files of mods by itself. */
 @Mixin(ClientLanguage.class)
 abstract class ClientLanguageMixin {
 	@ModifyArg(
@@ -17,7 +18,7 @@ abstract class ClientLanguageMixin {
 					ordinal = 0,
 					remap = false))
 	private static Map<String, String> damascium$nameKeys(Map<String, String> texts) {
-		Keys.name(texts);
+		Keys.addNames(texts);
 		return texts;
 	}
 }

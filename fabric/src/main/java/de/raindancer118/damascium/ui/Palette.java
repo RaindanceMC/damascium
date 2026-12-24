@@ -2,6 +2,7 @@ package de.raindancer118.damascium.ui;
 
 /** Colours of all screens. Embers only mark what is being worked on, everything finished is steel. */
 final class Palette {
+	static final int TRANSPARENT = 0;
 	static final int GROUND = 0xFF161616;
 	static final int SURFACE = 0xFF202020;
 	static final int RAISED = 0xFF2A2A2A;
@@ -13,12 +14,12 @@ final class Palette {
 	static final int STEEL = 0xFFC3C7CE;
 	static final int ON_STEEL = 0xFF101214;
 	static final int EMBER = 0xFFE0553A;
-	/** From light to heavy work */
-	static final int[] LOAD = {0xFF6BB26E, 0xFFA5B955, 0xFFE0B843, 0xFFE28B3D, 0xFFDC4A3A};
-	static final int BLANK = 0;
+	/** From light to heavy work. */
+	static final int[] LOAD_BARS = {0xFF6BB26E, 0xFFA5B955, 0xFFE0B843, 0xFFE28B3D, 0xFFDC4A3A};
 
 	private Palette() {}
 
+	/** @param share of {@code to}, everything below 0 and above 1 counts as that */
 	static int mix(int from, int to, float share) {
 		float t = Math.clamp(share, 0, 1);
 		int result = 0;
@@ -30,6 +31,7 @@ final class Palette {
 		return result;
 	}
 
+	/** Multiplies the opacity of a colour with this one. */
 	static int fade(int color, float opacity) {
 		return color & 0xFFFFFF | Math.round((color >>> 24) * Math.clamp(opacity, 0, 1)) << 24;
 	}

@@ -6,29 +6,31 @@ import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.ParticleStatus;
 
 /**
- * How good the picture gets with a value and how much work it is, as a number of bars.
- * The load is measured, docs/LOAD.md has the times and tools/prices.py turns them into bars.
+ * How good the picture gets with a value and how much work it is, as a number of bars. The load is measured, docs/LOAD.md has the times and
+ * tools/prices.py turns them into bars.
+ *
+ * @param quality from 0 to {@link #MAX_BARS}, or {@link #UNCHANGED}
+ * @param load from 0 to {@link #MAX_BARS}
  */
 record Effect(int quality, int load) {
-	static final int MOST = 5;
-	/** In place of a quality that is always the same */
-	static final int NONE = -1;
+	static final int MAX_BARS = 5;
+	/** In place of a quality that is always the same. */
+	static final int UNCHANGED = -1;
 
 	/**
-	 * @param key like in the language files.
-	 * @return null if it changes neither
+	 * @param key of the option, like in the language files
+	 * @return null if it changes neither the picture nor the load
 	 */
 	static Effect of(String key, Object value) {
 		return switch (key) {
 			case "renderDistance" -> new Effect(level(value, 1, 5, 10, 20, 40), level(value, 1, 8, 16, 32, 64));
-			case "simulationDistance" -> new Effect(NONE, level(value, 1, 8, 12, 17, 24));
+			case "simulationDistance" -> new Effect(UNCHANGED, level(value, 1, 8, 12, 17, 24));
 			case "entityDistance" -> new Effect(level(value, 1, 3, 4, 6, 8), level(value, 1, 3, 4, 6, 12));
-			case "clouds" -> value == CloudStatus.OFF ? new Effect(0, 0) : new Effect(value == CloudStatus.FAST ? 3 : MOST, 1);
-			case "graphics" ->
-				value == GraphicsStatus.FAST ? new Effect(2, 1) : value == GraphicsStatus.FANCY ? new Effect(4, 4) : new Effect(MOST, 5);
-			case "leaves" -> value.equals(1) ? new Effect(2, 1) : new Effect(MOST, 4);
-			case "rainReach" -> value.equals(1) ? new Effect(2, 1) : new Effect(MOST, 3);
-			case "smoothLight" -> new Effect(value.equals(true) ? MOST : 1, 1);
+			case "clouds" -> value == CloudStatus.OFF ? new Effect(0, 0) : new Effect(value == CloudStatus.FAST ? 3 : MAX_BARS, 1);
+			case "graphics" -> ofGraphics((GraphicsStatus) value);
+			case "leaves" -> value.equals(1) ? new Effect(2, 1) : new Effect(MAX_BARS, 4);
+			case "rainReach" -> value.equals(1) ? new Effect(2, 1) : new Effect(MAX_BARS, 3);
+			case "smoothLight" -> new Effect(value.equals(true) ? MAX_BARS : 1, 1);
 			case "biomeBlend" -> new Effect(level(value, 0, 1, 1, 2, 3), 1);
 			case "mipmaps" -> new Effect(level(value, 0, 1, 2, 3, 4), 1);
 			case "leafDistance" -> new Effect(level(value, 0, 1, 5, 9, 17), level(value, 0, 1, 4, 10));
@@ -39,18 +41,44 @@ record Effect(int quality, int load) {
 			case "framerate" -> new Effect(level(value, 1, 4, 6, 9, 14), level(value, 1, 6, 12, 18, 26));
 			case "fogStart" -> new Effect(level(value, 0, 25, 50, 75, 100), 1);
 			case "beaconHeight" -> new Effect(level(value, 0, 64, 128, 256, 512), 1);
-			case "particles" -> value == ParticleStatus.MINIMAL ? new Effect(1, 1)
-					: value == ParticleStatus.DECREASED ? new Effect(3, 1) : new Effect(MOST, 2);
-			case "preset" -> value.equals(Preset.MINECRAFT) ? new Effect(MOST, 4)
-					: value.equals(Preset.BALANCED) ? new Effect(4, 3) : value.equals(Preset.FASTEST) ? new Effect(1, 1) : null;
+			case "particles" -> ofParticles((ParticleStatus) value);
+			case "preset" -> ofPreset((Preset) value);
 			// They only skip what nobody sees
-			case "renderer", "batching" -> new Effect(NONE, value.equals(true) ? 1 : 5);
-			case "hiddenMobs" -> new Effect(NONE, value.equals(true) ? 1 : 3);
-			default -> toggle(key, value);
+			case "renderer", "batching" -> new Effect(UNCHANGED, value.equals(true) ? 1 : 5);
+			case "hiddenMobs" -> new Effect(UNCHANGED, value.equals(true) ? 1 : 3);
+			default -> ofToggle(key, value);
 		};
 	}
 
-	private static Effect toggle(String key, Object value) {
+	private static Effect ofGraphics(GraphicsStatus graphics) {
+		return switch (graphics) {
+			case FAST -> new Effect(2, 1);
+			case FANCY -> new Effect(4, 4);
+			case FABULOUS -> new Effect(MAX_BARS, 5);
+		};
+	}
+
+	private static Effect ofParticles(ParticleStatus particles) {
+		return switch (particles) {
+			case MINIMAL -> new Effect(1, 1);
+			case DECREASED -> new Effect(3, 1);
+			case ALL -> new Effect(MAX_BARS, 2);
+		};
+	}
+
+	/** @return null for a mix of the player's own, which nobody has measured */
+	private static Effect ofPreset(Preset preset) {
+		if (preset.equals(Preset.MINECRAFT)) {
+			return new Effect(MAX_BARS, 4);
+		}
+		if (preset.equals(Preset.BALANCED)) {
+			return new Effect(4, 3);
+		}
+		return preset.equals(Preset.FASTEST) ? new Effect(1, 1) : null;
+	}
+
+	/** What is off is not to be seen and costs nothing. */
+	private static Effect ofToggle(String key, Object value) {
 		int load = switch (key) {
 			case "fog", "stars", "animations", "vignette", "skyColors", "biomeColors", "rainSplashes", "playerNames", "itemFrameNames",
 					"movingWater", "movingLava", "movingFire", "movingPortals", "movingSculk", "movingBlocks", "movingPistons",
@@ -61,20 +89,29 @@ record Effect(int quality, int load) {
 			case "itemFrames" -> 4;
 			default -> 0;
 		};
-		return load == 0 ? null : value.equals(true) ? new Effect(MOST, load) : new Effect(0, 0);
+		if (load == 0) {
+			return null;
+		}
+		return value.equals(true) ? new Effect(MAX_BARS, load) : new Effect(0, 0);
 	}
 
 	/** One bar up to the second bound, two from there on, and so on. */
-	private static int level(Object value, int... from) {
+	private static int level(Object value, int... bounds) {
 		int level = 0;
-		for (int bound : from) {
+		for (int bound : bounds) {
 			level += (Integer) value >= bound ? 1 : 0;
 		}
 		return Math.max(1, level);
 	}
 
-	String spoken() {
-		return (quality == NONE ? "" : Words.of("effect.spoken", Words.of("effect.quality"), quality, MOST) + " ")
-				+ Words.of("effect.spoken", Words.of("effect.load"), load, MOST);
+	/** @return how many rows of bars it has: one for the load, and one for the quality if that changes */
+	int rows() {
+		return quality == UNCHANGED ? 1 : 2;
+	}
+
+	/** What the narrator says instead of showing bars. */
+	String narration() {
+		return (quality == UNCHANGED ? "" : Words.of("effect.spoken", Words.of("effect.quality"), quality, MAX_BARS) + " ")
+				+ Words.of("effect.spoken", Words.of("effect.load"), load, MAX_BARS);
 	}
 }

@@ -19,6 +19,10 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Puts our screens in place of those of {@link Minecraft}, and tells the classes behind them when a frame, a pause or a world begins or
+ * ends.
+ */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
 	@Shadow
@@ -31,7 +35,7 @@ abstract class MinecraftMixin {
 	@ModifyVariable(method = "setScreen", at = @At("HEAD"), argsOnly = true)
 	private Screen damascium$ownSettings(Screen next) {
 		if (next instanceof PauseScreen && level != null) {
-			LastPlace.paused();
+			LastPlace.onPause();
 		}
 		return next instanceof VideoSettingsScreen ? new SettingsScreen(screen) : next;
 	}
@@ -44,7 +48,7 @@ abstract class MinecraftMixin {
 	@Inject(method = "disconnect(Lnet/minecraft/client/gui/screens/Screen;Z)V", at = @At("HEAD"))
 	private void damascium$leave(Screen next, boolean transfer, CallbackInfo ci) {
 		if (level != null && !transfer) {
-			LastPlace.leaving();
+			LastPlace.onLeave();
 		}
 	}
 

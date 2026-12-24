@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.ArrayUtils;
 
-/** Keys for shader packs. They lie where Iris has them. */
+/** Keys for shader packs: load the pack again, turn it on and off, open its settings. They lie where players of Iris expect them. */
 public final class Keys {
 	private static final KeyMapping RELOAD = key("reloadShaders", InputConstants.KEY_R);
 	private static final KeyMapping TOGGLE = key("toggleShaders", InputConstants.KEY_K);
@@ -30,38 +30,50 @@ public final class Keys {
 	}
 
 	/** Minecraft only reads language files of mods if Fabric API is there. */
-	public static void name(Map<String, String> texts) {
+	public static void addNames(Map<String, String> texts) {
 		ALL.forEach(key -> texts.putIfAbsent(key.getName(), Words.of(key.getName())));
 	}
 
-	/** While no screen is open */
+	/** Called while no screen is open. As long as nobody can draw with packs, the keys do nothing. */
 	public static void handle(Minecraft game) {
 		var packs = PackFolder.packs;
 		while (RELOAD.consumeClick()) {
 			if (packs != null && !packs.selected().isEmpty()) {
 				packs.reload();
-				tell(game, Words.of("note.reloaded", PackFolder.label(packs.selected())));
+				showMessage(game, Words.of("note.reloaded", PackFolder.label(packs.selected())));
 			}
 		}
 		while (TOGGLE.consumeClick()) {
 			if (packs != null) {
-				var next = packs.selected().isEmpty() ? packs.last() : "";
-				if (next.isEmpty() && packs.selected().isEmpty()) {
-					game.setScreen(new SettingsScreen(null).atPacks());
-				} else {
-					packs.select(next);
-					tell(game, next.isEmpty() ? Words.of("note.shadersOff") : PackFolder.label(next));
-				}
+				toggle(game, packs);
 			}
 		}
 		while (OPEN.consumeClick()) {
 			if (packs != null) {
-				game.setScreen(new SettingsScreen(null).atPacks());
+				openSettings(game);
 			}
 		}
 	}
 
-	private static void tell(Minecraft game, String text) {
+	/** Turns the pack off or the last one on. Who never had one may choose. */
+	private static void toggle(Minecraft game, ShaderPacks packs) {
+		if (!packs.selected().isEmpty()) {
+			packs.select("");
+			showMessage(game, Words.of("note.shadersOff"));
+		} else if (!packs.last().isEmpty()) {
+			var pack = packs.last();
+			packs.select(pack);
+			showMessage(game, PackFolder.label(pack));
+		} else {
+			openSettings(game);
+		}
+	}
+
+	private static void openSettings(Minecraft game) {
+		game.setScreen(new SettingsScreen(null).startAtPacks());
+	}
+
+	private static void showMessage(Minecraft game, String text) {
 		game.gui.setOverlayMessage(Component.literal(text), false);
 	}
 }

@@ -17,7 +17,8 @@ class EffectTest {
 		for (var value : values) {
 			var now = Effect.of(key, value);
 			assertTrue(
-					now.quality() >= Effect.NONE && now.quality() <= Effect.MOST && now.load() >= Effect.NONE && now.load() <= Effect.MOST,
+					now.quality() >= Effect.UNCHANGED && now.quality() <= Effect.MAX_BARS && now.load() >= Effect.UNCHANGED
+							&& now.load() <= Effect.MAX_BARS,
 					key + " " + now);
 			if (last != null) {
 				assertTrue(now.quality() >= last.quality(), key + " " + last + " " + now);
@@ -46,16 +47,16 @@ class EffectTest {
 	void whatIsOffCostsNothing() {
 		for (var key : List.of("sky", "sun", "paintings", "movingWater", "entityShadows")) {
 			assertEquals(new Effect(0, 0), Effect.of(key, false), key);
-			assertEquals(Effect.MOST, Effect.of(key, true).quality(), key);
+			assertEquals(Effect.MAX_BARS, Effect.of(key, true).quality(), key);
 			assertTrue(Effect.of(key, true).load() >= 1, key);
 		}
 	}
 
 	@Test
 	void theBestValueHasAllBars() {
-		assertEquals(Effect.MOST, Effect.of("graphics", GraphicsStatus.FABULOUS).quality());
-		assertEquals(Effect.MOST, Effect.of("shaderResolution", 100).quality());
-		assertEquals(Effect.MOST, Effect.of("mipmaps", 4).quality());
+		assertEquals(Effect.MAX_BARS, Effect.of("graphics", GraphicsStatus.FABULOUS).quality());
+		assertEquals(Effect.MAX_BARS, Effect.of("shaderResolution", 100).quality());
+		assertEquals(Effect.MAX_BARS, Effect.of("mipmaps", 4).quality());
 	}
 
 	@Test

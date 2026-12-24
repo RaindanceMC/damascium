@@ -30,16 +30,17 @@ class WordsTest {
 	@Test
 	void everyTextTheScreensAskForExists() throws IOException {
 		var known = keys("en_us");
-		var asked = Pattern.compile("Words\\.of\\(\"([a-zA-Z.]+)\"|(?:Option\\.(?:range|toggle|pick)|[^.\\w](own))\\(\"([a-zA-Z]+)\"");
+		var text = Pattern.compile("Words\\.of\\(\"([a-zA-Z.]+)\"|\"(value\\.[a-zA-Z]+)\"");
+		var option = Pattern.compile("[^.\\w](?:own|action)\\(\"([a-zA-Z]+)\"");
 		try (var files = Files.walk(Path.of("src/main/java/de/raindancer118/damascium/ui"))) {
 			for (var file : files.filter(Files::isRegularFile).toList()) {
-				var match = asked.matcher(Files.readString(file));
-				while (match.find()) {
-					if (match.group(1) != null) {
-						assertTrue(match.group(1).endsWith(".") || known.contains(match.group(1)), file + " asks for " + match.group(1));
-					} else if (match.group(2) != null) {
-						assertTrue(known.contains("option." + match.group(3)), file + " asks for a name of " + match.group(3));
-					}
+				var code = Files.readString(file);
+				for (var match : text.matcher(code).results().toList()) {
+					var key = match.group(1) != null ? match.group(1) : match.group(2);
+					assertTrue(key.endsWith(".") || known.contains(key), file + " asks for " + key);
+				}
+				for (var match : option.matcher(code).results().toList()) {
+					assertTrue(known.contains("option." + match.group(1)), file + " asks for a name of " + match.group(1));
 				}
 			}
 		}
@@ -56,27 +57,27 @@ class WordsTest {
 
 	@Test
 	void optionsOfMinecraftLookLikeOurs() {
-		assertEquals("Max framerate", Words.calm("Max Framerate", "en_us"));
-		assertEquals("GUI scale", Words.calm("GUI Scale", "en_gb"));
-		assertEquals("Use VSync", Words.calm("Use VSync", "en_us"));
-		assertEquals("Weiches Licht", Words.calm("Weiches Licht", "de_de"));
+		assertEquals("Max framerate", Words.sentenceCase("Max Framerate", "en_us"));
+		assertEquals("GUI scale", Words.sentenceCase("GUI Scale", "en_gb"));
+		assertEquals("Use VSync", Words.sentenceCase("Use VSync", "en_us"));
+		assertEquals("Weiches Licht", Words.sentenceCase("Weiches Licht", "de_de"));
 	}
 
 	@Test
 	void namesThatGiveAwayTheServerAreNoticed() {
 		for (var name : new String[] {"play.example.net", "Survival on play.example.net", "EXAMPLE.NET:25566", "192.0.2.7",
 			"mine 2001:db8::7", "localhost"}) {
-			assertTrue(Words.tellsAddress(name, name.equals("localhost") ? "localhost:25565" : "hidden.example.org"), name);
+			assertTrue(Words.containsAddress(name, name.equals("localhost") ? "localhost:25565" : "hidden.example.org"), name);
 		}
 		for (var name : new String[] {"Autumn SMP", "Survival 1.21.1", "Minecraft Server", "St. Pauli", "Build 12:30"}) {
-			assertFalse(Words.tellsAddress(name, "play.example.net:25565"), name);
+			assertFalse(Words.containsAddress(name, "play.example.net:25565"), name);
 		}
 	}
 
 	@Test
 	void labelsLoseTheDotsOfMinecraft() {
-		assertEquals("Options", Words.label("Options..."));
-		assertEquals("Optionen", Words.label("Optionen …"));
-		assertEquals("Mods (3)", Words.label("Mods (3)"));
+		assertEquals("Options", Words.withoutDots("Options..."));
+		assertEquals("Optionen", Words.withoutDots("Optionen …"));
+		assertEquals("Mods (3)", Words.withoutDots("Mods (3)"));
 	}
 }

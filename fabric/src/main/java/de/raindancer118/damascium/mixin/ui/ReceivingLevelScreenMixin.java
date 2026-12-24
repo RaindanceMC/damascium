@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Draws {@link WorldView} instead of {@link ReceivingLevelScreen}, so the way into a world does not end with another screen. */
 @Mixin(ReceivingLevelScreen.class)
 abstract class ReceivingLevelScreenMixin {
 	@Shadow

@@ -1,27 +1,34 @@
 package de.raindancer118.damascium.ui;
 
+import java.util.Arrays;
 import java.util.Random;
 import org.joml.Vector4f;
 
-/** The steel behind the loading screen. Every step of the real progress is one blow. */
+/**
+ * The steel behind the loading screen, whose pattern grows with the real progress: every step is one blow of the hammer, which glows, sinks
+ * in and cools down.
+ */
 public final class SteelForge {
-	static final int BLOWS = 14;
+	private static final int BLOWS = 14;
 	private static final float SINK_SECONDS = 0.18F;
 	private static final float COOLING_SECONDS = 0.9F;
-	private static final float[][] PLACES = places();
+	/** Long enough ago for a blow to be cold. */
+	private static final long COLD_NANOS = 60_000_000_000L;
+	/** Around the middle of the screen, in units of the {@link Canvas}. */
+	private static final float[][] PLACES = scatterBlows();
 	/** The title screen shows the steel the loading screen has forged. */
 	static final SteelForge FINISHED = new SteelForge();
 
 	static {
-		FINISHED.progress(1);
-		FINISHED.rest();
+		FINISHED.setProgress(1);
+		FINISHED.coolDown();
 	}
 
-	private final long[] struck = new long[BLOWS];
+	private final long[] struckAt = new long[BLOWS];
 	private int count;
 
-	/** Spread evenly, but keeps the middle free for the D. */
-	private static float[][] places() {
+	/** Spreads them evenly: each one goes to that of 40 random places which is farthest from all others and from the logo in the middle. */
+	private static float[][] scatterBlows() {
 		var random = new Random(118);
 		var places = new float[BLOWS][];
 		for (int i = 0; i < BLOWS; i++) {
@@ -42,26 +49,28 @@ public final class SteelForge {
 		return places;
 	}
 
-	public void progress(float progress) {
+	/** @param progress from 0 to 1. A blow that was struck stays, even if it goes back */
+	public void setProgress(float progress) {
 		int reached = Math.min(BLOWS, (int) (progress * BLOWS + 0.001F));
 		while (count < reached) {
-			struck[count++] = System.nanoTime();
+			struckAt[count++] = System.nanoTime();
 		}
 	}
 
-	private void rest() {
-		java.util.Arrays.fill(struck, System.nanoTime() - 60_000_000_000L);
+	private void coolDown() {
+		Arrays.fill(struckAt, System.nanoTime() - COLD_NANOS);
 	}
 
+	/** @return for each blow its place, how deep it is and how hot, as steel.fsh wants them */
 	Vector4f[] blows() {
 		long now = System.nanoTime();
 		var blows = new Vector4f[count];
 		for (int i = 0; i < count; i++) {
-			float age = (now - struck[i]) / 1e9F;
-			float sunk = Math.min(1, age / SINK_SECONDS);
-			sunk = 1 - (1 - sunk) * (1 - sunk) * (1 - sunk);
+			float age = (now - struckAt[i]) / 1e9F;
+			float left = 1 - Math.min(1, age / SINK_SECONDS);
+			float depth = 1 - left * left * left;
 			float heat = age > 6 * COOLING_SECONDS ? 0 : (float) Math.exp(-age / COOLING_SECONDS);
-			blows[i] = new Vector4f(PLACES[i][0], PLACES[i][1], sunk, heat);
+			blows[i] = new Vector4f(PLACES[i][0], PLACES[i][1], depth, heat);
 		}
 		return blows;
 	}

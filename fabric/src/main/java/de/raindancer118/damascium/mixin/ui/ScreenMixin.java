@@ -16,7 +16,7 @@ abstract class ScreenMixin {
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void damascium$render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		if ((Object) this instanceof GenericMessageScreen message && Settings.get().worldScreens) {
-			WorldView.forget();
+			WorldView.clearChunks();
 			WorldView.draw(graphics, message.getTitle().getString());
 			ci.cancel();
 		}

@@ -12,26 +12,33 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** The settings a shader pack brings along, as pages like all others. The pack decides what stands where and what it is called. */
 final class PackPage {
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** More choices than this do not fit next to each other. */
-	private static final int MOST_CHOICES = 3;
-	private static final int MOST_LETTERS = 28;
+	private static final int MAX_CHOICES = 3;
+	/** Of all choices together, for the same reason. */
+	private static final int MAX_LETTERS = 28;
 
 	private final ShaderPacks packs;
-	final String pack;
+	private final String pack;
 	private final String language;
+	/** Our own texts by their key. */
 	private final UnaryOperator<String> words;
+
 	private Menu menu;
 	private Options options;
 	private Profiles profiles;
+	/** Those of the pack by their key, in English if it does not speak the language of the game. */
 	private Map<String, String> texts;
 	/** What the player had put together himself before he chose a profile, so that he can go back. */
 	private Map<String, String> ownMix = Map.of();
@@ -45,8 +52,8 @@ final class PackPage {
 		read();
 	}
 
-	/** Looks at the pack again, its files may have changed. */
-	void read() throws IOException {
+	/** Looks at the pack again, which has other values after a change. */
+	private void read() throws IOException {
 		try (var opened = packs.open(pack)) {
 			menu = opened.menu();
 			options = opened.options();
@@ -55,19 +62,27 @@ final class PackPage {
 			texts.putAll(opened.language(language));
 		}
 		if (!profiles.all().isEmpty() && profiles.current(options) == null) {
-			ownMix = new HashMap<>();
-			for (var profile : profiles.all()) {
-				for (var key : profile.values().keySet()) {
-					if (options.get(key) != null) {
-						ownMix.put(key, options.value(key));
-					}
-				}
-			}
+			ownMix = valuesInProfiles();
 		}
 	}
 
+	/** @return the current value of every option that a profile changes */
+	private Map<String, String> valuesInProfiles() {
+		var values = new HashMap<String, String>();
+		for (var profile : profiles.all()) {
+			for (var key : profile.values().keySet()) {
+				if (options.get(key) != null) {
+					values.put(key, options.value(key));
+				}
+			}
+		}
+		return values;
+	}
+
 	/**
-	 * @param screen of the pack, the first one has an empty name
+	 * One screen of the pack as a page.
+	 *
+	 * @param screen its name, which is empty for the first one
 	 * @param enter shows another screen of the pack
 	 */
 	Pages page(String screen, Consumer<String> enter) {
@@ -80,52 +95,67 @@ final class PackPage {
 					group = new ArrayList<>();
 				}
 				case PROFILE -> group.add(profile());
-				case SCREEN -> group.add(new Option.Action(text("screen." + entry.name(), entry.name()),
-						About.only(text("screen." + entry.name() + ".comment", "")), words.apply("value.open"),
-						() -> enter.accept(entry.name())));
+				case SCREEN -> group.add(link(entry.name(), enter));
 				case OPTION -> group.add(option(entry.name()));
 			}
 		}
 		groups.add(group);
 		if (screen.isEmpty() && !options.all().isEmpty()) {
-			groups.add(List.of(
-					new Option.Action(words.apply("option.resetPack"), About.NOTHING, words.apply("value.reset"), this::reset),
-					new Option.Action(words.apply("option.savePack"), About.only(words.apply("info.savePack")), words.apply("value.save"),
-							() -> PackFolder.choose(true, PackFolder.label(pack) + ".txt", this::save)),
-					new Option.Action(words.apply("option.loadPack"), About.only(words.apply("info.loadPack")), words.apply("value.load"),
-							() -> PackFolder.choose(false, "", this::load))));
+			groups.add(actions());
 		}
 		groups.removeIf(List::isEmpty);
-		return new Pages(screen.isEmpty() ? PackFolder.label(pack) : text("screen." + screen, screen),
+		return new Pages(screen.isEmpty() ? PackFolder.label(pack) : textOf("screen." + screen, screen),
 				options.all().isEmpty() ? words.apply("note.nothingToSet") : "", Icon.SHADERS, List.copyOf(groups));
 	}
 
+	/** What can be done with all options of the pack at once. */
+	private List<Option<?>> actions() {
+		return List.of(
+				new Option.Action(words.apply("option.resetPack"), About.NOTHING, words.apply("value.reset"),
+						() -> change(defaultsOfChanged())),
+				new Option.Action(words.apply("option.savePack"), About.textOnly(words.apply("info.savePack")), words.apply("value.save"),
+						() -> PackFolder.chooseFile(true, PackFolder.label(pack) + ".txt", this::save)),
+				new Option.Action(words.apply("option.loadPack"), About.textOnly(words.apply("info.loadPack")), words.apply("value.load"),
+						() -> PackFolder.chooseFile(false, "", this::load)));
+	}
+
+	private Option<?> link(String screen, Consumer<String> enter) {
+		return new Option.Action(textOf("screen." + screen, screen), About.textOnly(textOf("screen." + screen + ".comment", "")),
+				words.apply("value.open"), () -> enter.accept(screen));
+	}
+
+	/** All profiles of the pack, and the player's own mix if none of them is set. */
 	private Option<?> profile() {
-		return pick(text("profile", words.apply("option.preset")), About.only(text("profile.comment", "")), profiles.all(),
-				profile -> profile == null ? words.apply("preset.own") : text("profile." + profile.name(), profile.name()),
+		return pickOrRange(textOf("profile", words.apply("option.preset")), About.textOnly(textOf("profile.comment", "")), profiles.all(),
+				profile -> profile == null ? words.apply("preset.own") : textOf("profile." + profile.name(), profile.name()),
 				() -> profiles.current(options), profile -> change(profile == null ? ownMix : profile.values()), true);
 	}
 
 	private Option<?> option(String key) {
 		var option = options.get(key);
-		var name = text("option." + key, key);
-		var about = About.only(text("option." + key + ".comment", option.comment()));
+		var name = textOf("option." + key, key);
+		var about = About.textOnly(textOf("option." + key + ".comment", option.comment()));
 		if (option.toggle()) {
 			return new Option.Toggle(name, about, () -> options.value(key).equals("true"), on -> change(Map.of(key, on.toString())));
 		}
 		var values = new LinkedHashSet<>(option.values());
 		// A profile may use a value that is missing in the list of the author, and so may the player's file
-		profiles.all().stream().map(profile -> profile.values().get(key)).filter(value -> value != null).forEach(values::add);
+		profiles.all().stream().map(profile -> profile.values().get(key)).filter(Objects::nonNull).forEach(values::add);
 		values.add(options.value(key));
-		return pick(name, about, List.copyOf(values),
-				value -> (text("prefix." + key, "") + text("value." + key + "." + value, value) + text("suffix." + key, "")).strip(),
+		return pickOrRange(name, about, List.copyOf(values),
+				value -> (textOf("prefix." + key, "") + textOf("value." + key + "." + value, value) + textOf("suffix." + key, "")).strip(),
 				() -> options.value(key), value -> change(Map.of(key, value)), !menu.sliders.contains(key));
 	}
 
-	/** Next to each other if they fit there, otherwise on a slider. */
-	private static <T> Option<?> pick(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get,
+	/**
+	 * Next to each other if they fit there, otherwise on a slider.
+	 *
+	 * @param get may return null if none of them is set
+	 * @param sideBySide false if the author of the pack wants a slider
+	 */
+	private static <T> Option<?> pickOrRange(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get,
 			Consumer<T> set, boolean sideBySide) {
-		if (sideBySide && choices.size() <= MOST_CHOICES && choices.stream().map(label).mapToInt(String::length).sum() <= MOST_LETTERS) {
+		if (sideBySide && choices.size() <= MAX_CHOICES && choices.stream().map(label).mapToInt(String::length).sum() <= MAX_LETTERS) {
 			return new Option.Pick<>(name, about, choices, label, get, set);
 		}
 		// Before the first one means none of them
@@ -139,33 +169,30 @@ final class PackPage {
 			packs.change(pack, values);
 			read();
 		} catch (IOException failure) {
-			LoggerFactory.getLogger("Damascium").warn("Cannot change the options of {}", pack, failure);
+			LOG.warn("Cannot change the options of {}", pack, failure);
 		}
 	}
 
-	private Map<String, String> standard() {
-		var standard = new HashMap<String, String>();
-		options.changed().keySet().forEach(key -> standard.put(key, options.get(key).standard()));
-		return standard;
+	/** @return what the pack itself would choose, for each option that has another value */
+	private Map<String, String> defaultsOfChanged() {
+		var defaults = new HashMap<String, String>();
+		options.changed().keySet().forEach(key -> defaults.put(key, options.get(key).standard()));
+		return defaults;
 	}
 
-	private void reset() {
-		change(standard());
-	}
-
-	/** Writes what Iris and OptiFine can read as well. */
+	/** Writes the changed options the way Iris and OptiFine can read them as well. */
 	void save(Path file) {
 		var lines = new TreeMap<>(options.changed()).entrySet().stream().map(option -> option.getKey() + "=" + option.getValue()).toList();
 		try {
 			Files.write(file, lines);
 		} catch (IOException failure) {
-			LoggerFactory.getLogger("Damascium").warn("Cannot write {}", file, failure);
+			LOG.warn("Cannot write {}", file, failure);
 		}
 	}
 
 	/** Afterwards the pack is set like whoever saved the file had it, whatever was changed here. */
 	void load(Path file) {
-		var values = standard();
+		var values = defaultsOfChanged();
 		try {
 			ShaderPack.settings(file).forEach((key, value) -> {
 				if (options.get(key) != null) {
@@ -173,13 +200,13 @@ final class PackPage {
 				}
 			});
 		} catch (IOException | RuntimeException broken) {
-			LoggerFactory.getLogger("Damascium").warn("Cannot read {}", file, broken);
+			LOG.warn("Cannot read {}", file, broken);
 			return;
 		}
 		change(values);
 	}
 
-	private String text(String key, String otherwise) {
+	private String textOf(String key, String otherwise) {
 		// Packs colour their texts the way chat does
 		return texts.getOrDefault(key, otherwise).replaceAll("§.", "");
 	}

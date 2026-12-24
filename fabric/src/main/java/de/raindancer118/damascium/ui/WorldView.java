@@ -5,72 +5,83 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.server.level.progress.StoringChunkProgressListener;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
-/** Everything between the title screen and the world. The sheet stays, so the way in feels like one screen. */
+/**
+ * Everything between the title screen and the world. The sheet stays, so the way in feels like one screen.
+ *
+ * <p>Shows the messages of Minecraft and, as soon as there are any, the chunks around the player: glowing while they are made, cooling down
+ * to steel once they are done.
+ */
 public final class WorldView {
 	static final float SHEET = 340;
 	private static final float MARGIN = 40;
-	private static final float MAP = SHEET - 2 * MARGIN;
+	private static final float MAP_SIZE = SHEET - 2 * MARGIN;
 	private static final long COOLING_NANOS = 900_000_000L;
+
 	/** Also shown while the terrain arrives, when its source is gone already. */
 	private static StoringChunkProgressListener chunks;
-	private static long[] finished = {};
-	private static String last = "";
+	/** When each chunk was first seen finished, 0 before that. */
+	private static long[] finishedAt = {};
+	private static String lastText = "";
 
 	private WorldView() {}
 
-	public static void chunks(StoringChunkProgressListener source) {
+	public static void setChunks(StoringChunkProgressListener source) {
 		if (chunks != source) {
 			chunks = source;
-			finished = new long[source.getDiameter() * source.getDiameter()];
+			finishedAt = new long[source.getDiameter() * source.getDiameter()];
 		}
 	}
 
-	public static void forget() {
+	public static void clearChunks() {
 		chunks = null;
 	}
 
 	/** For the moments in which Minecraft has nothing to say. */
-	public static void hold(GuiGraphics graphics) {
-		draw(graphics, last);
+	public static void drawAgain(GuiGraphics graphics) {
+		draw(graphics, lastText);
 	}
 
 	public static void draw(GuiGraphics graphics, String text) {
-		last = text.isEmpty() ? last : text;
-		var message = Words.label(text);
+		lastText = text.isEmpty() ? lastText : text;
+		var message = Words.withoutDots(text);
 		var canvas = new Canvas(graphics);
 		Backdrop.draw(canvas, SHEET);
 		var server = Minecraft.getInstance().getSingleplayerServer();
 		var title = server != null ? server.getWorldData().getLevelName() : message;
-		float y = canvas.height / 2 - (chunks == null ? 0 : MAP / 2);
-		canvas.text(canvas.fit(title, MAP, 24, FontRaster.STRONG), MARGIN, y - 24, 24, FontRaster.STRONG, Palette.TEXT);
+		float y = canvas.height / 2 - (chunks == null ? 0 : MAP_SIZE / 2);
+		canvas.text(canvas.ellipsize(title, MAP_SIZE, 24, FontRaster.STRONG), MARGIN, y - 24, 24, FontRaster.STRONG, Palette.TEXT);
 		if (server != null && !message.isEmpty()) {
-			canvas.text(canvas.fit(message, MAP, 14, FontRaster.TEXT), MARGIN, y, 14, FontRaster.TEXT, Palette.TEXT_SOFT);
+			canvas.text(canvas.ellipsize(message, MAP_SIZE, 14, FontRaster.TEXT), MARGIN, y, 14, FontRaster.TEXT, Palette.TEXT_SOFT);
 		}
 		if (chunks != null) {
-			map(canvas, MARGIN, y + 20);
+			drawMap(canvas, MARGIN, y + 20);
 		}
-		canvas.settle();
+		canvas.flushText();
 	}
 
-	private static void map(Canvas canvas, float left, float top) {
+	private static void drawMap(Canvas canvas, float left, float top) {
 		int diameter = chunks.getDiameter();
-		float cell = MAP / diameter;
+		float cell = MAP_SIZE / diameter;
 		long now = System.nanoTime();
 		for (int z = 0; z < diameter; z++) {
 			for (int x = 0; x < diameter; x++) {
-				var status = chunks.getStatus(x, z);
-				int color = Palette.SURFACE;
-				if (status == ChunkStatus.FULL) {
-					int index = z * diameter + x;
-					if (finished[index] == 0) {
-						finished[index] = now;
-					}
-					color = Palette.mix(Palette.EMBER, Palette.STEEL, (now - finished[index]) / (float) COOLING_NANOS);
-				} else if (status != null) {
-					color = Palette.mix(Palette.SURFACE, Palette.EMBER, 0.2F + 0.8F * status.getIndex() / ChunkStatus.FULL.getIndex());
-				}
+				int color = color(chunks.getStatus(x, z), z * diameter + x, now);
 				canvas.box(left + x * cell, top + z * cell, cell - 1, cell - 1, 0, color);
 			}
 		}
+	}
+
+	/** @param status null if nobody has begun with the chunk */
+	private static int color(ChunkStatus status, int index, long now) {
+		if (status == null) {
+			return Palette.SURFACE;
+		}
+		if (status != ChunkStatus.FULL) {
+			return Palette.mix(Palette.SURFACE, Palette.EMBER, 0.2F + 0.8F * status.getIndex() / ChunkStatus.FULL.getIndex());
+		}
+		if (finishedAt[index] == 0) {
+			finishedAt[index] = now;
+		}
+		return Palette.mix(Palette.EMBER, Palette.STEEL, (now - finishedAt[index]) / (float) COOLING_NANOS);
 	}
 }

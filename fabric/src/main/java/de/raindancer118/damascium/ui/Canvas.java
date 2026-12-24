@@ -13,54 +13,65 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
 
 /**
- * Draws a screen in its own units: 1 unit is 1 window pixel at GUI scale 3, and grows with it. Minecraft's grid is as
- * coarse as the GUI scale, here every edge and letter lands on a whole window pixel instead.
+ * Draws a screen in its own units: 1 unit is 1 window pixel at GUI scale 3, and grows with it. Minecraft's grid is as coarse as the GUI
+ * scale, here every edge and letter lands on a whole window pixel instead. Made anew for every frame.
+ *
+ * <p>All places and sizes are in units, all colours are ARGB. The place of a text is the left end of its baseline.
  */
 final class Canvas {
-	/** The layouts are made for at least this many units. */
-	private static final float LEAST_WIDTH = 960;
-	private static final float LEAST_HEIGHT = 540;
+	/** The layouts are made for at least this many units, in smaller windows the units shrink. */
+	private static final float MIN_WIDTH_UNITS = 960;
+	private static final float MIN_HEIGHT_UNITS = 540;
+	/** Minecraft's own font is as high as this at its normal size. */
+	private static final float MINECRAFT_FONT_SIZE = 10;
+	/** A pane of glass is drawn as if the window was so many pixels of its texture high. */
+	private static final float GLASS_HEIGHT_TEXELS = 54;
+	/** The corners of the texture are so wide, out of 16. Only what lies between them is stretched. */
+	private static final int GLASS_CORNER_TEXELS = 7;
 
 	final GuiGraphics graphics;
+	/** Window pixels per unit. */
 	final float unit;
 	final float width;
 	final float height;
 	private final float guiScale;
-	private boolean textWaiting;
+	private boolean isTextPending;
 
 	Canvas(GuiGraphics graphics) {
 		this.graphics = graphics;
 		var window = Minecraft.getInstance().getWindow();
 		guiScale = (float) window.getGuiScale();
-		unit = unit();
+		unit = pixelsPerUnit();
 		width = window.getWidth() / unit;
 		height = window.getHeight() / unit;
 	}
 
-	private static float unit() {
+	private static float pixelsPerUnit() {
 		var window = Minecraft.getInstance().getWindow();
 		float wanted = Math.max(1, (float) window.getGuiScale() / 3);
-		return Math.max(0.5F, Math.min(wanted, Math.min(window.getWidth() / LEAST_WIDTH, window.getHeight() / LEAST_HEIGHT)));
+		float fitting = Math.min(window.getWidth() / MIN_WIDTH_UNITS, window.getHeight() / MIN_HEIGHT_UNITS);
+		return Math.max(0.5F, Math.min(wanted, fitting));
 	}
 
 	/** From Minecraft's GUI coordinates to units. */
 	static double toUnits(double gui) {
-		return gui * Minecraft.getInstance().getWindow().getGuiScale() / unit();
+		return gui * Minecraft.getInstance().getWindow().getGuiScale() / pixelsPerUnit();
 	}
 
 	static double toGui(double units) {
-		return units * unit() / Minecraft.getInstance().getWindow().getGuiScale();
+		return units * pixelsPerUnit() / Minecraft.getInstance().getWindow().getGuiScale();
 	}
 
-	private float snap(float units) {
+	/** @return a whole number of window pixels */
+	private float toPixels(float units) {
 		return Math.round(units * unit);
 	}
 
 	/** Shapes are drawn at once, text is collected. Keeps both in the order they were asked for. */
-	void settle() {
-		if (textWaiting) {
+	void flushText() {
+		if (isTextPending) {
 			graphics.flush();
-			textWaiting = false;
+			isTextPending = false;
 		}
 	}
 
@@ -69,43 +80,49 @@ final class Canvas {
 	}
 
 	void box(float x, float y, float w, float h, float radius, int fill, int edge, float edgeWidth) {
-		settle();
-		float left = snap(x);
-		float top = snap(y);
-		InterfacePainter.box(left, top, snap(x + w) - left, snap(y + h) - top, radius * unit, fill, edge,
+		flushText();
+		float left = toPixels(x);
+		float top = toPixels(y);
+		InterfacePainter.box(left, top, toPixels(x + w) - left, toPixels(y + h) - top, radius * unit, fill, edge,
 				edgeWidth == 0 ? 0 : Math.max(1, Math.round(edgeWidth * unit)));
 	}
 
+	/** The whole window as a sheet of steel. */
 	void steel(SteelForge forge, float opacity) {
-		settle();
+		flushText();
 		InterfacePainter.steel(unit, forge.blows(), opacity);
 	}
 
+	/** The D of Damascium. */
 	void mark(float x, float y, float size, int color) {
-		settle();
-		InterfacePainter.mark(snap(x), snap(y), snap(size), color);
+		flushText();
+		InterfacePainter.mark(toPixels(x), toPixels(y), toPixels(size), color);
 	}
 
-	void still(int texture, float x, float y, float w, float h, float shade) {
-		settle();
-		InterfacePainter.still(texture, snap(x), snap(y), snap(w), snap(h), shade);
+	/**
+	 * @param texture with its first row at the bottom
+	 * @param shade 1 for the picture as it is, less for a darker one
+	 */
+	void picture(int texture, float x, float y, float w, float h, float shade) {
+		flushText();
+		InterfacePainter.still(texture, toPixels(x), toPixels(y), toPixels(w), toPixels(h), shade);
 	}
 
 	/** One big pane of Minecraft's glass from there to the right edge. Only its middle gets longer, so its pixels stay square. */
 	void glass(float left) {
-		settle();
+		flushText();
 		var window = Minecraft.getInstance().getWindow();
 		var sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
 				.apply(ResourceLocation.withDefaultNamespace("block/glass"));
 		int size = sprite.contents().width();
-		int corner = size * 7 / 16;
+		int corner = size * GLASS_CORNER_TEXELS / 16;
 		int middle = size - 2 * corner;
 		int atlasWidth = Math.round(size / (sprite.getU1() - sprite.getU0()));
 		int atlasHeight = Math.round(size / (sprite.getV1() - sprite.getV0()));
 		int right = window.getWidth();
 		int bottom = window.getHeight();
-		int from = (int) snap(left);
-		int edge = Math.max(1, Math.round(bottom / 54F)) * 7;
+		int from = (int) toPixels(left);
+		int edge = Math.max(1, Math.round(bottom / GLASS_HEIGHT_TEXELS)) * GLASS_CORNER_TEXELS;
 		int[] x = {from, from + edge, right - edge, right};
 		int[] y = {0, edge, bottom - edge, bottom};
 		int[] part = {0, corner, corner + middle};
@@ -124,29 +141,37 @@ final class Canvas {
 		pose.popPose();
 	}
 
+	/**
+	 * Letters that our fonts lack are drawn by Minecraft's own one, together with the rest of their text.
+	 *
+	 * @return the width of the text
+	 */
 	float text(String text, float x, float baseline, float size, FontRaster type, int color) {
 		float length = width(text, size, type);
+		// Minecraft takes a text that is nearly invisible for one without an opacity, and draws it opaque
 		if (color >>> 24 < 4 || text.isEmpty()) {
 			return length;
 		}
-		var cut = type.at(size, unit);
-		boolean covered = cut.covers(text);
-		float scale = unit / guiScale * (covered ? 1 : size / 10);
+		var cut = type.cutFor(size, unit);
+		boolean isCovered = cut.covers(text);
+		float scale = unit / guiScale * (isCovered ? 1 : size / MINECRAFT_FONT_SIZE);
 		var pose = graphics.pose();
 		pose.pushPose();
-		pose.translate(snap(x) / guiScale, snap(baseline) / guiScale, 0);
+		pose.translate(toPixels(x) / guiScale, toPixels(baseline) / guiScale, 0);
 		pose.scale(scale, scale, 1);
 		// Minecraft puts the baseline 7 below the given position
-		(covered ? cut.font() : Minecraft.getInstance().font).drawInBatch(text, 0, -7, color, false, pose.last().pose(),
-				graphics.bufferSource(), Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+		var font = isCovered ? cut.font() : Minecraft.getInstance().font;
+		font.drawInBatch(text, 0, -7, color, false, pose.last().pose(), graphics.bufferSource(), Font.DisplayMode.NORMAL, 0,
+				LightTexture.FULL_BRIGHT);
 		pose.popPose();
-		textWaiting = true;
+		isTextPending = true;
 		return length;
 	}
 
 	float width(String text, float size, FontRaster type) {
-		var cut = type.at(size, unit);
-		return cut.covers(text) ? cut.font().getSplitter().stringWidth(text) : Minecraft.getInstance().font.width(text) * size / 10;
+		var cut = type.cutFor(size, unit);
+		return cut.covers(text) ? cut.font().getSplitter().stringWidth(text)
+				: Minecraft.getInstance().font.width(text) * size / MINECRAFT_FONT_SIZE;
 	}
 
 	void centered(String text, float middle, float baseline, float size, FontRaster type, int color) {
@@ -158,7 +183,7 @@ final class Canvas {
 	}
 
 	/** Cuts off with an ellipsis what does not fit. */
-	String fit(String text, float room, float size, FontRaster type) {
+	String ellipsize(String text, float room, float size, FontRaster type) {
 		if (width(text, size, type) <= room) {
 			return text;
 		}
@@ -175,8 +200,12 @@ final class Canvas {
 		return text.substring(0, fits).stripTrailing() + "…";
 	}
 
-	/** @param most lines, the last one ends with dots if there is more to say */
-	List<String> lines(String text, float room, float size, int most) {
+	/**
+	 * Breaks a text between its words.
+	 *
+	 * @param maxLines the last one ends with an ellipsis if there is more to say
+	 */
+	List<String> wrap(String text, float room, float size, int maxLines) {
 		var lines = new ArrayList<String>();
 		var line = "";
 		var words = text.strip().split("\\s+");
@@ -184,7 +213,8 @@ final class Canvas {
 			var longer = line.isEmpty() ? words[i] : line + " " + words[i];
 			if (line.isEmpty() || width(longer, size, FontRaster.TEXT) <= room) {
 				line = longer;
-			} else if (lines.size() == most - 1) {
+			} else if (lines.size() == maxLines - 1) {
+				// Too long now, so it gets its ellipsis below
 				line += " " + String.join(" ", Arrays.asList(words).subList(i, words.length));
 				break;
 			} else {
@@ -193,7 +223,7 @@ final class Canvas {
 			}
 		}
 		lines.add(line);
-		lines.replaceAll(each -> fit(each, room, size, FontRaster.TEXT));
+		lines.replaceAll(each -> ellipsize(each, room, size, FontRaster.TEXT));
 		return lines;
 	}
 
@@ -201,16 +231,17 @@ final class Canvas {
 		text(icon.text, x, y + size, size, FontRaster.ICONS, color);
 	}
 
+	/** Whatever {@code content} draws outside of the given box is cut off. */
 	void clip(float x, float y, float w, float h, Runnable content) {
-		settle();
-		int left = (int) snap(x);
-		int top = (int) snap(y);
-		int right = (int) snap(x + w);
-		int bottom = (int) snap(y + h);
+		flushText();
+		int left = (int) toPixels(x);
+		int top = (int) toPixels(y);
+		int right = (int) toPixels(x + w);
+		int bottom = (int) toPixels(y + h);
 		RenderSystem.enableScissor(left, Minecraft.getInstance().getWindow().getHeight() - bottom, Math.max(0, right - left),
 				Math.max(0, bottom - top));
 		content.run();
-		settle();
+		flushText();
 		RenderSystem.disableScissor();
 	}
 }

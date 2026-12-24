@@ -12,6 +12,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * Draws {@link TitleView} instead of {@link TitleScreen}, whose buttons keep their work, and adds the one that leads back to the last
+ * place.
+ */
 @Mixin(TitleScreen.class)
 abstract class TitleScreenMixin extends Screen {
 	@Unique

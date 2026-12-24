@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+/** Gives {@code Option} the function with which an {@link OptionInstance} writes its value. */
 @Mixin(OptionInstance.class)
 public interface OptionInstanceAccessor<T> {
 	@Accessor("toString")

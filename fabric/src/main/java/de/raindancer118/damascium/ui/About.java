@@ -3,7 +3,7 @@ package de.raindancer118.damascium.ui;
 import java.util.function.Function;
 
 /**
- * What appears next to a setting below the mouse.
+ * What appears next to a setting below the mouse. {@link Tip} draws it.
  *
  * @param key like in the language files, or empty
  * @param text only what the bars cannot say, mostly empty
@@ -12,13 +12,13 @@ import java.util.function.Function;
 record About(String key, String text, Function<Object, Effect> effect) {
 	static final About NOTHING = new About("", "", value -> null);
 
-	/** @param key like in the language files */
+	/** For our own settings, whose text is in the language files and whose load was measured. */
 	static About of(String key) {
 		return new About(key, Words.about(key), value -> Effect.of(key, value));
 	}
 
 	/** The author of a shader pack may have said something, but nobody knows what it costs. */
-	static About only(String text) {
+	static About textOnly(String text) {
 		return new About("", text, value -> null);
 	}
 }

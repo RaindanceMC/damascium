@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Adds our keys to those in {@link Options}, so that players find and change them where all others are. */
 @Mixin(Options.class)
 abstract class OptionsMixin {
 	@Shadow
@@ -18,7 +19,7 @@ abstract class OptionsMixin {
 	@Mutable
 	public KeyMapping[] keyMappings;
 
-	/** Before the file is read, which says where the player put them */
+	/** Before the file is read, which says where the player put them. */
 	@Inject(method = "load()V", at = @At("HEAD"))
 	private void damascium$addKeys(CallbackInfo ci) {
 		keyMappings = Keys.addTo(keyMappings);

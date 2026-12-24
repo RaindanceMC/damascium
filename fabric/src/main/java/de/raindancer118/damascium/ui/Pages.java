@@ -6,9 +6,9 @@ import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
-import de.raindancer118.damascium.models.Shapes;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.ReplacedShaders;
+import de.raindancer118.damascium.models.Shapes;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Preparation;
 import java.util.ArrayList;
@@ -23,185 +23,309 @@ import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.Options;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Which settings there are and where they stand.
+ * One page of the settings. {@link #all} makes all of them and is the place where a new setting goes.
  *
  * @param note beside the name of the page, or below it if it is long, may be empty
+ * @param groups of options that belong together, with a gap between them
  */
 record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) {
+	/** Minecraft keeps the entity distance as a factor, the slider goes in quarters of it. */
+	private static final int ENTITY_DISTANCE_PARTS = 4;
+	private static final int BEACON_STEP_BLOCKS = 16;
+	/** The end of the slider, for no limit. */
+	private static final int MAX_BEACON_BLOCKS = 528;
+	private static final int FRAMERATE_STEP = 10;
+	/** The end of the slider, which Minecraft takes for no limit. */
+	private static final int UNLIMITED_FRAMERATE = 26;
+	/** In the order of ColorSpace. */
+	private static final List<String> COLOR_SPACES = List.of("sRGB", "DCI-P3", "Display P3", "Rec. 2020", "Adobe RGB");
+
 	private Pages(String name, Icon icon, List<List<Option<?>>> groups) {
 		this(name, "", icon, groups);
 	}
 
-	private static final int BEACON_STEP = 16;
-	/** In the order of ColorSpace */
-	private static final List<String> COLOR_SPACES = List.of("sRGB", "DCI-P3", "Display P3", "Rec. 2020", "Adobe RGB");
-	/** The end of the slider, for no limit */
-	private static final int HIGHEST_BEACON = 528;
-
-	private static Option<?> own(String key, Supplier<Boolean> get, Consumer<Boolean> set) {
-		return new Option.Toggle(Words.of("option." + key), About.of(key), get, set);
+	/**
+	 * @param openPackSettings shows what can be set in the chosen shader pack
+	 * @param openPrepared shows which others are prepared
+	 */
+	static List<Pages> all(Runnable openPackSettings, Runnable openPrepared) {
+		var game = Minecraft.getInstance();
+		var settings = Settings.get();
+		var pages = new ArrayList<Pages>();
+		pages.add(distance(settings, game.options));
+		pages.add(quality(settings, game));
+		pages.add(details(settings, game));
+		pages.add(motion(settings, game.options));
+		pages.add(extras(settings));
+		pages.add(speed(settings));
+		if (PackFolder.packs != null) {
+			pages.add(shaders(settings, PackFolder.packs, openPackSettings, openPrepared));
+		}
+		pages.add(display(settings, game));
+		pages.add(damascium(settings, game));
+		return pages;
 	}
 
-	private static Option<?> own(String key, int least, int most, int step, Function<Integer, String> label, Supplier<Integer> get,
-			Consumer<Integer> set) {
-		return new Option.Range(Words.of("option." + key), About.of(key), least, most, step, false, label, get, set);
-	}
-
-	private static String name(Preset preset) {
-		return Words.of(preset.equals(Preset.MINECRAFT) ? "preset.minecraft"
-				: preset.equals(Preset.BALANCED) ? "preset.balanced"
-						: preset.equals(Preset.FASTEST) ? "preset.fastest"
-								: "preset.own");
-	}
-
-	private static Pages speed(Settings own) {
-		return new Pages(Words.of("page.speed"), Words.of("note.quality"), Icon.SPEED, List.of(
+	private static Pages distance(Settings settings, Options options) {
+		return new Pages(Words.of("page.distance"), Icon.WORLD, List.of(
 				List.of(
-						new Option.Pick<>(Words.of("option.preset"), About.of("preset"),
-								List.of(Preset.MINECRAFT, Preset.BALANCED, Preset.FASTEST), Pages::name, () -> Preset.of(own),
-								preset -> preset.apply(own))),
-				List.of(own("leafDistance", 0, Preset.EVERYWHERE, 1,
-						n -> n == 0 ? Words.of("value.nowhere")
-								: n == Preset.EVERYWHERE ? Words.of("value.everywhere") : Words.of("unit.chunks", n),
-						() -> own.leafDistance, n -> own.leafDistance = n),
-						own("shaderResolution", 50, 100, 5, n -> n + " %", () -> own.shaderResolution, n -> own.shaderResolution = n),
-						own("shadowDistance", 0, Preset.EVERYWHERE, 1,
-								n -> n == 0 ? Words.of("value.off")
-										: n == Preset.EVERYWHERE ? Words.of("value.pack") : Words.of("unit.chunks", n),
-								() -> own.shadowDistance, n -> own.shadowDistance = n),
-						own("nearbyThings", 25, 100, 5, n -> n + " %", () -> own.nearbyThings, n -> own.nearbyThings = n))));
+						renderDistance(options.renderDistance()),
+						Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
+						new Option.Range(Option.name(options.entityDistanceScaling()), About.of("entityDistance"), 2, 20, 1, false,
+								n -> percent(n / (double) ENTITY_DISTANCE_PARTS),
+								() -> (int) Math.round(options.entityDistanceScaling().get() * ENTITY_DISTANCE_PARTS),
+								n -> options.entityDistanceScaling().set(n / (double) ENTITY_DISTANCE_PARTS))),
+				List.of(
+						Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY),
+						own("cloudHeight", Settings.CLOUDS_OF_WORLD, 384, 8,
+								n -> n == Settings.CLOUDS_OF_WORLD ? Words.of("value.world") : Words.of("unit.blocks", n),
+								() -> settings.cloudHeight, n -> settings.cloudHeight = n))));
+	}
+
+	/** The slider counts the steps of {@link Distance}, not chunks. */
+	private static Option.Range renderDistance(OptionInstance<Integer> option) {
+		var about = new About("renderDistance", "", step -> Effect.of("renderDistance", Distance.at((Integer) step)));
+		int last = Engine.isUsual() ? Distance.LAST : Distance.placeOf(Distance.MINECRAFTS_MOST);
+		return new Option.Range(Option.name(option), about, 0, last, 1, true, step -> chunks(Distance.at(step)),
+				() -> Distance.placeOf(option.get()), step -> option.set(Distance.at(step)));
+	}
+
+	/** A world that does not fit the graphics card ends earlier than the player wants. */
+	private static String chunks(int distance) {
+		return distance > Engine.farthest() ? Words.of("unit.chunksHere", distance, Engine.farthest()) : Words.of("unit.chunks", distance);
+	}
+
+	private static Pages quality(Settings settings, Minecraft game) {
+		var options = game.options;
+		return new Pages(Words.of("page.quality"), Icon.QUALITY, List.of(
+				List.of(
+						Option.pick("graphics", options.graphicsMode(), value -> game.levelRenderer.allChanged(), GraphicsStatus.FAST,
+								GraphicsStatus.FANCY, GraphicsStatus.FABULOUS),
+						likeGraphics("leaves", () -> settings.leaves, n -> {
+							settings.leaves = n;
+							game.levelRenderer.allChanged();
+						}),
+						likeGraphics("rainReach", () -> settings.rainReach, n -> settings.rainReach = n),
+						Option.toggle("smoothLight", options.ambientOcclusion()),
+						Option.range("biomeBlend", options.biomeBlendRadius(), 0, 7, 1, true,
+								n -> n == 0 ? Words.of("value.off") : (2 * n + 1) + " × " + (2 * n + 1)),
+						new Option.Range(Option.name(options.mipmapLevels()), About.of("mipmaps"), 0, 4, 1, true,
+								n -> n == 0 ? Words.of("value.off") : Integer.toString(n), options.mipmapLevels()::get, n -> {
+									options.mipmapLevels().set(n);
+									game.updateMaxMipLevel(n);
+									game.delayTextureReload();
+								}),
+						Option.pick("chunkUpdates", options.prioritizeChunkUpdates(), value -> {}, PrioritizeChunkUpdates.NONE,
+								PrioritizeChunkUpdates.PLAYER_AFFECTED, PrioritizeChunkUpdates.NEARBY)),
+				List.of(Option.toggle("entityShadows", options.entityShadows()))));
+	}
+
+	/** Belongs to the graphics in Minecraft, and can be chosen by itself here: 0 follows them, 1 is fast and 2 is fancy. */
+	private static Option<?> likeGraphics(String key, Supplier<Integer> get, Consumer<Integer> set) {
+		var about = new About(key, "", n -> Effect.of(key, n.equals(0) ? fromGraphics() : n));
+		return new Option.Pick<>(Words.of("option." + key), about, List.of(0, 1, 2), n -> switch (n) {
+			case 0 -> Words.of("value.graphics");
+			case 1 -> I18n.get("options.graphics.fast");
+			default -> I18n.get("options.graphics.fancy");
+		}, get, set);
+	}
+
+	private static int fromGraphics() {
+		return Minecraft.useFancyGraphics() ? 2 : 1;
 	}
 
 	/** What the picture can do without. */
-	private static Pages details(Settings own, Runnable rebuild) {
+	private static Pages details(Settings settings, Minecraft game) {
 		return new Pages(Words.of("page.details"), Words.of("note.quality"), Icon.DETAILS, List.of(
 				List.of(
-						own("sky", () -> own.sky, value -> own.sky = value),
-						own("sun", () -> own.sun, value -> own.sun = value),
-						own("moon", () -> own.moon, value -> own.moon = value),
-						own("stars", () -> own.stars, value -> own.stars = value),
-						own("rain", () -> own.rain, value -> own.rain = value),
-						own("fog", () -> own.fog, value -> own.fog = value),
-						own("fogStart", 0, 100, 5, n -> n + " %", () -> own.fogStart, n -> own.fogStart = n),
-						own("vignette", () -> own.vignette, value -> own.vignette = value)),
+						own("sky", () -> settings.sky, value -> settings.sky = value),
+						own("sun", () -> settings.sun, value -> settings.sun = value),
+						own("moon", () -> settings.moon, value -> settings.moon = value),
+						own("stars", () -> settings.stars, value -> settings.stars = value),
+						own("rain", () -> settings.rain, value -> settings.rain = value),
+						own("fog", () -> settings.fog, value -> settings.fog = value),
+						own("fogStart", 0, 100, 5, n -> n + " %", () -> settings.fogStart, n -> settings.fogStart = n),
+						own("vignette", () -> settings.vignette, value -> settings.vignette = value)),
 				List.of(
-						own("skyColors", () -> own.skyColors, value -> own.skyColors = value),
-						own("biomeColors", () -> own.biomeColors, value -> {
-							own.biomeColors = value;
-							rebuild.run();
+						own("skyColors", () -> settings.skyColors, value -> settings.skyColors = value),
+						own("biomeColors", () -> settings.biomeColors, value -> {
+							settings.biomeColors = value;
+							game.levelRenderer.allChanged();
 						})),
 				List.of(
-						own("itemFrames", () -> own.itemFrames, value -> own.itemFrames = value),
-						own("paintings", () -> own.paintings, value -> own.paintings = value),
-						own("armorStands", () -> own.armorStands, value -> own.armorStands = value),
-						own("beaconBeams", () -> own.beaconBeams, value -> own.beaconBeams = value),
-						own("beaconHeight", BEACON_STEP, HIGHEST_BEACON, BEACON_STEP,
-								n -> n == HIGHEST_BEACON ? Words.of("unit.unlimited") : Words.of("unit.blocks", n),
-								() -> own.beaconHeight == 0 ? HIGHEST_BEACON : own.beaconHeight,
-								n -> own.beaconHeight = n == HIGHEST_BEACON ? 0 : n),
-						own("enchantingBooks", () -> own.enchantingBooks, value -> own.enchantingBooks = value),
-						own("movingPistons", () -> own.movingPistons, value -> own.movingPistons = value)),
-				List.of(own("playerNames", () -> own.playerNames, value -> own.playerNames = value),
-						own("itemFrameNames", () -> own.itemFrameNames, value -> own.itemFrameNames = value))));
+						own("itemFrames", () -> settings.itemFrames, value -> settings.itemFrames = value),
+						own("paintings", () -> settings.paintings, value -> settings.paintings = value),
+						own("armorStands", () -> settings.armorStands, value -> settings.armorStands = value),
+						own("beaconBeams", () -> settings.beaconBeams, value -> settings.beaconBeams = value),
+						own("beaconHeight", BEACON_STEP_BLOCKS, MAX_BEACON_BLOCKS, BEACON_STEP_BLOCKS,
+								n -> n == MAX_BEACON_BLOCKS ? Words.of("unit.unlimited") : Words.of("unit.blocks", n),
+								() -> settings.beaconHeight == 0 ? MAX_BEACON_BLOCKS : settings.beaconHeight,
+								n -> settings.beaconHeight = n == MAX_BEACON_BLOCKS ? 0 : n),
+						own("enchantingBooks", () -> settings.enchantingBooks, value -> settings.enchantingBooks = value),
+						own("movingPistons", () -> settings.movingPistons, value -> settings.movingPistons = value)),
+				List.of(
+						own("playerNames", () -> settings.playerNames, value -> settings.playerNames = value),
+						own("itemFrameNames", () -> settings.itemFrameNames, value -> settings.itemFrameNames = value))));
 	}
 
-	/** @param amount Minecraft's own option for particles */
-	private static Pages motion(Settings own, Option<?> amount) {
-		var kinds = BuiltInRegistries.PARTICLE_TYPE.keySet().stream().map(ResourceLocation::toString)
+	/** What moves by itself, and every kind of particle there is. */
+	private static Pages motion(Settings settings, Options options) {
+		return new Pages(Words.of("page.motion"), Words.of("note.quality"), Icon.PLAY, List.of(
+				List.of(
+						own("animations", () -> settings.animations, value -> settings.animations = value),
+						own("movingWater", () -> settings.movingWater, value -> settings.movingWater = value),
+						own("movingLava", () -> settings.movingLava, value -> settings.movingLava = value),
+						own("movingFire", () -> settings.movingFire, value -> settings.movingFire = value),
+						own("movingPortals", () -> settings.movingPortals, value -> settings.movingPortals = value),
+						own("movingSculk", () -> settings.movingSculk, value -> settings.movingSculk = value),
+						own("movingBlocks", () -> settings.movingBlocks, value -> settings.movingBlocks = value)),
+				List.of(
+						Option.pick("particles", options.particles(), value -> {}, ParticleStatus.MINIMAL, ParticleStatus.DECREASED,
+								ParticleStatus.ALL),
+						own("anyParticles", () -> settings.anyParticles, value -> settings.anyParticles = value),
+						own("breakingBlocks", () -> settings.breakingBlocks, value -> settings.breakingBlocks = value),
+						own("brokenBlocks", () -> settings.brokenBlocks, value -> settings.brokenBlocks = value),
+						own("rainSplashes", () -> settings.rainSplashes, value -> settings.rainSplashes = value)),
+				particleKinds()));
+	}
+
+	private static List<Option<?>> particleKinds() {
+		return BuiltInRegistries.PARTICLE_TYPE.keySet().stream().map(ResourceLocation::toString)
 				.<Option<?>>map(kind -> new Option.Toggle(title(kind), About.NOTHING, () -> !Details.isHidden(kind),
 						value -> Details.hide(kind, !value)))
 				.sorted(Comparator.comparing(Option::name)).toList();
-		return new Pages(Words.of("page.motion"), Words.of("note.quality"), Icon.PLAY, List.of(
-				List.of(
-						own("animations", () -> own.animations, value -> own.animations = value),
-						own("movingWater", () -> own.movingWater, value -> own.movingWater = value),
-						own("movingLava", () -> own.movingLava, value -> own.movingLava = value),
-						own("movingFire", () -> own.movingFire, value -> own.movingFire = value),
-						own("movingPortals", () -> own.movingPortals, value -> own.movingPortals = value),
-						own("movingSculk", () -> own.movingSculk, value -> own.movingSculk = value),
-						own("movingBlocks", () -> own.movingBlocks, value -> own.movingBlocks = value)),
-				List.of(
-						amount,
-						own("anyParticles", () -> own.anyParticles, value -> own.anyParticles = value),
-						own("breakingBlocks", () -> own.breakingBlocks, value -> own.breakingBlocks = value),
-						own("brokenBlocks", () -> own.brokenBlocks, value -> own.brokenBlocks = value),
-						own("rainSplashes", () -> own.rainSplashes, value -> own.rainSplashes = value)),
-				kinds));
-	}
-
-	/** What is there for fun. */
-	private static Pages extras(Settings own) {
-		return new Pages(Words.of("page.extras"), Icon.EXTRAS, List.of(List.of(
-				own("christmasChests", 0, 2, 1, n -> Words.of(List.of("value.christmas", "value.always", "value.never").get(n)),
-						() -> own.christmasChests, n -> {
-							own.christmasChests = n;
-							StaticBlockEntities.invalidate();
-						}),
-				own("entityModels", () -> own.entityModels, value -> {
-					own.entityModels = value;
-					Shapes.reload(Minecraft.getInstance());
-				}))));
 	}
 
 	/**
-	 * @param kind like minecraft:cherry_leaves.
+	 * @param kind like minecraft:cherry_leaves
 	 * @return like Cherry leaves, with the mod behind it if it comes from one
 	 */
-	static String title(String kind) {
+	private static String title(String kind) {
 		int colon = kind.indexOf(':');
 		var words = kind.substring(colon + 1).replace('_', ' ').replace('/', ' ');
 		var title = words.substring(0, 1).toUpperCase(Locale.ROOT) + words.substring(1);
 		return kind.startsWith("minecraft:") ? title : title + " (" + kind.substring(0, colon) + ")";
 	}
 
-	/** What Minecraft has no option for at all. */
-	private static List<Option<?>> notes(Settings own) {
-		return List.of(
-				own("advancementNotes", () -> own.advancementNotes, value -> own.advancementNotes = value),
-				own("recipeNotes", () -> own.recipeNotes, value -> own.recipeNotes = value),
-				own("systemNotes", () -> own.systemNotes, value -> own.systemNotes = value),
-				own("tutorialNotes", () -> own.tutorialNotes, value -> own.tutorialNotes = value));
+	/** What is there for fun. */
+	private static Pages extras(Settings settings) {
+		return new Pages(Words.of("page.extras"), Icon.EXTRAS, List.of(List.of(
+				own("christmasChests", 0, 2, 1, oneOf("value.christmas", "value.always", "value.never"), () -> settings.christmasChests,
+						n -> {
+							settings.christmasChests = n;
+							StaticBlockEntities.invalidate();
+						}),
+				own("entityModels", () -> settings.entityModels, value -> {
+					settings.entityModels = value;
+					Shapes.reload(Minecraft.getInstance());
+				}))));
 	}
 
-	private static List<Option<?>> corner(Settings own) {
-		return List.of(
-				new Option.Pick<>(Words.of("option.frameRate"), About.NOTHING, List.of(0, 1, 2),
-						n -> Words.of(List.of("value.off", "value.on", "value.slowest").get(n)), () -> own.frameRate,
-						n -> own.frameRate = n),
-				own("coordinates", () -> own.coordinates, value -> own.coordinates = value),
-				own("corner", 0, 3, 1,
-						n -> Words.of(List.of("value.topLeft", "value.topRight", "value.bottomLeft", "value.bottomRight").get(n)),
-						() -> own.corner, n -> own.corner = n),
-				own("cornerShade", () -> own.cornerShade, value -> own.cornerShade = value));
+	/** What trades the quality of the picture for speed, one by one and all at once. */
+	private static Pages speed(Settings settings) {
+		return new Pages(Words.of("page.speed"), Words.of("note.quality"), Icon.SPEED, List.of(
+				List.of(
+						new Option.Pick<>(Words.of("option.preset"), About.of("preset"),
+								List.of(Preset.MINECRAFT, Preset.BALANCED, Preset.FASTEST), Pages::nameOf, () -> Preset.of(settings),
+								preset -> preset.apply(settings))),
+				List.of(
+						own("leafDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.nowhere", "value.everywhere"),
+								() -> settings.leafDistance, n -> settings.leafDistance = n),
+						own("shaderResolution", 50, 100, 5, n -> n + " %", () -> settings.shaderResolution,
+								n -> settings.shaderResolution = n),
+						own("shadowDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.off", "value.pack"),
+								() -> settings.shadowDistance, n -> settings.shadowDistance = n),
+						own("nearbyThings", 25, 100, 5, n -> n + " %", () -> settings.nearbyThings, n -> settings.nearbyThings = n))));
 	}
 
-	private static Option<?> vsync(OptionInstance<Boolean> option, Settings own, Window window) {
-		return new Option.Pick<>(Option.name(option), About.of("vsync"), List.of(0, 1, 2),
-				n -> Words.of(List.of("value.off", "value.on", "value.adaptive").get(n)),
-				() -> !option.get() ? 0 : own.adaptiveSync ? 2 : 1, n -> {
-					own.adaptiveSync = n == 2;
-					option.set(n > 0);
-					window.updateVsync(n > 0);
-				});
+	private static String nameOf(Preset preset) {
+		if (preset.equals(Preset.MINECRAFT)) {
+			return Words.of("preset.minecraft");
+		}
+		if (preset.equals(Preset.BALANCED)) {
+			return Words.of("preset.balanced");
+		}
+		return preset.equals(Preset.FASTEST) ? Words.of("preset.fastest") : Words.of("preset.own");
 	}
 
-	/** Belongs to the graphics in Minecraft, and can be chosen by itself here. */
-	private static Option<?> likeGraphics(String key, Supplier<Integer> get, Consumer<Integer> set) {
-		var about = new About(key, "", n -> Effect.of(key, n.equals(0) ? Minecraft.useFancyGraphics() ? 2 : 1 : n));
-		return new Option.Pick<>(Words.of("option." + key), about, List.of(0, 1, 2),
-				n -> n == 0 ? Words.of("value.graphics") : I18n.get(n == 1 ? "options.graphics.fast" : "options.graphics.fancy"), get, set);
+	/** @param none what the start of the slider is called, like {@code all} for its end */
+	private static String chunksUpTo(int distance, String none, String all) {
+		if (distance == 0) {
+			return Words.of(none);
+		}
+		return distance == Preset.EVERYWHERE ? Words.of(all) : Words.of("unit.chunks", distance);
 	}
 
-	private static String percent(double share) {
-		return Math.round(share * 100) + " %";
+	private static Pages shaders(Settings settings, ShaderPacks packs, Runnable openPackSettings, Runnable openPrepared) {
+		var problem = packs.problem() == null ? "" : Words.of("note.problem", packs.problem().replaceAll("\\s+", " "));
+		var choices = new ArrayList<Option<?>>();
+		choices.add(new Option.Entry(Words.of("option.noShaders"), About.NOTHING, () -> "", "", packs::selected, packs::select));
+		for (var name : packs.packs()) {
+			var info = !problem.isEmpty() && name.equals(packs.selected()) ? problem : "";
+			choices.add(new Option.Entry(PackFolder.label(name), About.textOnly(info), () -> PackFolder.progress(name), name,
+					packs::selected, packs::select));
+		}
+		var actions = new ArrayList<Option<?>>();
+		if (!packs.selected().isEmpty()) {
+			actions.add(action("packSettings", "value.open", openPackSettings));
+		}
+		actions.add(action("shaderFolder", "value.open", PackFolder::openFolder));
+		actions.add(action("reloadShaders", "value.reload", packs::reload));
+		var others = new ArrayList<Option<?>>();
+		others.add(own("prepareShaders", () -> settings.prepareShaders, value -> {
+			settings.prepareShaders = value;
+			Preparation.start();
+		}));
+		if (settings.prepareShaders && packs.packs().size() > 1) {
+			others.add(action("preparedPacks", "value.choose", openPrepared));
+		}
+		others.add(own("colorSpace", 0, COLOR_SPACES.size() - 1, 1, COLOR_SPACES::get, () -> settings.colorSpace,
+				n -> settings.colorSpace = n));
+		return new Pages(Words.of("page.shaders"), problem, Icon.SHADERS, List.of(choices, actions, others));
+	}
+
+	/** Which packs are prepared besides the chosen one. */
+	static Pages prepared(ShaderPacks packs) {
+		var others = packs.packs().stream().filter(name -> !name.equals(packs.selected()))
+				.<Option<?>>map(name -> new Option.Toggle(PackFolder.label(name), About.NOTHING, () -> PackFolder.progress(name),
+						() -> packs.isPrepared(name), on -> packs.prepare(name, on)))
+				.toList();
+		return new Pages(Words.of("page.prepared"), Icon.SHADERS, List.of(others));
+	}
+
+	private static Pages display(Settings settings, Minecraft game) {
+		var options = game.options;
+		var window = game.getWindow();
+		return new Pages(Words.of("page.display"), Icon.DISPLAY, List.of(
+				List.of(
+						Option.toggle("fullscreen", options.fullscreen()),
+						resolution(window),
+						vsync(options.enableVsync(), settings, window),
+						new Option.Range(Option.name(options.framerateLimit()), About.of("framerate"), 1, UNLIMITED_FRAMERATE, 1, false,
+								n -> n == UNLIMITED_FRAMERATE ? Words.of("unit.unlimited") : n * FRAMERATE_STEP + " FPS",
+								() -> options.framerateLimit().get() / FRAMERATE_STEP,
+								n -> options.framerateLimit().set(n * FRAMERATE_STEP)),
+						new Option.Range(Option.name(options.gamma()), About.of("brightness"), 0, 100, 1, false, n -> n + " %",
+								() -> (int) Math.round(options.gamma().get() * 100), n -> options.gamma().set(n / 100.0))),
+				List.of(
+						Option.range("guiScale", options.guiScale(), 0, window.calculateScale(0, game.isEnforceUnicode()), 1, true,
+								n -> n == 0 ? I18n.get("options.guiScale.auto") : Integer.toString(n)),
+						Option.toggle("bobbing", options.bobView()),
+						own("instantSneak", () -> settings.instantSneak, value -> settings.instantSneak = value),
+						Option.pick("attackIndicator", options.attackIndicator(), value -> {}, AttackIndicatorStatus.OFF,
+								AttackIndicatorStatus.CROSSHAIR, AttackIndicatorStatus.HOTBAR),
+						Option.toggle("autosave", options.showAutosaveIndicator()),
+						own("calmDebug", () -> settings.calmDebug, value -> settings.calmDebug = value)),
+				corner(settings), notes(settings)));
 	}
 
 	/** Takes effect when the settings are closed, like in Minecraft. The monitor may go dark for a moment. */
@@ -218,152 +342,90 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				n -> window.setPreferredFullscreenVideoMode(n < 0 ? Optional.empty() : Optional.of(monitor.getMode(n))));
 	}
 
-	/**
-	 * @param settings shows what can be set in the chosen pack
-	 * @param prepared which others are prepared
-	 */
-	private static Pages shaders(Settings own, ShaderPacks packs, Runnable settings, Runnable prepared) {
-		var problem = packs.problem() == null ? "" : Words.of("note.problem", packs.problem().replaceAll("\\s+", " "));
-		var choices = new ArrayList<Option<?>>();
-		choices.add(new Option.Entry(Words.of("option.noShaders"), About.NOTHING, () -> "", "", packs::selected, packs::select));
-		for (var name : packs.packs()) {
-			var info = !problem.isEmpty() && name.equals(packs.selected()) ? problem : "";
-			choices.add(new Option.Entry(PackFolder.label(name), About.only(info), () -> PackFolder.progress(name), name, packs::selected,
-					packs::select));
-		}
-		var actions = new ArrayList<Option<?>>();
-		if (!packs.selected().isEmpty()) {
-			actions.add(new Option.Action(Words.of("option.packSettings"), About.of("packSettings"), Words.of("value.open"), settings));
-		}
-		actions.add(new Option.Action(Words.of("option.shaderFolder"), About.of("shaderFolder"), Words.of("value.open"), PackFolder::open));
-		actions.add(
-				new Option.Action(Words.of("option.reloadShaders"), About.of("reloadShaders"), Words.of("value.reload"), packs::reload));
-		var others = new ArrayList<Option<?>>();
-		others.add(own("prepareShaders", () -> own.prepareShaders, value -> {
-			own.prepareShaders = value;
-			Preparation.start();
-		}));
-		if (own.prepareShaders && packs.packs().size() > 1) {
-			others.add(new Option.Action(Words.of("option.preparedPacks"), About.of("preparedPacks"), Words.of("value.choose"), prepared));
-		}
-		others.add(own("colorSpace", 0, COLOR_SPACES.size() - 1, 1, COLOR_SPACES::get, () -> own.colorSpace, n -> own.colorSpace = n));
-		return new Pages(Words.of("page.shaders"), problem, Icon.SHADERS, List.of(choices, actions, others));
+	/** Off, on or adaptive. Minecraft only knows the first two, the third is on with a setting of ours. */
+	private static Option<?> vsync(OptionInstance<Boolean> option, Settings settings, Window window) {
+		return new Option.Pick<>(Option.name(option), About.of("vsync"), List.of(0, 1, 2), oneOf("value.off", "value.on", "value.adaptive"),
+				() -> {
+					int on = settings.adaptiveSync ? 2 : 1;
+					return option.get() ? on : 0;
+				}, n -> {
+					settings.adaptiveSync = n == 2;
+					option.set(n > 0);
+					window.updateVsync(n > 0);
+				});
 	}
 
-	/** Which packs are prepared besides the chosen one */
-	static Pages prepared(ShaderPacks packs) {
-		return new Pages(Words.of("page.prepared"), "", Icon.SHADERS,
-				List.of(packs.packs().stream().filter(name -> !name.equals(packs.selected()))
-						.<Option<?>>map(name -> new Option.Toggle(PackFolder.label(name), About.NOTHING, () -> PackFolder.progress(name),
-								() -> packs.isPrepared(name), on -> packs.prepare(name, on)))
-						.toList()));
+	/** What {@link Corner} shows, and where. */
+	private static List<Option<?>> corner(Settings settings) {
+		return List.of(
+				new Option.Pick<>(Words.of("option.frameRate"), About.NOTHING, List.of(0, 1, 2),
+						oneOf("value.off", "value.on", "value.slowest"), () -> settings.frameRate, n -> settings.frameRate = n),
+				own("coordinates", () -> settings.coordinates, value -> settings.coordinates = value),
+				own("corner", 0, 3, 1, oneOf("value.topLeft", "value.topRight", "value.bottomLeft", "value.bottomRight"),
+						() -> settings.corner, n -> settings.corner = n),
+				own("cornerShade", () -> settings.cornerShade, value -> settings.cornerShade = value));
 	}
 
-	/** A world that does not fit the graphics card ends earlier than the player wants. */
-	private static String chunks(int distance) {
-		return distance > Engine.farthest() ? Words.of("unit.chunksHere", distance, Engine.farthest()) : Words.of("unit.chunks", distance);
+	/** Which messages may pop up. Minecraft has no option for that at all. */
+	private static List<Option<?>> notes(Settings settings) {
+		return List.of(
+				own("advancementNotes", () -> settings.advancementNotes, value -> settings.advancementNotes = value),
+				own("recipeNotes", () -> settings.recipeNotes, value -> settings.recipeNotes = value),
+				own("systemNotes", () -> settings.systemNotes, value -> settings.systemNotes = value),
+				own("tutorialNotes", () -> settings.tutorialNotes, value -> settings.tutorialNotes = value));
 	}
 
-	private static Option.Range renderDistance(OptionInstance<Integer> option) {
-		return new Option.Range(Option.name(option),
-				new About("renderDistance", "", place -> Effect.of("renderDistance", Distance.at((Integer) place))), 0,
-				Engine.isUsual() ? Distance.LAST : Distance.placeOf(Distance.MINECRAFTS_MOST), 1, true, place -> chunks(Distance.at(place)),
-				() -> Distance.placeOf(option.get()), place -> option.set(Distance.at(place)));
+	private static Pages damascium(Settings settings, Minecraft game) {
+		return new Pages("Damascium", ReplacedShaders.terrain() ? Words.of("note.replaced") : "", Icon.DAMASCIUM, List.of(
+				List.of(
+						own("renderer", () -> settings.renderer, value -> {
+							settings.renderer = value;
+							game.levelRenderer.allChanged();
+						}),
+						own("hiddenMobs", () -> settings.hiddenMobs, value -> settings.hiddenMobs = value),
+						own("threads", 0, Runtime.getRuntime().availableProcessors(), 1, Pages::numberOrAutomatic, () -> settings.threads,
+								n -> settings.threads = n),
+						own("framesAhead", 0, 5, 1, Pages::numberOrAutomatic, () -> settings.framesAhead, n -> settings.framesAhead = n),
+						own("batching", () -> settings.batching, value -> settings.batching = value),
+						own("memory", () -> settings.memory, value -> settings.memory = value)),
+				screens(settings)));
 	}
 
-	private static List<Option<?>> screens(Settings own) {
+	private static List<Option<?>> screens(Settings settings) {
 		var screens = new ArrayList<Option<?>>(List.of(
-				own("loadingScreen", () -> own.loadingScreen, value -> own.loadingScreen = value),
-				own("titleScreen", () -> own.titleScreen, value -> own.titleScreen = value),
-				own("worldScreens", () -> own.worldScreens, value -> own.worldScreens = value)));
+				own("loadingScreen", () -> settings.loadingScreen, value -> settings.loadingScreen = value),
+				own("titleScreen", () -> settings.titleScreen, value -> settings.titleScreen = value),
+				own("worldScreens", () -> settings.worldScreens, value -> settings.worldScreens = value)));
 		if (Preview.isPossible()) {
-			screens.add(own("preview", SettingsScreen::isPreview, SettingsScreen::look));
+			screens.add(own("preview", SettingsScreen::isPreview, SettingsScreen::setPreview));
 		}
 		return screens;
 	}
 
-	/**
-	 * @param packSettings shows what can be set in the chosen shader pack
-	 * @param prepared which others are prepared
-	 */
-	static List<Pages> all(Runnable packSettings, Runnable prepared) {
-		var game = Minecraft.getInstance();
-		var options = game.options;
-		var own = Settings.get();
-		var pages = new ArrayList<Pages>();
-		pages.add(new Pages(Words.of("page.distance"), Icon.WORLD, List.of(
-				List.of(
-						renderDistance(options.renderDistance()),
-						Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
-						new Option.Range(Option.name(options.entityDistanceScaling()), About.of("entityDistance"), 2, 20, 1, false,
-								n -> percent(n / 4.0), () -> (int) Math.round(options.entityDistanceScaling().get() * 4),
-								n -> options.entityDistanceScaling().set(n / 4.0))),
-				List.of(Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY),
-						own("cloudHeight", Settings.CLOUDS_OF_WORLD, 384, 8,
-								n -> n == Settings.CLOUDS_OF_WORLD ? Words.of("value.world") : Words.of("unit.blocks", n),
-								() -> own.cloudHeight, n -> own.cloudHeight = n)))));
-		pages.add(new Pages(Words.of("page.quality"), Icon.QUALITY, List.of(
-				List.of(
-						Option.pick("graphics", options.graphicsMode(), value -> game.levelRenderer.allChanged(), GraphicsStatus.FAST,
-								GraphicsStatus.FANCY, GraphicsStatus.FABULOUS),
-						likeGraphics("leaves", () -> own.leaves, n -> {
-							own.leaves = n;
-							game.levelRenderer.allChanged();
-						}),
-						likeGraphics("rainReach", () -> own.rainReach, n -> own.rainReach = n),
-						Option.toggle("smoothLight", options.ambientOcclusion()),
-						Option.range("biomeBlend", options.biomeBlendRadius(), 0, 7, 1, true,
-								n -> n == 0 ? Words.of("value.off") : (2 * n + 1) + " × " + (2 * n + 1)),
-						new Option.Range(Option.name(options.mipmapLevels()), About.of("mipmaps"), 0, 4, 1, true,
-								n -> n == 0 ? Words.of("value.off") : Integer.toString(n), options.mipmapLevels()::get, n -> {
-									options.mipmapLevels().set(n);
-									game.updateMaxMipLevel(n);
-									game.delayTextureReload();
-								}),
-						Option.pick("chunkUpdates", options.prioritizeChunkUpdates(), value -> {}, PrioritizeChunkUpdates.NONE,
-								PrioritizeChunkUpdates.PLAYER_AFFECTED, PrioritizeChunkUpdates.NEARBY)),
-				List.of(Option.toggle("entityShadows", options.entityShadows())))));
-		pages.add(details(own, game.levelRenderer::allChanged));
-		pages.add(motion(own, Option.pick("particles", options.particles(), value -> {}, ParticleStatus.MINIMAL, ParticleStatus.DECREASED,
-				ParticleStatus.ALL)));
-		pages.add(extras(own));
-		pages.add(speed(own));
-		if (PackFolder.packs != null) {
-			pages.add(shaders(own, PackFolder.packs, packSettings, prepared));
-		}
-		pages.add(new Pages(Words.of("page.display"), Icon.DISPLAY, List.of(
-				List.of(
-						Option.toggle("fullscreen", options.fullscreen()),
-						resolution(game.getWindow()),
-						vsync(options.enableVsync(), own, game.getWindow()),
-						new Option.Range(Option.name(options.framerateLimit()), About.of("framerate"), 1, 26, 1, false,
-								n -> n == 26 ? Words.of("unit.unlimited") : n * 10 + " FPS", () -> options.framerateLimit().get() / 10,
-								n -> options.framerateLimit().set(n * 10)),
-						new Option.Range(Option.name(options.gamma()), About.of("brightness"), 0, 100, 1, false, n -> n + " %",
-								() -> (int) Math.round(options.gamma().get() * 100), n -> options.gamma().set(n / 100.0))),
-				List.of(Option.range("guiScale", options.guiScale(), 0, game.getWindow().calculateScale(0, game.isEnforceUnicode()), 1,
-						true, n -> n == 0 ? I18n.get("options.guiScale.auto") : Integer.toString(n)),
-						Option.toggle("bobbing", options.bobView()),
-						own("instantSneak", () -> own.instantSneak, value -> own.instantSneak = value),
-						Option.pick("attackIndicator", options.attackIndicator(), value -> {}, AttackIndicatorStatus.OFF,
-								AttackIndicatorStatus.CROSSHAIR, AttackIndicatorStatus.HOTBAR),
-						Option.toggle("autosave", options.showAutosaveIndicator()),
-						own("calmDebug", () -> own.calmDebug, value -> own.calmDebug = value)),
-				corner(own), notes(own))));
-		pages.add(new Pages("Damascium", ReplacedShaders.terrain() ? Words.of("note.replaced") : "", Icon.DAMASCIUM, List.of(
-				List.of(
-						own("renderer", () -> own.renderer, value -> {
-							own.renderer = value;
-							game.levelRenderer.allChanged();
-						}),
-						own("hiddenMobs", () -> own.hiddenMobs, value -> own.hiddenMobs = value),
-						own("threads", 0, Runtime.getRuntime().availableProcessors(), 1,
-								n -> n == 0 ? Words.of("value.automatic") : Integer.toString(n), () -> own.threads, n -> own.threads = n),
-						own("framesAhead", 0, 5, 1, n -> n == 0 ? Words.of("value.automatic") : Integer.toString(n), () -> own.framesAhead,
-								n -> own.framesAhead = n),
-						own("batching", () -> own.batching, value -> own.batching = value),
-						own("memory", () -> own.memory, value -> own.memory = value)),
-				screens(own))));
-		return pages;
+	/** An option that only Damascium has. */
+	private static Option<?> own(String key, Supplier<Boolean> get, Consumer<Boolean> set) {
+		return new Option.Toggle(Words.of("option." + key), About.of(key), get, set);
+	}
+
+	private static Option<?> own(String key, int min, int max, int step, Function<Integer, String> label, Supplier<Integer> get,
+			Consumer<Integer> set) {
+		return new Option.Range(Words.of("option." + key), About.of(key), min, max, step, false, label, get, set);
+	}
+
+	private static Option<?> action(String key, String label, Runnable action) {
+		return new Option.Action(Words.of("option." + key), About.of(key), Words.of(label), action);
+	}
+
+	/** @return the label for values that count from 0 */
+	private static Function<Integer, String> oneOf(String... keys) {
+		return n -> Words.of(keys[n]);
+	}
+
+	private static String numberOrAutomatic(int number) {
+		return number == 0 ? Words.of("value.automatic") : Integer.toString(number);
+	}
+
+	private static String percent(double share) {
+		return Math.round(share * 100) + " %";
 	}
 }

@@ -22,7 +22,7 @@ abstract class ProgressScreenMixin {
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void damascium$render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		if (Settings.get().worldScreens && !stop && header == null) {
-			WorldView.hold(graphics);
+			WorldView.drawAgain(graphics);
 			ci.cancel();
 		}
 	}

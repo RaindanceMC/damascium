@@ -16,7 +16,11 @@ public interface ShaderPacks {
 	/** @return the one that was selected before none was, or an empty text */
 	String last();
 
-	/** Called on the render thread. */
+	/**
+	 * Called on the render thread.
+	 *
+	 * @param name empty for none
+	 */
 	void select(String name);
 
 	/** For its menu, options and profiles. The caller closes it. */
@@ -25,6 +29,7 @@ public interface ShaderPacks {
 	/** Changes these options of a pack and keeps the others. The picture only follows with {@link #apply}. */
 	void change(String name, Map<String, String> values) throws IOException;
 
+	/** Draws with the options as they are now, which takes a while if the programs have to be compiled again. */
 	void apply();
 
 	/** @return whether its programs are compiled before it is chosen */
@@ -38,6 +43,7 @@ public interface ShaderPacks {
 	/** @return why the chosen pack cannot be drawn with, null if it can */
 	String problem();
 
+	/** From now on there is a page for shader packs, which asks these. */
 	static void connect(ShaderPacks packs) {
 		PackFolder.packs = packs;
 	}

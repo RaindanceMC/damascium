@@ -6,17 +6,31 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-/** One setting with its control. */
+/**
+ * One setting with its control. The subclasses at the end are the controls, one for each kind of {@link Option}.
+ *
+ * <p>A row is a widget of Minecraft for the keyboard and the narrator, but draws itself on a {@link Canvas} and keeps its place in the
+ * units of that.
+ */
 abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	/** Room for the control and the name next to it. */
 	static final float HEIGHT = 44;
+	/** So much wider than the row is what reacts to the mouse, and the frame around the focused one. */
+	private static final float OUTSET = 12;
+	private static final float GAP = 16;
+	private static final float NAME_SIZE = 15;
+	private static final float VALUE_SIZE = 14;
+	/** Of the controls that have a text inside. */
+	private static final float BOX_HEIGHT = 32;
 	private static final long SETTLING_NANOS = 500_000_000;
+
 	final O option;
-	private final BiConsumer<Option<?>, Object> changed;
-	private boolean settling;
+	private final BiConsumer<Option<?>, Object> onChange;
+	private boolean isSettling;
 	private long changedAt;
 	float left;
 	float top;
@@ -25,19 +39,20 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	float clipTop;
 	float clipBottom;
 
-	private Row(O option, BiConsumer<Option<?>, Object> changed) {
+	private Row(O option, BiConsumer<Option<?>, Object> onChange) {
 		super(0, 0, 0, 0, Component.literal(option.name()));
 		this.option = option;
-		this.changed = changed;
+		this.onChange = onChange;
 	}
 
-	static Row<?, ?> of(Option<?> option, BiConsumer<Option<?>, Object> changed) {
+	/** @param onChange gets the option and the value it had before */
+	static Row<?, ?> of(Option<?> option, BiConsumer<Option<?>, Object> onChange) {
 		return switch (option) {
-			case Option.Toggle toggle -> new Switch(toggle, changed);
-			case Option.Range range -> new Slider(range, changed);
-			case Option.Pick<?> pick -> new Choices<>(pick, changed);
-			case Option.Entry entry -> new Chosen(entry, changed);
-			case Option.Action action -> new Press(action, changed);
+			case Option.Toggle toggle -> new Switch(toggle, onChange);
+			case Option.Range range -> new Slider(range, onChange);
+			case Option.Pick<?> pick -> new Choices<>(pick, onChange);
+			case Option.Entry entry -> new RadioButton(entry, onChange);
+			case Option.Action action -> new PushButton(action, onChange);
 		};
 	}
 
@@ -45,6 +60,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		return HEIGHT;
 	}
 
+	/** @param clipTop upper edge of the visible part of the list */
 	void place(float left, float top, float right, float clipTop, float clipBottom) {
 		this.left = left;
 		this.top = top;
@@ -63,43 +79,51 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			return;
 		}
 		option.change(value);
-		settle();
-		changed.accept(option, before);
+		startSettling();
+		onChange.accept(option, before);
 	}
 
-	void settle() {
-		settling = true;
+	void startSettling() {
+		isSettling = true;
 		changedAt = System.nanoTime();
 	}
 
 	/** @return whether the last change may not have arrived in the picture yet */
 	boolean isSettling() {
-		if (settling) {
+		if (isSettling) {
 			var game = Minecraft.getInstance();
 			if (game.level != null && !game.levelRenderer.hasRenderedAllSections()) {
 				changedAt = System.nanoTime();
 			}
-			settling = System.nanoTime() - changedAt < SETTLING_NANOS;
+			isSettling = System.nanoTime() - changedAt < SETTLING_NANOS;
 		}
-		return settling;
+		return isSettling;
 	}
 
 	void draw(Canvas canvas, double mouseX, double mouseY) {
 		if (isFocused() && Minecraft.getInstance().getLastInputType().isKeyboard()) {
-			canvas.box(left - 12, top + 2, right - left + 24, height() - 4, 6, Palette.BLANK, Palette.STEEL, 2);
+			canvas.box(left - OUTSET, top + 2, right - left + 2 * OUTSET, height() - 4, 6, Palette.TRANSPARENT, Palette.STEEL, 2);
 		}
-		float room = control(canvas, mouseX, mouseY);
-		canvas.text(canvas.fit(option.name(), room - left - 16, 15, FontRaster.TEXT), left, top + HEIGHT / 2 + 5, 15, FontRaster.TEXT,
-				Palette.TEXT);
+		float nameEnd = drawControl(canvas, mouseX, mouseY) - GAP;
+		canvas.text(canvas.ellipsize(option.name(), nameEnd - left, NAME_SIZE, FontRaster.TEXT), left, top + HEIGHT / 2 + 5, NAME_SIZE,
+				FontRaster.TEXT, Palette.TEXT);
 	}
 
-	/** @return the left edge of the text, or that of the control if there is none */
-	float beside(Canvas canvas, String state, float control) {
+	/** @return the left edge of what was drawn, where the room for the name ends */
+	abstract float drawControl(Canvas canvas, double mouseX, double mouseY);
+
+	/**
+	 * Writes a text to the left of the control.
+	 *
+	 * @param control its left edge
+	 * @return the left edge of the text, or that of the control if there is none
+	 */
+	float drawState(Canvas canvas, String state, float control) {
 		if (state.isEmpty()) {
 			return control;
 		}
-		canvas.rightAligned(state, control - 16, top + HEIGHT / 2 + 5, 14, FontRaster.TEXT, Palette.TEXT_SOFT);
-		return control - 16 - canvas.width(state, 14, FontRaster.TEXT);
+		canvas.rightAligned(state, control - GAP, top + HEIGHT / 2 + 5, VALUE_SIZE, FontRaster.TEXT, Palette.TEXT_SOFT);
+		return control - GAP - canvas.width(state, VALUE_SIZE, FontRaster.TEXT);
 	}
 
 	/** @return of the value below the mouse, or of the current one. null if it has none */
@@ -107,14 +131,14 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		return option.about().effect().apply(option.value());
 	}
 
-	/** @return its left edge */
-	abstract float control(Canvas canvas, double mouseX, double mouseY);
+	/** @return the current value for the narrator */
+	abstract String valueText();
 
 	@Override
 	public boolean isMouseOver(double guiX, double guiY) {
 		double x = Canvas.toUnits(guiX);
 		double y = Canvas.toUnits(guiY);
-		return x >= left - 12 && x < right + 12 && y >= Math.max(top, clipTop) && y < Math.min(top + height(), clipBottom);
+		return x >= left - OUTSET && x < right + OUTSET && y >= Math.max(top, clipTop) && y < Math.min(top + height(), clipBottom);
 	}
 
 	@Override
@@ -122,70 +146,99 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		return isMouseOver(guiX, guiY);
 	}
 
+	/** Nothing, {@link #draw} does it. */
 	@Override
 	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
-
-	abstract String valueText();
 
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput output) {
 		output.add(NarratedElementType.TITLE, Component.literal(option.name() + ": " + valueText()));
 		var effect = option.about().effect().apply(option.value());
-		output.add(NarratedElementType.HINT, Component.literal((effect == null ? "" : effect.spoken() + " ") + option.about().text()));
+		output.add(NarratedElementType.HINT, Component.literal((effect == null ? "" : effect.narration() + " ") + option.about().text()));
 	}
 
-	private static boolean activates(int key) {
+	private static boolean isActivation(int key) {
 		return key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_KP_ENTER;
 	}
 
-	private static final class Switch extends Row<Boolean, Option.Toggle> {
-		private Switch(Option.Toggle option, BiConsumer<Option<?>, Object> changed) {
-			super(option, changed);
+	/** @return 1 for the arrow to the right, -1 for the one to the left, 0 for all other keys */
+	private static int direction(int key) {
+		return switch (key) {
+			case GLFW.GLFW_KEY_RIGHT -> 1;
+			case GLFW.GLFW_KEY_LEFT -> -1;
+			default -> 0;
+		};
+	}
+
+	/** A row that does one thing, wherever it is clicked. */
+	private abstract static class Pressable<T, O extends Option<T>> extends Row<T, O> {
+		private Pressable(O option, BiConsumer<Option<?>, Object> onChange) {
+			super(option, onChange);
 		}
 
-		@Override
-		float control(Canvas canvas, double mouseX, double mouseY) {
-			boolean on = option.value();
-			float x = right - 44;
-			float y = top + (HEIGHT - 24) / 2;
-			if (on) {
-				canvas.box(x, y, 44, 24, 12, Palette.STEEL);
-			} else {
-				canvas.box(x, y, 44, 24, 12, Palette.GROUND, Palette.LINE_STRONG, 1);
-			}
-			canvas.box(on ? x + 23 : x + 3, y + 3, 18, 18, 9, on ? Palette.ON_STEEL : Palette.TEXT_SOFT);
-			return beside(canvas, option.state().get(), x);
-		}
+		abstract void press();
 
 		@Override
 		public void onClick(double x, double y) {
-			change(!option.value());
+			press();
 		}
 
 		@Override
 		public boolean keyPressed(int key, int scan, int modifiers) {
-			if (activates(key)) {
-				change(!option.value());
+			if (isActivation(key)) {
+				press();
 				return true;
 			}
 			return false;
 		}
+	}
+
+	private static final class Switch extends Pressable<Boolean, Option.Toggle> {
+		private static final float SWITCH_WIDTH = 44;
+		private static final float SWITCH_HEIGHT = 24;
+		private static final float KNOB = 18;
+
+		private Switch(Option.Toggle option, BiConsumer<Option<?>, Object> onChange) {
+			super(option, onChange);
+		}
+
+		@Override
+		float drawControl(Canvas canvas, double mouseX, double mouseY) {
+			boolean isOn = option.value();
+			float x = right - SWITCH_WIDTH;
+			float y = top + (HEIGHT - SWITCH_HEIGHT) / 2;
+			if (isOn) {
+				canvas.box(x, y, SWITCH_WIDTH, SWITCH_HEIGHT, SWITCH_HEIGHT / 2, Palette.STEEL);
+			} else {
+				canvas.box(x, y, SWITCH_WIDTH, SWITCH_HEIGHT, SWITCH_HEIGHT / 2, Palette.GROUND, Palette.LINE_STRONG, 1);
+			}
+			canvas.box(isOn ? x + SWITCH_WIDTH - 3 - KNOB : x + 3, y + 3, KNOB, KNOB, KNOB / 2,
+					isOn ? Palette.ON_STEEL : Palette.TEXT_SOFT);
+			return drawState(canvas, option.state().get(), x);
+		}
+
+		@Override
+		void press() {
+			change(!option.value());
+		}
 
 		@Override
 		String valueText() {
-			return net.minecraft.network.chat.CommonComponents.optionStatus(option.value()).getString();
+			return CommonComponents.optionStatus(option.value()).getString();
 		}
 	}
 
 	private static final class Slider extends Row<Integer, Option.Range> {
-		private static final float TRACK = 180;
+		private static final float TRACK_WIDTH = 180;
+		private static final float KNOB_RADIUS = 8;
+		/** The value below the mouse as long as it is not applied, otherwise null. */
 		private Integer held;
 
-		private Slider(Option.Range option, BiConsumer<Option<?>, Object> changed) {
-			super(option, changed);
+		private Slider(Option.Range option, BiConsumer<Option<?>, Object> onChange) {
+			super(option, onChange);
 		}
 
-		private int shown() {
+		private int shownValue() {
 			return held != null ? held : option.value();
 		}
 
@@ -195,30 +248,29 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 
 		@Override
-		float control(Canvas canvas, double mouseX, double mouseY) {
-			float x = right - TRACK;
+		float drawControl(Canvas canvas, double mouseX, double mouseY) {
+			float x = right - TRACK_WIDTH;
 			float middle = top + HEIGHT / 2;
-			int range = Math.max(1, option.most() - option.least());
-			float share = Math.clamp((shown() - option.least()) / (float) range, 0, 1);
-			float knob = x + 8 + share * (TRACK - 16);
-			canvas.box(x, middle - 2, TRACK, 4, 2, Palette.LINE);
+			int range = Math.max(1, option.max() - option.min());
+			float share = Math.clamp((shownValue() - option.min()) / (float) range, 0, 1);
+			float knob = x + KNOB_RADIUS + share * (TRACK_WIDTH - 2 * KNOB_RADIUS);
+			canvas.box(x, middle - 2, TRACK_WIDTH, 4, 2, Palette.LINE);
 			canvas.box(x, middle - 2, knob - x, 4, 2, Palette.STEEL);
-			canvas.box(knob - 8, middle - 8, 16, 16, 8, Palette.STEEL, Palette.GROUND, 2);
-			var label = option.label().apply(shown());
-			canvas.rightAligned(label, x - 16, middle + 5, 14, FontRaster.TEXT, Palette.TEXT_SOFT);
-			return x - 16 - canvas.width(label, 14, FontRaster.TEXT);
+			canvas.box(knob - KNOB_RADIUS, middle - KNOB_RADIUS, 2 * KNOB_RADIUS, 2 * KNOB_RADIUS, KNOB_RADIUS, Palette.STEEL,
+					Palette.GROUND, 2);
+			return drawState(canvas, valueText(), x);
 		}
 
 		@Override
 		Effect effect(double mouseX) {
-			return option.about().effect().apply(shown());
+			return option.about().effect().apply(shownValue());
 		}
 
-		private void grab(double guiX) {
-			double share = (Canvas.toUnits(guiX) - (right - TRACK + 8)) / (TRACK - 16);
-			int steps = (int) Math.round(share * (option.most() - option.least()) / option.step());
-			int value = Math.clamp((long) option.least() + (long) steps * option.step(), option.least(), option.most());
-			if (option.late()) {
+		private void moveKnob(double guiX) {
+			double share = (Canvas.toUnits(guiX) - (right - TRACK_WIDTH + KNOB_RADIUS)) / (TRACK_WIDTH - 2 * KNOB_RADIUS);
+			int steps = (int) Math.round(share * (option.max() - option.min()) / option.step());
+			int value = Math.clamp((long) option.min() + (long) steps * option.step(), option.min(), option.max());
+			if (option.appliesOnRelease()) {
 				held = value;
 			} else {
 				change(value);
@@ -227,14 +279,14 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 
 		@Override
 		public void onClick(double x, double y) {
-			if (Canvas.toUnits(x) >= right - TRACK - 8) {
-				grab(x);
+			if (Canvas.toUnits(x) >= right - TRACK_WIDTH - KNOB_RADIUS) {
+				moveKnob(x);
 			}
 		}
 
 		@Override
 		protected void onDrag(double x, double y, double dragX, double dragY) {
-			grab(x);
+			moveKnob(x);
 		}
 
 		@Override
@@ -248,62 +300,72 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 
 		@Override
 		public boolean keyPressed(int key, int scan, int modifiers) {
-			int way = key == GLFW.GLFW_KEY_RIGHT ? 1 : key == GLFW.GLFW_KEY_LEFT ? -1 : 0;
-			if (way == 0) {
+			int direction = direction(key);
+			if (direction == 0) {
 				return false;
 			}
-			change(Math.clamp((long) option.value() + (long) way * option.step(), option.least(), option.most()));
+			change(Math.clamp((long) option.value() + (long) direction * option.step(), option.min(), option.max()));
 			return true;
 		}
 
 		@Override
 		String valueText() {
-			return option.label().apply(shown());
+			return option.label().apply(shownValue());
 		}
 	}
 
 	private static final class Choices<T> extends Row<T, Option.Pick<T>> {
+		private static final int MIN_PADDING = 12;
+		private static final int MAX_PADDING = 24;
+		/** Between the choices and the box around them. */
+		private static final float INSET = 2;
+		/** Where the choices begin when they were last drawn, and where the last one ends. */
 		private float[] edges = {};
 
-		private Choices(Option.Pick<T> option, BiConsumer<Option<?>, Object> changed) {
-			super(option, changed);
+		private Choices(Option.Pick<T> option, BiConsumer<Option<?>, Object> onChange) {
+			super(option, onChange);
 		}
 
 		@Override
-		float control(Canvas canvas, double mouseX, double mouseY) {
+		float drawControl(Canvas canvas, double mouseX, double mouseY) {
 			var choices = option.choices();
-			edges = new float[choices.size() + 1];
-			for (int i = 0; i < choices.size(); i++) {
-				edges[i + 1] = edges[i] + Math.round(canvas.width(option.label().apply(choices.get(i)), 14, FontRaster.TEXT));
-			}
-			// Long words move closer together before the name loses its end
-			float room = right - left - canvas.width(option.name(), 15, FontRaster.TEXT) - 24 - edges[choices.size()];
-			int around = Math.clamp((int) room / choices.size(), 12, 24);
-			for (int i = 1; i < edges.length; i++) {
-				edges[i] += i * around;
-			}
-			float x = right - edges[choices.size()] - 4;
-			float y = top + (HEIGHT - 32) / 2;
-			canvas.box(x, y, edges[choices.size()] + 4, 32, 6, Palette.RAISED);
-			for (int i = 0; i < choices.size(); i++) {
-				edges[i] += x + 2;
-			}
-			edges[choices.size()] += x + 2;
+			edges = layout(canvas);
+			float x = edges[0] - INSET;
+			float y = top + (HEIGHT - BOX_HEIGHT) / 2;
+			canvas.box(x, y, right - x, BOX_HEIGHT, 6, Palette.RAISED);
 			var value = option.value();
 			for (int i = 0; i < choices.size(); i++) {
-				boolean chosen = choices.get(i).equals(value);
-				boolean over = mouseX >= edges[i] && mouseX < edges[i + 1] && mouseY >= y && mouseY < y + 32;
-				if (chosen) {
-					canvas.box(edges[i], y + 2, edges[i + 1] - edges[i], 28, 4, Palette.STEEL);
+				boolean isChosen = choices.get(i).equals(value);
+				boolean isPointedAt = mouseX >= edges[i] && mouseX < edges[i + 1] && mouseY >= y && mouseY < y + BOX_HEIGHT;
+				if (isChosen) {
+					canvas.box(edges[i], y + INSET, edges[i + 1] - edges[i], BOX_HEIGHT - 2 * INSET, 4, Palette.STEEL);
 				}
-				canvas.centered(option.label().apply(choices.get(i)), (edges[i] + edges[i + 1]) / 2, y + 21, 14, FontRaster.TEXT,
-						chosen ? Palette.ON_STEEL : over ? Palette.TEXT : Palette.TEXT_SOFT);
+				int color = isPointedAt ? Palette.TEXT : Palette.TEXT_SOFT;
+				canvas.centered(option.label().apply(choices.get(i)), (edges[i] + edges[i + 1]) / 2, y + 21, VALUE_SIZE, FontRaster.TEXT,
+						isChosen ? Palette.ON_STEEL : color);
 			}
 			return x;
 		}
 
+		/** Long words move closer together before the name of the option loses its end. */
+		private float[] layout(Canvas canvas) {
+			var choices = option.choices();
+			int count = choices.size();
+			var ends = new float[count + 1];
+			for (int i = 0; i < count; i++) {
+				ends[i + 1] = ends[i] + Math.round(canvas.width(option.label().apply(choices.get(i)), VALUE_SIZE, FontRaster.TEXT));
+			}
+			float room = right - left - canvas.width(option.name(), NAME_SIZE, FontRaster.TEXT) - 24 - ends[count];
+			int padding = Math.clamp((int) room / count, MIN_PADDING, MAX_PADDING);
+			float start = right - INSET - ends[count] - count * padding;
+			for (int i = 0; i <= count; i++) {
+				ends[i] += start + i * padding;
+			}
+			return ends;
+		}
+
 		/** @return null beside of them */
-		private T at(double x) {
+		private T choiceAt(double x) {
 			for (int i = 0; i + 1 < edges.length; i++) {
 				if (x >= edges[i] && x < edges[i + 1]) {
 					return option.choices().get(i);
@@ -314,26 +376,26 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 
 		@Override
 		Effect effect(double mouseX) {
-			var pointed = Minecraft.getInstance().getLastInputType().isKeyboard() ? null : at(mouseX);
-			return option.about().effect().apply(pointed == null ? option.value() : pointed);
+			var pointedAt = Minecraft.getInstance().getLastInputType().isKeyboard() ? null : choiceAt(mouseX);
+			return option.about().effect().apply(pointedAt == null ? option.value() : pointedAt);
 		}
 
 		@Override
 		public void onClick(double guiX, double guiY) {
-			var pointed = at(Canvas.toUnits(guiX));
-			if (pointed != null) {
-				change(pointed);
+			var pointedAt = choiceAt(Canvas.toUnits(guiX));
+			if (pointedAt != null) {
+				change(pointedAt);
 			}
 		}
 
 		@Override
 		public boolean keyPressed(int key, int scan, int modifiers) {
-			int way = key == GLFW.GLFW_KEY_RIGHT || activates(key) ? 1 : key == GLFW.GLFW_KEY_LEFT ? -1 : 0;
-			if (way == 0) {
+			int direction = isActivation(key) ? 1 : direction(key);
+			if (direction == 0) {
 				return false;
 			}
 			var choices = option.choices();
-			change(choices.get(Math.floorMod(choices.indexOf(option.value()) + way, choices.size())));
+			change(choices.get(Math.floorMod(choices.indexOf(option.value()) + direction, choices.size())));
 			return true;
 		}
 
@@ -343,9 +405,11 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 	}
 
-	private static final class Chosen extends Row<String, Option.Entry> {
-		private Chosen(Option.Entry option, BiConsumer<Option<?>, Object> changed) {
-			super(option, changed);
+	private static final class RadioButton extends Pressable<String, Option.Entry> {
+		private static final float DIAMETER = 20;
+
+		private RadioButton(Option.Entry option, BiConsumer<Option<?>, Object> onChange) {
+			super(option, onChange);
 		}
 
 		private boolean isChosen() {
@@ -353,61 +417,46 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 
 		@Override
-		float control(Canvas canvas, double mouseX, double mouseY) {
-			float x = right - 20;
-			float y = top + (HEIGHT - 20) / 2;
-			boolean chosen = isChosen();
-			canvas.box(x, y, 20, 20, 10, Palette.GROUND, chosen ? Palette.STEEL : Palette.LINE_STRONG, chosen ? 6 : 1);
-			return beside(canvas, option.state().get(), x);
+		float drawControl(Canvas canvas, double mouseX, double mouseY) {
+			float x = right - DIAMETER;
+			float y = top + (HEIGHT - DIAMETER) / 2;
+			boolean isChosen = isChosen();
+			canvas.box(x, y, DIAMETER, DIAMETER, DIAMETER / 2, Palette.GROUND, isChosen ? Palette.STEEL : Palette.LINE_STRONG,
+					isChosen ? 6 : 1);
+			return drawState(canvas, option.state().get(), x);
 		}
 
 		@Override
-		public void onClick(double x, double y) {
+		void press() {
 			change(option.id());
 		}
 
 		@Override
-		public boolean keyPressed(int key, int scan, int modifiers) {
-			if (activates(key)) {
-				change(option.id());
-				return true;
-			}
-			return false;
-		}
-
-		@Override
 		String valueText() {
-			return net.minecraft.network.chat.CommonComponents.optionStatus(isChosen()).getString();
+			return CommonComponents.optionStatus(isChosen()).getString();
 		}
 	}
 
-	private static final class Press extends Row<Boolean, Option.Action> {
-		private Press(Option.Action option, BiConsumer<Option<?>, Object> changed) {
-			super(option, changed);
+	private static final class PushButton extends Pressable<Boolean, Option.Action> {
+		private PushButton(Option.Action option, BiConsumer<Option<?>, Object> onChange) {
+			super(option, onChange);
 		}
 
 		@Override
-		float control(Canvas canvas, double mouseX, double mouseY) {
-			float w = Math.round(canvas.width(option.label(), 14, FontRaster.TEXT)) + 32;
-			float y = top + (HEIGHT - 32) / 2;
-			boolean over = mouseX >= right - w && mouseX < right && mouseY >= y && mouseY < y + 32;
-			canvas.box(right - w, y, w, 32, 6, over ? Palette.RAISED : Palette.GROUND, Palette.LINE_STRONG, 1);
-			canvas.centered(option.label(), right - w / 2, y + 21, 14, FontRaster.TEXT, Palette.TEXT);
-			return right - w;
+		float drawControl(Canvas canvas, double mouseX, double mouseY) {
+			float boxWidth = Math.round(canvas.width(option.label(), VALUE_SIZE, FontRaster.TEXT)) + 2 * GAP;
+			float x = right - boxWidth;
+			float y = top + (HEIGHT - BOX_HEIGHT) / 2;
+			boolean isPointedAt = mouseX >= x && mouseX < right && mouseY >= y && mouseY < y + BOX_HEIGHT;
+			canvas.box(x, y, boxWidth, BOX_HEIGHT, 6, isPointedAt ? Palette.RAISED : Palette.GROUND, Palette.LINE_STRONG, 1);
+			canvas.centered(option.label(), right - boxWidth / 2, y + 21, VALUE_SIZE, FontRaster.TEXT, Palette.TEXT);
+			return x;
 		}
 
+		/** Not a change that could be undone. */
 		@Override
-		public void onClick(double x, double y) {
+		void press() {
 			option.change(true);
-		}
-
-		@Override
-		public boolean keyPressed(int key, int scan, int modifiers) {
-			if (activates(key)) {
-				option.change(true);
-				return true;
-			}
-			return false;
 		}
 
 		@Override

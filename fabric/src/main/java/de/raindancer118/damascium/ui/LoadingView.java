@@ -3,11 +3,15 @@ package de.raindancer118.damascium.ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** The first thing on screen: steel that is forged into a pattern while the game loads. */
+/** The first thing on screen: steel that is forged into a pattern while the game loads, with the logo and a bar on top. */
 public final class LoadingView {
+	/** How long the next screen takes to show through completely. */
 	public static final float FADE_SECONDS = 0.15F;
-	private static final float MARK = 132;
-	private static final float BAR = 240;
+	private static final float LOGO_SIZE = 132;
+	private static final float BAR_WIDTH = 240;
+	private static final float BAR_HEIGHT = 3;
+	private static final int WHITE = 0xFFFFFFFF;
+
 	private final SteelForge forge;
 
 	public LoadingView() {
@@ -19,7 +23,7 @@ public final class LoadingView {
 	}
 
 	/** Draws the screen that shows through at the end. */
-	public static void behind(GuiGraphics graphics, float partialTick) {
+	public static void drawNextScreen(GuiGraphics graphics, float partialTick) {
 		var screen = Minecraft.getInstance().screen;
 		if (screen != null) {
 			screen.render(graphics, 0, 0, partialTick);
@@ -34,20 +38,23 @@ public final class LoadingView {
 
 	/** @param total 0 as long as it is not known */
 	void drawShaders(GuiGraphics graphics, int done, int total) {
-		draw(graphics, total == 0 ? 0 : done / (float) total,
-				total == 0 ? Words.of("loading.shaders") : Words.of("loading.shaderCount", done, total), 1);
+		if (total == 0) {
+			draw(graphics, 0, Words.of("loading.shaders"), 1);
+		} else {
+			draw(graphics, done / (float) total, Words.of("loading.shaderCount", done, total), 1);
+		}
 	}
 
 	private void draw(GuiGraphics graphics, float progress, String label, float opacity) {
 		var canvas = new Canvas(graphics);
-		forge.progress(progress);
+		forge.setProgress(progress);
 		canvas.steel(forge, opacity);
 		float middle = canvas.width / 2;
-		float top = canvas.height / 2 - MARK / 2 - 16;
-		canvas.mark(middle - MARK / 2, top, MARK, Palette.fade(0xFFFFFFFF, opacity));
-		float y = top + MARK + 40;
-		canvas.box(middle - BAR / 2, y, BAR, 3, 1.5F, Palette.fade(Palette.LINE, opacity));
-		canvas.box(middle - BAR / 2, y, Math.max(3, BAR * progress), 3, 1.5F,
+		float top = canvas.height / 2 - LOGO_SIZE / 2 - 16;
+		canvas.mark(middle - LOGO_SIZE / 2, top, LOGO_SIZE, Palette.fade(WHITE, opacity));
+		float y = top + LOGO_SIZE + 40;
+		canvas.box(middle - BAR_WIDTH / 2, y, BAR_WIDTH, BAR_HEIGHT, BAR_HEIGHT / 2, Palette.fade(Palette.LINE, opacity));
+		canvas.box(middle - BAR_WIDTH / 2, y, Math.max(BAR_HEIGHT, BAR_WIDTH * progress), BAR_HEIGHT, BAR_HEIGHT / 2,
 				Palette.fade(progress < 1 ? Palette.EMBER : Palette.STEEL, opacity));
 		if (!label.isEmpty()) {
 			// The pattern behind it would run through the letters
@@ -55,6 +62,6 @@ public final class LoadingView {
 			canvas.box(middle - room / 2, y + 14, room, 28, 6, Palette.fade(Palette.GROUND, opacity));
 		}
 		canvas.centered(label, middle, y + 33, 14, FontRaster.TEXT, Palette.fade(Palette.TEXT_SOFT, opacity));
-		canvas.settle();
+		canvas.flushText();
 	}
 }

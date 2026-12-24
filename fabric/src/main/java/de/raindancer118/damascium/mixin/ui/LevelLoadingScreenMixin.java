@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Draws {@link WorldView} instead of {@link LevelLoadingScreen}, with the chunks that this screen counts. */
 @Mixin(LevelLoadingScreen.class)
 abstract class LevelLoadingScreenMixin {
 	@Shadow
@@ -21,7 +22,7 @@ abstract class LevelLoadingScreenMixin {
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void damascium$render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		if (Settings.get().worldScreens) {
-			WorldView.chunks(progressListener);
+			WorldView.setChunks(progressListener);
 			WorldView.draw(graphics, "");
 			ci.cancel();
 		}

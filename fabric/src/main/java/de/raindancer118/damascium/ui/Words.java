@@ -11,10 +11,15 @@ import java.util.Map;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 
-/** Our own texts. Minecraft only reads language files of mods if Fabric API is there, this works without. */
+/**
+ * Our own texts. Minecraft only reads language files of mods if Fabric API is there, this works without. Also puts the texts of Minecraft
+ * and of servers into a form that fits to ours.
+ */
 final class Words {
+	private static final String ENGLISH = "en_us";
+	/** The texts by their key, for each language that was asked for. */
 	private static final Map<String, Map<String, String>> LANGUAGES = new HashMap<>();
-	/** VSync and FPS stay as they are. */
+	/** The first letter of any word but the first. VSync and FPS stay as they are. */
 	private static final Pattern CAPITAL = Pattern.compile("(?<= )[A-Z](?=[a-z])");
 	/** play.example.net or 192.0.2.7, while 1.21.1 is only a version. */
 	private static final Pattern ADDRESS = Pattern
@@ -25,15 +30,19 @@ final class Words {
 	/** Of the game, like de_de. */
 	static String language() {
 		var manager = Minecraft.getInstance().getLanguageManager();
-		return manager == null ? "en_us" : manager.getSelected();
+		return manager == null ? ENGLISH : manager.getSelected();
 	}
 
+	/**
+	 * @param values for the places in the text that wait for one
+	 * @return in the language of the game, in English if there is no translation, or the key if there is no such text
+	 */
 	static String of(String key, Object... values) {
 		var language = language();
 		// Austrians and Swiss read German as well
-		var text = language(language.startsWith("de_") ? "de_de" : language).get(key);
+		var text = textsOf(language.startsWith("de_") ? "de_de" : language).get(key);
 		if (text == null) {
-			text = language("en_us").getOrDefault(key, key);
+			text = textsOf(ENGLISH).getOrDefault(key, key);
 		}
 		return values.length == 0 ? text : String.format(text, values);
 	}
@@ -45,30 +54,35 @@ final class Words {
 	}
 
 	/** In English, Minecraft Writes Its Options Like This, next to ours that looks loud. */
-	static String calm(String name, String language) {
+	static String sentenceCase(String name, String language) {
 		return language.startsWith("en") ? CAPITAL.matcher(name).replaceAll(letter -> letter.group().toLowerCase(Locale.ROOT)) : name;
 	}
 
 	/** Minecraft marks buttons that open another screen with dots. */
-	static String label(String text) {
+	static String withoutDots(String text) {
 		return text.replaceFirst("\\s*(\\.\\.\\.|…)$", "");
 	}
 
 	/** Who streams does not want everybody to know where to find the server. Some name it after its address. */
-	static boolean tellsAddress(String name, String address) {
+	static boolean containsAddress(String name, String address) {
 		var host = address.replaceFirst(":\\d+$", "").strip().toLowerCase(Locale.ROOT);
 		return !host.isEmpty() && name.toLowerCase(Locale.ROOT).contains(host) || ADDRESS.matcher(name).find();
 	}
 
-	private static Map<String, String> language(String code) {
-		return LANGUAGES.computeIfAbsent(code, missing -> {
-			try (var stream = Words.class.getResourceAsStream("/assets/damascium/lang/" + code + ".json")) {
-				return stream == null ? Map.of()
-						: new Gson().fromJson(new InputStreamReader(stream, StandardCharsets.UTF_8),
-								new TypeToken<Map<String, String>>() {}.getType());
-			} catch (IOException failure) {
-				throw new IllegalStateException(failure);
+	private static Map<String, String> textsOf(String language) {
+		return LANGUAGES.computeIfAbsent(language, Words::read);
+	}
+
+	/** @return nothing for a language that we do not speak */
+	private static Map<String, String> read(String language) {
+		try (var stream = Words.class.getResourceAsStream("/assets/damascium/lang/" + language + ".json")) {
+			if (stream == null) {
+				return Map.of();
 			}
-		});
+			var type = new TypeToken<Map<String, String>>() {}.getType();
+			return new Gson().fromJson(new InputStreamReader(stream, StandardCharsets.UTF_8), type);
+		} catch (IOException failure) {
+			throw new IllegalStateException(failure);
+		}
 	}
 }
