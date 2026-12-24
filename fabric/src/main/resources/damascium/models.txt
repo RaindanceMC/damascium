@@ -1,0 +1,195 @@
+# What the parts of Minecraft's models are called in models of resource packs. Names as in OptiFine's documentation, cem_model.txt.
+#
+# @name parts                      a list to use below
+# model<fallback = layer : parts   the layer if it is not called like the model
+#
+# part=path        where it is in Minecraft's model. Children without a name of their own belong to it
+# part=path+path   and what else belongs to it. It is always shown then, as Minecraft hides one of them
+# part=path>child  the child carries the cubes and is tilted, the path everything else
+
+@legs leg1=right_hind_leg leg2=left_hind_leg leg3=right_front_leg leg4=left_front_leg
+@sides back_left_leg=left_hind_leg back_right_leg=right_hind_leg front_left_leg=left_front_leg front_right_leg=right_front_leg
+@four body head @legs
+@human head headwear=hat body left_arm right_arm left_leg right_leg
+@clothes left_sleeve right_sleeve left_pants right_pants jacket left_ear=head/left_ear right_ear=head/right_ear
+@illager head hat=head/hat nose=head/nose body arms left_leg right_leg left_arm right_arm
+@villager head headwear=head/hat headwear2=head/hat/hat_rim nose=head/nose body bodywear=body/jacket arms left_leg right_leg
+@spider head neck=body0 body=body1 leg1=right_hind_leg leg2=left_hind_leg leg3=right_middle_hind_leg leg4=left_middle_hind_leg leg5=right_middle_front_leg leg6=left_middle_front_leg leg7=right_front_leg leg8=left_front_leg
+@cat body head tail=tail1 tail2 @sides
+@llama @four chest_right=right_chest chest_left=left_chest
+@horse body tail=body/tail saddle=body/saddle neck=head_parts head=head_parts/head left_ear=head_parts/head/left_ear right_ear=head_parts/head/right_ear mane=head_parts/mane mouth=head_parts/upper_mouth back_left_leg=left_hind_leg+left_hind_baby_leg back_right_leg=right_hind_leg+right_hind_baby_leg front_left_leg=left_front_leg+left_front_baby_leg front_right_leg=right_front_leg+right_front_baby_leg child_back_left_leg=left_hind_baby_leg child_back_right_leg=right_hind_baby_leg child_front_left_leg=left_front_baby_leg child_front_right_leg=right_front_baby_leg
+@bridle head_saddle=head_parts/head_saddle headpiece=head_parts/head_saddle mouth_saddle_wrap=head_parts/mouth_saddle_wrap noseband=head_parts/mouth_saddle_wrap left_saddle_mouth=head_parts/left_saddle_mouth left_bit=head_parts/left_saddle_mouth right_saddle_mouth=head_parts/right_saddle_mouth right_bit=head_parts/right_saddle_mouth left_saddle_line=head_parts/left_saddle_line left_rein=head_parts/left_saddle_line right_saddle_line=head_parts/right_saddle_line right_rein=head_parts/right_saddle_line
+@donkey @horse @bridle left_chest=body/left_chest right_chest=body/right_chest
+@guardian body=head eye=head/eye spine1=head/spike0 spine2=head/spike1 spine3=head/spike2 spine4=head/spike3 spine5=head/spike4 spine6=head/spike5 spine7=head/spike6 spine8=head/spike7 spine9=head/spike8 spine10=head/spike9 spine11=head/spike10 spine12=head/spike11 tail1=head/tail0 tail2=head/tail0/tail1 tail3=head/tail0/tail1/tail2
+@squid body tentacle1=tentacle0 tentacle2=tentacle1 tentacle3=tentacle2 tentacle4=tentacle3 tentacle5=tentacle4 tentacle6=tentacle5 tentacle7=tentacle6 tentacle8=tentacle7
+@hoglin body mane=body/mane head left_ear=head/left_ear right_ear=head/right_ear @sides
+@small_fish body tail fin_right=right_fin fin_left=left_fin fin_top=top_fin
+@large_fish @small_fish fin_bottom=bottom_fin
+@strider body left_leg right_leg hair_right_bottom=body/right_bottom_bristle hair_right_middle=body/right_middle_bristle hair_right_top=body/right_top_bristle hair_left_bottom=body/left_bottom_bristle hair_left_middle=body/left_middle_bristle hair_left_top=body/left_top_bristle
+@wither body1=shoulders body2=ribcage body3=tail head1=center_head head2=right_head head3=left_head
+@wolf body mane=upper_body head=head>real_head tail=tail>real_tail @legs
+@chest base=bottom lid knob=lock
+@paddles paddle_left=left_paddle paddle_right=right_paddle
+@boat bottom back front left right water_patch @paddles
+@cargo chest_base=chest_bottom chest_lid chest_knob=chest_lock
+@cart bottom back front left right
+@book cover_right=right_lid cover_left=left_lid pages_right=right_pages pages_left=left_pages flipping_page_right=flip_page1 flipping_page_left=flip_page2 book_spine=seam
+
+allay : root=root body=root/body head=root/head left_arm=root/body/left_arm right_arm=root/body/right_arm left_wing=root/body/left_wing right_wing=root/body/right_wing
+armadillo : body head=body/head left_ear=body/head/left_ear right_ear=body/head/right_ear left_ear_cube=body/head/left_ear/left_ear_cube right_ear_cube=body/head/right_ear/right_ear_cube tail=body/tail cube @sides
+armor_stand : @human left=left_body_stick right=right_body_stick waist=shoulder_stick base=base_plate
+axolotl : body head=body/head leg1=body/right_hind_leg leg2=body/left_hind_leg leg3=body/right_front_leg leg4=body/left_front_leg tail=body/tail top_gills=body/head/top_gills left_gills=body/head/left_gills right_gills=body/head/right_gills
+bat : body head left_wing=body/left_wing right_wing=body/right_wing outer_left_wing=body/left_wing/left_wing_tip outer_right_wing=body/right_wing/right_wing_tip feet=body/feet left_ear=head/left_ear right_ear=head/right_ear
+bee : body=bone torso=bone/body stinger=bone/body/stinger left_antenna=bone/body/left_antenna right_antenna=bone/body/right_antenna left_wing=bone/left_wing right_wing=bone/right_wing front_legs=bone/front_legs middle_legs=bone/middle_legs back_legs=bone/back_legs
+blaze : head stick1=part0 stick2=part1 stick3=part2 stick4=part3 stick5=part4 stick6=part5 stick7=part6 stick8=part7 stick9=part8 stick10=part9 stick11=part10 stick12=part11
+bogged : @human mushrooms=head/mushrooms
+bogged_outer = bogged#outer : @human
+breeze : body head=body/head eyes=body/head/eyes rods=body/rods
+breeze_wind : body=wind_body wind_body wind_bottom=wind_body/wind_bottom wind_middle=wind_body/wind_bottom/wind_mid wind_top=wind_body/wind_bottom/wind_mid/wind_top
+camel : body hump=body/hump tail=body/tail head=body/head left_ear=body/head/left_ear right_ear=body/head/right_ear saddle=body/saddle reins=body/head/reins bridle=body/head/bridle @sides
+cat : @cat
+cat_collar<cat = cat#collar : @cat
+ocelot : @cat
+cave_spider : @spider
+spider : @spider
+chicken : body head left_leg right_leg left_wing right_wing bill=beak chin=red_thing
+cod : body head nose fin_back=top_fin fin_right=right_fin fin_left=left_fin tail=tail_fin
+cow : @four
+mooshroom : @four
+creeper : @four
+creeper_charge = creeper#armor : @four
+dolphin : body back_fin=body/back_fin left_fin=body/left_fin right_fin=body/right_fin tail=body/tail tail_fin=body/tail/tail_fin head=body/head
+donkey : @donkey
+mule : @donkey
+horse : @horse @bridle
+skeleton_horse : @horse @bridle
+zombie_horse : @horse @bridle
+horse_armor : @horse
+dragon = ender_dragon : head jaw=head/jaw body neck1=neck left_wing left_wing_tip=left_wing/left_wing_tip right_wing right_wing_tip=right_wing/right_wing_tip front_left_leg=left_front_leg front_left_shin=left_front_leg/left_front_leg_tip front_left_foot=left_front_leg/left_front_leg_tip/left_front_foot front_right_leg=right_front_leg front_right_shin=right_front_leg/right_front_leg_tip front_right_foot=right_front_leg/right_front_leg_tip/right_front_foot back_left_leg=left_hind_leg back_left_shin=left_hind_leg/left_hind_leg_tip back_left_foot=left_hind_leg/left_hind_leg_tip/left_hind_foot back_right_leg=right_hind_leg back_right_shin=right_hind_leg/right_hind_leg_tip back_right_foot=right_hind_leg/right_hind_leg_tip/right_hind_foot
+drowned : @human
+drowned_outer = drowned#outer : @human
+guardian : @guardian
+elder_guardian : @guardian
+end_crystal : cube outer_glass=glass base
+enderman : @human
+endermite : body1=segment0 body2=segment1 body3=segment2 body4=segment3
+evoker : @illager
+illusioner : @illager
+pillager : @illager
+vindicator : @illager
+evoker_fangs : base upper_jaw lower_jaw
+fox : body head tail=body/tail @legs
+frog : root=root body=root/body head=root/body/head eyes=root/body/head/eyes tongue=root/body/tongue left_arm=root/body/left_arm right_arm=root/body/right_arm croaking_body=root/body/croaking_body left_leg=root/left_leg right_leg=root/right_leg
+ghast : @squid tentacle9=tentacle8
+giant : @human
+glow_squid : @squid
+squid : @squid
+goat : @four left_horn=head/left_horn right_horn=head/right_horn nose=head/nose
+hoglin : @hoglin
+zoglin : @hoglin
+husk : @human
+iron_golem : body head left_arm right_arm left_leg right_leg
+lead_knot = leash_knot : knot
+llama : @llama
+llama_decor = llama#decor : @llama
+trader_llama : @llama
+llama_spit : body=main
+magma_cube : core=inside_cube segment1=cube0 segment2=cube1 segment3=cube2 segment4=cube3 segment5=cube4 segment6=cube5 segment7=cube6 segment8=cube7
+panda : @four
+parrot : body head tail left_wing right_wing left_leg right_leg
+phantom : body head=body/head left_wing=body/left_wing_base left_wing_tip=body/left_wing_base/left_wing_tip right_wing=body/right_wing_base right_wing_tip=body/right_wing_base/right_wing_tip tail=body/tail_base tail2=body/tail_base/tail_tip
+pig : @four
+pig_saddle = pig#saddle : @four
+piglin : @human @clothes
+piglin_brute : @human @clothes
+zombified_piglin : @human @clothes
+polar_bear : @four
+puffer_fish_big = pufferfish_big : body fin_right=right_blue_fin fin_left=left_blue_fin spikes_front_top=top_front_fin spikes_middle_top=top_middle_fin spikes_back_top=top_back_fin spikes_front_right=right_front_fin spikes_front_left=left_front_fin spikes_front_bottom=bottom_front_fin spikes_middle_bottom=bottom_middle_fin spikes_back_bottom=bottom_back_fin spikes_back_right=right_back_fin spikes_back_left=left_back_fin
+puffer_fish_medium = pufferfish_medium : body fin_right=right_blue_fin fin_left=left_blue_fin spikes_front_top=top_front_fin spikes_back_top=top_back_fin spikes_front_right=right_front_fin spikes_front_left=left_front_fin spikes_front_bottom=bottom_front_fin spikes_back_bottom=bottom_back_fin spikes_back_right=right_back_fin spikes_back_left=left_back_fin
+puffer_fish_small = pufferfish_small : body eye_right=right_eye eye_left=left_eye fin_right=right_fin fin_left=left_fin tail=back_fin
+rabbit : body head nose left_ear right_ear tail left_thigh=left_haunch right_thigh=right_haunch left_foot=left_hind_foot right_foot=right_hind_foot left_arm=left_front_leg right_arm=right_front_leg
+ravager : body neck head=neck/head jaw=neck/head/mouth @legs
+salmon : head body_front body_back fin_back_1=body_front/top_front_fin fin_back_2=body_back/top_back_fin tail=body_back/back_fin fin_right=right_fin fin_left=left_fin
+sheep : @four
+sheep_wool = sheep#fur : @four
+shulker : base lid head
+shulker_box = shulker@block : base lid
+shulker_bullet : bullet=main
+silverfish : body1=segment0 body2=segment1 body3=segment2 body4=segment3 body5=segment4 body6=segment5 body7=segment6 wing1=layer0 wing2=layer1 wing3=layer2
+skeleton : @human
+stray : @human
+stray_outer = stray#outer : @human
+wither_skeleton : @human
+slime : body=cube left_eye right_eye mouth
+slime_outer = slime#outer : body=cube
+sniffer : root=root body=root/bone/body head=root/bone/body/head left_ear=root/bone/body/head/left_ear right_ear=root/bone/body/head/right_ear nose=root/bone/body/head/nose lower_beak=root/bone/body/head/lower_beak back_left_leg=root/bone/left_hind_leg back_right_leg=root/bone/right_hind_leg middle_left_leg=root/bone/left_mid_leg middle_right_leg=root/bone/right_mid_leg front_left_leg=root/bone/left_front_leg front_right_leg=root/bone/right_front_leg
+snow_golem : body=upper_body body_bottom=lower_body head left_hand=left_arm right_hand=right_arm
+strider : @strider
+strider_saddle = strider#saddle : @strider
+tadpole : body tail
+trident : body=pole base=pole/base left_spike=pole/left_spike middle_spike=pole/middle_spike right_spike=pole/right_spike
+tropical_fish_a = tropical_fish_small : @small_fish
+tropical_fish_b = tropical_fish_large : @large_fish
+tropical_fish_pattern_a = tropical_fish_small#pattern : @small_fish
+tropical_fish_pattern_b = tropical_fish_large#pattern : @large_fish
+turtle : @four body2=egg_belly
+vex : root=root body=root/body head=root/head left_arm=root/body/left_arm right_arm=root/body/right_arm left_wing=root/body/left_wing right_wing=root/body/right_wing
+villager : @villager
+wandering_trader : @villager
+warden : root=bone body=bone torso=bone/body head=bone/body/head left_leg=bone/left_leg right_leg=bone/right_leg left_arm=bone/body/left_arm right_arm=bone/body/right_arm left_tendril=bone/body/head/left_tendril right_tendril=bone/body/head/right_tendril left_ribcage=bone/body/left_ribcage right_ribcage=bone/body/right_ribcage
+wind_charge : wind=bone/wind charge=bone/wind_charge
+witch : @villager mole=head/nose/mole
+wither : @wither
+wither_armor = wither#armor : @wither
+wither_skull : head
+wolf : @wolf
+wolf_armor : @wolf
+zombie : @human
+zombie_villager : @human
+
+minecart : @cart
+chest_minecart<minecart : @cart
+command_block_minecart<minecart : @cart
+furnace_minecart<minecart : @cart
+hopper_minecart<minecart : @cart
+spawner_minecart<minecart : @cart
+tnt_minecart<minecart : @cart
+acacia_boat<boat = boat/acacia : @boat
+birch_boat<boat = boat/birch : @boat
+cherry_boat<boat = boat/cherry : @boat
+dark_oak_boat<boat = boat/dark_oak : @boat
+jungle_boat<boat = boat/jungle : @boat
+mangrove_boat<boat = boat/mangrove : @boat
+oak_boat<boat = boat/oak : @boat
+spruce_boat<boat = boat/spruce : @boat
+acacia_chest_boat<chest_boat = chest_boat/acacia : @boat @cargo
+birch_chest_boat<chest_boat = chest_boat/birch : @boat @cargo
+cherry_chest_boat<chest_boat = chest_boat/cherry : @boat @cargo
+dark_oak_chest_boat<chest_boat = chest_boat/dark_oak : @boat @cargo
+jungle_chest_boat<chest_boat = chest_boat/jungle : @boat @cargo
+mangrove_chest_boat<chest_boat = chest_boat/mangrove : @boat @cargo
+oak_chest_boat<chest_boat = chest_boat/oak : @boat @cargo
+spruce_chest_boat<chest_boat = chest_boat/spruce : @boat @cargo
+raft = boat/bamboo : bottom @paddles
+chest_raft = chest_boat/bamboo : bottom @paddles @cargo
+
+banner : stand=pole top=bar slate=flag
+bell : body=bell_body base=bell_body/bell_base
+book : @book
+chest : @chest
+chest_left = double_chest_left : @chest
+chest_right = double_chest_right : @chest
+conduit = conduit#eye : eye
+conduit = conduit#wind : wind
+conduit = conduit#shell : base=shell
+conduit = conduit#cage : cage=shell
+decorated_pot = decorated_pot_base : neck top bottom
+decorated_pot = decorated_pot_sides : front back left right
+head_creeper = creeper_head : head
+head_dragon = dragon_skull : head jaw=head/jaw
+head_piglin = piglin_head : head left_ear=head/left_ear right_ear=head/right_ear
+head_player = player_head : head
+head_skeleton = skeleton_skull : head
+head_wither_skeleton = wither_skeleton_skull : head
+head_zombie = zombie_head : head
+shield : plate handle
