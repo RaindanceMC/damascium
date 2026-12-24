@@ -8,8 +8,8 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 /**
  * Everything between the title screen and the world. The sheet stays, so the way in feels like one screen.
  *
- * <p>Shows the messages of Minecraft and, as soon as there are any, the chunks around the player: glowing while they are made, cooling down
- * to steel once they are done.
+ * <p>Shows the messages of Minecraft and, as soon as there are any, the chunks around the player: the redder, the further they are. Each
+ * lights up in the moment it is done.
  */
 public final class WorldView {
 	static final float SHEET = 340;
@@ -77,11 +77,11 @@ public final class WorldView {
 			return Palette.SURFACE;
 		}
 		if (status != ChunkStatus.FULL) {
-			return Palette.mix(Palette.SURFACE, Palette.EMBER, 0.2F + 0.8F * status.getIndex() / ChunkStatus.FULL.getIndex());
+			return Palette.mix(Palette.SURFACE, Palette.EMBER_COLD, 0.3F + 0.7F * status.getIndex() / ChunkStatus.FULL.getIndex());
 		}
 		if (finishedAt[index] == 0) {
 			finishedAt[index] = now;
 		}
-		return Palette.mix(Palette.EMBER, Palette.STEEL, (now - finishedAt[index]) / (float) COOLING_NANOS);
+		return Palette.mix(Palette.EMBER_FRESH, Palette.EMBER, (now - finishedAt[index]) / (float) COOLING_NANOS);
 	}
 }

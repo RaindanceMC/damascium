@@ -1,6 +1,6 @@
 package de.raindancer118.damascium.ui;
 
-/** Colours of all screens. Embers only mark what is being worked on, everything finished is steel. */
+/** Colours of all screens. Everything that loads is red, from cold to freshly struck, and everything to click on is steel. */
 final class Palette {
 	static final int TRANSPARENT = 0;
 	static final int GROUND = 0xFF161616;
@@ -14,6 +14,8 @@ final class Palette {
 	static final int STEEL = 0xFFC3C7CE;
 	static final int ON_STEEL = 0xFF101214;
 	static final int EMBER = 0xFFE0553A;
+	static final int EMBER_COLD = 0xFF6E2417;
+	static final int EMBER_FRESH = 0xFFFF7859;
 	/** From light to heavy work. */
 	static final int[] LOAD_BARS = {0xFF6BB26E, 0xFFA5B955, 0xFFE0B843, 0xFFE28B3D, 0xFFDC4A3A};
 

@@ -9,12 +9,15 @@ import org.joml.Vector4f;
  * in and cools down.
  */
 public final class SteelForge {
+	/** The sheet in units of its own. It grows with the window until that is full. */
+	static final float WIDTH = 1280;
+	static final float HEIGHT = 720;
 	private static final int BLOWS = 14;
 	private static final float SINK_SECONDS = 0.18F;
 	private static final float COOLING_SECONDS = 0.9F;
 	/** Long enough ago for a blow to be cold. */
 	private static final long COLD_NANOS = 60_000_000_000L;
-	/** Around the middle of the screen, in units of the {@link Canvas}. */
+	/** Around the middle of the sheet. */
 	private static final float[][] PLACES = scatterBlows();
 	/** The title screen shows the steel the loading screen has forged. */
 	static final SteelForge FINISHED = new SteelForge();
@@ -34,8 +37,8 @@ public final class SteelForge {
 		for (int i = 0; i < BLOWS; i++) {
 			float farthest = -1;
 			for (int attempt = 0; attempt < 40; attempt++) {
-				float x = (random.nextFloat() - 0.5F) * 1240;
-				float y = (random.nextFloat() - 0.5F) * 640;
+				float x = (random.nextFloat() - 0.5F) * (WIDTH - 40);
+				float y = (random.nextFloat() - 0.5F) * (HEIGHT - 80);
 				float room = (float) Math.hypot(x, y * 1.3F) - 130;
 				for (int j = 0; j < i; j++) {
 					room = Math.min(room, (float) Math.hypot(x - places[j][0], y - places[j][1]));

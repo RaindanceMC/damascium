@@ -8,7 +8,7 @@ final class Backdrop {
 	static void draw(Canvas canvas, float sheet) {
 		int picture = LastPlace.picture();
 		if (picture == 0) {
-			canvas.steel(SteelForge.FINISHED, 1);
+			canvas.steel(SteelForge.FINISHED);
 		} else {
 			canvas.picture(picture, 0, 0, canvas.width, canvas.height, 1);
 		}

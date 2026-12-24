@@ -108,7 +108,7 @@ At first everything looks as in Minecraft. What lowers the quality stands on the
 
 The presets on *Speed* set what brings the most: *Balanced*, *Fastest*, and *Same as Minecraft*, which puts it all back.
 
-<img src="docs/marke/readme/loading.webp" width="100%" alt="The loading screen: lines like in Damascus steel, glowing red where the game is being loaded, with the D of Damascium in the middle.">
+<img src="docs/marke/readme/loading.webp" width="100%" alt="The loading screen: red lines like in Damascus steel, brightest where the game is being loaded, with the white D of Damascium in the middle.">
 
 The loading screen. Every step of loading is a blow on the steel, and it glows where one just landed.
 
