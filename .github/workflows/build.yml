@@ -96,6 +96,54 @@ jobs:
           name: playtest-neoforge
           path: run/out/start-neoforge
 
+  # The jars from above are for 1.21.1. Built from the same sources, everything has to work with 1.21 as well
+  minecraft-1_21:
+    runs-on: ubuntu-latest
+    env:
+      FABRIC: -Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21
+      NEOFORGE: -Pminecraft_version=1.21 -Pneoforge_version=21.0.167
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and unit test for Fabric
+        run: ./gradlew -p fabric build benchClasses $FABRIC
+
+      - name: Build for NeoForge
+        run: ./gradlew -p neoforge build benchClasses $NEOFORGE
+
+      - name: Software OpenGL
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 libegl1
+
+      - name: Startup test in a real client
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: GAME="$FABRIC" xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
+
+      - name: Startup test of a server
+        timeout-minutes: 15
+        run: LOADER=neoforge SCENES=farm:4,pioneers:4 tools/host.sh start-neoforge damascium $NEOFORGE -Dduel.seconds=10 -Dduel.settle=10
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-minecraft-1.21
+          path: |
+            run/out
+            fabric/build/playtest/*.log
+            fabric/build/playtest/*.txt
+            fabric/build/playtest/*.png
+            fabric/build/playtest/game/crash-reports
+
   # The older companion for Distant Horizons and Iris. Its startup test, tools/playtest-companion.sh, needs a real graphics card
   companion:
     runs-on: ubuntu-latest
