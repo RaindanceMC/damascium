@@ -5,24 +5,36 @@ import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ChunkTrackingView;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL32C;
+import org.lwjgl.opengl.GL42C;
+import org.lwjgl.opengl.GL45C;
 
 /** Knows the quads of every section on the graphics card, whether the engine wants to draw them or not, and draws any of them. */
 final class ProofQuads {
 	private static final int CHUNK = 1 << 16;
 	/** Never longer than what the pattern of indices is good for. */
 	private static final int SHORT = 256;
+	private static final int MOST_FOUND = 3;
+	/** In front of the corners, as in {@link CornerFeedback}. */
+	private static final int HEAD_BYTES = 16;
 	/** By slot. */
 	private static final Map<Integer, Section> SECTIONS = new HashMap<>();
 	/** How many quads of the translucent layer, by slot. */
 	private static final Map<Integer, Integer> WATER = new HashMap<>();
+	/** The frame in which it was stored, by slot. */
+	private static final Map<Integer, Integer> STORED = new HashMap<>();
+	private static int frame;
 	private static Buffer list;
 
 	private ProofQuads() {}
@@ -30,6 +42,17 @@ final class ProofQuads {
 	static void stored(Section section, Mesh mesh) {
 		SECTIONS.put(section.slot, section);
 		WATER.put(section.slot, mesh.counts[Mesh.TRANSLUCENT]);
+		STORED.put(section.slot, frame);
+	}
+
+	static void nextFrame() {
+		frame++;
+	}
+
+	/** @return how many frames ago the section with this quad was stored, 0 for the one that is being drawn */
+	static int age(int quad) {
+		return SECTIONS.values().stream().filter(section -> quad >= section.base && quad < section.base + section.total)
+				.mapToInt(section -> frame - STORED.get(section.slot)).min().orElse(-1);
 	}
 
 	/** Those of an engine before this one do not count. */
@@ -106,35 +129,112 @@ final class ProofQuads {
 	}
 
 	/**
+	 * What of a complete picture is not in the real one.
+	 *
+	 * @param counted in how many pixels it is nearer, as the graphics card counts them
+	 * @param missing in how many that changes the depth. Intel's cards count a few in the lowest row that are exactly as deep
+	 * @param which the first few quads there
+	 */
+	record Nearer(int counted, int missing, List<String> which) {
+		private static final Nearer NOTHING = new Nearer(0, 0, List.of());
+	}
+
+	/**
 	 * With the programs of a shader pack.
 	 *
 	 * @param areListed whether the program looks up its quads in the list
 	 * @return in how many pixels one of these quads is in front of what is there
 	 */
 	static int countNearer(ComputeRenderer gpu, int layer, int[] quads, boolean areListed, Viewpoint viewpoint) {
-		int nearer = 0;
-		var pack = gpu.pack;
-		var program = pack.begin(layer, PackPainter.Step.BOTH, viewpoint);
-		if (program != null && quads.length > 0) {
+		return withPack(gpu, layer, areListed, viewpoint, program -> countPixels(quads, areListed)).orElse(0);
+	}
+
+	/** Likewise, but looks at the depth as well, and leaves the complete one behind. */
+	static Nearer findNearer(ComputeRenderer gpu, int layer, int[] quads, boolean areListed, Viewpoint viewpoint) {
+		return withPack(gpu, layer, areListed, viewpoint, program -> {
+			int counted = countPixels(quads, areListed);
+			if (counted == 0) {
+				return Nearer.NOTHING;
+			}
+			int[] first = narrow(quads, areListed).limit(MOST_FOUND).toArray();
+			float[] before = depth(gpu.pack.passes);
+			RenderSystem.depthMask(true);
+			countPixels(quads, areListed);
+			RenderSystem.depthMask(false);
+			float[] after = depth(gpu.pack.passes);
+			int missing = (int) IntStream.range(0, before.length).filter(i -> after[i] < before[i]).count();
+			return new Nearer(counted, missing, Arrays.stream(first)
+					.mapToObj(quad -> QuadFinder.describe(gpu, quad, layer) + (areListed ? moved(program, quad) : "")).toList());
+		}).orElse(Nearer.NOTHING);
+	}
+
+	/** @return what the count says while the pack draws only what is nearer than the picture, and changes nothing */
+	private static <T> Optional<T> withPack(ComputeRenderer gpu, int layer, boolean areListed, Viewpoint viewpoint,
+			Function<Program, T> count) {
+		var program = gpu.pack.begin(layer, PackPainter.Step.BOTH, viewpoint);
+		Optional<T> result = Optional.empty();
+		if (program != null) {
 			gpu.bindForPack(program);
 			if (areListed) {
 				program.set("damascium_Changed", 0);
-				bindList(quads, TerrainPasses.FIRST_STORAGE + 3);
 			}
 			RenderSystem.colorMask(false, false, false, false);
 			RenderSystem.depthMask(false);
 			RenderSystem.depthFunc(GL11C.GL_LESS);
-			nearer = countPixels(() -> {
-				if (areListed) {
-					drawListed(quads.length);
-				} else {
-					drawInPlace(quads);
-				}
-			});
+			result = Optional.of(count.apply(program));
 			RenderSystem.depthFunc(GL11C.GL_LEQUAL);
 		}
-		pack.end(layer);
-		return nearer;
+		gpu.pack.end(layer);
+		return result;
+	}
+
+	private static float[] depth(TerrainPasses passes) {
+		var depth = new float[passes.width() * passes.height()];
+		GL11C.glReadPixels(0, 0, passes.width(), passes.height(), GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);
+		return depth;
+	}
+
+	/** @return those that are in front, found by halving the range for as long as there is one in it */
+	private static IntStream narrow(int[] quads, boolean areListed) {
+		if (countPixels(quads, areListed) == 0) {
+			return IntStream.empty();
+		}
+		if (quads.length == 1) {
+			return IntStream.of(quads);
+		}
+		var halves = Stream.of(Arrays.copyOfRange(quads, 0, quads.length / 2), Arrays.copyOfRange(quads, quads.length / 2, quads.length));
+		return halves.flatMapToInt(half -> narrow(half, areListed));
+	}
+
+	/** Has the pack tell where it puts the corners of a quad, all zeros if they are behind the camera. */
+	private static String moved(Program program, int quad) {
+		var reports = new Buffer(HEAD_BYTES + FaceTilt.BYTES);
+		reports.clear();
+		reports.bindStorage(PackPainter.FEEDBACK_BINDING);
+		program.set("damascium_Turn", quad % FaceTilt.SPACING);
+		countPixels(new int[] {quad}, true);
+		GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
+		var corners = new float[FaceTilt.QUAD_BYTES / Float.BYTES];
+		GL45C.glGetNamedBufferSubData(reports.id(),
+				HEAD_BYTES + (long) quad / FaceTilt.SPACING % FaceTilt.QUADS * FaceTilt.QUAD_BYTES, corners);
+		reports.delete();
+		var text = new StringBuilder("\n      moved from the camera to");
+		for (int corner = 0; corner < corners.length; corner += FaceTilt.CORNER_BYTES / Float.BYTES) {
+			text.append(String.format(" %.3f/%.3f/%.3f to %.3f/%.3f/%.3f", corners[corner], corners[corner + 1], corners[corner + 2],
+					corners[corner + 4], corners[corner + 5], corners[corner + 6]));
+		}
+		return text.toString();
+	}
+
+	private static int countPixels(int[] quads, boolean areListed) {
+		if (quads.length == 0) {
+			return 0;
+		}
+		if (areListed) {
+			bindList(quads, TerrainPasses.FIRST_STORAGE + 3);
+			return countPixels(() -> drawListed(quads.length));
+		}
+		return countPixels(() -> drawInPlace(quads));
 	}
 
 	/** @return how many pixels pass the depth test */

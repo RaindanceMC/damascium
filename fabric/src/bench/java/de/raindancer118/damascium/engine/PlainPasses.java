@@ -71,7 +71,7 @@ public final class PlainPasses implements TerrainPasses {
 	/** null while the terrain is drawn without any pack. */
 	public static PlainPasses current;
 	/** Holds a real pack to one of the two ways: all depth first or everything at once. null lets the engine choose. */
-	public static Boolean depthOfPack;
+	public static Boolean depthOfPack = System.getProperty("duel.depth") == null ? null : Boolean.getBoolean("duel.depth");
 	/** Holds the engine without a pack to one of the two ways of lemma 14: everything in view or only what is not hidden. */
 	public static Boolean everythingInView = System.getProperty("duel.direct") == null ? null : Boolean.getBoolean("duel.direct");
 	private static int versions;

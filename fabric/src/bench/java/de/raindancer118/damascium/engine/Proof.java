@@ -4,6 +4,8 @@ import de.raindancer118.damascium.duel.Notes;
 import de.raindancer118.damascium.shading.SkyProof;
 import java.util.stream.IntStream;
 import net.minecraft.client.Minecraft;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL42C;
@@ -49,8 +51,10 @@ public final class Proof {
 		long quads;
 		long flaws;
 		int flawedFrames;
-		/** What the culling knows about how far a pack turns faces, empty without one. */
-		String tilt = "";
+		/** What the card counted as nearer with a pack, although it is exactly as deep. */
+		long equal;
+		/** What the culling allows a pack to do to the corners, empty without one. Goes on behind {@link #equal}. */
+		String allowed = "";
 	}
 
 	/**
@@ -137,6 +141,7 @@ public final class Proof {
 			SkyProof.afterColors(isEarly);
 			checkPacked(gpu, 0, Layer.OPAQUE, viewpoint);
 		}
+		ProofQuads.nextFrame();
 	}
 
 	/** After the water was drawn with a shader pack. */
@@ -250,18 +255,23 @@ public final class Proof {
 	 */
 	private static void checkPacked(ComputeRenderer gpu, int from, int to, Viewpoint viewpoint) {
 		boolean isOpaque = from < Layer.OPAQUE;
-		var tilt = gpu.pack.feedback.tilt;
-		tally.tilt = String.format(" | faces turned by up to %.3f, %.3f, %.3f", tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED),
-				tilt.of(Layer.CUTOUT));
+		var feedback = gpu.pack.feedback;
+		var tilt = feedback.tilt;
+		tally.allowed = String.format(" that only count as nearer | corners moved by up to %.3f, faces turned by up to %.3f, %.3f, %.3f",
+				feedback.movement,
+				tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
 		int[] sections = ProofQuads.slots(gpu, isOpaque ? gpu.opaque : gpu.translucent);
 		long before = tally.missing;
 		for (int layer = from; layer < to; layer++) {
 			int[] quads = ProofQuads.of(sections, layer);
 			tally.quads += quads.length;
-			int nearer = ProofQuads.countNearer(gpu, layer, quads, isOpaque, viewpoint);
-			tally.missing += nearer;
-			if (nearer > 0 && NOTES.hasRoom()) {
-				NOTES.add("%n   frame %d: %d missing in layer %d, sections in reach %d", tally.frames, nearer, layer, sections.length);
+			var nearer = ProofQuads.findNearer(gpu, layer, quads, isOpaque, viewpoint);
+			tally.missing += nearer.missing();
+			tally.equal += nearer.counted() - nearer.missing();
+			if (nearer.missing() > 0 && NOTES.hasRoom()) {
+				var towards = viewpoint.view().invert(new Matrix4f()).transformDirection(new Vector3f(0, 0, -1));
+				NOTES.add("%n   frame %d: %d missing in layer %d, sections in reach %d, from %s towards %s%s", tally.frames,
+						nearer.missing(), layer, sections.length, viewpoint.camera(), towards, String.join("", nearer.which()));
 			}
 		}
 		tally.badFrames += tally.missing > before ? 1 : 0;
@@ -280,6 +290,6 @@ public final class Proof {
 				+ String.format(" | ties per frame %.0f, from the order alone %.0f", (double) all.ties / Math.max(1, all.frames),
 						(double) all.orderTies / Math.max(1, all.orderFrames))
 				+ String.format(" | the same picture twice: %d differ, in %d frames", all.flaws, all.flawedFrames)
-				+ all.tilt + ShadowProof.result() + SkyProof.result() + NOTES.take();
+				+ (all.allowed.isEmpty() ? "" : " | " + all.equal + all.allowed) + ShadowProof.result() + SkyProof.result() + NOTES.take();
 	}
 }

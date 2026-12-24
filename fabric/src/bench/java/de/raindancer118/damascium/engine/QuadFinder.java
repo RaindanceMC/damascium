@@ -145,6 +145,21 @@ final class QuadFinder {
 		return quad >= section.base && quad < section.base + section.total;
 	}
 
+	/** After the engine is done with the frame. */
+	static String describe(ComputeRenderer gpu, int quad, int layer) {
+		var finder = new QuadFinder(gpu, null, null);
+		finder.describe(quad, layer);
+		finder.text.append(String.format("%n      stored %d frames ago, found in this frame: %b, in the last: %b", ProofQuads.age(quad),
+				isIn(gpu.last, quad), isIn(gpu.next, quad)));
+		return finder.text.toString();
+	}
+
+	private static boolean isIn(ComputeRenderer.Found found, int quad) {
+		int[] bits = new int[1];
+		GL45C.glGetNamedBufferSubData(found.visible.id(), 4L * (quad / Quads.BLOCK), bits);
+		return (bits[0] >>> quad % Quads.BLOCK & 1) != 0;
+	}
+
 	/** Where it is and which blocks are there, read from the graphics card. */
 	private void describe(int quad, int layer) {
 		int[] corners = new int[16];

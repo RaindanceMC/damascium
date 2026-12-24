@@ -74,7 +74,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	private final Buffer list;
 	/** What the last frame found, and what this one does. They take turns. */
 	Found last;
-	private Found next;
+	Found next;
 	private final Buffer emptyFrame = new Buffer(1 << 12);
 	private final Buffer translucentCommands = new Buffer(1 << 16);
 	final int listArray = GL45C.glCreateVertexArrays();
