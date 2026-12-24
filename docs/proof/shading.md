@@ -47,10 +47,17 @@ decides about the program: the driver, the attributes and all sources. If the dr
 program. `Linked` knows the unit of every sampler that is left after linking, and all programs of a pack are linked before the first
 picture. If none of them reads the unit, no pixel depends on the copy.
 
+`shadowtex1` is `shadowtex0` without what is translucent. If nothing translucent of the terrain can be on the map, both are the same, and `shadowtex0` takes the place of the copy (`isShared`). `Gpu` knows that before it draws: no section with
+translucent quads, half a section larger on each side, is in the volume of lemma 7. The two also have to be read in the same way (`isReadLike`), and no program that draws the map may look at `shadowtex1`, as it would see the map it is drawing. Entities and particles
+come before the copy anyway. With Distant Horizons in the shadow there is always a copy.
+
 ## 7. Clearing through a framebuffer
 
 `glClearTexImage` and `glClearNamedFramebuffer` leave the same values in every pixel, as long as neither a scissor nor a mask is set.
 Both clears happen where Minecraft has just cleared its own picture, so the scissor is off and the masks are open.
+
+The depth of far terrain is cleared the same way. The values are the same as before, but NVIDIA's cards only keep a coarse copy of a depth that was cleared as part of a framebuffer, and with it they leave out what is hidden
+before its shader runs. At the coast, with Complementary and Distant Horizons, a frame takes 28.4 instead of 31.9 ms.
 
 ## 8. Clears and copies that nobody sees
 
@@ -115,3 +122,80 @@ of sRGB, into `m = M⁻¹ S l`, and into numbers `c⁻¹(m)` with the curve `c` 
 * **Grey stays grey**, since `l = (g, g, g)` gives `m = (g, g, g)`. ∎
 
 What remains is rounding to the 256 steps of the window. `ColorSpaceTest` checks sums, signs and the same light, and the matrices of the standards.
+
+## 12. No sky where the terrain will be
+
+A pack paints the sky first, over the whole picture and often with one of its longest shaders. The terrain then covers most of it. If the terrain draws its depth first anyway (`docs/PROOF.md`, lemma 10), it can do so before the sky, and `Behind` leaves out
+the pixels that already have a depth in front of the far end: `GL_EXT_depth_bounds_test` lets only those through that still hold exactly 1. `gl_FragCoord.z` stays what it was, so the rest of the sky is the same.
+
+Let `Q` be the pixels with a depth below 1 after this first pass and `S` the color buffers that the programs of the sky draw into, always with the first one. *The picture after the opaque terrain is the same as without `Behind`*, because of these conditions:
+
+* **All of it is covered.** The depth of a pixel in `Q` is that of an opaque face, whose layer draws the pixel again with the same depth (lemma 10). Each program of these layers draws into all of `S`, writes all of its outputs and does not blend
+  there. So whatever the sky would have left in `S` is gone, and outside of `S` it left nothing.
+* **Nobody looked.** Between the first depth and the last color no program reads a buffer of `S` or the depth: not the sky, not Distant Horizons, not the terrain. There is no `prepare` program.
+* **The shadow can come first.** It is usually drawn behind the horizon, with `Behind` before it. The programs of the shadow and those that follow it do not read `S` or the depth, so the horizon makes no difference to them. Those of the sky sample
+  no shadow map, use no image and have no storage buffers of the pack, so the shadow makes none to the horizon. Neither draws into what the other one does.
+* **The depth is that of the usual place.** Everything the depth programs read is the same before the sky as behind it: they have no uniform for the fog, which changes in between, no storage buffers of the pack, no use for an image even if one is
+  declared, and sample only what `Units.isSteady` names. These are the textures of the blocks, the light, the noise and the shadow maps, which are finished by then. Drivers list the shadow maps even where only the lost colors needed them. All values
+  that belong to the picture are calculated once (1). `Engine` compares the matrices and the place of the camera with those that the colors are drawn with.
+* **Nothing gets in between.** What writes a depth before the terrain could hide it and be seen together with the sky behind. Neither Minecraft nor a pack does that. `Behind` looks at every draw up to the terrain, those of other mods
+  included, and stays off for good if one of them writes a depth or reads something of the above. It only starts after a whole picture without any. ∎
+
+Everything of this but the last point is known once the pack is linked. `-Dduel.proof=true` paints all of `S` in `Q` with a color that no program writes, right before the terrain gets its own, and counts how much of it is left behind it. It has to be 0.
+
+## 13. Numbers that stand still
+
+Some uniforms stay the same for minutes: whether it rains, whether the eyes are under water, the size of the window. `Steady` makes the programs that work on the whole screen once more with these numbers written down, `const float rainStrength = 0.0;`
+instead of `uniform float rainStrength;`. The driver then leaves out what they switch off.
+
+*Both programs compute the same.* A uniform cannot be written to and has one value during a draw, just like a constant. With the same value every expression has the same value too, so every branch goes the same way.
+
+* **The same value.** `Shader.settled` writes each number with as many digits as it takes to read back exactly the same one. Whole numbers and booleans become what `Linked` hands over for them. What is not finite stays a uniform.
+* **Never the wrong one.** `Steady.next` compares all of these numbers bit by bit with the written ones, once per picture and before the first program runs. If a single one differs, the usual programs draw this very picture. They stay until the numbers
+  are the written ones again, or others have stood still for five seconds and got programs of their own. A uniform that belongs to the picture has one value for all of it (1).
+* **Nothing else changes.** Textures, images and all other uniforms are those of the usual program. If the driver refuses one with constants, the usual one goes on.
+* **Only for the whole screen.** Compilers may round differently once they know a number, in the last bit of a color. For things in the world that could be the last bit of a depth, and two programs that draw the same surface would
+  no longer meet. So these keep their uniforms. ∎
+
+`CalmTest` checks with random numbers that the written ones only count while they are the current ones, `ShaderTest` that they are exact, and `RealPackTest` compiles them.
+
+## 14. A pack gets ready beside the game
+
+`Upcoming` reads and translates a pack on other threads while the game goes on, lets the driver have the programs in small portions, and only `Pipeline.create` happens in one go on the thread that draws. `Preparation` does the first two for packs that nobody has
+chosen yet and only keeps what the driver makes of them.
+
+*The picture is the same as if everything had happened at once.* The constructor of `Pipeline` calls no OpenGL and changes nothing outside of the pipeline. What comes out depends on
+
+1. the files of the pack and its options, both read once at the beginning,
+2. the macros and whether Distant Horizons draws, asked on the thread that draws before it starts,
+3. the shaders of the game with their vertex formats, and whether the terrain takes part,
+4. the numbers of the blocks, which come from the registries and the tags.
+
+If the first or the second changes, `reload` or `update` lets go of the pack on its way and begins again. The same goes for the third, because `forget` is called before the game loads its shaders. The registries are closed before the first picture. Tags may change with every
+world, so `Names.refresh` reads them again before each picture and orders new meshes if a number differs. So whatever is on the screen was made from what holds at that moment. ∎
+
+*Nothing unfinished is drawn.* `isLoading` is true from the moment the old pack is let go until `create` has returned, and as long as it is, no world is drawn at all. A program that the driver refuses ends the pack before `create`. ∎
+
+*A program from the preparation is the right one.* It lies under the hash of everything that decides about it (5). If anything has changed since, the name is another one, and the program is compiled as if nobody had prepared anything. ∎
+
+*It gets in nobody's way.* `Preparation.advance` is only called without a world, without a server of our own and while no connection is being made. What the driver has begun by then it finishes, and those are sixteen programs at most.
+
+## 15. Far water has one side
+
+Iris asks Distant Horizons for both sides of far water. Distant Horizons 3.4 turns the culling of back faces on again right after asking its listeners, but only where Iris is installed
+(`GlDhTerrainShaderProgram.render`). So the picture that a pack is made for has never had them. Without Iris they stayed, and the pack worked out light and reflections for them as well. `DistantHorizons` leaves
+the culling as Distant Horizons sets it before the listeners, which is the same state that Iris ends up with, for terrain, water and the shadow.
+
+## 16. Smaller sizes that nobody looks at
+
+With `const bool colortex0MipmapEnabled = true;` a program asks for all smaller sizes of a buffer before it runs. Often it does not need them any more, because the option they were meant for is off. The sizes from one request count until the next
+one for the same texture. `Smaller` leaves a request out if both hold:
+
+* No program that reads this texture in between, in the order of the picture, looks at it through the filter at another size than the full one. A read of the full size for certain is `texelFetch` or `textureLod` with a plain `0` as the
+  size, `textureGather` and `textureSize`. Everything else counts as a look at smaller sizes, also if the name of the buffer is handed to a function of the pack.
+* No program of the pack at all could look at smaller sizes of this buffer without the filter: `texelFetch` with anything but a plain `0`, or a function of the pack.
+
+When the picture ends, `Buffers.sharpen` sets all filters back to the full size, so the first kind of reader sees no smaller size from an earlier picture. The second kind would, and then nothing is left out. With the size `0` the hardware reads the full
+size with the filter for enlarging, or with the one for shrinking at its largest size, which are the same here. ∎
+
+`SmallerTest` runs random packs both ways with numbers instead of pixels and compares everything that any program reads. Complementary asks four times per picture and needs two of them.

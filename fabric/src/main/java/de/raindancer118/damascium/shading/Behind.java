@@ -1,0 +1,118 @@
+package de.raindancer118.damascium.shading;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import de.raindancer118.damascium.shaders.Pass;
+import de.raindancer118.damascium.shaders.ProgramId;
+import de.raindancer118.damascium.shaders.RenderStage;
+import java.util.stream.Stream;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.EXTDepthBoundsTest;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11C;
+
+/**
+ * Leaves the sky out where the terrain of the same picture covers it, many packs paint it with one of their longest shaders.
+ * See docs/proof/shading.md, 12.
+ */
+final class Behind {
+	private final Pipeline pipeline;
+	/** The color buffers that the sky is drawn into, one bit for each. Minecraft's own shaders draw into the first one. */
+	private int sky = 1;
+	private boolean isSafe;
+	/** Whether a whole picture went by without anything in the way */
+	private boolean hasWatched;
+	private boolean isBeforeTerrain;
+	/** Whether the depth of the terrain is there already */
+	private boolean isEarly;
+
+	Behind(Pipeline pipeline) {
+		this.pipeline = pipeline;
+	}
+
+	/**
+	 * @param sky the color buffers that the sky is drawn into, one bit for each
+	 * @param terrain those that every opaque layer covers
+	 * @param read those that anybody reads until the terrain is done
+	 */
+	static boolean isSafe(int sky, int terrain, int read, boolean readsDepth) {
+		return (sky & ~terrain) == 0 && (sky & read) == 0 && !readsDepth;
+	}
+
+	/** Once all programs are linked */
+	void settle() {
+		var paints = pipeline.draws.variants(false).filter(this::isSky).toList();
+		for (var variant : paints) {
+			sky |= bits(variant.program().drawBuffers);
+		}
+		if (!GL.getCapabilities().GL_EXT_depth_bounds_test || !pipeline.isEmpty(Pass.PREPARE) || !pipeline.terrain.hasSteadyDepth() || paints.stream().anyMatch(Behind::asksForShadow)) {
+			return;
+		}
+		var before = Stream.of(paints.stream(), pipeline.draws.variants(true), pipeline.terrain.opaque(), pipeline.distant.variants()).flatMap(all -> all)
+			.map(variant -> variant.handle().linked);
+		var readers = Stream.concat(before, pipeline.linked(Pass.SHADOWCOMP)).toList();
+		isSafe = isSafe(sky, pipeline.terrain.covered(), readers.stream().mapToInt(Linked::allColors).reduce(0, (one, other) -> one | other),
+			readers.stream().anyMatch(linked -> linked.units.get(Units.DEPTHS)));
+	}
+
+	/** Without {@link Behind}, the shadow comes after the horizon. */
+	private static boolean asksForShadow(Variant variant) {
+		var linked = variant.handle().linked;
+		return linked.usesImages || Pipeline.hasOwnStage(variant.handle().shader) || linked.units.stream().anyMatch(Units::isOfShadow);
+	}
+
+	static int bits(int[] buffers) {
+		int bits = 0;
+		for (int buffer : buffers) {
+			bits |= 1 << buffer;
+		}
+		return bits;
+	}
+
+	private boolean isSky(Variant variant) {
+		var dimension = pipeline.dimension;
+		return variant.program() == dimension.program(ProgramId.SKY_BASIC) || variant.program() == dimension.program(ProgramId.SKY_TEXTURED);
+	}
+
+	int sky() {
+		return sky;
+	}
+
+	boolean isPossible() {
+		return isSafe;
+	}
+
+	/** Before the first thing of the sky */
+	void begin(TerrainPasses.Early terrain, Matrix4f view, Matrix4f projection, Vec3 camera) {
+		isBeforeTerrain = true;
+		isEarly = isSafe && hasWatched && terrain != null && terrain.draw(view, projection, camera);
+		hasWatched = true;
+	}
+
+	/** Before the terrain gets its colors */
+	void end() {
+		isBeforeTerrain = false;
+		isEarly = false;
+	}
+
+	/** For everything that is drawn but the terrain and the shadow. @return whether {@link #stop} has to follow */
+	boolean start(Variant variant, RenderStage stage) {
+		if (!isBeforeTerrain) {
+			return false;
+		}
+		boolean isDeep = GlStateManager.DEPTH.mask;
+		var linked = variant.handle().linked;
+		// This picture already counts on it, the next one does not
+		isSafe &= !isDeep && isSafe(sky, sky, linked.allColors(), linked.units.get(Units.DEPTHS));
+		if (!isEarly || isDeep || !Substitutes.SKY.contains(stage) || !isSky(variant)) {
+			return false;
+		}
+		GL11C.glEnable(EXTDepthBoundsTest.GL_DEPTH_BOUNDS_TEST_EXT);
+		EXTDepthBoundsTest.glDepthBoundsEXT(1, 1);
+		return true;
+	}
+
+	void stop() {
+		GL11C.glDisable(EXTDepthBoundsTest.GL_DEPTH_BOUNDS_TEST_EXT);
+	}
+}
