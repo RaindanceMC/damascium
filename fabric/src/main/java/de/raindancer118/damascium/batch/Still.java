@@ -3,6 +3,7 @@ package de.raindancer118.damascium.batch;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.Foreign;
+import de.raindancer118.damascium.models.Shapes;
 import de.raindancer118.damascium.shading.Marks;
 import java.io.Serializable;
 import java.util.Arrays;
@@ -275,7 +276,7 @@ public final class Still {
 	}
 
 	private static boolean skull(BlockEntity block, BlockState state, int light) {
-		if (!(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)
+		if (Shapes.headsMove || !(block instanceof SkullBlockEntity skull) || skull.getAnimation(0) != skull.getAnimation(1) || !(state.getBlock() instanceof AbstractSkullBlock kind)
 			|| !(kind.getType() instanceof SkullBlock.Types)) {
 			// Other kinds have models of other mods
 			return false;
