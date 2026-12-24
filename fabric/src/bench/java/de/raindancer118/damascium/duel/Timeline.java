@@ -67,7 +67,8 @@ final class Timeline {
 	private static String summary() {
 		var sorted = FRAMES.stream().map(Frame::ms).sorted().toList();
 		return String.format("%d frames, p99 %.1f ms, worst %.1f ms, over 16.7 ms %d, over 33 ms %d, together %.0f ms too late",
-				sorted.size(), Duel.at(sorted, .99), Duel.at(sorted, 1), sorted.stream().filter(ms -> ms > 16.7).count(),
+				sorted.size(), Quantile.ofSorted(sorted, .99), Quantile.ofSorted(sorted, 1),
+				sorted.stream().filter(ms -> ms > 16.7).count(),
 				sorted.stream().filter(ms -> ms > 33).count(), sorted.stream().mapToDouble(ms -> Math.max(0, ms - 16.7)).sum());
 	}
 

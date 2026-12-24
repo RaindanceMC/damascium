@@ -1,12 +1,8 @@
 package de.raindancer118.damascium.duel;
 
 import de.raindancer118.damascium.duel.mixin.FontAccess;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Deque;
 import java.util.List;
 import java.util.TreeMap;
 import net.minecraft.client.Minecraft;
@@ -33,19 +29,19 @@ final class Reload {
 
 	private Reload() {}
 
-	static void plan(Deque<Runnable> steps, Path out) {
+	static void plan() {
 		for (int time = 0; time <= TIMES; time++) {
 			int number = time;
 			var pack = time % 2 == 1 ? PACK : "vanilla";
 			if (time > 0) {
-				steps.add(() -> {
-					Duel.await(() -> true);
+				Steps.add(() -> {
+					WorldClock.awaitWish(() -> true);
 					start(pack);
 				});
-				steps.add(() -> whole = Duel.awaited());
+				Steps.add(() -> whole = WorldClock.fulfilled());
 			}
-			steps.add(() -> report(number + "-" + pack, out));
-			steps.add(() -> Duel.seconds(1));
+			Steps.add(() -> report(number + "-" + pack));
+			Steps.add(() -> Steps.pause(1));
 		}
 	}
 
@@ -65,14 +61,10 @@ final class Reload {
 		game.reloadResourcePacks().thenRun(() -> seconds = (System.nanoTime() - start) / 1e9);
 	}
 
-	private static void report(String name, Path out) {
-		var memory = Costs.memory(out.resolve("reload-" + name + "-heap.txt"));
+	private static void report(String name) {
+		var memory = Costs.memory(Output.file("reload-" + name, "-heap.txt"));
 		var looks = looks();
-		try {
-			Files.write(out.resolve("reload-" + name + ".txt"), looks);
-		} catch (IOException failure) {
-			throw new IllegalStateException(failure);
-		}
+		Output.write(Output.file("reload-" + name, ".txt"), looks);
 		System.out.printf("DUEL reload %s %.2f s, in the world again after %s %s, looks %08x%n", name, seconds, whole, memory,
 				looks.hashCode());
 	}

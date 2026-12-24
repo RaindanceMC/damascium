@@ -35,7 +35,7 @@ public enum Causes {
 
 	/** Slow means twice as long as usual. For each cause: in how many slow frames, of how many frames. */
 	static String of(List<Double> frames, List<Integer> causes) {
-		double usual = Duel.at(frames.stream().sorted().toList(), .5);
+		double usual = Quantile.of(frames, .5);
 		int slow = 0;
 		int[] inSlow = new int[values().length];
 		int[] inAll = new int[values().length];

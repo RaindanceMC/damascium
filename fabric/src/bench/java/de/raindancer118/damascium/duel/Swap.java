@@ -1,7 +1,6 @@
 package de.raindancer118.damascium.duel;
 
 import de.raindancer118.damascium.shading.Shading;
-import java.util.Deque;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.Minecraft;
 
@@ -19,16 +18,16 @@ final class Swap {
 
 	private Swap() {}
 
-	static void plan(Deque<Runnable> steps) {
+	static void plan() {
 		for (int time = 0; time < 2 * TIMES; time++) {
 			boolean on = time % 2 == 1;
-			steps.add(() -> {
+			Steps.add(() -> {
 				packs = null;
 				frames = 0;
-				Duel.await(() -> isOn() == on && arePacksLoaded());
+				WorldClock.awaitWish(() -> isOn() == on && arePacksLoaded());
 				turn(on);
 			});
-			steps.add(() -> System.out.printf("DUEL swap %-3s %s%n", on ? "on" : "off", Duel.awaited()));
+			Steps.add(() -> System.out.printf("DUEL swap %-3s %s%n", on ? "on" : "off", WorldClock.fulfilled()));
 		}
 	}
 

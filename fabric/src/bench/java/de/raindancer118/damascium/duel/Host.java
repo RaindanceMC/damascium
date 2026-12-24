@@ -18,7 +18,6 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import javax.management.JMException;
 import javax.management.ObjectName;
-import jdk.jfr.Recording;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.network.chat.Component;
@@ -48,7 +47,6 @@ public final class Host {
 	private static long collected;
 	private static Map<Long, Long> threadTimes = Map.of();
 	private static Process bots;
-	private static Recording profile;
 
 	private Host() {}
 
@@ -217,15 +215,13 @@ public final class Host {
 		threadTimes = threadTimes();
 		processTime = PROCESS.getProcessCpuTime();
 		collected = collected();
-		profile = Profile.start();
+		Profile.begin();
 		measuredSince = System.nanoTime();
 	}
 
 	private static void finish(String key, String scene) {
 		report(key);
-		if (profile != null) {
-			Profile.stop(profile, Path.of(""), scene);
-		}
+		Profile.end(Path.of(""), scene);
 	}
 
 	private static void report(String key) {

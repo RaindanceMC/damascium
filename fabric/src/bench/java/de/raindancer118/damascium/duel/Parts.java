@@ -42,7 +42,7 @@ public enum Parts {
 
 	/** Milliseconds in the slowest percent of the frames, then in all of them, each as the mean and the most. */
 	static String of(List<Double> frames, List<long[]> parts) {
-		double border = Duel.at(frames.stream().sorted().toList(), .99);
+		double border = Quantile.of(frames, .99);
 		var text = new StringJoiner(", ", " parts of the slowest/of all: ", ";");
 		for (var part : values()) {
 			double[] all = new double[frames.size()];

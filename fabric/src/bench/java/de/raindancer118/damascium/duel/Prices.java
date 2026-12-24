@@ -87,7 +87,8 @@ final class Prices {
 					building = false;
 					var sorted = TIMES.stream().sorted().toList();
 					System.out.printf(Locale.ROOT, "PRICE %s %s: mean %.3f ms, middle %.3f ms, worst hundredth %.2f ms, tick %.2f ms%s%n",
-							name, value, TIMES.stream().mapToDouble(d -> d).average().orElse(0), Duel.at(sorted, .5), Duel.at(sorted, .99),
+							name, value, TIMES.stream().mapToDouble(d -> d).average().orElse(0), Quantile.ofSorted(sorted, .5),
+							Quantile.ofSorted(sorted, .99),
 							game.getSingleplayerServer().getAverageTickTimeNanos() / 1e6,
 							rebuild ? String.format(Locale.ROOT, ", built in %.3f s", BUILDING.seconds()) : "");
 				});
@@ -203,8 +204,9 @@ final class Prices {
 			Show.step(0, () -> {
 				sampling = false;
 				var sorted = TIMES.stream().sorted().toList();
-				System.out.printf(Locale.ROOT, "AGAIN %d: middle %.3f ms, worst hundredth %.2f ms, %s, %s%n", number, Duel.at(sorted, .5),
-						Duel.at(sorted, .99), game.levelRenderer.getSectionStatistics(), collections());
+				System.out.printf(Locale.ROOT, "AGAIN %d: middle %.3f ms, worst hundredth %.2f ms, %s, %s%n", number,
+						Quantile.ofSorted(sorted, .5),
+						Quantile.ofSorted(sorted, .99), game.levelRenderer.getSectionStatistics(), collections());
 				var busy = new TreeMap<Long, String>(Comparator.reverseOrder());
 				for (long id : threads.getAllThreadIds()) {
 					var info = threads.getThreadInfo(id);
