@@ -77,6 +77,14 @@ public final class Engine extends Landscape {
 		return passes == null && (ReplacedShaders.terrain() || Shading.isOn()) ? null : new Engine(level, renderer, distance, passes);
 	}
 
+	/**
+	 * @return whether the shader pack of this world is still getting ready. It comes with an engine of its own before the first picture,
+	 * and one without it would only have to be thrown away again
+	 */
+	public static boolean isTooEarly() {
+		return isUsual() && !Preview.isDrawing() && Shading.isBehind();
+	}
+
 	static boolean isSupported() {
 		if (supported == null) {
 			supported = !GpuFeatures.OLD || LegacyRenderer.supported();

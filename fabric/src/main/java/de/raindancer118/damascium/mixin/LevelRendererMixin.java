@@ -97,6 +97,9 @@ abstract class LevelRendererMixin {
 	private int ticks;
 	@Unique
 	private Engine damascium$engine;
+	/** The world was opened before its shader pack was ready. There is no engine until then, and nothing is drawn. */
+	@Unique
+	private boolean damascium$isWaiting;
 	/** How often blocks or their light changed. */
 	@Unique
 	private int damascium$changes;
@@ -158,16 +161,22 @@ abstract class LevelRendererMixin {
 					ordinal = 0))
 	private ClientLevel damascium$reload(ClientLevel level) {
 		damascium$close();
+		boolean wasWaiting = damascium$isWaiting;
+		damascium$isWaiting = false;
 		if (level == null) {
 			return null;
 		}
 		int distance = minecraft.options.getEffectiveRenderDistance();
-		damascium$engine = Engine.create(level, (LevelRenderer) (Object) this, distance);
+		// Never twice in a row, in case the pack does not call again
+		damascium$isWaiting = !wasWaiting && Engine.isTooEarly();
+		if (!damascium$isWaiting) {
+			damascium$engine = Engine.create(level, (LevelRenderer) (Object) this, distance);
+		}
 		Engine.tidy();
 		if ((Object) this == minecraft.levelRenderer) {
 			Engine.show(damascium$engine);
 		}
-		if (damascium$engine == null) {
+		if (damascium$engine == null && !damascium$isWaiting) {
 			return level;
 		}
 		damascium$replaceMinecrafts(level, distance);
@@ -187,7 +196,7 @@ abstract class LevelRendererMixin {
 			sectionRenderDispatcher.setLevel(level);
 		}
 		damascium$clear();
-		if (damascium$GUESTS) {
+		if (damascium$GUESTS || damascium$isWaiting) {
 			// A single column, only there to be told about changes
 			viewArea = new ViewArea(sectionRenderDispatcher, level, 0, (LevelRenderer) (Object) this);
 		}
@@ -240,7 +249,7 @@ abstract class LevelRendererMixin {
 	 */
 	@Inject(method = "setupRender", at = @At("HEAD"))
 	private void damascium$update(Camera camera, Frustum frustum, boolean captured, boolean spectator, CallbackInfo ci) {
-		if (damascium$engine == null ? Engine.isMissing() : damascium$isOutdated()) {
+		if (damascium$isWaiting || (damascium$engine == null ? Engine.isMissing() : damascium$isOutdated())) {
 			allChanged();
 		}
 		if (damascium$engine != null) {
@@ -391,6 +400,8 @@ abstract class LevelRendererMixin {
 	private void damascium$isIdle(CallbackInfoReturnable<Boolean> result) {
 		if (damascium$engine != null) {
 			result.setReturnValue(damascium$engine.isViewComplete());
+		} else if (damascium$isWaiting) {
+			result.setReturnValue(false);
 		}
 	}
 
