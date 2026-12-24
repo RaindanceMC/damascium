@@ -8,7 +8,6 @@ import de.raindancer118.damascium.mixin.ShaderInstanceAccessor;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL13C;
@@ -140,9 +139,8 @@ public final class InterfacePainter {
 	/**
 	 * @param pixel window pixels per unit
 	 * @param blows see steel.fsh
-	 * @param calm see steel.fsh, too
 	 */
-	public static void steel(float pixel, Vector4f[] blows, Vector3f calm, float opacity) {
+	public static void steel(float pixel, Vector4f[] blows, float opacity) {
 		if (steel == null) {
 			steel = Program.interfacePart("steel");
 		}
@@ -153,7 +151,6 @@ public final class InterfacePainter {
 		if (blows.length > 0) {
 			steel.set("Blows", blows);
 		}
-		steel.set("Calm", calm.x, calm.y, calm.z);
 		steel.set("Opacity", opacity);
 		end();
 	}

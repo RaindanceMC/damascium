@@ -9,12 +9,10 @@ public final class LoadingView {
 	public static final float FADE_SECONDS = 0.15F;
 	private static final float LOGO_SIZE = 132;
 	private static final float BAR_WIDTH = 240;
-	private static final float BAR_HEIGHT = 3;
-	/** The pattern has the same colours as the bar and would run through it and through the letters. */
-	private static final float PLAIN_WIDTH = 220;
-	private static final float PLAIN_HEIGHT = 240;
-	private static final float PLAIN_FADE = 160;
+	private static final float BAR_HEIGHT = 4;
 	private static final int WHITE = 0xFFFFFFFF;
+	/** Darker than the lines of the pattern, which run past the bar. */
+	private static final int BAR_REST = Palette.mix(Palette.GROUND, Palette.EMBER_COLD, 0.4F);
 
 	private final SteelForge forge;
 
@@ -52,14 +50,14 @@ public final class LoadingView {
 	private void draw(GuiGraphics graphics, float progress, String label, float opacity) {
 		var canvas = new Canvas(graphics);
 		forge.setProgress(progress);
-		canvas.steel(forge, PLAIN_WIDTH, PLAIN_HEIGHT, PLAIN_FADE, opacity);
+		canvas.steel(forge, opacity);
 		float middle = canvas.width / 2;
 		float top = canvas.height / 2 - LOGO_SIZE / 2 - 16;
 		canvas.mark(middle - LOGO_SIZE / 2, top, LOGO_SIZE, Palette.fade(WHITE, opacity));
 		float y = top + LOGO_SIZE + 40;
-		canvas.box(middle - BAR_WIDTH / 2, y, BAR_WIDTH, BAR_HEIGHT, BAR_HEIGHT / 2, Palette.fade(Palette.EMBER_COLD, opacity));
+		canvas.box(middle - BAR_WIDTH / 2, y, BAR_WIDTH, BAR_HEIGHT, BAR_HEIGHT / 2, Palette.fade(BAR_REST, opacity));
 		canvas.box(middle - BAR_WIDTH / 2, y, Math.max(BAR_HEIGHT, BAR_WIDTH * progress), BAR_HEIGHT, BAR_HEIGHT / 2,
-				Palette.fade(Palette.EMBER, opacity));
+				Palette.fade(Palette.EMBER_FRESH, opacity));
 		canvas.centered(label, middle, y + 33, 14, FontRaster.TEXT, Palette.fade(WHITE, opacity));
 		canvas.flushText();
 	}

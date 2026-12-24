@@ -11,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.InventoryMenu;
-import org.joml.Vector3f;
 
 /**
  * Draws a screen in its own units: 1 unit is 1 window pixel at GUI scale 3, and grows with it. Minecraft's grid is as coarse as the GUI
@@ -89,16 +88,11 @@ final class Canvas {
 	}
 
 	/** The whole window as a sheet of steel. */
-	void steel(SteelForge forge) {
-		steel(forge, 0, 0, 0, 1);
-	}
-
-	/** Leaves an area around the middle plain, so that something can stand there. The pattern begins to show {@code fade} further out. */
-	void steel(SteelForge forge, float plainWidth, float plainHeight, float fade, float opacity) {
+	void steel(SteelForge forge, float opacity) {
 		flushText();
 		var window = Minecraft.getInstance().getWindow();
 		float pixel = Math.max(window.getWidth() / SteelForge.WIDTH, window.getHeight() / SteelForge.HEIGHT);
-		InterfacePainter.steel(pixel, forge.blows(), new Vector3f(plainWidth / 2, plainHeight / 2, fade).mul(unit), opacity);
+		InterfacePainter.steel(pixel, forge.blows(), opacity);
 	}
 
 	/** The D of Damascium. */

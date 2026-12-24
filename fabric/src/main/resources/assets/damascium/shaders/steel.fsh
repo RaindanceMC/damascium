@@ -3,7 +3,6 @@ uniform vec2 Screen;
 uniform float Pixel;      // window pixels per unit
 uniform vec4 Blows[16];   // place in units from the middle, depth 0..1, heat 0..1
 uniform int BlowCount;
-uniform vec3 Calm;        // half the size of the plain area in the middle and how far it fades, in window pixels
 uniform float Opacity;
 
 in vec2 at;
@@ -40,7 +39,5 @@ void main() {
 	line *= 1.0 - smoothstep(0.35, 0.8, softness);
 	vec3 steel = mix(GROUND, LAYER, line);
 	vec3 glowing = mix(GROUND + EMBER * 0.22 * heat, mix(EMBER, BRIGHT, smoothstep(0.55, 1.0, heat)), line);
-	vec2 outside = max(abs(at - Screen * 0.5) - Calm.xy, 0.0);
-	float shown = Calm.z == 0.0 ? 1.0 : smoothstep(0.0, Calm.z, length(outside));
-	color = vec4(mix(GROUND, mix(steel, glowing, smoothstep(0.0, 0.5, heat)), shown), Opacity);
+	color = vec4(mix(steel, glowing, smoothstep(0.0, 0.5, heat)), Opacity);
 }
