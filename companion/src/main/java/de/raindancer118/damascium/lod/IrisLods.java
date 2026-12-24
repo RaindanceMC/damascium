@@ -18,8 +18,8 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL30C;
 
 /**
- * Draws LODs with a shader pack. Where the pack's shader could be split, distant sections only record their faces, and
- * {@link #light} later runs the pack's lighting for the pixels that vanilla terrain left visible.
+ * Draws LODs with a shader pack. Where the pack's shader could be split, distant sections only record their faces, and {@link #light} later
+ * runs the pack's lighting for the pixels that vanilla terrain left visible.
  */
 public final class IrisLods {
 	/** Far above what packs can use, so nothing of theirs has to be put back. */
@@ -44,19 +44,20 @@ public final class IrisLods {
 	private static IrisLodRenderProgram pending;
 	private static int target;
 
-	private IrisLods() {
-	}
+	private IrisLods() {}
 
 	private static DHCompatInternal compat() {
-		return (DHCompatInternal) Iris.getPipelineManager().getPipeline().map(WorldRenderingPipeline::getDHCompat).map(DHCompat::getInstance)
-			.orElse(DHCompatInternal.SHADERLESS);
+		return (DHCompatInternal) Iris.getPipelineManager().getPipeline().map(WorldRenderingPipeline::getDHCompat)
+				.map(DHCompat::getInstance)
+				.orElse(DHCompatInternal.SHADERLESS);
 	}
 
 	static boolean takesOver() {
 		return compat().shouldOverride;
 	}
 
-	static boolean draw(RenderParam param, EDhApiTerrainRenderPass pass, IDhApiReadOnlyList<? extends IDhApiTerrainBufferContainer> sections) {
+	static boolean draw(RenderParam param, EDhApiTerrainRenderPass pass,
+			IDhApiReadOnlyList<? extends IDhApiTerrainBufferContainer> sections) {
 		if (ShadowRenderingState.areShadowsCurrentlyBeingRendered()) {
 			return false;
 		}

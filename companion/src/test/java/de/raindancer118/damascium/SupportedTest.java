@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 
 class SupportedTest {
 	private static final Map<String, String> TESTED = Map.of("distanthorizons", "3.4.1", "iris", "1.8.14-beta.1+mc1.21.1",
-		"sodium", "0.8.13+mc1.21.1", "create", "6.0.10");
+			"sodium", "0.8.13+mc1.21.1", "create", "6.0.10");
 
 	private static Set<String> with(String mod, String version) {
 		var mods = new java.util.HashMap<>(TESTED);

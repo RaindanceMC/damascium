@@ -8,9 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.client.ClientHooks;
 
+/** Whether a block entity is in the picture. Sodium draws all of them that are near enough, no matter where the camera looks. */
 public final class BlockEntityVisibility {
-	private BlockEntityVisibility() {
-	}
+	private BlockEntityVisibility() {}
 
 	public static boolean visible(BlockEntity blockEntity) {
 		if (!Toggles.blockEntityCulling || Damascium.IRIS && Shadows.rendering()) {
@@ -25,7 +25,8 @@ public final class BlockEntityVisibility {
 			return true;
 		}
 		var levelRenderer = (LevelRendererAccessor) game.levelRenderer;
-		var frustum = levelRenderer.damascium$capturedFrustum() != null ? levelRenderer.damascium$capturedFrustum() : levelRenderer.damascium$cullingFrustum();
+		var frustum = levelRenderer.damascium$capturedFrustum() != null ? levelRenderer.damascium$capturedFrustum()
+				: levelRenderer.damascium$cullingFrustum();
 		return frustum == null || ClientHooks.isBlockEntityRendererVisible(game.getBlockEntityRenderDispatcher(), blockEntity, frustum);
 	}
 

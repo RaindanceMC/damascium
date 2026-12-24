@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Leaves out block entities that are not in the picture. */
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer", remap = false)
 abstract class SodiumBlockEntityMixin {
 	/** NeoForge tests every block entity against the view, Sodium's replacement loop does not. */

@@ -7,6 +7,7 @@ import de.raindancer118.damascium.lod.IrisLods;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
+/** Times the lighting of the LODs. */
 @Mixin(value = IrisLods.class, remap = false)
 abstract class LodLightMixin {
 	@WrapOperation(method = "light", at = @At(value = "INVOKE", target = "Lorg/lwjgl/opengl/GL30C;glDrawArrays(III)V"))

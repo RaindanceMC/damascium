@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Lights the LODs before anything is painted over them. */
 @Mixin(value = GlGenericObjectRenderer.class, remap = false)
 abstract class DhGenericRendererMixin {
 	/** Beacon beams and clouds are painted over LODs, so the LODs below need their colour first. */

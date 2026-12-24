@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Times the shadow map. */
 @Mixin(value = IrisRenderingPipeline.class, remap = false)
 abstract class ShadowMixin {
 	@Inject(method = "renderShadows", at = @At("HEAD"))

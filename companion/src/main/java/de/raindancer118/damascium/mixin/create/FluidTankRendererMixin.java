@@ -7,6 +7,7 @@ import de.raindancer118.damascium.Toggles;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 
+/** Skips all blocks of a tank that draw nothing. */
 @Mixin(value = FluidTankRenderer.class, remap = false)
 abstract class FluidTankRendererMixin extends SafeBlockEntityRenderer<FluidTankBlockEntity> {
 	/** Only one block of a tank draws anything, but the light at every block was looked up first. */

@@ -44,7 +44,8 @@ class ShaderSplitTest {
 
 	@Test
 	void doesNotSplitWhatDiscardsInsideABlock() {
-		assertTrue(ShaderSplit.of(vertex, fragment.replace("if (color.a < 0.5f) discard;", "if (color.a < 0.5f) {\ndiscard;\n}")).isEmpty());
+		assertTrue(
+				ShaderSplit.of(vertex, fragment.replace("if (color.a < 0.5f) discard;", "if (color.a < 0.5f) {\ndiscard;\n}")).isEmpty());
 	}
 
 	@Test
@@ -63,7 +64,8 @@ class ShaderSplitTest {
 	void waitsForVanillaOnlyIfTheLightingReadsNothingVanillaWrites() {
 		var sampler = "uniform float far;\nuniform sampler2D colortex4;";
 		assertTrue(ShaderSplit.of(vertex, fragment.replace("uniform float far;", sampler)).orElseThrow().waits(), "declared, never read");
-		var reads = fragment.replace("uniform float far;", sampler).replace("color.rgb *= N", "color += texelFetch(colortex4, ivec2(0), 0);\ncolor.rgb *= N");
+		var reads = fragment.replace("uniform float far;", sampler).replace("color.rgb *= N",
+				"color += texelFetch(colortex4, ivec2(0), 0);\ncolor.rgb *= N");
 		assertFalse(ShaderSplit.of(vertex, reads).orElseThrow().waits());
 	}
 
@@ -75,7 +77,8 @@ class ShaderSplitTest {
 	void leavesShadersAloneItDoesNotUnderstand() {
 		rejects(vertex, fragment.replace("color.rgb *= N", "if (color.r > 2.0f) discard;\ncolor.rgb *= N"), "a second discard");
 		rejects(vertex, fragment.replace("color.rgb *= N", "color.r += dFdx(playerPos.x);\ncolor.rgb *= N"), "derivatives");
-		rejects(vertex, fragment.replace("flat in int mat;", "layout(location = 1) out vec4 iris_FragData1;\nflat in int mat;"), "a second output");
+		rejects(vertex, fragment.replace("flat in int mat;", "layout(location = 1) out vec4 iris_FragData1;\nflat in int mat;"),
+				"a second output");
 		rejects(vertex, fragment.replace("in vec4 glColor;", "in vec4 glColor;\nin vec3 viewVector;"), "an unknown varying");
 		rejects(vertex, fragment.replace("iris_FragData0 = color;", "iris_FragData0 = color * gl_FragCoord;"), "whole gl_FragCoord");
 		rejects(vertex, fragment.replace("iris_FragData0 = color;", "iris_FragData0 = color;\ngl_FragDepth = 0.5f;"), "own depth");
@@ -88,6 +91,7 @@ class ShaderSplitTest {
 	void knowsWhenLodsStandWhereDhPutThem() {
 		assertTrue(ShaderSplit.keepsPositions(vertex));
 		assertTrue(ShaderSplit.keepsPositions(vertex.replace("gl_Position.xy = TAAJitter(gl_Position.xy, gl_Position.w);\n", "")));
-		assertFalse(ShaderSplit.keepsPositions(vertex.replace("mat = int", "position.y -= 5.0f;\nmat = int").replace("gl_Position = dh", "position.y -= 1.0f;\ngl_Position = dh")));
+		assertFalse(ShaderSplit.keepsPositions(vertex.replace("mat = int", "position.y -= 5.0f;\nmat = int").replace("gl_Position = dh",
+				"position.y -= 1.0f;\ngl_Position = dh")));
 	}
 }

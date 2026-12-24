@@ -16,8 +16,7 @@ public final class Targets implements IMixinConfigPlugin {
 	}
 
 	@Override
-	public void onLoad(String mixinPackage) {
-	}
+	public void onLoad(String mixinPackage) {}
 
 	@Override
 	public String getRefMapperConfig() {
@@ -25,8 +24,7 @@ public final class Targets implements IMixinConfigPlugin {
 	}
 
 	@Override
-	public void acceptTargets(Set<String> mine, Set<String> others) {
-	}
+	public void acceptTargets(Set<String> mine, Set<String> others) {}
 
 	@Override
 	public List<String> getMixins() {
@@ -34,10 +32,8 @@ public final class Targets implements IMixinConfigPlugin {
 	}
 
 	@Override
-	public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {
-	}
+	public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
 
 	@Override
-	public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {
-	}
+	public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
 }

@@ -10,6 +10,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Speeds up Distant Horizons and Create beside Sodium and Iris. Nearly everything happens in the mixins, this only lights the LODs once the
+ * solid terrain is drawn.
+ */
 @Mod(value = Damascium.ID, dist = Dist.CLIENT)
 public final class Damascium {
 	public static final String ID = "damascium";

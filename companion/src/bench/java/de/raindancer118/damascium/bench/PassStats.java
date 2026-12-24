@@ -20,8 +20,7 @@ public final class PassStats {
 	private static final Map<String, Long> LAST = new LinkedHashMap<>();
 	private static String active;
 
-	private PassStats() {
-	}
+	private PassStats() {}
 
 	public static void begin(String label) {
 		if (active != null || System.nanoTime() - LAST.getOrDefault(label, 0L) < 1_000_000_000L) {

@@ -15,8 +15,7 @@ public final class ShaderLab {
 	/** Comma separated patch ids. */
 	public static String active = "";
 
-	private ShaderLab() {
-	}
+	private ShaderLab() {}
 
 	public static Map<PatchShaderType, String> edit(String name, Map<PatchShaderType, String> shaders) {
 		if (shaders == null) {
@@ -27,7 +26,8 @@ public final class ShaderLab {
 				Files.createDirectories(Path.of(DUMP));
 				for (var entry : shaders.entrySet()) {
 					if (entry.getValue() != null) {
-						Files.writeString(Path.of(DUMP, name.replaceAll("[^A-Za-z0-9_-]", "_") + "." + entry.getKey().name().toLowerCase()), entry.getValue());
+						Files.writeString(Path.of(DUMP, name.replaceAll("[^A-Za-z0-9_-]", "_") + "." + entry.getKey().name().toLowerCase()),
+								entry.getValue());
 					}
 				}
 			}

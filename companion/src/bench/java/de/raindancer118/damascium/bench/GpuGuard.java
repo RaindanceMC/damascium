@@ -15,8 +15,7 @@ final class GpuGuard {
 		Thread.ofPlatform().daemon().name("gpu guard").start(GpuGuard::watch);
 	}
 
-	private GpuGuard() {
-	}
+	private GpuGuard() {}
 
 	/** Whether to hold the next measurement back. Slows the client down meanwhile, so the other program gets the GPU. */
 	static boolean busy() {
@@ -46,7 +45,8 @@ final class GpuGuard {
 	private static void watch() {
 		try {
 			while (true) {
-				var process = new ProcessBuilder("nvidia-smi", "--query-compute-apps=pid,name", "--format=csv,noheader").redirectErrorStream(true).start();
+				var process = new ProcessBuilder("nvidia-smi", "--query-compute-apps=pid,name", "--format=csv,noheader")
+						.redirectErrorStream(true).start();
 				var output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
 				if (output.lines().anyMatch(GpuGuard::foreign)) {
 					lastForeign = System.nanoTime();

@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Times everything that Distant Horizons draws. */
 @Mixin(value = LodRenderer.class, remap = false)
 abstract class DhTerrainMixin {
 	@Inject(method = {"render", "renderDeferred"}, at = @At("HEAD"))

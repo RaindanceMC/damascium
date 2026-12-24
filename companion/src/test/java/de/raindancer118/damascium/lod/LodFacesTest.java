@@ -90,7 +90,8 @@ class LodFacesTest {
 		up(60);
 		east(8);
 		var faces = scan();
-		assertArrayEquals(new int[] {0, 0, 0, 8, 60, 4}, new int[] {faces.minX, faces.minY, faces.minZ, faces.maxX, faces.maxY, faces.maxZ});
+		assertArrayEquals(new int[] {0, 0, 0, 8, 60, 4},
+				new int[] {faces.minX, faces.minY, faces.minZ, faces.maxX, faces.maxY, faces.maxZ});
 		assertEquals(0, buffer.position(), "the upload still needs the buffer");
 	}
 }

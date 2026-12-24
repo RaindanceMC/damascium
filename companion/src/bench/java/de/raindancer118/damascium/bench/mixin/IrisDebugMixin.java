@@ -9,6 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Times every pass that Iris gives a name. */
 @Mixin(value = GLDebug.class, remap = false)
 abstract class IrisDebugMixin {
 	@Unique

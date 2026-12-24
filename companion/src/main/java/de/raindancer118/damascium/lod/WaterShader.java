@@ -7,13 +7,14 @@ import org.lwjgl.opengl.GL11C;
 public final class WaterShader {
 	private static final String DISTANCE = "max(length(playerPos.xz), abs(playerPos.y) * 2.0f)";
 	private static final Pattern FADE = Pattern.compile(
-		"float lengthCylinder = " + Pattern.quote(DISTANCE) + ";\ncolor\\.a \\*= smoothstep\\(far \\* ([\\d.]+)f, far \\* ([\\d.]+)f, lengthCylinder\\);\n");
+			"float lengthCylinder = " + Pattern.quote(DISTANCE)
+					+ ";\ncolor\\.a \\*= smoothstep\\(far \\* ([\\d.]+)f, far \\* ([\\d.]+)f, lengthCylinder\\);\n");
 	/** Any write to alpha except multiplications and blends towards zero, which leave zero at zero. */
-	private static final Pattern NEW_ALPHA = Pattern.compile("(?m)^color(?:\\.\\w*a\\w*)? *[-+/]?=(?! prevAlpha \\* | mix\\(color, vec4\\(.*, 0(?:\\.0f)?\\), )");
+	private static final Pattern NEW_ALPHA = Pattern
+			.compile("(?m)^color(?:\\.\\w*a\\w*)? *[-+/]?=(?! prevAlpha \\* | mix\\(color, vec4\\(.*, 0(?:\\.0f)?\\), )");
 	private static final String END = "\niris_FragData0 = color;\n}";
 
-	private WaterShader() {
-	}
+	private WaterShader() {}
 
 	/** Whether blending with these OpenGL factors leaves the image as it is when alpha is zero. */
 	public static boolean zeroAlphaVanishes(int sourceColor, int targetColor, int targetAlpha) {
@@ -25,8 +26,8 @@ public final class WaterShader {
 	}
 
 	/**
-	 * Ends the shader early where it would blend with an alpha of exactly zero. Depth is written as before, and a shader
-	 * in which that cannot be told for sure is returned as it is.
+	 * Ends the shader early where it would blend with an alpha of exactly zero. Depth is written as before, and a shader in which that
+	 * cannot be told for sure is returned as it is.
 	 */
 	public static String skipInvisible(String fragment) {
 		int main = fragment.indexOf("\nvoid main() {\n");
@@ -39,12 +40,13 @@ public final class WaterShader {
 		String after = fragment.substring(fade.end());
 		int start = before.lastIndexOf("discard;\n");
 		if (start < 0 || !after.stripTrailing().endsWith(END) || !functions.contains("\nin vec3 playerPos;\n")
-			|| functions.contains("discard") || after.contains("discard") || fragment.contains("gl_FragDepth")
-			|| NEW_ALPHA.matcher(functions).find() || NEW_ALPHA.matcher(after).find()
-			|| Pattern.compile("\\bout vec4 iris_FragData").matcher(functions).results().count() != 1) {
+				|| functions.contains("discard") || after.contains("discard") || fragment.contains("gl_FragDepth")
+				|| NEW_ALPHA.matcher(functions).find() || NEW_ALPHA.matcher(after).find()
+				|| Pattern.compile("\\bout vec4 iris_FragData").matcher(functions).results().count() != 1) {
 			return fragment;
 		}
 		start += main + "discard;\n".length();
-		return fragment.substring(0, start) + "if (" + DISTANCE + " <= far * " + fade.group(1) + "f) {\niris_FragData0 = vec4(0.0f);\nreturn;\n}\n" + fragment.substring(start);
+		return fragment.substring(0, start) + "if (" + DISTANCE + " <= far * " + fade.group(1)
+				+ "f) {\niris_FragData0 = vec4(0.0f);\nreturn;\n}\n" + fragment.substring(start);
 	}
 }

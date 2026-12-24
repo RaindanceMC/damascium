@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Times both passes over the LODs, and can leave out their pixels to see what those cost. */
 @Mixin(value = GlDhTerrainShaderProgram_neoforge.class, remap = false)
 abstract class DhPassMixin {
 	@Inject(method = "render", at = @At("HEAD"))
@@ -23,7 +24,8 @@ abstract class DhPassMixin {
 			long vertices = 0;
 			for (int i = 0; i < containers.size(); i++) {
 				var section = (IDhApiTerrainBufferContainer) containers.get(i);
-				for (var buffers : new IDhApiVertexBufferWrapper[][] {section.getVboOpaqueWrappers(), section.getVboTransparentWrappers()}) {
+				for (var buffers : new IDhApiVertexBufferWrapper[][] {section.getVboOpaqueWrappers(),
+					section.getVboTransparentWrappers()}) {
 					for (var buffer : buffers) {
 						vertices += buffer == null ? 0 : buffer.getVertexCount();
 					}

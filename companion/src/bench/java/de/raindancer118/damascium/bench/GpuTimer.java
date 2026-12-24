@@ -10,8 +10,7 @@ import org.lwjgl.opengl.GL33C;
 public final class GpuTimer {
 	private static final int LATENCY = 6;
 
-	private record Span(String label, int begin, int end) {
-	}
+	private record Span(String label, int begin, int end) {}
 
 	private static final class Frame {
 		final List<Span> spans = new ArrayList<>();
@@ -36,8 +35,7 @@ public final class GpuTimer {
 		}
 	}
 
-	private GpuTimer() {
-	}
+	private GpuTimer() {}
 
 	private static int stamp() {
 		int query = FREE.isEmpty() ? GL33C.glGenQueries() : FREE.remove(FREE.size() - 1);

@@ -4,8 +4,8 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.nio.ByteBuffer;
 
 /**
- * Which stretches of a DH vertex buffer face which way. DH writes its quads grouped by direction but draws them all;
- * knowing the groups lets us leave out the ones the GPU would cull as back faces anyway.
+ * Which stretches of a DH vertex buffer face which way. DH writes its quads grouped by direction but draws them all; knowing the groups
+ * lets us leave out the ones the GPU would cull as back faces anyway.
  */
 public final class LodFaces {
 	/** Moves vertices sideways by 0.01 blocks and fluids down by less than one, so a face this close to edge-on stays. */
@@ -143,7 +143,8 @@ public final class LodFaces {
 
 	/** Distances the way shader packs measure them: horizontal or vertical, whichever is larger. */
 	public double nearest(double x, double y, double z) {
-		return cylinder(Math.max(0, Math.max(minX - x, x - maxX)), Math.max(0, Math.max(minY - y, y - maxY)), Math.max(0, Math.max(minZ - z, z - maxZ)));
+		return cylinder(Math.max(0, Math.max(minX - x, x - maxX)), Math.max(0, Math.max(minY - y, y - maxY)),
+				Math.max(0, Math.max(minZ - z, z - maxZ)));
 	}
 
 	public double farthest(double x, double y, double z) {

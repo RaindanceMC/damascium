@@ -13,11 +13,10 @@ public interface SplitProgram {
 	 * @param solidFrom see {@link ShaderSplit}
 	 * @param waits see {@link ShaderSplit}
 	 */
-	record Parts(boolean keepsPositions, IrisLodRenderProgram geometry, IrisLodRenderProgram fading, IrisLodRenderProgram light, float hiddenUntil, float solidFrom, boolean waits) {
-	}
+	record Parts(boolean keepsPositions, IrisLodRenderProgram geometry, IrisLodRenderProgram fading, IrisLodRenderProgram light,
+			float hiddenUntil, float solidFrom, boolean waits) {}
 
-	record Uniforms(Matrix4fc projection, Matrix4fc modelView, int worldYOffset, float partialTicks) {
-	}
+	record Uniforms(Matrix4fc projection, Matrix4fc modelView, int worldYOffset, float partialTicks) {}
 
 	Parts damascium$parts();
 

@@ -13,6 +13,5 @@ public final class Toggles {
 	/** Skips block entities that are out of view or draw nothing. */
 	public static volatile boolean blockEntityCulling = ON;
 
-	private Toggles() {
-	}
+	private Toggles() {}
 }

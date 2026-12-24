@@ -25,12 +25,13 @@ public final class LodDraw {
 
 	private static int[] runs = new int[64];
 
-	private LodDraw() {
-	}
+	private LodDraw() {}
 
 	/** @return false if DH has to draw this pass itself */
-	public static boolean draw(RenderParam param, EDhApiTerrainRenderPass pass, IDhApiReadOnlyList<? extends IDhApiTerrainBufferContainer> sections) {
-		var debugging = Config.Client.Advanced.Debugging.renderWireframe.get() || Config.Client.Advanced.Debugging.DebugWireframe.enableRendering.get();
+	public static boolean draw(RenderParam param, EDhApiTerrainRenderPass pass,
+			IDhApiReadOnlyList<? extends IDhApiTerrainBufferContainer> sections) {
+		var debugging = Config.Client.Advanced.Debugging.renderWireframe.get()
+				|| Config.Client.Advanced.Debugging.DebugWireframe.enableRendering.get();
 		if (!Toggles.lodCulling || debugging || someoneElseListens()) {
 			return false;
 		}
@@ -68,7 +69,8 @@ public final class LodDraw {
 	 * @param solid distance in blocks that separates near from far sections
 	 * @return whether anything was drawn
 	 */
-	static boolean sections(RenderParam param, EDhApiTerrainRenderPass pass, IDhApiReadOnlyList<? extends IDhApiTerrainBufferContainer> sections,
+	static boolean sections(RenderParam param, EDhApiTerrainRenderPass pass,
+			IDhApiReadOnlyList<? extends IDhApiTerrainBufferContainer> sections,
 			boolean flat, Range range, double hidden, double solid, ModelOffset offset) {
 		boolean cull = flat && GL11C.glIsEnabled(GL11C.GL_CULL_FACE);
 		var program = GlDhMetaRenderer_neoforge.INSTANCE.shaderProgramForThisFrame;
@@ -79,7 +81,8 @@ public final class LodDraw {
 			// near to far, except that blending needs far to near
 			var section = sections.get(transparent ? size - 1 - i : i);
 			var buffers = transparent ? section.getVboTransparentWrappers()
-				: pass == EDhApiTerrainRenderPass.OPAQUE_WITHOUT_SSAO ? section.getVboWithoutSsaoWrappers() : section.getVboOpaqueWrappers();
+					: pass == EDhApiTerrainRenderPass.OPAQUE_WITHOUT_SSAO ? section.getVboWithoutSsaoWrappers()
+							: section.getVboOpaqueWrappers();
 			var corner = section.getMinCornerBlockPos();
 			double x = camera.x - corner.x;
 			double y = camera.y - corner.y;
@@ -120,7 +123,8 @@ public final class LodDraw {
 		return drawn;
 	}
 
-	private static void draw(GLVertexBuffer buffer, int count, com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShaderProgram program) {
+	private static void draw(GLVertexBuffer buffer, int count,
+			com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShaderProgram program) {
 		var indices = buffer.getQuadIBO();
 		// DH deletes buffers on other threads, and drawing a deleted one crashes the driver
 		long bufferLock = buffer.renderStampLock.readLock();

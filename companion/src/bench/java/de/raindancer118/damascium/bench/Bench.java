@@ -30,8 +30,8 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.fml.common.Mod;
 
 /**
- * Drives the client without a player: opens a world, runs commands, then measures every variant at every spot in
- * alternating rounds, so clock and temperature drift hits all variants alike.
+ * Drives the client without a player: opens a world, runs commands, then measures every variant at every spot in alternating rounds, so
+ * clock and temperature drift hits all variants alike.
  */
 @Mod("damascium_bench")
 public final class Bench {
@@ -63,11 +63,9 @@ public final class Bench {
 	}
 
 	/** name x z heightAboveGround|=height yaw pitch */
-	private record Spot(String name, String column, String view) {
-	}
+	private record Spot(String name, String column, String view) {}
 
-	private record Result(double cpu, double gpu, Map<String, Double> passes, String stats) {
-	}
+	private record Result(double cpu, double gpu, Map<String, Double> passes, String stats) {}
 
 	private static final Map<String, Result> RESULTS = new LinkedHashMap<>();
 	private static final List<Runnable> STEPS = new ArrayList<>();
@@ -123,7 +121,8 @@ public final class Bench {
 		}
 		if (waitForWorld) {
 			// A shader reload rebuilds every chunk and LOD
-			if (System.nanoTime() < worldDeadline && (lodRadius == usualLodRadius && lodVertices < allLodVertices * 0.98 || !game.levelRenderer.hasRenderedAllSections())) {
+			if (System.nanoTime() < worldDeadline && (lodRadius == usualLodRadius && lodVertices < allLodVertices * 0.98
+					|| !game.levelRenderer.hasRenderedAllSections())) {
 				return;
 			}
 			if (System.nanoTime() >= worldDeadline) {
@@ -142,9 +141,11 @@ public final class Bench {
 
 	private static void clickThrough(Screen screen) {
 		boolean confirm = screen instanceof BackupConfirmScreen || screen instanceof ConfirmScreen;
-		if (confirm || !(screen instanceof TitleScreen) && screen.getClass().getSimpleName().matches(".*(Accessibility|Warning|Experiment|Error).*")) {
+		if (confirm || !(screen instanceof TitleScreen)
+				&& screen.getClass().getSimpleName().matches(".*(Accessibility|Warning|Experiment|Error).*")) {
 			var buttons = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
-			System.out.println("BENCH screen " + screen.getClass().getName() + " " + buttons.stream().map(b -> b.getMessage().getString()).toList());
+			System.out.println(
+					"BENCH screen " + screen.getClass().getName() + " " + buttons.stream().map(b -> b.getMessage().getString()).toList());
 			int pick = screen instanceof BackupConfirmScreen ? Math.min(1, buttons.size() - 1) : 0;
 			if (!buttons.isEmpty()) {
 				buttons.get(pick).onPress();
@@ -157,9 +158,10 @@ public final class Bench {
 			game.createWorldOpenFlows().openWorld(WORLD, () -> System.out.println("BENCH open cancelled"));
 			return;
 		}
-		var settings = new LevelSettings(WORLD, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT);
+		var settings = new LevelSettings(WORLD, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true, new GameRules(),
+				WorldDataConfiguration.DEFAULT);
 		game.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(SEED, true, false),
-			WorldPresets::createNormalWorldDimensions, game.screen);
+				WorldPresets::createNormalWorldDimensions, game.screen);
 	}
 
 	private static void command(String command) {
@@ -191,8 +193,8 @@ public final class Bench {
 			game.options.framerateLimit().set(260);
 			game.options.enableVsync().set(false);
 			for (var line : List.of("gamemode spectator @a", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false",
-				"gamerule doMobSpawning false", "gamerule randomTickSpeed 0", "gamerule sendCommandFeedback false",
-				"weather clear", "time set 3000", "kill @e[type=!player]")) {
+					"gamerule doMobSpawning false", "gamerule randomTickSpeed 0", "gamerule sendCommandFeedback false",
+					"weather clear", "time set 3000", "kill @e[type=!player]")) {
 				command(line);
 			}
 			seconds(2);
@@ -221,7 +223,8 @@ public final class Bench {
 		}
 		for (var line : lines("damascium.bench.spots")) {
 			var parts = line.split("\\s+");
-			spot(new Spot(parts[0], parts[1] + " 0 " + parts[2], "~ " + (parts[3].startsWith("=") ? parts[3].substring(1) : "~" + parts[3]) + " ~ " + parts[4] + " " + parts[5]));
+			spot(new Spot(parts[0], parts[1] + " 0 " + parts[2],
+					"~ " + (parts[3].startsWith("=") ? parts[3].substring(1) : "~" + parts[3]) + " ~ " + parts[4] + " " + parts[5]));
 		}
 		STEPS.add(() -> {
 			report();
@@ -373,8 +376,10 @@ public final class Bench {
 		var frames = GpuTimer.frames().stream().sorted().toList();
 		double gpu = frames.isEmpty() ? 0 : frames.get(frames.size() / 2) / 1e6;
 		var passes = GpuTimer.perFrame();
-		var stats = PassStats.collect() + String.format("  cpu: frame %.2f ms, client tick %.2f ms, server tick %.2f ms%n", median(CPU_FRAMES),
-			clientTickNanos / 1e6 / Math.max(1, clientTicks), Minecraft.getInstance().getSingleplayerServer().getAverageTickTimeNanos() / 1e6);
+		var stats = PassStats.collect()
+				+ String.format("  cpu: frame %.2f ms, client tick %.2f ms, server tick %.2f ms%n", median(CPU_FRAMES),
+						clientTickNanos / 1e6 / Math.max(1, clientTicks),
+						Minecraft.getInstance().getSingleplayerServer().getAverageTickTimeNanos() / 1e6);
 		stopProfile(key);
 		var best = RESULTS.get(key);
 		if (best == null || gpu < best.gpu) {
@@ -417,7 +422,7 @@ public final class Bench {
 			double frame = result.cpu;
 			text.append(String.format("%n## %s%nframe %.2f ms (%.0f FPS), gpu %.2f ms%n", key, frame, 1000 / frame, result.gpu));
 			result.passes.entrySet().stream().sorted((a, b) -> Double.compare(b.getValue(), a.getValue())).filter(e -> e.getValue() > 0.02)
-				.forEach(e -> text.append(String.format("  %7.2f  %s%n", e.getValue(), e.getKey())));
+					.forEach(e -> text.append(String.format("  %7.2f  %s%n", e.getValue(), e.getKey())));
 			text.append(result.stats);
 		});
 		try {
