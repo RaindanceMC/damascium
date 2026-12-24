@@ -9,14 +9,15 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-/** One setting with its control. The control stays in embers until the change has arrived in the picture. */
+/** One setting with its control. */
 abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	/** Room for the control and the name next to it. */
 	static final float HEIGHT = 44;
+	private static final long SETTLING_NANOS = 500_000_000;
 	final O option;
 	private final BiConsumer<Option<?>, Object> changed;
-	private final Heat heat = new Heat();
 	private boolean settling;
+	private long changedAt;
 	float left;
 	float top;
 	float right;
@@ -62,30 +63,25 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			return;
 		}
 		option.change(value);
-		glow();
+		settle();
 		changed.accept(option, before);
 	}
 
-	void glow() {
-		heat.strike();
+	void settle() {
 		settling = true;
+		changedAt = System.nanoTime();
 	}
 
-	/** Chunks being rebuilt keep it hot. */
-	float heat() {
+	/** @return whether the last change may not have arrived in the picture yet */
+	boolean isSettling() {
 		if (settling) {
 			var game = Minecraft.getInstance();
 			if (game.level != null && !game.levelRenderer.hasRenderedAllSections()) {
-				heat.strike();
-			} else if (heat.now() < 0.5F) {
-				settling = false;
+				changedAt = System.nanoTime();
 			}
+			settling = System.nanoTime() - changedAt < SETTLING_NANOS;
 		}
-		return heat.now();
-	}
-
-	int ember(int cold) {
-		return Look.mix(cold, Look.EMBER, heat());
+		return settling;
 	}
 
 	void draw(Canvas canvas, double mouseX, double mouseY) {
@@ -94,6 +90,20 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 		float room = control(canvas, mouseX, mouseY);
 		canvas.text(canvas.fit(option.name(), room - left - 16, 15, Type.TEXT), left, top + HEIGHT / 2 + 5, 15, Type.TEXT, Look.TEXT);
+	}
+
+	/** @return the left edge of the text, or that of the control if there is none */
+	float beside(Canvas canvas, String state, float control) {
+		if (state.isEmpty()) {
+			return control;
+		}
+		canvas.rightAligned(state, control - 16, top + HEIGHT / 2 + 5, 14, Type.TEXT, Look.TEXT_SOFT);
+		return control - 16 - canvas.width(state, 14, Type.TEXT);
+	}
+
+	/** @return of the value below the mouse, or of the current one. null if it has none */
+	Effect effect(double mouseX) {
+		return option.about().effect().apply(option.value());
 	}
 
 	/** @return its left edge */
@@ -120,7 +130,8 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput output) {
 		output.add(NarratedElementType.TITLE, Component.literal(option.name() + ": " + valueText()));
-		output.add(NarratedElementType.HINT, Component.literal(option.info()));
+		var effect = option.about().effect().apply(option.value());
+		output.add(NarratedElementType.HINT, Component.literal((effect == null ? "" : effect.spoken() + " ") + option.about().text()));
 	}
 
 	private static boolean activates(int key) {
@@ -138,12 +149,12 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			float x = right - 44;
 			float y = top + (HEIGHT - 24) / 2;
 			if (on) {
-				canvas.box(x, y, 44, 24, 12, ember(Look.STEEL));
+				canvas.box(x, y, 44, 24, 12, Look.STEEL);
 			} else {
-				canvas.box(x, y, 44, 24, 12, Look.GROUND, ember(Look.LINE_STRONG), 1);
+				canvas.box(x, y, 44, 24, 12, Look.GROUND, Look.LINE_STRONG, 1);
 			}
-			canvas.box(on ? x + 23 : x + 3, y + 3, 18, 18, 9, on ? Look.ON_STEEL : ember(Look.TEXT_SOFT));
-			return x;
+			canvas.box(on ? x + 23 : x + 3, y + 3, 18, 18, 9, on ? Look.ON_STEEL : Look.TEXT_SOFT);
+			return beside(canvas, option.state().get(), x);
 		}
 
 		@Override
@@ -179,8 +190,8 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 		}
 
 		@Override
-		float heat() {
-			return held != null ? 1 : super.heat();
+		boolean isSettling() {
+			return held != null || super.isSettling();
 		}
 
 		@Override
@@ -190,13 +201,17 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			int range = Math.max(1, option.most() - option.least());
 			float share = Math.clamp((shown() - option.least()) / (float) range, 0, 1);
 			float knob = x + 8 + share * (TRACK - 16);
-			int color = ember(Look.STEEL);
 			canvas.box(x, middle - 2, TRACK, 4, 2, Look.LINE);
-			canvas.box(x, middle - 2, knob - x, 4, 2, color);
-			canvas.box(knob - 8, middle - 8, 16, 16, 8, color, Look.GROUND, 2);
+			canvas.box(x, middle - 2, knob - x, 4, 2, Look.STEEL);
+			canvas.box(knob - 8, middle - 8, 16, 16, 8, Look.STEEL, Look.GROUND, 2);
 			var label = option.label().apply(shown());
 			canvas.rightAligned(label, x - 16, middle + 5, 14, Type.TEXT, Look.TEXT_SOFT);
 			return x - 16 - canvas.width(label, 14, Type.TEXT);
+		}
+
+		@Override
+		Effect effect(double mouseX) {
+			return option.about().effect().apply(shown());
 		}
 
 		private void grab(double guiX) {
@@ -279,7 +294,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 				boolean chosen = choices.get(i).equals(value);
 				boolean over = mouseX >= edges[i] && mouseX < edges[i + 1] && mouseY >= y && mouseY < y + 32;
 				if (chosen) {
-					canvas.box(edges[i], y + 2, edges[i + 1] - edges[i], 28, 4, ember(Look.STEEL));
+					canvas.box(edges[i], y + 2, edges[i + 1] - edges[i], 28, 4, Look.STEEL);
 				}
 				canvas.centered(option.label().apply(choices.get(i)), (edges[i] + edges[i + 1]) / 2, y + 21, 14, Type.TEXT,
 					chosen ? Look.ON_STEEL : over ? Look.TEXT : Look.TEXT_SOFT);
@@ -287,13 +302,27 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			return x;
 		}
 
-		@Override
-		public void onClick(double guiX, double guiY) {
-			double x = Canvas.toUnits(guiX);
+		/** @return null beside of them */
+		private T at(double x) {
 			for (int i = 0; i + 1 < edges.length; i++) {
 				if (x >= edges[i] && x < edges[i + 1]) {
-					change(option.choices().get(i));
+					return option.choices().get(i);
 				}
+			}
+			return null;
+		}
+
+		@Override
+		Effect effect(double mouseX) {
+			var pointed = Minecraft.getInstance().getLastInputType().isKeyboard() ? null : at(mouseX);
+			return option.about().effect().apply(pointed == null ? option.value() : pointed);
+		}
+
+		@Override
+		public void onClick(double guiX, double guiY) {
+			var pointed = at(Canvas.toUnits(guiX));
+			if (pointed != null) {
+				change(pointed);
 			}
 		}
 
@@ -328,8 +357,8 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			float x = right - 20;
 			float y = top + (HEIGHT - 20) / 2;
 			boolean chosen = isChosen();
-			canvas.box(x, y, 20, 20, 10, Look.GROUND, chosen ? ember(Look.STEEL) : Look.LINE_STRONG, chosen ? 6 : 1);
-			return x;
+			canvas.box(x, y, 20, 20, 10, Look.GROUND, chosen ? Look.STEEL : Look.LINE_STRONG, chosen ? 6 : 1);
+			return beside(canvas, option.state().get(), x);
 		}
 
 		@Override

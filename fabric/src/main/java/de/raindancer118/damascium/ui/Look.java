@@ -13,6 +13,8 @@ final class Look {
 	static final int STEEL = 0xFFC3C7CE;
 	static final int ON_STEEL = 0xFF101214;
 	static final int EMBER = 0xFFE0553A;
+	/** From light to heavy work */
+	static final int[] LOAD = {0xFF6BB26E, 0xFFA5B955, 0xFFE0B843, 0xFFE28B3D, 0xFFDC4A3A};
 	static final int BLANK = 0;
 
 	private Look() {

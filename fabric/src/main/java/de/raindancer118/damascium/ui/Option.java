@@ -12,14 +12,18 @@ import net.minecraft.client.resources.language.I18n;
 sealed interface Option<T> {
 	String name();
 
-	/** What its name does not say, may be empty. */
-	String info();
+	About about();
 
 	T value();
 
 	void change(T value);
 
-	record Toggle(String name, String info, Supplier<Boolean> get, Consumer<Boolean> set) implements Option<Boolean> {
+	/** @param state something to know about it besides its value, may be empty */
+	record Toggle(String name, About about, Supplier<String> state, Supplier<Boolean> get, Consumer<Boolean> set) implements Option<Boolean> {
+		Toggle(String name, About about, Supplier<Boolean> get, Consumer<Boolean> set) {
+			this(name, about, () -> "", get, set);
+		}
+
 		@Override
 		public Boolean value() {
 			return get.get();
@@ -32,7 +36,7 @@ sealed interface Option<T> {
 	}
 
 	/** @param late true if changing it is so much work that it waits until the slider is let go */
-	record Range(String name, String info, int least, int most, int step, boolean late, Function<Integer, String> label, Supplier<Integer> get, Consumer<Integer> set)
+	record Range(String name, About about, int least, int most, int step, boolean late, Function<Integer, String> label, Supplier<Integer> get, Consumer<Integer> set)
 		implements Option<Integer> {
 		@Override
 		public Integer value() {
@@ -45,7 +49,7 @@ sealed interface Option<T> {
 		}
 	}
 
-	record Pick<T>(String name, String info, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set) implements Option<T> {
+	record Pick<T>(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set) implements Option<T> {
 		@Override
 		public T value() {
 			return get.get();
@@ -58,7 +62,7 @@ sealed interface Option<T> {
 	}
 
 	/** One of several rows of which exactly one is chosen. */
-	record Entry(String name, String info, String id, Supplier<String> get, Consumer<String> set) implements Option<String> {
+	record Entry(String name, About about, Supplier<String> state, String id, Supplier<String> get, Consumer<String> set) implements Option<String> {
 		@Override
 		public String value() {
 			return get.get();
@@ -71,7 +75,7 @@ sealed interface Option<T> {
 	}
 
 	/** Has no value, only something to do. */
-	record Action(String name, String info, String label, Runnable action) implements Option<Boolean> {
+	record Action(String name, About about, String label, Runnable action) implements Option<Boolean> {
 		@Override
 		public Boolean value() {
 			return false;
@@ -88,16 +92,16 @@ sealed interface Option<T> {
 	}
 
 	static Toggle toggle(String key, OptionInstance<Boolean> option) {
-		return new Toggle(name(option), Words.about(key), option::get, option::set);
+		return new Toggle(name(option), About.of(key), option::get, option::set);
 	}
 
 	static Range range(String key, OptionInstance<Integer> option, int least, int most, int step, boolean late, Function<Integer, String> label) {
-		return new Range(name(option), Words.about(key), least, most, step, late, label, option::get, option::set);
+		return new Range(name(option), About.of(key), least, most, step, late, label, option::get, option::set);
 	}
 
 	@SafeVarargs
 	static <T> Pick<T> pick(String key, OptionInstance<T> option, Consumer<T> afterwards, T... choices) {
-		return new Pick<>(name(option), Words.about(key), List.of(choices), value -> plain(option, value), option::get, value -> {
+		return new Pick<>(name(option), About.of(key), List.of(choices), value -> plain(option, value), option::get, value -> {
 			option.set(value);
 			afterwards.accept(value);
 		});

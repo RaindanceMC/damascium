@@ -1,0 +1,91 @@
+package de.raindancer118.damascium.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.GraphicsStatus;
+import net.minecraft.client.ParticleStatus;
+import org.junit.jupiter.api.Test;
+
+class EffectTest {
+	/** From little to much, as they stand in the settings. */
+	private static void rises(String key, Object... values) {
+		Effect last = null;
+		for (var value : values) {
+			var now = Effect.of(key, value);
+			assertTrue(now.quality() >= Effect.NONE && now.quality() <= Effect.MOST && now.load() >= Effect.NONE && now.load() <= Effect.MOST, key + " " + now);
+			if (last != null) {
+				assertTrue(now.quality() >= last.quality(), key + " " + last + " " + now);
+				assertTrue(now.load() >= last.load(), key + " " + last + " " + now);
+			}
+			last = now;
+		}
+	}
+
+	@Test
+	void moreIsNeverWorseOrLighter() {
+		var numbers = java.util.stream.IntStream.rangeClosed(0, 33).boxed().toArray();
+		for (var key : List.of("simulationDistance", "entityDistance", "biomeBlend", "mipmaps", "framerate", "leafDistance", "shadowDistance")) {
+			rises(key, numbers);
+		}
+		rises("renderDistance", java.util.stream.IntStream.rangeClosed(2, 128).boxed().toArray());
+		rises("shaderResolution", 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100);
+		rises("nearbyThings", 25, 50, 75, 100);
+		rises("clouds", CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY);
+		rises("graphics", GraphicsStatus.FAST, GraphicsStatus.FANCY, GraphicsStatus.FABULOUS);
+		rises("particles", ParticleStatus.MINIMAL, ParticleStatus.DECREASED, ParticleStatus.ALL);
+	}
+
+	@Test
+	void whatIsOffCostsNothing() {
+		for (var key : List.of("sky", "sun", "paintings", "movingWater", "entityShadows")) {
+			assertEquals(new Effect(0, 0), Effect.of(key, false), key);
+			assertEquals(Effect.MOST, Effect.of(key, true).quality(), key);
+			assertTrue(Effect.of(key, true).load() >= 1, key);
+		}
+	}
+
+	@Test
+	void theBestValueHasAllBars() {
+		assertEquals(Effect.MOST, Effect.of("graphics", GraphicsStatus.FABULOUS).quality());
+		assertEquals(Effect.MOST, Effect.of("shaderResolution", 100).quality());
+		assertEquals(Effect.MOST, Effect.of("mipmaps", 4).quality());
+	}
+
+	@Test
+	void whatChangesNeitherHasNone() {
+		assertNull(Effect.of("corner", 1));
+		assertNull(Effect.of("noShaders", ""));
+	}
+
+	private static Object value(String name) {
+		for (var status : List.of(CloudStatus.values(), GraphicsStatus.values(), ParticleStatus.values())) {
+			for (var one : status) {
+				if (one.toString().equals(name)) {
+					return one;
+				}
+			}
+		}
+		return name.equals("true") || name.equals("false") ? (Object) Boolean.valueOf(name) : Integer.valueOf(name);
+	}
+
+	/** docs/LOAD.md says which have another rule. */
+	@Test
+	void theLoadIsTheMeasuredOne() throws java.io.IOException {
+		int compared = 0;
+		for (var line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("../docs/LOAD.md"))) {
+			var cells = line.split(" *\\| *");
+			if (cells.length == 6 && cells[5].matches("[1-5]")) {
+				var effect = Effect.of(cells[1], value(cells[2]));
+				if (effect.load() > 0) {
+					assertEquals(Integer.parseInt(cells[5]), effect.load(), cells[1] + " " + cells[2]);
+				}
+				compared++;
+			}
+		}
+		assertTrue(compared > 40, "only " + compared + " values in docs/LOAD.md");
+	}
+}
