@@ -248,8 +248,9 @@ have faces of anything else (`MeshSink.noteLeak`), or whether a full block is hi
 A pack's vertex shader may put a corner elsewhere: leaves in the wind, or the whole picture by part of a pixel. If no corner moves further than `l + p w` blocks along any axis, `w` being its distance after the move, then
 the box of a face, grown by `l + 1.02 p (W + 2 l)` with `W` the farthest `w` of the box, holds the moved face: `w <= W + sqrt(3) (l + p w)`, and for `p < 0.01` that gives `w <= 1.02 (W + 2 l)`. Lemma 1 goes on from there.
 
-The assumption is counted: every drawn corner compares `gl_Position` with where it was (`damascium_outputs`) and reports if it went further. The next frames then allow for half as much again. `l` starts at a quarter of a
-block, `p` is the size of two pixels. A corner that moves too far while it is hidden can be missing for as long as nothing else of its kind is drawn.
+The assumption is counted: every drawn corner compares `gl_Position` with where it was (`damascium_outputs`) and reports if it went further than two thirds of `l`. The next frames then allow for half as much again as the farthest.
+So `l` has grown before anything gets there, unless it goes half as far again within the two or three frames that a report takes. `l` starts at a quarter of a block, `p` is the size of two pixels. A corner that moves too far while it
+is hidden can be missing for as long as nothing else of its kind is drawn.
 
 Theorem 2 does not hold for packs, as leaves move while nothing changes. So no frame is repeated with them. Lemma 41 says which sides may still be left out. ∎
 

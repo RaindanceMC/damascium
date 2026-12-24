@@ -16,7 +16,7 @@ final class PackPainter {
 	}
 
 	/** Where the corners report, after the five storage buffers that pack.glsl reads. */
-	private static final int FEEDBACK_BINDING = TerrainPasses.FIRST_STORAGE + 5;
+	static final int FEEDBACK_BINDING = TerrainPasses.FIRST_STORAGE + 5;
 	/** Packs smooth edges by moving the picture by up to half a pixel per frame. */
 	private static final float MOVED_PIXELS = 2;
 	/** Known before other threads ask for the texts, because only the render thread can find out. */
@@ -71,7 +71,7 @@ final class PackPainter {
 		viewpoint.setCamera(program, "damascium_CameraBlock", "damascium_CameraOffset");
 		if (!passes.isShadow()) {
 			program.set("damascium_Back", viewpoint.viewProjection(new Matrix4f()).invert());
-			program.set("damascium_Loose", feedback.movement, movementPerDistance(projection));
+			program.set("damascium_Reported", feedback.reported(), movementPerDistance(projection));
 			if (layer < Layer.OPAQUE) {
 				program.set("damascium_Straight", withoutDepth(viewpoint.viewProjection(new Matrix4f())).invert());
 				program.set("damascium_Turn", feedback.turn());

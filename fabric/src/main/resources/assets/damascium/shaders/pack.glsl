@@ -23,7 +23,7 @@ layout(std430, binding = 14) buffer DamasciumMoved {
 };
 #ifndef DAMASCIUM_SHADOW
 uniform mat4 damascium_Back; // from gl_Position to where the corner was
-uniform vec2 damascium_Loose; // how far a corner may move: blocks, and blocks per block of distance
+uniform vec2 damascium_Reported; // how far a corner has to move to say so: blocks, and blocks per block of distance
 #endif
 #ifdef DAMASCIUM_LISTED
 const uint damascium_spacing = 8191u; // as in FaceTilt
@@ -111,9 +111,9 @@ void damascium_outputs() {
 	if (gl_Position.w > 0.0) {
 		vec4 back = damascium_Back * gl_Position;
 		vec3 way = abs(back.xyz / back.w - damascium_from);
-		float moved = max(max(way.x, way.y), way.z) - damascium_Loose.y * gl_Position.w;
-		if (moved > damascium_Loose.x) {
-			atomicMax(damascium_moved, uint(min(moved, 1000.0) * 1024.0));
+		float moved = max(max(way.x, way.y), way.z) - damascium_Reported.y * gl_Position.w;
+		if (moved > damascium_Reported.x) {
+			atomicMax(damascium_moved, uint(min(moved, 1000.0) * 1024.0) + 1u);
 		}
 #ifdef DAMASCIUM_LISTED
 		if (damascium_quad % damascium_spacing == uint(damascium_Turn)) {

@@ -11,7 +11,7 @@ import org.lwjgl.opengl.GL45C;
 /**
  * What the programs of a shader pack do to the corners of the terrain, as told by the corners themselves. They may move them: leaves in the
  * wind, or the whole picture by a part of a pixel. The culling allows for {@link #movement} blocks and for {@link #tilt}, and corners
- * report if that was too little. The answers arrive some frames later, nobody ever waits for the graphics card. See docs/PROOF.md, lemma 8
+ * report before that is too little. The answers arrive some frames later, nobody ever waits for the graphics card. See docs/PROOF.md, lemma 8
  * and 41.
  */
 final class CornerFeedback {
@@ -23,7 +23,10 @@ final class CornerFeedback {
 	/** Whoever climbs out of a deep cave is up again after a while. */
 	private static final long CUT_OFF_NANOS = 10_000_000_000L;
 
-	/** How many blocks a pack may move a corner. Grows as soon as one moves farther. */
+	/** Allow for so many times what was seen. */
+	private static final float SPARE = 1.5F;
+
+	/** How many blocks a pack may move a corner. */
 	float movement = 0.25F;
 	final FaceTilt tilt = new FaceTilt();
 	private int turn;
@@ -52,6 +55,18 @@ final class CornerFeedback {
 		reports.bindStorage(binding);
 	}
 
+	/**
+	 * @return how far a corner has to move to report it. Not all the way, so that {@link #movement} has grown before anything gets there.
+	 */
+	float reported() {
+		return movement / SPARE;
+	}
+
+	/** @return how many blocks to allow for from now on, if one of the corners has moved by so many */
+	static float allowed(float movement, float farthest) {
+		return Math.max(movement, SPARE * farthest);
+	}
+
 	/** @return which quads write down what becomes of their corners, see {@link FaceTilt#SPACING} */
 	int turn() {
 		return turn;
@@ -78,9 +93,7 @@ final class CornerFeedback {
 	}
 
 	private void read(float farthest, boolean isAnyCutOff, long now) {
-		if (farthest > movement) {
-			movement = 1.5F * farthest;
-		}
+		movement = allowed(movement, farthest);
 		if (isAnyCutOff) {
 			isCutOff = true;
 			lastCutOff = now;
