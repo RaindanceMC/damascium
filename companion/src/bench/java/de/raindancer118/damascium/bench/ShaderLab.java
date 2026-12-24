@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
@@ -35,7 +36,7 @@ public final class ShaderLab {
 			if (FILE != null && !active.isEmpty()) {
 				for (var line : Files.readAllLines(Path.of(FILE))) {
 					var part = line.split(" \\|\\|\\| ", -1);
-					if (part.length < 4 || !java.util.Set.of(active.split(",")).contains(part[0]) || !name.matches(part[1])) {
+					if (part.length < 4 || !Set.of(active.split(",")).contains(part[0]) || !name.matches(part[1])) {
 						continue;
 					}
 					var source = result.get(PatchShaderType.FRAGMENT);

@@ -21,6 +21,7 @@ import java.util.Random;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.SharedConstants;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -125,7 +126,7 @@ class ConnectionTest {
 		var line = open("closing");
 		var last = new ServerboundSetCarriedItemPacket(8);
 		line.connection.send(last, null, false);
-		line.connection.disconnect(net.minecraft.network.chat.Component.empty());
+		line.connection.disconnect(Component.empty());
 		assertTrue(line.settled().contains(last));
 	}
 

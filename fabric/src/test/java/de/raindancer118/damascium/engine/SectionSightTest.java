@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.Arrays;
 import java.util.Random;
 import net.minecraft.client.renderer.chunk.VisGraph;
 import net.minecraft.core.BlockPos;
@@ -57,7 +58,7 @@ class SectionSightTest {
 		var random = new Random(8);
 		for (int run = 0; run < 400; run++) {
 			long[] solid = new long[64];
-			java.util.Arrays.fill(solid, -1);
+			Arrays.fill(solid, -1);
 			for (int cave = 1 + random.nextInt(4); cave > 0; cave--) {
 				int[] at = {random.nextInt(16), random.nextInt(16), random.nextInt(16)};
 				for (int step = random.nextInt(300); step > 0; step--) {
@@ -74,7 +75,7 @@ class SectionSightTest {
 	@Test
 	void solidGroundHidesEverything() {
 		long[] solid = new long[64];
-		java.util.Arrays.fill(solid, -1);
+		Arrays.fill(solid, -1);
 		assertEquals(0, SectionSight.through(solid));
 		assertEquals(Grid.OPEN, SectionSight.through(new long[64]));
 	}

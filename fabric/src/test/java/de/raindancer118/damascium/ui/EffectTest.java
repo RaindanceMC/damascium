@@ -4,7 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.IntStream;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.ParticleStatus;
@@ -30,12 +34,12 @@ class EffectTest {
 
 	@Test
 	void moreIsNeverWorseOrLighter() {
-		var numbers = java.util.stream.IntStream.rangeClosed(0, 33).boxed().toArray();
+		var numbers = IntStream.rangeClosed(0, 33).boxed().toArray();
 		for (var key : List.of("simulationDistance", "entityDistance", "biomeBlend", "mipmaps", "framerate", "leafDistance",
 				"shadowDistance")) {
 			rises(key, numbers);
 		}
-		rises("renderDistance", java.util.stream.IntStream.rangeClosed(2, 128).boxed().toArray());
+		rises("renderDistance", IntStream.rangeClosed(2, 128).boxed().toArray());
 		rises("shaderResolution", 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100);
 		rises("nearbyThings", 25, 50, 75, 100);
 		rises("clouds", CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY);
@@ -80,9 +84,9 @@ class EffectTest {
 
 	/** docs/LOAD.md says which have another rule. */
 	@Test
-	void theLoadIsTheMeasuredOne() throws java.io.IOException {
+	void theLoadIsTheMeasuredOne() throws IOException {
 		int compared = 0;
-		for (var line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("../docs/LOAD.md"))) {
+		for (var line : Files.readAllLines(Path.of("../docs/LOAD.md"))) {
 			var cells = line.split(" *\\| *");
 			if (cells.length == 6 && cells[5].matches("[1-5]")) {
 				var effect = Effect.of(cells[1], value(cells[2]));

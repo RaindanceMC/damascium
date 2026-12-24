@@ -2,6 +2,7 @@ package de.raindancer118.damascium.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.sun.management.ThreadMXBean;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
@@ -359,7 +360,7 @@ class PlayerReachTest {
 	@Test
 	@EnabledIfSystemProperty(named = "reach.time", matches = "true")
 	void measure() {
-		var bean = (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
+		var bean = (ThreadMXBean) ManagementFactory.getThreadMXBean();
 		for (int run = 0; run < 3; run++) {
 			for (boolean isLoaded : new boolean[] {true, false}) {
 				for (int distance : new int[] {10, 32, 64, 128}) {

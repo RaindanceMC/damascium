@@ -182,10 +182,12 @@ class StaticBlockEntitiesTest {
 	void whateverMayChangeABlockEndsTheShortWay() {
 		var head = head(new Random(2));
 		var to = new Collecting(new Batches());
-		var changes = List.<Runnable>of(() -> StaticBlockEntities.beginFrame(1, 0, false), () -> StaticBlockEntities.beginFrame(1, 1, false), () -> {
-			TaskCounter.count++;
-			StaticBlockEntities.beginFrame(1, 1, false);
-		}, () -> StaticBlockEntities.beginFrame(1, 1, true), () -> StaticBlockEntities.beginFrame(1, 1, true), StaticBlockEntities::invalidate);
+		var changes = List.<Runnable>of(() -> StaticBlockEntities.beginFrame(1, 0, false),
+				() -> StaticBlockEntities.beginFrame(1, 1, false), () -> {
+					TaskCounter.count++;
+					StaticBlockEntities.beginFrame(1, 1, false);
+				}, () -> StaticBlockEntities.beginFrame(1, 1, true), () -> StaticBlockEntities.beginFrame(1, 1, true),
+				StaticBlockEntities::invalidate);
 		for (var change : changes) {
 			assertTrue(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), to, 0, 0));
 			assertTrue(StaticBlockEntities.repeatUnchanged(head, Vec3.ZERO, 0, to));
@@ -251,7 +253,8 @@ class StaticBlockEntitiesTest {
 		var holder = (Recording.Holder) head;
 		var known = holder.damascium$recording();
 		var parts = new Recording.Strip(type(head), false, new int[VertexPulling.PART_INTS], new int[2], new int[0], 0);
-		holder.damascium$setRecording(new Recording(known.renderer(), known.look(), new Recording.Strip[] {parts}, null, known.generation()));
+		holder.damascium$setRecording(
+				new Recording(known.renderer(), known.look(), new Recording.Strip[] {parts}, null, known.generation()));
 		assertFalse(StaticBlockEntities.draw(renderer, head, 0, new PoseStack(), new Collecting(new Batches()), 0, 0));
 	}
 

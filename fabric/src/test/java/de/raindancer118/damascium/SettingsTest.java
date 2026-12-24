@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -54,7 +55,7 @@ class SettingsTest {
 	@Test
 	void nothingIsLeftOutAtFirst() throws IllegalAccessException {
 		var settings = new Settings(folder.resolve("none.properties"));
-		var optional = java.util.Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
+		var optional = Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
 				"previewInWorld");
 		for (var field : Settings.class.getFields()) {
 			if (field.getType() == boolean.class) {

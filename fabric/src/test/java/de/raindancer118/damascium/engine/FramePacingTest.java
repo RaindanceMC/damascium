@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 /** Lemma 12, played through with numbers. */
@@ -88,7 +89,7 @@ class FramePacingTest {
 	}
 
 	private static double unsteady(boolean rule) {
-		var random = new java.util.Random(1);
+		var random = new Random(1);
 		int frames = 20_000;
 		var done = new double[frames];
 		double free = 0;

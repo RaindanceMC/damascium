@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel;
 
+import com.sun.management.OperatingSystemMXBean;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.engine.RainProof;
@@ -223,7 +224,7 @@ final class Prices {
 
 	private static String collections() {
 		var all = new StringBuilder(String.format(Locale.ROOT, "process %.0f ms",
-				((com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean()).getProcessCpuTime() / 1e6));
+				((OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean()).getProcessCpuTime() / 1e6));
 		for (var collector : ManagementFactory.getGarbageCollectorMXBeans()) {
 			all.append(", ").append(collector.getName()).append(' ').append(collector.getCollectionCount()).append(' ')
 					.append(collector.getCollectionTime()).append(" ms");

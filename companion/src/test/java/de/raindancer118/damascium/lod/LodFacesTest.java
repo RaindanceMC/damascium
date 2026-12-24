@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 
 class LodFacesTest {
@@ -38,7 +39,7 @@ class LodFacesTest {
 	private static int[] drawn(LodFaces faces, double x, double y, double z) {
 		var out = new int[16];
 		int runs = faces.visibleRuns(x, y, z, out);
-		return java.util.Arrays.copyOf(out, runs * 2);
+		return Arrays.copyOf(out, runs * 2);
 	}
 
 	@Test

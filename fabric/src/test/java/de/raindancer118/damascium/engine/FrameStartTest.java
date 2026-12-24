@@ -3,6 +3,7 @@ package de.raindancer118.damascium.engine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.Random;
 import java.util.function.IntToDoubleFunction;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,7 @@ class FrameStartTest {
 
 	@Test
 	void theCardStaysBusyAndTheDelayShrinks() {
-		double card = java.util.Arrays.stream(PACK).sum();
+		double card = Arrays.stream(PACK).sum();
 		for (double processor = 0.5; processor < 8; processor += 0.25) {
 			double needs = processor;
 			var before = play(n -> needs, PACK, false);
@@ -79,7 +80,7 @@ class FrameStartTest {
 	void ticksCostNoFrames() {
 		var random = new Random(1);
 		var extra = random.doubles(4000).map(chance -> chance < 0.01 ? 4 : 0).toArray();
-		double card = java.util.Arrays.stream(PACK).sum();
+		double card = Arrays.stream(PACK).sum();
 		var after = play(n -> 1.4 + (n % 4 == 0 ? 1.2 : 0) + extra[n], PACK, true);
 		assertTrue(after.frame < 1.002 * card, "a frame takes " + after.frame + " of " + card);
 		assertTrue(after.delay < 1.5 * card, "delay " + after.delay);

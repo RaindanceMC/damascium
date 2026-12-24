@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.bench;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,7 +27,7 @@ public final class GpuTimer {
 	private static int index;
 	private static int skip;
 	private static boolean active;
-	private static final java.util.ArrayDeque<String> STACK = new java.util.ArrayDeque<>();
+	private static final ArrayDeque<String> STACK = new ArrayDeque<>();
 	private static int openQuery;
 
 	static {

@@ -11,11 +11,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.opengl.GL;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
@@ -31,7 +33,7 @@ class NewerCallsTest {
 	private static Set<String> reachable() throws IOException, URISyntaxException, ClassNotFoundException {
 		var names = new TreeSet<String>();
 		try (var jar = new JarFile(Path.of(GL.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toFile())) {
-			for (var entry : (Iterable<java.util.jar.JarEntry>) jar.stream()
+			for (var entry : (Iterable<JarEntry>) jar.stream()
 					.filter(file -> file.getName().matches("org/lwjgl/opengl/(ARB\\w+|GL(1\\d|2\\d|3[0-2])C)\\.class"))::iterator) {
 				try (var stream = jar.getInputStream(entry)) {
 					new ClassReader(stream).accept(new ClassVisitor(Opcodes.ASM9) {
@@ -87,10 +89,10 @@ class NewerCallsTest {
 						}
 
 						@Override
-						public void visitInvokeDynamicInsn(String method, String type, org.objectweb.asm.Handle bootstrap,
+						public void visitInvokeDynamicInsn(String method, String type, Handle bootstrap,
 								Object... values) {
-							Arrays.stream(values).filter(org.objectweb.asm.Handle.class::isInstance)
-									.map(org.objectweb.asm.Handle.class::cast)
+							Arrays.stream(values).filter(Handle.class::isInstance)
+									.map(Handle.class::cast)
 									.forEach(handle -> look(handle.getOwner(), handle.getName()));
 						}
 

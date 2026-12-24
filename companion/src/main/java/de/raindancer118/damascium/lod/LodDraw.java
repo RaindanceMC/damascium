@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.lod;
 
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainRenderPass;
+import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShaderProgram;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiTerrainBufferContainer;
 import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeBufferRenderEvent;
 import com.seibel.distanthorizons.api.objects.util.IDhApiReadOnlyList;
@@ -124,7 +125,7 @@ public final class LodDraw {
 	}
 
 	private static void draw(GLVertexBuffer buffer, int count,
-			com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiShaderProgram program) {
+			IDhApiShaderProgram program) {
 		var indices = buffer.getQuadIBO();
 		// DH deletes buffers on other threads, and drawing a deleted one crashes the driver
 		long bufferLock = buffer.renderStampLock.readLock();

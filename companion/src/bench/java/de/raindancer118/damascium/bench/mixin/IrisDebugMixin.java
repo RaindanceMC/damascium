@@ -2,6 +2,7 @@ package de.raindancer118.damascium.bench.mixin;
 
 import de.raindancer118.damascium.bench.GpuTimer;
 import de.raindancer118.damascium.bench.PassStats;
+import java.util.ArrayDeque;
 import net.irisshaders.iris.gl.GLDebug;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -13,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = GLDebug.class, remap = false)
 abstract class IrisDebugMixin {
 	@Unique
-	private static final java.util.ArrayDeque<String> bench$open = new java.util.ArrayDeque<>();
+	private static final ArrayDeque<String> bench$open = new ArrayDeque<>();
 
 	@Inject(method = "pushGroup", at = @At("HEAD"))
 	private static void bench$push(int id, String name, CallbackInfo ci) {

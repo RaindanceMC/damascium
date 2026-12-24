@@ -10,12 +10,13 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 class WordsTest {
-	private static java.util.Set<String> keys(String language) throws IOException {
+	private static Set<String> keys(String language) throws IOException {
 		try (var reader = new InputStreamReader(WordsTest.class.getResourceAsStream("/assets/damascium/lang/" + language + ".json"),
 				StandardCharsets.UTF_8)) {
 			return new TreeSet<>(JsonParser.parseReader(reader).getAsJsonObject().keySet());

@@ -13,11 +13,13 @@ import java.util.List;
 import java.util.Random;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.block.model.ItemOverrides;
 import net.minecraft.client.renderer.block.model.ItemTransforms;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.BuiltInModel;
 import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
@@ -86,7 +88,7 @@ class ItemFramesTest {
 		return pose;
 	}
 
-	private void write(BakedModel model, IntUnaryOperator colors, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers) {
+	private void write(BakedModel model, IntUnaryOperator colors, PoseStack pose, MultiBufferSource buffers) {
 		drawn++;
 		pose.pushPose();
 		pose.translate(-0.5F, -0.5F, -0.5F);
@@ -161,7 +163,7 @@ class ItemFramesTest {
 	/** Models of other mods may be others in every picture. */
 	@Test
 	void leavesOtherModelsAlone() {
-		var strange = new net.minecraft.client.resources.model.BuiltInModel(ItemTransforms.NO_TRANSFORMS, ItemOverrides.EMPTY, null, true);
+		var strange = new BuiltInModel(ItemTransforms.NO_TRANSFORMS, ItemOverrides.EMPTY, null, true);
 		assertFalse(ItemFrames.repeat(() -> tapes, 0, strange, null, LIGHT, null, hung(0).last(),
 				new StaticBlockEntitiesTest.Collecting(ours), (here, buffers) -> drawn++));
 		assertEquals(0, drawn);

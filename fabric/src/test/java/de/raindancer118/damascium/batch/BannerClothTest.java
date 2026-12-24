@@ -170,7 +170,9 @@ class BannerClothTest {
 				renderer.render(banner, partialTick, new PoseStack(), type -> seen.computeIfAbsent(type, none -> new Seen()), 0, 0);
 				assertEquals(2, seen.size(), "the bare cloth and one colour");
 				var ours = new Seen();
-				cloth.compile(BannerCloth.turnedPose(BannerCloth.hangingPose(state), BannerCloth.angle(pos, time.getGameTime(), partialTick)), ours,
+				cloth.compile(
+						BannerCloth.turnedPose(BannerCloth.hangingPose(state), BannerCloth.angle(pos, time.getGameTime(), partialTick)),
+						ours,
 						0, 0, -1);
 				for (var theirs : seen.values()) {
 					assertArrayEquals(theirs.last(CLOTH_VERTICES), ours.last(CLOTH_VERTICES));

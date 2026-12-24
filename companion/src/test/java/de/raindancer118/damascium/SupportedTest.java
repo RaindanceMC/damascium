@@ -2,6 +2,7 @@ package de.raindancer118.damascium;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,7 @@ class SupportedTest {
 			"sodium", "0.8.13+mc1.21.1", "create", "6.0.10");
 
 	private static Set<String> with(String mod, String version) {
-		var mods = new java.util.HashMap<>(TESTED);
+		var mods = new HashMap<>(TESTED);
 		if (version == null) {
 			mods.remove(mod);
 		} else {

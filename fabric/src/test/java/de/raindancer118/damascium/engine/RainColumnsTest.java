@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.junit.jupiter.api.Test;
 import org.lwjgl.system.MemoryUtil;
@@ -134,7 +135,7 @@ class RainColumnsTest {
 	void whatIsBehindTheCameraHasNone() {
 		long mesh = MemoryUtil.nmemAlloc(112);
 		long entries = MemoryUtil.nmemAlloc(RainColumns.most(1));
-		var forward = VIEW.positiveZ(new org.joml.Vector3f()).negate();
+		var forward = VIEW.positiveZ(new Vector3f()).negate();
 		new Curtain(-forward.x * 9 - 0.5F, -forward.z * 9, -forward.x * 9 + 0.5F, -forward.z * 9, 3, -3, 0, 0, 1.5F, -1, 0).write(mesh);
 		assertEquals(0, RainColumns.read(mesh, 1, VIEW, entries));
 		MemoryUtil.nmemFree(mesh);
@@ -146,7 +147,7 @@ class RainColumnsTest {
 	void theColumnAroundTheCameraHasNoneAndTheOthersStay() {
 		long mesh = MemoryUtil.nmemAlloc(336);
 		long entries = MemoryUtil.nmemAlloc(RainColumns.most(3));
-		var forward = VIEW.positiveZ(new org.joml.Vector3f()).negate();
+		var forward = VIEW.positiveZ(new Vector3f()).negate();
 		var visible = new Curtain(forward.x * 9 - 0.5F, forward.z * 9, forward.x * 9 + 0.5F, forward.z * 9, 3, -3, 0, 0, 1, -1, 0);
 		visible.write(mesh);
 		new Curtain(Float.NaN, Float.NaN, Float.NaN, Float.NaN, 3, -3, 0, 0, 1, -1, 0).write(mesh + 112);

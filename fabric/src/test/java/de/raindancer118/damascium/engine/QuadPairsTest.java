@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.Random;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,7 @@ class QuadPairsTest {
 
 	/** What facing in terrain.vsh makes of it. */
 	private static int[] seen(int[] quads, int kind, float x, float y, float z) {
-		int[] quad = java.util.Arrays.copyOf(quads, Quads.INTS);
+		int[] quad = Arrays.copyOf(quads, Quads.INTS);
 		if (!QuadPairs.isPair(quad, 0)) {
 			return quad;
 		}
@@ -105,7 +106,7 @@ class QuadPairsTest {
 			assertEquals(first, !isFront(before, 1, x, y, z));
 			fronts += first ? 1 : 0;
 			int from = first ? 0 : Quads.INTS;
-			assertArrayEquals(java.util.Arrays.copyOfRange(before, from, from + Quads.INTS), seen(quads, kind, x, y, z));
+			assertArrayEquals(Arrays.copyOfRange(before, from, from + Quads.INTS), seen(quads, kind, x, y, z));
 		}
 		assertTrue(fronts > 300 && fronts < 700);
 	}

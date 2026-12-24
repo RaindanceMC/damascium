@@ -140,7 +140,7 @@ class ModelOvenTest {
 
 	@Test
 	void whatNobodyHasLoadedIsLeftToMinecraft() {
-		var known = Map.<ResourceLocation, net.minecraft.client.resources.model.UnbakedModel>of();
+		var known = Map.<ResourceLocation, UnbakedModel>of();
 		var broken = BlockModel.fromString("{\"overrides\": [{\"predicate\": {\"custom_model_data\": 1}, \"model\": \"nobody:knows\"}]}");
 		assertEquals(Map.of(),
 				ModelOven.bake(Map.of(ModelBakery.MISSING_MODEL_VARIANT, broken), known, (name, material) -> atlas.missing()));

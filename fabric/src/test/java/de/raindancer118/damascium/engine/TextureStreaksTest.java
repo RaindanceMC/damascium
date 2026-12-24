@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 
@@ -90,7 +91,7 @@ class TextureStreaksTest {
 	@Test
 	void aFullPictureIsNotWorthIt() {
 		var full = new boolean[WIDTH * HEIGHT];
-		java.util.Arrays.fill(full, true);
+		Arrays.fill(full, true);
 		assertNull(TextureStreaks.of(full, WIDTH, HEIGHT));
 		var chequered = new boolean[WIDTH * HEIGHT];
 		for (int i = 0; i < chequered.length; i++) {
