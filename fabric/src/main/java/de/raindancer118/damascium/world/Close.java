@@ -7,6 +7,7 @@ import java.util.stream.Stream;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
@@ -56,16 +57,45 @@ public final class Close {
 
 	/** @return false only if Minecraft would not find anybody either */
 	public boolean isAnybody(ChunkPos chunk) {
-		if (!Theirs.MINECRAFTS) {
-			return true;
-		}
+		return !Theirs.MINECRAFTS || isAnybody(chunk.x, chunk.z);
+	}
+
+	boolean isAnybody(int chunkX, int chunkZ) {
 		for (var player : all) {
 			var place = player.position();
-			if (isClose(chunk.x, chunk.z, place.x, place.z) && !player.isSpectator()) {
+			if (isClose(chunkX, chunkZ, place.x, place.z) && !player.isSpectator()) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	boolean isMinecrafts() {
+		return Theirs.MINECRAFTS;
+	}
+
+	/** @return x and z of all chunks with somebody in it who is not a spectator, each one once */
+	int[] cells() {
+		var cells = new int[2 * all.length];
+		int count = 0;
+		for (var player : all) {
+			var place = player.position();
+			int x = cell(place.x);
+			int z = cell(place.z);
+			boolean isNew = !player.isSpectator();
+			for (int i = 0; i < count && isNew; i += 2) {
+				isNew = cells[i] != x || cells[i + 1] != z;
+			}
+			if (isNew) {
+				cells[count++] = x;
+				cells[count++] = z;
+			}
+		}
+		return Arrays.copyOf(cells, count);
+	}
+
+	static int cell(double place) {
+		return Mth.floor(place) >> 4;
 	}
 
 	/** Whether nobody else has a say in which player is the nearest one. */

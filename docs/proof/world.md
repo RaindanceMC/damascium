@@ -267,6 +267,14 @@ when a ticket ends, Minecraft looks through all of them. ∎
 **Theorem 32 (heights that are there).** Minecraft looks for the heights that a stored chunk does not bring along by going down every column until it has found them all. Mostly none is missing, and then it still goes through the air to the first block of all 256 columns. In `primeHeightmaps` a found height is written if its kind is in the set of missing ones, and nothing else is. With an empty set nothing is written, no
 map is made, and asking a chunk for a block changes nothing. So the search can stay out. ∎
 
+**Theorem 33 (whose turn it is, `Turns`).** Around a player who sees far, blocks tick in every chunk in view, but mobs appear and plants grow only within 128 blocks. Minecraft puts all chunks that tick into a list, shuffles it, and asks each one whether somebody is close: 66000 at 128 chunks, about 200 of which are. After shuffling, each question waits for
+memory. `Turns` finds those that are close first and shuffles only their numbers.
+
+*The same chunks.* Nobody moves while the list is made and gone through, so it does not matter when the question is asked (theorem 21). The middle of a chunk is closer than 128 blocks to a player at *x* only if 16*c* + 8 is between *x* − 128 and *x* + 128, so *c* is at most 8 away from the chunk the player is in. `Turns` compares
+the places of all chunks with this first, eight at a time and without looking at the chunks, and asks Minecraft's question only for those that are left. For all others Minecraft's condition is false, and then it does nothing with them. *The same order.* Shuffling is a row of swaps, and which places are swapped depends on the size of the
+list and the random numbers only, not on what is in it. `Turns` does the same swaps with the same random numbers in a list of numbers, where everybody who is far away is a zero, and takes what is left in this order. The generator has the same state afterwards. *The list itself* stays as it was and is still right in the next tick
+if nobody has come or gone. At the end of the tick, chunks with news come from `Roster` (theorem 19) and not from it. If another mod has a say in this loop, in how lists are shuffled or in the distance, Minecraft does it itself, and so it does in a world where a mod for NeoForge has made chunks tick without a player. ∎
+
 ## What checks this
 
 The unit tests compare every part with Minecraft's own code on random inputs. In the game, `tools/duel.sh` with `-Dduel.check=true` lets Minecraft compute the

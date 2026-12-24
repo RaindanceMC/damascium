@@ -27,18 +27,27 @@ public final class Roster<M, T> {
 		Roster<M, T> damascium$roster();
 	}
 
-	private record Entry<M>(long number, M member) {
+	private record Entry<M>(long number, int x, int z, M member) {
 	}
 
 	private final Function<M, T> find;
 	private final List<Entry<M>> newcomers = new ArrayList<>();
 	private long[] numbers = new long[64];
+	private int[] xs = new int[64];
+	private int[] zs = new int[64];
 	/** Null for those who left. */
 	private Object[] members = new Object[64];
 	/** Null as long as there is nothing to find. Stays until the next call. */
 	private Object[] found = new Object[64];
 	private int size;
 	private boolean hasGaps;
+	/** What the last call gave, and where they are. */
+	private ArrayList<T> ready = new ArrayList<>();
+	private int[] readyXs = {};
+	private int[] readyZs = {};
+	private boolean isOld;
+	/** Somebody has nothing to find yet. */
+	private boolean isWaiting;
 	/** Numbers of those with something new. */
 	private long[] news = new long[64];
 	private int newsCount;
@@ -49,8 +58,8 @@ public final class Roster<M, T> {
 	}
 
 	/** @param number says who is first */
-	public void enter(long number, M member) {
-		newcomers.add(new Entry<>(number, member));
+	public void enter(long number, int x, int z, M member) {
+		newcomers.add(new Entry<>(number, x, z, member));
 	}
 
 	public void leave(long number) {
@@ -93,7 +102,7 @@ public final class Roster<M, T> {
 		}
 	}
 
-	/** @return a new list that everybody may change */
+	/** @return the same list again if it still holds. Whoever changes it has to {@link #spoil()} it */
 	@SuppressWarnings("unchecked")
 	public ArrayList<T> call() {
 		if (hasGaps) {
@@ -102,29 +111,64 @@ public final class Roster<M, T> {
 		if (!newcomers.isEmpty()) {
 			seat();
 		}
-		var ready = new ArrayList<T>(size);
-		for (int i = 0; i < size; i++) {
-			if (found[i] == null) {
-				found[i] = find.apply((M) members[i]);
+		if (isWaiting) {
+			isWaiting = false;
+			for (int i = 0; i < size; i++) {
+				if (found[i] == null) {
+					found[i] = find.apply((M) members[i]);
+					isOld |= found[i] != null;
+					isWaiting |= found[i] == null;
+				}
 			}
+		}
+		if (isOld) {
+			collect();
+		}
+		return ready;
+	}
+
+	public void spoil() {
+		isOld = true;
+	}
+
+	/** The chunks of the last call are here. */
+	public int[] xs() {
+		return readyXs;
+	}
+
+	public int[] zs() {
+		return readyZs;
+	}
+
+	@SuppressWarnings("unchecked")
+	private void collect() {
+		ready = new ArrayList<>(size);
+		if (readyXs.length < size) {
+			readyXs = new int[numbers.length];
+			readyZs = new int[numbers.length];
+		}
+		for (int i = 0; i < size; i++) {
 			if (found[i] != null) {
+				readyXs[ready.size()] = xs[i];
+				readyZs[ready.size()] = zs[i];
 				ready.add((T) found[i]);
 			}
 		}
-		return ready;
+		isOld = false;
 	}
 
 	private void closeGaps() {
 		int kept = 0;
 		for (int i = 0; i < size; i++) {
 			if (members[i] != null) {
-				put(kept++, numbers[i], members[i], found[i]);
+				put(kept++, numbers[i], xs[i], zs[i], members[i], found[i]);
 			}
 		}
 		Arrays.fill(members, kept, size, null);
 		Arrays.fill(found, kept, size, null);
 		size = kept;
 		hasGaps = false;
+		isOld = true;
 	}
 
 	/** From the back, so nobody has to move twice. */
@@ -134,6 +178,8 @@ public final class Roster<M, T> {
 		if (all > numbers.length) {
 			int room = Math.max(all, 2 * numbers.length);
 			numbers = Arrays.copyOf(numbers, room);
+			xs = Arrays.copyOf(xs, room);
+			zs = Arrays.copyOf(zs, room);
 			members = Arrays.copyOf(members, room);
 			found = Arrays.copyOf(found, room);
 		}
@@ -142,16 +188,19 @@ public final class Roster<M, T> {
 		for (int i = newcomers.size() - 1; i >= 0; i--) {
 			var entry = newcomers.get(i);
 			for (; old >= 0 && numbers[old] > entry.number; old--) {
-				put(to--, numbers[old], members[old], found[old]);
+				put(to--, numbers[old], xs[old], zs[old], members[old], found[old]);
 			}
-			put(to--, entry.number, entry.member, null);
+			put(to--, entry.number, entry.x, entry.z, entry.member, null);
 		}
 		size = all;
 		newcomers.clear();
+		isWaiting = true;
 	}
 
-	private void put(int at, long number, Object member, Object what) {
+	private void put(int at, long number, int x, int z, Object member, Object what) {
 		numbers[at] = number;
+		xs[at] = x;
+		zs[at] = z;
 		members[at] = member;
 		found[at] = what;
 	}

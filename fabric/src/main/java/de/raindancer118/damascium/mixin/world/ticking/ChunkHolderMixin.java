@@ -72,7 +72,8 @@ abstract class ChunkHolderMixin implements Roster.Member {
 		damascium$isCalled = ticks;
 		var roster = ((Roster.Keeper<ChunkHolder, ServerChunkCache.ChunkAndHolder>) chunks).damascium$roster();
 		if (ticks) {
-			roster.enter(damascium$number, (ChunkHolder) (Object) this);
+			var self = (ChunkHolder) (Object) this;
+			roster.enter(damascium$number, self.getPos().x, self.getPos().z, self);
 			damascium$tell(ci);
 		} else {
 			roster.leave(damascium$number);

@@ -60,7 +60,7 @@ class RosterTest {
 						all.remove(name);
 					} else {
 						chunk.ticks = true;
-						roster.enter(chunk.number, chunk);
+						roster.enter(chunk.number, name, -name, chunk);
 					}
 				}
 				var expected = new ArrayList<String>();
@@ -72,8 +72,16 @@ class RosterTest {
 				var called = roster.call();
 				assertEquals(expected, called, "seed " + seed + ", tick " + tick);
 				most = Math.max(most, called.size());
+				for (int i = 0; i < called.size(); i++) {
+					int name = Integer.parseInt(called.get(i).split(" ")[0]);
+					assertEquals(name, roster.xs()[i]);
+					assertEquals(-name, roster.zs()[i]);
+				}
 				// Minecraft shuffles it
-				called.clear();
+				if (random.nextBoolean()) {
+					called.clear();
+					roster.spoil();
+				}
 				var news = new ArrayList<String>();
 				var nothingNew = new HashSet<String>();
 				for (var chunk : all.values()) {
@@ -98,7 +106,7 @@ class RosterTest {
 	void hearsThoseWhoLeaveMeanwhile() {
 		var roster = new Roster<String, String>(name -> name);
 		for (int i = 0; i < 3; i++) {
-			roster.enter(i, "" + i);
+			roster.enter(i, i, 0, "" + i);
 		}
 		roster.call();
 		roster.tell(2);
@@ -117,7 +125,7 @@ class RosterTest {
 	void asksOnlyUntilItIsThere() {
 		int[] asked = {0};
 		var roster = new Roster<String, String>(name -> ++asked[0] < 3 ? null : name);
-		roster.enter(7, "a");
+		roster.enter(7, 0, 0, "a");
 		for (int i = 0; i < 10; i++) {
 			assertEquals(i < 2 ? 0 : 1, roster.call().size());
 		}
