@@ -11,8 +11,7 @@ import net.neoforged.fml.loading.LoadingModList;
 final class Loader {
 	private static final int HEIGHT = 175;
 
-	private Loader() {
-	}
+	private Loader() {}
 
 	static boolean isLoaded(String mod) {
 		return LoadingModList.get().getModFileById(mod) != null;

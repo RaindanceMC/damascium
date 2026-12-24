@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.shaders.RenderStage;
+import net.minecraft.world.entity.Entity;
 import org.junit.jupiter.api.Test;
 
 class FrameTest {
@@ -16,7 +17,7 @@ class FrameTest {
 		Frame.begin(0, null, null, null);
 		Frame.stage(RenderStage.ENTITIES);
 		Frame.earlyParticles(null);
-		Frame.entity((net.minecraft.world.entity.Entity) null);
+		Frame.entity((Entity) null);
 		Frame.restore(7);
 		Frame.noEntity();
 		Frame.item(null);

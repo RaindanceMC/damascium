@@ -21,7 +21,10 @@ import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-/** The mixins are written with Fabric's Minecraft at hand. Where NeoForge has changed the place one of them waits for, the game would not start. */
+/**
+ * The mixins are written with Fabric's Minecraft at hand. Where NeoForge has changed the place one of them waits for, the game would not
+ * start.
+ */
 class TargetsTest {
 	private static final Path RESOURCES = Path.of("../fabric/src/main/resources");
 	private static final Pattern MEMBER = Pattern.compile("L([^;]+);([^:(]+):?(.*)");
@@ -78,7 +81,8 @@ class TargetsTest {
 					for (var place : values((AnnotationNode) at, "target")) {
 						var member = MEMBER.matcher((String) place);
 						if (member.matches()) {
-							note(methods.stream().anyMatch(method -> uses(method, member.group(1), member.group(2), member.group(3))), where + place);
+							note(methods.stream().anyMatch(method -> uses(method, member.group(1), member.group(2), member.group(3))),
+									where + place);
 						}
 					}
 				}
@@ -96,19 +100,25 @@ class TargetsTest {
 
 	/** Like Mixin: a bare name means the first method called that, with an asterisk all of them. */
 	private static List<MethodNode> select(ClassNode target, String selector) {
-		int start = selector.startsWith("L") && selector.contains(";") && selector.indexOf(';') < (selector + "(").indexOf('(') ? selector.indexOf(';') + 1 : 0;
+		int start = selector.startsWith("L") && selector.contains(";") && selector.indexOf(';') < (selector + "(").indexOf('(')
+				? selector.indexOf(';') + 1
+				: 0;
 		int parameters = selector.indexOf('(');
 		var name = selector.substring(start, parameters < 0 ? selector.length() : parameters);
 		boolean all = name.endsWith("*");
 		var bare = all ? name.substring(0, name.length() - 1) : name;
-		return target.methods.stream().filter(method -> method.name.equals(bare) && (parameters < 0 || method.desc.equals(selector.substring(parameters)))).limit(all ? Long.MAX_VALUE : 1).toList();
+		return target.methods.stream()
+				.filter(method -> method.name.equals(bare) && (parameters < 0 || method.desc.equals(selector.substring(parameters))))
+				.limit(all ? Long.MAX_VALUE : 1).toList();
 	}
 
 	private static boolean uses(MethodNode method, String owner, String name, String descriptor) {
 		for (AbstractInsnNode instruction : method.instructions) {
 			boolean same = switch (instruction) {
-				case MethodInsnNode call -> call.owner.equals(owner) && call.name.equals(name) && (descriptor.isEmpty() || call.desc.equals(descriptor));
-				case FieldInsnNode field -> field.owner.equals(owner) && field.name.equals(name) && (descriptor.isEmpty() || field.desc.equals(descriptor));
+				case MethodInsnNode call ->
+					call.owner.equals(owner) && call.name.equals(name) && (descriptor.isEmpty() || call.desc.equals(descriptor));
+				case FieldInsnNode field ->
+					field.owner.equals(owner) && field.name.equals(name) && (descriptor.isEmpty() || field.desc.equals(descriptor));
 				default -> false;
 			};
 			if (same) {

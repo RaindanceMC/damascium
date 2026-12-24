@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.shading.UnusedMipmaps.Look;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
@@ -47,7 +48,7 @@ class UnusedMipmapsTest {
 
 		void end() {
 			for (var side : open) {
-				java.util.Arrays.fill(side, false);
+				Arrays.fill(side, false);
 			}
 		}
 	}

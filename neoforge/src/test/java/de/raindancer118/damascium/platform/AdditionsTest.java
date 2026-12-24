@@ -18,8 +18,7 @@ class AdditionsTest {
 		}
 	}
 
-	static class Usual implements Offer {
-	}
+	static class Usual implements Offer {}
 
 	static class Special extends Usual {
 		@Override
@@ -34,10 +33,14 @@ class AdditionsTest {
 		assertTrue(Additions.overrides("hides").get(Special.class));
 	}
 
-	/** NeoForge 21.0 and the first builds of 21.1 did not ask blocks whether they hide a liquid. No section with water could be built there. */
+	/**
+	 * NeoForge 21.0 and the first builds of 21.1 did not ask blocks whether they hide a liquid. No section with water could be built there.
+	 */
 	@Test
 	void nobodyDoesSomethingElseThanAnOlderNeoForgeOffers() {
-		assertFalse(Additions.overrides("shouldHideAdjacentFluidFaceSomeDay", BlockState.class, Direction.class, FluidState.class).get(LiquidBlock.class));
-		assertDoesNotThrow(() -> Additions.overrides("shouldHideAdjacentFluidFace", BlockState.class, Direction.class, FluidState.class).get(HalfTransparentBlock.class));
+		assertFalse(Additions.overrides("shouldHideAdjacentFluidFaceSomeDay", BlockState.class, Direction.class, FluidState.class)
+				.get(LiquidBlock.class));
+		assertDoesNotThrow(() -> Additions.overrides("shouldHideAdjacentFluidFace", BlockState.class, Direction.class, FluidState.class)
+				.get(HalfTransparentBlock.class));
 	}
 }
