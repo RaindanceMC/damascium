@@ -152,8 +152,15 @@ public final class Batches {
 	}
 
 	private TypeInfo typeInfo(RenderType type) {
-		return typeInfos.computeIfAbsent(type, any -> new TypeInfo(blends(any),
-				CutoutConsumer.couldBeSolid(any) ? new CutoutConsumer(this, any) : null, isPattern(any) ? new Object() : null));
+		var known = typeInfos.get(type);
+		return known != null ? known : addTypeInfo(type);
+	}
+
+	private TypeInfo addTypeInfo(RenderType type) {
+		var info = new TypeInfo(blends(type), CutoutConsumer.couldBeSolid(type) ? new CutoutConsumer(this, type) : null,
+				isPattern(type) ? new Object() : null);
+		typeInfos.put(type, info);
+		return info;
 	}
 
 	/** @return true for anything but a solid surface that depth sorts out on its own */
