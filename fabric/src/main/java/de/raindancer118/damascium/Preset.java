@@ -1,8 +1,8 @@
 package de.raindancer118.damascium;
 
 /**
- * Everything that trades quality of the picture for speed, set at once. A mix that is none of the constants is one, too, so it
- * can be put back after trying them out.
+ * Everything that trades quality of the picture for speed, set at once. A mix that is none of the constants is one, too, so it can be put
+ * back after trying them out.
  */
 public record Preset(int shaderResolution, int leafDistance, int nearbyThings, int shadowDistance, boolean rain, boolean anyParticles) {
 	/** Beyond the farthest render distance. */
