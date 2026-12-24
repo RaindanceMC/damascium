@@ -2,6 +2,7 @@ package de.raindancer118.damascium.mixin.start;
 
 import com.mojang.datafixers.DataFixer;
 import de.raindancer118.damascium.platform.Leftovers;
+import de.raindancer118.damascium.start.Exit;
 import de.raindancer118.damascium.start.LateFixer;
 import de.raindancer118.damascium.start.OldWorlds;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Once the title screen is there. */
 @Mixin(Minecraft.class)
 abstract class MinecraftMixin {
 	@Shadow
@@ -24,6 +24,7 @@ abstract class MinecraftMixin {
 	@Final
 	private DataFixer fixerUpper;
 
+	/** Once the title screen is there. */
 	@Inject(method = "onGameLoadFinished", at = @At("HEAD"))
 	private void damascium$afterTheStart(CallbackInfo ci) {
 		Leftovers.forgetNames();
@@ -34,5 +35,10 @@ abstract class MinecraftMixin {
 				}
 			});
 		}
+	}
+
+	@Inject(method = "destroy", at = @At(value = "INVOKE", target = "Ljava/lang/System;exit(I)V", remap = false))
+	private void damascium$end(CallbackInfo ci) {
+		Exit.prepare();
 	}
 }
