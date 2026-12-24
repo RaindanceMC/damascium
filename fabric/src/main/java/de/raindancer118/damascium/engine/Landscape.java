@@ -100,7 +100,6 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 	private boolean isWaitedFor;
 	/** Something that nobody looks at has never been built. */
 	private boolean hasHoles;
-	/** With a shader pack all sections count as being in view. */
 	private final BuildJobs jobs = new BuildJobs(this);
 	private int builds;
 
