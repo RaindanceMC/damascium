@@ -195,7 +195,8 @@ public final class Bots {
 				state = CONFIGURATION;
 				var settings = body();
 				writeText(settings.data, "en_us");
-				settings.data.writeByte(32);
+				// 127 stands for 128
+				settings.data.writeByte(Math.clamp(view, 32, 127));
 				writeNumber(settings.data, 0);
 				settings.data.writeBoolean(true);
 				settings.data.writeByte(127);

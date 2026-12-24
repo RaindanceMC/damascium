@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import javax.management.JMException;
+import javax.management.ObjectName;
 import jdk.jfr.Recording;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSource;
@@ -150,6 +152,9 @@ public final class Host {
 		pause(SECONDS);
 		once(server -> {
 			finish(scene + "/" + players, scene);
+			if (scene.equals("alone")) {
+				weigh(server, scene + "/" + players);
+			}
 			if (bots != null) {
 				bots.getOutputStream().close();
 			}
@@ -237,6 +242,20 @@ public final class Host {
 		});
 		System.out.printf("DUEL %-22s cpu ms per tick: %s%n", key, groups.entrySet().stream().filter(group -> group.getValue() >= .01)
 			.sorted(Map.Entry.<String, Double>comparingByValue().reversed()).map(group -> String.format("%s %.2f", group.getKey(), group.getValue())).collect(Collectors.joining("; ")));
+	}
+
+	/** What the loaded chunks take, and which classes take most of it. */
+	private static void weigh(MinecraftServer server, String key) {
+		System.gc();
+		var chunks = server.overworld().getChunkSource();
+		System.out.printf("DUEL %-22s %d chunks loaded, heap %d MB%n", key, chunks.getLoadedChunksCount(), ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() >> 20);
+		try {
+			var histogram = (String) ManagementFactory.getPlatformMBeanServer().invoke(new ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", new Object[] {new String[0]},
+				new String[] {String[].class.getName()});
+			histogram.lines().limit(30).forEach(line -> System.out.println("DUEL " + line));
+		} catch (JMException problem) {
+			System.out.println("DUEL no histogram: " + problem);
+		}
 	}
 
 	private static double at(long[] sorted, double share) {
