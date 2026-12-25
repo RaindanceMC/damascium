@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel.mixin;
 
+import de.raindancer118.damascium.duel.GpuTimer;
 import de.raindancer118.damascium.engine.FarProof;
 import de.raindancer118.damascium.engine.FarTerrain;
 import net.minecraft.world.phys.Vec3;
@@ -9,10 +10,11 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Compares the far terrain with all of it, see {@link FarProof}. */
+/** Splits up the far terrain into its passes, and compares it with all of it, see {@link FarProof}. */
 @Pseudo
 @Mixin(targets = "de.raindancer118.damascium.engine.FarTerrain")
 abstract class FarTerrainMixin {
@@ -35,5 +37,34 @@ abstract class FarTerrainMixin {
 		if (duel$PROOF) {
 			FarProof.check(this, colored, view, projection, camera, depthTexture, width, height, isStill);
 		}
+	}
+
+	/** What it draws after the depth. */
+	@Inject(method = "drawFaster", at = @At("HEAD"))
+	private void duel$colors(CallbackInfo ci) {
+		GpuTimer.beginPass("far colors");
+	}
+
+	@Inject(method = "findVisible", at = @At("HEAD"))
+	private void duel$find(FarTerrain.Programs with, boolean hasColors, @Coerce Object picture, int depthTexture, CallbackInfo ci) {
+		GpuTimer.beginPass(hasColors ? "far terrain" : "far depth");
+	}
+
+	@Inject(method = "cull", at = @At("HEAD"))
+	private void duel$cull(CallbackInfo ci) {
+		GpuTimer.beginPass("far cull");
+	}
+
+	@Inject(method = "drawAll(Ljava/util/function/IntSupplier;Lde/raindancer118/damascium/engine/Viewpoint;F)V", at = @At("HEAD"))
+	private void duel$all(CallbackInfo ci) {
+		GpuTimer.beginPass("far water");
+	}
+
+	@Inject(
+			method = {"drawFaster", "findVisible", "cull",
+				"drawAll(Ljava/util/function/IntSupplier;Lde/raindancer118/damascium/engine/Viewpoint;F)V"},
+			at = @At("RETURN"))
+	private void duel$done(CallbackInfo ci) {
+		GpuTimer.endPass();
 	}
 }
