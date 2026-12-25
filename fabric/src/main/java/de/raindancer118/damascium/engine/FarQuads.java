@@ -49,7 +49,6 @@ final class FarQuads {
 
 	/** Entries so far. */
 	private int count;
-	private int section;
 
 	// The block that is being filled: one bit for each side in it, and the box around its faces
 
@@ -98,12 +97,11 @@ final class FarQuads {
 	/**
 	 * Faces that let through what is behind them stay in their order.
 	 * @param data four corners per face
-	 * @param section goes into every block
 	 * @param areTextured whether the entries get the texture and the edges instead of the second color, which is the same as the first one
 	 * then
 	 * @return how many entries there are, whole blocks
 	 */
-	int pack(ByteBuffer data, int quads, int section, boolean areTextured) {
+	int pack(ByteBuffer data, int quads, boolean areTextured) {
 		this.areTextured = areTextured;
 		corners = data.slice().order(ByteOrder.nativeOrder());
 		if (keys.length < quads) {
@@ -130,9 +128,15 @@ final class FarQuads {
 		int most = Quads.whole(quads + 6 * whole);
 		entries = room(entries, most * BYTES);
 		blocks = room(blocks, most / Quads.BLOCK * BLOCK_BYTES);
-		this.section = section;
 		write(quads);
 		return count;
+	}
+
+	/** Writes into all of these blocks which section they belong to. Before that it is nobody's. */
+	static void belongTo(int section, ByteBuffer blocks) {
+		for (int at = blocks.position() + 12; at < blocks.limit(); at += BLOCK_BYTES) {
+			blocks.putInt(at, blocks.getInt(at) | section);
+		}
 	}
 
 	private static ByteBuffer room(ByteBuffer buffer, int bytes) {
@@ -304,7 +308,7 @@ final class FarQuads {
 	private void finishBlock() {
 		int at = (count / Quads.BLOCK - 1) * BLOCK_BYTES;
 		blocks.putInt(at, lowX | lowY << 16).putInt(at + 4, lowZ | highX << 16).putInt(at + 8, highY | highZ << 16)
-				.putInt(at + 12, section | sides << 24);
+				.putInt(at + 12, sides << 24);
 		sides = 0;
 	}
 }

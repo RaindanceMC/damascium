@@ -3,7 +3,7 @@ package de.raindancer118.damascium.engine;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-/** Collects rectangles for {@link FarTerrain#add}, in the form that Distant Horizons sends them, and with textures. */
+/** Collects rectangles for {@link FarTerrain#pack}, in the form that Distant Horizons sends them, and with textures. */
 public final class FarFaces {
 	public static final int DOWN = 0;
 	public static final int UP = 1;

@@ -23,7 +23,7 @@ class FarFacesTest {
 					1 + random.nextInt(64), random.nextInt(256), random.nextInt(16), random.nextInt() | 0xFF << 24, 1 + i, i & 0xFF);
 		}
 		var packer = new FarQuads();
-		int entries = packer.pack(faces.data(), faces.count(), 7, true);
+		int entries = packer.pack(faces.data(), faces.count(), true);
 		assertEquals(Quads.whole(FACES), entries);
 		var textures = new HashSet<Integer>();
 		for (int entry = 0; entry < entries; entry++) {

@@ -1,44 +1,38 @@
 package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.engine.FarFaces;
+import de.raindancer118.damascium.engine.FarTerrain;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.LongStream;
+import java.util.stream.Stream;
 import net.minecraft.Util;
 
 /** Finds the faces of tiles, on the threads that Minecraft has for work in the background. */
 final class TileBuilder {
-	/** The faces of a tile. Whoever gets one has to call {@link #release} when it needs them no more. */
-	final class Built {
-		final long tile;
-		/** Null if there is nothing to see. */
-		private final TileMesher mesher;
-
-		private Built(long tile, TileMesher mesher) {
-			this.tile = tile;
-			this.mesher = mesher;
+	/**
+	 * The faces of a tile, ready for the graphics card. Whoever gets one has to {@link #free} what it does not give away.
+	 *
+	 * @param solid null if there are none, and so for the others
+	 */
+	record Built(long tile, FarTerrain.Packed solid, FarTerrain.Packed clear, FarTerrain.Packed plants) {
+		static Built nothing(long tile) {
+			return new Built(tile, null, null, null);
 		}
 
-		/** @return null if there are none */
-		FarFaces solid() {
-			return mesher == null || mesher.solid.count() == 0 ? null : mesher.solid;
+		private static Built of(long tile, TileMesher from) {
+			return new Built(tile, packed(from.solid), packed(from.clear), packed(from.plants));
 		}
 
-		FarFaces clear() {
-			return mesher == null || mesher.clear.count() == 0 ? null : mesher.clear;
+		private static FarTerrain.Packed packed(FarFaces faces) {
+			return faces.count() == 0 ? null : FarTerrain.pack(faces);
 		}
 
-		/** @return see {@link TileMesher#plants} */
-		FarFaces plants() {
-			return mesher == null || mesher.plants.count() == 0 ? null : mesher.plants;
-		}
-
-		void release() {
-			if (mesher != null) {
-				meshers.add(mesher);
-			}
+		void free() {
+			Stream.of(solid, clear, plants).filter(Objects::nonNull).forEach(FarTerrain.Packed::free);
 		}
 	}
 
@@ -50,6 +44,8 @@ final class TileBuilder {
 	private final ConcurrentLinkedQueue<Built> finished = new ConcurrentLinkedQueue<>();
 	private final ArrayBlockingQueue<TileMesher> meshers = new ArrayBlockingQueue<>(2 * TileKeeper.THREADS);
 	private volatile Substances substances;
+	/** Whether nobody asks for {@link #next} any more. */
+	private volatile boolean isClosed;
 
 	/**
 	 * @param keeper has the tiles
@@ -77,7 +73,7 @@ final class TileBuilder {
 				isOnItsWay = start(data, tile, staysInSections, blendRadius);
 			} finally {
 				if (!isOnItsWay) {
-					finished.add(new Built(tile, null));
+					finish(Built.nothing(tile));
 				}
 			}
 		}, withNeighbours(tile));
@@ -121,7 +117,7 @@ final class TileBuilder {
 			return false;
 		}
 		Util.backgroundExecutor().execute(() -> {
-			Built built = null;
+			var built = Built.nothing(tile);
 			try {
 				var substances = this.substances;
 				var columns = filled(tile, known, substances);
@@ -131,13 +127,10 @@ final class TileBuilder {
 				var looks = substances.new Looks();
 				looks.open(tile, columns, neighbours, blendRadius);
 				mesher.mesh(looks, columns, TileKey.level(tile), neighbours, staysInSections);
-				built = new Built(tile, mesher);
+				built = Built.of(tile, mesher);
 			} finally {
-				if (built == null) {
-					meshers.add(mesher);
-					built = new Built(tile, null);
-				}
-				finished.add(built);
+				meshers.add(mesher);
+				finish(built);
 			}
 		});
 		return true;
@@ -156,8 +149,27 @@ final class TileBuilder {
 		return mesher;
 	}
 
+	private void finish(Built built) {
+		finished.add(built);
+		if (isClosed) {
+			freeAll();
+		}
+	}
+
 	/** @return null if there is none right now */
 	Built next() {
 		return finished.poll();
+	}
+
+	/** Afterwards nobody has to take what is still on its way. */
+	void close() {
+		isClosed = true;
+		freeAll();
+	}
+
+	private void freeAll() {
+		for (Built built; (built = next()) != null;) {
+			built.free();
+		}
 	}
 }

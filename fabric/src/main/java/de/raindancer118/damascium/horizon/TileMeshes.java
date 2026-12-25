@@ -1,6 +1,5 @@
 package de.raindancer118.damascium.horizon;
 
-import de.raindancer118.damascium.engine.FarFaces;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.horizon.TileTree.State;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -69,21 +68,21 @@ final class TileMeshes {
 
 	void take(TileBuilder.Built built) {
 		onTheirWay--;
-		var entry = entries.get(built.tile);
-		if (entry != null) {
-			entry.isOnItsWay = false;
-			remove(entry);
-			entry.solid = add(built.solid());
-			entry.clear = add(built.clear());
-			var plants = built.plants();
-			entry.plants = plants == null ? null : terrain.addPlants(plants.data(), plants.count());
-			entry.state = entry.solid == null && entry.clear == null ? State.NOTHING : State.READY;
+		var entry = entries.get(built.tile());
+		if (entry == null) {
+			built.free();
+			return;
 		}
-		built.release();
+		entry.isOnItsWay = false;
+		remove(entry);
+		entry.solid = add(built.solid(), false);
+		entry.clear = add(built.clear(), false);
+		entry.plants = add(built.plants(), true);
+		entry.state = entry.solid == null && entry.clear == null ? State.NOTHING : State.READY;
 	}
 
-	private FarTerrain.Mesh add(FarFaces faces) {
-		return faces == null ? null : terrain.add(faces.data(), faces.count(), true);
+	private FarTerrain.Mesh add(FarTerrain.Packed faces, boolean arePlants) {
+		return faces == null ? null : terrain.add(faces, arePlants);
 	}
 
 	private void remove(Entry entry) {

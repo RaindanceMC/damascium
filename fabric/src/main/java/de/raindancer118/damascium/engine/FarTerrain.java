@@ -10,7 +10,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import net.minecraft.Util;
@@ -38,7 +40,7 @@ public final class FarTerrain {
 		final int layer;
 		private final int[] layers = new int[Layer.COUNT];
 		/** Null once {@link #store} is through. */
-		private CompletableFuture<FarQuads> packing;
+		private CompletableFuture<Packed> packing;
 		int first;
 		int count;
 
@@ -51,6 +53,28 @@ public final class FarTerrain {
 		/** @return 0 until they are on the graphics card */
 		public int faces() {
 			return count;
+		}
+	}
+
+	/** Faces in the form that the graphics card wants. Whoever has them has to {@link #free} them or give them to {@link #add}. */
+	public static final class Packed {
+		private final ByteBuffer entries;
+		private final ByteBuffer blocks;
+
+		private Packed(FarQuads from) {
+			entries = copy(from.entries());
+			blocks = copy(from.blocks());
+		}
+
+		private static ByteBuffer copy(ByteBuffer from) {
+			var copy = MemoryUtil.memAlloc(from.remaining());
+			MemoryUtil.memCopy(from, copy);
+			return copy;
+		}
+
+		public void free() {
+			MemoryUtil.memFree(entries);
+			MemoryUtil.memFree(blocks);
 		}
 	}
 
@@ -87,8 +111,10 @@ public final class FarTerrain {
 	/** Enough for more than Distant Horizons can show at all. Some drivers let a shader see much less. */
 	private static final long LEAST_LIMIT = 1L << 30;
 
-	/** Each takes about a megabyte. */
-	private static final int MOST_PACKERS = 8;
+	/** So many of the meshes that come in plain bytes are packed at the same time. */
+	private static final int MOST_WAITING = 8;
+	/** One for each thread that has packed something at the same time as others. They take about a megabyte. */
+	private static final Queue<FarQuads> PACKERS = new ConcurrentLinkedQueue<>();
 	/** How large a block stays for plants, in pixels for each that an edge of far terrain may be off. See docs/proof/horizon.md, 5 */
 	private static final float PLANT_PIXELS = 2 / 3F;
 	/** How far faces reach over their edges, in pixels in the middle of the picture. See docs/proof/horizon.md, 4. */
@@ -125,7 +151,6 @@ public final class FarTerrain {
 
 	/** What other threads are packing. */
 	private final ArrayDeque<Mesh> waiting = new ArrayDeque<>();
-	private final ArrayDeque<FarQuads> packers = new ArrayDeque<>();
 	private final ArrayDeque<Integer> freeIds = new ArrayDeque<>();
 	/** Gone, but the next picture still starts with what the last one has seen of them. */
 	private final List<Mesh> leaving = new ArrayList<>();
@@ -187,34 +212,34 @@ public final class FarTerrain {
 				+ ShaderTexts.whole("pattern.glsl") + ShaderTexts.whole("look.glsl");
 	}
 
+	/** On any thread but the one that draws, a large mesh would hold up a picture for milliseconds. */
+	public static Packed pack(FarFaces faces) {
+		return pack(faces.data(), faces.count(), true);
+	}
+
+	private static Packed pack(ByteBuffer data, int quads, boolean areTextured) {
+		var known = PACKERS.poll();
+		var packer = known == null ? new FarQuads() : known;
+		packer.pack(data, quads, areTextured);
+		var packed = new Packed(packer);
+		PACKERS.add(packer);
+		return packed;
+	}
+
 	/**
-	 * Takes the faces out of a buffer that the caller may use for something else afterwards. Other threads pack them, a large mesh would
-	 * hold up a picture for milliseconds.
-	 *
-	 * @param quads how many faces of 64 bytes
-	 * @param areTextured whether they have textures from {@link FarTextures}
+	 * Takes the faces out of a buffer that the caller may use for something else afterwards. Other threads pack them.
+	 * @param quads how many faces of 64 bytes, without textures
 	 */
-	public Mesh add(ByteBuffer data, int quads, boolean areTextured) {
-		return add(data, quads, areTextured, SOLID);
-	}
-
-	/** The same for the sheets of plants, which can be seen from both sides. */
-	public Mesh addPlants(ByteBuffer data, int quads) {
-		return add(data, quads, true, PLANTS);
-	}
-
-	private Mesh add(ByteBuffer data, int quads, boolean areTextured, int layer) {
-		if (waiting.size() == MOST_PACKERS) {
+	public Mesh add(ByteBuffer data, int quads) {
+		if (waiting.size() == MOST_WAITING) {
 			store(waiting.pop());
 		}
-		var mesh = new Mesh(freeIds.isEmpty() ? ids++ : freeIds.pop(), areTextured, layer);
+		var mesh = mesh(false, SOLID);
 		var copy = MemoryUtil.memAlloc(quads * FarQuads.QUAD_BYTES);
 		MemoryUtil.memCopy(MemoryUtil.memAddress(data), MemoryUtil.memAddress(copy), copy.capacity());
-		var packer = packers.isEmpty() ? new FarQuads() : packers.pop();
 		mesh.packing = CompletableFuture.supplyAsync(() -> {
 			try {
-				packer.pack(copy, quads, mesh.id, areTextured);
-				return packer;
+				return pack(copy, quads, false);
 			} finally {
 				MemoryUtil.memFree(copy);
 			}
@@ -223,9 +248,24 @@ public final class FarTerrain {
 		return mesh;
 	}
 
+	/**
+	 * Copies the faces to the graphics card.
+	 * @param faces with textures from {@link FarTextures}
+	 * @param arePlants whether they are sheets, which can be seen from both sides
+	 */
+	public Mesh add(Packed faces, boolean arePlants) {
+		var mesh = mesh(true, arePlants ? PLANTS : SOLID);
+		store(mesh, faces);
+		return mesh;
+	}
+
+	private Mesh mesh(boolean areTextured, int layer) {
+		return new Mesh(freeIds.isEmpty() ? ids++ : freeIds.pop(), areTextured, layer);
+	}
+
 	public void remove(Mesh mesh) {
 		if (mesh.packing != null) {
-			packers.push(mesh.packing.join());
+			mesh.packing.join().free();
 			waiting.remove(mesh);
 		} else if (mesh.count > 0) {
 			visible.listing.account(mesh.layers, -1);
@@ -272,10 +312,21 @@ public final class FarTerrain {
 	}
 
 	private void store(Mesh mesh) {
-		var packer = mesh.packing.join();
+		var faces = mesh.packing.join();
 		mesh.packing = null;
-		packers.push(packer);
-		mesh.count = packer.entries().remaining() / FarQuads.BYTES;
+		store(mesh, faces);
+	}
+
+	private void store(Mesh mesh, Packed faces) {
+		try {
+			upload(mesh, faces);
+		} finally {
+			faces.free();
+		}
+	}
+
+	private void upload(Mesh mesh, Packed faces) {
+		mesh.count = faces.entries.remaining() / FarQuads.BYTES;
 		if (mesh.count == 0) {
 			return;
 		}
@@ -288,8 +339,9 @@ public final class FarTerrain {
 			mesh.count = 0;
 			return;
 		}
-		entries.write((long) mesh.first * FarQuads.BYTES, packer.entries());
-		blocks.write((long) mesh.first / Quads.BLOCK * FarQuads.BLOCK_BYTES, packer.blocks());
+		FarQuads.belongTo(mesh.id, faces.blocks);
+		entries.write((long) mesh.first * FarQuads.BYTES, faces.entries);
+		blocks.write((long) mesh.first / Quads.BLOCK * FarQuads.BLOCK_BYTES, faces.blocks);
 		mesh.layers[mesh.layer] = mesh.count;
 		visible.listing.account(mesh.layers, 1);
 		stored++;

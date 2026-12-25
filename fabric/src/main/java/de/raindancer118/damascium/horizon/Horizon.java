@@ -26,6 +26,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -47,8 +48,11 @@ public final class Horizon {
 	 * gone elsewhere.
 	 */
 	private static final int[] MOST_ON_THEIR_WAY = {4, 16, 48};
-	/** For each picture. */
-	private static final int[] MOST_NEW = {1, 2, 6};
+	/** For each picture, the part of its time in which tiles go to the graphics card. */
+	private static final double[] SHARE_FOR_NEW = {0.02, 0.05, 0.2};
+	/** So long at least, or it would take forever with hundreds of pictures a second, and never longer than one can feel. */
+	private static final long LEAST_FOR_NEW = 50_000;
+	private static final long MOST_FOR_NEW = 4_000_000;
 	/** After so many blocks it is time to look which tiles are fine enough. */
 	private static final double STEP = 8;
 	/** How far into the render distance tiles are kept ready, for chunks that go. */
@@ -88,6 +92,8 @@ public final class Horizon {
 	private double selectedCell;
 	private long selectedAt;
 	private long now;
+	/** Nanoseconds from the last picture to this one. */
+	private long picture;
 	private long lastTidied;
 	private int nearBlocks;
 	/** What is drawn from its blocks. Less with a shader pack, and that is found again for another chunk or another version. */
@@ -330,6 +336,7 @@ public final class Horizon {
 		touched.addAll(fresh.chunks());
 		touched.longStream().filter(this::isLit).forEach(this::scan);
 		keeper.close();
+		builder.close();
 		meshes.clear();
 	}
 
@@ -337,7 +344,9 @@ public final class Horizon {
 
 	/** Before each picture. */
 	public void update(Engine engine, Vec3 camera) {
+		long last = now;
 		now = System.nanoTime();
+		picture = now - last;
 		scanFresh();
 		boolean isNew = takeFinished();
 		findNear(engine, camera);
@@ -363,14 +372,15 @@ public final class Horizon {
 		for (Long tile; (tile = changed.poll()) != null;) {
 			isNew |= meshes.changed(tile);
 		}
-		for (int i = 0; i < MOST_NEW[Settings.get().horizonPace]; i++) {
+		long end = now + Mth.clamp((long) (picture * SHARE_FOR_NEW[Settings.get().horizonPace]), LEAST_FOR_NEW, MOST_FOR_NEW);
+		do {
 			var built = builder.next();
 			if (built == null) {
 				break;
 			}
 			meshes.take(built);
 			isNew = true;
-		}
+		} while (System.nanoTime() < end);
 		return isNew;
 	}
 
