@@ -68,7 +68,7 @@ class SettingsTest {
 		var settings = new Settings(folder.resolve("none.properties"));
 		var optional = Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
 				"previewInWorld", "explores", "skinDepth", "bendingCapes", "lookedAt", "gearState", "effectTimes", "pickedUp",
-				"tooltipPictures", "smoothLids", "chatSlide", "bushyLeaves", "fullCrops", "fullPetals", "fluffyWool", "redstoneSigns");
+				"tooltipPictures", "smoothLids", "chatSlide", "bushyLeaves", "fullPetals", "fluffyWool", "redstoneSigns");
 		var living = Arrays.stream(Living.class.getRecordComponents()).map(RecordComponent::getName).toList();
 		for (var field : Settings.class.getFields()) {
 			String name = field.getName();

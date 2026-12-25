@@ -89,22 +89,6 @@ final class Cards {
 		return new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), patch.sprite, quad.isShade());
 	}
 
-	/** Shortens a quad from its upper end, and takes the lower end from its texture instead, so flames keep their tips. */
-	static BakedQuad lowered(BakedQuad quad, float height) {
-		int[] data = quad.getVertices().clone();
-		int[] byHeight = byHeight(quad);
-		for (int i = 0; i < CORNERS / 2; i++) {
-			int low = byHeight[i];
-			// The other one of the two is on the opposite side
-			int high = Math.abs(low - byHeight[2]) == 2 ? byHeight[3] : byHeight[2];
-			var bottom = corner(quad, low);
-			put(data, high, corner(quad, high).sub(bottom).mul(height).add(bottom));
-			data[low * INTS + U] = Float.floatToRawIntBits(u(quad, high) + (u(quad, low) - u(quad, high)) * height);
-			data[low * INTS + V] = Float.floatToRawIntBits(v(quad, high) + (v(quad, low) - v(quad, high)) * height);
-		}
-		return new BakedQuad(data, quad.getTintIndex(), quad.getDirection(), quad.getSprite(), quad.isShade());
-	}
-
 	/** @return the corners by their height, the lowest first */
 	private static int[] byHeight(BakedQuad quad) {
 		return IntStream.range(0, CORNERS).boxed().sorted(Comparator.comparing(i -> corner(quad, i).y)).mapToInt(i -> i).toArray();

@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.platform.Additions;
+import de.raindancer118.damascium.shading.BlockMark;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -43,6 +44,8 @@ final class BlockMesher {
 	private final StateQuads.Look asked = new StateQuads.Look();
 	/** Which side the corners below belong to, and whether to its outside. */
 	private int cornersOf;
+	/** Whether roots may still come that the shader pack must not take for leaves. */
+	private boolean awaitsRoots;
 	/** The index the sink has the colour of. */
 	private int tint = NO_TINT;
 
@@ -59,6 +62,7 @@ final class BlockMesher {
 		state = traits.state;
 		offset = state.hasOffsetFunction() ? state.getOffset(region, pos) : null;
 		cornersOf = -1;
+		awaitsRoots = traits.rootMark != traits.mark;
 		if (tint != -1) {
 			tint = NO_TINT;
 		}
@@ -229,6 +233,10 @@ final class BlockMesher {
 	}
 
 	private void emit(PackedQuad quad) {
+		if (awaitsRoots && quad.shaded) {
+			awaitsRoots = false;
+			sink.mark(BlockMark.at(region.traits(Region.index(x, y, z)).rootMark, x, y, z));
+		}
 		if (quad.tint != tint) {
 			tint = quad.tint;
 			sink.tint(tint == -1 ? -1 : colors.getColor(state, region, pos, tint));

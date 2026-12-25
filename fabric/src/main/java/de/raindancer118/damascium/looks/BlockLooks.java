@@ -11,8 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LeavesBlock;
@@ -26,17 +26,17 @@ import net.minecraft.world.level.block.state.BlockState;
  * them, for all blocks at once whenever something changes.
  */
 public final class BlockLooks {
-	private static final int UNCHANGED_FIRE = 100;
+	/** One of {@link Settings#cropShape}. */
+	private static final int SOLID = 2;
 	/** Has one color everywhere, and that is nearly white. */
 	private static final ResourceLocation PLAIN = ResourceLocation.withDefaultNamespace("block/white_concrete");
 
 	/** What the settings ask for. */
-	private record Wish(boolean leaves, boolean crops, boolean petals, boolean wool, int fire, boolean signs) {
-		static final Wish NOTHING = new Wish(false, false, false, false, UNCHANGED_FIRE, false);
+	private record Wish(boolean leaves, int crops, boolean petals, boolean wool, boolean signs) {
+		static final Wish NOTHING = new Wish(false, 0, false, false, false);
 
 		static Wish of(Settings settings) {
-			return new Wish(settings.bushyLeaves, settings.fullCrops, settings.fullPetals, settings.fluffyWool, settings.fireHeight,
-					settings.redstoneSigns);
+			return new Wish(settings.bushyLeaves, settings.cropShape, settings.fullPetals, settings.fluffyWool, settings.redstoneSigns);
 		}
 
 		boolean needsSprites() {
@@ -51,6 +51,8 @@ public final class BlockLooks {
 	private static volatile boolean hasSprites;
 	/** Leaves with sheets that nobody can see from inside a tree. */
 	private static volatile Set<BakedModel> bushy = Collections.emptySet();
+	/** Plants with roots like {@link SolidCrops} makes them. */
+	private static volatile Set<BakedModel> rooted = Collections.emptySet();
 
 	private BlockLooks() {}
 
@@ -68,6 +70,7 @@ public final class BlockLooks {
 		plain = models;
 		shown = Wish.of(Settings.get());
 		bushy = Collections.emptySet();
+		rooted = Collections.emptySet();
 		if (shown.equals(Wish.NOTHING)) {
 			return models;
 		}
@@ -104,6 +107,11 @@ public final class BlockLooks {
 		return bushy.contains(model);
 	}
 
+	/** @return whether the last quads of a plant, all that are shaded, belong to roots, which do not bend in the wind */
+	public static boolean hasRoots(BakedModel model) {
+		return rooted.contains(model);
+	}
+
 	/** @param settings with leaves that have no holes, which would make the twigs opaque */
 	public static boolean needsHoles(Settings settings) {
 		return settings.bushyLeaves;
@@ -119,9 +127,9 @@ public final class BlockLooks {
 		private final Map<BakedModel, BakedModel> changed = new IdentityHashMap<>();
 		private final Map<BakedModel, Map<Signs, BakedModel>> signed = new IdentityHashMap<>();
 		private final Set<BakedModel> bushy = Collections.newSetFromMap(new IdentityHashMap<>());
+		private final Set<BakedModel> rooted = Collections.newSetFromMap(new IdentityHashMap<>());
 		private final Dress leaves;
 		private final Dress wool;
-		private final Dress fire;
 		private final UnaryOperator<BakedModel> none = model -> model;
 
 		Wardrobe(Wish wish) {
@@ -129,7 +137,6 @@ public final class BlockLooks {
 			var atlas = Minecraft.getInstance().getModelManager().getAtlas(InventoryMenu.BLOCK_ATLAS);
 			leaves = new BushyLeaves(sprite -> LookSprites.ragged(atlas, sprite));
 			wool = new Fur(sprite -> LookSprites.hair(atlas, sprite));
-			fire = new LowFire(wish.fire / (float) UNCHANGED_FIRE);
 		}
 
 		Map<BlockState, BakedModel> dress(Map<BlockState, BakedModel> models) {
@@ -145,6 +152,7 @@ public final class BlockLooks {
 				}
 			});
 			BlockLooks.bushy = bushy;
+			BlockLooks.rooted = rooted;
 			return result;
 		}
 
@@ -159,9 +167,8 @@ public final class BlockLooks {
 					return dressed;
 				};
 			}
-			if (wish.crops && (block instanceof CropBlock || block instanceof NetherWartBlock)) {
-				Dress crops = FullPlants::crops;
-				return model -> crops.on(state, model, FullPlants.VARIANTS, false);
+			if (wish.crops > 0 && (block instanceof CropBlock || block instanceof NetherWartBlock)) {
+				return model -> crops(state, model);
 			}
 			if (wish.petals && block instanceof PinkPetalsBlock) {
 				Dress petals = FullPlants::petals;
@@ -170,10 +177,16 @@ public final class BlockLooks {
 			if (wish.wool && isWool(block)) {
 				return model -> wool.on(state, model, 1, true);
 			}
-			if (wish.fire < UNCHANGED_FIRE && block instanceof BaseFireBlock) {
-				return model -> fire.on(state, model, 1, false);
-			}
 			return none;
+		}
+
+		private BakedModel crops(BlockState state, BakedModel model) {
+			Dress crops = wish.crops == SOLID ? SolidCrops::change : FullPlants::crops;
+			var dressed = crops.on(state, model, FullPlants.VARIANTS, false);
+			if (dressed != model && dressed.getQuads(state, null, RandomSource.create(0)).getLast().isShade()) {
+				rooted.add(dressed);
+			}
+			return dressed;
 		}
 
 		private BakedModel sign(BlockState state, BakedModel model) {

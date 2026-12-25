@@ -18,6 +18,6 @@ Ideas came from others, too, with code of our own:
 - **Distant Horizons** (James Seibel and contributors, LGPL-3.0): land beyond the render distance in simpler and simpler forms, and the programs of shader packs for it, from its public interface. How we find, store and draw that land is worked out in [horizon.md](proof/horizon.md).
 - **Complementary Reimagined** (EminGT): the soft and warm look that our own shader pack is after. Nothing of it is in our pack, its shaders and pictures are made from scratch.
 - **Honeydusk** (Exocutor, LGPL-3.0): that a mod for speed can also have a living world, and which effects people like there.
-- **Better Leaves** (Motschen), **Bushy Petals**, **Fancy Crops**, **Fluffy Carpets**, **Redstone Tweaks** and **Low On Fire**: resource packs that showed how much players like fuller plants and readable redstone. Ours are shapes that the mod works out from whatever textures are there, nothing comes from these packs.
+- **Better Leaves** (Motschen), **Bushy Petals**, **Fancy Crops** (Bee), **3D crops Revamped** (MintyJank), **Fluffy Carpets**, **Redstone Tweaks** and **Low On Fire**: resource packs that showed how much players like fuller plants and readable redstone. Ours are shapes that the mod works out from whatever textures are there, nothing comes from these packs.
 - **labPBR**: the format of normal and specular maps in resource packs, from its public documentation.
 - **Stochastic Simplification of Aggregate Detail** (Cook, Halstead, Planck, Ryu, 2007): fewer and wider blades of grass in the distance.

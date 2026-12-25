@@ -9,16 +9,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Flames in front of the eyes sink as far as those on blocks are shorter. */
+/** A player who burns sees more of what is behind the flames. */
 @Mixin(ScreenEffectRenderer.class)
 abstract class ScreenEffectRendererMixin {
-	/** At this height of the fire they would be below the picture. */
-	private static final float GONE = 0.6F;
+	/** That much lower they would be below the picture. */
+	private static final float GONE = 0.45F;
 
 	/** Each of the two flames moves the pose once. */
 	@Inject(method = "renderFire", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(FFF)V"))
 	private static void damascium$sink(Minecraft game, PoseStack pose, CallbackInfo ci) {
-		int height = Settings.get().fireHeight;
+		int height = Settings.get().flamesInView;
 		if (height < 100) {
 			pose.translate(0, (height / 100F - 1) * GONE, 0);
 		}

@@ -15,14 +15,14 @@ public final class Extras {
 
 	static {
 		for (var name : List.of("skinDepth", "bendingCapes", "smoothLids", "chatSlide", "lookedAt", "gearState", "effectTimes", "pickedUp",
-				"tooltipPictures", "bushyLeaves", "fullCrops", "fullPetals", "fluffyWool", "redstoneSigns")) {
+				"tooltipPictures", "bushyLeaves", "fullPetals", "fluffyWool", "redstoneSigns")) {
 			PLAIN.put(name, false);
 		}
 		for (var name : List.of("christmasChests", "nightEyes", "cameraLean", "softLanding", "idleBreath", "lowHealth", "chatTimes",
-				"crosshair")) {
+				"crosshair", "cropShape")) {
 			PLAIN.put(name, 0);
 		}
-		PLAIN.put("fireHeight", 100);
+		PLAIN.put("flamesInView", 100);
 		for (var name : Atmosphere.names()) {
 			PLAIN.put(name, 0);
 		}

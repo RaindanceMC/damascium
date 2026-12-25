@@ -66,6 +66,8 @@ public final class BlockTraits {
 	final boolean leaves;
 	/** Has twigs that end inside the blocks around, see {@link BlockLooks#isBushy}. */
 	final boolean bushy;
+	/** Like {@link #mark} for the shaded quads of a plant, which are its roots and stay where they are in the wind. */
+	final int rootMark;
 	/** Short grass, ferns and the tall ones. Farther away they may be left out, see {@link Settings#grassDistance}. */
 	final boolean grass;
 	/** What {@link Region#cell} tells besides the light from outside, if that does not depend on the place. Otherwise 0. */
@@ -106,6 +108,7 @@ public final class BlockTraits {
 				: this;
 		leaves = filled || this.filled != this;
 		bushy = BlockLooks.isBushy(model);
+		rootMark = passes != null && BlockLooks.hasRoots(model) ? BlockMark.of(-1, false, state.getLightEmission()) : mark;
 		grass = block instanceof TallGrassBlock || block == Blocks.TALL_GRASS || block == Blocks.LARGE_FERN;
 		// Other mods may decide by the place, there is no way to tell
 		boolean fixed = !dynamic && !Additions.glowsByPlace(state) && isMinecrafts(state.isViewBlocking.getClass())

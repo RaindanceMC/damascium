@@ -425,15 +425,14 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						own("smoothLids", () -> settings.smoothLids, value -> settings.smoothLids = value)),
 				List.of(
 						look("bushyLeaves", () -> settings.bushyLeaves, value -> settings.bushyLeaves = value),
-						look("fullCrops", () -> settings.fullCrops, value -> settings.fullCrops = value),
+						own("cropShape", 0, 2, 1, oneOf("value.minecraft", "value.fuller", "value.solid"), () -> settings.cropShape, n -> {
+							settings.cropShape = n;
+							BlockLooks.update();
+						}),
 						look("fullPetals", () -> settings.fullPetals, value -> settings.fullPetals = value),
 						look("fluffyWool", () -> settings.fluffyWool, value -> settings.fluffyWool = value),
-						new Option.Range(Words.of("option.fireHeight"), About.of("fireHeight"), 25, 100, 5, true, n -> n + " %",
-								() -> settings.fireHeight, n -> {
-									settings.fireHeight = n;
-									BlockLooks.update();
-								}),
-						look("redstoneSigns", () -> settings.redstoneSigns, value -> settings.redstoneSigns = value)),
+						look("redstoneSigns", () -> settings.redstoneSigns, value -> settings.redstoneSigns = value),
+						own("flamesInView", 25, 100, 5, n -> n + " %", () -> settings.flamesInView, n -> settings.flamesInView = n)),
 				List.of(
 						own("cameraLean", 0, 200, 10, Pages::percentOrOff, () -> settings.cameraLean, n -> settings.cameraLean = n),
 						own("softLanding", 0, 200, 10, Pages::percentOrOff, () -> settings.softLanding, n -> settings.softLanding = n),

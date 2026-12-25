@@ -130,14 +130,16 @@ public final class Settings {
 	public boolean bendingCapes = false;
 	/** Lids of chests and shulker boxes move like something with weight. */
 	public boolean smoothLids = false;
-	// Shapes of blocks, see BlockLooks. The fire is in percent of its height, also where it burns in front of the eyes
+	// Shapes of blocks, see BlockLooks
 	public boolean bushyLeaves = false;
-	public boolean fullCrops = false;
+	/** 0 as in Minecraft, 1 with more sheets, 2 in three dimensions. */
+	public int cropShape = 0;
 	public boolean fullPetals = false;
 	public boolean fluffyWool = false;
-	public int fireHeight = 100;
 	/** Writes on redstone how strong it is and which way things go. */
 	public boolean redstoneSigns = false;
+	/** Percent of the flames in front of the eyes of a player who burns. */
+	public int flamesInView = 100;
 	/** Whether the key to zoom does anything. */
 	public boolean zoom = true;
 	// What the interface shows about things: the name of what the player looks at, how long gear and effects last, what was picked up
@@ -324,7 +326,8 @@ public final class Settings {
 		crosshairSize = Math.clamp(crosshairSize, 1, 12);
 		crosshairGap = Math.clamp(crosshairGap, 0, 8);
 		crosshairWidth = Math.clamp(crosshairWidth, 50, 200);
-		fireHeight = Math.clamp(fireHeight, 25, 100);
+		cropShape = Math.clamp(cropShape, 0, 2);
+		flamesInView = Math.clamp(flamesInView, 25, 100);
 		lowHealth = Math.clamp(lowHealth, 0, 100);
 		cameraLean = Math.clamp(cameraLean, 0, 200);
 		softLanding = Math.clamp(softLanding, 0, 200);

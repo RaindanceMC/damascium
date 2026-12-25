@@ -220,7 +220,8 @@ final class Prices {
 	private static void planLooks(Settings own) {
 		var looks = new LinkedHashMap<String, Consumer<Boolean>>();
 		looks.put("bushyLeaves", value -> own.bushyLeaves = value);
-		looks.put("fullCrops", value -> own.fullCrops = value);
+		looks.put("fullCrops", value -> own.cropShape = value ? 1 : 0);
+		looks.put("solidCrops", value -> own.cropShape = value ? 2 : 0);
 		looks.put("fullPetals", value -> own.fullPetals = value);
 		looks.put("fluffyWool", value -> own.fluffyWool = value);
 		looks.put("redstoneSigns", value -> own.redstoneSigns = value);

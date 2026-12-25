@@ -29,7 +29,7 @@ final class FullPlants {
 	/** For plants that are the same upright picture on all quads. */
 	static boolean crops(Dress.Quads quads, int variant) {
 		var old = quads.at(null);
-		if (old.isEmpty() || !old.stream().allMatch(quad -> isPicture(quad, old.getFirst()))) {
+		if (!isField(old)) {
 			return false;
 		}
 		var like = old.getFirst();
@@ -44,6 +44,10 @@ final class FullPlants {
 			old.addAll(sheet(patch, like, TURNS[variant] + 45 + 90 * i, 0, 0, height));
 		}
 		return true;
+	}
+
+	static boolean isField(List<BakedQuad> quads) {
+		return !quads.isEmpty() && quads.stream().allMatch(quad -> isPicture(quad, quads.getFirst()));
 	}
 
 	private static boolean isPicture(BakedQuad quad, BakedQuad first) {
