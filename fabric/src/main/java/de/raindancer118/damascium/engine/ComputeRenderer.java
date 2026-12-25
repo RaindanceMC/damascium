@@ -629,7 +629,6 @@ final class ComputeRenderer extends TerrainRenderer {
 	void delete() {
 		super.delete();
 		if (stopwatch != null) {
-			stopwatch.delete();
 			draws.delete();
 		}
 		if (pack != null) {

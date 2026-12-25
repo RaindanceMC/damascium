@@ -116,6 +116,5 @@ final class PackPainter {
 
 	void delete() {
 		feedback.delete();
-		stopwatch.delete();
 	}
 }

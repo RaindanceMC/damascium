@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.mixin;
 
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.engine.FramePacing;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,6 +12,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RenderSystem.class)
 abstract class RenderSystemMixin {
 	private static final String SWAP = "Lorg/lwjgl/glfw/GLFW;glfwSwapBuffers(J)V";
+
+	/**
+	 * Minecraft asks for events before the swap and again behind it, and does nothing in between that could depend on them. Once is enough,
+	 * see docs/PROOF.md, lemma 49. Mods that handle events themselves may have taken this call away.
+	 */
+	@WrapWithCondition(
+			method = "flipFrame",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;pollEvents()V", ordinal = 0),
+			require = 0)
+	private static boolean damascium$asksForEvents() {
+		return false;
+	}
 
 	@Inject(method = "flipFrame", at = @At(value = "INVOKE", target = SWAP, remap = false))
 	private static void damascium$handOver(CallbackInfo ci) {

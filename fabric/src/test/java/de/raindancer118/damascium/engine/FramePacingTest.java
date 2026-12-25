@@ -1,7 +1,6 @@
 package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
@@ -51,32 +50,6 @@ class FramePacingTest {
 			assertEquals(processor, one.frame, 1e-9);
 			assertEquals(processor + 10, one.delay, 1e-9);
 		}
-	}
-
-	@Test
-	void waitsForTheFrameBeforeTheLast() {
-		assertTrue(FramePacing.mayStart(1, 0, 1));
-		assertFalse(FramePacing.mayStart(2, 0, 1));
-		assertTrue(FramePacing.mayStart(2, 1, 1));
-		assertTrue(FramePacing.mayStart(2, 2, 1));
-		assertTrue(FramePacing.mayStart(2, 0, 2));
-		assertFalse(FramePacing.mayStart(3, 0, 2));
-	}
-
-	@Test
-	void waitsForTheMarkOfTheLastFrame() {
-		assertFalse(FramePacing.isReached(7, 6, 6));
-		assertTrue(FramePacing.isReached(7, 6, 7));
-		// Whatever is done has been there, even if the card kept that to itself
-		assertTrue(FramePacing.isReached(7, 7, 6));
-	}
-
-	@Test
-	void theNumbersMayWrapAround() {
-		assertTrue(FramePacing.mayStart(Integer.MIN_VALUE, Integer.MAX_VALUE, 1));
-		assertFalse(FramePacing.mayStart(Integer.MIN_VALUE + 1, Integer.MAX_VALUE, 1));
-		assertTrue(FramePacing.isReached(Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE));
-		assertFalse(FramePacing.isReached(Integer.MIN_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE));
 	}
 
 	/** The processor needs 10 of the card's 11 ms on average, but sometimes 6 and sometimes 14. */

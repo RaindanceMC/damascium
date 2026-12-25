@@ -35,6 +35,9 @@ final class CornerFeedback {
 	/** Left if the pack tells by how much, which leaves the rounding. */
 	private static final float KNOWN_PIXELS = 0.125F;
 
+	/** So many frames without a stamp, and the fence is asked after all. */
+	private static final int PATIENCE = 16;
+
 	/** The same for all that are blended. */
 	private static final int LAYERS = 4;
 
@@ -53,6 +56,9 @@ final class CornerFeedback {
 	private final ByteBuffer answer;
 	/** Signals that the copy is there, 0 without one on its way. */
 	private long fence;
+	/** Behind the fence. Asking for that one instead makes the thread of the driver finish first. */
+	private long stamp;
+	private int unanswered;
 
 	CornerFeedback() {
 		reports.clear();
@@ -141,10 +147,11 @@ final class CornerFeedback {
 			GL45C.glCopyNamedBufferSubData(reports.id(), copy, 0, 0, REPORT_BYTES);
 			reports.clear();
 			fence = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+			stamp = GpuClock.stamp();
+			unanswered = 0;
 			return;
 		}
-		int state = GL32C.glClientWaitSync(fence, 0, 0);
-		if (state == GL32C.GL_ALREADY_SIGNALED || state == GL32C.GL_CONDITION_SATISFIED) {
+		if (GpuClock.isKnown(stamp) || ++unanswered > PATIENCE && isSignaled()) {
 			GL32C.glDeleteSync(fence);
 			fence = 0;
 			for (int layer = 0; layer < LAYERS; layer++) {
@@ -153,6 +160,11 @@ final class CornerFeedback {
 			read(answer.getInt(CUT) != 0, System.nanoTime());
 			tilt.read(answer.slice(HEAD_BYTES, FaceTilt.BYTES).order(ByteOrder.nativeOrder()));
 		}
+	}
+
+	private boolean isSignaled() {
+		int state = GL32C.glClientWaitSync(fence, 0, 0);
+		return state == GL32C.GL_ALREADY_SIGNALED || state == GL32C.GL_CONDITION_SATISFIED;
 	}
 
 	private void read(boolean isAnyCutOff, long now) {

@@ -1,9 +1,8 @@
 package de.raindancer118.damascium.ui;
 
+import de.raindancer118.damascium.engine.GpuClock;
 import java.util.ArrayDeque;
 import java.util.Arrays;
-import org.lwjgl.opengl.GL15C;
-import org.lwjgl.opengl.GL33C;
 
 /**
  * How long a frame really takes: whichever of processor and graphics card needs longer, without waiting for the monitor or a frame limit.
@@ -35,23 +34,9 @@ public final class Meter {
 	private static final class Frame {
 		private final Tally belongsTo = tally;
 		private final long start = System.nanoTime();
-		private final int startQuery = GL15C.glGenQueries();
-		private final int endQuery = GL15C.glGenQueries();
+		private final long startStamp = GpuClock.stamp();
+		private long endStamp;
 		private long cpuNanos;
-
-		private boolean isAnswered() {
-			return GL15C.glGetQueryObjecti(endQuery, GL15C.GL_QUERY_RESULT_AVAILABLE) != 0;
-		}
-
-		private long gpuNanos() {
-			return GL33C.glGetQueryObjecti64(endQuery, GL15C.GL_QUERY_RESULT)
-					- GL33C.glGetQueryObjecti64(startQuery, GL15C.GL_QUERY_RESULT);
-		}
-
-		private void free() {
-			GL15C.glDeleteQueries(startQuery);
-			GL15C.glDeleteQueries(endQuery);
-		}
 	}
 
 	private Meter() {}
@@ -84,7 +69,6 @@ public final class Meter {
 	public static void frameStarts() {
 		if (isEnabled) {
 			current = new Frame();
-			GL33C.glQueryCounter(current.startQuery, GL33C.GL_TIMESTAMP);
 		}
 	}
 
@@ -93,20 +77,22 @@ public final class Meter {
 		if (current == null) {
 			return;
 		}
-		GL33C.glQueryCounter(current.endQuery, GL33C.GL_TIMESTAMP);
+		current.endStamp = GpuClock.stamp();
 		current.cpuNanos = System.nanoTime() - current.start;
 		WAITING.add(current);
 		current = null;
-		while (!WAITING.isEmpty() && WAITING.peek().isAnswered()) {
+		while (!WAITING.isEmpty() && GpuClock.isKnown(WAITING.peek().endStamp)) {
 			var frame = WAITING.poll();
-			long gpuNanos = frame.gpuNanos();
+			if (!GpuClock.isKept(frame.startStamp)) {
+				continue;
+			}
+			long gpuNanos = GpuClock.nanos(frame.endStamp) - GpuClock.nanos(frame.startStamp);
 			FRAME_MILLIS[measured++ % SAMPLES] = Math.max(gpuNanos, frame.cpuNanos) / 1e6;
 			if (frame.belongsTo != null) {
 				frame.belongsTo.frames++;
 				frame.belongsTo.cpuNanos += frame.cpuNanos;
 				frame.belongsTo.gpuNanos += gpuNanos;
 			}
-			frame.free();
 		}
 	}
 }

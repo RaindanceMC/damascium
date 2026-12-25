@@ -322,7 +322,7 @@ Let the processor need `c` per frame and the card `g`. For the first `s` = 150 �
 changes nothing, three within a few frames do, and a hiccup is over after a tenth of a second, however long the frames are. Until then the picture is at most `3g` old, still less than the driver's own `4g`. While `c >= g` the count is high too, but then nothing waits anyway.
 `FramePacingTest` plays it with `c` between 6 and 14 ms and `g` = 11 ms: one waiting frame costs 5 % of all frames, the rule less than 1 %.
 
-The card writes the number of each finished frame into memory that the game reads. Asking the driver instead (`glClientWaitSync`) would make its own thread finish first.
+Lemma 50 says how the game knows about a finished frame.
 
 ## Lemma 13: columns at the edge of the view
 
@@ -694,7 +694,7 @@ single hiccups. Without such a mark lemma 12 stays in charge.
 - From the last look at mouse and keyboard to the finished picture it takes `r(k) + g`. With enough marks that is little more than `c + g`, instead of `2g`, and `4g` as the driver has it.
 - *If `r` or `c` change,* a frame can come too late. The card then waits for less than `c`, and `Lateness` counts it like any other: three within a few frames bring back the longer queue.
 - *A wrong mark does no harm.* If a frame has fewer marks than the ones before, it is not marked at all, and lemma 12 decides about the next one. If its marks are others, the next one begins too early, or too late as above.
-- Each mark is a write of four bytes on the card, and only one per frame. Frames below 4 ms have none. ∎
+- Each mark is a write of eight bytes on the card, and only one per frame. Frames below 4 ms have none. ∎
 
 `FrameStartTest` plays it with the times of a real pack: the same number of frames as before, to the last digit, with a delay of 1.2 instead of 2 frames. With ticks, and with chunks that take the processor 4 ms more in one of a hundred frames, it costs less than 0.2 %.
 
@@ -812,3 +812,29 @@ long as a layer has shown fewer than 256, no side of it is left out. As in lemma
 *The light* counts as an eye infinitely far away in direction `L`. Then `m L / m_x <= L.x + T (|L.y| + |L.z|)`, and a side of the solid layer stays off the map only if that is negative (`ShadowVolume.sides`). ∎
 
 `FaceTiltTest` turns random faces, looks at them from random places, and never finds a front on a side that may go.
+
+## Lemma 49: events once per picture
+
+`RenderSystem.flipFrame` asks the window system for events, swaps the buffers, and asks again. Each time costs a trip to the window system, on X11 with a wait for its answer: 0.02 to 0.07 ms. Damascium leaves out the first one.
+
+*The next picture sees the same events in the same order.* Let `E` be what has arrived by the first call and `F` what arrives until the second one.
+
+- With both calls the handlers run for `E`, then the buffers are swapped, then the handlers run for `F`. With one they run for `E` and then for `F`, because the window system keeps the order. Both times all of them are done when `flipFrame` returns, and nothing of the next picture has begun before that.
+- The picture that is being swapped is finished before `flipFrame` begins. No handler changes it: a new size only makes new buffers for the next one.
+- Between the two calls Minecraft runs what other threads have recorded for the render thread (`replayQueue`), and resets the buffer of `Tesselator`. Neither looks at the mouse, the keyboard or the window. ∎
+
+A swap that waits for the screen does not lose anything either. The window system keeps the events meanwhile, as it did for `F`.
+
+## Lemma 50: a look at the clock of the card
+
+OpenGL drivers with a thread of their own only note down what the game wants, and that thread does it later. A call with an answer (`glClientWaitSync`, `glGetQueryObject`), and on NVIDIA also `glClearNamedBufferSubData`, waits until the thread has caught up. With
+little to draw that was 0.08 to 0.16 ms in each picture of 0.4 ms.
+
+`GpuClock` never asks. `stamp()` sets a place in shared memory to 0, asks the card for the time (`glQueryCounter`), and lets the card write it there (`glGetQueryBufferObject`). Both are only noted down. Whoever wants to know looks at the memory.
+
+- *Not 0 means that everything before the stamp is done.* The card takes the time only when all commands before it are, and writes the result after that. The time of a running card is never 0.
+- *Data that the card has written before is there, too.* `CornerFeedback` puts a fence behind its copy, and the stamp behind the fence. OpenGL shows the game all of what was written into a coherent mapping once the fence is done, and it is, because the stamp is.
+- *No place is used twice at a time.* There are 256, and a frame needs at most 44. So a place comes around again after five frames at the earliest, while the driver takes in three. Whoever asks for an older stamp is told that it is gone (`isKept`).
+- *Without the extension* (OpenGL 3.3, Macs) the driver is asked like before, and `FramePacing` stays out of it. If the card never writes anything, `FramePacing` gives up after 0.2 s, and `CornerFeedback` asks for the fence after 16 frames. ∎
+
+`GpuClockTest` counts the places.
