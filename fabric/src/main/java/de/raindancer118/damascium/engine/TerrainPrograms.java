@@ -11,27 +11,29 @@ final class TerrainPrograms {
 
 	/**
 	 * @param pages see {@link CornerViews#pages(int)}
+	 * @param mood see {@link Mood#parts()}
 	 * @return one per layer, for draws that go through whole runs of quads
 	 */
-	static Program[] ofAllLayers(int pages) {
-		var programs = Arrays.copyOf(ofOpaqueLayers(pages), Layer.COUNT);
-		programs[Layer.TRANSLUCENT] = create(pages, "WATER");
+	static Program[] ofAllLayers(int pages, int mood) {
+		var programs = Arrays.copyOf(ofOpaqueLayers(pages, mood), Layer.COUNT);
+		programs[Layer.TRANSLUCENT] = create(pages, Mood.of(Layer.TRANSLUCENT, mood), "WATER");
 		programs[Layer.TRIPWIRE] = programs[Layer.CUTOUT];
 		return programs;
 	}
 
-	static Program[] ofOpaqueLayers(int pages, String... defines) {
+	static Program[] ofOpaqueLayers(int pages, int mood, String... defines) {
 		var programs = new Program[Layer.OPAQUE];
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			// Which quads may stand for both sides of a plane
 			String pairs = layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
-			programs[layer] = create(pages, Stream.concat(Stream.of(defines), Stream.of(pairs, ALPHA_TEST[layer])).toArray(String[]::new));
+			programs[layer] = create(pages, Mood.of(layer, mood), Stream.concat(Stream.of(defines), Stream.of(pairs, ALPHA_TEST[layer])).toArray(String[]::new));
 		}
 		return programs;
 	}
 
-	static Program create(int pages, String... defines) {
-		return Program.draw("terrain", Stream.concat(Stream.of(CornerViews.defines(pages)), Stream.of(defines)).toArray(String[]::new));
+	static Program create(int pages, int mood, String... defines) {
+		return Program.draw("terrain", Stream.of(Stream.of(CornerViews.defines(pages)), Stream.of(defines), Mood.defines(mood).stream())
+				.flatMap(all -> all).toArray(String[]::new));
 	}
 
 	/**
@@ -39,7 +41,7 @@ final class TerrainPrograms {
 	 * @throws IllegalStateException if it cannot
 	 */
 	static void tryAll() {
-		ofAllLayers(1);
-		ofOpaqueLayers(1, "CLEAR");
+		ofAllLayers(1, 0);
+		ofOpaqueLayers(1, 0, "CLEAR");
 	}
 }

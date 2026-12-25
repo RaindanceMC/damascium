@@ -85,7 +85,7 @@ vec3 glowingAir(vec3 direction, float end, float dither) {
 
 #if LIGHT_SHAFTS > 0 && SHADOWS > 0
 // The sun shines between leaves and clouds
-vec3 sunbeams(vec3 direction, float end, float dither) {
+vec3 sunbeams(vec3 direction, float end, bool isSky, float dither) {
 	end = min(end, shadowDistance * 0.94);
 	vec3 light = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
 	float sum = 0.0;
@@ -97,6 +97,10 @@ vec3 sunbeams(vec3 direction, float end, float dither) {
 		place.xy /= bendAt(place.xy);
 		place.z *= FLATTER;
 		sum += texture(SUN_MAP, place * 0.5 + 0.5) * part;
+	}
+	// The colors of the sky already have the light of all the air, only shadows change something there
+	if (isSky && isEyeInWater == 0) {
+		sum -= end;
 	}
 	float c = dot(direction, light);
 	float outside = float(eyeBrightnessSmooth.y) / 240.0;
@@ -127,7 +131,7 @@ void main() {
 #endif
 #if LIGHT_SHAFTS > 0 && SHADOWS > 0
 	if (hasSkylight) {
-		air += sunbeams(direction, end, dither);
+		air += sunbeams(direction, end, seen == NOTHING, dither);
 	}
 #endif
 	shafts = smoothed(air, scene, direction);

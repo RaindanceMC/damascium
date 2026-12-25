@@ -125,8 +125,8 @@ final class LegacyRenderer extends TerrainRenderer {
 	}
 
 	@Override
-	void prepare(Program program, Viewpoint viewpoint) {
-		super.prepare(program, viewpoint);
+	void prepare(Program program, int layer, Viewpoint viewpoint) {
+		super.prepare(program, layer, viewpoint);
 		originTexture.bind(program, "Origins", origins);
 	}
 

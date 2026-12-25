@@ -31,7 +31,12 @@ class TerrainShaderTest {
 				"OLD,TEXELS,CLEAR,FLOWERS,ALPHA_TEST 0.1", "WATER,HULLS", "PAGES 4,PAGE 134213632u,LISTED,SINGLE,OPAQUE",
 				"PAGES 8,PAGE 134213632u,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.5", "PAGES 8,PAGE 134213632u,WATER,HULLS",
 				"OLD,TEXELS,SINGLE,OPAQUE", "OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1", "OLD,TEXELS,WATER", "OLD,TEXELS,WATER,HULLS",
-				"TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS"})
+				"TEXELS,FLOWERS,ALPHA_TEST 0.5", "TEXELS,LISTED,CHANGED,FLOWERS,ALPHA_TEST 0.1", "TEXELS,WATER,HULLS",
+				"SINGLE,OPAQUE,AIR", "LISTED,CHANGED,SINGLE,OPAQUE,AIR,CLOUDED,LAMPS", "LISTED,CLEAR,SINGLE,OPAQUE,AIR,CLOUDED",
+				"LISTED,CHANGED,CLEAR,FLOWERS,ALPHA_TEST 0.5,AIR,CLOUDED,SWAY,LAMPS", "FLOWERS,ALPHA_TEST 0.1,SWAY",
+				"PAGES 8,PAGE 134213632u,LISTED,FLOWERS,ALPHA_TEST 0.5,SWAY", "WATER,AIR,CLOUDED,MIRROR,LAMPS", "WATER,HULLS,AIR,MIRROR",
+				"OLD,TEXELS,FLOWERS,ALPHA_TEST 0.1,AIR,CLOUDED,SWAY,LAMPS", "OLD,TEXELS,WATER,AIR,CLOUDED,MIRROR,LAMPS",
+				"OLD,TEXELS,CLEAR,SINGLE,OPAQUE,AIR"})
 	void everyVariantCompiles(String defines, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = defines.split(",");
@@ -62,6 +67,31 @@ class TerrainShaderTest {
 	void rainCompiles(String define, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		assertNull(Glslang.check(folder, Map.of("vert", text("rain.vsh", define), "frag", text("rain.fsh", define))));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"gather", "shrink", "spread", "grade", "night", "recolor", "enlarge"})
+	void everythingThatFillsAPictureCompiles(String name, @TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		assertNull(Glslang.check(folder, Map.of("vert", text("box.vsh", "OLD"), "frag", text(name + ".fsh", "OLD"))));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"NEW", "OLD"})
+	void theSkyCompiles(String define, @TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		assertNull(Glslang.check(folder, Map.of("vert", text("overhead.vsh", define), "frag", text("overhead.fsh", define))));
+	}
+
+	@ParameterizedTest
+	@ValueSource(
+			strings = {"DAMASCIUM_LISTED", "DAMASCIUM_LISTED,AIR", "DAMASCIUM_LISTED,AIR,CLOUDED", "DAMASCIUM_LISTED,PLANTS",
+				"DAMASCIUM_LISTED,PLANTS,AIR,CLOUDED", "CLEAR", "CLEAR,AIR,CLOUDED,MIRROR",
+				"CLEAR,AIR,MIRROR"})
+	void farTerrainCompiles(String defines, @TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		var names = defines.split(",");
+		assertNull(Glslang.check(folder, Map.of("vert", text("distant.vsh", names), "frag", text("distant.fsh", names))));
 	}
 
 	/** glslang lets it pass, drivers do not. */

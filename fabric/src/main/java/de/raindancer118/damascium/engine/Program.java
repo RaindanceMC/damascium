@@ -191,6 +191,13 @@ final class Program {
 		}
 	}
 
+	/** @param count how many groups of four numbers matter */
+	void set(String name, float[] fours, int count) {
+		try (var stack = MemoryStack.stackPush()) {
+			GL20C.glUniform4fv(uniform(name).location, stack.mallocFloat(4 * count).put(fours, 0, 4 * count).flip());
+		}
+	}
+
 	/** Planes of the view, different in every frame that asks for them. */
 	void set(String name, Vector4f[] values) {
 		try (var stack = MemoryStack.stackPush()) {

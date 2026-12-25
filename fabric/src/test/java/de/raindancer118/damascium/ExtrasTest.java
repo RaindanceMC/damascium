@@ -88,11 +88,8 @@ class ExtrasTest {
 
 	@Test
 	void nothingAboutSpeedBelongsToThem() {
-		for (var part : Preset.class.getRecordComponents()) {
-			assertFalse(Extras.PLAIN.containsKey(part.getName()), part.getName());
-		}
 		for (var name : new String[] {"renderer", "batching", "memory", "hiddenMobs", "threads", "framesAhead", "livingAmount",
-			"livingReach"}) {
+			"livingReach", "shaderResolution", "shadowDistance", "leafDistance", "grassDistance", "nearbyThings", "rain", "anyParticles"}) {
 			assertFalse(Extras.PLAIN.containsKey(name), name);
 		}
 	}

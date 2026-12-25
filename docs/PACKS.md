@@ -84,3 +84,13 @@ An option has to stay a constant if the size of an array depends on it, a `case`
 ## Distant land
 
 *Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws.
+
+## Where the colors of our own sky come from
+
+`textures/sky.bin` of the pack inside the mod holds the light of the sky, 24 × 24 × 24 values, over three things: the distance from the sun
+(0° to 180°, denser near it), the height above the horizon (−10° to 90°, denser at the horizon) and the height of the sun (−90° to 90°,
+denser around sunrise and sunset). What is stored is the square root of the light, so that dark skies have small steps as well.
+
+The values are fitted to pictures: fifteen times of the day, three directions each, with clouds and northern lights off. A smooth surface
+through all of their pixels undoes our own tone curve, and the pack puts the curve back on. The goal was the look people know from
+Complementary Reimagined. Nothing of its code or files is in here, only what a camera sees.

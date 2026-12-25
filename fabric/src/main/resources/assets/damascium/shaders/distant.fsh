@@ -14,6 +14,25 @@ uniform vec2 Edge;
 #include "look.glsl"
 #include "edges.glsl"
 #include "pattern.glsl"
+#ifdef AIR
+#include "air.glsl"
+#ifdef CLOUDED
+#include "clouded.glsl"
+#endif
+#ifdef MIRROR
+#include "mirror.glsl"
+#endif
+flat in float underneath;
+
+// The sides are in Minecraft's order, and everything else grows upwards
+vec3 facing(uint side) {
+	if (side > 5u) {
+		return vec3(0.0, 1.0, 0.0);
+	}
+	float sign = (side & 1u) == 0u ? -1.0 : 1.0;
+	return side < 2u ? vec3(0.0, sign, 0.0) : side < 4u ? vec3(0.0, 0.0, sign) : vec3(sign, 0.0, 0.0);
+}
+#endif
 
 in vec3 from;
 flat in vec4 vertexColor;
@@ -76,11 +95,35 @@ void main() {
 #endif
 #endif
 	color.rgb = damascium_graded(color.rgb, from);
+#ifdef AIR
+#ifdef PLANTS
+	vec3 normal = vec3(0.0, 1.0, 0.0);
+#else
+	vec3 normal = facing(pattern.y >> 24);
+#endif
+#ifdef CLOUDED
+	color.rgb = underSky(color.rgb, normal, vec2(underneath, cloudAbove(from)));
+#else
+	color.rgb = underSky(color.rgb, normal, vec2(underneath, 0.0));
+#endif
+#endif
 #ifdef CLEAR
 	if (isWater > 0.5) {
-		color.rgb *= damascium_waves(from, max(length(right), length(up)), damascium_farness(from));
+		float pixel = max(length(right), length(up));
+#ifdef MIRROR
+		if (Mirror == 0.0) {
+			color.rgb *= damascium_waves(from, pixel, damascium_farness(from));
+			color.a = damascium_cleared(color.a, from);
+		}
+		color = mirrored(color, from, normal, underneath, pixel, FogColor.rgb);
+#else
+		color.rgb *= damascium_waves(from, pixel, damascium_farness(from));
 		color.a = damascium_cleared(color.a, from);
+#endif
 	}
+#endif
+#ifdef AIR
+	color.rgb = throughAir(color.rgb, from, FogColor.rgb);
 #endif
 	float away = FogShape == 0 ? length(from) : max(length(from.xz), abs(from.y));
 	fragColor = vec4(mix(fogged(color.rgb, away), FogColor.rgb, smoothstep(Edge.x, Edge.y, away) * FogColor.a), color.a);

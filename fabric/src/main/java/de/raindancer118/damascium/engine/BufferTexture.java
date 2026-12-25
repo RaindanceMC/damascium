@@ -18,7 +18,12 @@ final class BufferTexture {
 	/** @param rank tells apart what one program reads at once, from 0 on */
 	BufferTexture(int format, int rank) {
 		this.format = format;
-		unit = GL11C.glGetInteger(GL20C.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS) - 1 - rank;
+		unit = unit(rank);
+	}
+
+	/** @return one that nobody else uses, counted from the last one */
+	static int unit(int rank) {
+		return GL11C.glGetInteger(GL20C.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS) - 1 - rank;
 	}
 
 	/** How many of them a shader can reach in one buffer. */

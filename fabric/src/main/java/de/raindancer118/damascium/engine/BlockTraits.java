@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.platform.Additions;
 import de.raindancer118.damascium.shading.BlockMark;
 import de.raindancer118.damascium.shading.TerrainPasses;
@@ -10,8 +11,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -60,6 +63,8 @@ public final class BlockTraits {
 	/** The same leaves without their holes, see {@link Foliage}. All other blocks have themselves in here. */
 	final BlockTraits filled;
 	final boolean leaves;
+	/** Short grass, ferns and the tall ones. Farther away they may be left out, see {@link Settings#grassDistance}. */
+	final boolean grass;
 	/** What {@link Region#cell} tells besides the light from outside, if that does not depend on the place. Otherwise 0. */
 	final long cell;
 	/** Glows, whatever light there is. Only means something if light and shade do not depend on the place. */
@@ -97,6 +102,7 @@ public final class BlockTraits {
 				? new BlockTraits(state, generation, true)
 				: this;
 		leaves = filled || this.filled != this;
+		grass = block instanceof TallGrassBlock || block == Blocks.TALL_GRASS || block == Blocks.LARGE_FERN;
 		// Other mods may decide by the place, there is no way to tell
 		boolean fixed = !dynamic && !Additions.glowsByPlace(state) && isMinecrafts(state.isViewBlocking.getClass())
 				&& isMinecrafts(state.emissiveRendering.getClass()) && SHADES_LIKE_MINECRAFT.get(block.getClass());

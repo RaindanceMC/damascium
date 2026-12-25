@@ -75,6 +75,9 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 	private final BorderColumns borders = new BorderColumns();
 	private final Foliage foliage;
 	private int leafDistance = Preset.EVERYWHERE;
+	/** Where grass is left out, chosen the same way. */
+	private final Foliage meadows;
+	private int grassDistance = Preset.EVERYWHERE;
 	private final SectionCopies copies = new SectionCopies();
 
 	// What can be seen
@@ -124,6 +127,7 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		search = new VisibilitySearch(grid, everywhere);
 		inFrustum = new FrustumCache(grid);
 		foliage = new Foliage(grid);
+		meadows = new Foliage(grid);
 	}
 
 	// What depends on the version of Minecraft and on the graphics card
@@ -301,6 +305,16 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		}
 	}
 
+	private void grassChanged(int x, int z, boolean bare) {
+		int first = grid.slot(x, grid.bottom, z);
+		for (int i = 0; i < grid.height; i++) {
+			var section = sections[first + i];
+			if (section != null && (section.grass || section.building)) {
+				sectionChanged(x, grid.bottom + i, z);
+			}
+		}
+	}
+
 	private void workArrived() {
 		workLeft = true;
 		builtFrom = null;
@@ -410,6 +424,10 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		if (isOtherColumn || leafDistance != Settings.get().leafDistance) {
 			leafDistance = Settings.get().leafDistance;
 			foliage.look(x, z, leafDistance, this::leavesChanged);
+		}
+		if (isOtherColumn || grassDistance != Settings.get().grassDistance) {
+			grassDistance = Settings.get().grassDistance;
+			meadows.look(x, z, grassDistance, this::grassChanged);
 		}
 		if (isOtherColumn || y != cameraY || cull != this.cull) {
 			cameraX = x;
@@ -670,17 +688,20 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 			return null;
 		}
 		builds++;
-		return new Region(level, style, section.x, section.y, section.z, chunks, filledLeaves(section.x, section.z), copies);
+		return new Region(level, style, section.x, section.y, section.z, chunks, simplified(section.x, section.z), copies);
 	}
 
 	/** Holes of close leaves show what is behind them, so a close section sees its neighbours as they are. */
-	private boolean[] filledLeaves(int x, int z) {
-		var filled = new boolean[9];
+	private byte[] simplified(int x, int z) {
+		var far = new byte[9];
 		boolean here = foliage.isFilled(x, z);
 		for (int i = 0; i < 9; i++) {
-			filled[i] = here && foliage.isFilled(x + i % 3 - 1, z + i / 3 - 1);
+			int columnX = x + i % 3 - 1;
+			int columnZ = z + i / 3 - 1;
+			far[i] = (byte) ((here && foliage.isFilled(columnX, columnZ) ? Region.FILLED : 0)
+					| (meadows.isFilled(columnX, columnZ) ? Region.BARE : 0));
 		}
-		return filled;
+		return far;
 	}
 
 	// Questions from Minecraft

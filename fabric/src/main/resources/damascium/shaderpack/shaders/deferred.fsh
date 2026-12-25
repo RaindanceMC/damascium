@@ -126,7 +126,7 @@ void main() {
 	}
 	// Far away they become part of the sky
 	float fade = exp(-from / 1500.0) * (1.0 - smoothstep(2600.0, 5000.0, from));
-	vec3 air = skyAt(vec3(direction.x, max(direction.y, 0.02), direction.z), sun);
+	vec3 air = skyAt(direction, sun);
 	cloud = vec4(mix(air * (1.0 - left), sum, fade), left);
 	cloud = mix(vec4(0.0, 0.0, 0.0, 1.0), cloud, 1.0 - smoothstep(3200.0, 5000.0, from));
 #endif

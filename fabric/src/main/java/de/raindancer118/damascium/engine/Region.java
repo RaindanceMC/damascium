@@ -82,13 +82,19 @@ final class Region extends View {
 
 	final MeshStyle style;
 	private final ClientLevel level;
+	/** Leaves have no holes. */
+	static final byte FILLED = 1;
+	/** Grass is left out. */
+	static final byte BARE = 2;
+
 	private final int minX;
 	private final int minY;
 	private final int minZ;
 	private final PackedBlocks[] sections = new PackedBlocks[27];
 	@SuppressWarnings("unchecked")
 	private final Map<BlockPos, BlockEntity>[] blockEntities = new Map[9];
-	private final boolean[] filled;
+	private final byte[] far;
+	private boolean hasGrass;
 	private Cache cache;
 	private char[] blocks;
 	private BlockTraits[] kinds;
@@ -98,13 +104,13 @@ final class Region extends View {
 
 	/**
 	 * @param chunks the chunk itself and its eight neighbours, by row. Missing diagonal ones count as air, as with Minecraft
-	 * @param filled in which of them leaves have no holes
+	 * @param far what is simpler in each of them, {@link #FILLED} and {@link #BARE}
 	 */
-	Region(ClientLevel level, MeshStyle style, int x, int y, int z, LevelChunk[] chunks, boolean[] filled, SectionCopies copies) {
+	Region(ClientLevel level, MeshStyle style, int x, int y, int z, LevelChunk[] chunks, byte[] far, SectionCopies copies) {
 		super(level, x, y, z, chunks, copies.told(chunks));
 		this.level = level;
 		this.style = style;
-		this.filled = filled;
+		this.far = far;
 		minX = (x << 4) - BORDER;
 		minY = (y << 4) - BORDER;
 		minZ = (z << 4) - BORDER;
@@ -137,6 +143,7 @@ final class Region extends View {
 		kinds = cache.kinds;
 		cells = cache.cells;
 		known = 0;
+		hasGrass = false;
 		cache.tint.open(level, minX + BORDER, minY + BORDER, minZ + BORDER, Minecraft.getInstance().options.biomeBlendRadius().get());
 		Arrays.fill(cells, 0);
 		Arrays.fill(cache.light, null);
@@ -148,7 +155,7 @@ final class Region extends View {
 		for (int column = 0; column < 9; column++) {
 			for (int offset = 0; offset < 3; offset++) {
 				unpack(sections[column * 3 + offset], (column % 3 - 1) * 16 + BORDER, (offset - 1) * 16 + BORDER,
-						(column / 3 - 1) * 16 + BORDER, filled[column]);
+						(column / 3 - 1) * 16 + BORDER, far[column]);
 			}
 		}
 	}
@@ -157,7 +164,7 @@ final class Region extends View {
 	 * Reads the part of a section that lies in here.
 	 * @param startX and the others where it begins
 	 */
-	private void unpack(PackedBlocks section, int startX, int startY, int startZ, boolean filled) {
+	private void unpack(PackedBlocks section, int startX, int startY, int startZ, byte far) {
 		int firstX = Math.max(0, startX);
 		int count = Math.min(SIZE, startX + 16) - firstX;
 		int endY = Math.min(SIZE, startY + 16);
@@ -167,12 +174,12 @@ final class Region extends View {
 		long row = 0;
 		boolean few = false;
 		if (section == null || section.only != null) {
-			only = add(section == null ? NOTHING : section.only, filled);
+			only = add(section == null ? NOTHING : section.only, far);
 			row = cache.lanes[only] * ((1L << count) - 1);
 		} else if (section.kinds() <= MOST_KINDS) {
 			few = true;
 			for (int number = 0; number < section.kinds(); number++) {
-				add(section.state(number), filled);
+				add(section.state(number), far);
 			}
 		}
 		for (int y = Math.max(0, startY); y < endY; y++) {
@@ -183,7 +190,7 @@ final class Region extends View {
 				} else {
 					int there = (y - startY << 4 | z - startZ) << 4 | firstX - startX;
 					row = few ? section.read(there, count, base, cache.lanes, blocks, first)
-							: readMany(section, there, count, first, filled);
+							: readMany(section, there, count, first, far);
 				}
 				cache.rows[y * SIZE + z] |= row << firstX;
 			}
@@ -191,14 +198,14 @@ final class Region extends View {
 	}
 
 	/** Each block becomes a kind of its own, unless it is the same as the last one. */
-	private long readMany(PackedBlocks section, int there, int count, int first, boolean filled) {
+	private long readMany(PackedBlocks section, int there, int count, int first, byte far) {
 		long row = 0;
 		int last = -1;
 		for (int i = 0; i < count; i++) {
 			int number = section.number(there + i);
 			if (number != last) {
 				last = number;
-				add(section.state(number), filled);
+				add(section.state(number), far);
 			}
 			blocks[first + i] = (char) (known - 1);
 			row |= cache.lanes[known - 1] << i;
@@ -207,15 +214,24 @@ final class Region extends View {
 	}
 
 	/** @return the number of the kind in here */
-	private int add(BlockState state, boolean filled) {
+	private int add(BlockState state, byte far) {
 		if (known == kinds.length) {
 			cache.kinds = kinds = Arrays.copyOf(kinds, 2 * known);
 			cache.lanes = Arrays.copyOf(cache.lanes, 2 * known);
 		}
 		var kind = BlockTraits.of(state);
-		kinds[known] = filled ? kind.filled : kind;
+		hasGrass |= kind.grass;
+		if (kind.grass && (far & BARE) != 0) {
+			kind = BlockTraits.of(NOTHING);
+		}
+		kinds[known] = (far & FILLED) != 0 ? kind.filled : kind;
 		cache.lanes[known] = kinds[known].lanes;
 		return known++;
+	}
+
+	/** @return whether there is grass in what was read, drawn or not */
+	boolean hasGrass() {
+		return hasGrass;
 	}
 
 	/** @return the index of a block of the section itself */

@@ -27,6 +27,7 @@ final class Section {
 	final int[] layers = new int[Layer.OPAQUE];
 	/** Looks different with filled leaves. */
 	boolean leaves;
+	boolean grass;
 	int[] sortable;
 	int[] sortableMarks;
 	boolean sorting;
@@ -51,6 +52,7 @@ final class Section {
 		total = mesh.total;
 		opaque = mesh.opaque();
 		leaves = mesh.leaves;
+		grass = mesh.grass;
 		sortable = mesh.sortable;
 		sortableMarks = mesh.sortableMarks;
 		blockEntities = mesh.blockEntities;

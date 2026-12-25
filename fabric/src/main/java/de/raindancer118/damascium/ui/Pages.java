@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.ui;
 
 import com.mojang.blaze3d.platform.Window;
+import de.raindancer118.damascium.Atmosphere;
 import de.raindancer118.damascium.Details;
 import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Extras;
@@ -20,6 +21,7 @@ import de.raindancer118.damascium.models.PackModels;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Preparation;
+import de.raindancer118.damascium.shading.Shading;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -68,6 +70,9 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	private static final int FRAMERATE_STEP = 10;
 	/** The end of the slider, which Minecraft takes for no limit. */
 	private static final int UNLIMITED_FRAMERATE = 26;
+	/** In percent, of what belongs to the atmosphere. */
+	private static final int MOST_STRENGTH = 150;
+	private static final int STRENGTH_STEP = 10;
 	/** In the order of ColorSpace. */
 	private static final List<String> COLOR_SPACES = List.of("sRGB", "DCI-P3", "Display P3", "Rec. 2020", "Adobe RGB");
 
@@ -103,6 +108,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		if (PackFolder.packs != null) {
 			pages.add(shaders(settings, PackFolder.packs, openPackSettings));
 		}
+		pages.add(atmosphere(settings));
 		pages.add(living(settings));
 		pages.add(display(settings, game));
 		pages.add(extras(settings));
@@ -282,10 +288,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	private static Pages quality(Settings settings, Minecraft game) {
 		var options = game.options;
 		return new Pages(Words.of("page.quality"), Icon.QUALITY, List.of(
-				List.of(
-						new Option.Pick<>(Words.of("option.preset"), About.of("preset"),
-								List.of(Preset.MINECRAFT, Preset.BALANCED, Preset.FASTEST), Pages::nameOf, () -> Preset.of(settings),
-								preset -> preset.apply(settings))),
+				presets(settings),
 				List.of(
 						Option.pick("graphics", options.graphicsMode(), value -> game.levelRenderer.allChanged(), GraphicsStatus.FAST,
 								GraphicsStatus.FANCY, GraphicsStatus.FABULOUS),
@@ -340,6 +343,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 				List.of(
 						own("leafDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.nowhere", "value.everywhere"),
 								() -> settings.leafDistance, n -> settings.leafDistance = n),
+						own("grassDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.nowhere", "value.everywhere"),
+								() -> settings.grassDistance, n -> settings.grassDistance = n),
 						own("nearbyThings", 25, 100, 5, n -> n + " %", () -> settings.nearbyThings, n -> settings.nearbyThings = n)),
 				List.of(
 						own("sky", () -> settings.sky, value -> settings.sky = value),
@@ -440,14 +445,15 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						own("tooltipPictures", () -> settings.tooltipPictures, value -> settings.tooltipPictures = value))));
 	}
 
-	private static String nameOf(Preset preset) {
-		if (preset.equals(Preset.MINECRAFT)) {
-			return Words.of("preset.minecraft");
-		}
-		if (preset.equals(Preset.BALANCED)) {
-			return Words.of("preset.balanced");
-		}
-		return preset.equals(Preset.FASTEST) ? Words.of("preset.fastest") : Words.of("preset.own");
+	/** An own mix can only be chosen where there is one. It comes first, so that the others stay where they are. */
+	/** The player's own mix is only among them if there is one, see {@link PresetOptions#hasOwnMix}. */
+	private static List<Option<?>> presets(Settings settings) {
+		return Stream.of(Preset.values())
+				.filter(preset -> preset != Preset.OWN || PresetOptions.hasOwnMix(settings))
+				.<Option<?>>map(preset -> new Option.Entry(Words.of("preset." + preset.name().toLowerCase(Locale.ROOT)),
+						new About("preset", "", value -> Effect.of("preset", preset)), () -> "", preset.name(),
+						() -> PresetOptions.now(settings).name(), name -> PresetOptions.apply(Preset.valueOf(name), settings)))
+				.toList();
 	}
 
 	/** @param none what the start of the slider is called, like {@code all} for its end */
@@ -500,6 +506,42 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						() -> packs.isPrepared(name), on -> packs.prepare(name, on)))
 				.toList();
 		return new Pages(Words.of("page.prepared"), Icon.SHADERS, List.of(others));
+	}
+
+	/** Light, water, wind and sky without a shader pack. */
+	private static Pages atmosphere(Settings settings) {
+		return new Pages(Words.of("page.atmosphere"), Shading.isOn() ? Words.of("note.packAtmosphere") : "", Icon.ATMOSPHERE, List.of(
+				List.of(new Option.Pick<>(Words.of("option.atmosphere"), About.of("atmosphere"),
+						List.of(Atmosphere.NONE, Atmosphere.SOFT, Atmosphere.FULL), Pages::nameOf, () -> Atmosphere.of(settings),
+						atmosphere -> atmosphere.apply(settings))),
+				List.of(
+						strength("sunlight", () -> settings.sunlight, n -> settings.sunlight = n),
+						strength("cloudShade", () -> settings.cloudShade, n -> settings.cloudShade = n),
+						strength("sunHaze", () -> settings.sunHaze, n -> settings.sunHaze = n),
+						own("heldLight", 0, 2, 1, oneOf("value.off", "value.inHands", "value.everything"), () -> settings.heldLight,
+								n -> settings.heldLight = n)),
+				List.of(
+						strength("waterMirror", () -> settings.waterMirror, n -> settings.waterMirror = n),
+						strength("waterWaves", () -> settings.waterWaves, n -> settings.waterWaves = n),
+						strength("glowingSea", () -> settings.glowingSea, n -> settings.glowingSea = n)),
+				List.of(strength("plantSway", () -> settings.plantSway, n -> settings.plantSway = n)),
+				List.of(
+						strength("bloom", () -> settings.bloom, n -> settings.bloom = n),
+						strength("vividness", () -> settings.vividness, n -> settings.vividness = n)),
+				List.of(
+						own("auroras", 0, 2, 1, oneOf("value.off", "value.whereCold", "value.everywhere"), () -> settings.auroras,
+								n -> settings.auroras = n))));
+	}
+
+	private static String nameOf(Atmosphere atmosphere) {
+		return Words.of(atmosphere.equals(Atmosphere.NONE) ? "value.minecraft"
+				: atmosphere.equals(Atmosphere.SOFT) ? "atmosphere.soft"
+						: atmosphere.equals(Atmosphere.FULL) ? "atmosphere.full"
+								: "preset.own");
+	}
+
+	private static Option<?> strength(String key, Supplier<Integer> get, Consumer<Integer> set) {
+		return own(key, 0, MOST_STRENGTH, STRENGTH_STEP, Pages::percentOrOff, get, set);
 	}
 
 	/** What moves in the world by itself. */

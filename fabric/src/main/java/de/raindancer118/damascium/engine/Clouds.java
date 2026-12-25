@@ -18,9 +18,15 @@ import org.lwjgl.opengl.GL30C;
  * only faces exist that can be seen, near ones first, so one pass is enough.
  */
 final class Clouds {
-	private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
-	private static final float SPEED = 0.03F;
-	private static final float WIDTH = 12;
+	static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
+	/** In blocks per tick. */
+	static final float SPEED = 0.03F;
+	/** Of one pixel of the texture, in blocks. */
+	static final float WIDTH = 12;
+	/** How far south the texture is moved, in pixels. */
+	static final float SOUTH = 0.33F;
+	/** How many blocks above the height of the dimension they begin. */
+	static final float ABOVE = 0.33F;
 	private static final float HEIGHT = 4;
 	/** Closer to the layer than this, the camera sees clouds from the inside. That is left to Minecraft. */
 	private static final float MARGIN = 1;
@@ -52,13 +58,13 @@ final class Clouds {
 
 	/** @return false if Minecraft has to do it */
 	boolean draw(Matrix4f view, Matrix4f projection, Vec3 camera, float height, double ticks, Vec3 color, CloudStatus status) {
-		float bottom = (float) (height - (float) camera.y + 0.33F);
+		float bottom = (float) (height - (float) camera.y + ABOVE);
 		boolean below = bottom > 0;
 		if (cells == null || bottom < MARGIN && bottom > -HEIGHT - MARGIN) {
 			return false;
 		}
 		double x = wrap((camera.x + ticks * SPEED) / WIDTH);
-		double z = wrap(camera.z / WIDTH + 0.33F);
+		double z = wrap(camera.z / WIDTH + SOUTH);
 		int cellX = Mth.floor(x);
 		int cellZ = Mth.floor(z);
 		boolean thick = status == CloudStatus.FANCY;

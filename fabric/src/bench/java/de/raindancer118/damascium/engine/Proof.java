@@ -219,11 +219,11 @@ public final class Proof {
 			Layer.type(layer).setupRenderState();
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture.id);
 			if (terrain instanceof ComputeRenderer gpu) {
-				prepare(gpu, gpu.listPrograms[0][layer], quads, viewpoint);
+				prepare(gpu, gpu.listPrograms[0][layer], layer, quads, viewpoint);
 				TerrainRenderer.bindVertexArray(gpu.listArray);
 				ProofQuads.drawListed(quads.length);
 			} else {
-				terrain.prepare(terrain.programs[layer], viewpoint);
+				terrain.prepare(terrain.programs[layer], layer, viewpoint);
 				TerrainRenderer.bindVertexArray(terrain.vertexArray);
 				ProofQuads.drawInPlace(quads);
 			}
@@ -234,8 +234,8 @@ public final class Proof {
 	}
 
 	/** Everything that a program without a pack needs to draw these quads. */
-	static void prepare(ComputeRenderer gpu, Program program, int[] quads, Viewpoint viewpoint) {
-		gpu.prepare(program, viewpoint);
+	static void prepare(ComputeRenderer gpu, Program program, int layer, int[] quads, Viewpoint viewpoint) {
+		gpu.prepare(program, layer, viewpoint);
 		gpu.corners.buffer.bindStorage(0);
 		gpu.origins.bindStorage(1);
 		ProofQuads.bindList(quads, LIST_BINDING);

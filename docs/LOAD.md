@@ -82,6 +82,28 @@ What is off can take a bit longer than what is on: the drops of `gustyRain` are 
 | crosshair | 1 | 0.587 | 0.0 % | 1 |
 | crosshair | 5 | 0.596 | 1.5 % | 1 |
 
+## Light, air and wind without a shader pack
+
+`tools/duel.sh prices damascium -Dduel.prices=atmosphere` at a coast, 8 chunks, 1080p. Each effect was turned on by itself. They share most of their work: all of them together take 0.98 ms, not the sum of the single ones.
+
+| Setting | Value | Picture in ms | More |
+|---|---|---:|---:|
+| Atmosphere | Minecraft | 0.792 | 0 % |
+| Atmosphere | Soft | 1.557 | 97 % |
+| Atmosphere | Full | 1.770 | 124 % |
+| Sunlight | 100 | 1.076 | 36 % |
+| Cloud shadows | 100 | 1.082 | 37 % |
+| Haze in the sun | 100 | 1.126 | 43 % |
+| Reflections on water | 100 | 1.079 | 37 % |
+| Wind in plants | 100 | 1.126 | 43 % |
+| Bloom | 100 | 1.044 | 33 % |
+| Vivid colors | 100 | 0.889 | 13 % |
+| Moving light | everything | 0.799 | 0.5 % |
+| Northern lights | everywhere | 1.112 | 40 % |
+| Glowing sea | 100 | 1.092 | 38 % |
+
+Grass up to a few chunks only instead of everywhere saved 1.4 % at that place, so it always has one bar.
+
 ## The times
 
 | Setting | Value | Picture in ms | More | Bars |

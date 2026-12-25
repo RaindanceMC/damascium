@@ -82,6 +82,7 @@ final class Mesher {
 			}
 			sink.closed(false);
 			region.drawExtras(layers);
+			mesh.grass = region.hasGrass();
 			isDone = true;
 		} finally {
 			ModelBlockRenderer.clearCache();

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -52,9 +53,11 @@ public final class FarPainter {
 	private static final float OVER_THE_BORDER = 1 / 8F;
 
 	private final FarTerrain terrain = FarTerrain.get();
-	private final Program solid = Program.draw("distant", "DAMASCIUM_LISTED");
-	private final Program plants = Program.draw("distant", "DAMASCIUM_LISTED", "PLANTS");
-	private final Program clear = Program.draw("distant", "CLEAR");
+	/** The parts of the {@link Mood} that the next three are for. */
+	private int mood;
+	private Program solid;
+	private Program plants;
+	private Program clear;
 	private final Program begin = Program.draw("seam", "BEGIN");
 	private final Program end = Program.draw("seam");
 	private final int empty = GL45C.glCreateVertexArrays();
@@ -70,12 +73,28 @@ public final class FarPainter {
 	public FarPainter() {
 		GL45C.glSamplerParameteri(sampler, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST_MIPMAP_LINEAR);
 		GL45C.glSamplerParameteri(sampler, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
+		fetchPrograms();
+	}
+
+	private void fetchPrograms() {
+		mood = Mood.now().parts();
+		solid = program(mood, Mood.CLOUDED, "DAMASCIUM_LISTED");
+		plants = program(mood, Mood.CLOUDED, "DAMASCIUM_LISTED", "PLANTS");
+		clear = program(mood, Mood.CLOUDED | Mood.MIRROR, "CLEAR");
+	}
+
+	/** Nothing far away moves in the wind, and no torch shines that far. */
+	private static Program program(int mood, int parts, String... defines) {
+		return Program.draw("distant", Stream.concat(Stream.of(defines), Mood.defines(mood & (Mood.AIR | parts)).stream())
+				.toArray(String[]::new));
 	}
 
 	/** @return in small steps what compiles the programs, see {@link ProgramPreparation} */
 	static List<Runnable> preparation() {
-		return List.of(() -> Program.draw("distant", "DAMASCIUM_LISTED"), () -> Program.draw("distant", "DAMASCIUM_LISTED", "PLANTS"),
-				() -> Program.draw("distant", "CLEAR"), () -> Program.draw("seam", "BEGIN"), () -> Program.draw("seam"));
+		int mood = Mood.expected(Settings.get());
+		return List.of(() -> program(mood, Mood.CLOUDED, "DAMASCIUM_LISTED"),
+				() -> program(mood, Mood.CLOUDED, "DAMASCIUM_LISTED", "PLANTS"),
+				() -> program(mood, Mood.CLOUDED | Mood.MIRROR, "CLEAR"), () -> Program.draw("seam", "BEGIN"), () -> Program.draw("seam"));
 	}
 
 	public static boolean isPossible() {
@@ -92,6 +111,9 @@ public final class FarPainter {
 			return;
 		}
 		fit();
+		if (mood != Mood.now().parts()) {
+			fetchPrograms();
+		}
 		var change = change(Minecraft.getInstance().gameRenderer.getDepthFar(), reach);
 		var viewpoint = new Viewpoint(view, stretched(projection, change), camera);
 		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
@@ -250,6 +272,7 @@ public final class FarPainter {
 		program.set("FogShape", RenderSystem.getShaderFogShape().getIndex());
 		setLook(program, viewpoint.camera());
 		program.set("ColorModulator", RenderSystem.getShaderColor());
+		Mood.now().tell(program, mood & (Mood.AIR | Mood.CLOUDED | (program == clear ? Mood.MIRROR : 0)));
 		program.set("Sampler0", 0);
 		program.set("Sampler2", 2);
 		TerrainRenderer.bindMinecraftsTexture(2);

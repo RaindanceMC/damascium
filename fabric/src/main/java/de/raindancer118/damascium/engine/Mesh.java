@@ -27,6 +27,8 @@ final class Mesh {
 	int leaks;
 	long sight = Grid.OPEN;
 	boolean leaves;
+	/** Whether grass is in there or next to it, even if it was left out. */
+	boolean grass;
 	/** Some quad outside of the translucent layer has a corner with less than full alpha. */
 	boolean sheer;
 	BlockEntity[] blockEntities = NO_BLOCK_ENTITIES;

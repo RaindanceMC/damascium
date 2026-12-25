@@ -2,6 +2,7 @@ package de.raindancer118.damascium.duel;
 
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.ui.PresetOptions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -66,7 +67,7 @@ final class Quality {
 	}
 
 	private static void reset() {
-		Preset.MINECRAFT.apply(Settings.get());
+		PresetOptions.apply(Preset.MINECRAFT, Settings.get());
 		var options = Minecraft.getInstance().options;
 		options.ambientOcclusion().set(true);
 		options.biomeBlendRadius().set(2);

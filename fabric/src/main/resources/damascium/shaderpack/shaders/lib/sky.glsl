@@ -1,13 +1,13 @@
-// prepare.fsh writes the sky into a small picture. Along x is the angle to the sun, seen from above, along y the height above the horizon.
-// The two lowest lines hold how bright the light is that comes from there
+// prepare.fsh writes the sky into a small picture. Along x is the angle to the sun, seen from above, along y the height, which starts below the horizon
+// where the world ends too early. The two lowest lines hold how bright the light is that comes from there
 uniform sampler2D colortex7;
 
 const vec2 SKY_SIZE = vec2(128.0, 66.0);
 
 vec2 skyPlace(vec3 direction, vec3 sun) {
 	float around = dot(normalize(direction.xz + 1e-5), normalize(sun.xz + 1e-5));
-	float height = asin(clamp(direction.y, 0.0, 1.0)) * 2.0 / PI;
-	return (vec2(acos(clamp(around, -1.0, 1.0)) / PI * 127.0, 2.0 + sqrt(height) * 63.0) + 0.5) / SKY_SIZE;
+	float height = (degrees(asin(clamp(direction.y, -1.0, 1.0))) - SKY_LOW) / (90.0 - SKY_LOW);
+	return (vec2(acos(clamp(around, -1.0, 1.0)) / PI * 127.0, 2.0 + sqrt(max(height, 0.0)) * 63.0) + 0.5) / SKY_SIZE;
 }
 
 vec3 skyAt(vec3 direction, vec3 sun) {

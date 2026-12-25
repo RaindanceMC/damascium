@@ -89,9 +89,11 @@ abstract class TerrainRenderer {
 
 	// Draws for everything in view, null with a shader pack
 
-	final Program[] programs;
+	/** The parts of the {@link Mood} that the programs are for. */
+	int mood = Mood.now().parts();
+	Program[] programs;
 	/** The same for sections in front of the fog. See docs/PROOF.md, lemma 39. */
-	private final Program[] fogFreePrograms;
+	private Program[] fogFreePrograms;
 	private final DrawTable drawTable;
 	private final SectionsInView opaqueInView;
 	private final SectionsInView translucentInView;
@@ -117,13 +119,20 @@ abstract class TerrainRenderer {
 		arena = Arena.of(lastDensity * slots, Buffer.canGrow(), capacityLimit);
 		corners = new CornerViews(arena.capacity(), capacityLimit, pages);
 		origins = new Buffer((long) arena.capacity() / Quads.BLOCK * ORIGIN_BYTES);
-		programs = drawsInView ? TerrainPrograms.ofAllLayers(pages) : null;
-		fogFreePrograms = drawsInView ? TerrainPrograms.ofOpaqueLayers(pages, "CLEAR") : null;
+		if (drawsInView) {
+			fetchPrograms();
+		}
 		drawTable = drawsInView ? new DrawTable() : null;
 		opaqueInView = drawsInView ? new SectionsInView(drawTable) : null;
 		translucentInView = drawsInView ? new SectionsInView(drawTable) : null;
 		viewReach = drawsInView ? new ViewReach(grid) : null;
 		viewReachPause = new Backoff(REACH_NANOS_PER_SLOT * slots);
+	}
+
+	/** The driver compiles them if nobody had this mood before. */
+	void fetchPrograms() {
+		programs = TerrainPrograms.ofAllLayers(pages, mood);
+		fogFreePrograms = TerrainPrograms.ofOpaqueLayers(pages, mood, "CLEAR");
 	}
 
 	private static int capacityLimit(long reachable) {
@@ -325,6 +334,11 @@ abstract class TerrainRenderer {
 		var camera = viewpoint.camera();
 		var eye = frustum.eye;
 		isNear = reach != null && reach.isIn(camera.x + eye.x, camera.y + eye.y, camera.z + eye.z);
+		if (programs != null && mood != Mood.now().parts()) {
+			mood = Mood.now().parts();
+			isChanged = true;
+			fetchPrograms();
+		}
 	}
 
 	final boolean isInView(Section section) {
@@ -359,6 +373,7 @@ abstract class TerrainRenderer {
 		int[] near = isNear ? nearTranslucent : translucent;
 		var narrowed = isNear && !FramePacing.isCardWaiting() && viewReachPause.isOver() && narrow(camera) ? viewReach : null;
 		countedFogFreeDistance = fogFreeDistance();
+		opaqueInView.allow(Mood.now());
 		opaqueInView.find(opaque, isNear ? nearCount : opaque.length, frustum.planes, camera, frustum.eye, narrowed,
 				countedFogFreeDistance);
 		translucentInView.find(near, near.length, frustum.planes, camera, frustum.eye, narrowed, 0);
@@ -406,7 +421,7 @@ abstract class TerrainRenderer {
 
 	private void drawInView(Program program, int layer, int from, int to, Viewpoint viewpoint) {
 		if (from < to) {
-			prepare(program, viewpoint);
+			prepare(program, layer, viewpoint);
 			bindVertexArray(vertexArray);
 			drawRuns(layer, from, to);
 		}
@@ -416,10 +431,10 @@ abstract class TerrainRenderer {
 	final void prepareTranslucent(int layer, Viewpoint viewpoint) {
 		var hulls = layer == Layer.TRANSLUCENT ? ShipHulls.now() : null;
 		if (hulls == null) {
-			prepare(programs[layer], viewpoint);
+			prepare(programs[layer], layer, viewpoint);
 		} else {
-			var program = TerrainPrograms.create(pages, "WATER", "HULLS");
-			prepare(program, viewpoint);
+			var program = TerrainPrograms.create(pages, Mood.of(layer, mood), "WATER", "HULLS");
+			prepare(program, layer, viewpoint);
 			program.set("HullBegin", HULL_BEGIN_UNIT);
 			program.set("HullEnd", HULL_END_UNIT);
 			BufferTexture.show(HULL_BEGIN_UNIT, GL11C.GL_TEXTURE_2D, hulls.begin());
@@ -429,7 +444,7 @@ abstract class TerrainRenderer {
 	}
 
 	/** Uses a program and tells it all that Minecraft's own shaders know. */
-	void prepare(Program program, Viewpoint viewpoint) {
+	void prepare(Program program, int layer, Viewpoint viewpoint) {
 		program.use();
 		program.set("ViewProjection", viewpoint.viewProjection(product));
 		var depth = CameraPrecision.depthOf(viewpoint.projection());
@@ -442,6 +457,7 @@ abstract class TerrainRenderer {
 		program.set("FogColor", RenderSystem.getShaderFogColor());
 		program.set("ColorModulator", RenderSystem.getShaderColor());
 		corners.bind(program, 0, "Corners");
+		Mood.now().tell(program, Mood.of(layer, mood));
 		program.set("Sampler0", 0);
 		program.set("Sampler2", 2);
 		bindMinecraftsTexture(2);

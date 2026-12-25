@@ -166,10 +166,11 @@ void main() {
 #if ADAPTATION > 0
 	light *= 1.0 + 0.9 * ADAPTATION / 100.0 * (1.0 - max(float(eyeBrightnessSmooth.x), float(eyeBrightnessSmooth.y)) / 240.0);
 #endif
-	vec3 shown = developed(light);
 #if VIGNETTE > 0
-	shown *= mix(1.0, smoothstep(0.95, 0.25, length(uv - 0.5)), VIGNETTE / 200.0);
+	vec2 off = square(uv - 0.5) * vec2(1.0, 1.26);
+	light *= 1.0 - (off.x + off.y) * (1.08 - 0.36 * (off.x + off.y)) * VIGNETTE / 100.0;
 #endif
+	vec3 shown = developed(light);
 #if GRAIN > 0
 	shown += (ditherAt(gl_FragCoord.xy, frameCounter) - 0.5) * 0.06 * GRAIN / 100.0 * (1.0 - 0.6 * luminance(shown));
 #endif

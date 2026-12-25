@@ -16,6 +16,10 @@ out vec3 from;
 flat out vec4 vertexColor;
 flat out uvec2 pattern;
 flat out float isWater;
+#ifdef AIR
+flat out float underneath; // how much of the sky is there
+uniform float LampsHide;
+#endif
 #ifdef CLEAR
 // The plane of the face along its axis, and where in there it begins and ends
 flat out float plane;
@@ -33,6 +37,10 @@ void main() {
 	vec2 light = max(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u), 0.5) / 16.0;
 	vertexColor = iris_Color * textureLod(Sampler2, light, 0.0);
 	pattern = damascium_pattern;
+#ifdef AIR
+	vec2 of = vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) / 15.0;
+	underneath = smoothstep(0.7, 1.0, of.y) * (1.0 - LampsHide * smoothstep(0.3, 0.9, of.x));
+#endif
 #ifdef CLEAR
 	plane = farOnPlane(damascium_low, iris_Extra.y).z;
 	low = farOnPlane(damascium_low, iris_Extra.y).xy;

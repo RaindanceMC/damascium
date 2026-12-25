@@ -30,6 +30,7 @@
     "MinecraftMixin",
     "MouseHandlerMixin",
     "ParticleEngineMixin",
+    "ParticleMixin",
     "PistonHeadRendererMixin",
     "PlayerModelMixin",
     "PlayerRendererMixin",

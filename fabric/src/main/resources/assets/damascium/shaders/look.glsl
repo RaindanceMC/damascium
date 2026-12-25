@@ -42,28 +42,10 @@ float damascium_strengthened(float part, vec3 from) {
 	return damascium_Water.y == 1.0 ? part : mix(part, more, damascium_farness(from));
 }
 
-// The height of a corner, 0 to 1. After 256 steps they begin again
-float damascium_height(ivec2 corner) {
-	uvec2 at = uvec2(corner & 255) * uvec2(1597334677u, 3812015801u);
-	uint mixed = (at.x ^ at.y) * 1597334677u;
-	mixed = (mixed ^ mixed >> 15) * 2891336453u;
-	return float(mixed >> 8) / 16777215.0;
-}
-
-// How steep it goes up along a direction
-float damascium_slope(vec2 place, vec2 along) {
-	ivec2 corner = ivec2(floor(place));
-	vec2 part = fract(place);
-	vec2 soft = part * part * (3.0 - 2.0 * part);
-	float a = damascium_height(corner);
-	float b = damascium_height(corner + ivec2(1, 0));
-	float c = damascium_height(corner + ivec2(0, 1));
-	float d = damascium_height(corner + ivec2(1, 1));
-	return dot(6.0 * part * (1.0 - part) * vec2(mix(b - a, d - c, soft.y), mix(c - a, d - b, soft.x)), along);
-}
+#include "waves.glsl"
 
 float damascium_wave(vec4 wave, vec2 along, vec2 from, float pixel) {
-	return wave.w * (1.0 - smoothstep(0.2, 0.5, pixel * wave.z)) * damascium_slope(from * wave.z + wave.xy, along);
+	return wave.w * (1.0 - smoothstep(0.2, 0.5, pixel * wave.z)) * dot(damascium_gradient(from * wave.z + wave.xy), along);
 }
 
 // By how much the waves make water brighter, where they have their share of it and a pixel is so many blocks wide

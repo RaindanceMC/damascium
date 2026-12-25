@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.mixin.quality;
 
+import de.raindancer118.damascium.engine.Mood;
 import de.raindancer118.damascium.helpers.NightEyes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -12,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Brightens the colors of the light map for {@link NightEyes} right before they are stored. */
+/** Gives the colors of the light map the time of day and brightens them for {@link NightEyes}, right before they are stored. */
 @Mixin(LightTexture.class)
 abstract class LightTextureMixin {
 	@Shadow
@@ -42,7 +43,8 @@ abstract class LightTextureMixin {
 			method = "updateLightTexture",
 			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/NativeImage;setPixelRGBA(III)V"),
 			index = 2)
-	private int damascium$brighten(int color) {
-		return damascium$share == 0 ? color : NightEyes.brighter(color, damascium$share);
+	private int damascium$brighten(int block, int sky, int color) {
+		int tinted = Mood.isTinting() ? Mood.tinted(color, block, sky) : color;
+		return damascium$share == 0 ? tinted : NightEyes.brighter(tinted, damascium$share);
 	}
 }

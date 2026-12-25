@@ -1,12 +1,15 @@
 package de.raindancer118.damascium.duel;
 
 import com.sun.management.OperatingSystemMXBean;
+import de.raindancer118.damascium.Atmosphere;
+import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.effects.Effects;
 import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.engine.RainProof;
 import de.raindancer118.damascium.shading.Shading;
+import de.raindancer118.damascium.ui.PresetOptions;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,7 +34,8 @@ import net.minecraft.world.level.block.Blocks;
  * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
  * -Dduel.prices=true, with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one.
  * {@code -Dduel.prices=living} is about the living world, see {@link Terrarium}. {@code -Dduel.prices=land} with SETTINGS=horizon=128 is
- * about far terrain, see {@link FarLooks}, and {@code -Dduel.prices=comfort} about the camera and the interface. The values take turns, so
+ * about far terrain, see {@link FarLooks}, and {@code -Dduel.prices=comfort} about the camera and the interface,
+ * and {@code -Dduel.prices=atmosphere} about {@link Atmosphere}. The values take turns, so
  * a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
@@ -185,6 +189,8 @@ final class Prices {
 			case "living" -> Terrarium.prices();
 			case "crowd" -> planCrowd(game, own, true);
 			case "comfort" -> planComfort(game, own);
+			case "atmosphere" -> planAtmosphere(own);
+			case "presets" -> planPresets(own);
 			default -> {
 				if (Shading.selected().isEmpty()) {
 					planDistances(game, own);
@@ -199,6 +205,54 @@ final class Prices {
 				}
 			}
 		}
+	}
+
+	/** With all that belongs to them, the render distance as well. */
+	private static void planPresets(Settings own) {
+		compare("preset", true, preset -> PresetOptions.apply(preset, own), Preset.MINECRAFT, Preset.POTATO, Preset.TOASTER,
+				Preset.INTEGRATED, Preset.DEDICATED);
+		Show.step(1, () -> PresetOptions.apply(Preset.OWN, own));
+	}
+
+	/** Without a shader pack. SPOTS with the first place at a coast, for the water. */
+	private static void planAtmosphere(Settings own) {
+		compareSoon("atmosphere", value -> (value.equals("NONE") ? Atmosphere.NONE : value.equals("SOFT") ? Atmosphere.SOFT
+				: Atmosphere.FULL).apply(own), "NONE", "SOFT", "FULL");
+		Show.step(0, () -> Atmosphere.NONE.apply(own));
+		var day = new LinkedHashMap<String, Consumer<Integer>>();
+		day.put("sunlight", value -> own.sunlight = value);
+		day.put("cloudShade", value -> own.cloudShade = value);
+		day.put("sunHaze", value -> own.sunHaze = value);
+		day.put("waterMirror", value -> own.waterMirror = value);
+		day.put("plantSway", value -> own.plantSway = value);
+		day.put("bloom", value -> own.bloom = value);
+		day.put("vividness", value -> own.vividness = value);
+		day.forEach((name, set) -> {
+			compareSoon(name, set, 0, 100);
+			Show.step(0, () -> set.accept(0));
+		});
+		Show.step(3, () -> {
+			// A night with northern lights
+			Garden.command("time set 186000");
+			Garden.command("item replace entity @p weapon.mainhand with torch");
+		});
+		var night = new LinkedHashMap<String, Consumer<Integer>>();
+		night.put("heldLight", value -> own.heldLight = value);
+		night.put("auroras", value -> own.auroras = value);
+		night.put("glowingSea", value -> own.glowingSea = value);
+		night.forEach((name, set) -> {
+			compareSoon(name, set, 0, name.equals("heldLight") || name.equals("auroras") ? 2 : 100);
+			Show.step(0, () -> set.accept(0));
+		});
+	}
+
+	/** Programs are made in the first picture, that must not count. */
+	@SafeVarargs
+	private static <T> void compareSoon(String name, Consumer<T> set, T... values) {
+		for (var value : values) {
+			Show.step(1, () -> set.accept(value));
+		}
+		compare(name, false, set, values);
 	}
 
 	private static void planComfort(Minecraft game, Settings own) {

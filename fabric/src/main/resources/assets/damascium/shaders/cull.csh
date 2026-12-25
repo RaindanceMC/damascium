@@ -51,7 +51,8 @@ const float EDGE_ON = 0.001;
 #endif
 #include "planes.glsl"
 #if defined(OPAQUE) && defined(LOOSE)
-uniform vec3 Tilt; // how far a shader pack may turn faces, per layer. See docs/PROOF.md, lemma 41
+uniform vec3 Tilt; // how far a shader pack or the wind may turn faces, per layer. See docs/PROOF.md, lemma 41
+uniform float TiltReach; // none is turned farther away
 #endif
 
 uint count(uint slot, int index) {
@@ -89,7 +90,8 @@ void handOn(int layer, uint first, uint quads) {
 
 void handOnSides(uint slot, vec3 low, vec3 high) {
 #ifdef LOOSE
-	vec3 away = max(abs(low - Eye), abs(high - Eye));
+	// A section that begins within that reach may end up to 48 blocks behind it
+	vec3 away = min(max(abs(low - Eye), abs(high - Eye)), TiltReach + 48.0);
 #endif
 	uint first = sections[slot].base;
 	for (int layer = 0; layer < LAYERS; layer++) {

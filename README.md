@@ -17,6 +17,7 @@ What you see, and all that is drawn for it. The grey rest of the world is loaded
 - **Rain and snow:** only the drops themselves are drawn, which takes about a quarter of the time.
 - **Distant land:** the world goes on behind the render distance, up to 1024 chunks away, without another mod.
 - **Shader packs:** it loads them itself, and brings one.
+- **Atmosphere:** sunlight, mirroring water, wind in the plants and northern lights also work without a pack, for about 1 ms per frame on a Quadro T1000.
 - **Memory:** blocks share what is the same about them. If you play alone, the world is in memory once instead of twice.
 - **Screens:** a loading screen of its own, and video settings that show how long a frame takes while you change them. A title screen and world screens are there too, switched off until you want them.
 
@@ -119,11 +120,11 @@ If a pack is too slow, lower *Shader resolution* below the list of packs. At 65 
 
 ### The one that comes with it
 
-*Damascium* is in the list without a download. It has soft, warm light, block clouds that throw shadows, waves that roll like a real sea and break into foam, northern lights, morning mist, puddles that dry after the rain and a rainbow above them. Lamps shine in their own colors. It reads the normal and specular maps of resource packs, and distant land belongs to it like everything nearby.
+*Damascium* is in the list without a download. It has soft, warm light, a sky whose colors were measured at fifteen times of the day, block clouds that throw shadows, waves that roll like a real sea and break into foam, northern lights, morning mist, puddles that dry after the rain and a rainbow above them. Lamps shine in their own colors. It reads the normal and specular maps of resource packs, and distant land belongs to it like everything nearby.
 
 It is made for speed. On a hill with 128 chunks of distant land, a frame takes 8 ms on the Quadro T1000 at 1920 × 1080, and 25 ms with Complementary Reimagined. The profile *Fast* at a shader resolution of 65 % takes 5 ms, and puts together a sharp picture out of several.
 
-Nearly everything about it can be set, from the height of the waves to how often there are northern lights: 183 settings, with the important ones in front. Two profiles go the other way. *Rays* follows the light through the blocks around you, from the sun, from lamps and in mirrors. The last one is called *I bought the whole GPU, I'm gonna use the whole GPU*, and means it. The T1000 needs 0.4 s for one frame of it.
+Nearly everything about it can be set, from the height of the waves to how often there are northern lights: 182 settings, with the important ones in front. Two profiles go the other way. *Rays* follows the light through the blocks around you, from the sun, from lamps and in mirrors. The last one is called *I bought the whole GPU, I'm gonna use the whole GPU*, and means it. The T1000 needs 0.4 s for one frame of it.
 
 Its water does not show the lines of the texture at first. *Water texture* brings them back.
 
@@ -149,13 +150,24 @@ At first everything looks as in Minecraft. The pages on top have what most peopl
 | Distant land | how far and how fine, unexplored land, haze and where it begins, shadows, reflections |
 | Quality | presets, graphics, leaves, soft light, particles, moving textures |
 | Shader packs | see above |
+| Atmosphere | what shader packs are loved for, without one: warm sunlight and cloud shadows, haze towards the sun, light that you carry, water that mirrors, waves, a sea that glows at night, wind in the plants, bloom, northern lights. Off at first, *Soft* and *Full* set all of it at once |
 | Living world | falling leaves that lie on the ground and swim, fireflies, sparks, drifting sand, rain in gusts with drops from the roofs, splashes and waves, mist at waterfalls, pieces of broken blocks, doors that swing and lanterns that sway. Off at first, each by itself or all at once |
 | Display | window, VSync, also adaptive, frame rate, brightness, interface, frame rate and coordinates in a corner |
 | Extras | Christmas chests on any day, animated mobs from resource packs like Fresh Animations, hair and jackets with depth, capes like cloth, chests that open smoothly, a camera that leans into turns, zoom, night eyes, what you look at, how long gear and effects last, pictures of maps and shulker boxes, seven crosshairs, a chat that slides in and remembers up to 4,000 lines. A button measures what each of them costs on your computer |
 | Damascium | screens, the window next to the settings |
 | Advanced | how each part of the sky looks, every texture that moves and every kind of particle by itself, item frames, beacon beams, names, colors of distant land, which messages pop up, threads, each part of the mod |
 
-The presets on *Quality* set what brings the most: *Balanced*, *Fastest*, and *Same as Minecraft*, which puts it all back.
+The presets on *Quality* are named after the computer they are made for:
+
+| Preset | What you get |
+| --- | --- |
+| Potato | The performance mode. No grass, clouds, rain, particles or moving textures, 6 chunks. Everything you need to play stays |
+| Toaster | Fast graphics, solid leaves, 8 chunks |
+| Integrated graphics | Fancy graphics with fast leaves farther away, 10 chunks |
+| Dedicated graphics | Better than Minecraft: warm sunlight, mirroring water, plants in the wind, 16 chunks and land up to 64 |
+| Same as Minecraft | What a new installation has |
+
+*Your own mix* is kept while you try them and comes back with one click.
 
 `F7` opens the photo mode: the world stands still, the camera flies, and the picture is saved larger than the window. `F8` switches all extras off and on again, `N` the night eyes, and `Z` zooms as long as you hold it.
 

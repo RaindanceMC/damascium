@@ -1,12 +1,14 @@
 # The options that cost quality change nothing while they are off
 
-`Preset` lists them with the values of a new installation (`PresetTest.aNewInstallationLooksLikeMinecraft`). With these, every hook hands on what it got:
+`Preset.MINECRAFT` lists them with the values of a new installation (`PresetTest.aNewInstallationLooksLikeMinecraft`). With these, every hook hands on what it got:
 
 | Option | Hook | with the default |
 | --- | --- | --- |
 | `shaderResolution` 100 | `ScaledWorld.begin` | returns before anything is bound, `target()` stays null, so everybody gets Minecraft's own target. The same without a shader pack |
 | the same | `PostChainMixin` | an effect takes the size it is given instead of the one of the window. Minecraft always gives it the one of the window |
+| `atmosphere` none: `sunlight`, `cloudShade`, `sunHaze`, `waterMirror`, `glowingSea`, `plantSway`, `bloom`, `vividness`, `heldLight`, `auroras` 0 | `Mood`, `Overhead`, `Grading` | the terrain gets the program without any of them, no picture is drawn for the sky and none over the finished one. What they do otherwise is in [atmosphere.md](atmosphere.md) |
 | `leafDistance` 33 | `Foliage` | no column is filled (`FoliageTest.nothingIsFilledByDefault`), so `Region` hands on the traits it read |
+| `grassDistance` 33 | `Foliage` as `meadows` | the same: no column is filled, and `Region` hands on short and tall grass |
 | `nearbyThings` 100 | `EntityMixin`, `BlockEntityRenderDispatcherMixin` | the distance is handed on untouched, and Minecraft's own test decides alone. Players are left out at every value |
 | `shadowDistance` 33 | `Shadow`, `Terrain.shadowReach` | the reach is that of the pack, everything else is drawn as before |
 | `sky`, `sun`, `moon`, `stars`, `vignette`, `rain`, `rainSplashes` | conditions around Minecraft's own calls | the call happens with the same arguments |

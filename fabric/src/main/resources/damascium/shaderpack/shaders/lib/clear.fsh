@@ -151,7 +151,7 @@ vec4 water() {
 
 	mirroredWay.y = abs(mirroredWay.y);
 	vec3 above = skyAt(mirroredWay, sun);
-#if AURORA > 0 || MILKY_WAY > 0
+#if AURORA > 0
 	float night = nightIs(sun) * (1.0 - rainStrength);
 	if (night > 0.0) {
 		above += nightAt(mirroredWay) * night;
@@ -176,7 +176,7 @@ vec4 water() {
 #endif
 	// The sun is a small spot, but on water a whole street
 	vec3 half_ = normalize(light - towards);
-	float glint = pow(saturate(dot(up, half_)), 900.0) * 34.0 + pow(saturate(dot(up, half_)), 140.0) * 1.3;
+	float glint = pow(saturate(dot(up, half_)), 280.0) * 9.0 + pow(saturate(dot(up, half_)), 50.0) * 0.9;
 	vec3 shine = straight * reached * glint * (0.1 + mirror) * GLINT / 100.0;
 	color = mix(color, above, mirror) + shine;
 
@@ -207,9 +207,9 @@ vec4 water() {
 	}
 #endif
 	// What lies below already has the air in front of it
-	float air = max(hazeAt(away, rainStrength), endAt(scene));
+	float air = max(hazeAt(away, rainStrength, sun), endAt(scene));
 	float ownAir = 1.0 - luminance(left) * (1.0 - mirror) * 0.8;
-	vec3 airColor = skyAt(vec3(towards.x, 0.02, towards.z), sun);
+	vec3 airColor = skyAt(towards, sun);
 #if MORNING_MIST > 0
 	color = mix(color, airColor * 0.92, mistAt(scene, away, sun) * ownAir);
 #endif

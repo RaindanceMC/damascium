@@ -117,6 +117,7 @@ final class CornerFeedback {
 		}
 		culling.set("Loose", allowed);
 		culling.set("LoosePerBlock", movementPerDistance(projection, width, height));
+		culling.set("TiltReach", Float.MAX_VALUE);
 		culling.set("Tilt", tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
 	}
 

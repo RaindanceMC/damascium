@@ -4,8 +4,6 @@
 #include "/lib/night.glsl"
 
 uniform sampler2D smoke;
-uniform mat4 gbufferModelViewInverse;
-uniform vec3 sunPosition;
 uniform float frameTimeCounter;
 uniform int frameCounter;
 uniform bool hasSkylight;
@@ -21,8 +19,13 @@ vec4 smokeAt(vec2 at) {
 	return textureLod(smoke, at, 0.0);
 }
 
-// Curtains of light that hang in the sky. Heights and distances are counted in heights of their lower edge
+// The mipmap whose noise has no details any more
+const float SOFT = 4.0;
+
+// Curtains of light that hang in the sky, made of square columns. Heights and distances are counted in heights of their lower edge
 vec3 aurora(vec3 direction, float dither) {
+	const float COLUMNS = 7.5;
+	const float TOP = 1.4;
 	float time = frameTimeCounter * AURORA_SPEED / 100.0;
 	float day = float(worldDay % 997);
 	vec2 tonight = vec2(random(day + 0.7), random(day + 0.9));
@@ -34,47 +37,22 @@ vec3 aurora(vec3 direction, float dither) {
 	for (int i = 0; i < PLACES_ALONG; i++) {
 		// Close steps at the lower edge, which is the sharpest
 		float part = (float(i) + dither) / float(PLACES_ALONG);
-		float above = 1.5 * part * part;
-		vec2 at = way * (1.0 + above);
-		vec2 fold = smokeAt(at * 0.021 + tonight + time * vec2(0.0005, 0.0003)).rg - 0.5;
-		fold += 0.30 * (smokeAt(at * 0.075 - tonight + time * vec2(-0.0011, 0.0009)).gb - 0.5);
-		// A curtain hangs where the noise crosses its middle
-		float field = smokeAt((at + fold * 5.0) * vec2(0.016, 0.034) + tonight.yx + time * 0.0002).b - 0.5;
-		float curtain = exp(-square(field / 0.036));
-		if (curtain < 0.01) {
+		float above = TOP * part * part;
+		vec2 column = (floor(way * (1.0 + above) * COLUMNS) + 0.5) / COLUMNS;
+		// A curtain hangs where wide, soft noise crosses its middle
+		vec2 fold = textureLod(smoke, column * 0.030 + tonight + time * vec2(0.0005, 0.0003), SOFT).rg - 0.5;
+		float field = textureLod(smoke, column * 0.032 + fold * 0.13 + tonight.yx + time * vec2(0.0004, -0.0003), SOFT).b - 0.5;
+		float curtain = clamp(1.0 - abs(field) / 0.028, 0.0, 1.0);
+		if (curtain <= 0.0) {
 			continue;
 		}
-		float lit = smoothstep(0.25, 0.80, smokeAt(at * 0.030 - tonight.yx - time * vec2(0.0008, 0.0)).a);
-		float rays = smokeAt(at * 0.45 + time * vec2(0.0017, -0.0012)).r * 0.6 + smokeAt(at * 1.30 - time * vec2(0.0021, 0.0016)).g * 0.4;
-		rays = smoothstep(0.25, 0.85, rays);
-		float edge = smoothstep(0.0, 0.05, above) * exp(-above * mix(9.0, 4.0, rays));
-		float veil = smoothstep(0.02, 0.35, above) * exp(-above * mix(4.0, 1.3, rays)) * (0.15 + rays);
-		sum += (low * edge * (0.35 + rays) * 1.5 + high * veil * 1.35) * curtain * lit * part;
+		float lit = 0.12 + 0.88 * smoothstep(0.3, 0.7, textureLod(smoke, column * 0.035 - tonight.yx - time * vec2(0.0009, 0.0), SOFT).a);
+		float ray = smoothstep(0.1, 0.9, textureLod(smoke, column * 0.83 + time * vec2(0.0023, -0.0017), 0.0).r);
+		float veil = exp(-above * mix(5.0, 2.2, ray)) * smoothstep(0.0, 0.35, above);
+		sum += (low * exp(-above * 10.0) * 2.2 + high * veil) * (curtain * lit * (0.2 + 1.1 * ray) * part);
 	}
 	// Far away the air is in front of them
-	return sum * (3.0 / float(PLACES_ALONG)) * 4.6 * exp(-length(way) * 0.10) * smoothstep(0.03, 0.16, direction.y);
-}
-
-vec3 milkyWay(vec3 direction, vec3 sun) {
-	vec3 star = toStars(direction, sun);
-	float beside = besideMilkyWay(star);
-	// Around the band and across it. The noise repeats itself, so it has no seam behind the player
-	vec3 first = normalize(cross(MILKY_WAY_POLE, vec3(0.0, 0.0, 1.0)));
-	vec2 at = vec2(atan(dot(star, cross(MILKY_WAY_POLE, first)), dot(star, first)) / (2.0 * PI), beside);
-	vec4 rough = smokeAt(at * vec2(1.0, 0.7));
-	vec4 fine = smokeAt(at * vec2(2.0, 1.9) + (rough.rg - 0.5) * 0.07);
-	vec4 dust = smokeAt(at * vec2(5.0, 4.1) + (fine.ba - 0.5) * 0.09);
-	float shape = beside + (rough.r - 0.5) * 0.10 + (fine.g - 0.5) * 0.04;
-	float wide = 0.13 + 0.09 * rough.g;
-	float band = exp(-square(shape / wide)) * (0.35 + 0.65 * fine.r);
-	float core = exp(-square(shape / (0.45 * wide))) * (0.45 + 0.55 * dust.g);
-	// Dark clouds lie in front of its middle, here and there as one long rift
-	float rift = exp(-square((shape - 0.03 + (fine.a - 0.5) * 0.12) / 0.035)) * smoothstep(0.25, 0.60, rough.a);
-	float dark = saturate(rift + 0.8 * smoothstep(0.55, 0.85, fine.b * 0.5 + dust.r * 0.5) * core);
-	vec3 color = band * vec3(0.30, 0.42, 0.90) + core * vec3(0.80, 0.78, 0.86);
-	// Glowing gas in a few places
-	color += vec3(0.85, 0.22, 0.52) * smoothstep(0.80, 0.98, fine.b) * band * 0.45;
-	return color * (1.0 - 0.72 * dark) * smoothstep(0.0, 0.40, direction.y);
+	return sum * (2.0 * TOP * 5.0 / float(PLACES_ALONG)) * exp(-length(way) * 0.13) * smoothstep(0.03, 0.16, direction.y);
 }
 
 // Swathes that wind around the middle of the End, with rays of light from there
@@ -111,10 +89,6 @@ void main() {
 		return;
 	}
 	vec3 color = vec3(0.0);
-#if MILKY_WAY > 0
-	vec3 sun = normalize(mat3(gbufferModelViewInverse) * sunPosition);
-	color += milkyWay(direction, sun) * vec3(0.8, 0.9, 1.25) * 0.060 * MILKY_WAY / 100.0;
-#endif
 	float tonight = auroraTonight();
 	if (tonight > 0.0) {
 		float dither = ditherAt(gl_FragCoord.xy + 5.588238 * float(frameCounter / 4 & 63));

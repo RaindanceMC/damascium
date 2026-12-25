@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.ui;
 
+import de.raindancer118.damascium.Atmosphere;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.effects.Living;
 import net.minecraft.client.CloudStatus;
@@ -48,6 +49,13 @@ record Effect(int quality, int load) {
 			case "shaderResolution" -> new Effect(level(value, 0, 60, 75, 85, 100), level(value, 0, 55, 55, 65, 80));
 			case "shadowDistance" ->
 				value.equals(0) ? new Effect(0, 0) : new Effect(level(value, 1, 3, 6, 10, 16), level(value, 1, 1, 5, 12));
+			case "grassDistance" -> value.equals(0) ? new Effect(0, 0) : new Effect(level(value, 1, 4, 8, 12, 17), 1);
+			case "atmosphere" -> value.equals(Atmosphere.NONE) ? new Effect(0, 0)
+					: value.equals(Atmosphere.SOFT) ? new Effect(4, 5) : new Effect(MAX_BARS, 5);
+			case "sunlight", "cloudShade", "sunHaze", "waterMirror", "glowingSea", "plantSway", "bloom", "auroras" ->
+				value.equals(0) ? new Effect(0, 0) : new Effect(UNCHANGED, 4);
+			case "vividness" -> value.equals(0) ? new Effect(0, 0) : new Effect(UNCHANGED, 3);
+			case "heldLight", "waterWaves" -> value.equals(0) ? new Effect(0, 0) : new Effect(UNCHANGED, 1);
 			case "nearbyThings" -> new Effect(level(value, 0, 35, 55, 75, 100), level(value, 0, 30, 40, 50));
 			case "framerate" -> new Effect(level(value, 1, 4, 6, 9, 14), level(value, 1, 6, 12, 18, 26));
 			case "fogStart" -> new Effect(level(value, 0, 25, 50, 75, 100), 1);
@@ -90,13 +98,14 @@ record Effect(int quality, int load) {
 
 	/** @return null for a mix of the player's own, which nobody has measured */
 	private static Effect ofPreset(Preset preset) {
-		if (preset.equals(Preset.MINECRAFT)) {
-			return new Effect(MAX_BARS, 4);
-		}
-		if (preset.equals(Preset.BALANCED)) {
-			return new Effect(4, 3);
-		}
-		return preset.equals(Preset.FASTEST) ? new Effect(1, 1) : null;
+		return switch (preset) {
+			case OWN -> null;
+			case POTATO -> new Effect(1, 1);
+			case TOASTER -> new Effect(2, 1);
+			case INTEGRATED -> new Effect(3, 2);
+			case MINECRAFT -> new Effect(4, 3);
+			case DEDICATED -> new Effect(MAX_BARS, 5);
+		};
 	}
 
 	/** What is off is not to be seen and costs nothing. */

@@ -1,15 +1,16 @@
 #version 330 compatibility
 #include "/lib/common.glsl"
+
+uniform float rainStrength;
+
 #include "/lib/atmosphere.glsl"
 #include "/lib/night.glsl"
+#include "/lib/skycolors.glsl"
 
 uniform sampler2D gameLight;
 uniform mat4 gbufferModelViewInverse;
 uniform vec3 sunPosition;
 uniform vec3 fogColor;
-uniform float rainStrength;
-uniform float thunderStrength;
-uniform int moonPhase;
 uniform int frameCounter;
 uniform bool hasSkylight;
 uniform bool hasCeiling;
@@ -27,24 +28,15 @@ const vec3 NOON_LIGHT = vec3(NOON_LIGHT_RED, NOON_LIGHT_GREEN, NOON_LIGHT_BLUE) 
 const vec3 NIGHT_LIGHT = vec3(NIGHT_LIGHT_RED, NIGHT_LIGHT_GREEN, NIGHT_LIGHT_BLUE) / 100.0;
 const vec3 RAIN_LIGHT = vec3(RAIN_LIGHT_RED, RAIN_LIGHT_GREEN, RAIN_LIGHT_BLUE) / 100.0;
 const vec3 END_LIGHT = vec3(END_LIGHT_RED, END_LIGHT_GREEN, END_LIGHT_BLUE) / 100.0;
-const vec3 DAWN_AIR = vec3(DAWN_AIR_RED, DAWN_AIR_GREEN, DAWN_AIR_BLUE) / 100.0;
-const vec3 NOON_AIR = vec3(NOON_AIR_RED, NOON_AIR_GREEN, NOON_AIR_BLUE) / 100.0;
-const vec3 NIGHT_AIR = vec3(NIGHT_AIR_RED, NIGHT_AIR_GREEN, NIGHT_AIR_BLUE) / 100.0;
-const vec3 RAIN_AIR = vec3(RAIN_AIR_RED, RAIN_AIR_GREEN, RAIN_AIR_BLUE) / 100.0;
 const vec3 NETHER_AIR = vec3(NETHER_AIR_RED, NETHER_AIR_GREEN, NETHER_AIR_BLUE) / 100.0;
 const vec3 END_AIR = vec3(END_AIR_RED, END_AIR_GREEN, END_AIR_BLUE) / 100.0;
-
-// What the player has chosen for this time of the day
-vec3 chosen(vec3 dawn, vec3 noon, vec3 night, vec3 rain, vec3 sun) {
-	vec3 day = mix(noon, dawn, smoothstep(0.58, 0.12, abs(sun.y)));
-	return mix(mix(day, night, nightIs(sun)), rain, rainStrength);
-}
 
 // 1 while the sun is low
 float evening(vec3 sun) {
 	return smoothstep(0.58, 0.12, abs(sun.y)) * WARMTH / 100.0;
 }
 
+// What the land gets from the sky, more even than what is seen
 vec3 sky(vec3 direction, vec3 sun) {
 	// The bright rim of the horizon reaches far up, and above it the blue is a soft one
 	vec3 rim = airLight(normalize(vec3(direction.x, 0.03, direction.z)), sun);
@@ -89,7 +81,7 @@ vec3 direct(vec3 sun) {
 vec3 atClouds(vec3 sun) {
 	vec3 from = vec3(0.0, GROUND + 2500.0, 0.0);
 	vec3 bySun = lightOf(from, normalize(sun + vec3(0.0, 0.035, 0.0)));
-	bySun = mix(vec3(luminance(bySun)), bySun, 0.85) * SUN * 1.15 * mix(vec3(1.0), vec3(0.95, 0.62, 0.42), evening(sun));
+	bySun = mix(vec3(luminance(bySun)), bySun, 0.72) * SUN * 1.15 * mix(vec3(1.0), vec3(1.10, 0.63, 0.42), evening(sun)) * smoothstep(-0.05, 0.10, sun.y);
 	vec3 byMoon = lightOf(from, -sun) * MOON * 1.7 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
 	return (bySun + byMoon) * (1.0 - 0.93 * rainStrength);
 }
@@ -122,10 +114,10 @@ void main() {
 			discard;
 		}
 		float around = float(at.x) / 127.0 * PI;
-		float height = square(float(at.y - 2) / 63.0) * PI * 0.5;
+		float height = radians(mix(SKY_LOW, 90.0, square(float(at.y - 2) / 63.0)));
 		vec2 towards = normalize(sun.xz + 1e-5);
 		vec2 flat2 = towards * cos(around) + vec2(-towards.y, towards.x) * sin(around);
-		light = sky(vec3(flat2 * cos(height), sin(height)).xzy, sun);
+		light = seenSky(vec3(flat2 * cos(height), sin(height)).xzy, sun);
 	} else if (at.x == 0) {
 		light = direct(sun);
 	} else if (at.x == 2) {

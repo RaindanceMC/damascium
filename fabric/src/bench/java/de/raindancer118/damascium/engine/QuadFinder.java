@@ -77,7 +77,7 @@ final class QuadFinder {
 					LatePrograms.ofTest(Program.draw("terrain", "LISTED", layer == Layer.SOLID ? "SINGLE" : "FLOWERS", "OPAQUE"));
 				case IN_VIEW -> gpu.programs[layer];
 			};
-			Proof.prepare(gpu, program, quads, viewpoint);
+			Proof.prepare(gpu, program, layer, quads, viewpoint);
 			TerrainRenderer.bindVertexArray(way == Way.IN_VIEW ? gpu.vertexArray : gpu.listArray);
 			GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, picture);
 			GL11C.glDepthFunc(GL11C.GL_EQUAL);

@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.RingBuffer;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.ArrayList;
@@ -60,10 +61,10 @@ final class ComputeRenderer extends TerrainRenderer {
 	final int listArray = GL45C.glCreateVertexArrays();
 	private final DepthTest depthTest;
 
-	private final Program cullOpaque;
-	private final Program cullTranslucent;
+	private Program cullOpaque;
+	private Program cullTranslucent;
 	/** One per opaque layer, see {@link #listPrograms(boolean, boolean)}. Null with a shader pack, which brings its own. */
-	final Program[][] listPrograms;
+	Program[][] listPrograms;
 
 	// With a shader pack, null without
 
@@ -108,42 +109,60 @@ final class ComputeRenderer extends TerrainRenderer {
 		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) capacityLimit * BOX_BYTES);
 		visible = new VisibleQuads(pickProgram(passes != null), arena.capacity(), capacityLimit);
 		pack = passes == null ? null : new PackPainter(passes);
-		depthTest = new DepthTest(pack == null ? null : pack.feedback);
+		depthTest = pack == null ? DepthTest.ofWind() : new DepthTest(pack.feedback);
 		shadows = pack == null ? null : new ShadowMapRenderer(this, pack);
 		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4L * capacityLimit);
-		cullOpaque = cullProgram(pack != null, "OPAQUE");
-		cullTranslucent = cullProgram(pack != null, "BLENDED");
-		listPrograms = pack == null
-				? LIST_USES.stream().map(defines -> TerrainPrograms.ofOpaqueLayers(pages, defines)).toArray(Program[][]::new)
-				: null;
+		if (pack != null) {
+			fetchCulling(true);
+		} else {
+			fetchPrograms();
+		}
 		draws = pack == null ? new RingBuffer(1 << 18) : null;
 		stopwatch = pack == null ? new GpuStopwatch(trial::took) : null;
 		describeCorners();
 		writeIndices(QuadLists.CHUNK);
 	}
 
-	/** Packs move the corners. */
-	private static Program cullProgram(boolean hasPack, String quads) {
-		return hasPack ? Program.compute("cull", "LOOSE", quads) : Program.compute("cull", quads);
+	@Override
+	void fetchPrograms() {
+		super.fetchPrograms();
+		// Called by the constructor of the other class as well
+		if (visible != null) {
+			listPrograms = LIST_USES.stream().map(defines -> TerrainPrograms.ofOpaqueLayers(pages, mood, defines)).toArray(Program[][]::new);
+			fetchCulling((mood & Mood.SWAY) != 0);
+		}
 	}
 
-	private static Program pickProgram(boolean hasPack) {
-		return hasPack ? Program.compute("pick", "LOOSE") : Program.compute("pick");
+	private void fetchCulling(boolean isLoose) {
+		cullOpaque = cullProgram(isLoose, "OPAQUE");
+		cullTranslucent = cullProgram(isLoose, "BLENDED");
+		visible.pickWith(pickProgram(isLoose));
+	}
+
+	/** @param isLoose whether the corners move, by a shader pack or in the wind */
+	private static Program cullProgram(boolean isLoose, String quads) {
+		return isLoose ? Program.compute("cull", "LOOSE", quads) : Program.compute("cull", quads);
+	}
+
+	private static Program pickProgram(boolean isLoose) {
+		return isLoose ? Program.compute("pick", "LOOSE") : Program.compute("pick");
 	}
 
 	/** @return in small steps what compiles everything that a renderer is going to ask for, see {@link ProgramPreparation} */
 	static List<Runnable> preparation(boolean hasPack, int pages) {
-		var steps = new ArrayList<Runnable>(List.of(() -> cullProgram(hasPack, "OPAQUE"), () -> cullProgram(hasPack, "BLENDED"),
-				() -> pickProgram(hasPack), VisibleQuads::tallyProgram, DepthPyramid::shrink, DepthPyramid::shrinkFurther));
+		boolean isLoose = hasPack || Settings.get().plantSway > 0;
+		int mood = Mood.expected(Settings.get());
+		var steps = new ArrayList<Runnable>(List.of(() -> cullProgram(isLoose, "OPAQUE"), () -> cullProgram(isLoose, "BLENDED"),
+				() -> pickProgram(isLoose), VisibleQuads::tallyProgram, DepthPyramid::shrink, DepthPyramid::shrinkFurther));
 		if (hasPack) {
 			steps.add(ShadowMapRenderer::cullProgram);
 			return steps;
 		}
 		for (var defines : LIST_USES) {
-			steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, defines));
+			steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, mood, defines));
 		}
-		steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, "CLEAR"));
-		steps.add(() -> TerrainPrograms.ofAllLayers(pages));
+		steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, mood, "CLEAR"));
+		steps.add(() -> TerrainPrograms.ofAllLayers(pages, mood));
 		return steps;
 	}
 
@@ -320,7 +339,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		hasDeferred = FIRST_DEFERRED < Layer.OPAQUE;
 		// The pyramid and what the last tested frame found belong to Minecraft's main target
 		boolean isMain = DrawTarget.isMain();
-		boolean isSame = isSameView && !isChanged && isMain;
+		boolean isSame = isSameView && !isChanged && isMain && !Mood.now().isMoving();
 		isRepeated = isSame && isTested;
 		if (isRepeated) {
 			drawKnown(visible.last, false, 0, FIRST_DEFERRED, viewpoint);
@@ -499,7 +518,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		var programs = listPrograms(isAnyGone, extent.farthest(viewpoint.camera()) < fogFreeDistance());
 		for (int layer = from; layer < to; layer++) {
 			Layer.type(layer).setupRenderState();
-			prepare(programs[layer], viewpoint);
+			prepare(programs[layer], layer, viewpoint);
 			origins.bindStorage(1);
 			visible.list.bindStorage(2);
 			found.visible.bindStorage(3);

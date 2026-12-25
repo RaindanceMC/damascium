@@ -40,6 +40,10 @@ public final class Settings {
 	public int shaderResolution = 100;
 	/** Up to how many chunks away leaves keep their holes. */
 	public int leafDistance = Preset.EVERYWHERE;
+	/** Up to how many chunks away short and tall grass is drawn. */
+	public int grassDistance = Preset.EVERYWHERE;
+	/** What the player had before choosing a preset, see there. */
+	public String ownMix = "";
 	/** Share of the distance up to which Minecraft draws mobs, items and chests, in percent. */
 	public int nearbyThings = 100;
 	/** Up to how many chunks away things throw shadows with a shader pack. Never farther than the pack wants. */
@@ -190,6 +194,30 @@ public final class Settings {
 	/** Which colors the monitor shows, see ColorSpace. Only with a shader pack. */
 	public int colorSpace = 0;
 
+	// Without a shader pack, see Atmosphere for what belongs together and what the numbers mean
+	/** Light falls from where the sun is, and has its color. */
+	public int sunlight = 0;
+	/** Clouds throw shadows on the land. */
+	public int cloudShade = 0;
+	/** Air that glows around a low sun and lies over the land in the morning. */
+	public int sunHaze = 0;
+	/** Water shows the sky and glitters. */
+	public int waterMirror = 0;
+	/** Of the waves in that. */
+	public int waterWaves = 100;
+	/** At night, where waves break and where something moves through it. */
+	public int glowingSea = 0;
+	/** Plants bend in the wind and leaves tremble. */
+	public int plantSway = 0;
+	/** What gives light while it is carried around: 0 nothing, 1 what players hold, 2 burning mobs and dropped things as well. */
+	public int heldLight = 0;
+	/** How much more colorful the picture is. */
+	public int vividness = 0;
+	/** Bright spots shine into their surroundings. */
+	public int bloom = 0;
+	/** In some nights: 0 nowhere, 1 where it is cold, 2 everywhere. */
+	public int auroras = 0;
+
 	// The living world, see Living for what belongs together. The numbers are percent of the usual amount
 	public boolean gustyRain = false;
 	public boolean roofDrops = false;
@@ -245,6 +273,7 @@ public final class Settings {
 	void keepWithinReason() {
 		shaderResolution = Math.clamp(shaderResolution, 50, 100);
 		leafDistance = Math.clamp(leafDistance, 0, Preset.EVERYWHERE);
+		grassDistance = Math.clamp(grassDistance, 0, Preset.EVERYWHERE);
 		horizon = Math.clamp(horizon, 0, FARTHEST_HORIZON);
 		horizonError = Math.clamp(horizonError, 1, 8);
 		horizonPlants = Math.clamp(horizonPlants, 0, ALL_PLANTS);
@@ -290,6 +319,17 @@ public final class Settings {
 		softLanding = Math.clamp(softLanding, 0, 200);
 		idleBreath = Math.clamp(idleBreath, 0, 200);
 		nightEyes = Math.clamp(nightEyes, 0, 100);
+		sunlight = Math.clamp(sunlight, 0, 200);
+		cloudShade = Math.clamp(cloudShade, 0, 200);
+		sunHaze = Math.clamp(sunHaze, 0, 300);
+		waterMirror = Math.clamp(waterMirror, 0, 200);
+		waterWaves = Math.clamp(waterWaves, 0, 300);
+		plantSway = Math.clamp(plantSway, 0, 200);
+		heldLight = Math.clamp(heldLight, 0, 2);
+		vividness = Math.clamp(vividness, 0, 200);
+		bloom = Math.clamp(bloom, 0, 200);
+		auroras = Math.clamp(auroras, 0, 2);
+		glowingSea = Math.clamp(glowingSea, 0, 200);
 		nightEyesLast = Math.clamp(nightEyesLast, 5, 100);
 	}
 

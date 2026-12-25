@@ -51,7 +51,6 @@ const float sunPathRotation = 0.0; // [-60.0 -50.0 -40.0 -30.0 -20.0 -10.0 0.0 1
 #define AURORA_NIGHTS 50 // [5 10 20 30 40 50 60 70 80 90 100]
 #define AURORA_COLORS 0 // [0 1 2 3]
 #define STARS 100 // [0 25 50 75 100 150 200 300]
-#define MILKY_WAY 100 // [0 25 50 75 100 150 200 300]
 #define SHOOTING_STARS 4 // [0 1 2 4 8 15 30]
 #define RAINBOW 1 // [0 1 2]
 #define WARMTH 100 // [0 25 50 75 100 125 150 200]
@@ -62,7 +61,7 @@ const float sunPathRotation = 0.0; // [-60.0 -50.0 -40.0 -30.0 -20.0 -10.0 0.0 1
 #define STAR_BRIGHTNESS 100 // [25 50 75 100 150 200 300]
 #define STAR_TWINKLE 50 // [0 25 50 75 100]
 #define RAINBOW_STRENGTH 100 // [25 50 75 100 150 200 300]
-#define SUN_SHAPE 0 // [0 1]
+#define SUN_SHAPE 1 // [0 1]
 #define SUN_SIZE 100 // [50 75 100 125 150 200 300 400]
 #define MOON_SIZE 100 // [50 75 100 125 150 200 300 400]
 #define SUN_GLOW 100 // [0 25 50 75 100 150 200 300]
@@ -72,7 +71,7 @@ const float sunPathRotation = 0.0; // [-60.0 -50.0 -40.0 -30.0 -20.0 -10.0 0.0 1
 #define CLOUD_AMOUNT 100 // [40 60 80 100 120 140 160]
 #define CLOUD_HEIGHT 192 // [96 128 160 192 224 256 320 384 512]
 #define CLOUD_SPEED 100 // [0 25 50 75 100 150 200 300 500 1000]
-#define HIGH_CLOUDS 50 // [0 25 50 75 100 150 200]
+#define HIGH_CLOUDS 0 // [0 25 50 75 100 150 200]
 #define CLOUD_SHADOWS
 #define CLOUD_THICKNESS 100 // [50 75 100 150 200 300]
 #define CLOUD_WIDTH 100 // [50 75 100 125 150 200 300]
@@ -128,7 +127,7 @@ const float sunPathRotation = 0.0; // [-60.0 -50.0 -40.0 -30.0 -20.0 -10.0 0.0 1
 #define SHARPNESS 50 // [0 25 50 75 100 150]
 #define SMOOTHING
 //#define QUICK_EDGES
-#define VIGNETTE 0 // [0 25 50 75 100 150 200]
+#define VIGNETTE 100 // [0 25 50 75 100 150 200]
 #define VIBRANCE 100 // [0 25 50 75 100 125 150 200]
 #define NIGHT_VISION 100 // [0 25 50 75 100 125 150]
 #define MOTION_BLUR 0 // [0 25 50 75 100 150 200]

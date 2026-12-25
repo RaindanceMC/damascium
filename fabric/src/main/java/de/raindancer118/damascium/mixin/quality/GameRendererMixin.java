@@ -2,6 +2,7 @@ package de.raindancer118.damascium.mixin.quality;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
+import de.raindancer118.damascium.engine.Grading;
 import de.raindancer118.damascium.engine.ScaledWorld;
 import de.raindancer118.damascium.helpers.PhotoCamera;
 import de.raindancer118.damascium.helpers.Zoom;
@@ -58,5 +59,11 @@ abstract class GameRendererMixin {
 					args = "ldc=hand"))
 	private void damascium$enlarge(DeltaTracker delta, CallbackInfo ci) {
 		ScaledWorld.end();
+		Grading.gather();
+	}
+
+	@Inject(method = "renderLevel", at = @At("TAIL"))
+	private void damascium$finish(DeltaTracker delta, CallbackInfo ci) {
+		Grading.finish();
 	}
 }

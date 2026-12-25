@@ -28,21 +28,30 @@ public final class InterfacePainter {
 	private InterfacePainter() {}
 
 	private static void begin(Program program, float x, float y, float w, float h) {
+		var window = Minecraft.getInstance().getWindow();
+		begin(program, x, y, w, h, window.getWidth(), window.getHeight());
+	}
+
+	/** Gets ready to fill the bound target, whatever size it has. */
+	static void begin(Program program) {
+		begin(program, 0, 0, 1, 1, 1, 1);
+	}
+
+	private static void begin(Program program, float x, float y, float w, float h, float width, float height) {
 		if (vertexArray == 0) {
 			vertexArray = GL30C.glGenVertexArrays();
 		}
-		var window = Minecraft.getInstance().getWindow();
 		RenderSystem.disableDepthTest();
 		RenderSystem.disableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 		program.use();
 		program.set("Box", new float[] {x, y, w, h});
-		program.set("Screen", window.getWidth(), (float) window.getHeight());
+		program.set("Screen", width, height);
 		GlStateManager._glBindVertexArray(vertexArray);
 	}
 
-	private static void end() {
+	static void end() {
 		GL11C.glDrawArrays(GL11C.GL_TRIANGLE_STRIP, 0, 4);
 		GlStateManager._glBindVertexArray(0);
 		GlStateManager._glUseProgram(0);

@@ -7,6 +7,17 @@ layout(early_fragment_tests) in;
 
 uniform sampler2D Sampler0;
 #include "fog.glsl"
+#ifdef AIR
+#include "air.glsl"
+in vec3 from;
+in vec2 underneath;
+#ifdef MIRROR
+#include "waves.glsl"
+#include "mirror.glsl"
+uniform vec2 WaterTexel; // the middle of the texture of still water
+flat in float isWater;
+#endif
+#endif
 #ifdef HULLS
 uniform sampler2D HullBegin;
 uniform sampler2D HullEnd;
@@ -45,10 +56,28 @@ void main() {
 #else
 	vec4 color = texture(Sampler0, texCoord0) * vertexColor;
 #endif
+#ifdef MIRROR
+	if (isWater > 0.5 && Mirror > 0.0) {
+		// Its mean color: what a texture shows of waves would stand still in the reflection
+		color = textureLod(Sampler0, WaterTexel, 4.0) * vertexColor;
+	}
+#endif
 #ifdef ALPHA_TEST
 	if (color.a < ALPHA_TEST) {
 		discard;
 	}
+#endif
+#ifdef AIR
+	vec3 right = dFdx(from);
+	vec3 up = dFdy(from);
+	vec3 normal = normalize(cross(right, up));
+	color.rgb = underSky(color.rgb, normal, underneath);
+#ifdef MIRROR
+	if (isWater > 0.5) {
+		color = mirrored(color, from, normal, underneath.x, max(length(right), length(up)), FogColor.rgb);
+	}
+#endif
+	color.rgb = throughAir(color.rgb, from, FogColor.rgb);
 #endif
 #ifdef CLEAR
 	fragColor = color;

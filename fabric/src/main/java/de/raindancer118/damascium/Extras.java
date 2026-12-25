@@ -22,6 +22,9 @@ public final class Extras {
 				"crosshair")) {
 			PLAIN.put(name, 0);
 		}
+		for (var name : Atmosphere.names()) {
+			PLAIN.put(name, 0);
+		}
 		for (var name : Living.names()) {
 			PLAIN.put(name, Living.NONE.value(name));
 		}
@@ -43,9 +46,7 @@ public final class Extras {
 				settings.put(name, plain.toString());
 			}
 		});
-		var text = new StringBuilder();
-		mix.forEach((name, value) -> text.append(text.isEmpty() ? "" : ",").append(name).append('=').append(value));
-		settings.extrasMix = text.toString();
+		settings.extrasMix = Mix.write(mix);
 	}
 
 	/** Brings the mix back. What was turned on in the meantime stays. Without a mix it is what a new installation has. */
@@ -67,18 +68,15 @@ public final class Extras {
 	/** Whether the mixins of the living world are needed, now or as soon as somebody brings it back. */
 	public static boolean needEffects(Settings settings) {
 		var mix = mix(settings);
-		return Living.isAnyOn(settings) || Living.names().stream().anyMatch(mix::containsKey);
+		var own = Mix.read(settings.ownMix);
+		return Living.isAnyOn(settings) || Living.names().stream().anyMatch(name -> mix.containsKey(name)
+				|| own.containsKey(name) && !own.get(name).equals(Living.NONE.value(name).toString()));
 	}
 
 	/** @return the values by their names, without anything that is none of ours */
 	private static Map<String, String> mix(Settings settings) {
-		var mix = new TreeMap<String, String>();
-		for (var part : settings.extrasMix.split(",")) {
-			var pair = part.split("=", 2);
-			if (pair.length == 2 && PLAIN.containsKey(pair[0])) {
-				mix.put(pair[0], pair[1]);
-			}
-		}
+		var mix = Mix.read(settings.extrasMix);
+		mix.keySet().retainAll(PLAIN.keySet());
 		return mix;
 	}
 }

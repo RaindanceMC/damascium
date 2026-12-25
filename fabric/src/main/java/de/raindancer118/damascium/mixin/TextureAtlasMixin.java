@@ -3,6 +3,7 @@ package de.raindancer118.damascium.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import de.raindancer118.damascium.engine.AnimatedTextures;
+import de.raindancer118.damascium.engine.Mood;
 import net.minecraft.client.renderer.texture.SpriteLoader;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,6 +18,7 @@ abstract class TextureAtlasMixin {
 			method = "upload",
 			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/TextureUtil;prepareImage(IIII)V", shift = At.Shift.AFTER))
 	private void damascium$create(SpriteLoader.Preparations stitched, CallbackInfo ci) {
+		Mood.forget();
 		AnimatedTextures.create(stitched.mipLevel(), stitched.width(), stitched.height());
 	}
 

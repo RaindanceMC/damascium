@@ -36,7 +36,7 @@ final class VisibleQuads {
 	Found last;
 	Found next;
 	private final Buffer emptyFrame = new Buffer(1 << 12);
-	private final Program pick;
+	private Program pick;
 	private final Program tally = tallyProgram();
 
 	/**
@@ -48,6 +48,11 @@ final class VisibleQuads {
 		list = Buffer.large(1 << 16, 4 * most);
 		last = new Found(quads);
 		next = new Found(quads);
+	}
+
+	/** @param next which works on the same buffers */
+	void pickWith(Program next) {
+		pick = next;
 	}
 
 	static Program tallyProgram() {

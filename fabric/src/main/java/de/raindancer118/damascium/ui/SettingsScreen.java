@@ -65,6 +65,7 @@ public final class SettingsScreen extends Screen {
 	/** What a frame took before the last change. */
 	private double millisBefore;
 	private PackFolder.State packState;
+	private boolean hadOwnMix;
 	/** Null as long as its screens are not open. */
 	private PackPage packPage;
 	private int ticks;
@@ -108,6 +109,7 @@ public final class SettingsScreen extends Screen {
 			choosePage(Icon.SHADERS, false);
 		}
 		packState = PackFolder.state();
+		hadOwnMix = PresetOptions.hasOwnMix(Settings.get());
 		fill();
 		Meter.setEnabled(minecraft.level != null);
 		setPreview(isPreview());
@@ -130,7 +132,7 @@ public final class SettingsScreen extends Screen {
 		Settings.get().save();
 	}
 
-	/** A pack that was just put into the folder, or an error in it, should show up without closing the screen. */
+	/** A pack that was just put into the folder, an error in it or a mix of the player's own should show up without closing the screen. */
 	@Override
 	public void tick() {
 		Costs.tick(minecraft);
@@ -138,11 +140,13 @@ public final class SettingsScreen extends Screen {
 			return;
 		}
 		var now = PackFolder.state();
-		if (!Objects.equals(now, packState)) {
+		boolean hasOwnMix = PresetOptions.hasOwnMix(Settings.get());
+		if (!Objects.equals(now, packState) || hasOwnMix != hadOwnMix) {
 			if (!now.selected().equals(packState.selected())) {
 				leavePack();
 			}
 			packState = now;
+			hadOwnMix = hasOwnMix;
 			Preview.changed();
 			pages = Pages.all(this::openPack, this::openPrepared);
 			float scroll = rows.scroll();

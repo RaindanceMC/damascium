@@ -12,6 +12,7 @@ import de.raindancer118.damascium.batch.Batching;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.engine.FramePacing;
 import de.raindancer118.damascium.engine.Engine;
+import de.raindancer118.damascium.engine.Mood;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.platform.Stages;
@@ -219,6 +220,12 @@ abstract class LevelRendererMixin {
 			Matrix4f view, Matrix4f projection, CallbackInfo ci) {
 		if (damascium$engine != null) {
 			damascium$engine.look(view, projection);
+		}
+		if (damascium$engine != null && TerrainPasses.current() == null && (Object) this == minecraft.levelRenderer) {
+			float partialTick = delta.getGameTimeDeltaPartialTick(false);
+			Mood.next(level, (double) ticks + partialTick, partialTick, camera.getPosition());
+		} else {
+			Mood.rest();
 		}
 	}
 

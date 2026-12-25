@@ -9,21 +9,32 @@ final class DepthTest {
 	/** Beyond the texture units Minecraft keeps track of, and those in {@link TerrainRenderer}. */
 	private static final int PYRAMID_UNIT = 14;
 	private static final int DEPTH_UNIT = 15;
-	private static final float[] NOTHING = new float[4];
 
 	private final DepthPyramid pyramid = new DepthPyramid(DEPTH_UNIT, PYRAMID_UNIT);
 	/** What the card rounds corners to, in pixels. */
 	private final float snap = 1F / (1 << GL11C.glGetInteger(GL11C.GL_SUBPIXEL_BITS));
 	/** Null without a shader pack, which may move the corners. */
 	private final CornerFeedback feedback;
+	private final boolean isWindy;
 	private final Matrix4f viewProjection = new Matrix4f();
 	private CameraPrecision precision;
 	private Vector3f eye;
 	private int width;
 	private int height;
 
+	/** @param feedback null if nothing moves */
 	DepthTest(CornerFeedback feedback) {
+		this(feedback, false);
+	}
+
+	private DepthTest(CornerFeedback feedback, boolean isWindy) {
 		this.feedback = feedback;
+		this.isWindy = isWindy;
+	}
+
+	/** For terrain nearby without a shader pack. */
+	static DepthTest ofWind() {
+		return new DepthTest(null, true);
 	}
 
 	/** Takes the depth as it is now. */
@@ -41,10 +52,7 @@ final class DepthTest {
 		if (feedback != null) {
 			feedback.allowMovement(program, viewpoint.projection(), width, height);
 		} else {
-			// The same program may have tested something that moves
-			program.set("Loose", NOTHING);
-			program.set("LoosePerBlock", 0F);
-			program.set("Tilt", 0F, 0F, 0F);
+			Mood.now().allowMovement(program, isWindy);
 		}
 		program.set("Eye", eye.x, eye.y, eye.z);
 		program.set("ViewProjection", viewProjection);

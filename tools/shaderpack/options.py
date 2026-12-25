@@ -538,14 +538,6 @@ choice(
 )
 number("STARS", 100, "0 25 50 75 100 150 200 300", ("Stars", "Sterne"), ("How many there are", "Wie viele es gibt"), none=OFF)
 number(
-    "MILKY_WAY",
-    100,
-    "0 25 50 75 100 150 200 300",
-    ("Milky Way", "Milchstraße"),
-    ("A band of light across the night", "Ein Band aus Licht quer durch die Nacht"),
-    none=OFF,
-)
-number(
     "SHOOTING_STARS",
     4,
     "0 1 2 4 8 15 30",
@@ -614,7 +606,7 @@ number(
     ("Strength of the rainbow", "Stärke des Regenbogens"),
     ("How strong its colors are", "Wie kräftig seine Farben sind"),
 )
-choice("SUN_SHAPE", 0, [("Round", "Rund"), ("Square", "Eckig")], ("Sun and moon", "Sonne und Mond"), ("Their shape", "Ihre Form"))
+choice("SUN_SHAPE", 1, [("Round", "Rund"), ("Square", "Eckig")], ("Sun and moon", "Sonne und Mond"), ("Their shape", "Ihre Form"))
 number(
     "SUN_SIZE",
     100,
@@ -669,7 +661,7 @@ number(
 )
 number(
     "HIGH_CLOUDS",
-    50,
+    0,
     "0 25 50 75 100 150 200",
     ("High clouds", "Hohe Wolken"),
     ("Thin veils far above the others", "Dünne Schleier weit über den anderen"),
@@ -964,7 +956,7 @@ switch(
 )
 number(
     "VIGNETTE",
-    0,
+    100,
     "0 25 50 75 100 150 200",
     ("Dark corners", "Dunkle Bildecken"),
     ("The picture gets darker towards its corners", "Das Bild wird zu den Ecken hin dunkler"),

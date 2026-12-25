@@ -16,12 +16,20 @@ final class SectionsInView {
 	/** How far behind a side something still counts as facing the eye, in blocks. */
 	private static final float EDGE_ON = 0.001F;
 
+	/** A section that begins where the wind still moves something ends up to 48 blocks behind that. */
+	private static final float TURNS_UP_TO = Swaying.FARTHEST + 48;
+
 	private final DrawTable table;
 	/** No fog reaches these, so their program does without it. */
 	private final Found clear = new Found();
 	private final Found foggy = new Found();
 	/** How many of the draws written last are in front of the fog. */
 	int fogFreeDraws;
+
+	/** How far corners may move, in blocks, and how far the faces of each layer may turn. See docs/proof/atmosphere.md, lemma 1. */
+	private float spare;
+	private final float[] tilts = new float[Layer.OPAQUE];
+	private boolean isAnyTilted;
 
 	SectionsInView(DrawTable table) {
 		this.table = table;
@@ -31,6 +39,8 @@ final class SectionsInView {
 		int[] ids = {};
 		/** One bit per side that faces the camera. */
 		byte[] sides = {};
+		/** The same for faces that may have turned a bit, by layer. Null as long as none do. */
+		byte[][] turned;
 		int count;
 
 		void clear(int most) {
@@ -44,6 +54,28 @@ final class SectionsInView {
 		void add(int id, int facing) {
 			ids[count] = id;
 			sides[count++] = (byte) facing;
+		}
+
+		void addTurned(int layer, int facing) {
+			if (turned == null || turned[layer].length < ids.length) {
+				var before = turned;
+				turned = new byte[Layer.OPAQUE][ids.length];
+				for (int i = 0; before != null && i < before.length; i++) {
+					System.arraycopy(before[i], 0, turned[i], 0, before[i].length);
+				}
+			}
+			turned[layer][count - 1] = (byte) facing;
+		}
+	}
+
+	/** Takes over how far the wind moves things in this picture. */
+	void allow(Mood mood) {
+		spare = 0;
+		isAnyTilted = false;
+		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
+			spare = Math.max(spare, mood.reach(layer));
+			tilts[layer] = mood.tilt(layer);
+			isAnyTilted |= tilts[layer] > 0;
 		}
 	}
 
@@ -71,21 +103,42 @@ final class SectionsInView {
 			}
 			int low = table.low(id);
 			int high = table.high(id);
-			float lowX = x - 8 + (low & 0xFF) / 4F;
-			float lowY = y - 8 + (low >> 8 & 0xFF) / 4F;
-			float lowZ = z - 8 + (low >> 16 & 0xFF) / 4F;
-			float highX = x - 8 + (high & 0xFF) / 4F;
-			float highY = y - 8 + (high >> 8 & 0xFF) / 4F;
-			float highZ = z - 8 + (high >> 16 & 0xFF) / 4F;
+			float lowX = x - 8 + (low & 0xFF) / 4F - spare;
+			float lowY = y - 8 + (low >> 8 & 0xFF) / 4F - spare;
+			float lowZ = z - 8 + (low >> 16 & 0xFF) / 4F - spare;
+			float highX = x - 8 + (high & 0xFF) / 4F + spare;
+			float highY = y - 8 + (high >> 8 & 0xFF) / 4F + spare;
+			float highZ = z - 8 + (high >> 16 & 0xFF) / 4F + spare;
 			if (!ViewFrustum.touches(planes, planes.length, lowX, lowY, lowZ, highX, highY, highZ)) {
 				continue;
 			}
-			int facing = 1 << Quads.ANY | (highY > eye.y - EDGE_ON ? 1 << Quads.DOWN : 0) | (highX > eye.x - EDGE_ON ? 1 << Quads.WEST : 0)
-					| (highZ > eye.z - EDGE_ON ? 1 << Quads.NORTH : 0) | (lowY < eye.y + EDGE_ON ? 1 << Quads.UP : 0)
-					| (lowZ < eye.z + EDGE_ON ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + EDGE_ON ? 1 << Quads.EAST : 0);
-			float farthest = square(farther(lowX, highX)) + square(farther(lowY, highY)) + square(farther(lowZ, highZ));
-			(farthest < fogFreeDistance * fogFreeDistance ? clear : foggy).add(id, facing);
+			int facing = facing(lowX, lowY, lowZ, highX, highY, highZ, eye, EDGE_ON, EDGE_ON, EDGE_ON);
+			float awayX = farther(lowX, highX);
+			float awayY = farther(lowY, highY);
+			float awayZ = farther(lowZ, highZ);
+			float farthest = square(awayX) + square(awayY) + square(awayZ);
+			var found = farthest < fogFreeDistance * fogFreeDistance ? clear : foggy;
+			found.add(id, facing);
+			if (isAnyTilted) {
+				awayX = Math.min(awayX + Math.abs(eye.x), TURNS_UP_TO);
+				awayY = Math.min(awayY + Math.abs(eye.y), TURNS_UP_TO);
+				awayZ = Math.min(awayZ + Math.abs(eye.z), TURNS_UP_TO);
+				for (int layer = 0; layer < Layer.OPAQUE; layer++) {
+					float edgeX = EDGE_ON + tilts[layer] * (awayY + awayZ);
+					float edgeY = EDGE_ON + tilts[layer] * (awayX + awayZ);
+					float edgeZ = EDGE_ON + tilts[layer] * (awayX + awayY);
+					found.addTurned(layer, facing(lowX, lowY, lowZ, highX, highY, highZ, eye, edgeX, edgeY, edgeZ));
+				}
+			}
 		}
+	}
+
+	/** @return one bit per side that may face the eye. The last three numbers say how far behind a side it still may. */
+	private static int facing(float lowX, float lowY, float lowZ, float highX, float highY, float highZ, Vector3f eye, float edgeX,
+			float edgeY, float edgeZ) {
+		return 1 << Quads.ANY | (highY > eye.y - edgeY ? 1 << Quads.DOWN : 0) | (highX > eye.x - edgeX ? 1 << Quads.WEST : 0)
+				| (highZ > eye.z - edgeZ ? 1 << Quads.NORTH : 0) | (lowY < eye.y + edgeY ? 1 << Quads.UP : 0)
+				| (lowZ < eye.z + edgeZ ? 1 << Quads.SOUTH : 0) | (lowX < eye.x + edgeX ? 1 << Quads.EAST : 0);
 	}
 
 	private static float farther(float low, float high) {
@@ -128,10 +181,11 @@ final class SectionsInView {
 	/** @return where the next draw goes */
 	private long write(Found found, int layer, long to, long firstVertices) {
 		long at = to;
+		byte[] sides = layer < Layer.OPAQUE && isAnyTilted && found.turned != null ? found.turned[layer] : found.sides;
 		for (int i = 0; i < found.count; i++) {
 			int id = found.ids[i];
 			int groups = DrawTable.groups(id, layer);
-			at = layer < Layer.OPAQUE ? writeRuns(at, id, groups, found.sides[i] | table.emptySides(id, layer), firstVertices)
+			at = layer < Layer.OPAQUE ? writeRuns(at, id, groups, sides[i] | table.emptySides(id, layer), firstVertices)
 					: put(at, groups, groups + 1, id, firstVertices);
 		}
 		return at;
