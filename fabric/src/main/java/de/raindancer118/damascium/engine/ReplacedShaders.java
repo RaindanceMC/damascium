@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.IoSupplier;
@@ -22,6 +23,11 @@ public final class ReplacedShaders {
 			Stream.of("include/light.glsl", "include/fog.glsl")));
 	static final List<ResourceLocation> RAIN = files(
 			Stream.of("core/particle.json", "core/particle.vsh", "core/particle.fsh", "include/fog.glsl"));
+
+	private static final ResourceLocation LIGHT = ResourceLocation.withDefaultNamespace("shaders/include/light.glsl");
+	/** All that the terrain takes from there. The rest is about entities, and Moonlight brings its own of that to everybody. */
+	private static final Pattern LIGHTMAP = Pattern.compile("vec4 minecraft_sample_lightmap\\([^)]*\\)\\s*\\{[^{}]*}");
+	private static final Pattern RENAMES = Pattern.compile("#define\\s+(texture|clamp|vec2|minecraft_sample_lightmap)\\b");
 
 	private static boolean terrain;
 	private static boolean rain;
@@ -64,11 +70,20 @@ public final class ReplacedShaders {
 			return false;
 		}
 		try {
-			return !text(now.get()::open).equals(text(minecrafts));
+			var own = text(now.get()::open);
+			var usual = text(minecrafts);
+			return !own.equals(usual) && !(file.equals(LIGHT) && isSameLightmap(own, usual));
 		} catch (IOException unreadable) {
 			// Minecraft will complain about it
 			return true;
 		}
+	}
+
+	private static boolean isSameLightmap(String own, String usual) {
+		var ours = LIGHTMAP.matcher(own);
+		var theirs = LIGHTMAP.matcher(usual);
+		return !RENAMES.matcher(own).find() && ours.find() && theirs.find()
+				&& ours.group().replaceAll("\\s", "").equals(theirs.group().replaceAll("\\s", ""));
 	}
 
 	private static String text(IoSupplier<InputStream> file) throws IOException {

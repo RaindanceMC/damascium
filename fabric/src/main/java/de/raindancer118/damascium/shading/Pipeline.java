@@ -6,6 +6,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.engine.ScaledWorld;
+import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Compute;
 import de.raindancer118.damascium.shaders.Dimension;
@@ -188,6 +189,10 @@ final class Pipeline {
 
 	private String particles() {
 		String wish = properties.particles();
+		if (Platform.isLoaded("asyncparticles") && !"before".equals(wish)) {
+			// It always draws all of them
+			return "after";
+		}
 		if (wish != null) {
 			return wish;
 		}

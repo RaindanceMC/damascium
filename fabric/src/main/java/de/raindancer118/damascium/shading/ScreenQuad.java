@@ -4,9 +4,12 @@ import static org.lwjgl.opengl.GL45C.*;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferUploader;
+import de.raindancer118.damascium.platform.Platform;
 
 /** Draws over the whole screen without telling Minecraft, and leaves everything as Minecraft thinks it is. */
 public final class ScreenQuad {
+	/** Veil binds framebuffers of its own before some draws, and does not tell Minecraft. */
+	private static final boolean HAS_VEIL = Platform.isLoaded("veil");
 	/** A vertex array without anything in it, the corners come from their numbers. */
 	private static int vertices;
 	/** The framebuffer that is bound, -1 if somebody else may have changed it. */
@@ -53,7 +56,7 @@ public final class ScreenQuad {
 	/** Only does something if another framebuffer was bound before. */
 	static void bind(Buffers.Surface surface) {
 		int id = surface.id();
-		if (bound != id) {
+		if (bound != id || HAS_VEIL) {
 			glBindFramebuffer(GL_FRAMEBUFFER, id);
 			GlStateManager._viewport(0, 0, surface.width, surface.height);
 			bound = id;

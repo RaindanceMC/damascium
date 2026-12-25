@@ -53,6 +53,8 @@ public final class Choice implements IMixinConfigPlugin {
 			// Writes blocks past the container
 			Map.entry("noisium", List.of("ground.", "sharing.")),
 			Map.entry("moonrise", List.of("sharing.")),
+			// Draws particles in a way of its own, there is no list of them left to choose from. See Pipeline
+			Map.entry("asyncparticles", List.of("shading.ParticleEngineMixin")),
 			Map.entry("scalablelux", LIGHT),
 			Map.entry("starlight", LIGHT),
 			Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")),

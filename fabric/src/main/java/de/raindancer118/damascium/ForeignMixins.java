@@ -188,6 +188,18 @@ public final class ForeignMixins {
 		return change.isPresent();
 	}
 
+	/**
+	 * For methods that are private, and have to stay that way: whoever replaces one that somebody else has opened ends the start.
+	 *
+	 * @param parameters all of the method, in their order
+	 * @return true if another mod changes what a method with these does, or if there is no way to tell
+	 */
+	public static boolean isChanged(Class<?> type, Class<?>... parameters) {
+		var names = Arrays.stream(type.getDeclaredMethods()).filter(method -> Arrays.equals(method.getParameterTypes(), parameters))
+				.map(Method::getName).toList();
+		return names.isEmpty() || names.stream().anyMatch(name -> isChanged(type, name));
+	}
+
 	/** Methods are called differently in development and in the game, but the compiler and the remapper know. */
 	public static String name(Serializable reference) {
 		try {

@@ -371,7 +371,7 @@ public final class Engine extends Landscape {
 	}
 
 	public void draw(RenderType type, Matrix4f view, Matrix4f projection, double x, double y, double z) {
-		if (reach == null) {
+		if (reach == null || !Layer.isMinecrafts(type)) {
 			return;
 		}
 		var viewpoint = new Viewpoint(view, projection, new Vec3(x, y, z), passes == null || passes.isShadow() ? null : passes.shift());

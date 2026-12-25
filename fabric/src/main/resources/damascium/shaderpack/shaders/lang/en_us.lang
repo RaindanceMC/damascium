@@ -92,6 +92,7 @@ value.RAY_LIGHT.1=Low
 value.RAY_LIGHT.2=Medium
 value.RAY_LIGHT.3=High
 value.RAY_LIGHT.4=Extreme
+value.RAY_LIGHT.5=All there is
 option.RAY_LAMPS=Shadows of torches
 option.RAY_LAMPS.comment=Lights throw shadows. Only together with ray traced light
 value.RAY_LAMPS.0=Off

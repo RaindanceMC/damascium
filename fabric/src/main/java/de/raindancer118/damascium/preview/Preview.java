@@ -203,10 +203,13 @@ public final class Preview {
 			close();
 			return;
 		}
+		var matrices = ViewMatrices.now();
 		try {
 			shown.advance();
 		} catch (RuntimeException | LinkageError failure) {
 			isBroken = true;
+			matrices.restore();
+			shown.game.getMainRenderTarget().bindWrite(true);
 			LOG.warn("Cannot show the preview, probably because of another mod", failure);
 			close();
 		}

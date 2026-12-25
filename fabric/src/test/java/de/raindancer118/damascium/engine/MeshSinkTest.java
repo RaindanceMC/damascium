@@ -189,6 +189,35 @@ class MeshSinkTest {
 		}
 	}
 
+	/** Models of other mods come in single corners. Grass would move in the wind with the plant after it. */
+	@Test
+	void theLastQuadOfABlockKeepsItsMark() {
+		var sink = new MeshSink();
+		sink.start(new MeshStyle(true, false, false, 1));
+		sink.begin(Layer.SOLID);
+		for (int block = 1; block <= 3; block++) {
+			sink.mark(block);
+			for (int i = 0; i < 4; i++) {
+				sink.addVertex(block + (i >> 1), 1, i + 1 >> 1 & 1).setColor(10, 20, 30, 255).setUv(0, 0).setLight(0);
+			}
+		}
+		var mesh = new Mesh();
+		sink.finish(mesh, 0, 0, 0);
+		int[] quads = new int[mesh.total * Quads.INTS];
+		mesh.quads.asIntBuffer().get(quads);
+		int[] marks = new int[mesh.total];
+		mesh.marks.asIntBuffer().get(marks);
+		mesh.free();
+		for (int i = 0; i < marks.length; i++) {
+			int at = i * Quads.INTS;
+			int least = Integer.MAX_VALUE;
+			for (int corner = 0; corner < Quads.INTS; corner += Quads.CORNER_INTS) {
+				least = Math.min(least, quads[at + corner] & 0xFFFF);
+			}
+			assertEquals(least - Quads.position(0F) >> 11, marks[i]);
+		}
+	}
+
 	@Test
 	void copiesLookLikeDrawnThere() {
 		var random = new Random(118);

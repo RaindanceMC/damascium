@@ -142,7 +142,7 @@ class OwnPackTest {
 		}
 		numbers.removeAll(live);
 		// These also decide which programs there are, or how large something is
-		assertEquals(Set.of("BLOOM", "LIGHT_FOG", "LIGHT_REACH"), numbers);
+		assertEquals(Set.of("BLOOM", "LIGHT_FOG", "LIGHT_REACH", "RAY_LIGHT"), numbers);
 	}
 
 	/** An option that nobody can find is of no use, and one without a name looks like a mistake. */

@@ -29,6 +29,8 @@ class ChoiceTest {
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", "c2me"::equals));
 		assertTrue(Choice.isDoneByOthers("sending.ConnectionMixin", "vmp"::equals));
 		assertFalse(Choice.isDoneByOthers("sending.CompressionEncoderMixin", "vmp"::equals));
+		assertTrue(Choice.isDoneByOthers("shading.ParticleEngineMixin", "asyncparticles"::equals));
+		assertFalse(Choice.isDoneByOthers("effects.ParticleEngineMixin", "asyncparticles"::equals));
 		assertTrue(Choice.isDoneByOthers("world.entity.BlockGetterMixin", "sable"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", "sable"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", mod -> false));

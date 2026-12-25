@@ -134,7 +134,7 @@ def volumes():
             image("raysOld", "oldRays", "RGBA16F", "false", part, part),
             image("rayPlaces", "oldPlaces", "R32UI", "false", part, part),
         ]
-    lines += ["#endif", "#if RAY_LIGHT == 4", image("raysMore", "none", "RGBA16F", "false", 1.0, 1.0), "#elif RAY_LIGHT > 0"]
+    lines += ["#endif", "#if RAY_LIGHT > 3", image("raysMore", "none", "RGBA16F", "false", 1.0, 1.0), "#elif RAY_LIGHT > 0"]
     lines += [f"program.deferred{letter}.enabled = false" for letter in PARTS]
     return lines + ["#endif", ""]
 
@@ -331,7 +331,7 @@ number("LIGHT_STRENGTH", 100, "50 75 100 125 150 200", ("Brightness", "Helligkei
 choice(
     "RAY_LIGHT",
     0,
-    STEPS + [("Extreme", "Extrem")],
+    STEPS + [("Extreme", "Extrem"), ("All there is", "Alles, was geht")],
     ("Ray traced light", "Licht aus Strahlen"),
     (
         "Light finds its way around corners and takes the color of what throws it back. Works on every graphics card, but costs a lot",
@@ -1132,7 +1132,7 @@ PROFILES = {
     ),
     "WHOLE_GPU": (
         ("I bought the whole GPU, I'm gonna use the whole GPU", "Ich hab die ganze GPU bezahlt, ich nutz die ganze GPU"),
-        "SHADOWS=3 SHADOW_PICTURES=1 CLOUDS=3 COLORED_LIGHT=1 LIGHT_REACH=128 LIGHT_FOG=100 RAY_LIGHT=4 RAY_LAMPS=1 SUN_RAYS=3 RAY_MIRRORS=3 LIGHT_SHAFTS=2 REFLECTIONS=3 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=2 RELIEF=50 CAUSTICS=100 shadowMapResolution=8192 shadowDistance=256.0",
+        "SHADOWS=3 SHADOW_PICTURES=1 CLOUDS=3 COLORED_LIGHT=1 LIGHT_REACH=192 LIGHT_FOG=100 RAY_LIGHT=5 RAY_LAMPS=1 SUN_RAYS=3 RAY_MIRRORS=3 LIGHT_SHAFTS=2 REFLECTIONS=3 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=2 RELIEF=50 CAUSTICS=100 shadowMapResolution=8192 shadowDistance=256.0",
     ),
 }
 

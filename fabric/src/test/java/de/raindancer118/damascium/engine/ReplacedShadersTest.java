@@ -76,6 +76,23 @@ class ReplacedShadersTest {
 		assertFalse(look(now));
 	}
 
+	/** Moonlight, which many mods need, shades entities like blocks unless somebody switches that off. */
+	@Test
+	void theLightOfEntitiesDoesNotCount() {
+		var file = ResourceLocation.withDefaultNamespace("shaders/include/light.glsl");
+		var entities = "#define POWER 0.6\nvec4 minecraft_mix_light(vec3 a, vec3 b, vec3 normal, vec4 color) { return color * POWER; }\n";
+		var terrain = "vec4 minecraft_sample_lightmap(sampler2D map, ivec2 uv) {\n    return texture(map, clamp(uv / 256.0, 0.0, 1.0));\n}\n";
+		minecrafts.put(file, entities + terrain);
+		now.put(file, entities.replace("0.6", "0.5") + terrain.replace("    ", "\t"));
+		assertFalse(look(now));
+		now.put(file, entities + terrain.replace("256.0", "255.0"));
+		assertTrue(look(now));
+		now.put(file, "#define texture other\n" + entities + terrain);
+		assertTrue(look(now));
+		now.put(file, entities);
+		assertTrue(look(now));
+	}
+
 	@Test
 	void otherShadersDoNotCount() {
 		now.put(ResourceLocation.withDefaultNamespace("shaders/core/rendertype_text.fsh"), "something else");

@@ -234,13 +234,26 @@ final class VoxelVolume {
 		first[0] = x;
 		first[1] = y;
 		first[2] = z;
+		int fresh = 0;
 		for (int[] at : order) {
 			boolean isNew = isOutside(x + at[0] - before[0], wide) || isOutside(y + at[1] - before[1], high)
 					|| isOutside(z + at[2] - before[2], deep);
 			if (isNew) {
 				markStale(x + at[0], y + at[1], z + at[2]);
+				fresh++;
 			}
 		}
+		if (fresh == order.length) {
+			// After a jump it takes seconds until all is written, and lava from there would glow in the sky here
+			empty(kinds, GL_UNSIGNED_SHORT);
+			if (looks != null) {
+				empty(paints, GL_UNSIGNED_INT);
+			}
+		}
+	}
+
+	private static void empty(Textures.Volume image, int type) {
+		glClearTexImage(image.texture().getAsInt(), 0, GL_RED_INTEGER, type, (int[]) null);
 	}
 
 	private static boolean isOutside(long place, int size) {

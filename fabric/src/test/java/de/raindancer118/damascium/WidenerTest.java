@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
@@ -47,6 +48,13 @@ class WidenerTest {
 			}
 		}
 		assertEquals(new TreeSet<>(), closed);
+	}
+
+	/** Lithium replaces these with private ones, which Mixin refuses if they are open. The game would not start with it. */
+	@Test
+	void leavesFluidsClosed() throws IOException {
+		assertEquals(List.of(), Files.readAllLines(Path.of("src/main/resources/damascium.accesswidener")).stream()
+				.filter(line -> line.startsWith("accessible method net/minecraft/world/level/material/FlowingFluid ")).toList());
 	}
 
 	private static boolean isInherited(ClassNode type, String name, String descriptor) {

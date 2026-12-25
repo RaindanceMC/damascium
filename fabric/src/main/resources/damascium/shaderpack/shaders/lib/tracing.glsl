@@ -20,7 +20,7 @@ const vec2 workGroupsRender = vec2(1.0, 1.0);
 #if PART == 0
 layout(rgba16f) uniform writeonly image2D raysNow;
 #endif
-#if RAY_LIGHT == 4
+#if RAY_LIGHT > 3
 layout(rgba16f) uniform image2D raysMore; // the sum of the parts so far
 #endif
 uniform sampler2D oldRays;
@@ -39,12 +39,12 @@ uniform ivec2 eyeBrightnessSmooth;
 #include "/lib/lamps.glsl"
 #endif
 
-#if RAY_LIGHT == 3
+#if RAY_LIGHT == 3 || RAY_LIGHT == 5
 const int RAYS_EACH = 2;
 #else
 const int RAYS_EACH = 1;
 #endif
-#if RAY_LIGHT == 4
+#if RAY_LIGHT > 3
 const int PARTS = 8;
 #else
 const int PARTS = 1;
@@ -109,7 +109,7 @@ void main() {
 	vec3 light = vec3(0.0);
 	int rays = RAYS_EACH * PARTS;
 	bool isMine = true;
-#if RAY_LIGHT == 4
+#if RAY_LIGHT > 3
 	if (size.x * size.y > LARGE) {
 		rays /= 2;
 		isMine = (gl_WorkGroupID.x + gl_WorkGroupID.y + PART & 1u) == 0u;
@@ -130,7 +130,7 @@ void main() {
 #endif
 	imageStore(raysMore, pixel, vec4(light, 1.0));
 #else
-#if RAY_LIGHT == 4
+#if RAY_LIGHT > 3
 	light += imageLoad(raysMore, pixel).rgb;
 #endif
 	light /= float(rays);

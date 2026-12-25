@@ -44,6 +44,9 @@ final class Show {
 	private static final int ADVANCED_SHADERS = 4;
 	private static final String LOOKS = System.getProperty("duel.looks", "en_us:3,de_de:2,de_de:4");
 	private static final long START = System.nanoTime();
+	/** Pictures that somebody else's first screen may stay. */
+	private static final int WELCOME = 200;
+	private static int welcomed;
 	private static boolean planned;
 	private static long nextPicture;
 	private static int pictures;
@@ -71,6 +74,13 @@ final class Show {
 		if (!planned && screen.equals("TitleScreen")) {
 			planned = true;
 			plan(game);
+		} else if (game.level == null && game.screen != null && !NAMES.containsKey(game.screen.getClass()) && ++welcomed % WELCOME == 0) {
+			// Another mod that greets its players first, and may not know where to go from there
+			if (welcomed / WELCOME % 2 == 1) {
+				game.screen.onClose();
+			} else {
+				game.setScreen(new TitleScreen());
+			}
 		}
 		Motion.spin();
 		Steps.afterFrame(now);

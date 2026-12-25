@@ -66,7 +66,6 @@ final class ShadowDepths {
 		glSamplerParameteri(sampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
 		glSamplerParameteri(sampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 		glSamplerParameteri(sampler, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-		glBindSampler(TextureUnits.SHADOW_COMPARED + number, sampler);
 	}
 
 	/** The texture that the shadow is drawn into, 0 before {@link #create}. */
@@ -74,7 +73,11 @@ final class ShadowDepths {
 		return textures[0];
 	}
 
+	/** The samplers in each picture anew, because Veil clears those of all units. */
 	void bind() {
+		for (int i = 0; i < COUNT; i++) {
+			glBindSampler(TextureUnits.SHADOW_COMPARED + i, comparingSamplers[i]);
+		}
 		bind(0, textures[0]);
 		bind(1, textures[isShared ? 0 : 1]);
 	}

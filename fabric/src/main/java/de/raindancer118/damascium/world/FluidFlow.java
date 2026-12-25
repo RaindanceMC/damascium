@@ -1,7 +1,6 @@
 package de.raindancer118.damascium.world;
 
 import de.raindancer118.damascium.ForeignMixins;
-import java.io.Serializable;
 import java.util.Set;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -28,32 +27,21 @@ public final class FluidFlow {
 		OPEN, WALL, UNKNOWN
 	}
 
-	/** These have the signatures of the methods in {@code FlowingFluid}, so that {@link ForeignMixins#name} finds out their names. */
-	private interface CanPassThrough extends Serializable {
-		boolean test(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState fromState, Direction direction,
-				BlockPos to, BlockState toState, FluidState toFluid);
-	}
-
-	/** Like {@link CanPassThrough}. */
-	private interface CanSpreadTo extends Serializable {
-		boolean test(FlowingFluid self, BlockGetter level, BlockPos from, BlockState fromState, Direction direction, BlockPos to,
-				BlockState toState, FluidState toFluid, Fluid fluid);
-	}
-
-	/** Like {@link CanPassThrough}. */
-	private interface IsWaterHole extends Serializable {
-		boolean test(FlowingFluid self, BlockGetter level, Fluid fluid, BlockPos from, BlockState fromState, BlockPos to,
-				BlockState toState);
-	}
-
 	/** Whether no other mod changes where a fluid can go. In a class of its own, so that it is only looked up after the mixins. */
 	private static final class Vanilla {
 		static final boolean ARE_WALLS_UNCHANGED = !ForeignMixins.isChanged(FlowingFluid.class, "damascium$simpleWalls");
-		static final boolean IS_SPREADING_UNCHANGED = Stream
-				.of("damascium$toTheSide", "damascium$down", ForeignMixins.name((CanPassThrough) FlowingFluid::canPassThrough),
-						ForeignMixins.name((CanSpreadTo) FlowingFluid::canSpreadTo),
-						ForeignMixins.name((IsWaterHole) FlowingFluid::isWaterHole))
-				.noneMatch(method -> ForeignMixins.isChanged(FlowingFluid.class, method));
+		/**
+		 * Can pass through, can spread to, is a hole for water. Nobody may open these for their names: Lithium replaces them, and then the
+		 * start fails.
+		 */
+		static final boolean IS_SPREADING_UNCHANGED = Stream.of("damascium$toTheSide", "damascium$down")
+				.noneMatch(method -> ForeignMixins.isChanged(FlowingFluid.class, method))
+				&& !ForeignMixins.isChanged(FlowingFluid.class, BlockGetter.class, Fluid.class, BlockPos.class, BlockState.class,
+						Direction.class, BlockPos.class, BlockState.class, FluidState.class)
+				&& !ForeignMixins.isChanged(FlowingFluid.class, BlockGetter.class, BlockPos.class, BlockState.class, Direction.class,
+						BlockPos.class, BlockState.class, FluidState.class, Fluid.class)
+				&& !ForeignMixins.isChanged(FlowingFluid.class, BlockGetter.class, Fluid.class, BlockPos.class, BlockState.class,
+						BlockPos.class, BlockState.class);
 	}
 
 	private FluidFlow() {}

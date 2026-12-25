@@ -24,7 +24,7 @@ const float sunPathRotation = 0.0; // [-60.0 -50.0 -40.0 -30.0 -20.0 -10.0 0.0 1
 #define LIGHT_REACH 64 // [32 48 64 96 128 192]
 #define LIGHT_SATURATION 100 // [0 25 50 75 100 125 150 200]
 #define LIGHT_STRENGTH 100 // [50 75 100 125 150 200]
-#define RAY_LIGHT 0 // [0 1 2 3 4]
+#define RAY_LIGHT 0 // [0 1 2 3 4 5]
 #define RAY_LAMPS 1 // [0 1]
 #define SUN_RAYS 0 // [0 1 2 3]
 #define LIGHT_FOG 0 // [0 25 50 75 100 150 200 300]

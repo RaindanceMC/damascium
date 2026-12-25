@@ -70,6 +70,8 @@ final class MeshSink implements VertexConsumer {
 	}
 
 	void mark(int mark) {
+		// The last quad of the block before may still be waiting for its end
+		finishCorner();
 		this.mark = mark;
 	}
 

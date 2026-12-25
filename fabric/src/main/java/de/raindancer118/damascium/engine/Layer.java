@@ -28,6 +28,14 @@ final class Layer {
 		return type == RenderType.tripwire() ? TRIPWIRE : TRANSLUCENT;
 	}
 
+	/**
+	 * @return false for the kinds that other mods add, with Veil for example. Each of them is drawn like Minecraft's, but its blocks are in
+	 *         {@link #TRANSLUCENT} already
+	 */
+	static boolean isMinecrafts(RenderType type) {
+		return type == type(of(type));
+	}
+
 	/** @return what sets up everything for a layer but the shader */
 	static RenderType type(int layer) {
 		return Types.BY_LAYER[layer];

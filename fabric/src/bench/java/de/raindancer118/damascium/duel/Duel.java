@@ -93,6 +93,9 @@ public final class Duel {
 			throw new IllegalStateException("Thrown out of the world: " + screen.getTitle().getString());
 		}
 		if (SHOW) {
+			if (Minecraft.getInstance().screen instanceof BackupConfirmScreen screen) {
+				clickThrough(screen);
+			}
 			Show.afterFrame();
 			return;
 		}

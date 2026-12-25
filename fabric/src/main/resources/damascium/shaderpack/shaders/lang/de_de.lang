@@ -92,6 +92,7 @@ value.RAY_LIGHT.1=Niedrig
 value.RAY_LIGHT.2=Mittel
 value.RAY_LIGHT.3=Hoch
 value.RAY_LIGHT.4=Extrem
+value.RAY_LIGHT.5=Alles, was geht
 option.RAY_LAMPS=Schatten von Fackeln
 option.RAY_LAMPS.comment=Lichter werfen Schatten. Nur zusammen mit Licht aus Strahlen
 value.RAY_LAMPS.0=Aus
