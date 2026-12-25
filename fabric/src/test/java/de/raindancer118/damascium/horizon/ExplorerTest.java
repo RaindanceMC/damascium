@@ -21,7 +21,7 @@ class ExplorerTest {
 		final List<ChunkPos> asked = new ArrayList<>();
 		final List<Runnable> ends = new ArrayList<>();
 		boolean isOpen = true;
-		boolean isBusy;
+		int mostAtOnce = 32;
 
 		@Override
 		public boolean isOpen() {
@@ -29,8 +29,8 @@ class ExplorerTest {
 		}
 
 		@Override
-		public boolean isBusy() {
-			return isBusy;
+		public int mostAtOnce(ChunkPos player) {
+			return mostAtOnce;
 		}
 
 		@Override
@@ -51,12 +51,13 @@ class ExplorerTest {
 	private final Explorer explorer = new Explorer(world, REACH);
 	private final Set<ChunkPos> known = new HashSet<>();
 	private int looks;
+	private int tiles;
 
 	private Progress advance(ChunkPos player) {
 		return explorer.advance(player, pos -> {
 			looks++;
 			return known.contains(pos);
-		}, chunk -> {});
+		}, tile -> tiles++);
 	}
 
 	private int exploreAll(ChunkPos player) {
@@ -76,12 +77,29 @@ class ExplorerTest {
 		assertTrue(world.asked.subList(0, 16).stream().allMatch(pos -> pos.getChessboardDistance(PLAYER) <= 4));
 	}
 
+	/** Otherwise every tile would be put together, stored and drawn sixteen times. */
+	@Test
+	void theChunksOfATileComeTogether() {
+		known.add(PLAYER);
+		exploreAll(PLAYER);
+		assertEquals((world.asked.size() + 1) / 16, tiles);
+	}
+
+	/** The player goes on while they are on their way. */
+	@Test
+	void asksNobodyTwice() {
+		advance(PLAYER);
+		advance(new ChunkPos(PLAYER.x + 9, PLAYER.z));
+		advance(new ChunkPos(PLAYER.x + 18, PLAYER.z));
+		assertEquals(world.asked.size(), new HashSet<>(world.asked).size());
+	}
+
 	@Test
 	void waitsForItsChunksAndForTheServer() {
-		world.isBusy = true;
+		world.mostAtOnce = 0;
 		assertEquals(Progress.WAITS, advance(PLAYER));
 		assertTrue(world.asked.isEmpty());
-		world.isBusy = false;
+		world.mostAtOnce = 32;
 		assertEquals(Progress.WAITS, advance(PLAYER));
 		int first = world.asked.size();
 		assertEquals(Progress.WAITS, advance(PLAYER));

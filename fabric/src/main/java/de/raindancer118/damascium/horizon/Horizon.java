@@ -120,7 +120,8 @@ public final class Horizon {
 				real == null || !Settings.get().explores ? null : new Explorer(real, reach), place, substances, world.hasSky(),
 				this::tileChanged, lastEnd);
 		lastEnd = keeper.end();
-		builder = new TileBuilder(keeper, substances, world.hasSky(), sea(level));
+		builder = new TileBuilder(keeper, substances, world.hasSky(),
+				sea(level));
 		remote = real == null && RemoteTiles.arePossible(level.connection.serverBrand()) ? remote() : null;
 		meshes = new TileMeshes(FarTerrain.get());
 	}
@@ -276,7 +277,7 @@ public final class Horizon {
 	/** For a chunk that has left too early. Only the world itself still knows what is there. */
 	private void findOut(ChunkPos pos) {
 		if (real != null) {
-			real.get(pos, keeper::scan, () -> {});
+			real.get(pos, chunk -> keeper.scan(chunk), () -> {});
 		}
 	}
 

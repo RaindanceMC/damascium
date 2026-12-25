@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.PriorityBlockingQueue;
@@ -129,6 +130,17 @@ final class TileKeeper {
 
 	void scan(ChunkBlocks chunk) {
 		add(false, LongList.of(), () -> data.put(List.of(scanned(new Supply.Found(chunk.pos(), chunk)))));
+	}
+
+	/** The same for many, which may get lost if this closes meanwhile. */
+	void scan(List<ChunkBlocks> chunks) {
+		CompletableFuture.supplyAsync(() -> chunks.stream().map(chunk -> scanned(new Supply.Found(chunk.pos(), chunk))).toList(), helpers)
+				.whenComplete((found, failure) -> add(false, LongList.of(), () -> {
+					if (failure != null) {
+						throw new CompletionException(failure);
+					}
+					data.put(found);
+				}));
 	}
 
 	/**

@@ -6,6 +6,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.server.level.ChunkResult;
+import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
@@ -14,9 +15,23 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** Gets chunks from a world on this computer, wherever the player is. */
-record RealChunks(ServerLevel level, ChunkBlocks.World world) implements Explorer.Maker {
+final class RealChunks implements Explorer.Maker {
 	private static final long BUSY_NANOS = TimeUnit.MILLISECONDS.toNanos(35);
 	private static final TicketType<ChunkPos> TICKET = TicketType.create("damascium_horizon", Comparator.comparingLong(ChunkPos::toLong));
+	/** With fewer of them, threads have nothing to do while others wait for the chunks around their own. */
+	private static final int MOST_AT_ONCE = 128;
+	/** While the player waits for chunks, which come from the same threads. */
+	private static final int FEW_AT_ONCE = 16;
+
+	private final ServerLevel level;
+	private final ChunkBlocks.World world;
+	/** Where the player was when all chunks around were there. */
+	private ChunkPos complete;
+
+	RealChunks(ServerLevel level, ChunkBlocks.World world) {
+		this.level = level;
+		this.world = world;
+	}
 
 	@Override
 	public boolean isOpen() {
@@ -24,8 +39,35 @@ record RealChunks(ServerLevel level, ChunkBlocks.World world) implements Explore
 	}
 
 	@Override
-	public boolean isBusy() {
-		return level.getServer().getAverageTickTimeNanos() > BUSY_NANOS;
+	public int mostAtOnce(ChunkPos player) {
+		if (level.getServer().getAverageTickTimeNanos() > BUSY_NANOS) {
+			return 0;
+		}
+		return isWaiting(player) ? FEW_AT_ONCE : MOST_AT_ONCE;
+	}
+
+	private boolean isWaiting(ChunkPos player) {
+		if (!player.equals(complete)) {
+			if (!hasAllAround(player)) {
+				return true;
+			}
+			complete = player;
+		}
+		return false;
+	}
+
+	private boolean hasAllAround(ChunkPos player) {
+		int distance = level.getServer().getPlayerList().getViewDistance();
+		for (int x = player.x - distance; x <= player.x + distance; x++) {
+			for (int z = player.z - distance; z <= player.z + distance; z++) {
+				// Any thread may ask for this one, and what is missing afterwards does not take long
+				if (ChunkTrackingView.isInViewDistance(player.x, player.z, distance, x, z)
+						&& level.getChunkSource().getChunkForLighting(x, z) == null) {
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	@Override

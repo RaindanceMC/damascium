@@ -210,18 +210,32 @@ final class TileData {
 		tiles.forEach(tile -> tile.getValue().isNew = false);
 	}
 
-	/** Much at once, because everything has to be stored before. */
+	/** Much at once. What is new only goes if that is not enough, because it has to be stored before and may soon change again. */
 	private void makeRoom() {
 		if (bytes > mostBytes) {
-			shrink(mostBytes / 4 * 3);
+			long most = mostBytes / 4 * 3;
+			forget(most);
+			if (bytes > most) {
+				shrink(most);
+			}
 		}
 	}
 
 	/** Afterwards, everything that is still in memory does not take more than so many bytes. */
 	void shrink(long most) {
 		save();
-		while (bytes > most && entries.size() > 1) {
-			bytes -= entries.removeFirst().size();
+		forget(most);
+	}
+
+	/** Those that nobody has used for the longest time go first. */
+	private void forget(long most) {
+		var all = entries.values().iterator();
+		while (bytes > most && entries.size() > 1 && all.hasNext()) {
+			var entry = all.next();
+			if (!entry.isNew) {
+				bytes -= entry.size();
+				all.remove();
+			}
 		}
 	}
 }
