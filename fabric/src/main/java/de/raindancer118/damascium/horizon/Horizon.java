@@ -531,18 +531,20 @@ public final class Horizon {
 		return !drawn.isEmpty();
 	}
 
-	/**
-	 * Solid ones begin nearby, clear ones far away because they blend. The graphics card finds out by itself which solid ones are in view.
-	 */
+	/** Solid ones begin nearby, clear ones far away because they blend. */
 	private void list(FarTerrain terrain, Layer layer, FrustumIntersection frustum, Vec3 camera) {
 		int plants = Settings.get().horizonPlants;
 		double plantsEnd = plants == Settings.ALL_PLANTS ? Double.POSITIVE_INFINITY : plants * CHUNK;
 		terrain.leaveOut(near);
 		terrain.beginList();
+		boolean isBackwards = layer == Layer.CLEAR || layer == Layer.BORDER;
 		for (int i = 0; i < drawn.size(); i++) {
-			int place = layer == Layer.CLEAR || layer == Layer.BORDER ? drawn.size() - 1 - i : i;
+			int place = isBackwards ? drawn.size() - 1 - i : i;
 			var entry = drawn.get(place);
 			long tile = drawnTiles.getLong(place);
+			if (frustum != null && !isInView(tile, frustum, camera)) {
+				continue;
+			}
 			switch (layer) {
 				case OPAQUE -> {
 					list(terrain, entry.solid, tile);
@@ -551,9 +553,9 @@ public final class Horizon {
 					}
 				}
 				case SOLID -> list(terrain, entry.solid, tile);
-				case CLEAR, BORDER -> {
-					boolean isTooFar = layer == Layer.BORDER && distance(tile) >= nearBlocks + 2 * CHUNK;
-					if (!isTooFar && (frustum == null || isInView(tile, frustum, camera))) {
+				case CLEAR -> list(terrain, entry.clear, tile);
+				case BORDER -> {
+					if (distance(tile) < nearBlocks + 2 * CHUNK) {
 						list(terrain, entry.clear, tile);
 					}
 				}

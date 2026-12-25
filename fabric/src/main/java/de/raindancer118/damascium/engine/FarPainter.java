@@ -36,7 +36,7 @@ public final class FarPainter {
 
 	/** Lists what to draw next. */
 	public interface Lists {
-		/** @param frustum counted from the camera */
+		/** @param frustum counted from the camera, or null for everything */
 		void list(FarTerrain terrain, Layer layer, FrustumIntersection frustum);
 	}
 
@@ -121,14 +121,14 @@ public final class FarPainter {
 		passDepth(begin, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId(), change);
 		start();
 		RenderSystem.disableBlend();
-		var frustum = new FrustumIntersection(viewpoint.viewProjection(new Matrix4f()), false);
-		lists.list(terrain, Layer.OPAQUE, frustum);
+		// The graphics card finds out by itself which solid faces are in the picture
+		lists.list(terrain, Layer.OPAQUE, null);
 		var programs = new FarTerrain.Programs(() -> use(solid, viewpoint), () -> usePlants(viewpoint));
 		terrain.drawVisible(programs, null, view, viewpoint.projection(), camera, depth, width, height, true, null);
 		RenderSystem.enableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		lists.list(terrain, Layer.CLEAR, frustum);
+		lists.list(terrain, Layer.CLEAR, inPicture(viewpoint));
 		terrain.drawWider(() -> useClear(viewpoint, false), viewpoint, height, FarTerrain.OVERLAP);
 		RenderSystem.disableBlend();
 		stop();
@@ -145,7 +145,7 @@ public final class FarPainter {
 		start();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
-		lists.list(terrain, Layer.BORDER, new FrustumIntersection(viewpoint.viewProjection(new Matrix4f()), false));
+		lists.list(terrain, Layer.BORDER, inPicture(viewpoint));
 		// What is there already lies in front of these
 		RenderSystem.polygonOffset(1, BEHIND);
 		RenderSystem.enablePolygonOffset();
@@ -154,6 +154,10 @@ public final class FarPainter {
 		RenderSystem.polygonOffset(0, 0);
 		RenderSystem.disablePolygonOffset();
 		stop();
+	}
+
+	private static FrustumIntersection inPicture(Viewpoint viewpoint) {
+		return new FrustumIntersection(viewpoint.viewProjection(new Matrix4f()), false);
 	}
 
 	private void start() {

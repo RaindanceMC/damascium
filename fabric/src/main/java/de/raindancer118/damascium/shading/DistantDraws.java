@@ -81,7 +81,9 @@ final class DistantDraws {
 			return;
 		}
 		var world = distant.pipeline.world;
-		var frustum = distant.isShadow() ? null : new FrustumIntersection(seen(distant.pipeline), false);
+		// The graphics card finds out by itself which solid faces are in the picture
+		var frustum = distant.isShadow() ? LightView.map(world.shadowProjection, world.shadowView)
+				: isOpaque ? null : new FrustumIntersection(seen(distant.pipeline), false);
 		var layer = !isOpaque ? Layer.CLEAR : part == distant.terrain && distant.plants != null ? Layer.OPAQUE : Layer.SOLID;
 		if (Horizon.current().listForPack(layer, frustum, world.camera())) {
 			draw(distant, part, isOpaque);

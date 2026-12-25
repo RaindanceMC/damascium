@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.shading;
 
 import de.raindancer118.damascium.shaders.Directives;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -13,6 +14,8 @@ import org.joml.Vector3f;
 final class LightView {
 	private static final float PERSPECTIVE_NEAR = -100.05F;
 	private static final float PERSPECTIVE_FAR = 156;
+	/** For {@link #map}: a tenth more than there is on it. */
+	private static final float MARGIN = 1 / 1.1F;
 
 	private LightView() {}
 
@@ -41,6 +44,19 @@ final class LightView {
 		}
 		return new Matrix4f().setOrthoSymmetric(directives.shadowDistance * 2, directives.shadowDistance * 2, directives.shadowNear,
 				directives.shadowFar);
+	}
+
+	/**
+	 * What can be on the map, wherever along the light it is, because packs squeeze that depth. They also stretch the middle of the map,
+	 * but what is beside it stays there.
+	 *
+	 * @return null if the light comes from one point, that map may show anything
+	 */
+	static FrustumIntersection map(Matrix4f projection, Matrix4f view) {
+		if (projection.m23() != 0) {
+			return null;
+		}
+		return new FrustumIntersection(new Matrix4f().scaling(MARGIN, MARGIN, 0).mul(projection).mul(view), false);
 	}
 
 	/** Where the sun stands in the given view, and with a negative distance the moon. */
