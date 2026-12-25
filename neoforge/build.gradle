@@ -94,6 +94,7 @@ neoForge {
 			client()
 			jvmArguments.addAll '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+DisableExplicitGC'
 			programArguments.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
+			if (Boolean.getBoolean('duel.quick')) programArguments.addAll '--quickPlaySingleplayer', 'duel'
 		}
 		// A server without a screen: tools/host.sh
 		host {

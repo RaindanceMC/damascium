@@ -58,8 +58,8 @@ cp -r tools/playtest/pack "$all/game/shaderpacks/"
 printf 'enableShaders=true\nshaderPack=pack\n' > "$all/game/config/iris.properties"
 
 out=$all/pack; mkdir -p "$out"
-# Its programs are there three seconds after the first chunks
-start -Dduel.proof=true -Dduel.upheaval=true -Dduel.latepack=3
+# Its programs are there three seconds after the first chunks. Nothing of it was ever compiled, and the game starts right into the world.
+start -Dduel.proof=true -Dduel.upheaval=true -Dduel.latepack=3 -Dduel.quick=true
 proof
 grep -aq ' 0 without a test' "$out/report.txt" || fail "the shader pack did not draw the terrain"
 for picture in down-rd4 down-rd4-small down-rd4-resized down-rd4-renewed down-rd4-reloaded; do painted "$picture" 100; done

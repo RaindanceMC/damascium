@@ -97,6 +97,8 @@ tasks.register('duel', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	useXVFB = false
 	jvmArgs.addAll '-XX:+UseZGC', '-XX:+ZGenerational', '-XX:+DisableExplicitGC'
 	programArgs.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
+	// The game opens the world itself, as a launcher can ask for
+	if (Boolean.getBoolean('duel.quick')) programArgs.addAll '--quickPlaySingleplayer', 'duel'
 }
 
 test {

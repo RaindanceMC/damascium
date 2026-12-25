@@ -49,12 +49,14 @@ public final class ShaderOverlay extends Overlay {
 			Preparation.start();
 		}
 		long now = System.nanoTime();
-		boolean isJoining = game.getSingleplayerServer() != null || game.screen instanceof ConnectScreen;
+		// Launchers can start right into a world. That one waits for the overlay in front of it, so the overlay has to get done.
+		boolean isWaitedFor = game.getOverlay() instanceof ShaderOverlay;
+		boolean isJoining = !isWaitedFor && (game.getSingleplayerServer() != null || game.screen instanceof ConnectScreen);
 		if (!isJoining) {
 			if (game.getOverlay() == null) {
 				Engine.prepare(!Shading.selected().isEmpty());
 			}
-			long budget = game.getOverlay() instanceof ShaderOverlay ? FULL_BUDGET_NANOS : SHARED_BUDGET_NANOS;
+			long budget = isWaitedFor ? FULL_BUDGET_NANOS : SHARED_BUDGET_NANOS;
 			Preparation.advance(now + budget, game.getOverlay() == null ? MAX_PENDING_IN_MENU : Integer.MAX_VALUE);
 		}
 		var chosen = Preparation.of(Shading.selected());

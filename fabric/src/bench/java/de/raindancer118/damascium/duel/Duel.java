@@ -63,6 +63,9 @@ public final class Duel {
 	private static final List<String> RIVALS = List.of("damascium", "sodium", "sodium-extra", "iris", "lithium", "ferritecore", "nvidium",
 			"vulkanmod");
 
+	/** The game opens the world by itself at the end of its start, as launchers can ask for. */
+	private static final boolean IS_QUICK = Boolean.getBoolean("duel.quick");
+
 	private static boolean isOpened;
 	private static boolean isPlanned;
 	private static int idleFrames;
@@ -104,6 +107,8 @@ public final class Duel {
 			long now = System.nanoTime();
 			WorldClock.loadingFrame(now, (now - lastFrame) / 1e6);
 			lastFrame = now;
+		} else if (!isOpened && IS_QUICK) {
+			startIsOver();
 		} else if (!isOpened) {
 			openOnceIdle(game);
 		} else if (game.level == null || game.player == null || game.getSingleplayerServer() == null && !Joined.IS_WANTED) {
@@ -150,13 +155,7 @@ public final class Duel {
 		if (isLeaving || game.screen == null || ++idleFrames <= IDLE_FRAMES || Rehearsal.IS_WANTED && !Rehearsal.isDone()) {
 			return;
 		}
-		isOpened = true;
-		System.out.println("DUEL start " + Costs.sinceLaunch());
-		System.out.println("DUEL drawn by " + GlUtil.getRenderer() + ", " + GlUtil.getOpenGLVersion());
-		if (isOurs()) {
-			LatePrograms.opensWorld();
-		}
-		openedAt = System.nanoTime();
+		startIsOver();
 		if (Joined.IS_WANTED) {
 			Joined.open(game);
 			return;
@@ -169,6 +168,16 @@ public final class Duel {
 				WorldDataConfiguration.DEFAULT);
 		game.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(SEED, true, false),
 				WorldPresets::createNormalWorldDimensions, game.screen);
+	}
+
+	private static void startIsOver() {
+		isOpened = true;
+		System.out.println("DUEL start " + Costs.sinceLaunch());
+		System.out.println("DUEL drawn by " + GlUtil.getRenderer() + ", " + GlUtil.getOpenGLVersion());
+		if (isOurs()) {
+			LatePrograms.opensWorld();
+		}
+		openedAt = System.nanoTime();
 	}
 
 	/** Says yes to whatever Minecraft asks on the way, but wants no backup. */
