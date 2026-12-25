@@ -49,6 +49,7 @@ public final class Studio {
 	// close: whatever is open
 	// spin 200: degrees per second from now on, 0 to stop
 	// hold right 1.5: forward, back, left, right, jump, sneak or use, for so many seconds
+	// push forward on: the same until it is off again, while other steps go on
 	// camera: where it is and where it looks
 	// quit
 
@@ -149,6 +150,10 @@ public final class Studio {
 				Show.step(Double.parseDouble(parts[1]), () -> key.setDown(true));
 				Show.step(0, () -> key.setDown(false));
 			}
+			case "push" -> {
+				var key = key(game.options, parts[0]);
+				Show.step(0, () -> key.setDown(parts[1].equals("on")));
+			}
 			case "film" -> {
 				var film = rest.split(" ", 4);
 				if (film.length > 3) {
@@ -193,6 +198,7 @@ public final class Studio {
 			case "jump" -> options.keyJump;
 			case "sneak" -> options.keyShift;
 			case "use" -> options.keyUse;
+			case "sprint" -> options.keySprint;
 			default -> throw new IllegalArgumentException(name);
 		};
 	}
