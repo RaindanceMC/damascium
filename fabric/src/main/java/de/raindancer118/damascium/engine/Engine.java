@@ -91,7 +91,7 @@ public final class Engine extends Landscape {
 	}
 
 	/**
-	 * Does a small part of what the next world would have to wait for. Once before each picture of the menus.
+	 * Does a small part of what the next world would have to wait for. Once before each picture without a world.
 	 * @param hasPack whether a shader pack is chosen
 	 */
 	public static void prepare(boolean hasPack) {

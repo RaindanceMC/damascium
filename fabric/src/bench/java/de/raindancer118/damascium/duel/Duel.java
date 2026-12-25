@@ -103,6 +103,10 @@ public final class Duel {
 			return;
 		}
 		var game = Minecraft.getInstance();
+		if (IS_QUICK && isOurs() && game.level == null) {
+			// Nobody sees a menu then, so what is made while the world loads comes early enough
+			LatePrograms.opensWorld();
+		}
 		if (game.getOverlay() != null) {
 			long now = System.nanoTime();
 			WorldClock.loadingFrame(now, (now - lastFrame) / 1e6);
@@ -174,7 +178,7 @@ public final class Duel {
 		isOpened = true;
 		System.out.println("DUEL start " + Costs.sinceLaunch());
 		System.out.println("DUEL drawn by " + GlUtil.getRenderer() + ", " + GlUtil.getOpenGLVersion());
-		if (isOurs()) {
+		if (isOurs() && !IS_QUICK) {
 			LatePrograms.opensWorld();
 		}
 		openedAt = System.nanoTime();

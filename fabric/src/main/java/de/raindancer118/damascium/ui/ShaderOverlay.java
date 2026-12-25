@@ -37,7 +37,7 @@ public final class ShaderOverlay extends Overlay {
 		this.view = view;
 	}
 
-	/** Before each frame of the game. While somebody plays, or is about to, nothing is prepared. */
+	/** Before each frame of the game. While somebody plays nothing is prepared, and no other shader pack while a world loads. */
 	public static void frameStarts() {
 		var game = Minecraft.getInstance();
 		if (game.level != null) {
@@ -52,10 +52,11 @@ public final class ShaderOverlay extends Overlay {
 		// Launchers can start right into a world. That one waits for the overlay in front of it, so the overlay has to get done.
 		boolean isWaitedFor = game.getOverlay() instanceof ShaderOverlay;
 		boolean isJoining = !isWaitedFor && (game.getSingleplayerServer() != null || game.screen instanceof ConnectScreen);
+		if (game.getOverlay() == null || isWaitedFor) {
+			// Also while a world loads, because it needs these programs for its first picture
+			Engine.prepare(!Shading.selected().isEmpty());
+		}
 		if (!isJoining) {
-			if (game.getOverlay() == null) {
-				Engine.prepare(!Shading.selected().isEmpty());
-			}
 			long budget = isWaitedFor ? FULL_BUDGET_NANOS : SHARED_BUDGET_NANOS;
 			Preparation.advance(now + budget, game.getOverlay() == null ? MAX_PENDING_IN_MENU : Integer.MAX_VALUE);
 		}

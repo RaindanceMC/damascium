@@ -6,9 +6,9 @@ import java.util.ArrayDeque;
 import java.util.Queue;
 
 /**
- * Compiles the programs that draw the world while the player is still in the menus. The driver takes some milliseconds for each, many more
- * if it has never seen them, and whoever opens a world would wait for all of them at once. {@link Program} keeps them from then on. See
- * docs/proof/start.md, theorem 14.
+ * Compiles the programs that draw the world while the player is still in the menus, or waits for a world. The driver takes some
+ * milliseconds for each, many more if it has never seen them, and whoever opens a world would wait for all of them at once. {@link Program}
+ * keeps them from then on. See docs/proof/start.md, theorem 14.
  */
 final class ProgramPreparation {
 	private final boolean hasPack;
