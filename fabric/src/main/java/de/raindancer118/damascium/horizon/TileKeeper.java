@@ -125,12 +125,12 @@ final class TileKeeper {
 		};
 	}
 
-	/** Where one tile has to be read from the disk, those for all the others that somebody waits for can be read as well. */
+	/** Where one tile has to be read from the disk, those for the next ones that somebody waits for can be read as well. */
 	private void fetch(Task first) {
 		if (!data.hasAll(first.tiles)) {
 			var needed = new LongLinkedOpenHashSet(first.tiles);
-			tasks.stream().filter(Task::isUrgent).forEach(task -> needed.addAll(task.tiles));
-			data.fetch(needed);
+			tasks.stream().filter(Task::isUrgent).sorted().forEach(task -> needed.addAll(task.tiles));
+			data.fetchFirst(needed);
 		}
 	}
 

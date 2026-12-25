@@ -113,6 +113,35 @@ class TileKeeperTest {
 		assertEquals(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8), order);
 	}
 
+	/** What is read ahead has to be there still when its turn comes. */
+	@Test
+	void readsNothingAgainAndAgain() throws InterruptedException {
+		var reads = new AtomicInteger();
+		// Most of what stays in memory is full with 60 of them
+		var large = Cells.columns(random, TileKey.SIDE, 60);
+		var many = new Disk() {
+			@Override
+			public Columns read(long tile) {
+				reads.incrementAndGet();
+				return large;
+			}
+		};
+		assertTrue(large.size() * 8L > 300_000, large.size() + " runs");
+		var before = new CountDownLatch(1);
+		var keeper = keeper(many, null, before);
+		for (int i = 0; i < 200; i++) {
+			long tile = TileKey.of(0, i, 0);
+			long next = TileKey.of(0, i + 1, 0);
+			keeper.now(data -> {
+				data.get(tile);
+				data.get(next);
+			}, tile, next);
+		}
+		before.countDown();
+		assertTrue(isOver(keeper));
+		assertEquals(201, reads.get(), 10);
+	}
+
 	@Test
 	void waitsForTheOneBefore() throws InterruptedException {
 		var before = new CountDownLatch(1);

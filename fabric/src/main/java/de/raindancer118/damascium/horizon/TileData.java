@@ -56,6 +56,9 @@ final class TileData {
 	/** Of a tile of level 0, along each axis. */
 	private static final int CHUNKS = TileKey.SIDE / ChunkScan.SIDE;
 
+	/** So many are read at once before somebody looks how much that was. */
+	private static final int STEP = 16;
+
 	private final Storage storage;
 	/** Hears of every tile that has changed. */
 	private final LongConsumer listener;
@@ -102,12 +105,44 @@ final class TileData {
 	}
 
 	/** Reads all of these at the same time that are not in memory yet. */
-	void fetch(LongCollection tiles) {
-		var missing = tiles.longStream().filter(tile -> !entries.containsKey(tile)).boxed().toList();
+	private void fetch(LongCollection tiles) {
+		read(tiles.longStream().filter(tile -> !entries.containsKey(tile)).boxed().toList());
+	}
+
+	private void read(List<Long> missing) {
 		var found = helpers.each(missing, storage::read);
 		for (int i = 0; i < found.size(); i++) {
 			add(missing.get(i), found.get(i));
 		}
+	}
+
+	/**
+	 * The same for tiles that somebody needs one after the other, in this order. Those at the end are left out if the first ones would have
+	 * to go for them.
+	 */
+	void fetchFirst(LongCollection tiles) {
+		long most = mostBytes / 2;
+		long taken = 0;
+		var missing = new ArrayList<Long>(STEP);
+		for (long tile : tiles) {
+			// What is about to be used is the last to go
+			var known = entries.getAndMoveToLast(tile);
+			if (known == null) {
+				missing.add(tile);
+			} else {
+				taken += known.size();
+			}
+			if (missing.size() == STEP) {
+				long before = bytes;
+				read(missing);
+				taken += bytes - before;
+				missing.clear();
+			}
+			if (taken > most) {
+				break;
+			}
+		}
+		read(missing);
 	}
 
 	/** @return whether somebody has looked through this chunk */
