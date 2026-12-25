@@ -37,7 +37,7 @@ grep -aq ' 0 without a test' "$out/report.txt" || fail "nothing was tested for b
 out=$all/new; mkdir -p "$out"
 SPOTS=land start -Dduel.upheaval=true
 # Which one of two faces in the same place is on top may change when they are listed anew
-for picture in resized reloaded; do
+for picture in resized renewed reloaded; do
 	different=$(java tools/playtest/Different.java "$out/land-rd4.png" "$out/land-rd4-$picture.png")
 	[ "$different" -le 50 ] || fail "$different pixels look different in land-rd4-$picture"
 done
@@ -62,7 +62,7 @@ out=$all/pack; mkdir -p "$out"
 start -Dduel.proof=true -Dduel.upheaval=true -Dduel.latepack=3
 proof
 grep -aq ' 0 without a test' "$out/report.txt" || fail "the shader pack did not draw the terrain"
-for picture in down-rd4 down-rd4-small down-rd4-resized down-rd4-reloaded; do painted "$picture" 100; done
+for picture in down-rd4 down-rd4-small down-rd4-resized down-rd4-renewed down-rd4-reloaded; do painted "$picture" 100; done
 
 out=$all/minecraft; mkdir -p "$out"
 echo renderer=false > "$all/game/config/damascium.properties"

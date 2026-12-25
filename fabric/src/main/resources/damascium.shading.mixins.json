@@ -29,6 +29,7 @@
     "shading.MinecraftMixin",
     "shading.ParticleEngineMixin",
     "shading.platform.ParticlesMixin",
+    "shading.RenderTargetMixin",
     "shading.ScreenEffectRendererMixin",
     "shading.SectionCompilerMixin",
     "shading.TextureAtlasMixin",

@@ -90,6 +90,8 @@ final class Pipeline {
 	private int width;
 	private int height;
 	private int depth;
+	/** Whose depth that is, see {@link Renewed}. */
+	private int texturesOfGame;
 	/** Whether the textures are new, so nothing is in them yet. */
 	private boolean isFresh;
 
@@ -328,16 +330,18 @@ final class Pipeline {
 	}
 
 	private void resize(RenderTarget target) throws IOException {
-		if (width == target.width && height == target.height && depth == target.getDepthTextureId()) {
+		int textures = ((Renewed) target).damascium$textures();
+		if (texturesOfGame == textures) {
 			return;
 		}
+		texturesOfGame = textures;
 		width = target.width;
 		height = target.height;
 		depth = target.getDepthTextureId();
 		units.forget();
 		distant.resize(width, height);
 		colors.create(width, height);
-		textures.create(width, height);
+		this.textures.create(width, height);
 		createDepthCopies();
 		isFresh = true;
 	}
