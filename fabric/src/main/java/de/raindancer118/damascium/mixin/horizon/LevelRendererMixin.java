@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.mixin.horizon;
 
 import de.raindancer118.damascium.horizon.Horizon;
+import de.raindancer118.damascium.preview.Preview;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -23,10 +24,10 @@ abstract class LevelRendererMixin {
 	@Final
 	private Minecraft minecraft;
 
-	/** Others may show another world. */
+	/** Others may show another world, and so does that of the preview while it takes the place of this one. */
 	@Unique
 	private boolean damascium$isPlayers() {
-		return (Object) this == minecraft.levelRenderer;
+		return (Object) this == minecraft.levelRenderer && !Preview.isDrawing();
 	}
 
 	@Inject(method = "setLevel", at = @At("HEAD"))
