@@ -56,6 +56,29 @@ class ChunkScanTest {
 		}
 	}
 
+	/** Block by block it is easy to see that the rules are followed, in strides it is not. */
+	@Test
+	void stridesComeToTheSameAsSingleBlocks() {
+		var random = new Random(3);
+		for (int round = 0; round < 300; round++) {
+			boolean hasSky = round % 5 > 0;
+			var cells = Cells.random(random, ChunkScan.SIDE, 1 + random.nextInt(90));
+			if (round % 3 > 0) {
+				cells.fillUp(random);
+			}
+			if (round % 2 > 0) {
+				cells.grown(random);
+			}
+			if (!hasSky) {
+				cells.removeSky();
+			}
+			var scan = new ChunkScan(cells, hasSky);
+			var expected = new PlainScan(cells, hasSky).scan(cells);
+			assertEquals(expected, scan.scan(cells), "round " + round);
+			assertEquals(expected, scan.scan(cells), "round " + round + ", once more");
+		}
+	}
+
 	private static void check(Cells cells, Columns columns, int x, int z, boolean hasSky) {
 		for (int y = 0; y < cells.height; y++) {
 			long run = Cells.run(columns, x, y, z);

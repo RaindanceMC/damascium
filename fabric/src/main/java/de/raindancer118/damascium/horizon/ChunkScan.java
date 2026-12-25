@@ -1,8 +1,19 @@
 package de.raindancer118.damascium.horizon;
 
-/** Turns the blocks of a chunk into {@link Columns}. See docs/proof/horizon.md, 1. */
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import java.util.Arrays;
+import java.util.stream.Stream;
+
+/**
+ * Turns the blocks of a chunk into {@link Columns}. See docs/proof/horizon.md, 1. Most of a chunk is air or buried, so it goes down each
+ * column in strides, for which every 16 blocks of it have a bit in one number. One of these can be used again and again, but only by one
+ * thread at a time.
+ */
 final class ChunkScan {
 	static final int SIDE = 16;
+	private static final int LAYER = SIDE * SIDE;
+	/** The number of its state. */
+	static final int AIR = 0;
 
 	/** A chunk that does not change meanwhile. Heights count from the floor of the world. */
 	interface Blocks {
@@ -10,6 +21,15 @@ final class ChunkScan {
 
 		/** @return the number of the block state */
 		int state(int x, int y, int z);
+
+		/** All {@link #state}s of 16 layers at once, with air above the {@link #height}. */
+		default void read(int section, Layers to) {
+			for (int i = 0; i < Layers.BLOCKS; i++) {
+				int y = section * SIDE + i / LAYER;
+				to.blocks[i] = y < height() ? state(i % SIDE, y, i / SIDE % SIDE) : AIR;
+			}
+			to.sortOut();
+		}
 
 		/** @return light of blocks in the lower four bits, that of the sky in the others */
 		int light(int x, int y, int z);
@@ -34,20 +54,39 @@ final class ChunkScan {
 		int plant(int state);
 	}
 
-	private static final int SECTION = 16;
 	private static final int OPEN_SKY = 0xF0;
 	/** Of the blocks around one: those next to its sides darken two of its corners each, the others one. */
 	private static final int SIDE_CORNERS = 2;
 	private static final long BURIED = Run.of(0, 1, Run.BURIED, 0, 0, 0, false);
+	private static final char ALL = Character.MAX_VALUE;
+
+	/** What the {@link Meaning} says about a state. */
+	private record Kind(int state, Substance substance, int look, int plant) {
+		boolean isSolid() {
+			return substance == Substance.SOLID;
+		}
+
+		/** Whether there is nothing to see. */
+		boolean isEmpty() {
+			return substance == Substance.NOTHING && plant == 0;
+		}
+	}
 
 	private final Meaning meaning;
 	/** Whether light comes from the sky in this world. */
 	private final boolean hasSky;
+	private final Int2ObjectOpenHashMap<Kind> known = new Int2ObjectOpenHashMap<>();
 	private Blocks blocks;
 	/** Above that is only air. */
 	private int height;
-	/** Which blocks are solid: a bit for each x, first along z, then up. */
-	private char[] solid;
+	private int sections;
+	/** Of each section its blocks, and what they are. */
+	private Layers[] layers = {};
+	private Kind[][] kinds = {};
+	/** Which blocks are {@link Kind#isSolid}: a number for each column of each section, the lowest bit is the lowest block. */
+	private char[] solid = {};
+	/** Which ones are {@link Kind#isEmpty}. */
+	private char[] empty = {};
 	private Columns.Writer plants;
 
 	ChunkScan(Meaning meaning, boolean hasSky) {
@@ -58,48 +97,101 @@ final class ChunkScan {
 	Columns scan(Blocks blocks) {
 		this.blocks = blocks;
 		height = blocks.height();
-		while (height > 0 && blocks.isSky((height - 1) / SECTION)) {
-			height = (height - 1) / SECTION * SECTION;
+		while (height > 0 && blocks.isSky((height - 1) / SIDE)) {
+			height = (height - 1) / SIDE * SIDE;
 		}
-		findSolid();
+		sections = (height + SIDE - 1) / SIDE;
+		if (solid.length < sections * LAYER) {
+			solid = new char[sections * LAYER];
+			empty = new char[sections * LAYER];
+			kinds = new Kind[sections][];
+			layers = Stream.generate(Layers::new).limit(sections).toArray(Layers[]::new);
+		}
+		for (int section = 0; section < sections; section++) {
+			read(section);
+		}
 		var columns = new Columns.Writer(SIDE);
 		plants = new Columns.Writer(SIDE, true);
-		for (int z = 0; z < SIDE; z++) {
-			for (int x = 0; x < SIDE; x++) {
-				scan(x, z, columns);
-			}
+		for (int column = 0; column < LAYER; column++) {
+			scan(column, columns);
 		}
 		return columns.finish(plants.finish());
 	}
 
-	private void findSolid() {
-		solid = new char[height * SIDE];
-		for (int y = 0; y < height; y++) {
-			for (int z = 0; z < SIDE; z++) {
-				int row = 0;
-				for (int x = 0; x < SIDE; x++) {
-					row |= meaning.substance(blocks.state(x, y, z)) == Substance.SOLID ? 1 << x : 0;
-				}
-				solid[y * SIDE + z] = (char) row;
+	private void read(int section) {
+		var from = layers[section];
+		blocks.read(section, from);
+		var found = new Kind[from.count];
+		// Two bits for each, so that both numbers grow at once
+		var bits = new int[found.length];
+		int any = 0;
+		int all = -1;
+		for (int i = 0; i < found.length; i++) {
+			found[i] = kind(from.states[i]);
+			bits[i] = (found[i].isSolid() ? 1 : 0) | (found[i].isEmpty() ? 1 << SIDE : 0);
+			any |= bits[i];
+			all &= bits[i];
+		}
+		kinds[section] = found;
+		int first = section * LAYER;
+		if (any == all) {
+			Arrays.fill(solid, first, first + LAYER, found[0].isSolid() ? ALL : 0);
+			Arrays.fill(empty, first, first + LAYER, found[0].isEmpty() ? ALL : 0);
+			return;
+		}
+		var both = new int[LAYER];
+		var states = from.blocks;
+		for (int layer = 0; layer < SIDE; layer++) {
+			for (int column = 0; column < LAYER; column++) {
+				both[column] |= bits[states[layer * LAYER + column]] << layer;
 			}
 		}
+		for (int column = 0; column < LAYER; column++) {
+			solid[first + column] = (char) both[column];
+			empty[first + column] = (char) (both[column] >>> SIDE);
+		}
+	}
+
+	private Kind kind(int column, int y) {
+		int section = y / SIDE;
+		var all = kinds[section];
+		return all[all.length == 1 ? 0 : layers[section].blocks[y % SIDE * LAYER + column]];
+	}
+
+	private Kind kind(int state) {
+		var kind = known.get(state);
+		if (kind == null) {
+			kind = new Kind(state, meaning.substance(state), meaning.look(state), meaning.plant(state));
+			known.put(state, kind);
+		}
+		return kind;
 	}
 
 	private boolean isSolid(int x, int y, int z) {
-		return (solid[y * SIDE + z] >> x & 1) != 0;
+		return (solid[(y / SIDE * SIDE + z) * SIDE + x] >> y % SIDE & 1) != 0;
 	}
 
-	/** @return a bit for each x where all six blocks around a solid one are solid. Below the world nobody can look at it */
-	private int buried(int y, int z) {
-		if (z == 0 || z == SIDE - 1 || y == height - 1) {
+	/** @return a bit for each of 16 blocks where all six around a solid one are solid. Below the world nobody can look at it */
+	private int buried(int section, int x, int z) {
+		int at = (section * SIDE + z) * SIDE + x;
+		int own = solid[at];
+		if (own == 0 || x == 0 || x == SIDE - 1 || z == 0 || z == SIDE - 1) {
 			return 0;
 		}
-		int row = y * SIDE + z;
-		int below = y == 0 ? -1 : solid[row - SIDE];
-		return solid[row] & solid[row] << 1 & solid[row] >> 1 & solid[row - 1] & solid[row + 1] & solid[row + SIDE] & below;
+		int above = section + 1 < sections ? solid[at + LAYER] & 1 : 0;
+		int below = section > 0 ? solid[at - LAYER] >> SIDE - 1 : 1;
+		return own & (own >> 1 | above << SIDE - 1) & (own << 1 | below) & solid[at - 1] & solid[at + 1] & solid[at - SIDE]
+				& solid[at + SIDE];
 	}
 
-	private void scan(int x, int z, Columns.Writer to) {
+	/** @return how many bits from this one downwards are set */
+	private static int stride(int bits, int from) {
+		return Integer.numberOfLeadingZeros(~(bits << Integer.SIZE - 1 - from));
+	}
+
+	private void scan(int column, Columns.Writer to) {
+		int x = column % SIDE;
+		int z = column / SIDE;
 		// Whether the last block was in a gap, and whether any of that gap sees the sky
 		boolean isGap = true;
 		boolean isLit = hasSky;
@@ -108,48 +200,64 @@ final class ChunkScan {
 		int cover = 0;
 		boolean isBelowSolid = false;
 		int surface = 0;
-		for (int y = height - 1; y >= 0; y--) {
-			if ((buried(y, z) >> x & 1) != 0) {
+		int buried = 0;
+		for (int y = height - 1; y >= 0;) {
+			int layer = y % SIDE;
+			if (layer == SIDE - 1 || y == height - 1) {
+				buried = buried(y / SIDE, x, z);
+			}
+			int hidden = stride(buried, layer);
+			if (hidden > 0) {
 				to.add(Run.at(BURIED, y));
+				y -= hidden;
+				to.extendTo(y + 1);
 				continue;
 			}
-			int state = blocks.state(x, y, z);
-			var substance = meaning.substance(state);
-			scanPlant(x, y, z, state, substance);
-			if (substance == Substance.NOTHING || substance == Substance.COVER) {
+			int nothing = stride(empty[y / SIDE * LAYER + column], layer);
+			var kind = nothing > 0 ? null : kind(column, y);
+			if (nothing > 0 || kind.substance == Substance.NOTHING || kind.substance == Substance.COVER) {
 				isLit &= isGap;
 				isGap = true;
-				light = blocks.light(x, y, z);
+				if (nothing == 0) {
+					scanPlant(x, y, z, kind);
+				}
+				int lowest = y - Math.max(nothing, 1) + 1;
+				while (!isLit && y > lowest) {
+					isLit = blocks.light(x, y--, z) >= Run.FAINT;
+				}
+				light = blocks.light(x, lowest, z);
 				isLit |= light >= Run.FAINT;
-				cover = substance == Substance.COVER ? meaning.cover(state) : 0;
+				cover = nothing == 0 && kind.substance == Substance.COVER ? meaning.cover(kind.state) : 0;
 				isBelowSolid = false;
+				y = lowest - 1;
 				continue;
 			}
+			scanPlant(x, y, z, kind);
 			if (!to.hasAny()) {
 				surface = y;
 			}
 			if (isGap && isLit && light < Run.FAINT) {
 				light |= Run.FAINT;
 			}
-			boolean isClear = substance == Substance.CLEAR;
+			boolean isClear = kind.substance == Substance.CLEAR;
 			int shade = isBelowSolid || isClear ? 0 : shade(x, y + 1, z);
-			to.add(Run.of(y, y + 1, meaning.look(state), shade, light, cover, isClear));
+			to.add(Run.of(y, y + 1, kind.look, shade, light, cover, isClear));
 			isGap = false;
 			isBelowSolid = !isClear;
 			light = isClear ? blocks.light(x, y, z) : 0;
 			cover = 0;
+			y--;
 		}
 		to.endColumn(blocks.biome(x, surface, z));
 		plants.endColumn(Columns.UNKNOWN);
 	}
 
 	/** Those in dark caves are left out, nobody sees them from far away. */
-	private void scanPlant(int x, int y, int z, int state, Substance substance) {
-		int plant = meaning.plant(state);
-		if (plant != 0) {
+	private void scanPlant(int x, int y, int z, Kind kind) {
+		if (kind.plant != 0) {
 			int light = blocks.light(x, y, z);
-			if (light >= Run.FAINT || substance == Substance.CLEAR || !hasSky) {
-				plants.add(Run.of(y, y + 1, plant, 0, Run.lightOfPlant(light), 0, false));
+			if (light >= Run.FAINT || kind.substance == Substance.CLEAR || !hasSky) {
+				plants.add(Run.of(y, y + 1, kind.plant, 0, Run.lightOfPlant(light), 0, false));
 			}
 		}
 	}

@@ -53,6 +53,25 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 		return this;
 	}
 
+	/** Makes whole boxes of the same block, so that there are long ways of nothing but rock or air. */
+	Cells fillUp(Random random) {
+		for (int box = 0; box < 6; box++) {
+			int state = random.nextInt(4);
+			int bottom = random.nextInt(height);
+			int top = bottom + random.nextInt(height - bottom) + 1;
+			int first = random.nextInt(side / 2);
+			int last = side - random.nextInt(side / 2);
+			for (int y = bottom; y < top; y++) {
+				for (int column = 0; column < side * side; column++) {
+					if (Math.min(column % side, column / side) >= first && Math.max(column % side, column / side) < last) {
+						set(column % side, y, column / side, state);
+					}
+				}
+			}
+		}
+		return this;
+	}
+
 	private int at(int x, int y, int z) {
 		return (y * side + z) * side + x;
 	}

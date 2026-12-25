@@ -18,7 +18,9 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.DataLayer;
+import net.minecraft.world.level.chunk.GlobalPalette;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.PalettedContainerRO;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 
@@ -40,8 +42,10 @@ final class ChunkBlocks implements ChunkScan.Blocks {
 
 	private static final int SECTION_BITS = 4;
 	private static final int IN_SECTION = 15;
-	private static final int AIR = 0;
 	private static final int DARK = 0;
+	/** Biomes are stored for 4 blocks each way. */
+	private static final int CELL_BITS = 2;
+	private static final int HALF_CELL = 2;
 
 	private final World world;
 	private final ChunkPos pos;
@@ -130,7 +134,29 @@ final class ChunkBlocks implements ChunkScan.Blocks {
 	@Override
 	public int state(int x, int y, int z) {
 		var section = blocks[y >> SECTION_BITS];
-		return section == null ? AIR : Block.getId(section.get(x, y & IN_SECTION, z));
+		return section == null ? ChunkScan.AIR : Block.getId(section.get(x, y & IN_SECTION, z));
+	}
+
+	/** Minecraft stores blocks in the same order. */
+	@Override
+	public void read(int section, Layers to) {
+		if (blocks[section] == null) {
+			to.fill(ChunkScan.AIR);
+		} else if (blocks[section] instanceof PalettedContainer<BlockState> stored) {
+			var data = stored.data;
+			// First the blocks: the palette may only become longer meanwhile, and what is missing is noticed
+			data.storage().unpack(to.blocks);
+			if (data.palette() instanceof GlobalPalette) {
+				to.sortOut();
+				return;
+			}
+			to.begin(data.palette().getSize());
+			for (int i = 0; i < to.count; i++) {
+				to.states[i] = Block.getId(data.palette().valueFor(i));
+			}
+		} else {
+			ChunkScan.Blocks.super.read(section, to);
+		}
 	}
 
 	@Override
@@ -156,10 +182,20 @@ final class ChunkBlocks implements ChunkScan.Blocks {
 		return layer == null ? DARK : layer.get(x, y & IN_SECTION, z);
 	}
 
+	/** The biome of a block is that of one of the eight cells around it. Which one only matters if they differ. */
 	@Override
 	public int biome(int x, int y, int z) {
 		var place = pos.getBlockAt(x, (world.bottom << SECTION_BITS) + y, z);
-		return world.number(places.getBiome(place));
+		int cellX = place.getX() - HALF_CELL >> CELL_BITS;
+		int cellY = place.getY() - HALF_CELL >> CELL_BITS;
+		int cellZ = place.getZ() - HALF_CELL >> CELL_BITS;
+		var first = cell(cellX, cellY, cellZ);
+		for (int i = 1; i < 8; i++) {
+			if (cell(cellX + (i & 1), cellY + (i >> 1 & 1), cellZ + (i >> 2)) != first) {
+				return world.number(places.getBiome(place));
+			}
+		}
+		return world.number(first);
 	}
 
 	/** The chunks around it may not be there, so its own biomes go on across the border. */
