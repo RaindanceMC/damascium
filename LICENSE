@@ -4,29 +4,44 @@ Copyright (c) 2026 Raindancer118. All rights reserved, except for what is allowe
 
 1. What this is about
 
-"Damascium" is everything in this repository and in the files released from it, except for the parts named in section 4.
+"Damascium" is everything in this repository and in the files released from it, except for the parts named in section 5.
 
 2. What everyone may do, free of charge
 
 - Download Damascium and play with it, wherever and with whomever you like.
 - Put the released file, unchanged, into a modpack and pass it on with that pack.
 - Show Damascium in pictures, videos and streams, and earn money with those.
-- Read the source, and build or change it for yourself, as long as the result stays with you.
+- Read the source, and build or change it for yourself, as long as the result stays with you. Sections 3 and 4 say what that does not include.
 
 3. What needs written permission first
 
 - Passing on Damascium in any other way, changed or unchanged, whole or in parts.
 - Using its code, shaders, pictures or texts in something else.
+- Using its code or shaders to build an alternative to Damascium or to any part of it. It does not matter whether they are copied, translated, rewritten or only serve as a template, whether the alternative costs money, and whether a person or a company builds it.
 - Taking money for Damascium or for access to it.
 - Using its name or its icon for something else.
 
 If you send a change to this repository, you allow Raindancer118 to use, change and license it as part of Damascium, without a time limit and free of charge.
 
-4. Parts under other licences
+4. No use by AI
 
-- The packages "shaders", "shading" and "mixin.shading" (de.raindancer118.damascium) follow Iris and are under the GNU Lesser General Public License, version 3, see licenses/LGPL-3.0.txt and licenses/GPL-3.0.txt. You may use, change and pass on these parts under that licence. You may also put a changed version of them back into Damascium, for your own use, and take Damascium apart as far as it takes to find errors in your changes. Nothing in section 3 limits that. Their source is in this repository.
+AI agents, assistants and models may not use the code, shaders, pictures and texts of Damascium, and nobody may have them do so, unless Raindancer118 has allowed it in writing first. This includes:
+
+- training, fine-tuning or testing a model with them,
+- giving them to a model as input, or putting them into an index or a data set made for one,
+- having a model copy, translate, rewrite or imitate them.
+
+Raindancer118 reserves the rights to text and data mining, as provided for in Article 4(3) of Directive (EU) 2019/790 and in section 44b(3) of the German Copyright Act (UrhG).
+
+5. Parts under other licences
+
+- The packages "shaders", "shading" and "mixin.shading" (de.raindancer118.damascium) follow Iris and are under the GNU Lesser General Public License, version 3, see licenses/LGPL-3.0.txt and licenses/GPL-3.0.txt. You may use, change and pass on these parts under that licence. You may also put a changed version of them back into Damascium, for your own use, and take Damascium apart as far as it takes to find errors in your changes. Nothing in sections 3 and 4 limits that. Their source is in this repository.
 - Fonts, icons and a few classes come from others, too. docs/CREDITS.md lists them with their licences, which apply to them.
 
-5. No warranty
+6. What the law allows
+
+This licence does not take away rights that the law gives you and that no licence can take away.
+
+7. No warranty
 
 Damascium comes as it is, without any warranty. As far as the law allows, Raindancer118 is not liable for damage that comes from using it. This does not limit liability that cannot be limited by law, for example for intent.

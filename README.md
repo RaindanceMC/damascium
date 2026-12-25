@@ -170,4 +170,4 @@ What each part of the code does and where to look first is in [`package-info.jav
 
 ## Licence
 
-Everyone may play with Damascium for free, show it and put the unchanged file into modpacks. All other rights are reserved, the [licence](LICENSE) has the details. The part that draws shader packs follows Iris and is under [LGPL-3.0](licenses/LGPL-3.0.txt). Whose work is in here: [docs/CREDITS.md](docs/CREDITS.md). Not an official Minecraft product, and not approved by or associated with Mojang or Microsoft.
+Everyone may play with Damascium for free, show it and put the unchanged file into modpacks. All other rights are reserved. Building an alternative with its code is not allowed, and neither is any use of the code by AI agents or for training models. The [licence](LICENSE) has the details. The part that draws shader packs follows Iris and is under [LGPL-3.0](licenses/LGPL-3.0.txt). Whose work is in here: [docs/CREDITS.md](docs/CREDITS.md). Not an official Minecraft product, and not approved by or associated with Mojang or Microsoft.
