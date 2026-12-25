@@ -176,13 +176,13 @@ public final class LiveOptions {
 
 	/** Whether "=" comes next, or the size of an array and then "=". */
 	private static boolean isSetTo(List<Token> body, int at) {
-		if (body.get(at).is("[")) {
-			while (!body.get(at).is("]") && !body.get(at).is(";")) {
+		if (at < body.size() && body.get(at).is("[")) {
+			while (at < body.size() && !body.get(at).is("]") && !body.get(at).is(";")) {
 				at++;
 			}
 			at++;
 		}
-		return body.get(at).is("=");
+		return at < body.size() && body.get(at).is("=");
 	}
 
 	private static Set<String> both(Set<String> some, Set<String> others) {

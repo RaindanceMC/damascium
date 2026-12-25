@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shaders;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -181,6 +182,16 @@ class LiveOptionsTest {
 		try (var pack = ShaderPack.open(folder, Map.of(), new Macros(), Set.of())) {
 			assertTrue(shader(pack).contains("vec4(100)"));
 			assertFalse(pack.change(Map.of("WAVES", "50")));
+		}
+	}
+
+	@Test
+	void aProgramThatEndsTooSoonIsSaidToBeBroken() throws IOException {
+		for (var end : new String[] {"const int HALF", "const int HALF[WAVES", "const int HALF[WAVES]"}) {
+			write("composite.fsh", WAVES + "void main() { gl_FragColor = vec4(WAVES); }\n" + end);
+			try (var pack = open(Map.of())) {
+				assertThrows(PackException.class, () -> shader(pack), end);
+			}
 		}
 	}
 }

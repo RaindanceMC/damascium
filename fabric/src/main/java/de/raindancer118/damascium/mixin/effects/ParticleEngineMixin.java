@@ -44,6 +44,12 @@ abstract class ParticleEngineMixin implements Effects.Holder {
 		Sway.hit(pos, pos.getX() + 0.5 + side.getStepX(), pos.getZ() + 0.5 + side.getStepZ());
 	}
 
+	/** Another world, or new textures. */
+	@Inject(method = "clearParticles", at = @At("TAIL"))
+	private void damascium$forgetColors(CallbackInfo ci) {
+		Effects.forgetColors();
+	}
+
 	@Inject(method = "setLevel", at = @At("TAIL"))
 	private void damascium$clear(CallbackInfo ci) {
 		Effects.clear();

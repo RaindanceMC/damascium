@@ -46,13 +46,17 @@ public final class Effects {
 
 	private Effects() {}
 
+	/** Those of mobs, which come from their textures. */
+	public static void forgetColors() {
+		Pieces.forget();
+	}
+
 	/** Another world, or none. */
 	public static void clear() {
 		for (var swarm : SWARMS) {
 			swarm.clear();
 		}
 		SITES.clear();
-		Pieces.forget();
 		Movers.clear();
 		Sway.stop();
 		HERE.level = null;

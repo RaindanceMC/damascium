@@ -3,6 +3,7 @@ package de.raindancer118.damascium.shading;
 import static org.lwjgl.opengl.GL44C.*;
 import static org.lwjgl.opengl.GL45C.glTextureSubImage3D;
 
+import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.PackProperties;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
@@ -81,6 +82,9 @@ final class VoxelVolume {
 			return null;
 		}
 		String[] images = wish.trim().split("\\s+");
+		if (images.length < 2) {
+			throw new PackException(KEY + " needs two images, for kinds and for wakes");
+		}
 		return new VoxelVolume(Arrays.stream(images).map(textures::volume).toArray(Textures.Volume[]::new), names);
 	}
 
