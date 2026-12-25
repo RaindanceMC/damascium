@@ -40,6 +40,9 @@ in vec4 place;
 in vec3 scene;
 flat in vec3 normal;
 flat in int material;
+#ifdef TERRAIN
+flat in int isFalling;
+#endif
 
 #if defined TERRAIN || defined DISTANT
 #define HAS_WATER
@@ -66,7 +69,8 @@ vec3 straight;
 vec3 around;
 float dither;
 
-float reachedBy(vec3 from, float facing) {
+// Slope is that of waves
+float reachedBy(vec3 from, float facing, vec2 slope) {
 	float reached = cloudShadow(from + cameraPosition, light, frameTimeCounter, rainStrength);
 #ifdef HAS_WATER
 	reached = material == WATER ? mix(1.0, reached, CLOUD_SHADE_WATER / 100.0) : reached;
@@ -75,7 +79,8 @@ float reachedBy(vec3 from, float facing) {
 #ifdef DISTANT
 	return reached * open;
 #else
-	return reached * sunAt(from, normal, facing, dither) * mix(1.0, open, smoothstep(0.7 * shadowDistance, shadowDistance, length(from)));
+	float seen = material == WATER ? sunOnWater(from, slope, light.y, dither) : sunAt(from, normal, facing, dither);
+	return reached * seen * mix(1.0, open, smoothstep(0.7 * shadowDistance, shadowDistance, length(from)));
 #endif
 }
 
@@ -88,15 +93,20 @@ vec4 water() {
 	// Between what a pixel covers along its short and its long side, so that far waves neither flicker nor vanish
 	float wide = away * 2.0 / (gbufferProjection[1].y * viewHeight) / sqrt(max(abs(dot(normal, towards)), 0.01));
 	Wave wave = waveAt(world.xz + world.y * 0.37, frameTimeCounter, away, wide, rainStrength);
+#if RINGS > 0 && !defined DISTANT
+	vec3 rings = ringsAt(scene.xz, wide);
+	wave.slope += rings.xy;
+	wave.height += rings.z * 3.0;
+#endif
 	vec3 up = normal;
 	if (abs(normal.y) > 0.5) {
 		up = normalize(vec3(-wave.slope.x, 1.0, -wave.slope.y)) * (isBelow ? -1.0 : 1.0);
 		// Never turned away from the eye
 		up = normalize(up - towards * max(dot(up, towards) * 1.02, 0.0));
 	} else {
-		up = normalize(normal + vec3(wave.slope.x, 0.0, wave.slope.y) * 0.6);
+		up = normalize(normal + vec3(wave.slope.x, 0.0, wave.slope.y) * 0.3);
 	}
-	float reached = place.w > 0.02 ? reachedBy(scene, 1.0) : 0.0;
+	float reached = place.w > 0.02 ? reachedBy(scene, 1.0, wave.slope) : 0.0;
 	float open = openSky(place.w);
 
 	// What lies below, bent by the waves
@@ -111,10 +121,20 @@ vec4 water() {
 	}
 	vec3 below = textureLod(colortex6, bent, 0.0).rgb;
 	float way = seen == NOTHING ? 60.0 : max(length(view) - away, 0.0);
+#ifdef TERRAIN
+	// So full of bubbles that nobody sees far through it
+	bool falls = isFalling != 0 && abs(normal.y) < 0.5;
+	way = falls ? max(way, 16.0) : way;
+#endif
 	vec3 ground = scene + towards * way;
 	float deep = max(scene.y - ground.y, 0.0);
 
 	vec3 mirroredWay = reflect(towards, up);
+	// Sun and moon are no points. What counts is a spot of them next to where the look goes on, so that their image is as wide as they are
+	float disc = 0.105 / 100.0 * (sun.y < 0.0 ? MOON_SIZE * 0.65 : float(SUN_SIZE));
+	vec3 beside = mirroredWay - light * dot(mirroredWay, light);
+	float off = max(length(beside), 1e-4);
+	vec3 spot = normalize(light + beside / off * disc * (1.0 - exp(-off / disc)));
 	float facing = saturate(-dot(towards, up));
 	float mirror = min((0.05 + 0.95 * square(square(1.0 - facing))) * MIRROR_STRENGTH / 100.0, 1.0);
 	vec3 lit = (straight * reached * (0.35 + 0.65 * light.y) + around * open * 1.2) + LEAST_LIGHT + torchColor * torchLight(place.z) * 0.4;
@@ -141,11 +161,15 @@ vec4 water() {
 	}
 	// Light goes down before it comes back up
 	vec3 own = WATER_COLOR * mix(vec3(1.0), tint.rgb * 2.0, BIOME_WATER / 100.0);
-#if WATER_TEXTURE > 0 && !defined DISTANT
-	// What the resource pack draws on water, as far as it can be told apart
-	float drawn = texture(gtexture, place.xy).g - textureLod(gtexture, place.xy, 4.0).g;
-	own *= 1.0 + drawn * 2.6 * WATER_TEXTURE / 100.0 / (1.0 + square(away / 90.0));
+#ifdef TERRAIN
+	if (falls) {
+		// The game has water that runs down in its textures already, and so does every resource pack
+		float streak = texture(gtexture, place.xy).g / max(textureLod(gtexture, place.xy, 4.0).g, 0.05);
+		own *= 0.5 * mix(1.0, min(square(square(streak)), 6.0), WATERFALLS / 100.0);
+	}
 #endif
+	// Light shines through crests, and troughs lie in the dark
+	own *= clamp(1.0 + 0.14 * wave.height * WAVES / 100.0, 0.6, 1.5);
 	vec3 scattered = own * lit * (1.0 - left);
 	color = below + scattered;
 
@@ -175,10 +199,15 @@ vec4 water() {
 	}
 #endif
 	// The sun is a small spot, but on water a whole street
-	vec3 half_ = normalize(light - towards);
-	float glint = pow(saturate(dot(up, half_)), 280.0) * 9.0 + pow(saturate(dot(up, half_)), 50.0) * 0.9;
-	vec3 shine = straight * reached * glint * (0.1 + mirror) * GLINT / 100.0;
+	vec3 half_ = normalize(spot - towards);
+	float glint = pow(saturate(dot(up, half_)), 280.0) * 6.0 + pow(saturate(dot(up, half_)), 50.0) * 0.9;
+	vec3 shine = straight * reached * glint * (0.05 + mirror) * GLINT / 100.0 * (abs(normal.y) > 0.5 ? 1.0 : 0.10);
 	color = mix(color, above, mirror) + shine;
+#if WATER_TEXTURE > 0 && defined TERRAIN
+	// A thin layer of what the resource pack draws on water, as far as it can be told apart
+	float drawn = texture(gtexture, place.xy).g - textureLod(gtexture, place.xy, 4.0).g;
+	color *= falls ? 1.0 : 1.0 + drawn * 2.6 * WATER_TEXTURE / 100.0 / (1.0 + square(away / 90.0));
+#endif
 
 #if FOAM > 0
 	// Where waves break, and in a seam along the shore that comes and goes
@@ -192,18 +221,6 @@ vec4 water() {
 		float web = textureLod(clouds, world.xz * 0.12 + drift, size).a;
 		vec3 white = vec3(0.86, 0.92, 0.95) * (straight * reached * light.y * 0.8 + around * open);
 		color = mix(color, white, smoothstep(1.0 - foam, 1.45 - 0.45 * foam, web) * 0.85);
-	}
-#endif
-#if WATERFALLS > 0 && !defined DISTANT
-	if (abs(normal.y) < 0.5) {
-		// Falling water tears into threads, the outer ones faster than those behind them
-		vec2 on = vec2(dot(world.xz, abs(normal.zx)), world.y);
-		float size = log2(wide * 512.0 * 0.34);
-		float slow = textureLod(clouds, vec2(on.x * 0.34, on.y * 0.024 + frameTimeCounter * 0.092), size).b;
-		float fast = textureLod(clouds, vec2(on.x * 0.59 + 0.37, on.y * 0.037 + frameTimeCounter * 0.205), size + 0.8).b;
-		float threads = smoothstep(0.34, 1.02, slow * 0.55 + fast * 0.60) * WATERFALLS / 100.0;
-		vec3 white = vec3(0.86, 0.92, 0.95) * (straight * reached * (0.35 + 0.45 * light.y) + around * open);
-		color = mix(color, white, min(threads, 1.0) * 0.68);
 	}
 #endif
 	// What lies below already has the air in front of it
@@ -292,7 +309,7 @@ void main() {
 #ifdef ROUND
 	facing = 0.6;
 #endif
-	float reached = facing > 0.0 && (place.w > 0.02 || !hasSkylight) ? facing * reachedBy(scene, facing) : 0.0;
+	float reached = facing > 0.0 && (place.w > 0.02 || !hasSkylight) ? facing * reachedBy(scene, facing, vec2(0.0)) : 0.0;
 	vec3 arrives = straight * reached + lightAround(normal, place.zw, 1.0, around, straight, light);
 #if LIGHTNING > 0
 	arrives += isStruck() ? boltLight(scene, normal, hasSkylight ? openSky(place.w) : 1.0) : vec3(0.0);

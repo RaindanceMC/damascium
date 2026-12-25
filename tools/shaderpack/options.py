@@ -727,7 +727,7 @@ number(
     100,
     "0 25 50 75 100 150 200",
     ("Waterfalls", "Wasserfälle"),
-    ("White threads in falling water", "Weiße Fäden in fallendem Wasser"),
+    ("How clearly water is drawn that falls", "Wie deutlich fallendes Wasser gezeichnet ist"),
     none=OFF,
 )
 number(
@@ -740,10 +740,18 @@ number(
 )
 number(
     "WATER_TEXTURE",
-    0,
-    "0 25 50 75 100 150 200",
+    25,
+    "0 10 25 50 75 100 150 200",
     ("Water texture", "Wassertextur"),
     ("Shows what the resource pack draws on water", "Zeigt, was das Ressourcenpaket auf Wasser zeichnet"),
+    none=OFF,
+)
+number(
+    "RINGS",
+    100,
+    AMOUNTS,
+    ("Rings", "Ringe"),
+    ("They run away from whatever falls into water", "Sie laufen von allem weg, was ins Wasser fällt"),
     none=OFF,
 )
 more()

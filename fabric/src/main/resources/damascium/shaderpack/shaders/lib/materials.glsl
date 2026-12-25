@@ -4,6 +4,7 @@ const int PLANT_TOP = 2; // upper half of a tall one
 const int LEAVES = 3;
 const int HANGING = 4; // vines and the like
 const int WATER = 5;
+const int FALLING_WATER = 105; // the whole number
 const int GLASS = 6;
 const int GLOWING = 10; // all of it
 const int GLOWING_SPOTS = 11; // only what is bright, like the flame of a torch

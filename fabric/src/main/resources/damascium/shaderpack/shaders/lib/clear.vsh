@@ -9,6 +9,8 @@ uniform mat4 gbufferModelViewInverse;
 #if defined TERRAIN && defined WAVING_WATER
 uniform vec3 cameraPosition;
 uniform float frameTimeCounter;
+uniform float far;
+#include "/lib/water.glsl"
 #include "/lib/waving.glsl"
 #endif
 #ifdef DISTANT
@@ -22,6 +24,9 @@ out vec4 place;
 out vec3 scene;
 flat out vec3 normal;
 flat out int material;
+#ifdef TERRAIN
+flat out int isFalling;
+#endif
 
 void main() {
 	vec4 view = gl_ModelViewMatrix * gl_Vertex;
@@ -36,9 +41,12 @@ void main() {
 #else
 #ifdef TERRAIN
 	material = int(mc_Entity.x + 0.5) % 100;
+	isFalling = int(int(mc_Entity.x + 0.5) == FALLING_WATER);
 #ifdef WAVING_WATER
 	if (material == WATER) {
-		float lift = lifted(scene + cameraPosition, frameTimeCounter);
+		vec3 world = scene + cameraPosition;
+		// Far terrain lies still, and there must be no step between both
+		float lift = isSurface(world) ? risenAt(world.xz, frameTimeCounter) * (1.0 - smoothstep(0.6, 0.9, length(scene.xz) / far)) : 0.0;
 		view.xyz += (gl_ModelViewMatrix * vec4(0.0, lift, 0.0, 0.0)).xyz;
 		scene.y += lift;
 	}
