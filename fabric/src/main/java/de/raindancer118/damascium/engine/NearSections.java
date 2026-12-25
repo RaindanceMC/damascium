@@ -27,6 +27,23 @@ public final class NearSections {
 		bits = new long[(side * side * height + 127 >> 7) * 2];
 	}
 
+	/**
+	 * @return the sections that are built and drawn while the camera is in this column. A square of them is kept, but only a circle drawn
+	 */
+	static NearSections of(Grid grid, int cameraX, int cameraZ) {
+		var near = new NearSections(grid.centerX - grid.width / 2, grid.bottom, grid.centerZ - grid.width / 2, grid.width, grid.height);
+		for (int slot = 0; slot < grid.slots(); slot++) {
+			near.addIfReady(grid, slot, cameraX, cameraZ);
+		}
+		return near;
+	}
+
+	void addIfReady(Grid grid, int slot, int cameraX, int cameraZ) {
+		if (grid.state[slot] == Grid.READY && grid.isInView(cameraX, cameraZ, grid.x(slot), grid.z(slot))) {
+			add(grid.x(slot), grid.y(slot), grid.z(slot));
+		}
+	}
+
 	private int bit(int cellX, int cellY, int cellZ) {
 		return (cellZ * side + cellX) * height + cellY;
 	}

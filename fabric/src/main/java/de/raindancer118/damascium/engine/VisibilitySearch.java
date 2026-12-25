@@ -3,7 +3,6 @@ package de.raindancer118.damascium.engine;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -18,7 +17,7 @@ final class VisibilitySearch {
 	});
 
 	private final Reach reach;
-	private final int distance;
+	private final Grid grid;
 	private final boolean everywhere;
 	private int cameraX;
 	private int cameraY;
@@ -33,7 +32,7 @@ final class VisibilitySearch {
 	/** @param everywhere whether everything with a connection to the sky counts, whatever the camera sees */
 	VisibilitySearch(Grid grid, boolean everywhere) {
 		reach = new Reach(grid);
-		distance = grid.distance;
+		this.grid = grid;
 		this.everywhere = everywhere;
 	}
 
@@ -113,7 +112,7 @@ final class VisibilitySearch {
 		boolean cull = this.cull;
 		var light = this.light;
 		running = CompletableFuture.supplyAsync(() -> reach.find(x, y, z, cull, everywhere, light,
-				(columnX, columnZ) -> ChunkTrackingView.isInViewDistance(x, z, distance, columnX, columnZ)), THREAD);
+				(columnX, columnZ) -> grid.isInView(x, z, columnX, columnZ)), THREAD);
 		isStale = false;
 	}
 

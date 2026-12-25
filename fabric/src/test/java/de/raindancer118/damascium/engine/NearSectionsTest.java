@@ -1,10 +1,13 @@
 package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.Arrays;
 import java.util.Random;
+import net.minecraft.server.level.ChunkTrackingView;
 import org.junit.jupiter.api.Test;
 
 class NearSectionsTest {
@@ -38,6 +41,24 @@ class NearSectionsTest {
 			assertEquals(isExpected(x, y, z), near.contains(x, y, z));
 			assertEquals(isExpected(x, y, z) && (x + 1) * (x + 1) + (z - 10) * (z - 10) <= 4, near.within(-1, 10, 2).contains(x, y, z));
 		}
+	}
+
+	/** Built sections stay for a while after they have left the view, for the case that the player comes back. */
+	@Test
+	void whatIsNotDrawnIsNotNear() {
+		var grid = new Grid(4, 0, 1);
+		grid.center(0, 0, (slot, x, z) -> {});
+		Arrays.fill(grid.state, Grid.READY);
+		grid.center(3, 2, (slot, x, z) -> {});
+		var near = NearSections.of(grid, 3, 2);
+		int leftBehind = 0;
+		for (int slot = 0; slot < grid.slots(); slot++) {
+			boolean isReady = grid.state[slot] == Grid.READY;
+			boolean isDrawn = isReady && ChunkTrackingView.isInViewDistance(3, 2, 4, grid.x(slot), grid.z(slot));
+			assertEquals(isDrawn, near.contains(grid.x(slot), 0, grid.z(slot)));
+			leftBehind += isReady && !isDrawn ? 1 : 0;
+		}
+		assertTrue(leftBehind > 0);
 	}
 
 	/** As farBit and farIsSet do it in far.glsl. */

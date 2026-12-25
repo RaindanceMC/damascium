@@ -59,7 +59,7 @@ That is the rule of `TileTree`. `E` is the setting for the quality. The levels d
 
 A tile that is not built yet leaves its place to the coarser one, as long as that is there. So nothing disappears while something finer is on its way.
 
-*The border to the blocks.* A section of the world is *near* if the engine has built it (`Landscape.ready`). `farpack.glsl` looks up the section of the blocks behind each face, and leaves the face out if that one is near. All four corners ask about the same section, and no face goes from one section into the next where one of them may be near (`TileMesher.mesh`, `staysInSections`).
+*The border to the blocks.* A section of the world is *near* if the engine has built it and its column is within the view distance of the search that the picture is made of (`Landscape.ready`). Both matter: the engine keeps a square of sections but only draws a circle, so what a player has walked away from may still be built. Of the near ones it leaves out only those that no line of sight reaches, and nothing far can be seen there either. `farpack.glsl` looks up the section of the blocks behind each face, and leaves the face out if that one is near. All four corners ask about the same section, and no face goes from one section into the next where one of them may be near (`TileMesher.mesh`, `staysInSections`).
 Cells are never larger than a section there (`Horizon.cellDistance`). So each section is drawn by exactly one of both, and it changes from one to the other between two pictures. ∎
 
 Tiles that lie three chunks and more within the render distance are left out altogether, as nothing of them would be drawn. But that only holds once their chunks are there: after joining, after a jump, or with a slow server they are not. So `Surroundings` looks for all chunks in that circle whenever
@@ -212,7 +212,7 @@ To fill 128 chunks around a player, a world has to make 51,000 of them, which ta
 
 One place takes 41 µs, one chunk 65 ms. With a place for each chunk, and one for each column where those are wider than 16 blocks, the same 128 chunks are known after 3 seconds of one core.
 
-*What is drawn.* Between four places the height changes evenly. Each kind of biome says what the ground is made of, which trees grow there and how many (`UnseenLand`). Where a tree stands is a number made of the place alone, so tiles agree about it wherever they meet, and so do coarse and fine ones. Water is as high as the generator says, with the `drop` of section 2, so that it goes on where real water ends.
+*What is drawn.* Between four places the height changes evenly. What the ground is made of is up to the rules of the world itself: `GuessedSurface` asks them at 16 places around the first one of each biome, as if all of these were in that biome, and takes the most frequent answers for the top block, the soil, the rock and the floor of deep water. That also works for the biomes of data packs and other mods, and takes 9 ms for each biome. In two worlds with 5,600 places, 93 of 100 have the very block that Minecraft puts there; the others are in biomes that mix several blocks, as badlands do. Which trees grow there and how many comes from the kind of biome (`UnseenLand`). Where a tree stands is a number made of the place alone, so tiles agree about it wherever they meet, and so do coarse and fine ones. Water is as high as the generator says, with the `drop` of section 2, so that it goes on where real water ends.
 
 *Nothing of it stays.*
 

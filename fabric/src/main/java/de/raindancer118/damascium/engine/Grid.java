@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import java.util.Arrays;
+import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -121,6 +122,11 @@ final class Grid {
 	/** @return a new box around the blocks of the section */
 	AABB box(int slot) {
 		return Section.box(x(slot), y(slot), z(slot));
+	}
+
+	/** @return whether this column is drawn if the camera is in the other one */
+	boolean isInView(int fromX, int fromZ, int x, int z) {
+		return ChunkTrackingView.isInViewDistance(fromX, fromZ, distance, x, z);
 	}
 
 	interface Replaced {

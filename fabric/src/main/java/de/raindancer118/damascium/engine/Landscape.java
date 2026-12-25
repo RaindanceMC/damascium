@@ -340,8 +340,7 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 
 	/** The slots of a column that is out of reach now belong to one on the other side of the camera. */
 	private void moveColumn(int first, int x, int z) {
-		ready = null;
-		readyVersion++;
+		forgetReady();
 		scout.columnMoved(first);
 		for (int slot = first; slot < first + grid.height; slot++) {
 			var section = sections[slot];
@@ -456,6 +455,9 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 	}
 
 	private void takeResult(Reachable result) {
+		if (reach == null || reach.x() != result.x() || reach.z() != result.z()) {
+			forgetReady();
+		}
 		reach = result;
 		workArrived();
 		listAgain = true;
@@ -763,15 +765,18 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 
 	/** Nobody else needs to draw these. Gets more whenever some have come, and becomes another object whenever some have gone. */
 	public NearSections ready() {
+		if (reach == null) {
+			return NearSections.NONE;
+		}
 		if (ready == null) {
-			ready = new NearSections(grid.centerX - grid.width / 2, grid.bottom, grid.centerZ - grid.width / 2, grid.width, grid.height);
-			for (int slot = 0; slot < grid.slots(); slot++) {
-				if (grid.state[slot] == Grid.READY) {
-					ready.add(grid.x(slot), grid.y(slot), grid.z(slot));
-				}
-			}
+			ready = NearSections.of(grid, reach.x(), reach.z());
 		}
 		return ready;
+	}
+
+	private void forgetReady() {
+		ready = null;
+		readyVersion++;
 	}
 
 	/** @return another number whenever {@link #ready} is not the same any more */
@@ -783,7 +788,7 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		grid.state[slot] = Grid.READY;
 		readyVersion++;
 		if (ready != null) {
-			ready.add(grid.x(slot), grid.y(slot), grid.z(slot));
+			ready.addIfReady(grid, slot, reach.x(), reach.z());
 		}
 	}
 
