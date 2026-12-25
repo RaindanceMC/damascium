@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.raindancer118.damascium.ground.Trees;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,8 @@ class SketchTest {
 	}
 
 	private static Sketch sketch(float trees, boolean isSnowy) {
-		var ground = new Sketch.Ground(BIOME, TOP, SOIL, ROCK, BED, new Sketch.Tree(LOG, LEAVES, 7, 3, false, trees));
+		var ground = new Sketch.Ground(BIOME, TOP, SOIL, ROCK, BED,
+				List.of(new Sketch.Tree(LOG, LEAVES, trees, List.of(Trees.round(3, 7)))));
 		return new Sketch(new Sketch.World(() -> (x, z) -> Sketch.place(height(x), isSnowy, 0), number -> ground, Cells.WATER, Cells.SNOW,
 				ICE, SEA), Runnable::run);
 	}
@@ -180,7 +182,7 @@ class SketchTest {
 	@Test
 	void waitsForPlacesOnlyOnce() {
 		var count = new AtomicInteger();
-		var ground = new Sketch.Ground(BIOME, TOP, SOIL, ROCK, BED, null);
+		var ground = new Sketch.Ground(BIOME, TOP, SOIL, ROCK, BED, List.of());
 		var waiting = new ArrayDeque<Runnable>();
 		var sketch = new Sketch(new Sketch.World(() -> (x, z) -> {
 			count.incrementAndGet();

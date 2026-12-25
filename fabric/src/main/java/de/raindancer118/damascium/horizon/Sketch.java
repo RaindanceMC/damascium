@@ -1,7 +1,9 @@
 package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.ground.GuessedSurface;
+import de.raindancer118.damascium.ground.TreeShape;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executor;
@@ -31,19 +33,55 @@ final class Sketch {
 	 * @param soil what is below that, also under shallow water
 	 * @param rock what comes to light where it is steep
 	 * @param bed what is under deep water
-	 * @param trees null if there are none
+	 * @param trees all kinds that grow there
 	 */
-	record Ground(int biome, int top, int soil, int rock, int bed, Tree trees) {}
+	record Ground(int biome, int top, int soil, int rock, int bed, List<Tree> trees) {
+		/**
+		 * @param chance from 0 to 1
+		 * @return the tree in a square, or null if it has none
+		 */
+		Tree tree(float chance) {
+			for (var tree : trees) {
+				chance -= tree.share;
+				if (chance < 0) {
+					return tree;
+				}
+			}
+			return null;
+		}
+
+		/** @return how many squares have a tree */
+		float share() {
+			float sum = 0;
+			for (var tree : trees) {
+				sum += tree.share;
+			}
+			return sum;
+		}
+
+		/** @return how many trees touch a cell, in the mean */
+		float treesIn(int cell) {
+			float sum = 0;
+			for (var tree : trees) {
+				float reach = cell + tree.shapes.getFirst().radius();
+				sum += tree.share * reach * reach / (SPACING * SPACING);
+			}
+			return sum;
+		}
+	}
 
 	/**
-	 * What usually grows somewhere.
+	 * What grows somewhere.
 	 *
-	 * @param height in blocks, up to the top
-	 * @param radius of the crown, at most {@link #SPACING}
-	 * @param isPointed whether the crown is a cone that begins near the ground
-	 * @param share how many of the places where a tree could be have one, from 0 to 1
+	 * @param share how many of the {@link #SPACING squares} have one, from 0 to 1. All kinds of a place together have at most 1
+	 * @param shapes what they look like, one of them for each tree
 	 */
-	record Tree(int log, int leaves, int height, float radius, boolean isPointed, float share) {}
+	record Tree(int log, int leaves, float share, List<TreeShape> shapes) {
+		/** @param chance from 0 to 1 */
+		TreeShape shape(float chance) {
+			return shapes.get((int) (chance * shapes.size()));
+		}
+	}
 
 	/**
 	 * @param snow what lies on everything where it is cold
@@ -52,18 +90,8 @@ final class Sketch {
 	 */
 	record World(Supplier<Land> land, IntFunction<Ground> grounds, int water, int snow, int ice, int sea) {}
 
-	/** A tree that stands somewhere. Heights are above the floor of the world. */
-	private record Planted(float x, float z, int base, int top, Tree tree) {
-		/** @return where the crown ends this far away from its middle */
-		int top(float distance) {
-			float part = Math.min(1, distance / tree.radius);
-			return Math.round(tree.isPointed ? top - part * (top - bottom()) : top - part * part * ROUND);
-		}
-
-		int bottom() {
-			return tree.isPointed ? base + BARE : Math.max(base + BARE, top - CROWN);
-		}
-	}
+	/** A tree that stands somewhere, on ground that is so high above the floor of the world. */
+	private record Planted(int x, int z, int base, Tree tree, TreeShape shape) {}
 
 	/** Places on a grid and one more along each axis, so that everything between them is known. */
 	private static final int SIDE = TileKey.SIDE + 1;
@@ -79,17 +107,10 @@ final class Sketch {
 	/** So deep there is no rock yet. */
 	private static final int SOIL = 4;
 
-	/** One tree may be in every square of so many blocks. */
-	private static final int SPACING = 6;
+	/** One tree may be in every square of so many blocks. None reaches farther than into the next one. */
+	static final int SPACING = TreeShape.REACH;
 	/** Up to this level every tree has a place of its own. Farther away one is smaller than a cell. */
-	private static final int COARSEST_TREES = 2;
-	/** Of the trunk, below any leaves. */
-	private static final int BARE = 2;
-	private static final int CROWN = 5;
-	/** How much lower a round crown is at its edge. */
-	private static final int ROUND = 2;
-	/** The shortest and the tallest ones of a kind differ by this part of their height. */
-	private static final float UNEVEN = 0.45F;
+	private static final int COARSEST_TREES = TreeShape.COARSEST;
 
 	/** Little enough to stay before the last place. */
 	private static final float EDGE = 1.0E-3F;
@@ -259,11 +280,17 @@ final class Sketch {
 		}
 
 		/** For a place where every tree is smaller than a cell. */
-		final void write(int height, long place, float chance, float unevenness) {
+		final void write(int height, long place, float chance, float which) {
 			var ground = ground(place);
-			var tree = ground.trees;
-			boolean hasTree = tree != null && height >= world.sea && chance < share(tree);
-			write(height, place, tree, hasTree ? height + tallness(tree, unevenness) : 0, 0, 0);
+			float trees = height < world.sea ? 0 : ground.treesIn(cell);
+			float share = 1 - (float) Math.exp(-trees);
+			if (chance < share) {
+				// Then the chance is random again
+				var tree = ground.tree(chance / share * ground.share());
+				write(height, place, tree, tree == null ? 0 : height + tree.shape(which).height(), 0, 0);
+			} else {
+				write(height, place, null, 0, 0, 0);
+			}
 		}
 
 		/**
@@ -324,12 +351,6 @@ final class Sketch {
 		private int cells(int blocks) {
 			return blocks + cell - 1 >> level;
 		}
-
-		/** @return how likely any tree touches a cell */
-		private float share(Tree tree) {
-			float reach = cell + tree.radius;
-			return 1 - (float) Math.exp(-tree.share * reach * reach / (SPACING * SPACING));
-		}
 	}
 
 	/** Has a place for each column. */
@@ -375,14 +396,11 @@ final class Sketch {
 
 		/** @return the tree in this square, or null */
 		private Planted plant(int squareX, int squareZ) {
-			float x = (squareX + random(squareX, squareZ, 5)) * SPACING;
-			float z = (squareZ + random(squareX, squareZ, 6)) * SPACING;
-			var tree = ground(places[nearest(x, z, 0.5F, 0.5F)]).trees;
-			int base = height(x, z);
-			if (tree == null || base < world.sea || random(squareX, squareZ, 1) >= tree.share) {
-				return null;
-			}
-			return new Planted(x, z, base, base + tallness(tree, random(squareX, squareZ, 4)), tree);
+			int x = squareX * SPACING + (int) (random(squareX, squareZ, 5) * SPACING);
+			int z = squareZ * SPACING + (int) (random(squareX, squareZ, 6) * SPACING);
+			int base = height(x + 0.5F, z + 0.5F);
+			var tree = base < world.sea ? null : ground(places[nearest(x, z, 0.5F, 0.5F)]).tree(random(squareX, squareZ, 1));
+			return tree == null ? null : new Planted(x, z, base, tree, tree.shape(random(squareX, squareZ, 4)));
 		}
 
 		/** Evenly between the four places around. */
@@ -425,24 +443,21 @@ final class Sketch {
 				if (tree == null) {
 					continue;
 				}
-				float distance = (float) Math.hypot(tree.x - middleX, tree.z - middleZ) - (cell - 1) / 2F;
-				if (distance < tree.tree.radius && tree.top(Math.max(0, distance)) > crown) {
+				int top = tree.shape.top(level, blockX - tree.x, blockZ - tree.z);
+				if (top > 0 && tree.base + top > crown) {
 					highest = tree;
-					crown = tree.top(Math.max(0, distance));
+					crown = tree.base + top;
 				}
 			}
 			if (highest == null) {
 				write(height, place, null, 0, 0, 0);
-			} else {
-				boolean hasTrunk = highest.x >= blockX && highest.x < blockX + cell && highest.z >= blockZ && highest.z < blockZ + cell;
-				write(height, place, highest.tree, crown, highest.bottom(), hasTrunk ? highest.tree.log : 0);
+				return;
 			}
+			int atX = blockX - highest.x;
+			int atZ = blockZ - highest.z;
+			int log = highest.shape.hasTrunk(level, atX, atZ) ? highest.tree.log : 0;
+			write(height, place, highest.tree, crown, highest.base + highest.shape.bottom(level, atX, atZ), log);
 		}
-	}
-
-	/** @param unevenness from 0 to 1 */
-	private static int tallness(Tree tree, float unevenness) {
-		return Math.round(tree.height * (1 + UNEVEN * (unevenness - 0.5F)));
 	}
 
 	/** @return from 0 to 1, always the same for the same place */

@@ -3,6 +3,8 @@ package de.raindancer118.damascium.horizon;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.ground.GuessedLand;
 import de.raindancer118.damascium.ground.GuessedSurface;
+import de.raindancer118.damascium.ground.GuessedTrees;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -10,18 +12,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 
-/** What {@link Sketch} draws in a world on this computer: the ground that its generator will make, and what usually grows in each biome. */
+/** What {@link Sketch} draws in a world on this computer: the ground that its generator will make, and the trees of each biome. */
 final class UnseenLand implements Sketch.Land {
 	/** The same for all threads. */
 	private static final class Grounds {
 		private final ChunkBlocks.World world;
 		private final GuessedSurface surface;
+		private final GuessedTrees trees = new GuessedTrees();
 		private final ConcurrentHashMap<Holder<Biome>, Integer> numbers = new ConcurrentHashMap<>();
 		private final CopyOnWriteArrayList<Sketch.Ground> all = new CopyOnWriteArrayList<>();
 
@@ -38,12 +40,19 @@ final class UnseenLand implements Sketch.Land {
 
 		private int add(Holder<Biome> biome, GuessedLand land, int blockX, int blockZ) {
 			var cover = surface.of(biome, land, blockX, blockZ);
-			var ground = new Sketch.Ground(world.number(biome), Block.getId(cover.top()), Block.getId(cover.soil()),
-					Block.getId(cover.rock()), Block.getId(cover.bed()), trees(biome));
 			synchronized (all) {
-				all.add(ground);
+				all.add(new Sketch.Ground(world.number(biome), Block.getId(cover.top()), Block.getId(cover.soil()),
+						Block.getId(cover.rock()), Block.getId(cover.bed()), trees(trees.of(biome))));
 				return all.size() - 1;
 			}
+		}
+
+		/** As many as there is room for if each of them stands in some square, wherever others are. */
+		private static List<Sketch.Tree> trees(List<GuessedTrees.Kind> kinds) {
+			float perChunk = (float) kinds.stream().mapToDouble(GuessedTrees.Kind::perChunk).sum();
+			float share = 1 - (float) Math.exp(-perChunk * Sketch.SPACING * Sketch.SPACING / (ChunkScan.SIDE * ChunkScan.SIDE));
+			return kinds.stream().map(kind -> new Sketch.Tree(Block.getId(kind.log()), Block.getId(kind.leaves()),
+					share * kind.perChunk() / perChunk, kind.shapes())).toList();
 		}
 	}
 
@@ -84,32 +93,5 @@ final class UnseenLand implements Sketch.Land {
 
 	private static int id(Block block) {
 		return Block.getId(block.defaultBlockState());
-	}
-
-	/** Names say more than tags, also about the biomes of most mods. */
-	private static Sketch.Tree trees(Holder<Biome> biome) {
-		var name = biome.unwrapKey().map(key -> key.location().getPath()).orElse("");
-		if (biome.is(BiomeTags.IS_JUNGLE)) {
-			return tree(Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES, 14, 4.5F, name.contains("sparse") ? 0.12F : 0.8F);
-		} else if (biome.is(BiomeTags.IS_TAIGA) || name.equals("grove")) {
-			return new Sketch.Tree(id(Blocks.SPRUCE_LOG), id(Blocks.SPRUCE_LEAVES), name.contains("old_growth") ? 20 : 9, 3, true, 0.6F);
-		} else if (name.contains("cherry")) {
-			return tree(Blocks.CHERRY_LOG, Blocks.CHERRY_LEAVES, 9, 4.5F, 0.3F);
-		} else if (name.contains("mangrove")) {
-			return tree(Blocks.MANGROVE_LOG, Blocks.MANGROVE_LEAVES, 9, 4, 0.8F);
-		} else if (name.contains("birch")) {
-			return tree(Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, name.contains("old_growth") ? 11 : 7, 2.5F, 0.8F);
-		} else if (name.contains("dark")) {
-			return tree(Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LEAVES, 8, 4.5F, 0.9F);
-		} else if (biome.is(BiomeTags.IS_SAVANNA)) {
-			return tree(Blocks.ACACIA_LOG, Blocks.ACACIA_LEAVES, 7, 3.5F, 0.06F);
-		} else if (name.contains("swamp") || name.contains("wooded") || name.contains("windswept_forest")) {
-			return tree(Blocks.OAK_LOG, Blocks.OAK_LEAVES, 7, 3, 0.4F);
-		}
-		return biome.is(BiomeTags.IS_FOREST) ? tree(Blocks.OAK_LOG, Blocks.OAK_LEAVES, 7, 2.7F, 0.75F) : null;
-	}
-
-	private static Sketch.Tree tree(Block log, Block leaves, int height, float radius, float share) {
-		return new Sketch.Tree(id(log), id(leaves), height, radius, false, share);
 	}
 }
