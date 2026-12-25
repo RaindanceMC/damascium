@@ -271,7 +271,10 @@ void main() {
 				vec3 bounced = reflect(towards, up);
 				vec3 above = arrives * 0.30;
 #if BLOCK_REFLECTIONS > 0
-				above = mix(above, skyAt(bounced, sun) + nightAt(bounced) * nightIs(sun) * (1.0 - rainStrength), openSky(levels.y));
+				// Walls mirror the ground when looked at from above. How bright it is follows from the sun
+				vec3 ground = above + straight * saturate(light.y) * 0.12;
+				vec3 air = skyAt(bounced, sun) + nightAt(bounced) * nightIs(sun) * (1.0 - rainStrength);
+				above = mix(above, mix(ground, air, smoothstep(-0.16, 0.0, bounced.y)), openSky(levels.y));
 #if RAY_MIRRORS > 1
 				if (mirror > 0.03 && seen == NEAR) {
 					vec4 around_ = mirroredAround(scene, normal, up, 0.07 * (1.0 - min(gloss.polish, 1.0)));
