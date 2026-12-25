@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -203,7 +204,8 @@ public final class Studio {
 			case "sneak" -> options.keyShift;
 			case "use" -> options.keyUse;
 			case "sprint" -> options.keySprint;
-			default -> throw new IllegalArgumentException(name);
+			default -> Arrays.stream(options.keyMappings).filter(key -> key.getName().equals("key.damascium." + name)).findAny()
+					.orElseThrow(() -> new IllegalArgumentException(name));
 		};
 	}
 

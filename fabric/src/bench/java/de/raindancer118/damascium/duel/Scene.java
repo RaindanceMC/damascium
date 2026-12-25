@@ -152,6 +152,7 @@ final class Scene {
 			for (int round = 0; round < REBUILDS; round++) {
 				rebuild(round == 0, round == REBUILDS - 1);
 			}
+			Steps.add(WorldClock::awaitHorizon);
 		}
 		Steps.add(() -> {
 			Breath.start();
