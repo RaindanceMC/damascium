@@ -8,6 +8,7 @@ import de.raindancer118.damascium.effects.Effects;
 import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.engine.RainProof;
+import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.shading.Shading;
 import de.raindancer118.damascium.ui.PresetOptions;
 import java.lang.management.ManagementFactory;
@@ -34,9 +35,9 @@ import net.minecraft.world.level.block.Blocks;
  * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
  * -Dduel.prices=true, with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one.
  * {@code -Dduel.prices=living} is about the living world, see {@link Terrarium}. {@code -Dduel.prices=land} with SETTINGS=horizon=128 is
- * about far terrain, see {@link FarLooks}, and {@code -Dduel.prices=comfort} about the camera and the interface, and
- * {@code -Dduel.prices=atmosphere} about {@link Atmosphere}. The values take turns, so a card that gets warmer or slower does the same to
- * all of them.
+ * about far terrain, see {@link FarLooks}, and {@code -Dduel.prices=comfort} about the camera and the interface,
+ * {@code -Dduel.prices=atmosphere} about {@link Atmosphere} and {@code -Dduel.prices=looks} about the shapes of blocks. The values take
+ * turns, so a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
 	/** More of them find the best one even while somebody else uses the machine: -Dduel.rounds=12. */
@@ -190,6 +191,7 @@ final class Prices {
 			case "crowd" -> planCrowd(game, own, true);
 			case "comfort" -> planComfort(game, own);
 			case "atmosphere" -> planAtmosphere(own);
+			case "looks" -> planLooks(own);
 			case "presets" -> planPresets(own);
 			default -> {
 				if (Shading.selected().isEmpty()) {
@@ -212,6 +214,24 @@ final class Prices {
 		compare("preset", true, preset -> PresetOptions.apply(preset, own), Preset.MINECRAFT, Preset.POTATO, Preset.TOASTER,
 				Preset.INTEGRATED, Preset.DEDICATED);
 		Show.step(1, () -> PresetOptions.apply(Preset.OWN, own));
+	}
+
+	/** Shapes of blocks. SPOTS with the first place in front of many trees. */
+	private static void planLooks(Settings own) {
+		var looks = new LinkedHashMap<String, Consumer<Boolean>>();
+		looks.put("bushyLeaves", value -> own.bushyLeaves = value);
+		looks.put("fullCrops", value -> own.fullCrops = value);
+		looks.put("fullPetals", value -> own.fullPetals = value);
+		looks.put("fluffyWool", value -> own.fluffyWool = value);
+		looks.put("redstoneSigns", value -> own.redstoneSigns = value);
+		looks.forEach((name, set) -> {
+			compare(name, true, set.andThen(value -> BlockLooks.update()), false, true);
+			Show.step(1, () -> {
+				Output.screenshot("price-" + name);
+				set.accept(false);
+				BlockLooks.update();
+			});
+		});
 	}
 
 	/** Without a shader pack. SPOTS with the first place at a coast, for the water. */
