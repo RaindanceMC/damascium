@@ -64,25 +64,30 @@ vec3 storm(vec3 direction, float end, float dither) {
 }
 #endif
 
-void main() {
-	shafts = vec4(0.0);
-	vec3 view;
-	int seen = seenAt(uv, depthtex0, 1.0, view);
-	vec3 scene = toScene(view);
-	vec3 direction = normalize(scene);
-#if NETHER_STORM > 0
-	if (hasCeiling && isEyeInWater == 0) {
-		shafts = smoothed(storm(direction, seen == NOTHING ? 200.0 : length(scene), ditherAt(gl_FragCoord.xy, frameCounter)), scene, direction);
-		return;
+#if LIGHT_FOG > 0
+#include "/lib/torch.glsl"
+#include "/lib/glow.glsl"
+
+// The air shines where there are lights
+vec3 glowingAir(vec3 direction, float end, float dither) {
+	const int PLACES = 16;
+	end = min(end, float(LIGHT_REACH) - 8.0);
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < PLACES; i++) {
+		float part = (float(i) + dither) / float(PLACES);
+		vec3 scene = direction * end * part * part;
+		vec3 glow = glowAt(scene + cameraPositionFract);
+		sum += glow * glow * insideVolume(scene) * part;
 	}
+	return sum * (2.0 * end / float(PLACES)) * 0.08 * LIGHT_FOG / 100.0;
+}
 #endif
+
 #if LIGHT_SHAFTS > 0 && SHADOWS > 0
-	if (!hasSkylight) {
-		return;
-	}
-	float end = min(seen == NOTHING ? shadowDistance : length(scene), shadowDistance * 0.94);
+// The sun shines between leaves and clouds
+vec3 sunbeams(vec3 direction, float end, float dither) {
+	end = min(end, shadowDistance * 0.94);
 	vec3 light = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
-	float dither = ditherAt(gl_FragCoord.xy, frameCounter);
 	float sum = 0.0;
 	for (int i = 0; i < PLACES_ALONG; i++) {
 		float at = end * square((float(i) + dither) / float(PLACES_ALONG));
@@ -91,7 +96,7 @@ void main() {
 		place = vec3(shadowProjection[0].x, shadowProjection[1].y, shadowProjection[2].z) * place + shadowProjection[3].xyz;
 		place.xy /= bendAt(place.xy);
 		place.z *= FLATTER;
-		sum += texture(shadowtex0, place * 0.5 + 0.5) * part;
+		sum += texture(SUN_MAP, place * 0.5 + 0.5) * part;
 	}
 	float c = dot(direction, light);
 	float outside = float(eyeBrightnessSmooth.y) / 240.0;
@@ -100,7 +105,30 @@ void main() {
 	float thick = isWet ? 0.020 : 0.00042 * (1.0 + 5.0 * square(1.0 - saturate(light.y * 1.6))) * (1.0 + 2.0 * rainStrength) * HAZE / 100.0;
 	float forward = 0.22 + 1.5 * pow(saturate(c * 0.5 + 0.5), 7.0);
 	float amount = sum * thick * forward * (0.35 + 0.65 * outside);
-	vec3 color = sunLight() * amount * (SHAFT_STRENGTH / 100.0) * (isWet ? vec3(0.16, 0.62, 0.74) : vec3(1.0));
-	shafts = smoothed(color, scene, direction);
+	return sunLight() * amount * (SHAFT_STRENGTH / 100.0) * (isWet ? vec3(0.16, 0.62, 0.74) : vec3(1.0));
+}
 #endif
+
+void main() {
+	vec3 view;
+	int seen = seenAt(uv, depthtex0, 1.0, view);
+	vec3 scene = toScene(view);
+	vec3 direction = normalize(scene);
+	float end = seen == NOTHING ? 1000.0 : length(scene);
+	float dither = ditherAt(gl_FragCoord.xy, frameCounter);
+	vec3 air = vec3(0.0);
+#if LIGHT_FOG > 0
+	air += glowingAir(direction, end, dither);
+#endif
+#if NETHER_STORM > 0
+	if (hasCeiling && isEyeInWater == 0) {
+		air += storm(direction, end, dither);
+	}
+#endif
+#if LIGHT_SHAFTS > 0 && SHADOWS > 0
+	if (hasSkylight) {
+		air += sunbeams(direction, end, dither);
+	}
+#endif
+	shafts = smoothed(air, scene, direction);
 }

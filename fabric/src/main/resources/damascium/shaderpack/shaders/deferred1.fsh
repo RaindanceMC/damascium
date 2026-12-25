@@ -38,6 +38,22 @@ uniform bool hasCeiling;
 #if RELIEF > 0
 #include "/lib/relief.glsl"
 #endif
+#ifdef VOXELS
+#include "/lib/glow.glsl"
+uniform int heldItemId;
+uniform int heldItemId2;
+#endif
+#if RAY_LIGHT > 0
+#include "/lib/raylight.glsl"
+#endif
+#if RAY_MIRRORS > 1 || SUN_RAYS > 1
+#include "/lib/rays.glsl"
+#endif
+#if RAY_MIRRORS > 1
+#include "/lib/arriving.glsl"
+#include "/lib/worldmirror.glsl"
+#include "/lib/polished.glsl"
+#endif
 
 in vec2 uv;
 
@@ -163,7 +179,17 @@ void main() {
 				levels.y = sqrt(levels.y);
 			}
 			float held = float(max(heldBlockLightValue, heldBlockLightValue2)) / 15.0;
+#if COLORED_LIGHT > 0
+			if (levels.x > 0.0 && seen == NEAR) {
+				torchColor = torchColorAt(scene, normal);
+			}
+#endif
 #if HELD_LIGHT > 0
+#if COLORED_LIGHT > 0
+			if (held - away / 15.0 > levels.x) {
+				torchColor = colorOfHand(heldBlockLightValue >= heldBlockLightValue2 ? heldItemId : heldItemId2);
+			}
+#endif
 			levels.x = max(levels.x, (held - away / 15.0) * HELD_LIGHT / 100.0);
 #endif
 #if TORCH_FLICKER > 0
@@ -190,7 +216,18 @@ void main() {
 				}
 				reached *= mix(1.0, below, seen == NEAR ? smoothstep(0.7 * shadowDistance, shadowDistance, away) : 1.0);
 			}
+#if SUN_RAYS > 1
+			if (reached > 0.0 && seen == NEAR && insideVolume(scene) > 0.0) {
+				straight *= throughGlass(scene, normal, light);
+			}
+#endif
 			vec3 arrives = straight * reached + lightAround(normal, levels, color.a, skyLight(), straight);
+#if RAY_LIGHT > 0
+			vec4 rayed = rayedAt(ivec2(gl_FragCoord.xy), scene, normal);
+			if (rayed.a > 0.0 && seen == NEAR) {
+				arrives = mix(arrives, straight * reached + lightOfRays(normal, levels, color.a, rayed.rgb), rayed.a * insideVolume(scene));
+			}
+#endif
 			picture = paint * arrives;
 #if LIGHT_LEVELS > 0
 			if (seen == NEAR && normal.y > 0.9 && material < HAND && !isPlant && away < 40.0) {
@@ -222,8 +259,15 @@ void main() {
 				vec3 above = arrives * 0.30;
 #if BLOCK_REFLECTIONS > 0
 				above = mix(above, skyAt(bounced, sun) + nightAt(bounced) * nightIs(sun) * (1.0 - rainStrength), openSky(levels.y));
+#if RAY_MIRRORS > 1
+				if (mirror > 0.03 && seen == NEAR) {
+					vec4 around_ = mirroredAround(scene, normal, up, 0.07 * (1.0 - min(gloss.polish, 1.0)));
+					above = mix(above, around_.rgb, around_.a * insideVolume(scene));
+				}
+#endif
 #if BLOCK_REFLECTIONS == 2
-				if (mirror > 0.04) {
+				// Rays know more, except for creatures, and those only show up in what is smooth
+				if (mirror > 0.04 && (RAY_MIRRORS < 2 || gloss.polish > 0.95)) {
 					vec4 found = mirroredBefore(view, mat3(gbufferModelView) * bounced, ditherAt(gl_FragCoord.xy, frameCounter));
 					above = mix(above, found.rgb, found.a);
 				}

@@ -4,7 +4,7 @@
 #include "/lib/space.glsl"
 #include "/lib/sky.glsl"
 #include "/lib/water.glsl"
-#include "/lib/glow.glsl"
+#include "/lib/soft.glsl"
 
 uniform sampler2D colortex3;
 uniform sampler2D colortex5;
@@ -154,7 +154,7 @@ void main() {
 		int seen = seenAt(uv, depthtex0, 1.0, view);
 		light = aroundEye(light, seen == NOTHING ? 400.0 : length(view), normalize(toScene(view)));
 	}
-#if LIGHT_SHAFTS > 0 || NETHER_STORM > 0
+#if LIGHT_SHAFTS > 0 || NETHER_STORM > 0 || LIGHT_FOG > 0
 	light += textureLod(colortex5, uv, 0.0).rgb;
 #endif
 #if BLOOM > 0

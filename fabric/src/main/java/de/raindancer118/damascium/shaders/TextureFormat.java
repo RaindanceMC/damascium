@@ -36,6 +36,14 @@ public enum TextureFormat {
 		this.integer = integer;
 	}
 
+	/** How much a pixel takes on the graphics card. */
+	public int bytes() {
+		return switch (this) {
+			case RGB10_A2, RGB10_A2UI, R11F_G11F_B10F, RGB9_E5 -> 4;
+			default -> channels * (name().contains("32") ? 4 : name().contains("16") ? 2 : 1);
+		};
+	}
+
 	/** GL_RED, GL_RGBA_INTEGER and so on, for the data that is uploaded. */
 	public int pixels() {
 		return (integer ? INTEGER_PIXELS : PIXELS)[channels - 1];

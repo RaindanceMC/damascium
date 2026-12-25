@@ -55,6 +55,90 @@ def switch(name, is_on, names, tips):
     describe(name, names, tips)
 
 
+# Programs before the last one that share the work of the finest rays
+PARTS = ["_" + letter for letter in "abcdefg"]
+REACHES = (32, 48, 64, 96, 128, 192)
+
+
+RAYS = "RAY_LIGHT > 0 || RAY_MIRRORS > 0 || SUN_RAYS > 1"
+
+
+def image(name, sampler, form, clear, *size):
+    pixels = {
+        "R8UI": "RED_INTEGER R8UI UNSIGNED_BYTE",
+        "R16UI": "RED_INTEGER R16UI UNSIGNED_SHORT",
+        "R32UI": "RED_INTEGER R32UI UNSIGNED_INT",
+        "RGBA32UI": "RGBA_INTEGER RGBA32UI UNSIGNED_INT",
+        "RGBA16UI": "RGBA_INTEGER RGBA16UI UNSIGNED_SHORT",
+        "LIGHT": "RGB R11F_G11F_B10F FLOAT",
+        "RGBA16F": "RGBA RGBA16F HALF_FLOAT",
+    }[form]
+    return f"image.{name} = {sampler} {pixels} {clear} {str(isinstance(size[0], float)).lower()} {' '.join(map(str, size))}"
+
+
+def volumes():
+    """The images that lib/voxels.glsl, lib/rays.glsl and lib/raypixels.glsl describe. Without the options that need them there are none."""
+    lines = [f"#if COLORED_LIGHT > 0 || LIGHT_FOG > 0 || {RAYS}"]
+    for i, reach in enumerate(REACHES):
+        wide, high = reach * 2, min(reach * 2, 256)
+        around = (wide, high, wide)
+        lines += [
+            f"#{'elif' if i else 'if'} LIGHT_REACH == {reach}",
+            image("wakes", "none", "R8UI", "false", wide // 8, high // 8, wide // 8),
+            image("glow", "glowing", "LIGHT", "false", *around),
+            f"bufferObject.0 = {4128 + wide * high * wide // 512 * 12}",
+            f"#if {RAYS}",
+            image("stops", "stopping", "R32UI", "false", wide // 2, high // 4, wide // 4),
+            image("distantStops", "distant", "R32UI", "false", wide // 8, high // 16, wide // 16),
+            image("lamps", "lampsAround", "RGBA32UI", "false", wide // 8, high // 8, wide // 8),
+            image("faces", "facesLit", "LIGHT", "false", wide * 2, high, wide * 3),
+            "#endif",
+            "#ifdef IS_DAMASCIUM",
+            image("voxels", "blocksAround", "R16UI", "false", *around),
+            f"#if {RAYS}",
+            image("paints", "painted", "R32UI", "false", *around),
+            image("states", "looksAround", "R16UI", "false", *around),
+            "#endif",
+            "#else",
+            image("voxels", "blocksAround", "R16UI", "true", *around),
+            f"#if {RAYS}",
+            image("paints", "painted", "R32UI", "true", *around),
+            "#endif",
+            "#endif",
+        ]
+    lines += [
+        "#endif",
+        "#ifndef IS_DAMASCIUM",
+        "shadow.enabled = true",
+        "shadow.culling = reversed",
+        "shadowTranslucent = true",
+        f"#elif {RAYS}",
+        image("palette", "looks", "RGBA16UI", "false", 192, 256),
+        "damascium.voxels = voxels wakes paints states palette",
+        "customTexture.atlas = minecraft:textures/atlas/blocks.png",
+        "#else",
+        "damascium.voxels = voxels wakes",
+        "#endif",
+        "indirect.prepare2_b = 0 0",
+        "#else",
+    ]
+    lines += [f"program.{name}.enabled = false" for name in ("prepare2", "prepare2_a", "prepare2_b")]
+    lines += ["#endif", f"#if !({RAYS})", "program.prepare3.enabled = false", "#endif", "#if RAY_LIGHT == 0"]
+    lines += [f"program.deferred{letter}.enabled = false" for letter in PARTS]
+    lines += [f"program.deferred1{letter}.enabled = false" for letter in ("_a", "_b", "_c", "_d", "_e")]
+    for i, part in enumerate((0.5, 1.0)):
+        lines += [f"#el{'if RAY_LIGHT == 1' if i == 0 else 'se'}"]
+        lines += [
+            image("raysNow", "rayedNow", "RGBA16F", "false", part, part),
+            image("raysNext", "rayedNext", "RGBA16F", "false", part, part),
+            image("raysOld", "oldRays", "RGBA16F", "false", part, part),
+            image("rayPlaces", "oldPlaces", "R32UI", "false", part, part),
+        ]
+    lines += ["#endif", "#if RAY_LIGHT == 4", image("raysMore", "none", "RGBA16F", "false", 1.0, 1.0), "#elif RAY_LIGHT > 0"]
+    lines += [f"program.deferred{letter}.enabled = false" for letter in PARTS]
+    return lines + ["#endif", ""]
+
+
 def page(name, english, german):
     """What follows is on this page, until the next one begins."""
     text(f"screen.{name}", english, german)
@@ -205,6 +289,79 @@ switch(
     False,
     ("Shadows in pixels", "Schatten in Pixeln"),
     ("They follow the pixels of the textures", "Sie folgen den Pixeln der Texturen"),
+)
+
+page("RAYS", "Colored light and rays", "Buntes Licht und Strahlen")
+choice(
+    "COLORED_LIGHT",
+    1,
+    [OFF, ("On", "An")],
+    ("Colored block light", "Buntes Blocklicht"),
+    (
+        "Soul fire shines blue, redstone red, and stained glass colors what falls through",
+        "Seelenfeuer leuchtet blau, Redstone rot, und Buntglas färbt, was hindurchfällt",
+    ),
+)
+number(
+    "LIGHT_REACH",
+    64,
+    " ".join(map(str, REACHES)),
+    ("Reach of colored light", "Reichweite bunten Lichts"),
+    (
+        "Further away all lights have the color of torches. Costs graphics memory",
+        "Weiter weg haben alle Lichter die Farbe von Fackeln. Kostet Grafikspeicher",
+    ),
+    BLOCKS,
+)
+number(
+    "LIGHT_SATURATION",
+    100,
+    "0 25 50 75 100 125 150 200",
+    ("Strength of its colors", "Farbkraft"),
+    ("From white to strong", "Von Weiß bis kräftig"),
+)
+number("LIGHT_STRENGTH", 100, "50 75 100 125 150 200", ("Brightness", "Helligkeit"), ("Of colored light", "Des bunten Lichts"))
+choice(
+    "RAY_LIGHT",
+    0,
+    STEPS + [("Extreme", "Extrem")],
+    ("Ray traced light", "Licht aus Strahlen"),
+    (
+        "Light finds its way around corners and takes the color of what throws it back. Works on every graphics card, but costs a lot",
+        "Licht findet seinen Weg um Ecken und nimmt die Farbe dessen an, was es zurückwirft. Geht auf jeder Grafikkarte, kostet aber viel",
+    ),
+)
+choice(
+    "RAY_LAMPS",
+    1,
+    [OFF, ("On", "An")],
+    ("Shadows of torches", "Schatten von Fackeln"),
+    ("Lights throw shadows. Only together with ray traced light", "Lichter werfen Schatten. Nur zusammen mit Licht aus Strahlen"),
+)
+choice(
+    "SUN_RAYS",
+    0,
+    [OFF, ("On", "An"), ("With colored glass", "Mit buntem Glas"), ("Finest", "Feinste")],
+    ("Half shadows", "Halbschatten"),
+    (
+        "Shadows are sharp where they begin and get softer further away. Colored glass throws colored light",
+        "Schatten sind am Anfang scharf und werden mit der Entfernung weicher. Buntglas wirft buntes Licht",
+    ),
+)
+number(
+    "LIGHT_FOG",
+    0,
+    "0 25 50 75 100 150 200 300",
+    ("Glowing air", "Leuchtende Luft"),
+    ("Lights have a colored glow around them", "Lichter haben einen farbigen Schein um sich"),
+    none=OFF,
+)
+choice(
+    "RAY_MIRRORS",
+    0,
+    [OFF, ("Water and glass", "Wasser und Glas"), ("Polished blocks as well", "Auch polierte Blöcke"), ("Finest", "Feinste")],
+    ("Ray traced reflections", "Spiegelungen aus Strahlen"),
+    ("Also shows what is not on the screen", "Zeigt auch, was nicht auf dem Bildschirm ist"),
 )
 
 page("SURFACES", "Surfaces", "Oberflächen")
@@ -936,15 +1093,23 @@ text("profile.comment", "How much the graphics card has to do", "Wie viel die Gr
 PROFILES = {
     "LOW": (
         ("Fast", "Schnell"),
-        "SHADOWS=1 SHADOW_PICTURES=3 CLOUDS=1 LIGHT_SHAFTS=0 REFLECTIONS=1 BLOCK_REFLECTIONS=0 AMBIENT_OCCLUSION=0 RELIEF=0 CAUSTICS=0 shadowMapResolution=1024 shadowDistance=96.0",
+        "SHADOWS=1 SHADOW_PICTURES=3 CLOUDS=1 COLORED_LIGHT=0 LIGHT_REACH=64 LIGHT_FOG=0 RAY_LIGHT=0 RAY_LAMPS=1 SUN_RAYS=0 RAY_MIRRORS=0 LIGHT_SHAFTS=0 REFLECTIONS=1 BLOCK_REFLECTIONS=0 AMBIENT_OCCLUSION=0 RELIEF=0 CAUSTICS=0 shadowMapResolution=1024 shadowDistance=96.0",
     ),
     "MEDIUM": (
         ("Balanced", "Ausgewogen"),
-        "SHADOWS=2 SHADOW_PICTURES=2 CLOUDS=2 LIGHT_SHAFTS=1 REFLECTIONS=2 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=1 RELIEF=50 CAUSTICS=100 shadowMapResolution=2048 shadowDistance=128.0",
+        "SHADOWS=2 SHADOW_PICTURES=2 CLOUDS=2 COLORED_LIGHT=1 LIGHT_REACH=64 LIGHT_FOG=0 RAY_LIGHT=0 RAY_LAMPS=1 SUN_RAYS=0 RAY_MIRRORS=0 LIGHT_SHAFTS=1 REFLECTIONS=2 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=1 RELIEF=50 CAUSTICS=100 shadowMapResolution=2048 shadowDistance=128.0",
     ),
     "HIGH": (
         ("Beautiful", "Schön"),
-        "SHADOWS=3 SHADOW_PICTURES=1 CLOUDS=3 LIGHT_SHAFTS=2 REFLECTIONS=3 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=2 RELIEF=50 CAUSTICS=100 shadowMapResolution=4096 shadowDistance=192.0",
+        "SHADOWS=3 SHADOW_PICTURES=1 CLOUDS=3 COLORED_LIGHT=1 LIGHT_REACH=96 LIGHT_FOG=0 RAY_LIGHT=0 RAY_LAMPS=1 SUN_RAYS=0 RAY_MIRRORS=0 LIGHT_SHAFTS=2 REFLECTIONS=3 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=2 RELIEF=50 CAUSTICS=100 shadowMapResolution=4096 shadowDistance=192.0",
+    ),
+    "ULTRA": (
+        ("Rays", "Strahlen"),
+        "SHADOWS=3 SHADOW_PICTURES=1 CLOUDS=3 COLORED_LIGHT=1 LIGHT_REACH=96 LIGHT_FOG=50 RAY_LIGHT=2 RAY_LAMPS=1 SUN_RAYS=2 RAY_MIRRORS=2 LIGHT_SHAFTS=2 REFLECTIONS=3 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=2 RELIEF=50 CAUSTICS=100 shadowMapResolution=4096 shadowDistance=192.0",
+    ),
+    "WHOLE_GPU": (
+        ("I bought the whole GPU, I'm gonna use the whole GPU", "Ich hab die ganze GPU bezahlt, ich nutz die ganze GPU"),
+        "SHADOWS=3 SHADOW_PICTURES=1 CLOUDS=3 COLORED_LIGHT=1 LIGHT_REACH=128 LIGHT_FOG=100 RAY_LIGHT=4 RAY_LAMPS=1 SUN_RAYS=3 RAY_MIRRORS=3 LIGHT_SHAFTS=2 REFLECTIONS=3 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=2 RELIEF=50 CAUSTICS=100 shadowMapResolution=8192 shadowDistance=256.0",
     ),
 }
 
@@ -957,7 +1122,7 @@ def main():
     for column, language in ((1, "en_us"), (2, "de_de")):
         (PACK / f"lang/{language}.lang").write_text("".join(f"{line[0]}={line[column]}\n" for line in texts))
     properties = PACK / "shaders.properties"
-    lines = [f"profile.{name} = {settings}" for name, (_, settings) in PROFILES.items()]
+    lines = volumes() + [f"profile.{name} = {settings}" for name, (_, settings) in PROFILES.items()]
     lines += ["", "screen = <profile> <empty> " + " ".join(f"[{name}]" for name, _ in pages if not name.endswith(("_MORE", "_COLORS")))]
     lines += [f"screen.{name} = {' '.join(items)}" for name, items in pages]
     lines += ["sliders = " + " ".join(sliders)]

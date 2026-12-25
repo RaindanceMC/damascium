@@ -54,4 +54,11 @@ class VideoMemoryTest {
 	void asksNobodyWhereNobodyKnows() {
 		assertTrue(VideoMemory.hasRoom(3 * GIGABYTE, 0, Long.MAX_VALUE));
 	}
+
+	@Test
+	void packsLeaveHalfOfTheCard() {
+		assertTrue(VideoMemory.isLargeEnough(GIGABYTE, 4 * GIGABYTE));
+		assertFalse(VideoMemory.isLargeEnough(3 * GIGABYTE, 4 * GIGABYTE));
+		assertTrue(VideoMemory.isLargeEnough(3 * GIGABYTE, 0));
+	}
 }

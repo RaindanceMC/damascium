@@ -4,6 +4,7 @@ import static org.lwjgl.opengl.GL45C.*;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.engine.VideoMemory;
 import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.PackProperties;
 import de.raindancer118.damascium.shaders.ShaderPack;
@@ -145,6 +146,17 @@ final class Textures {
 		for (var image : images) {
 			all.put(image.wish.name(), new LinkedProgram.Picture(() -> image.texture[0], image.wish.format().id));
 		}
+	}
+
+	/** An image of fixed size. Its texture may become another one with the size of the window. */
+	record Volume(IntSupplier texture, int width, int height, int depth) {}
+
+	/** One of the images by its name in the shaders. */
+	Volume volume(String name) {
+		return images.stream().filter(image -> image.wish.name().equals(name) && !image.wish.relative()).findFirst()
+				.map(image -> new Volume(() -> image.texture[0], (int) image.wish.width(), (int) image.wish.height(),
+						(int) image.wish.depth()))
+				.orElseThrow(() -> new PackException("There is no image." + name + " of a fixed size"));
 	}
 
 	private static int texture(int target, boolean smooth, boolean clamped) {
@@ -298,6 +310,11 @@ final class Textures {
 
 	/** Makes what depends on the size of the screen, everything else as well when it is called for the first time. */
 	void create(int width, int height) throws IOException {
+		long bytes = images.stream().mapToLong(image -> bytes(image.wish, width, height)).sum();
+		if (!VideoMemory.isLargeEnough(bytes)) {
+			throw new PackException(
+					"With these options the pack needs " + (bytes >> 20) + " MB of graphics memory, too much for this card");
+		}
 		for (var image : images) {
 			if (image.texture[0] == 0 || image.wish.relative()) {
 				glDeleteTextures(image.texture[0]);
@@ -311,6 +328,12 @@ final class Textures {
 				storage.buffer[0] = create(storage.wish, width, height);
 			}
 		}
+	}
+
+	static long bytes(PackProperties.Image wish, int width, int height) {
+		long wide = (long) (wish.relative() ? width * wish.width() : wish.width());
+		long high = (long) (wish.relative() ? height * wish.height() : wish.height());
+		return wide * high * (long) wish.depth() * wish.format().bytes();
 	}
 
 	private static int create(PackProperties.Image wish, int width, int height) {

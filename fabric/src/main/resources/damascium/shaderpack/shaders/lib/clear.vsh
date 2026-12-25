@@ -35,7 +35,7 @@ void main() {
 	gl_Position = dhProjection * view;
 #else
 #ifdef TERRAIN
-	material = int(mc_Entity.x + 0.5);
+	material = int(mc_Entity.x + 0.5) % 100;
 #ifdef WAVING_WATER
 	if (material == WATER) {
 		float lift = lifted(scene + cameraPosition, frameTimeCounter);

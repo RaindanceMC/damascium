@@ -1,6 +1,11 @@
 #include "/lib/materials.glsl"
 
-const vec3 TORCH = mix(vec3(1.0, 0.86, 0.74), vec3(1.0, 0.50, 0.19), 0.72 * float(TORCH_WARMTH) / 100.0) * 2.1 * float(TORCH_BRIGHTNESS) / 100.0;
+#include "/lib/torch.glsl"
+#if COLORED_LIGHT > 0
+vec3 torchColor = TORCH; // of the lights around, see lib/glow.glsl
+#else
+#define torchColor TORCH
+#endif
 
 // As the game counts it, from 0 to 1 in steps of 1/15, to how bright it is. Next to a torch much more than some blocks away
 float torchLight(float level) {
@@ -28,7 +33,7 @@ vec3 lightAround(vec3 normal, vec2 levels, float occlusion, vec3 fromSky, vec3 f
 	// The ground gives back what falls on it, mostly to what looks down or to the side
 	vec3 bounced = (fromSun * 0.10 + fromSky * 0.22) * (1.0 - 0.75 * up);
 	vec3 sky = (fromSky * (0.42 + 0.58 * up) + bounced) * open;
-	vec3 torch = TORCH * torchLight(levels.x) * (0.86 + 0.14 * abs(normal.y));
+	vec3 torch = torchColor * torchLight(levels.x) * (0.86 + 0.14 * abs(normal.y));
 	vec3 light = (sky + LEAST_LIGHT) * mix(1.0, occlusion, 0.92 * CORNER_SHADE / 100.0) + torch * mix(1.0, occlusion, 0.7 * CORNER_SHADE / 100.0);
 	return max(light, vec3(brightestDark() * (0.95 + 0.20 * normal.y) * mix(1.0, occlusion, 0.6)));
 }

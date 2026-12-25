@@ -33,7 +33,8 @@ final class ScreenPasses {
 	}
 
 	/** What a program has written into images and buffers, the next one sees it only behind a barrier. */
-	private static final int WRITES = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT;
+	private static final int WRITES = GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT
+			| GL_TEXTURE_UPDATE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT;
 
 	private final Pipeline pipeline;
 	private final Buffers target;
@@ -114,7 +115,7 @@ final class ScreenPasses {
 				dispatch(compute, width, height);
 			}
 			if (!step.computes.isEmpty()) {
-				glMemoryBarrier(WRITES | GL_COMMAND_BARRIER_BIT);
+				glMemoryBarrier(WRITES);
 			}
 			if (step.program != null) {
 				makeMipmaps(step);

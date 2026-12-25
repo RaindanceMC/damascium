@@ -321,6 +321,9 @@ public final class Shading {
 				begin();
 			}
 		} else if (pipeline.packIds.refresh()) {
+			if (pipeline.voxels != null) {
+				pipeline.voxels.forget();
+			}
 			// The numbers are in the meshes
 			rebuildTerrain();
 		}

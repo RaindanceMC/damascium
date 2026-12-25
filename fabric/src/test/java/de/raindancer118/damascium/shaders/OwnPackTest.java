@@ -31,16 +31,25 @@ class OwnPackTest {
 	private static final Set<Map<Stage, String>> CHECKED = new HashSet<>();
 
 	private static ShaderPack open(Map<String, String> saved, boolean hasFarTerrain) throws IOException {
-		return ShaderPack.open(PACK, saved, RealPackTest.macros(hasFarTerrain), EnumSet.allOf(Feature.class));
+		return open(saved, hasFarTerrain, true);
+	}
+
+	/** @param isOurs whether it runs in this mod, others do not help it */
+	private static ShaderPack open(Map<String, String> saved, boolean hasFarTerrain, boolean isOurs) throws IOException {
+		var macros = RealPackTest.macros(hasFarTerrain);
+		if (!isOurs) {
+			macros.remove("IS_DAMASCIUM");
+		}
+		return ShaderPack.open(PACK, saved, macros, EnumSet.allOf(Feature.class));
 	}
 
 	/** Everything that the pack draws with these options, checked by a compiler. */
-	private static List<String> failures(Path folder, Map<String, String> saved, boolean hasFarTerrain) throws Exception {
+	private static List<String> failures(Path folder, Map<String, String> saved, boolean hasFarTerrain, boolean isOurs) throws Exception {
 		var programs = new HashMap<Map<Stage, String>, String>();
 		var shaders = new ArrayList<Shader>();
 		var formats = List.of(Inputs.game(EnumSet.allOf(Inputs.Attribute.class)), Inputs.game(Set.of()), Inputs.lines(),
 				RealPackTest.pulled());
-		try (var pack = open(saved, hasFarTerrain)) {
+		try (var pack = open(saved, hasFarTerrain, isOurs)) {
 			assertEquals(List.of(), pack.warnings());
 			for (var dimension : DIMENSIONS) {
 				for (var format : formats) {
@@ -94,8 +103,8 @@ class OwnPackTest {
 			pack.profiles().all().forEach(profile -> profiles.add(profile.values()));
 		}
 		for (var profile : profiles) {
-			assertEquals(List.of(), failures(folder, profile, true));
-			assertEquals(List.of(), failures(folder, profile, false));
+			assertEquals(List.of(), failures(folder, profile, true, true));
+			assertEquals(List.of(), failures(folder, profile, false, false));
 		}
 	}
 
@@ -109,7 +118,7 @@ class OwnPackTest {
 				forPlayers().stream().map(pack.options()::get).filter(option -> random.nextBoolean())
 						.forEach(option -> saved.put(option.name(), option.values().get(random.nextInt(option.values().size()))));
 			}
-			assertEquals(List.of(), failures(folder, saved, i % 2 == 0));
+			assertEquals(List.of(), failures(folder, saved, i % 2 == 0, i % 3 > 0));
 		}
 	}
 

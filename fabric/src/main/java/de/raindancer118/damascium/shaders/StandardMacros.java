@@ -5,7 +5,10 @@ import java.util.Collection;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** The macros that every pack expects. BIOME_ names, MC_MIPMAP_LEVEL and DISTANT_HORIZONS are left to the caller. */
+/**
+ * The macros that every pack expects, and IS_DAMASCIUM for those that use what only we have. BIOME_ names, MC_MIPMAP_LEVEL and
+ * DISTANT_HORIZONS are left to the caller.
+ */
 public final class StandardMacros {
 	private static final Pattern VERSION = Pattern.compile("(\\d+)\\.(\\d+)(?:\\.(\\d+))?");
 	/** Of biomes, by the number behind CAT_. */

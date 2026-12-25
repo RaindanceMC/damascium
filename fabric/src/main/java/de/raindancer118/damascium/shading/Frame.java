@@ -16,6 +16,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -187,6 +188,11 @@ public final class Frame {
 		fogOfTerrain.set();
 		Horizon.current().draw(world.view, world.projection, world.camera());
 		before.set();
+	}
+
+	/** Some block became another one. */
+	public static void blockChanged(BlockPos pos) {
+		VoxelVolume.changed(pos);
 	}
 
 	/** Whether an item in the hand belongs to the other half than the one that is being drawn. */

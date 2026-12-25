@@ -65,6 +65,8 @@ final class Pipeline {
 	final boolean[] sidesAfter;
 	/** Some packs turn their colors into those of the monitor themselves. */
 	private final boolean knowsColorSpaces;
+	/** Null if the pack has none, or fills it by itself. */
+	final VoxelVolume voxels;
 	private final Map<String, LinkedProgram.Picture> images = new HashMap<>();
 	private final Map<Pass, ScreenPasses> chains = new EnumMap<>(Pass.class);
 	private final FinalPass finalPass;
@@ -140,6 +142,7 @@ final class Pipeline {
 		reading = new boolean[colors.count()];
 		readingShadow = new boolean[shadowColors.count()];
 		addImages();
+		voxels = VoxelVolume.of(properties, textures, packIds);
 		samplerUnits = new SamplerUnits(textures, shadowColors.count());
 		programs = new PipelinePrograms(world.values, images);
 
@@ -425,6 +428,9 @@ final class Pipeline {
 		world.begin(partialTick, view, projection);
 		constants.next(world.picture, System.nanoTime());
 		textures.begin();
+		if (voxels != null) {
+			voxels.update(world.camera());
+		}
 		units.bind(TextureUnits.DEPTHS, depth);
 		units.bind(TextureUnits.DEPTHS + 1, depthCopies[0]);
 		units.bind(TextureUnits.DEPTHS + 2, depthCopies[1]);
@@ -526,6 +532,9 @@ final class Pipeline {
 	}
 
 	void delete() {
+		if (voxels != null) {
+			voxels.delete();
+		}
 		if (!isCreated) {
 			textures.forgetPixels();
 			replay.delete();

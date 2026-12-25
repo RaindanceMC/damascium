@@ -39,7 +39,7 @@ void main() {
 	tint = gl_Color;
 	vec3 normal = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
 #ifdef TERRAIN
-	int material = int(mc_Entity.x + 0.5);
+	int material = materialOf(mc_Entity.x);
 	if (material >= PLANT && material <= HANGING) {
 		vec3 world = (gbufferModelViewInverse * view).xyz + cameraPosition;
 		vec3 moved = waved(world, material, gl_MultiTexCoord0.y < mc_midTexCoord.y, place.w, frameTimeCounter, rainStrength) - cameraPosition;

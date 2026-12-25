@@ -1,5 +1,16 @@
 #include "/lib/options.glsl"
 
+// Both need the blocks around the player, see voxels.glsl
+#if RAY_LIGHT > 0 || RAY_MIRRORS > 0 || SUN_RAYS > 1
+#define RAYS
+#endif
+#if RAY_LIGHT > 0 && RAY_LAMPS > 0
+#define LAMPS
+#endif
+#if COLORED_LIGHT > 0 || LIGHT_FOG > 0 || defined RAYS
+#define VOXELS
+#endif
+
 const float PI = 3.14159265;
 
 float saturate(float x) { return clamp(x, 0.0, 1.0); }

@@ -25,6 +25,9 @@ uniform bool hasCeiling;
 
 #include "/lib/light.glsl"
 #include "/lib/haze.glsl"
+#ifdef VOXELS
+#include "/lib/glow.glsl"
+#endif
 
 in vec4 tint;
 in vec4 place;
@@ -41,6 +44,11 @@ uniform mat4 dhProjection;
 #include "/lib/water.glsl"
 #include "/lib/night.glsl"
 #include "/lib/mirror.glsl"
+#endif
+#if RAY_MIRRORS > 0 && defined TERRAIN
+#include "/lib/rays.glsl"
+#include "/lib/arriving.glsl"
+#include "/lib/worldmirror.glsl"
 #endif
 
 /* RENDERTARGETS: 2 */
@@ -103,7 +111,7 @@ vec4 water() {
 	vec3 mirroredWay = reflect(towards, up);
 	float facing = saturate(-dot(towards, up));
 	float mirror = min((0.05 + 0.95 * square(square(1.0 - facing))) * MIRROR_STRENGTH / 100.0, 1.0);
-	vec3 lit = (straight * reached * (0.35 + 0.65 * light.y) + around * open * 1.2) + LEAST_LIGHT + TORCH * torchLight(place.z) * 0.4;
+	vec3 lit = (straight * reached * (0.35 + 0.65 * light.y) + around * open * 1.2) + LEAST_LIGHT + torchColor * torchLight(place.z) * 0.4;
 	lit = max(lit, vec3(brightestDark()));
 	vec3 color;
 	if (isBelow) {
@@ -144,6 +152,10 @@ vec4 water() {
 #if REFLECTIONS > 1
 	// Where next to nothing is mirrored, nobody misses it
 	if (mirror > 0.045) {
+#if RAY_MIRRORS > 0 && defined TERRAIN
+		vec4 around_ = worldMirrored(scene, normal, mirroredWay);
+		above = mix(above, around_.rgb, around_.a * insideVolume(scene));
+#endif
 		vec2 at;
 		float there;
 		float sure = mirrorSearch(mat3(gbufferModelView) * scene, mat3(gbufferModelView) * mirroredWay, dither, at, there);
@@ -183,6 +195,9 @@ void main() {
 	straight = sunLight();
 	around = skyLight();
 	dither = ditherAt(gl_FragCoord.xy, frameCounter);
+#if COLORED_LIGHT > 0 && !defined DISTANT
+	torchColor = place.z > 0.0 ? torchColorAt(scene, normal) : TORCH;
+#endif
 #ifdef DISTANT
 	// Where chunks are drawn, theirs is there already
 	if (texelFetch(depthtex0, ivec2(gl_FragCoord.xy), 0).r < 1.0) {
@@ -221,6 +236,20 @@ void main() {
 #endif
 	float reached = facing > 0.0 && (place.w > 0.02 || !hasSkylight) ? facing * reachedBy(scene, facing) : 0.0;
 	vec3 result = paint * (straight * reached + lightAround(normal, place.zw, 1.0, around, straight));
+#endif
+#if RAY_MIRRORS > 0 && defined TERRAIN
+	if (material == GLASS || material == ICE) {
+		vec3 towards = normalize(scene);
+		vec3 side = dot(normal, towards) > 0.0 ? -normal : normal;
+		float share = 0.05 + 0.95 * pow(1.0 - saturate(-dot(towards, side)), 5.0);
+		vec3 direction = reflect(towards, side);
+		vec4 found = worldMirrored(scene, side, direction);
+		vec3 mirror = mix(skyBehind(scene, direction, sun) * float(hasSkylight), found.rgb, found.a);
+		share *= insideVolume(scene);
+		// As one layer over what shines through
+		result = mix(result * color.a, mirror, share) / max(mix(color.a, 1.0, share), 0.01);
+		color.a = mix(color.a, 1.0, share);
+	}
 #endif
 	if (isEyeInWater == 0) {
 		result = hazy(result, scene, sun, rainStrength);

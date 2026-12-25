@@ -209,6 +209,11 @@ public final class Duel {
 
 	private static void plan(Minecraft game) {
 		Steps.add(() -> quieten(game));
+		if (Script.FILE != null) {
+			Script.plan();
+			planEnd(game);
+			return;
+		}
 		for (var distance : PREPARE ? new String[] {"32"} : DISTANCES) {
 			for (var spot : Spot.all()) {
 				new Scene(spot, Integer.parseInt(distance)).plan();

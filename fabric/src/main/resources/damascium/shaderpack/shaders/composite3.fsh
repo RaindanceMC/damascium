@@ -1,7 +1,7 @@
 #version 330 compatibility
 #include "/lib/common.glsl"
 #include "/lib/targets.glsl"
-#include "/lib/glow.glsl"
+#include "/lib/soft.glsl"
 
 const bool colortex10MipmapEnabled = true;
 

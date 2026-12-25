@@ -22,6 +22,8 @@ import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -283,6 +285,11 @@ abstract class LevelRendererMixin {
 			shader.CHUNK_OFFSET.upload();
 		}
 		return true;
+	}
+
+	@Inject(method = "blockChanged", at = @At("HEAD"))
+	private void damascium$blockChanged(BlockGetter level, BlockPos pos, BlockState before, BlockState now, int flags, CallbackInfo ci) {
+		Frame.blockChanged(pos);
 	}
 
 	@Inject(method = "renderLevel", at = @At("RETURN"))

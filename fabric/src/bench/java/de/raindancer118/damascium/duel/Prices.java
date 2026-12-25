@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.Blocks;
 final class Prices {
 	private static final int ROUNDS = 3;
 	private static final double SECONDS = 1.2;
+	private static final int LEAST_PICTURES = 20;
 	/** Milliseconds. */
 	private static final double LEAST_PART = 0.03;
 	/** Names of settings, -Dduel.only=sky,fog leaves out all others. */
@@ -107,6 +108,7 @@ final class Prices {
 			TIMES.clear();
 			sampling = true;
 		});
+		Show.await(() -> TIMES.size() >= LEAST_PICTURES);
 		Show.step(0, () -> {
 			sampling = false;
 			var parts = GpuTimer.perFrame().entrySet().stream().filter(part -> part.getValue() >= LEAST_PART)

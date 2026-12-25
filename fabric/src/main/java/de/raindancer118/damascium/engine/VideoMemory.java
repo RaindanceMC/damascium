@@ -10,7 +10,7 @@ import org.lwjgl.opengl.NVXGPUMemoryInfo;
  * Whether there is room left on the graphics card, as far as its driver tells. Past the end it would move things to and fro for every
  * frame.
  */
-final class VideoMemory {
+public final class VideoMemory {
 	/** With so few chunks no card should be full. */
 	static final int ENOUGH = 8;
 	private static final long KILOBYTE = 1024;
@@ -35,6 +35,16 @@ final class VideoMemory {
 			return KILOBYTE * kilobytes[0];
 		}
 		return Long.MAX_VALUE;
+	}
+
+	/** Whether so many bytes leave half of the card for the rest of the game. Nobody can wait for pictures that do not fit. */
+	public static boolean isLargeEnough(long bytes) {
+		return isLargeEnough(bytes, all());
+	}
+
+	/** Cards inside of a processor only tell about the part that is set aside for them, they take ordinary memory as well. */
+	static boolean isLargeEnough(long bytes, long all) {
+		return all <= GIGABYTE || bytes < all / 2;
 	}
 
 	/**
