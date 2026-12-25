@@ -144,7 +144,7 @@ public final class DistantInputs {
 		} else {
 			common(inputs).vertex("gl_Color", "vec4", "vec4(damascium_graded(iris_Color.rgb, damascium_from), iris_Color.a)");
 		}
-		return inputs.vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
+		return inputs.manyCorners().vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
 				.vertex("gl_MultiTexCoord1", "vec2", "(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) + 0.5) / 16.0")
 				.vertex("dhMaterialId", "int", "int(iris_Extra.x)");
 	}

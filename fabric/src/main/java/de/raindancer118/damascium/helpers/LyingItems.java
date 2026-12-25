@@ -25,7 +25,7 @@ public final class LyingItems {
 	private LyingItems() {}
 
 	public static boolean lies(ItemEntity item) {
-		return Settings.get().lyingItems && !item.isInWater() && !item.isInLava();
+		return Settings.get().flatItems && !item.isInWater() && !item.isInLava();
 	}
 
 	/** Puts the item where Minecraft would have let it float and turn. */

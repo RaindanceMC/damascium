@@ -113,8 +113,6 @@ public final class Settings {
 	public boolean skinDepth = false;
 	/** Capes bend like cloth instead of like a board. */
 	public boolean bendingCapes = false;
-	/** Dropped things lie on the ground instead of floating above it. */
-	public boolean lyingItems = false;
 	/** Whether the key to zoom does anything. */
 	public boolean zoom = true;
 	// What the interface shows about things: the name of what the player looks at, how long gear and effects last, what was picked up

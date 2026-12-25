@@ -418,8 +418,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 					PackModels.reload(Minecraft.getInstance());
 				}),
 				own("skinDepth", () -> settings.skinDepth, value -> settings.skinDepth = value),
-				own("bendingCapes", () -> settings.bendingCapes, value -> settings.bendingCapes = value),
-				own("lyingItems", () -> settings.lyingItems, value -> settings.lyingItems = value)),
+				own("bendingCapes", () -> settings.bendingCapes, value -> settings.bendingCapes = value)),
 				List.of(
 						own("zoom", () -> settings.zoom, value -> settings.zoom = value),
 						own("lookedAt", () -> settings.lookedAt, value -> settings.lookedAt = value),

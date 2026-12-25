@@ -66,7 +66,7 @@ class SettingsTest {
 	void nothingIsLeftOutAtFirst() throws IllegalAccessException {
 		var settings = new Settings(folder.resolve("none.properties"));
 		var optional = Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
-				"previewInWorld", "explores", "skinDepth", "bendingCapes", "lyingItems", "lookedAt", "gearState", "effectTimes", "pickedUp",
+				"previewInWorld", "explores", "skinDepth", "bendingCapes", "lookedAt", "gearState", "effectTimes", "pickedUp",
 				"tooltipPictures");
 		var living = Arrays.stream(Living.class.getRecordComponents()).map(RecordComponent::getName).toList();
 		for (var field : Settings.class.getFields()) {

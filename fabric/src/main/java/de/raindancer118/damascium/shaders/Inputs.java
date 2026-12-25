@@ -64,6 +64,8 @@ public final class Inputs {
 	Token[] main;
 	/** See {@link #depthFirst()}. */
 	boolean depthFirst;
+	/** See {@link #manyCorners()}. */
+	boolean manyCorners;
 	/** See {@link #hiddenIf}, null if every color counts. */
 	String hidden;
 	/** See {@link #leftOutIf}, null if no pixel is. */
@@ -148,6 +150,12 @@ public final class Inputs {
 	 */
 	public Inputs depthFirst() {
 		depthFirst = true;
+		return this;
+	}
+
+	/** For triangles that often are as small as a pixel. Then a pixel finds itself what is the same for all corners. */
+	public Inputs manyCorners() {
+		manyCorners = true;
 		return this;
 	}
 

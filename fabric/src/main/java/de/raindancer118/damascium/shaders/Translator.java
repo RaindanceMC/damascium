@@ -22,6 +22,16 @@ final class Translator {
 	/** A value that a stage reads from the one before. For stages that see several vertices the array over them is left out. */
 	private record Link(String name, String type, String array, List<Token> interpolation) {}
 
+	/**
+	 * What the fragment shader has to know about the vertex shader right in front of it.
+	 *
+	 * @param colors under which names it hands on the color of a corner, if {@link Inputs#tint} knows better
+	 * @param declared everything in it, or nothing if it keeps all of its values, see {@link SteadyValues}
+	 */
+	private record Corners(Set<String> colors, List<Item> declared) {
+		static final Corners UNKNOWN = new Corners(Set.of(), List.of());
+	}
+
 	private static final int MOST_OUTPUTS = OutputLocations.MOST_OUTPUTS;
 	/** The size of the array that takes the outputs of a pack that calculates their numbers. */
 	private static final int OUTPUT_ARRAY = 8;
@@ -57,12 +67,11 @@ final class Translator {
 	private final List<Token> prologue = new ArrayList<>();
 	private final List<Token> epilogue = new ArrayList<>();
 
-	/** What the vertex shader hands on as the color of a corner, while {@link Inputs#tint} knows better. */
-	private final Set<String> cornerColors;
+	private final Corners corners;
 
 	/** @param texCoords how many of gl_TexCoord the program uses in any stage */
 	private Translator(Stage stage, String place, Preprocessor.Result source, Inputs inputs, AlphaTest alphaTest, int texCoords,
-			Warnings warnings, Map<String, Link> wanted, Set<String> cornerColors) {
+			Warnings warnings, Map<String, Link> wanted, Corners corners) {
 		this.stage = stage;
 		this.place = place;
 		this.source = source;
@@ -70,11 +79,14 @@ final class Translator {
 		this.alphaTest = alphaTest;
 		this.warnings = warnings;
 		this.wanted = wanted;
-		this.cornerColors = cornerColors;
+		this.corners = corners;
 		version = version(source.version());
 		boolean outputArray = elements(source.tokens(), "gl_FragData") > MOST_OUTPUTS;
 		boolean hasReflections = stage == Stage.FRAGMENT && inputs.reflected != null;
 		var pack = Item.parse(hasReflections ? Reflections.scaled(source.tokens(), inputs.reflected) : source.tokens(), place);
+		if (stage == Stage.FRAGMENT && !corners.declared.isEmpty()) {
+			pack = SteadyValues.move(corners.declared, pack);
+		}
 		names = new Names(pack, place);
 		values = new StageValues(stage, place, inputs, alphaTest, declarations);
 		rewriter = new Rewriter(stage, place, version, outputArray, names, declarations, values, warnings);
@@ -104,20 +116,22 @@ final class Translator {
 			}
 		}
 		var shader = new Shader();
-		var cornerColors = inputs.tinted != null && hasOnlyCornersAndPixels(sources)
-				? CornerColors.in(sources[Stage.VERTEX.ordinal()].tokens())
-				: Set.<String>of();
+		var corners = hasOnlyCornersAndPixels(sources) ? corners(sources[Stage.VERTEX.ordinal()].tokens(), inputs, name) : Corners.UNKNOWN;
 		Map<String, Link> wanted = Map.of();
 		for (int i = sources.length - 1; i >= 0; i--) {
 			if (sources[i] != null) {
 				var stage = Stage.values()[i];
 				var translator = new Translator(stage, name + stage.ending, sources[i], inputs, alphaTest, texCoords, warnings, wanted,
-						cornerColors);
+						corners);
 				translator.writeTo(shader);
 				wanted = translator.links();
 			}
 		}
 		return shader;
+	}
+
+	private static Corners corners(List<Token> code, Inputs inputs, String place) {
+		return new Corners(inputs.tinted == null ? Set.of() : CornerColors.in(code), inputs.manyCorners ? Item.parse(code, place) : List.of());
 	}
 
 	private static boolean hasOnlyCornersAndPixels(Preprocessor.Result[] sources) {
@@ -207,7 +221,7 @@ final class Translator {
 			boolean flat = stage == Stage.FRAGMENT && Type.isFlat(item.typeName()) && !item.has("flat");
 			var qualifiers = item.qualifiersWithout(Set.of("varying", "in", "invariant", flat ? "smooth" : ""));
 			declarations.add(item.qualified(qualifiers, flat ? "flat in" : "in"));
-			if (fromPack && stage == Stage.FRAGMENT && cornerColors.contains(item.name()) && isColor(item)) {
+			if (fromPack && stage == Stage.FRAGMENT && corners.colors.contains(item.name()) && isColor(item)) {
 				tint(item);
 			}
 		} else if (fromPack && !inputs.kept.contains(item.name())) {

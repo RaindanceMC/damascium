@@ -154,7 +154,8 @@ final class Sources {
 				.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelViewMat")
 				.everywhere("gl_NormalMatrix", "mat3", "iris_NormalMat")
 				.pass("entityColor", "vec4", "vec4(0)")
-				.main("damascium_inputs(); iris_main(); damascium_outputs();");
+				.main("damascium_inputs(); iris_main(); damascium_outputs();")
+				.manyCorners();
 		projection(inputs);
 		return inputs;
 	}
