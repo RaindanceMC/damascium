@@ -1,5 +1,6 @@
 package de.raindancer118.damascium;
 
+import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.platform.Platform;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -169,6 +170,36 @@ public final class Settings {
 	/** Which colors the monitor shows, see ColorSpace. Only with a shader pack. */
 	public int colorSpace = 0;
 
+	// The living world, see Living for what belongs together. The numbers are percent of the usual amount
+	public boolean gustyRain = Living.SOME.gustyRain();
+	public boolean roofDrops = Living.SOME.roofDrops();
+	/** Drops look different on the ground, on leaves and on water. */
+	public boolean fineSplashes = Living.SOME.fineSplashes();
+	/** When something falls into water. */
+	public boolean waterCrowns = Living.SOME.waterCrowns();
+	public boolean boatWaves = Living.SOME.boatWaves();
+	public boolean waterfallMist = Living.SOME.waterfallMist();
+	public int fallingLeaves = Living.SOME.fallingLeaves();
+	public boolean pollen = Living.SOME.pollen();
+	public int fireflies = Living.SOME.fireflies();
+	public boolean moths = Living.SOME.moths();
+	public boolean fireSparks = Living.SOME.fireSparks();
+	public boolean caveDust = Living.SOME.caveDust();
+	public boolean lavaBubbles = Living.SOME.lavaBubbles();
+	public boolean driftingSand = Living.SOME.driftingSand();
+	public boolean oreGlints = Living.SOME.oreGlints();
+	public int blockPieces = Living.SOME.blockPieces();
+	public boolean mobPieces = Living.SOME.mobPieces();
+	public boolean swingingDoors = Living.SOME.swingingDoors();
+	public boolean swayingLanterns = Living.SOME.swayingLanterns();
+	public boolean flatItems = Living.SOME.flatItems();
+	/** Of all of them together, in percent. */
+	public int livingAmount = 100;
+	/** Up to how many blocks away. */
+	public int livingReach = 32;
+	/** How many seconds a leaf stays on the ground. */
+	public int leafRest = 15;
+
 	/** Below everything the slider has. */
 	public static final int CLOUDS_OF_WORLD = -72;
 	/** In chunks. */
@@ -215,6 +246,12 @@ public final class Settings {
 		christmasChests = Math.clamp(christmasChests, 0, 2);
 		framesAhead = Math.clamp(framesAhead, 0, 5);
 		colorSpace = Math.clamp(colorSpace, 0, 4);
+		fallingLeaves = Math.clamp(fallingLeaves, 0, 300);
+		fireflies = Math.clamp(fireflies, 0, 300);
+		blockPieces = Math.clamp(blockPieces, 0, 200);
+		livingAmount = Math.clamp(livingAmount, 25, 200);
+		livingReach = Math.clamp(livingReach, 16, 64);
+		leafRest = Math.clamp(leafRest, 0, 120);
 	}
 
 	public static Settings get() {

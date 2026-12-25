@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel;
 
+import de.raindancer118.damascium.effects.Effects;
 import de.raindancer118.damascium.shading.Shading;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -30,6 +31,10 @@ import org.lwjgl.glfw.GLFW;
  * wait 2
  * shot name
  * time name                 how long pictures take
+ * terrarium                 a small world for the living world in the air, see {@link Terrarium}
+ * look ~1 ~5 ~3 90 10       a place in there
+ * garden setblock ~ ~ ~ x   a command from the middle of it
+ * living                    how much of the living world is there
  * quit
  * </pre>
  */
@@ -106,6 +111,10 @@ public final class Studio {
 			case "wait" -> Show.step(Double.parseDouble(rest), () -> {});
 			case "shot" -> Show.step(0, () -> Output.screenshot(rest));
 			case "time" -> Prices.time(rest);
+			case "terrarium" -> Terrarium.build();
+			case "look" -> Show.step(0.5, () -> Terrarium.look(rest));
+			case "garden" -> Show.step(PAUSE, () -> Garden.command(rest));
+			case "living" -> Show.step(0, () -> System.out.println("STUDIO living " + Effects.describe()));
 			case "quit" -> {
 				return false;
 			}
@@ -125,7 +134,8 @@ public final class Studio {
 		var there = "execute positioned " + at[0] + " 0 " + at[1];
 		Show.step(1.5, () -> Duel.command(there + " run tp @a ~ 250 ~"));
 		Show.step(1.5, () -> Duel.command(there + " positioned over motion_blocking run tp @a ~ ~" + at[2] + " ~ " + at[3] + " " + at[4]));
-		Show.await(() -> game.levelRenderer.hasRenderedAllSections() && !game.levelRenderer.getSectionStatistics().contains("more to come"));
+		Show.await(
+				() -> game.levelRenderer.hasRenderedAllSections() && !game.levelRenderer.getSectionStatistics().contains("more to come"));
 		Show.step(1, () -> {});
 	}
 

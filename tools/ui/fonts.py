@@ -22,7 +22,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ICONS = (
     "play users settings-2 languages accessibility log-out search undo-2 check chevron-right "
-    "mountain image monitor hammer globe x puzzle cloud gauge sun"
+    "mountain image monitor hammer globe x puzzle cloud gauge sun leaf"
 ).split()
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "fabric/src/main/resources/assets/damascium/ui"

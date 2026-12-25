@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.mixin.effects",
+  "plugin": "de.raindancer118.damascium.mixin.Choice",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "BoatMixin",
+    "CherryLeavesBlockMixin",
+    "EntityMixin",
+    "HangingSignRendererMixin",
+    "ItemEntityRendererMixin",
+    "LevelRendererMixin",
+    "LivingEntityMixin",
+    "ParticleEngineMixin",
+    "platform.ParticlesMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

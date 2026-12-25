@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.ui;
 
 import de.raindancer118.damascium.Preset;
+import de.raindancer118.damascium.effects.Living;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.ParticleStatus;
@@ -28,7 +29,8 @@ record Effect(int quality, int load) {
 			case "horizonDetail" -> new Effect(level(value, 1, 3, 5, 6, 8), level(value, 1, 4, 7));
 			case "horizonPlants" -> value.equals(0) ? new Effect(0, 0) : new Effect(level(value, 1, 16, 32, 48, 64), 2);
 			case "horizonTextures" -> new Effect(value.equals(true) ? MAX_BARS : 2, 1);
-			case "horizonHaze", "horizonHazeStart", "horizonColor", "horizonBrightness", "horizonWarmth", "horizonReflections", "horizonClearness" ->
+			case "horizonHaze", "horizonHazeStart", "horizonColor", "horizonBrightness", "horizonWarmth", "horizonReflections",
+					"horizonClearness" ->
 				new Effect(UNCHANGED, 1);
 			case "horizonWaves" -> new Effect(value.equals(0) ? 1 : MAX_BARS, value.equals(0) ? 0 : 1);
 			case "horizonWaveSize", "horizonWaveSpeed" -> new Effect(UNCHANGED, 1);
@@ -52,6 +54,13 @@ record Effect(int quality, int load) {
 			case "beaconHeight" -> new Effect(level(value, 0, 64, 128, 256, 512), 1);
 			case "particles" -> ofParticles((ParticleStatus) value);
 			case "preset" -> ofPreset((Preset) value);
+			case "living" ->
+				value.equals(Living.NONE) ? new Effect(0, 0) : value.equals(Living.SOME) ? new Effect(3, 1) : new Effect(MAX_BARS, 2);
+			case "fallingLeaves", "fireflies", "blockPieces" ->
+				value.equals(0) ? new Effect(0, 0) : new Effect(level(value, 1, 50, 100, 150, 200), 1);
+			case "livingAmount" -> new Effect(level(value, 0, 50, 75, 100, 150), 1);
+			case "livingReach" -> new Effect(level(value, 0, 24, 32, 48, 64), 1);
+			case "leafRest" -> new Effect(UNCHANGED, 1);
 			// They only skip what nobody sees
 			case "renderer", "batching" -> new Effect(UNCHANGED, value.equals(true) ? 1 : 5);
 			case "hiddenMobs" -> new Effect(UNCHANGED, value.equals(true) ? 1 : 3);
@@ -91,7 +100,9 @@ record Effect(int quality, int load) {
 		int load = switch (key) {
 			case "fog", "stars", "animations", "vignette", "skyColors", "biomeColors", "rainSplashes", "playerNames", "itemFrameNames",
 					"movingWater", "movingLava", "movingFire", "movingPortals", "movingSculk", "movingBlocks", "movingPistons",
-					"breakingBlocks", "brokenBlocks" ->
+					"breakingBlocks", "brokenBlocks", "gustyRain", "roofDrops", "fineSplashes", "waterCrowns", "boatWaves", "waterfallMist",
+					"pollen", "moths", "fireSparks", "caveDust", "lavaBubbles", "driftingSand", "oreGlints", "mobPieces", "swingingDoors",
+					"swayingLanterns", "flatItems" ->
 				1;
 			case "sky", "sun", "moon", "paintings", "beaconBeams", "enchantingBooks" -> 2;
 			case "rain", "armorStands", "entityShadows", "anyParticles" -> 3;

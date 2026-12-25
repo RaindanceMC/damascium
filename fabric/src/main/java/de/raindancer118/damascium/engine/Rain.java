@@ -61,7 +61,8 @@ public final class Rain {
 		return Program.draw("rain");
 	}
 
-	private static void oncePerEntry(int attribute) {
+	/** Only if there are {@link GpuFeatures#INSTANCES}. */
+	static void oncePerEntry(int attribute) {
 		if (GL.getCapabilities().OpenGL33) {
 			GL33C.glVertexAttribDivisor(attribute, 1);
 		} else {

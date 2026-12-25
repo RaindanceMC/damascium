@@ -6,6 +6,8 @@ import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
+import de.raindancer118.damascium.effects.Effects;
+import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.ReplacedShaders;
@@ -98,6 +100,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		if (PackFolder.packs != null) {
 			pages.add(shaders(settings, PackFolder.packs, openPackSettings));
 		}
+		pages.add(living(settings));
 		pages.add(display(settings, game));
 		pages.add(extras(settings));
 		pages.add(new Pages("Damascium", whoDraws(), Icon.DAMASCIUM, List.of(screens(settings))));
@@ -117,6 +120,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		if (PackFolder.packs != null) {
 			pages.add(moreShaders(settings, PackFolder.packs, openPrepared));
 		}
+		pages.add(moreLiving(settings));
 		pages.add(new Pages(Words.of("page.display"), Icon.DISPLAY,
 				List.of(screen(settings, game.options), corner(settings), notes(settings))));
 		pages.add(engine(settings, game));
@@ -485,6 +489,60 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						() -> packs.isPrepared(name), on -> packs.prepare(name, on)))
 				.toList();
 		return new Pages(Words.of("page.prepared"), Icon.SHADERS, List.of(others));
+	}
+
+	/** What moves in the world by itself. */
+	private static Pages living(Settings settings) {
+		return new Pages(Words.of("page.living"), noteOnLiving(settings), Icon.LIVING, List.of(
+				List.of(
+						new Option.Pick<>(Words.of("option.living"), About.of("living"), List.of(Living.NONE, Living.SOME, Living.ALL),
+								Pages::nameOf, () -> Living.of(settings), living -> living.apply(settings))),
+				List.of(
+						own("fallingLeaves", 0, 300, 25, Pages::percentOrOff, () -> settings.fallingLeaves,
+								n -> settings.fallingLeaves = n),
+						own("fireflies", 0, 300, 25, Pages::percentOrOff, () -> settings.fireflies, n -> settings.fireflies = n),
+						own("pollen", () -> settings.pollen, on -> settings.pollen = on),
+						own("driftingSand", () -> settings.driftingSand, on -> settings.driftingSand = on),
+						own("fireSparks", () -> settings.fireSparks, on -> settings.fireSparks = on)),
+				List.of(
+						own("gustyRain", () -> settings.gustyRain, on -> settings.gustyRain = on),
+						own("roofDrops", () -> settings.roofDrops, on -> settings.roofDrops = on),
+						own("fineSplashes", () -> settings.fineSplashes, on -> settings.fineSplashes = on),
+						own("waterCrowns", () -> settings.waterCrowns, on -> settings.waterCrowns = on),
+						own("boatWaves", () -> settings.boatWaves, on -> settings.boatWaves = on),
+						own("waterfallMist", () -> settings.waterfallMist, on -> settings.waterfallMist = on)),
+				List.of(
+						own("blockPieces", 0, 200, 25, Pages::percentOrOff, () -> settings.blockPieces, n -> settings.blockPieces = n),
+						own("mobPieces", () -> settings.mobPieces, on -> settings.mobPieces = on)),
+				List.of(
+						own("swingingDoors", () -> settings.swingingDoors, on -> settings.swingingDoors = on),
+						own("swayingLanterns", () -> settings.swayingLanterns, on -> settings.swayingLanterns = on),
+						own("flatItems", () -> settings.flatItems, on -> settings.flatItems = on))));
+	}
+
+	private static Pages moreLiving(Settings settings) {
+		return new Pages(Words.of("page.living"), noteOnLiving(settings), Icon.LIVING, List.of(
+				List.of(
+						own("livingAmount", 25, 200, 25, n -> n + " %", () -> settings.livingAmount, n -> settings.livingAmount = n),
+						own("livingReach", 16, 64, 8, n -> Words.of("unit.blocks", n), () -> settings.livingReach,
+								n -> settings.livingReach = n),
+						own("leafRest", 0, 120, 5, n -> n == 0 ? Words.of("value.notAtAll") : Words.of("unit.seconds", n),
+								() -> settings.leafRest, n -> settings.leafRest = n)),
+				List.of(
+						own("moths", () -> settings.moths, on -> settings.moths = on),
+						own("caveDust", () -> settings.caveDust, on -> settings.caveDust = on),
+						own("lavaBubbles", () -> settings.lavaBubbles, on -> settings.lavaBubbles = on),
+						own("oreGlints", () -> settings.oreGlints, on -> settings.oreGlints = on))));
+	}
+
+	/** Without anything of it there are no changes to the game, and those can only be made when it starts. */
+	private static String noteOnLiving(Settings settings) {
+		return Living.isAnyOn(settings) && !Effects.isPossible() ? Words.of("note.nextStart") : "";
+	}
+
+	private static String nameOf(Living living) {
+		return Words.of(living.equals(Living.NONE) ? "living.none"
+				: living.equals(Living.SOME) ? "living.some" : living.equals(Living.ALL) ? "living.all" : "preset.own");
 	}
 
 	private static Pages display(Settings settings, Minecraft game) {

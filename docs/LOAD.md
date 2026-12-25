@@ -22,6 +22,48 @@ Some have bars that are not measured this way:
 - **Mob distance and the frame rate limit.** The work grows with the number itself.
 - **Mipmaps, where the fog begins, the height of beacon beams.** One bar, as they only choose what is drawn and not how much.
 
+## The living world
+
+`tools/duel.sh prices damascium -Dduel.show=true -Dduel.prices=living` builds a small world that has something for every effect, and stands where most of it can be seen. `tools/prices.py --living` makes the table. Nothing happens in every frame except drawing, the rest is done in the 20 ticks of each second, so the table also says what a tick takes. The effects never get more than 500 µs of a tick on average. If they need more, fewer particles appear, whatever the settings say.
+
+What only happens now and then has one bar without being measured: splashes when something falls into water, bow waves, pieces of blocks and mobs, doors, items on the ground.
+
+What is off can take a bit longer than what is on: the drops of `gustyRain` are drawn faster than the rain of Minecraft, and the rest is what two measurements of the same picture differ by.
+
+| Setting | Value | Picture in ms | More | Tick in µs | Bars |
+|---|---|---:|---:|---:|---:|
+| living | NONE | 0.424 | 0.0 % | 0 | 1 |
+| living | SOME | 0.429 | 1.2 % | 142 | 1 |
+| living | ALL | 0.434 | 2.4 % | 236 | 2 |
+| fallingLeaves | 0 | 0.397 | 3.4 % | 0 | 2 |
+| fallingLeaves | 100 | 0.384 | 0.0 % | 52 | 1 |
+| fireflies | 0 | 0.417 | 0.0 % | 0 | 1 |
+| fireflies | 100 | 0.417 | 0.0 % | 27 | 1 |
+| pollen | false | 0.436 | 0.0 % | 0 | 1 |
+| pollen | true | 0.438 | 0.5 % | 26 | 1 |
+| driftingSand | false | 0.364 | 0.3 % | 0 | 1 |
+| driftingSand | true | 0.363 | 0.0 % | 82 | 1 |
+| fireSparks | false | 0.392 | 0.0 % | 0 | 1 |
+| fireSparks | true | 0.396 | 1.0 % | 30 | 1 |
+| gustyRain | false | 0.472 | 7.0 % | 0 | 2 |
+| gustyRain | true | 0.441 | 0.0 % | 258 | 1 |
+| roofDrops | false | 0.471 | 0.0 % | 0 | 1 |
+| roofDrops | true | 0.474 | 0.6 % | 55 | 1 |
+| fineSplashes | false | 0.473 | 0.0 % | 0 | 1 |
+| fineSplashes | true | 0.474 | 0.2 % | 65 | 1 |
+| waterfallMist | false | 0.389 | 0.0 % | 0 | 1 |
+| waterfallMist | true | 0.391 | 0.5 % | 58 | 1 |
+| swayingLanterns | false | 0.373 | 0.0 % | 0 | 1 |
+| swayingLanterns | true | 0.374 | 0.3 % | 24 | 1 |
+| moths | false | 0.418 | 0.2 % | 0 | 1 |
+| moths | true | 0.417 | 0.0 % | 19 | 1 |
+| caveDust | false | 0.438 | 2.1 % | 0 | 2 |
+| caveDust | true | 0.429 | 0.0 % | 22 | 1 |
+| lavaBubbles | false | 0.425 | 0.2 % | 0 | 1 |
+| lavaBubbles | true | 0.424 | 0.0 % | 25 | 1 |
+| oreGlints | false | 0.435 | 0.2 % | 0 | 1 |
+| oreGlints | true | 0.434 | 0.0 % | 22 | 1 |
+
 ## The times
 
 | Setting | Value | Picture in ms | More | Bars |

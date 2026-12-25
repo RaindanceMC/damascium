@@ -2,6 +2,8 @@ package de.raindancer118.damascium.duel;
 
 import com.sun.management.OperatingSystemMXBean;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.effects.Effects;
+import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.engine.Rain;
 import de.raindancer118.damascium.engine.RainProof;
 import de.raindancer118.damascium.shading.Shading;
@@ -28,7 +30,8 @@ import net.minecraft.world.level.block.Blocks;
 /**
  * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
  * -Dduel.prices=true, with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one.
- * {@code -Dduel.prices=land} with SETTINGS=horizon=128 is about far terrain, see {@link FarLooks}. The values take turns, so a card that gets warmer or slower does the same to all of them.
+ * {@code -Dduel.prices=living} is about the living world, see {@link Terrarium}. {@code -Dduel.prices=land} with SETTINGS=horizon=128 is
+ * about far terrain, see {@link FarLooks}. The values take turns, so a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
 	private static final int ROUNDS = 3;
@@ -99,6 +102,43 @@ final class Prices {
 		}
 	}
 
+	/** For what has to come up first. Tells what a tick of the living world takes as well. */
+	@SafeVarargs
+	static <T> void compareSlowly(String name, Consumer<T> set, T... values) {
+		if (!ONLY.contains("") && !ONLY.contains(name)) {
+			return;
+		}
+		for (int round = 0; round < ROUNDS; round++) {
+			for (var value : values) {
+				Show.step(9, () -> set.accept(value));
+				Show.step(0, Breath::start);
+				Show.await(Breath::isCaught);
+				Show.step(SECONDS, () -> {
+					TIMES.clear();
+					sampling = true;
+				});
+				int now = round;
+				Show.step(0, () -> {
+					sampling = false;
+					var sorted = TIMES.stream().sorted().toList();
+					System.out.printf(Locale.ROOT,
+							"PRICE %s %s: mean %.3f ms, middle %.3f ms, worst hundredth %.2f ms, tick %.3f ms | %s%n", name,
+							nameOf(value), TIMES.stream().mapToDouble(d -> d).average().orElse(0), Quantile.ofSorted(sorted, .5),
+							Quantile.ofSorted(sorted, .99),
+							Effects.millisPerTick(), Effects.describe());
+					if (now == 0) {
+						Output.screenshot("price-" + name + "-" + nameOf(value));
+					}
+				});
+			}
+		}
+	}
+
+	private static String nameOf(Object value) {
+		return value instanceof Living living ? living.equals(Living.NONE) ? "NONE" : living.equals(Living.SOME) ? "SOME" : "ALL"
+				: value.toString();
+	}
+
 	/** Of the picture as it is, with its largest parts. */
 	static void time(String name) {
 		Show.step(0, Breath::start);
@@ -114,7 +154,8 @@ final class Prices {
 			var parts = GpuTimer.perFrame().entrySet().stream().filter(part -> part.getValue() >= LEAST_PART)
 					.sorted(Map.Entry.<String, Double>comparingByValue().reversed())
 					.map(part -> String.format(Locale.ROOT, "%s %.2f", part.getKey(), part.getValue())).collect(Collectors.joining(", "));
-			System.out.printf(Locale.ROOT, "PRICE %s: middle %.3f ms | %s%n", name, Quantile.ofSorted(TIMES.stream().sorted().toList(), .5), parts);
+			System.out.printf(Locale.ROOT, "PRICE %s: middle %.3f ms | %s%n", name, Quantile.ofSorted(TIMES.stream().sorted().toList(), .5),
+					parts);
 		});
 	}
 
@@ -139,6 +180,7 @@ final class Prices {
 			case "again" -> planAgain(game);
 			case "rain" -> planRain(own);
 			case "land" -> FarLooks.planPrices(own);
+			case "living" -> Terrarium.prices();
 			case "crowd" -> planCrowd(game, own, true);
 			default -> {
 				if (Shading.selected().isEmpty()) {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.raindancer118.damascium.effects.Living;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,7 +45,8 @@ class EffectTest {
 		rises("horizonDetail", IntStream.rangeClosed(1, 8).boxed().toArray());
 		rises("horizonPlants", IntStream.rangeClosed(0, 72).boxed().toArray());
 		rises("horizonPace", 0, 1, 2);
-		for (var key : List.of("horizonHaze", "horizonHazeStart", "horizonColor", "horizonBrightness", "horizonReflections", "horizonClearness", "horizonWaves",
+		for (var key : List.of("horizonHaze", "horizonHazeStart", "horizonColor", "horizonBrightness", "horizonReflections",
+				"horizonClearness", "horizonWaves",
 				"horizonWaveSize", "horizonWaveSpeed")) {
 			rises(key, IntStream.rangeClosed(0, 300).boxed().toArray());
 		}
@@ -54,6 +56,10 @@ class EffectTest {
 		rises("shadesHorizon", false, true);
 		rises("shaderResolution", 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100);
 		rises("nearbyThings", 25, 50, 75, 100);
+		rises("living", Living.NONE, Living.SOME, Living.ALL);
+		for (var key : List.of("fallingLeaves", "fireflies", "blockPieces", "livingAmount", "livingReach", "leafRest")) {
+			rises(key, IntStream.rangeClosed(0, 300).boxed().toArray());
+		}
 		rises("clouds", CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY);
 		rises("graphics", GraphicsStatus.FAST, GraphicsStatus.FANCY, GraphicsStatus.FABULOUS);
 		rises("particles", ParticleStatus.MINIMAL, ParticleStatus.DECREASED, ParticleStatus.ALL);
@@ -91,6 +97,9 @@ class EffectTest {
 				}
 			}
 		}
+		if (name.matches("NONE|SOME|ALL")) {
+			return name.equals("NONE") ? Living.NONE : name.equals("SOME") ? Living.SOME : Living.ALL;
+		}
 		return name.equals("true") || name.equals("false") ? (Object) Boolean.valueOf(name) : Integer.valueOf(name);
 	}
 
@@ -100,10 +109,11 @@ class EffectTest {
 		int compared = 0;
 		for (var line : Files.readAllLines(Path.of("../docs/LOAD.md"))) {
 			var cells = line.split(" *\\| *");
-			if (cells.length == 6 && cells[5].matches("[1-5]")) {
+			// The table of the living world has one more
+			if (cells.length >= 6 && cells[cells.length - 1].matches("[1-5]")) {
 				var effect = Effect.of(cells[1], value(cells[2]));
 				if (effect.load() > 0) {
-					assertEquals(Integer.parseInt(cells[5]), effect.load(), cells[1] + " " + cells[2]);
+					assertEquals(Integer.parseInt(cells[cells.length - 1]), effect.load(), cells[1] + " " + cells[2]);
 				}
 				compared++;
 			}

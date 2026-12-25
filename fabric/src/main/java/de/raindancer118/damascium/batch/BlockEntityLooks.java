@@ -3,6 +3,7 @@ package de.raindancer118.damascium.batch;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.ForeignMixins;
+import de.raindancer118.damascium.effects.Sway;
 import de.raindancer118.damascium.models.PackModels;
 import java.io.Serializable;
 import java.util.IdentityHashMap;
@@ -136,7 +137,7 @@ final class BlockEntityLooks {
 	}
 
 	private static boolean observeSign(BlockEntity block, BlockState state, int light) {
-		return block instanceof SignBlockEntity sign
+		return block instanceof SignBlockEntity sign && !Sway.moves(block)
 				&& LOOK.set(state, sign.getFrontText(), sign.getBackText(),
 						light | (Minecraft.getInstance().isTextFilteringEnabled() ? 1L << 32 : 0));
 	}

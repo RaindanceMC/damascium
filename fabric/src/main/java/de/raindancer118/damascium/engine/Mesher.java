@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import de.raindancer118.damascium.platform.Additions;
 import de.raindancer118.damascium.shading.BlockMark;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -46,6 +47,7 @@ final class Mesher {
 	/** What belongs to the section at hand besides its quads. */
 	private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	private final long[] opaque = new long[64];
+	private LongSet aside;
 	private final List<BlockEntity> local = new ArrayList<>();
 	private final List<BlockEntity> global = new ArrayList<>();
 
@@ -61,6 +63,7 @@ final class Mesher {
 		Arrays.fill(opaque, 0);
 		local.clear();
 		global.clear();
+		aside = Aside.now();
 		int startX = sectionX << 4;
 		int startY = sectionY << 4;
 		int startZ = sectionZ << 4;
@@ -121,6 +124,10 @@ final class Mesher {
 	private void draw(Region region, BlockTraits traits, int index, int x, int y, int z) {
 		if (traits.fluid && (MINECRAFTS_WAY || traits.plain || !region.isSubmerged(index))) {
 			drawLiquid(region, traits, index, x, y, z);
+		}
+		if (aside != null && aside.contains(pos.asLong())) {
+			sink.leak();
+			return;
 		}
 		if (traits.model == null || traits.solid && !traits.plain && region.isBuried(index)) {
 			return;

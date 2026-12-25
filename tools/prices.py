@@ -2,6 +2,7 @@
 """What each value of the settings costs, from the PRICE lines of tools/duel.sh … -Dduel.prices=true.
 
 prices.py <run.log>…              one line per value: its picture against that of the cheapest value, and the bars it gets
+prices.py --living <run.log>      the table of the living world, from -Dduel.prices=living
 prices.py --doc <run.log>…        the same as the table of docs/LOAD.md, a later file only adds what the ones before it lack
 """
 
@@ -59,6 +60,10 @@ if sys.argv[1] == "--doc":
     for found in sorted(known.values(), key=lambda found: order.index(found[0][0]) if found[0][0] in order else len(order)):
         for name, value, middle, more, _, _ in found:
             print(f"| {name} | {value} | {middle:.3f} | {100 * more:.1f} % | {'' if name in OTHER_RULE else bars(more)} |")
+elif sys.argv[1] == "--living":
+    print("| Setting | Value | Picture in ms | More | Tick in µs | Bars |\n|---|---|---:|---:|---:|---:|")
+    for name, value, middle, more, tick, _ in rows(sys.argv[2]):
+        print(f"| {name} | {value} | {middle:.3f} | {100 * more:.1f} % | {1000 * tick:.0f} | {bars(more)} |")
 else:
     for path in sys.argv[1:]:
         print(path)

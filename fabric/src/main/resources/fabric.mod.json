@@ -10,6 +10,7 @@
   "environment": "*",
   "mixins": [
     "damascium.mixins.json",
+    "damascium.effects.mixins.json",
     "damascium.ground.mixins.json",
     "damascium.horizon.mixins.json",
     "damascium.models.mixins.json",

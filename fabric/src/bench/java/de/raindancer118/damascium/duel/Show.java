@@ -39,7 +39,7 @@ final class Show {
 	private static final Set<String> LOADING = Set.of("overlay", "LevelLoadingScreen", "ReceivingLevelScreen", "GenericMessageScreen",
 			"ProgressScreen");
 	/** Of the everyday ones, and of the advanced ones as well. */
-	static final int PAGES = 7;
+	static final int PAGES = 8;
 	private static final int SHADERS = 3;
 	private static final int ADVANCED_SHADERS = 4;
 	private static final String LOOKS = System.getProperty("duel.looks", "en_us:3,de_de:2,de_de:4");

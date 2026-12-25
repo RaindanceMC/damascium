@@ -784,6 +784,12 @@ abstract class Landscape implements TranslucentSorter.Store, BuildJobs.Receiver 
 		return true;
 	}
 
+	/** @return whether the section of a block looks like its blocks do now */
+	public boolean isUpToDate(BlockPos pos) {
+		int slot = grid.slot(pos.getX() >> 4, pos.getY() >> 4, pos.getZ() >> 4);
+		return slot < 0 || !dirty[slot] && !isBuilding(slot);
+	}
+
 	/** @return whether nothing is left to do anywhere */
 	public boolean isIdle() {
 		return scout.isIdle() && search.isDone() && !workLeft && jobs.running() + sorter.running() == 0 && borders.isEmpty();

@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.raindancer118.damascium.effects.Living;
 import java.io.IOException;
+import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -65,8 +68,9 @@ class SettingsTest {
 		var optional = Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
 				"previewInWorld", "explores", "skinDepth", "bendingCapes", "lyingItems", "lookedAt", "gearState", "effectTimes", "pickedUp",
 				"tooltipPictures");
+		var living = Arrays.stream(Living.class.getRecordComponents()).map(RecordComponent::getName).toList();
 		for (var field : Settings.class.getFields()) {
-			if (field.getType() == boolean.class) {
+			if (field.getType() == boolean.class && !living.contains(field.getName())) {
 				assertEquals(!optional.contains(field.getName()), field.getBoolean(settings), field.getName());
 			}
 		}
