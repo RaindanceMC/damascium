@@ -23,6 +23,8 @@ public final class GpuClock {
 	/** Where the card writes, or 0 if only the driver can be asked. */
 	private static long times;
 	private static long next;
+	/** The first stamp whose time the card has not been told to write. */
+	private static long unwritten;
 
 	private GpuClock() {}
 
@@ -33,20 +35,30 @@ public final class GpuClock {
 	}
 
 	/**
-	 * Lets the card note when it is done with everything so far.
+	 * Lets the card note when it is done with everything so far. The game gets to know that after the frame.
 	 * @return the number of the stamp, for {@link #isKnown} and {@link #nanos}
 	 */
 	public static long stamp() {
 		prepare();
-		int slot = slot(next);
 		if (times != 0) {
 			MemoryUtil.memPutLong(address(next), 0);
 		}
-		GL33C.glQueryCounter(QUERIES[slot], GL33C.GL_TIMESTAMP);
-		if (times != 0) {
+		GL33C.glQueryCounter(QUERIES[slot(next)], GL33C.GL_TIMESTAMP);
+		return next++;
+	}
+
+	/**
+	 * Has the card write the times of all stamps so far. It finishes everything else before it does so, which would take longer in the
+	 * middle of a frame than to wait for the driver. So this belongs to its end.
+	 */
+	static void write() {
+		if (times == 0) {
+			return;
+		}
+		for (; unwritten < next; unwritten++) {
+			int slot = slot(unwritten);
 			GL45C.glGetQueryBufferObjectui64v(QUERIES[slot], buffer, GL15C.GL_QUERY_RESULT, (long) slot * Long.BYTES);
 		}
-		return next++;
 	}
 
 	/** @return false if so many have come since that the time is gone */

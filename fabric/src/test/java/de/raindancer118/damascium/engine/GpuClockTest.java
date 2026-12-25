@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 
 /** Lemma 50. */
 class GpuClockTest {
-	/** Stamps of a frame at most: its end, the wanted mark, all marks, and both ends of what three stopwatches and the readout take. */
-	private static final int PER_FRAME = 2 + FrameStart.MOST_MARKS + 1 + 2 * 4 + 1;
+	/** Stamps of a frame at most: its end, all marks, and both ends of what three stopwatches and the readout take. */
+	private static final int PER_FRAME = 1 + FrameStart.MOST_MARKS + 1 + 2 * 4 + 1;
 
 	@Test
 	void allThatAreKeptHaveAPlaceOfTheirOwn() {

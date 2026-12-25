@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.Settings;
+import org.lwjgl.opengl.GL32C;
 
 /**
  * Lets only one finished frame wait for the graphics card instead of the three that drivers take in, so what is on the screen follows the
@@ -22,7 +23,7 @@ public final class FramePacing {
 	private static long frame;
 	/** The stamps at the end of the last frames, the last bits of their numbers say where. */
 	private static final long[] ENDS = new long[4];
-	/** The one at the wanted mark of this frame, if {@link #isMarked}. */
+	/** Behind the wanted mark of this frame, or 0 if it has none. */
 	private static long reached;
 	private static final Lateness LATENESS = new Lateness();
 	private static final FrameStart REST = new FrameStart();
@@ -30,7 +31,6 @@ public final class FramePacing {
 	private static final GpuWait NAPS = new GpuWait();
 	private static int marks;
 	private static int wanted = FrameStart.NONE;
-	private static boolean isMarked;
 	private static long begun = System.nanoTime();
 
 	private FramePacing() {}
@@ -47,8 +47,8 @@ public final class FramePacing {
 		}
 		STAMPS.mark();
 		if (marks++ == wanted) {
-			reached = GpuClock.stamp();
-			isMarked = true;
+			// To write a time here, the card would have to finish everything before it goes on. Lemma 50
+			reached = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 		}
 	}
 
@@ -64,6 +64,7 @@ public final class FramePacing {
 			STAMPS.end(REST);
 			ENDS[place(++frame)] = GpuClock.stamp();
 		}
+		GpuClock.write();
 	}
 
 	private static int place(long number) {
@@ -91,7 +92,10 @@ public final class FramePacing {
 		STAMPS.begin(decides && now - begun >= LONG_NANOS);
 		begun = now;
 		marks = 0;
-		isMarked = false;
+		if (reached != 0) {
+			GL32C.glDeleteSync(reached);
+			reached = 0;
+		}
 		wanted = decides && LATENESS.waiting() == 1 ? REST.mark() : FrameStart.NONE;
 	}
 
@@ -119,6 +123,7 @@ public final class FramePacing {
 	}
 
 	private static boolean mayStart() {
-		return isMarked ? GpuClock.isKnown(reached) || isDone(frame) : isDone(frame - LATENESS.waiting());
+		return reached != 0 ? isDone(frame) || GL32C.glClientWaitSync(reached, 0, 0) != GL32C.GL_TIMEOUT_EXPIRED
+				: isDone(frame - LATENESS.waiting());
 	}
 }
