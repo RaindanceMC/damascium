@@ -62,6 +62,9 @@ A tile that is not built yet leaves its place to the coarser one, as long as tha
 *The border to the blocks.* A section of the world is *near* if the engine has built it (`Landscape.ready`). `farpack.glsl` looks up the section of the blocks behind each face, and leaves the face out if that one is near. All four corners ask about the same section, and no face goes from one section into the next where one of them may be near (`TileMesher.mesh`, `staysInSections`).
 Cells are never larger than a section there (`Horizon.cellDistance`). So each section is drawn by exactly one of both, and it changes from one to the other between two pictures. ∎
 
+Tiles that lie three chunks and more within the render distance are left out altogether, as nothing of them would be drawn. But that only holds once their chunks are there: after joining, after a jump, or with a slow server they are not. So `Surroundings` looks for all chunks in that circle whenever
+the player gets to another one, and the tiles are drawn like all others until none was missing for a second, which is enough to build them.
+
 Chunks would be too coarse for that. The engine never builds what nobody can see, like the ground deep below the last chunks, so some of them are never complete. Their water would be drawn twice.
 
 ## 4. No cracks

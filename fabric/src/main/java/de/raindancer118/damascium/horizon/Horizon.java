@@ -96,6 +96,9 @@ public final class Horizon {
 	private long picture;
 	private long lastTidied;
 	private int nearBlocks;
+	private final Surroundings surroundings = new Surroundings();
+	/** Whether the chunks that are {@link #isInside} are there. */
+	private boolean hidesInside;
 	/** What is drawn from its blocks. Less with a shader pack, and that is found again for another chunk or another version. */
 	private NearSections near = NearSections.NONE;
 	private int nearVersion = -1;
@@ -391,6 +394,12 @@ public final class Horizon {
 		if (!place.equals(nearFor)) {
 			keeper.playerMoved(place);
 		}
+		boolean areHere = surroundings.areHere(now, place, Math.max(1, chunks - READY_BLOCKS / CHUNK),
+				level.getChunkSource()::hasChunk);
+		if (areHere != hidesInside) {
+			hidesInside = areHere;
+			selectedFor = null;
+		}
 		boolean hasPack = TerrainPasses.current() != null;
 		if (!hasPack) {
 			near = engine.ready();
@@ -435,8 +444,11 @@ public final class Horizon {
 		return entry.state;
 	}
 
-	/** @return whether all of it is so near that no chunk of it will go soon */
+	/** @return whether all of it is so near that no chunk of it will go soon, and that they are there */
 	private boolean isInside(long tile) {
+		if (!hidesInside) {
+			return false;
+		}
 		int size = TileKey.blocks(TileKey.level(tile));
 		double x = Math.max(Math.abs((double) TileKey.x(tile) * size - selectedFor.x),
 				Math.abs((TileKey.x(tile) + 1.0) * size - selectedFor.x));
