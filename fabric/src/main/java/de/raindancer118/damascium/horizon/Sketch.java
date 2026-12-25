@@ -1,0 +1,443 @@
+package de.raindancer118.damascium.horizon;
+
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.Executor;
+import java.util.function.IntFunction;
+import java.util.function.Supplier;
+import java.util.stream.LongStream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Shows roughly what nobody has seen yet: how high the land is, where there is water and what grows there. That is known about a thousand
+ * times sooner than the chunks themselves. Those replace it as soon as they are there, and it is never stored. See docs/proof/horizon.md,
+ * 9.
+ */
+final class Sketch {
+	/** What is known about a world before anybody makes it. Not for several threads at once. */
+	interface Land {
+		/** @return see {@link Sketch#place} */
+		long at(int blockX, int blockZ);
+	}
+
+	/**
+	 * What a biome looks like. Everything is a number of a block state.
+	 *
+	 * @param biome its number, for the colors
+	 * @param top what the ground is covered with
+	 * @param below what comes to light where it is steep
+	 * @param trees null if there are none
+	 */
+	record Ground(int biome, int top, int below, Tree trees) {}
+
+	/**
+	 * What usually grows somewhere.
+	 *
+	 * @param height in blocks, up to the top
+	 * @param radius of the crown, at most {@link #SPACING}
+	 * @param isPointed whether the crown is a cone that begins near the ground
+	 * @param share how many of the places where a tree could be have one, from 0 to 1
+	 */
+	record Tree(int log, int leaves, int height, float radius, boolean isPointed, float share) {}
+
+	/**
+	 * @param snow what lies on everything where it is cold
+	 * @param ice what is on the water there
+	 * @param sea how high the water is above the floor of the world, in blocks
+	 */
+	record World(Supplier<Land> land, IntFunction<Ground> grounds, int water, int snow, int ice, int sea) {}
+
+	/** A tree that stands somewhere. Heights are above the floor of the world. */
+	private record Planted(float x, float z, int base, int top, Tree tree) {
+		/** @return where the crown ends this far away from its middle */
+		int top(float distance) {
+			float part = Math.min(1, distance / tree.radius);
+			return Math.round(tree.isPointed ? top - part * (top - bottom()) : top - part * part * ROUND);
+		}
+
+		int bottom() {
+			return tree.isPointed ? base + BARE : Math.max(base + BARE, top - CROWN);
+		}
+	}
+
+	/** Places on a grid and one more along each axis, so that everything between them is known. */
+	private static final int SIDE = TileKey.SIDE + 1;
+	/** Instead of a sheet if the generator of some mod cannot say. */
+	private static final long[] NOWHERE = {};
+	/** Tiles of this level and finer ones share places that are a chunk apart. */
+	private static final int FINEST = 4;
+	/** About 40 KB each. As many as somebody can see at once, and some more. */
+	private static final int MOST_SHEETS = 400;
+	private static final int FULL_LIGHT = 15;
+	private static final int OPEN_SKY = FULL_LIGHT << 4;
+	private static final int BELOW_LEAVES = 13 << 4;
+	/** So deep the ground looks like at its top. */
+	private static final int SOIL = 3;
+
+	/** One tree may be in every square of so many blocks. */
+	private static final int SPACING = 6;
+	/** Up to this level every tree has a place of its own. Farther away one is smaller than a cell. */
+	private static final int COARSEST_TREES = 2;
+	/** Of the trunk, below any leaves. */
+	private static final int BARE = 2;
+	private static final int CROWN = 5;
+	/** How much lower a round crown is at its edge. */
+	private static final int ROUND = 2;
+	/** The shortest and the tallest ones of a kind differ by this part of their height. */
+	private static final float UNEVEN = 0.45F;
+
+	/** Little enough to stay before the last place. */
+	private static final float EDGE = 1.0E-3F;
+
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+
+	private static final int GROUND = 13;
+	private static final int SNOW = 12;
+
+	private final World world;
+	private final Executor executor;
+	private final ConcurrentLinkedQueue<Land> lands = new ConcurrentLinkedQueue<>();
+	/** The places for each tile of level {@link #FINEST} and above. Those that were used last are at the end. */
+	private final Long2ObjectLinkedOpenHashMap<CompletableFuture<long[]>> sheets = new Long2ObjectLinkedOpenHashMap<>();
+
+	Sketch(World world, Executor executor) {
+		this.world = world;
+		this.executor = executor;
+	}
+
+	/**
+	 * @param height of the ground above the floor of the world, in blocks
+	 * @param ground the number of a {@link Ground}
+	 */
+	static long place(int height, boolean isSnowy, int ground) {
+		return height | (isSnowy ? 1 << SNOW : 0) | (long) ground << GROUND;
+	}
+
+	private static int height(long place) {
+		return (int) place & Run.MOST_HEIGHT;
+	}
+
+	private Ground ground(long place) {
+		return world.grounds.apply((int) (place >> GROUND));
+	}
+
+	private static long sheet(long tile) {
+		while (TileKey.level(tile) < FINEST) {
+			tile = TileKey.parent(tile);
+		}
+		return tile;
+	}
+
+	/** @return null if everything is ready to {@link #fill} these, otherwise what to wait for */
+	CompletableFuture<?> prepare(long... tiles) {
+		var missing = LongStream.of(tiles).map(Sketch::sheet).distinct().mapToObj(this::places).filter(places -> !places.isDone())
+				.toArray(CompletableFuture[]::new);
+		return missing.length == 0 ? null : CompletableFuture.allOf(missing);
+	}
+
+	private CompletableFuture<long[]> places(long sheet) {
+		synchronized (sheets) {
+			var places = sheets.getAndMoveToLast(sheet);
+			if (places == null) {
+				places = CompletableFuture.supplyAsync(() -> look(sheet), executor).exceptionally(failure -> {
+					LOG.warn("Land that nobody has seen yet is left out", failure);
+					return NOWHERE;
+				});
+				sheets.putAndMoveToLast(sheet, places);
+				if (sheets.size() > MOST_SHEETS) {
+					sheets.removeFirst();
+				}
+			}
+			return places;
+		}
+	}
+
+	private long[] look(long sheet) {
+		var known = lands.poll();
+		var land = known == null ? world.land.get() : known;
+		int level = TileKey.level(sheet);
+		// Coarse tiles have one place for each column, in its middle
+		int middle = level == FINEST ? 0 : 1 << level - 1;
+		var places = new long[SIDE * SIDE];
+		for (int z = 0; z < SIDE; z++) {
+			for (int x = 0; x < SIDE; x++) {
+				places[z * SIDE + x] = land.at(((TileKey.x(sheet) * TileKey.SIDE + x) << level) + middle,
+						((TileKey.z(sheet) * TileKey.SIDE + z) << level) + middle);
+			}
+		}
+		lands.add(land);
+		return places;
+	}
+
+	/**
+	 * Adds what is missing.
+	 *
+	 * @param tile one of those that are {@link #prepare prepared}
+	 * @param columns what is known about it, or null for nothing
+	 */
+	Columns fill(long tile, Columns columns, ChunkScan.Meaning meaning) {
+		var known = columns == null ? Columns.unknown(TileKey.SIDE) : columns;
+		if (isComplete(known)) {
+			return known;
+		}
+		var places = places(sheet(tile)).join();
+		if (places == NOWHERE) {
+			return known;
+		}
+		var to = new Columns.Writer(TileKey.SIDE);
+		var guess = TileKey.level(tile) > FINEST ? new Coarse(tile, places, meaning, to) : new Fine(tile, places, meaning, to);
+		for (int z = 0; z < TileKey.SIDE; z++) {
+			for (int x = 0; x < TileKey.SIDE; x++) {
+				int column = z * TileKey.SIDE + x;
+				if (known.isKnown(column)) {
+					to.copyColumn(known, column);
+				} else {
+					guess.column(x, z);
+				}
+			}
+		}
+		return to.finish(known.plants);
+	}
+
+	static boolean isComplete(Columns columns) {
+		for (int column = 0; column < columns.side * columns.side; column++) {
+			if (!columns.isKnown(column)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Writes the columns of one tile. */
+	private abstract class Guess {
+		final int level;
+		/** In blocks. */
+		final int cell;
+		final int firstX;
+		final int firstZ;
+		final long[] places;
+		private final ChunkScan.Meaning meaning;
+		private final Columns.Writer to;
+
+		Guess(long tile, long[] places, ChunkScan.Meaning meaning, Columns.Writer to) {
+			level = TileKey.level(tile);
+			cell = 1 << level;
+			firstX = TileKey.x(tile) * TileKey.SIDE << level;
+			firstZ = TileKey.z(tile) * TileKey.SIDE << level;
+			this.places = places;
+			this.meaning = meaning;
+			this.to = to;
+		}
+
+		abstract void column(int x, int z);
+
+		/**
+		 * Up to the first cell above the ground.
+		 *
+		 * @param light above it
+		 * @param cover what lies on it
+		 */
+		private void solid(int top, int look, int below, int light, int cover) {
+			int soil = Math.max(0, top - Math.max(1, SOIL >> level));
+			add(soil, top, look, light, cover);
+			if (soil > 0) {
+				add(0, soil, meaning.look(below), light, 0);
+			}
+		}
+
+		private void add(int bottom, int top, int look, int light, int cover) {
+			to.add(Run.of(bottom, top, look, 0, light, cover, false));
+		}
+
+		/** For a place where every tree is smaller than a cell. */
+		final void write(int height, long place, float chance, float unevenness) {
+			var ground = ground(place);
+			var tree = ground.trees;
+			boolean hasTree = tree != null && height >= world.sea && chance < share(tree);
+			write(height, place, tree, hasTree ? height + tallness(tree, unevenness) : 0, 0, 0);
+		}
+
+		/**
+		 * @param crown where the leaves of the tree end, or 0 for none
+		 * @param bare where they begin, or 0 if they go down to the ground
+		 * @param log of the trunk, or 0 if it is not in this column
+		 */
+		final void write(int height, long place, Tree tree, int crown, int bare, int log) {
+			var ground = ground(place);
+			boolean isCold = (place >> SNOW & 1) != 0;
+			int cover = isCold ? meaning.cover(world.snow) : 0;
+			int top = Math.max(1, cells(height));
+			int look = meaning.look(ground.top);
+			int light = OPEN_SKY;
+			if (crown > height) {
+				int bottom = Math.max(top, bare >> level);
+				int leaves = meaning.look(tree.leaves);
+				if (cells(crown) > bottom) {
+					add(bottom, cells(crown), leaves, light, cover);
+					light = bottom > top ? BELOW_LEAVES : light;
+					cover = 0;
+				} else {
+					look = leaves;
+				}
+				if (log != 0 && bottom > top) {
+					add(top, bottom, meaning.look(log), light, 0);
+				}
+			}
+			if (height < world.sea) {
+				int surface = cells(world.sea);
+				if (top < surface) {
+					water(top, surface, isCold);
+				}
+				cover = 0;
+				light = Math.max(1, FULL_LIGHT - (world.sea - height)) << 4;
+			}
+			solid(top, look, ground.below, light, cover);
+			to.endColumn(ground.biome);
+		}
+
+		private void water(int bottom, int surface, boolean isCold) {
+			int drop = ((surface << level) - world.sea) / Run.dropStep(level);
+			if (isCold) {
+				boolean isClear = meaning.substance(world.ice) == Substance.CLEAR;
+				to.add(Run.of(surface - 1, surface, meaning.look(world.ice), isClear ? drop : 0, OPEN_SKY, 0, isClear));
+				surface--;
+				drop = 0;
+			}
+			if (bottom < surface) {
+				to.add(Run.of(bottom, surface, meaning.look(world.water), drop, OPEN_SKY, 0, true));
+			}
+		}
+
+		/** @return how many of them reach so high. One that is filled in part counts, as in {@link TileMerger} */
+		private int cells(int blocks) {
+			return blocks + cell - 1 >> level;
+		}
+
+		/** @return how likely any tree touches a cell */
+		private float share(Tree tree) {
+			float reach = cell + tree.radius;
+			return 1 - (float) Math.exp(-tree.share * reach * reach / (SPACING * SPACING));
+		}
+	}
+
+	/** Has a place for each column. */
+	private final class Coarse extends Guess {
+		Coarse(long tile, long[] places, ChunkScan.Meaning meaning, Columns.Writer to) {
+			super(tile, places, meaning, to);
+		}
+
+		@Override
+		void column(int x, int z) {
+			long place = places[z * SIDE + x];
+			int blockX = firstX + x * cell;
+			int blockZ = firstZ + z * cell;
+			write(height(place), place, random(blockX, blockZ, 1), random(blockX, blockZ, 4));
+		}
+	}
+
+	/** Has several columns between two places. */
+	private final class Fine extends Guess {
+		private static final int SIZE = 1 << FINEST;
+
+		private final int sheetX;
+		private final int sheetZ;
+		/** The first square that may have a tree in this tile. */
+		private final int firstTreeX;
+		private final int firstTreeZ;
+		private final int treesAcross;
+		/** Null if they are smaller than a cell. */
+		private final Planted[] trees;
+
+		Fine(long tile, long[] places, ChunkScan.Meaning meaning, Columns.Writer to) {
+			super(tile, places, meaning, to);
+			sheetX = firstX & -TileKey.blocks(FINEST);
+			sheetZ = firstZ & -TileKey.blocks(FINEST);
+			firstTreeX = Math.floorDiv(firstX, SPACING) - 1;
+			firstTreeZ = Math.floorDiv(firstZ, SPACING) - 1;
+			treesAcross = Math.floorDiv(firstX + TileKey.SIDE * cell, SPACING) + 2 - firstTreeX + 1;
+			trees = level > COARSEST_TREES ? null : new Planted[treesAcross * treesAcross];
+			for (int i = 0; trees != null && i < trees.length; i++) {
+				trees[i] = plant(firstTreeX + i % treesAcross, firstTreeZ + i / treesAcross);
+			}
+		}
+
+		/** @return the tree in this square, or null */
+		private Planted plant(int squareX, int squareZ) {
+			float x = (squareX + random(squareX, squareZ, 5)) * SPACING;
+			float z = (squareZ + random(squareX, squareZ, 6)) * SPACING;
+			var tree = ground(places[nearest(x, z, 0.5F, 0.5F)]).trees;
+			int base = height(x, z);
+			if (tree == null || base < world.sea || random(squareX, squareZ, 1) >= tree.share) {
+				return null;
+			}
+			return new Planted(x, z, base, base + tallness(tree, random(squareX, squareZ, 4)), tree);
+		}
+
+		/** Evenly between the four places around. */
+		private int height(float x, float z) {
+			float inX = Math.clamp((x - sheetX) / SIZE, 0, TileKey.SIDE - EDGE);
+			float inZ = Math.clamp((z - sheetZ) / SIZE, 0, TileKey.SIDE - EDGE);
+			int first = (int) inZ * SIDE + (int) inX;
+			float alongX = inX - (int) inX;
+			float alongZ = inZ - (int) inZ;
+			float north = Sketch.height(places[first]) * (1 - alongX) + Sketch.height(places[first + 1]) * alongX;
+			float south = Sketch.height(places[first + SIDE]) * (1 - alongX) + Sketch.height(places[first + SIDE + 1]) * alongX;
+			return Math.round(north * (1 - alongZ) + south * alongZ);
+		}
+
+		/** @return one of the four places around. With random numbers from 0 to 1, near ones come more often */
+		private int nearest(float x, float z, float chanceX, float chanceZ) {
+			int inX = Math.clamp((int) Math.floor((x - sheetX) / SIZE + chanceX), 0, SIDE - 1);
+			int inZ = Math.clamp((int) Math.floor((z - sheetZ) / SIZE + chanceZ), 0, SIDE - 1);
+			return inZ * SIDE + inX;
+		}
+
+		@Override
+		void column(int x, int z) {
+			int blockX = firstX + x * cell;
+			int blockZ = firstZ + z * cell;
+			float middleX = blockX + cell / 2F;
+			float middleZ = blockZ + cell / 2F;
+			int height = height(middleX, middleZ);
+			// Biomes run into each other instead of meeting along straight lines
+			long place = places[nearest(middleX, middleZ, random(blockX, blockZ, 2), random(blockX, blockZ, 3))];
+			if (trees == null) {
+				write(height, place, random(blockX, blockZ, 1), random(blockX, blockZ, 4));
+				return;
+			}
+			Planted highest = null;
+			int crown = 0;
+			int square = (Math.floorDiv(blockZ, SPACING) - firstTreeZ) * treesAcross + Math.floorDiv(blockX, SPACING) - firstTreeX;
+			for (int near = 0; near < 9; near++) {
+				var tree = trees[square + (near / 3 - 1) * treesAcross + near % 3 - 1];
+				if (tree == null) {
+					continue;
+				}
+				float distance = (float) Math.hypot(tree.x - middleX, tree.z - middleZ) - (cell - 1) / 2F;
+				if (distance < tree.tree.radius && tree.top(Math.max(0, distance)) > crown) {
+					highest = tree;
+					crown = tree.top(Math.max(0, distance));
+				}
+			}
+			if (highest == null) {
+				write(height, place, null, 0, 0, 0);
+			} else {
+				boolean hasTrunk = highest.x >= blockX && highest.x < blockX + cell && highest.z >= blockZ && highest.z < blockZ + cell;
+				write(height, place, highest.tree, crown, highest.bottom(), hasTrunk ? highest.tree.log : 0);
+			}
+		}
+	}
+
+	/** @param unevenness from 0 to 1 */
+	private static int tallness(Tree tree, float unevenness) {
+		return Math.round(tree.height * (1 + UNEVEN * (unevenness - 0.5F)));
+	}
+
+	/** @return from 0 to 1, always the same for the same place */
+	private static float random(int x, int z, int what) {
+		long mixed = (x * 0x9E3779B97F4A7C15L ^ z * 0xC2B2AE3D27D4EB4FL ^ what) * 0xD6E8FEB86659FD93L;
+		return ((mixed ^ mixed >>> 32) * 0xD6E8FEB86659FD93L >>> 40) / (float) (1 << 24);
+	}
+}

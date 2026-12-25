@@ -208,6 +208,10 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 							settings.horizon = HORIZONS[n];
 							Horizon.restart();
 						}),
+				own("sketches", () -> settings.sketches, on -> {
+					settings.sketches = on;
+					Horizon.restart();
+				}),
 				own("explores", () -> settings.explores, on -> {
 					settings.explores = on;
 					Horizon.restart();

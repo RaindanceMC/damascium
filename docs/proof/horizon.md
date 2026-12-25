@@ -170,6 +170,7 @@ This needs no order between both, because faces of far terrain only stand in sec
 - *The world on the disk* (`WorldImport`). In a world of one's own, every chunk that Minecraft has ever stored is read once, those near the player first. Nothing is written into the world, tiles lie next to it in `damascium/`. Several threads read ahead, but a file only counts as read once all that was in it is stored.
 - *The server* (`HorizonServer`). With Damascium on it, it does the same for its worlds as soon as somebody asks, and looks at each chunk again when it is saved. So it knows more than any of its players.
 - *Nobody yet* (`Explorer`). If the player wants that, the world makes the chunks that are missing. These are real ones, stored like all others, because half of a chunk that is thrown away can never be told from a damaged one. The 16 chunks of a tile are handed over together, or else each tile would be put together 16 times. Therefore the world grows, by about 8 KB for each chunk. It rests whenever the server needs more than 35 ms for a tick, and only asks for a few at a time while the player waits for chunks of their own, since both come from the same threads.
+- *A sketch* (`Sketch`). Until any of the others knows a place, a guess is drawn there, see section 9.
 
 *What goes over the network.* Numbers of blocks differ between games with other mods, so a tile names them (`NamedTile`). The player asks for tiles by place, together with the version they have, and the server only sends those that are different. A version is a sum over the content, so two different ones agree by accident once in 4 billion times, until the tile changes again.
 
@@ -198,3 +199,22 @@ Each of the three sizes of waves is a landscape of random heights `n(x, z)` that
 
 A wave that is smaller than two pixels would flicker, so each size fades out before its steps get that small on the screen. What is left far away are the large ones.
 The place in the landscape is worked out in 64 bits for the camera and then taken modulo 256, so waves are as smooth ten million blocks away from the middle of the world as they are there.
+
+## 9. What nobody has seen yet
+
+To fill 128 chunks around a player, a world has to make 51,000 of them, which takes five cores twelve minutes. But how high the land will be does not need a chunk. `GuessedLand` asks the generator about single places.
+
+*Height.* Minecraft's `depth` is 0 where the ground would be without any noise, and changes evenly with the height, so two values tell where that is. From there the final density is asked every 8 blocks upwards while there is stone or downwards until there is some, and then three more times for the last block. Minecraft looks at 8 corners for each 128 blocks of a chunk, and mixes them; this asks at the place itself. Together with the one difference that caves near the surface may open the ground, it is off by one block on average, and by more than 8 at one place in a hundred (`GuessedLandTest`). In amplified worlds it is off by 4, because of the overhangs.
+*Biome.* That is not a guess. The same function is asked with the same numbers, only without a chunk that remembers them.
+
+One place takes 41 µs, one chunk 65 ms. With a place for each chunk, and one for each column where those are wider than 16 blocks, the same 128 chunks are known after 3 seconds of one core.
+
+*What is drawn.* Between four places the height changes evenly. Each kind of biome says what the ground is made of, which trees grow there and how many (`UnseenLand`). Where a tree stands is a number made of the place alone, so tiles agree about it wherever they meet, and so do coarse and fine ones. Water is as high as the generator says, with the `drop` of section 2, so that it goes on where real water ends.
+
+*Nothing of it stays.*
+
+- Tiles only get it while their faces are found (`TileBuilder`). What is stored and what is sent never contains any, so a chunk that is only guessed still counts as unknown, and `Explorer` makes it.
+- Known columns are copied. So a sketch never covers anything that somebody has seen, and is gone as soon as the chunk is there, since then the tile is built anew.
+- Without a generator of Minecraft's kind (flat worlds, the End, generators of mods), without a sky, and in worlds of somebody else nothing is guessed. If the functions of a mod fail, a line in the log says so and the land stays empty as before.
+
+*Is that an advantage over others?* Only a world on this computer has a generator to ask, so on a server nobody sees anything that the server has not sent.

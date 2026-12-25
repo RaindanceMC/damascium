@@ -13,6 +13,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -92,6 +93,11 @@ final class TileKeeper {
 		var thread = new Thread(() -> work(previous), "Damascium horizon");
 		thread.setDaemon(true);
 		thread.start();
+	}
+
+	/** @return for work that belongs to this and may wait */
+	Executor helpers() {
+		return helpers;
 	}
 
 	void playerMoved(ChunkPos player) {

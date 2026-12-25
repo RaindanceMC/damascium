@@ -166,6 +166,8 @@ public final class Settings {
 	public boolean shadesHorizon = true;
 	/** Makes the land there before anybody has been to it, in worlds on this computer. They become larger that way. */
 	public boolean explores = false;
+	/** Shows roughly what the land will be where nobody has been yet, in worlds on this computer. */
+	public boolean sketches = true;
 	/** How many chunks away plants still stand there, up to {@link #ALL_PLANTS}. */
 	public int horizonPlants = ALL_PLANTS;
 	/** Without a shader pack, which never has any there. */

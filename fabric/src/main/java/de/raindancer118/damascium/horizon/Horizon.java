@@ -120,7 +120,8 @@ public final class Horizon {
 				real == null || !Settings.get().explores ? null : new Explorer(real, reach), place, substances, world.hasSky(),
 				this::tileChanged, lastEnd);
 		lastEnd = keeper.end();
-		builder = new TileBuilder(keeper, substances, world.hasSky(),
+		var unseen = real == null ? null : UnseenLand.of(realLevel, world).orElse(null);
+		builder = new TileBuilder(keeper, unseen == null ? null : new Sketch(unseen, keeper.helpers()), substances, world.hasSky(),
 				sea(level));
 		remote = real == null && RemoteTiles.arePossible(level.connection.serverBrand()) ? remote() : null;
 		meshes = new TileMeshes(FarTerrain.get());

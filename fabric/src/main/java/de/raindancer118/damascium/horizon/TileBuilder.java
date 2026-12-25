@@ -45,13 +45,19 @@ final class TileBuilder {
 	private static final int WAIT_MILLIS = 100;
 
 	private final TileKeeper keeper;
+	/** For what nobody knows, or null to leave that out. */
+	private final Sketch sketch;
 	private final ConcurrentLinkedQueue<Built> finished = new ConcurrentLinkedQueue<>();
 	private final ArrayBlockingQueue<TileMesher> meshers = new ArrayBlockingQueue<>(2 * TileKeeper.THREADS);
 	private volatile Substances substances;
 
-	/** @param keeper has the tiles */
-	TileBuilder(TileKeeper keeper, Substances substances, boolean hasSky, int sea) {
+	/**
+	 * @param keeper has the tiles
+	 * @param sketch knows roughly what is missing in them, or null
+	 */
+	TileBuilder(TileKeeper keeper, Sketch sketch, Substances substances, boolean hasSky, int sea) {
 		this.keeper = keeper;
+		this.sketch = sketch;
 		this.substances = substances;
 		while (meshers.remainingCapacity() > 0) {
 			meshers.add(new TileMesher(hasSky, sea));
@@ -65,7 +71,6 @@ final class TileBuilder {
 
 	/** Somebody gets the faces with {@link #next}. */
 	void build(long tile, boolean staysInSections, int blendRadius) {
-		var needed = LongStream.concat(LongStream.of(tile), Arrays.stream(neighbours(tile))).toArray();
 		keeper.now(data -> {
 			boolean isOnItsWay = false;
 			try {
@@ -75,7 +80,11 @@ final class TileBuilder {
 					finished.add(new Built(tile, null));
 				}
 			}
-		}, needed);
+		}, withNeighbours(tile));
+	}
+
+	private static long[] withNeighbours(long tile) {
+		return LongStream.concat(LongStream.of(tile), Arrays.stream(neighbours(tile))).toArray();
 	}
 
 	/** @return those to the north, south, west and east */
@@ -87,17 +96,38 @@ final class TileBuilder {
 			TileKey.of(level, x + 1, z)};
 	}
 
+	private boolean needsSketch(Columns known) {
+		return sketch != null && (known == null || !Sketch.isComplete(known));
+	}
+
+	/** @return null if nothing is there */
+	private Columns filled(long tile, Columns known, Substances substances) {
+		return needsSketch(known) ? sketch.fill(tile, known, substances) : known;
+	}
+
 	/** @return whether there is something to find */
 	private boolean start(TileData data, long tile, boolean staysInSections, int blendRadius) {
-		var columns = data.get(tile);
-		var mesher = columns == null ? null : take();
+		var known = data.get(tile);
+		var knownNeighbours = Arrays.stream(neighbours(tile)).mapToObj(data::get).toArray(Columns[]::new);
+		if (needsSketch(known) || Arrays.stream(knownNeighbours).anyMatch(this::needsSketch)) {
+			var missing = sketch.prepare(withNeighbours(tile));
+			if (missing != null) {
+				missing.thenRun(() -> build(tile, staysInSections, blendRadius));
+				return true;
+			}
+		}
+		var mesher = known == null && sketch == null ? null : take();
 		if (mesher == null) {
 			return false;
 		}
-		var neighbours = Arrays.stream(neighbours(tile)).mapToObj(data::get).toArray(Columns[]::new);
 		Util.backgroundExecutor().execute(() -> {
 			Built built = null;
 			try {
+				var substances = this.substances;
+				var columns = filled(tile, known, substances);
+				var next = neighbours(tile);
+				var neighbours = new Columns[next.length];
+				Arrays.setAll(neighbours, i -> filled(next[i], knownNeighbours[i], substances));
 				var looks = substances.new Looks();
 				looks.open(tile, columns, neighbours, blendRadius);
 				mesher.mesh(looks, columns, TileKey.level(tile), neighbours, staysInSections);
