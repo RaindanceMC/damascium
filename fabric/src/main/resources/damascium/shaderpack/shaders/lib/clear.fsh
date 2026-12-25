@@ -37,6 +37,7 @@ uniform mat4 gbufferModelView;
 uniform mat4 dhProjection;
 #endif
 #include "/lib/water.glsl"
+#include "/lib/night.glsl"
 #include "/lib/mirror.glsl"
 #endif
 
@@ -51,6 +52,9 @@ float dither;
 
 float reachedBy(vec3 from, float facing) {
 	float reached = cloudShadow(from + cameraPosition, light, frameTimeCounter, rainStrength);
+#ifdef HAS_WATER
+	reached = material == WATER ? mix(1.0, reached, CLOUD_SHADE_WATER / 100.0) : reached;
+#endif
 	float open = hasSkylight ? smoothstep(0.55, 0.95, place.w) : 1.0;
 #ifdef DISTANT
 	return reached * open;
@@ -82,7 +86,7 @@ vec4 water() {
 
 	// What lies below, bent by the waves
 	vec2 uv = gl_FragCoord.xy / vec2(viewWidth, viewHeight);
-	vec2 aside = (mat3(gbufferModelView) * vec3(wave.slope.x, 0.0, wave.slope.y)).xy * 0.55 / (1.0 + away * 0.10);
+	vec2 aside = (mat3(gbufferModelView) * vec3(wave.slope.x, 0.0, wave.slope.y)).xy * 0.55 * REFRACTION / 100.0 / (1.0 + away * 0.10);
 	vec3 view;
 	vec2 bent = uv + aside;
 	int seen = seenAt(bent, depthtex1, 1.0, view);
@@ -97,7 +101,7 @@ vec4 water() {
 
 	vec3 mirroredWay = reflect(towards, up);
 	float facing = saturate(-dot(towards, up));
-	float mirror = 0.05 + 0.95 * square(square(1.0 - facing));
+	float mirror = min((0.05 + 0.95 * square(square(1.0 - facing))) * MIRROR_STRENGTH / 100.0, 1.0);
 	vec3 lit = (straight * reached * (0.35 + 0.65 * light.y) + around * open * 1.2) + LEAST_LIGHT + TORCH * torchLight(place.z) * 0.4;
 	lit = max(lit, vec3(brightestDark()));
 	vec3 color;
@@ -111,20 +115,22 @@ vec4 water() {
 	vec3 left = throughWater(way);
 	below *= mix(1.0, caustics(ground.xz + cameraPosition.xz, frameTimeCounter, deep), reached);
 	// Light goes down before it comes back up
-	vec3 color_ = WATER_COLOR * mix(vec3(1.0), tint.rgb * 2.0, 0.55);
-#ifndef DISTANT
-#ifdef WATER_TEXTURE
+	vec3 own = WATER_COLOR * mix(vec3(1.0), tint.rgb * 2.0, BIOME_WATER / 100.0);
+#if WATER_TEXTURE > 0 && !defined DISTANT
 	// What the resource pack draws on water, as far as it can be told apart
 	float drawn = texture(gtexture, place.xy).g - textureLod(gtexture, place.xy, 4.0).g;
-	color_ *= 1.0 + drawn * 2.6 / (1.0 + square(away / 40.0));
+	own *= 1.0 + drawn * 2.6 * WATER_TEXTURE / 100.0 / (1.0 + square(away / 90.0));
 #endif
-#endif
-	vec3 scattered = color_ * lit * (1.0 - left);
+	vec3 scattered = own * lit * (1.0 - left);
 	// The ground is lit as if it lay in the open, so its light still has to come down through the water
 	color = below * left * throughWater(deep) + scattered;
 
 	mirroredWay.y = abs(mirroredWay.y);
-	vec3 above = skyAt(mirroredWay, sun) * mix(0.25, 1.0, open) * smoothstep(0.0, 0.5, place.w);
+	vec3 above = skyAt(mirroredWay, sun);
+#if AURORA > 0 || MILKY_WAY > 0
+	above += nightAt(mirroredWay) * nightIs(sun) * (1.0 - rainStrength);
+#endif
+	above *= mix(0.25, 1.0, open) * smoothstep(0.0, 0.5, place.w);
 	// Where next to nothing is mirrored, nobody misses it
 	if (mirror > 0.045) {
 		vec4 found = mirrored(mat3(gbufferModelView) * scene, mat3(gbufferModelView) * mirroredWay, dither);
@@ -133,7 +139,7 @@ vec4 water() {
 	// The sun is a small spot, but on water a whole street
 	vec3 half_ = normalize(light - towards);
 	float glint = pow(saturate(dot(up, half_)), 900.0) * 34.0 + pow(saturate(dot(up, half_)), 140.0) * 1.3;
-	vec3 shine = straight * reached * glint * (0.1 + mirror);
+	vec3 shine = straight * reached * glint * (0.1 + mirror) * GLINT / 100.0;
 	color = mix(color, above, mirror) + shine;
 
 #if FOAM > 0

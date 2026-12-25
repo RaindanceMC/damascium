@@ -2,6 +2,7 @@
 
 waves.bin   an ocean that repeats itself: its slopes along x and z, its height, and how much the crests are pressed together
 clouds.png  red: where clouds are, green: their bulges, blue: fine wisps, alpha: the web that foam draws on water
+smoke.png   four soft noises that have nothing to do with each other, each value as often as any other
 blocks.png  how far it is to the edge of the nearest cloud, for clouds made of blocks. The edge itself is 0.5, inside is brighter
 """
 
@@ -120,6 +121,11 @@ def clouds(size=512, seed=3):
     return np.stack([shapes * 0.75 + bulges * 0.25, bulges, wisps, foam(size, random)], axis=-1)
 
 
+def smoke(size=256, cells=16, seed=5):
+    random = np.random.default_rng(seed)
+    return np.stack([layered(smooth_noise, size, cells, 2, random, 0.3) for _ in range(4)], axis=-1)
+
+
 def blocks(cells=128, texels=4, reach=2.0, seed=11):
     """Squares that are cloud or sky, and the distance to where one becomes the other, up to so many squares."""
     random = np.random.default_rng(seed)
@@ -142,6 +148,7 @@ def main():
     FOLDER.mkdir(parents=True, exist_ok=True)
     waves().astype("<f2").tofile(FOLDER / "waves.bin")
     Image.fromarray((blocks() * 255 + 0.5).astype(np.uint8), "L").save(FOLDER / "blocks.png", optimize=True)
+    Image.fromarray((smoke() * 255 + 0.5).astype(np.uint8), "RGBA").save(FOLDER / "smoke.png", optimize=True)
     Image.fromarray((clouds() * 255 + 0.5).astype(np.uint8), "RGBA").save(FOLDER / "clouds.png", optimize=True)
 
 

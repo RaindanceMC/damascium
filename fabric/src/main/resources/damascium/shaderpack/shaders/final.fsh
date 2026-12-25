@@ -14,6 +14,7 @@ uniform float viewHeight;
 uniform int isEyeInWater;
 uniform ivec2 eyeBrightnessSmooth;
 uniform float blindness;
+uniform int frameCounter;
 uniform float darknessFactor;
 
 in vec2 uv;
@@ -39,7 +40,7 @@ vec3 aroundEye(vec3 light, float away, vec3 direction) {
 		// Brighter where the light comes from
 		float towards = 0.35 + 0.95 * square(direction.y * 0.5 + 0.5) * 2.0;
 		vec3 water = WATER_COLOR * (sunLight() * 0.4 + skyLight() * 0.9) * (0.10 + 0.90 * open) + vec3(0.0004, 0.0012, 0.0016);
-		vec3 left = exp(-WATER_LOST * vec3(0.20, 0.17, 0.155) * away);
+		vec3 left = exp(-WATER_LOST * vec3(0.20, 0.17, 0.155) * (100.0 / DIVING_CLARITY) * away);
 		light = light * left + water * 1.5 * towards * (1.0 - left);
 	} else if (isEyeInWater == 2) {
 		light = mix(vec3(1.3, 0.24, 0.02), light, exp(-away * 1.6));
@@ -52,7 +53,10 @@ vec3 aroundEye(vec3 light, float away, vec3 direction) {
 
 // From light to what a screen can show. Straight in the middle, bright parts slowly turn white
 vec3 toScreen(vec3 light) {
-	light *= 1.0 * BRIGHTNESS / 100.0;
+	// Eyes see no colors in the dark, and what is left of them turns blue
+	float dim = exp(-luminance(light) * 26.0) * NIGHT_VISION / 100.0;
+	light = mix(light, luminance(light) * vec3(0.72, 0.98, 1.42), 0.45 * dim);
+	light *= vec3(RED, GREEN, BLUE) / 100.0 * BRIGHTNESS / 100.0;
 	float before = luminance(light);
 	const float WHITE = 6.5;
 	vec3 each = light * (1.0 + light / (WHITE * WHITE)) / (1.0 + light);
@@ -61,15 +65,23 @@ vec3 toScreen(vec3 light) {
 	vec3 shown = mix(light * together / max(before, 1e-4), each, 0.62);
 	shown = toColor(saturate(shown));
 	// A bit more contrast
-	shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), 0.52);
+	shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), 0.52 * CONTRAST / 100.0);
 	float grey = luminance(shown);
-	return mix(vec3(grey), shown, 1.05 * SATURATION / 100.0);
+	// Pale colors gain more than those that are strong already
+	float strong = max(shown.r, max(shown.g, shown.b)) - min(shown.r, min(shown.g, shown.b));
+	float more = 1.0 + (VIBRANCE - 100.0) / 100.0 * 0.6 * square(1.0 - strong);
+	return mix(vec3(grey), shown, 1.05 * SATURATION / 100.0 * more);
 }
 
 void main() {
 	ivec2 at = ivec2(gl_FragCoord.xy);
 	ivec2 last = ivec2(viewWidth, viewHeight) - 1;
 	vec3 light = texelFetch(colortex3, at, 0).rgb;
+#if COLOR_FRINGES > 0
+	vec2 fringe = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * 0.020 * COLOR_FRINGES / 100.0;
+	light.r = textureLod(colortex3, uv - fringe, 0.0).r;
+	light.b = textureLod(colortex3, uv + fringe, 0.0).b;
+#endif
 #if SHARPNESS > 0
 	vec3 a = texelFetch(colortex3, min(at + ivec2(1, 0), last), 0).rgb;
 	vec3 b = texelFetch(colortex3, max(at - ivec2(1, 0), ivec2(0)), 0).rgb;
@@ -91,6 +103,12 @@ void main() {
 	light = mix(light, bloom(), 0.075 * BLOOM / 100.0 * (isEyeInWater == 1 ? 2.5 : 1.0));
 #endif
 	vec3 shown = toScreen(light);
+#if VIGNETTE > 0
+	shown *= mix(1.0, smoothstep(0.95, 0.25, length(uv - 0.5)), VIGNETTE / 200.0);
+#endif
+#if GRAIN > 0
+	shown += (ditherAt(gl_FragCoord.xy, frameCounter) - 0.5) * 0.06 * GRAIN / 100.0 * (1.0 - 0.6 * luminance(shown));
+#endif
 	// Hides the steps between 8 bits
 	color = vec4(shown + (ditherAt(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }

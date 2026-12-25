@@ -1,0 +1,17 @@
+#version 330 compatibility
+// By day there is nothing to draw
+#include "/lib/common.glsl"
+#include "/lib/night.glsl"
+
+uniform mat4 gbufferModelViewInverse;
+uniform vec3 sunPosition;
+uniform bool hasSkylight;
+
+out vec2 uv;
+
+void main() {
+	vec3 sun = normalize(mat3(gbufferModelViewInverse) * sunPosition);
+	bool isNight = hasSkylight && nightIs(sun) > 0.0 && (MILKY_WAY > 0 || auroraTonight() > 0.0);
+	gl_Position = isNight ? ftransform() : vec4(2.0, 2.0, 2.0, 1.0);
+	uv = gl_MultiTexCoord0.xy;
+}

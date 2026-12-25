@@ -1,7 +1,8 @@
 // Moves the corners of plants. Neighbours move alike, so nothing tears apart
 vec3 waved(vec3 world, int material, bool isTop, float open, float time, float rain) {
 #ifdef WAVING_PLANTS
-	float strength = open * (1.0 + 1.2 * rain);
+	time *= WIND_SPEED / 100.0;
+	float strength = WIND_STRENGTH / 100.0 * open * (1.0 + 1.2 * rain);
 	bool isLoose = material == LEAVES || material == HANGING;
 	if (!isLoose && !(material == PLANT && isTop) && material != PLANT_TOP) {
 		return world;

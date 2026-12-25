@@ -66,7 +66,7 @@ void main() {
 	vec3 light = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
 	vec3 sun = normalize(mat3(gbufferModelViewInverse) * sunPosition);
 	vec3 straight = cloudLight();
-	vec3 around = skyLight();
+	vec3 around = cloudSky();
 	float facing = dot(direction, light);
 	// Clouds send most of the light onwards, so their edges glow in front of the sun
 	float glow = 0.62 + 0.38 * square(facing * 0.5 + 0.5) + 1.7 * pow(saturate(facing), 24.0);
@@ -89,8 +89,8 @@ void main() {
 		float arrives = exp(-before * 1.5) * (0.55 + 0.45 * height);
 		// Little light comes out of the edge that is seen first, more once it has bounced around
 		float powder = 1.0 - 0.45 * exp(-density * 3.0);
-		vec3 color = straight * arrives * powder * glow * 0.78 + around * (0.50 + 0.55 * height);
-		float passes = exp(-density * part * 0.085);
+		vec3 color = CLOUD_BRIGHTNESS / 100.0 * (straight * arrives * powder * glow * 0.78 + around * (0.50 + 0.55 * height));
+		float passes = exp(-density * part * 0.085 * CLOUD_OPACITY / 95.0);
 		sum += left * (1.0 - passes) * color;
 		left *= passes;
 	}

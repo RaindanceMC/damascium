@@ -29,6 +29,11 @@ float brightestDark() {
 	return texelFetch(colortex7, ivec2(3, 0), 0).r;
 }
 
+// What the sky gives to clouds. Down here eyes get used to the night, up there it stays dark
+vec3 cloudSky() {
+	return texelFetch(colortex7, ivec2(4, 0), 0).rgb;
+}
+
 // From all of the sky together
 vec3 skyLight() {
 	return texelFetch(colortex7, ivec2(1, 0), 0).rgb;

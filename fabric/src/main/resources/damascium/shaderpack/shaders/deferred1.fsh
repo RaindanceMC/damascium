@@ -7,14 +7,6 @@ uniform float frameTimeCounter;
 uniform mat4 gbufferProjection;
 uniform float viewHeight;
 
-#include "/lib/space.glsl"
-#include "/lib/sky.glsl"
-#include "/lib/shadow.glsl"
-#include "/lib/clouds.glsl"
-#include "/lib/light.glsl"
-#include "/lib/water.glsl"
-#include "/lib/haze.glsl"
-#include "/lib/blocks.glsl"
 
 uniform sampler2D colortex0;
 uniform sampler2D colortex1;
@@ -31,55 +23,21 @@ uniform int heldBlockLightValue2;
 uniform bool hasSkylight;
 uniform bool hasCeiling;
 
+#include "/lib/space.glsl"
+#include "/lib/sky.glsl"
+#include "/lib/shadow.glsl"
+#include "/lib/clouds.glsl"
+#include "/lib/light.glsl"
+#include "/lib/water.glsl"
+#include "/lib/haze.glsl"
+#include "/lib/blocks.glsl"
+#include "/lib/heaven.glsl"
+
 in vec2 uv;
 
 /* RENDERTARGETS: 2,6 */
 layout(location = 0) out vec3 picture;
 layout(location = 1) out vec3 behindWater;
-
-float random(vec2 cell) {
-	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-vec3 stars(vec3 direction, vec3 sun) {
-	// They turn with the sun
-	vec3 east = normalize(cross(vec3(0.0, 0.0, 1.0), sun));
-	vec3 at = vec3(dot(direction, sun), dot(direction, east), dot(direction, cross(sun, east)));
-	vec3 size = abs(at);
-	vec2 side = size.x > size.y && size.x > size.z ? at.yz / size.x : size.y > size.z ? at.xz / size.y + 7.0 : at.xy / size.z + 17.0;
-	vec2 cell = floor(side * 90.0);
-	float number = random(cell);
-	if (number < 0.965) {
-		return vec3(0.0);
-	}
-	vec2 off = fract(side * 90.0) - 0.5 - 0.5 * (vec2(random(cell + 3.1), random(cell + 5.7)) - 0.5);
-	float bright = square(square(random(cell + 9.3))) * 1.6 + 0.12;
-	return mix(vec3(1.0, 0.82, 0.66), vec3(0.72, 0.84, 1.0), random(cell + 1.7)) * bright * smoothstep(0.16, 0.02, length(off));
-}
-
-vec3 skyBehind(vec3 direction, vec3 sun) {
-	vec3 light = skyAt(direction, sun);
-	if (!hasSkylight) {
-		return hasCeiling ? light : light + stars(direction, normalize(vec3(0.3, 0.8, 0.5))) * 0.5 + vec3(0.05, 0.02, 0.08) * square(1.0 - abs(direction.y));
-	}
-	float clear = 1.0 - rainStrength;
-	float isUp = smoothstep(-0.02, 0.05, direction.y);
-	float night = smoothstep(0.02, -0.16, sun.y);
-	if (night > 0.0) {
-		light += stars(direction, sun) * night * clear * isUp * 0.55;
-	}
-	float toSun = dot(direction, sun);
-	vec3 disc = sunLight() + 0.4;
-	light += disc * smoothstep(0.99935, 0.99965, toSun) * clear * isUp * 9.0;
-	light += disc * pow(saturate(toSun), 700.0) * 0.55 * clear * isUp;
-	float toMoon = -toSun;
-	if (toMoon > 0.999 && night > 0.0) {
-		vec2 spot = vec2(dot(direction, normalize(cross(sun, vec3(0.0, 0.0, 1.0)))), direction.z);
-		float grey = 0.75 + 0.35 * textureLod(clouds, spot * 9.0, 0.0).r;
-		light += vec3(0.80, 0.88, 1.0) * grey * smoothstep(0.99945, 0.99965, toMoon) * clear * isUp * 0.9 * night;
-	}
-	return light;
-}
 
 void main() {
 	vec4 data = texelFetch(colortex1, ivec2(gl_FragCoord.xy), 0);
@@ -92,7 +50,7 @@ void main() {
 	vec3 sun = normalize(mat3(gbufferModelViewInverse) * sunPosition);
 	vec3 light = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
 	if (seen == NOTHING) {
-		picture = skyBehind(scene / away, sun);
+		picture = heaven(scene / away, sun, frameTimeCounter);
 	} else {
 		vec4 color = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0);
 		vec3 paint = toLight(color.rgb);
@@ -109,7 +67,12 @@ void main() {
 				levels.y = sqrt(levels.y);
 			}
 			float held = float(max(heldBlockLightValue, heldBlockLightValue2)) / 15.0;
-			levels.x = max(levels.x, held - away / 15.0);
+#if HELD_LIGHT > 0
+			levels.x = max(levels.x, (held - away / 15.0) * HELD_LIGHT / 100.0);
+#endif
+#if TORCH_FLICKER > 0
+			levels.x *= flicker(frameTimeCounter);
+#endif
 			vec3 straight = sunLight();
 			vec3 world = scene + cameraPosition;
 			float facing = facingSun(normal, light, material);
@@ -152,5 +115,9 @@ void main() {
 		picture = picture * cloud.a + cloud.rgb;
 	}
 #endif
+	float bow = hasSkylight && isEyeInWater == 0 ? rainbowNow(sun) : 0.0;
+	if (bow > 0.0) {
+		picture += rainbow(scene / away, sun) * sunLight() * bow * 0.05 * (seen == NOTHING ? 1.0 : 1.0 - exp(-away / 220.0));
+	}
 	behindWater = picture;
 }

@@ -1,6 +1,7 @@
 #version 330 compatibility
 #include "/lib/common.glsl"
 #include "/lib/atmosphere.glsl"
+#include "/lib/night.glsl"
 
 uniform sampler2D gameLight;
 uniform mat4 gbufferModelViewInverse;
@@ -13,10 +14,10 @@ uniform int frameCounter;
 uniform bool hasSkylight;
 uniform bool hasCeiling;
 
-const float SUN = 6.4;
+const float SUN = 6.4 * float(SUN_BRIGHTNESS) / 100.0;
 const float SKY = 5.0;
-const vec3 MOON = vec3(0.46, 0.66, 1.0) * 0.26;
-const vec3 STARLIGHT = vec3(0.014, 0.021, 0.040);
+const vec3 MOON = vec3(0.50, 0.68, 1.0) * 0.085;
+const vec3 STARLIGHT = vec3(0.0032, 0.0046, 0.0074);
 
 /* RENDERTARGETS: 7 */
 layout(location = 0) out vec3 light;
@@ -30,7 +31,7 @@ vec3 sky(vec3 direction, vec3 sun) {
 	// The bright rim of the horizon reaches far up, and above it the blue is a soft one
 	vec3 rim = airLight(normalize(vec3(direction.x, 0.03, direction.z)), sun);
 	vec3 day = airLight(direction, sun);
-	day = mix(vec3(luminance(day)), day, 0.96) * mix(1.0, 0.80, smoothstep(0.1, 0.5, direction.y));
+	day = mix(vec3(luminance(day)), day, 0.96 * BLUE_SKY / 100.0) * mix(1.0, 0.80, smoothstep(0.1, 0.5, direction.y));
 	day = mix(day, rim * vec3(0.95, 0.90, 1.02), exp(-square(direction.y / 0.235))) * SUN * SKY;
 	// Nicer than the truth: a horizon with a bit of violet instead of green, and evenings all over the sky
 	float low = square(1.0 - saturate(direction.y));
@@ -42,7 +43,7 @@ vec3 sky(vec3 direction, vec3 sun) {
 	vec3 clear = day + night * (NIGHT_BRIGHTNESS / 100.0);
 	// Clouds everywhere let light through, but no color
 	vec3 grey = luminance(clear) * vec3(0.82, 0.88, 1.0) * (0.95 - 0.45 * thunderStrength);
-	return mix(clear, grey, rainStrength * 0.92);
+	return mix(clear, grey, rainStrength * 0.92) * SKY_BRIGHTNESS / 100.0;
 }
 
 vec3 direct(vec3 sun) {
@@ -52,7 +53,7 @@ vec3 direct(vec3 sun) {
 	// The real one would be deep red long before it sets
 	color = mix(vec3(luminance(color)), color, 0.62 * WARMTH / 100.0) * mix(vec3(1.0), vec3(1.04, 0.98, 0.88), WARMTH / 100.0);
 	color *= mix(vec3(1.0), vec3(1.30, 0.86, 0.50), isDay ? evening(sun) : 0.0);
-	color *= isDay ? vec3(SUN) : MOON * 4.2 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
+	color *= isDay ? vec3(SUN) : MOON * 9.0 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
 	// When one goes down the other comes up, and their shadows change places
 	return color * smoothstep(0.015, 0.11, abs(sun.y)) * (1.0 - 0.93 * rainStrength);
 }
@@ -99,6 +100,12 @@ void main() {
 		sum += sky(normalize(vec3(1.0, 0.7, 0.0)), sun) + sky(normalize(vec3(-1.0, 0.7, 0.0)), sun);
 		sum += sky(normalize(vec3(0.0, 0.7, 1.0)), sun) + sky(normalize(vec3(0.0, 0.7, -1.0)), sun);
 		// Eyes get used to the night
-		light = sum / 5.0 * mix(2.4, 1.0, smoothstep(-0.18, 0.06, sun.y));
+		light = sum / 5.0 * (at.x == 4 ? 1.0 : mix(5.0, 1.0, smoothstep(-0.18, 0.06, sun.y)));
+#if AURORA_LIGHT > 0
+		vec3 low;
+		vec3 high;
+		auroraColors(low, high);
+		light += (low + high) * auroraTonight() * nightIs(sun) * (1.0 - rainStrength) * 0.010 * AURORA_LIGHT / 100.0;
+#endif
 	}
 }

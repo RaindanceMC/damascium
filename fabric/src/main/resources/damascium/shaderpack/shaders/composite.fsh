@@ -58,7 +58,7 @@ void main() {
 	float thick = isWet ? 0.020 : 0.00042 * (1.0 + 5.0 * square(1.0 - saturate(light.y * 1.6))) * (1.0 + 2.0 * rainStrength) * HAZE / 100.0;
 	float forward = 0.22 + 1.5 * pow(saturate(c * 0.5 + 0.5), 7.0);
 	float amount = sum * thick * forward * (0.35 + 0.65 * outside);
-	vec3 color = sunLight() * amount * (isWet ? vec3(0.16, 0.62, 0.74) : vec3(1.0));
+	vec3 color = sunLight() * amount * (SHAFT_STRENGTH / 100.0) * (isWet ? vec3(0.16, 0.62, 0.74) : vec3(1.0));
 	// The pictures before make it smooth
 	vec3 far_ = direction * min(length(scene), 60.0) + cameraPosition - previousCameraPosition;
 	vec4 before = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(far_, 1.0));

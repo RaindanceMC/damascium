@@ -2,11 +2,11 @@ uniform sampler2D clouds;
 uniform sampler2D blocks;
 
 const float CLOUD_LOW = float(CLOUD_HEIGHT);
-const float CLOUD_THICK = 56.0;
-const float CLOUD_SIZE = 1.0 / 2100.0;
+const float CLOUD_THICK = 56.0 * float(CLOUD_THICKNESS) / 100.0;
+const float CLOUD_SIZE = 1.0 / (21.0 * float(CLOUD_WIDTH));
 
 float cloudWind(float time) {
-	return time * 0.0011;
+	return time * 0.0011 * CLOUD_SPEED / 100.0;
 }
 
 // How thick the clouds are at a place in the world, before anything is taken away from their edges
@@ -16,13 +16,13 @@ float cloudCover(vec2 at, float time, float rain) {
 }
 
 // Clouds made of blocks. The texture knows how far it is to their edges, so a ray gets to them in a few steps
-const float BLOCK = 14.0;
-const float BLOCK_HIGH = 8.5;
+const float BLOCK = 0.14 * float(CLOUD_WIDTH);
+const float BLOCK_HIGH = 0.085 * float(CLOUD_THICKNESS);
 const float BLOCK_ROUND = 2.4;
 
 // How many meters it is to the edge of a cloud, seen from above. Below 0 outside
 float insideBlocks(vec2 at, float time) {
-	float edge = textureLod(blocks, (at / BLOCK + vec2(time * 0.05, 0.0)) / 128.0, 0.0).r;
+	float edge = textureLod(blocks, (at / BLOCK + vec2(time * 0.05 * CLOUD_SPEED / 100.0, 0.0)) / 128.0, 0.0).r;
 	return (edge * 4.0 - 2.0 + (CLOUD_AMOUNT - 100.0) * 0.009 - 0.10) * BLOCK;
 }
 
@@ -44,7 +44,7 @@ float cloudShadow(vec3 world, vec3 light, float time, float rain) {
 #else
 	float shade = smoothstep(0.0, 0.16, cloudCover(above, time, rain)) * smoothstep(0.03, 0.2, light.y);
 #endif
-	return 1.0 - 0.72 * shade * (1.0 - rain);
+	return 1.0 - 0.72 * CLOUD_SHADE / 100.0 * shade * (1.0 - rain);
 #else
 	return 1.0;
 #endif

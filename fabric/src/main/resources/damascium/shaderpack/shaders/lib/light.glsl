@@ -12,6 +12,11 @@ float openSky(float level) {
 	return square(level) * level * 0.75 + level * 0.25;
 }
 
+// Fire is never still. Several slow waves together do not look like one
+float flicker(float time) {
+	return 1.0 - TORCH_FLICKER / 100.0 * (0.14 + 0.07 * sin(time * 9.1) + 0.05 * sin(time * 14.3 + 1.0) + 0.04 * sin(time * 23.7 + 2.0));
+}
+
 // Where nothing shines there still is a bit
 const vec3 LEAST_LIGHT = vec3(0.017, 0.019, 0.025) * float(CAVE_BRIGHTNESS) / 100.0;
 
@@ -23,7 +28,7 @@ vec3 lightAround(vec3 normal, vec2 levels, float occlusion, vec3 fromSky, vec3 f
 	vec3 bounced = (fromSun * 0.10 + fromSky * 0.22) * (1.0 - 0.75 * up);
 	vec3 sky = (fromSky * (0.42 + 0.58 * up) + bounced) * open;
 	vec3 torch = TORCH * torchLight(levels.x) * (0.86 + 0.14 * abs(normal.y));
-	vec3 light = (sky + LEAST_LIGHT) * mix(1.0, occlusion, 0.92) + torch * mix(1.0, occlusion, 0.7);
+	vec3 light = (sky + LEAST_LIGHT) * mix(1.0, occlusion, 0.92 * CORNER_SHADE / 100.0) + torch * mix(1.0, occlusion, 0.7 * CORNER_SHADE / 100.0);
 	return max(light, vec3(brightestDark() * (0.95 + 0.20 * normal.y) * mix(1.0, occlusion, 0.6)));
 }
 
@@ -35,7 +40,7 @@ float facingSun(vec3 normal, vec3 light, int material) {
 	}
 	if (material == LEAVES || material == HANGING) {
 		// Leaves shine through
-		return max(facing, 0.0) * 0.98 + 0.36 * saturate(facing * 0.5 + 0.7);
+		return max(facing, 0.0) * 0.98 + 0.36 * saturate(facing * 0.5 + 0.7) * LEAF_GLOW / 100.0;
 	}
 	return max(facing, 0.0);
 }
