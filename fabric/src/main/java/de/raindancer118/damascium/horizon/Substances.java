@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.horizon;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.engine.FarFaces;
 import de.raindancer118.damascium.engine.FarTextures;
 import de.raindancer118.damascium.mixin.SpriteContentsAccessor;
@@ -13,6 +14,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.concurrent.locks.LockSupport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -60,6 +62,8 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 	private static final int WHITE = -1;
 	/** Of a texture that is not tinted. */
 	private static final int NO_TINT = -1;
+	/** Longer than the game takes to exchange all textures. */
+	private static final long REPLACING_NANOS = 20_000_000;
 
 	/**
 	 * @param look the state that stands for this one and all that look the same
@@ -232,13 +236,21 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 		try {
 			return find(id);
 		} catch (RuntimeException failure) {
-			if (atlas.getSprite(MissingTextureAtlasSprite.getLocation()) != missing) {
-				// Others are there by now, and the caller gets them soon
+			if (isOutdated()) {
+				// The caller gets the new ones soon
 				throw failure;
 			}
 			LoggerFactory.getLogger("Damascium").warn("Far away, {} is left out", Block.BLOCK_STATE_REGISTRY.byId(id), failure);
 			return NOTHING;
 		}
+	}
+
+	/** @return whether the game has other textures by now. It throws the old ones away a moment before it has the new ones */
+	private boolean isOutdated() {
+		if (!RenderSystem.isOnRenderThread()) {
+			LockSupport.parkNanos(REPLACING_NANOS);
+		}
+		return atlas.getSprite(MissingTextureAtlasSprite.getLocation()) != missing;
 	}
 
 	private Kind find(int id) {
