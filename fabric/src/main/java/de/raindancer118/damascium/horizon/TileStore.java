@@ -2,6 +2,7 @@ package de.raindancer118.damascium.horizon;
 
 import com.mojang.datafixers.DataFixer;
 import java.io.IOException;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -13,6 +14,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.DirectoryLock;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -23,7 +25,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** Tiles on the disk, in the same files that Minecraft has for its chunks: one folder for each level, and 32 x 32 tiles in a file. */
-final class TileStore implements TileData.Storage, AutoCloseable {
+final class TileStore implements TileData.Storage {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** Others are not read. */
 	static final int FORMAT = 2;
@@ -36,6 +38,12 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 	private final ResourceKey<Level> dimension;
 	private final Registry<Biome> biomes;
 	private final DataFixer fixer;
+	/** Null until somebody needs a file. */
+	private DirectoryLock lock;
+	/** Another game has the same files. Without them, everything only stays in memory for a while. */
+	private boolean isTaken;
+	/** Set by the threads that write. */
+	private volatile boolean hasFailed;
 
 	TileStore(Path folder, String name, ResourceKey<Level> dimension, Registry<Biome> biomes, DataFixer fixer) {
 		this.fixer = fixer;
@@ -66,8 +74,25 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 		return new ChunkPos(TileKey.x(tile), TileKey.z(tile));
 	}
 
+	/** Two games may play on the same server, and each would write over what the other one has just stored. */
+	private boolean isOurs() {
+		if (lock == null && !isTaken) {
+			try {
+				lock = DirectoryLock.create(folder);
+			} catch (IOException | OverlappingFileLockException failure) {
+				isTaken = true;
+				hasFailed = true;
+				LOG.warn("Far terrain is not stored this time, the files are not free", failure);
+			}
+		}
+		return lock != null;
+	}
+
 	@Override
 	public Columns read(long tile) {
+		if (!isOurs()) {
+			return null;
+		}
 		var file = file(tile);
 		if (!files.contains(file)) {
 			if (!Files.exists(file)) {
@@ -95,6 +120,9 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 
 	@Override
 	public void write(long tile, Columns columns) {
+		if (!isOurs()) {
+			return;
+		}
 		var named = NamedTile.of(columns, biomes);
 		var tag = new CompoundTag();
 		tag.putInt("format", FORMAT);
@@ -104,6 +132,7 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 		tag.put("biomes", list(named.biomes()));
 		files.add(file(tile));
 		level(TileKey.level(tile)).write(place(tile), tag).exceptionally(failure -> {
+			hasFailed = true;
 			LOG.error("Far terrain at {} cannot be stored", place(tile), failure);
 			return null;
 		});
@@ -115,7 +144,20 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 		return list;
 	}
 
-	/** Only returns when everything is on the disk. */
+	@Override
+	public boolean isSafe() {
+		for (var level : levels) {
+			if (level != null) {
+				// May get here before the listener of write
+				level.synchronize(false).exceptionally(failure -> {
+					hasFailed = true;
+					return null;
+				}).join();
+			}
+		}
+		return !hasFailed;
+	}
+
 	@Override
 	public void close() {
 		for (var level : levels) {
@@ -125,6 +167,13 @@ final class TileStore implements TileData.Storage, AutoCloseable {
 				} catch (IOException failure) {
 					LOG.error("Far terrain is not stored completely", failure);
 				}
+			}
+		}
+		if (lock != null) {
+			try {
+				lock.close();
+			} catch (IOException failure) {
+				LOG.warn("The files of far terrain stay locked", failure);
 			}
 		}
 	}

@@ -15,7 +15,7 @@ public final class AtlasSizes {
 	/** Called whenever an atlas was put together. */
 	public static void stitched(int texture, int width, int height, int levels) {
 		SIZES.put(texture, new int[] {width, height, levels});
-		SurfaceMaps.forget();
+		Shading.texturesChanged();
 	}
 
 	/** @return how many sizes of an atlas there are, from the whole one down */

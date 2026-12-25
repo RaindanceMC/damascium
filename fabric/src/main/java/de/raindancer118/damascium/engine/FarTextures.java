@@ -11,8 +11,8 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The textures of far terrain, with and without a shader pack. The color of a face already has their mean, so all that is taken from them is how much
- * lighter or darker each point is. See docs/proof/horizon.md, 5. For several threads.
+ * The textures of far terrain, with and without a shader pack. The color of a face already has their mean, so all that is taken from them
+ * is how much lighter or darker each point is. See docs/proof/horizon.md, 5. For several threads.
  *
  * <p>A texture keeps its number for as long as the game runs. So faces from before a change of textures stay right.
  */

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.raindancer118.damascium.horizon.TileData.Scanned;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -68,12 +69,16 @@ class WorldImportTest {
 		return new WorldImport(folder.resolve("region"), folder.resolve("horizon/imported.txt"), source, WorldImportTest::read);
 	}
 
+	private static Scanned scanned(Supply.Found chunk) {
+		return new Scanned(chunk.pos(), null);
+	}
+
 	private List<ChunkPos> takeAll(WorldImport world, Predicate<ChunkPos> isKnown) {
 		var found = new ArrayList<ChunkPos>();
 		while (!world.isDone()) {
 			for (var chunk : world.next(PLAYER, isKnown)) {
 				try {
-					chunk.read().ifPresent(any -> found.add(any.pos()));
+					chunk.read(WorldImportTest::scanned).ifPresent(any -> found.add(any.pos()));
 				} catch (UncheckedIOException leftOut) {
 					assertEquals("damaged", leftOut.getCause().getMessage());
 				}
@@ -135,6 +140,29 @@ class WorldImportTest {
 		asked.clear();
 		assertTrue(takeAll(start(), pos -> false).contains(bad));
 		assertTrue(asked.stream().allMatch(pos -> pos.getRegionX() == 0 && pos.getRegionZ() == 0));
+	}
+
+	/** Its blocks may need textures that are not there yet. */
+	@Test
+	void comesBackForWhatNobodyCouldUse() {
+		var world = start();
+		var used = new HashSet<ChunkPos>();
+		while (!world.isDone()) {
+			for (var chunk : world.next(PLAYER, pos -> false)) {
+				try {
+					chunk.read(found -> {
+						if (found.pos().equals(new ChunkPos(2, 2))) {
+							throw new IllegalStateException("no textures");
+						}
+						return scanned(found);
+					}).ifPresent(any -> used.add(any.pos()));
+				} catch (IllegalStateException tooEarly) {
+					assertEquals("no textures", tooEarly.getMessage());
+				}
+			}
+		}
+		world.stored();
+		assertEquals(List.of(new ChunkPos(2, 2)), takeAll(start(), used::contains));
 	}
 
 	/** Otherwise a crash could leave holes for ever. */

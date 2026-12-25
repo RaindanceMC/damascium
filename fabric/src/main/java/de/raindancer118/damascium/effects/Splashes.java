@@ -17,10 +17,7 @@ public final class Splashes {
 		swarm.move(i);
 		swarm.width[i] = swarm.height[i] = swarm.a[i] * (0.6F + 0.7F * swarm.progress(i));
 		swarm.fade(i, swarm.b[i], 3, swarm.life[i] * 2 / 3);
-		if ((swarm.age[i] & 3) == 0 && !Ground.isInFluid(swarm.x[i], swarm.y[i] - 0.08, swarm.z[i])) {
-			return false;
-		}
-		return true;
+		return (swarm.age[i] & 3) != 0 || Ground.isInFluid(swarm.x[i], swarm.y[i] - 0.08, swarm.z[i]);
 	};
 
 	private Splashes() {}

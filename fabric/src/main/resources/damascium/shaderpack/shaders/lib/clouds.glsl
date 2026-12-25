@@ -32,6 +32,19 @@ float toBlocks(vec3 at, float time) {
 	return length(max(out_, 0.0)) + min(max(out_.x, out_.y), 0.0) - BLOCK_ROUND;
 }
 
+#if CLOUD_STYLE == 0
+const float CLOUD_HIGH = BLOCK_HIGH;
+#else
+const float CLOUD_HIGH = CLOUD_THICK;
+#endif
+
+// How far away the clouds begin, below 0 if there are none in this direction
+float cloudsAfter(vec3 direction, float eye) {
+	float low = CLOUD_LOW - eye;
+	float high = low + CLOUD_HIGH;
+	return low <= 0.0 && high >= 0.0 ? 0.0 : (low > 0.0 ? low : high) / direction.y;
+}
+
 // How much of the sun they let through on its way to this place
 float cloudShadow(vec3 world, vec3 light, float time, float rain) {
 #if CLOUDS == 0
@@ -44,7 +57,7 @@ float cloudShadow(vec3 world, vec3 light, float time, float rain) {
 #else
 	float shade = smoothstep(0.0, 0.16, cloudCover(above, time, rain)) * smoothstep(0.03, 0.2, light.y);
 #endif
-	return 1.0 - 0.72 * CLOUD_SHADE / 100.0 * shade * (1.0 - rain);
+	return world.y > CLOUD_LOW + CLOUD_HIGH ? 1.0 : 1.0 - 0.72 * CLOUD_SHADE / 100.0 * shade * (1.0 - rain);
 #else
 	return 1.0;
 #endif

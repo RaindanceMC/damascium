@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -14,6 +15,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.visitors.FieldSelector;
 import net.minecraft.nbt.visitors.SkipFields;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.world.level.ChunkPos;
@@ -23,6 +25,8 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /** The files of a world on this computer, those of older versions too. */
 final class StoredWorld {
+	/** Names of folders that stand for others, and what would be empty. */
+	private static final Pattern OUTSIDE = Pattern.compile("(?<=^|/)(\\.{1,2}|)(?=/|$)");
 	/** Of chunks that do not say it. */
 	private static final int OLDEST_VERSION = -1;
 	/** What nobody needs far away, and what would take most of the time. */
@@ -78,8 +82,13 @@ final class StoredWorld {
 
 	/** @param root for all dimensions of the world */
 	static Path folder(Path root, Level level) {
-		var dimension = level.dimension().location();
-		return root.resolve(dimension.getNamespace()).resolve(dimension.getPath());
+		return folder(root, level.dimension().location());
+	}
+
+	/** A server may call its dimensions whatever it likes, and that must not lead anywhere else. */
+	static Path folder(Path root, ResourceLocation dimension) {
+		var name = dimension.getNamespace() + "/" + dimension.getPath();
+		return root.resolve(OUTSIDE.matcher(name).replaceAll("_"));
 	}
 
 	/** @param folder where to remember which files are done, for this format of tiles */

@@ -63,4 +63,23 @@ class TileFormatTest {
 				stored.biomes());
 		assertThrows(IndexOutOfBoundsException.class, () -> half.columns(SIDE, look -> look));
 	}
+
+	/** Otherwise a server could send any number of them on top of each other. */
+	@Test
+	void runsThatOverlapAreFound() {
+		// A biome, two runs, and for each how far down it begins, its height, its look, its light and its cover
+		byte[] fine = {1, 2, 5, 4 << 4, 0, 0, 0, 2, 3 << 4, 0, 0, 0};
+		assertEquals(2, columnsOf(fine).size());
+		// Five bytes with all bits say -1, so the second one begins inside of the first
+		byte[] up = {1, 2, 5, 4 << 4, 0, 0, 0, -1, -1, -1, -1, 0x7F, 3 << 4, 0, 0, 0};
+		assertThrows(IllegalArgumentException.class, () -> columnsOf(up));
+		byte[] empty = {1, 1, 5, 0, 0, 0, 0};
+		assertThrows(IllegalArgumentException.class, () -> columnsOf(empty));
+		byte[] belowTheWorld = {1, 1, -1, 0x1F, 1 << 4, 0, 0, 0};
+		assertThrows(IllegalArgumentException.class, () -> columnsOf(belowTheWorld));
+	}
+
+	private static Columns columnsOf(byte... cells) {
+		return new TileFormat(cells, new int[] {4}, new int[0], new int[] {0}).columns(1, cover -> cover);
+	}
 }

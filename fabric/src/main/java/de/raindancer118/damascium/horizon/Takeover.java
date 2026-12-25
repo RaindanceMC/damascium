@@ -5,6 +5,7 @@ import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,8 @@ public final class Takeover implements Supply {
 
 	private static Takeover current;
 	private static TileKeeper keeper;
+	/** The last keeper may still store something until then. */
+	private static CountDownLatch lastEnd;
 
 	private final IDhApiLevelWrapper level;
 	private final BorrowedChunk.World world;
@@ -68,7 +71,8 @@ public final class Takeover implements Supply {
 		current = new Takeover(theirs, new BorrowedChunk.World(biomes, game.level.getMinBuildHeight(), game.level.getHeight()), player);
 		var store = new TileStore(Horizon.folder(game.level), "horizon", game.level.dimension(), biomes, game.getFixerUpper());
 		keeper = new TileKeeper(store, current, null, player, Horizon.substances(game.level), game.level.dimensionType().hasSkyLight(),
-				tile -> {}, keeper);
+				tile -> {}, lastEnd);
+		lastEnd = keeper.end();
 	}
 
 	private static IDhApiLevelWrapper theirs(ClientLevel level) {
@@ -89,14 +93,15 @@ public final class Takeover implements Supply {
 			current.isDone = true;
 			current = null;
 			keeper.close();
+			keeper = null;
 		}
 	}
 
 	/** Waits until everything is stored, but not forever. */
 	static void finish(long millis) {
 		stop();
-		if (keeper != null) {
-			keeper.join(millis);
+		if (lastEnd != null) {
+			TileKeeper.await(lastEnd, millis);
 		}
 	}
 
@@ -120,7 +125,7 @@ public final class Takeover implements Supply {
 				if (isKnown.test(pos)) {
 					lastRing = ring;
 				} else {
-					chunks.add(() -> read(pos, ring));
+					chunks.add(scanner -> read(pos, ring).map(scanner));
 				}
 			}
 		}

@@ -11,7 +11,6 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.maps.MapId;
@@ -23,6 +22,8 @@ public final class TooltipPictures {
 	private static final int MAP_SIZE = 72;
 	private static final int MAP_PIXELS = 128;
 	private static final int ICON = 9;
+	/** Nobody can eat more than that. */
+	private static final int FULL_STOMACH = 20;
 	private static final int SHADE_COLOR = 0x30FFFFFF;
 	private static final int SATURATION_COLOR = 0xFFE0B040;
 	private static final ResourceLocation FULL = ResourceLocation.withDefaultNamespace("hud/food_full");
@@ -33,13 +34,17 @@ public final class TooltipPictures {
 
 	private record Map(MapId id) implements TooltipComponent {}
 
-	private record Food(FoodProperties properties) implements TooltipComponent {}
+	private record Food(int nutrition, float saturation) implements TooltipComponent {}
 
 	private TooltipPictures() {}
 
 	/** @return what to show for an item that has no picture of its own */
 	public static Optional<TooltipComponent> of(ItemStack stack) {
-		if (!Settings.get().tooltipPictures) {
+		return Settings.get().tooltipPictures ? pictureOf(stack) : Optional.empty();
+	}
+
+	static Optional<TooltipComponent> pictureOf(ItemStack stack) {
+		if (stack.has(DataComponents.HIDE_TOOLTIP) || stack.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP)) {
 			return Optional.empty();
 		}
 		var contents = stack.get(DataComponents.CONTAINER);
@@ -52,7 +57,7 @@ public final class TooltipPictures {
 			return Optional.of(new Map(map));
 		}
 		var food = stack.get(DataComponents.FOOD);
-		return food == null ? Optional.empty() : Optional.of(new Food(food));
+		return food == null ? Optional.empty() : Optional.of(new Food(Math.min(food.nutrition(), FULL_STOMACH), food.saturation()));
 	}
 
 	/** @return null for what Minecraft or another mod knows */
@@ -60,7 +65,7 @@ public final class TooltipPictures {
 		return switch (what) {
 			case Box box -> new BoxPicture(box.items);
 			case Map map -> new MapPicture(map.id);
-			case Food food -> new FoodPicture(food.properties);
+			case Food food -> new FoodPicture(food);
 			default -> null;
 		};
 	}
@@ -123,7 +128,7 @@ public final class TooltipPictures {
 		}
 	}
 
-	private record FoodPicture(FoodProperties food) implements ClientTooltipComponent {
+	private record FoodPicture(Food food) implements ClientTooltipComponent {
 		@Override
 		public int getHeight() {
 			return ICON + 4;
@@ -141,7 +146,8 @@ public final class TooltipPictures {
 				graphics.blitSprite(2 * i + 1 == food.nutrition() ? HALF : FULL, x + i * ICON, y, ICON, ICON);
 			}
 			// The line below lasts as long as the food keeps one going
-			graphics.fill(x, y + ICON, x + Math.round(Math.min(food.saturation(), 20) / 2 * ICON), y + ICON + 1, SATURATION_COLOR);
+			graphics.fill(x, y + ICON, x + Math.round(Math.min(food.saturation(), FULL_STOMACH) / 2 * ICON), y + ICON + 1,
+					SATURATION_COLOR);
 		}
 	}
 }

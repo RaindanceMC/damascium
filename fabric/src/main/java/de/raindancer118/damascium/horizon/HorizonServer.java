@@ -8,9 +8,11 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -36,20 +38,17 @@ public final class HorizonServer {
 
 	private final Registry<Biome> biomes;
 	private final ChunkBlocks.World world;
-	private final ServerLevel level;
 	private final TileKeeper keeper;
 	/** Of the tiles that somebody has asked for. Only for the thread of the keeper. */
 	private final Long2IntOpenHashMap versions = new Long2IntOpenHashMap();
 
 	private HorizonServer(ServerLevel level) {
-		this.level = level;
 		biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
 		world = ChunkBlocks.World.of(level);
 		var folder = StoredWorld.folder(level);
 		var store = new TileStore(folder, "horizon", level.dimension(), biomes, level.getServer().getFixerUpper());
 		keeper = new TileKeeper(store, StoredWorld.of(level, folder, world), null, new ChunkPos(level.getSharedSpawnPos()),
-				new BlockShapes(),
-				world.hasSky(), versions::remove, null);
+				new BlockShapes(), world.hasSky(), versions::remove, null);
 	}
 
 	/** Whether players may ask. Who plays in a world of their own has {@link Horizon}. */
@@ -89,11 +88,19 @@ public final class HorizonServer {
 			int version = question.versions()[i];
 			if (TileKey.level(tile) <= TileKey.HIGHEST_LEVEL && TileKey.distance(tile, player.getX(), player.getZ()) < farthest) {
 				waiting.incrementAndGet();
-				keeper.now(data -> {
-					waiting.decrementAndGet();
-					connection.send(new ClientboundCustomPayloadPacket(answer(question.world(), data, tile, version)));
-				});
+				keeper.now(data -> send(connection, () -> answer(question.world(), data, tile, version), waiting));
 			}
+		}
+	}
+
+	/** A player who asks but never reads would fill up the memory, so an answer only counts as given once it is on its way. */
+	private static void send(Connection connection, Supplier<TileMessage.Answer> answer, AtomicInteger waiting) {
+		Runnable end = waiting::decrementAndGet;
+		try {
+			connection.send(new ClientboundCustomPayloadPacket(answer.get()), PacketSendListener.thenRun(end));
+		} catch (RuntimeException failure) {
+			end.run();
+			throw failure;
 		}
 	}
 
@@ -124,7 +131,7 @@ public final class HorizonServer {
 		var horizon = ALL.remove(level);
 		if (horizon != null) {
 			horizon.keeper.close();
-			horizon.keeper.join(LAST_WAIT_MILLIS);
+			TileKeeper.await(horizon.keeper.end(), LAST_WAIT_MILLIS);
 		}
 	}
 }

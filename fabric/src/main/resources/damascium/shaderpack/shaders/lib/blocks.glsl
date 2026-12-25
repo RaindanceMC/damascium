@@ -34,6 +34,8 @@ vec4 blockClouds(vec3 direction, float end, vec3 light, vec3 sun, float pixel) {
 	float before = max(-toBlocks(place + light * 5.0, frameTimeCounter), 0.0);
 	float edge = max(insideBlocks(place.xz, frameTimeCounter), 0.0);
 	float arrives = 0.15 + 0.85 * mix(exp(-edge * 0.16), 1.0, smoothstep(0.15, 0.9, high)) * exp(-before * 0.30);
+	// The sides get less than the top, or there would be no edge between them from above
+	arrives *= mix(0.72, 1.0, smoothstep(0.55, 1.0, high));
 	float glow = 0.80 + 0.9 * pow(saturate(dot(direction, light)), 12.0);
 	vec3 color = CLOUD_BRIGHTNESS / 100.0 * (cloudLight() * arrives * glow * 0.58 + cloudSky() * vec3(1.06, 1.0, 0.96) * (0.62 + 0.40 * high));
 	float fade = exp(-hit / 1700.0);

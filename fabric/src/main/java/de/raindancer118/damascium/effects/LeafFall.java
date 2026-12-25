@@ -5,6 +5,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -204,6 +205,6 @@ final class LeafFall implements Source, Mote {
 
 	/** Like a sine from 0 to 1 instead of a whole circle. */
 	static float wave(float turns) {
-		return net.minecraft.util.Mth.sin(turns * net.minecraft.util.Mth.TWO_PI);
+		return Mth.sin(turns * Mth.TWO_PI);
 	}
 }

@@ -11,11 +11,20 @@ import net.minecraft.world.level.ChunkPos;
  * asked for last. Only for one thread.
  */
 final class TileData {
-	interface Storage {
+	interface Storage extends AutoCloseable {
 		/** @return null if there is none */
 		Columns read(long tile);
 
 		void write(long tile, Columns columns);
+
+		/** @return whether everything that was ever written has arrived, waits for the last of it */
+		default boolean isSafe() {
+			return true;
+		}
+
+		/** Only returns when everything has arrived. */
+		@Override
+		default void close() {}
 	}
 
 	/** What a chunk looks like from far away. */

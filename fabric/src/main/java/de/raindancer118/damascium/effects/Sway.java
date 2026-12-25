@@ -41,7 +41,7 @@ public final class Sway implements Source {
 	private int next;
 
 	/** Swings around the point it hangs on. */
-	private static final class Lantern extends Moving {
+	static final class Lantern extends Moving {
 		private final float phase;
 		private final float open;
 		/** When it has to come to rest, or as long as nobody knows. */
@@ -111,6 +111,12 @@ public final class Sway implements Source {
 		isOn = true;
 		float now = Movers.now(0);
 		TOUCHES.long2ObjectEntrySet().removeIf(touch -> Math.abs(now - touch.getValue().time) > 5 * CALMING);
+		for (var moving : Movers.all()) {
+			// Those far away may be none of the known places any more
+			if (here.distance(moving.pos.getX() + 0.5, moving.pos.getY() + 0.5, moving.pos.getZ() + 0.5) > LEAVES * LEAVES) {
+				release(moving, now);
+			}
+		}
 		// Four of them in each tick
 		int count = here.count(Site.HANGING);
 		for (int i = 0; i < Math.min(4, count); i++) {
@@ -123,7 +129,7 @@ public final class Sway implements Source {
 		var state = here.level.getBlockState(pos);
 		double distance = here.distance(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
 		if (!Site.HANGING.mayBe(state) || distance > LEAVES * LEAVES) {
-			release(pos, now);
+			release(Movers.at(pos), now);
 			return;
 		}
 		if (distance < NEAR * NEAR) {
@@ -137,14 +143,15 @@ public final class Sway implements Source {
 		float open = here.level.getBrightness(LightLayer.SKY, pos) >= OUTSIDE ? 1 : 0;
 		boolean isTouched = TOUCHES.containsKey(pos.asLong());
 		if (open == 0 && !isTouched) {
-			release(pos, now);
-		} else if (Movers.at(pos) == null && distance < NEAR * NEAR && Movers.count() < MOST_LANTERNS) {
+			release(Movers.at(pos), now);
+		} else if (Movers.at(pos) == null && distance < NEAR * NEAR && Movers.all().size() < MOST_LANTERNS) {
 			Movers.add(new Lantern(pos, state, open));
 		}
 	}
 
-	private static void release(BlockPos pos, float now) {
-		if (Movers.at(pos) instanceof Lantern lantern && lantern.end == Float.MAX_VALUE) {
+	/** @param moving anything, or null */
+	private static void release(Moving moving, float now) {
+		if (moving instanceof Lantern lantern && lantern.end == Float.MAX_VALUE) {
 			lantern.end = now + EASING;
 		}
 	}
@@ -206,5 +213,6 @@ public final class Sway implements Source {
 	static void stop() {
 		isOn = false;
 		TOUCHES.clear();
+		Movers.all().forEach(moving -> release(moving, Movers.now(0)));
 	}
 }

@@ -75,6 +75,11 @@ abstract class CameraMixin {
 		setPosition(photo.place());
 	}
 
+	@Inject(method = "reset", at = @At("HEAD"))
+	private void damascium$forget(CallbackInfo ci) {
+		CameraMotion.forget();
+	}
+
 	@Unique
 	private void damascium$follow() {
 		rotation.transform(0, 0, -1, forwards);

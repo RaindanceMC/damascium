@@ -25,12 +25,12 @@ import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * The terrain of Distant Horizons on the graphics card, for shader packs. It is stored in less than a third of the space, and like nearby
- * only those faces are drawn that the last picture has shown or that turn out to be visible against their depth. Nothing is ever missing,
- * see docs/proof/far.md.
+ * Far terrain on the graphics card, ours and with a shader pack that of Distant Horizons as well. It takes less than a third of the space
+ * that Distant Horizons needs for it, and like nearby only those faces are drawn that the last picture has shown or that turn out to be
+ * visible against their depth. Nothing is ever missing, see docs/proof/far.md.
  */
 public final class FarTerrain {
-	/** What Distant Horizons sends as one buffer. */
+	/** What came as one buffer. */
 	public static final class Mesh {
 		private final int id;
 		private final boolean areTextured;

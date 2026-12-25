@@ -4,6 +4,7 @@ import static org.lwjgl.opengl.GL44C.*;
 import static org.lwjgl.opengl.GL45C.glTextureSubImage2D;
 
 import de.raindancer118.damascium.mixin.SpriteContentsAccessor;
+import java.util.Arrays;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
@@ -36,12 +37,25 @@ final class VoxelLooks {
 
 	private final Textures.Volume image;
 	private final Look[] known = new Look[Block.BLOCK_STATE_REGISTRY.size()];
+	private final int room;
 	/** Zero is nothing. */
 	private int next = 1;
 
 	/** @param image with two sides, six places in a row for each kind of block */
 	VoxelLooks(Textures.Volume image) {
 		this.image = image;
+		room = room(image.width(), image.height());
+	}
+
+	/** @return how many kinds there is room for, the one that is nothing included. A row ends with a whole one, and numbers have 16 bits */
+	static int room(int width, int height) {
+		return Math.min(width / SIDES * height, 1 << Short.SIZE);
+	}
+
+	/** The textures are others now, or they have moved to other places. */
+	void forget() {
+		Arrays.fill(known, null);
+		next = 1;
 	}
 
 	private Look look(BlockState state) {
@@ -101,7 +115,6 @@ final class VoxelLooks {
 		var game = Minecraft.getInstance();
 		var model = game.getBlockRenderer().getBlockModel(state);
 		var random = RandomSource.create(42);
-		boolean isFull = next * SIDES >= image.width() * image.height();
 		var places = new short[SIDES * 4];
 		int tint = NO_TINT;
 		int top = 0;
@@ -132,7 +145,7 @@ final class VoxelLooks {
 		// Ground that is green on top is green as a whole
 		int color = top != 0 ? top : (int) (red / SIDES) | (int) (green / SIDES) << 8 | (int) (blue / SIDES) << 16;
 		int number = 0;
-		if (!isFull) {
+		if (next < room) {
 			number = next++;
 			int perRow = image.width() / SIDES;
 			glTextureSubImage2D(image.texture().getAsInt(), 0, number % perRow * SIDES, number / perRow, SIDES, 1, GL_RGBA_INTEGER,

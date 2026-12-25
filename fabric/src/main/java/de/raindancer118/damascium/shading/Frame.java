@@ -191,6 +191,11 @@ public final class Frame {
 		before.set();
 	}
 
+	/** There is no world any more, for now. */
+	public static void worldLeft() {
+		Shading.worldLeft();
+	}
+
 	/** Some block became another one. */
 	public static void blockChanged(BlockPos pos) {
 		VoxelVolume.changed(pos);

@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.horizon;
 
+import de.raindancer118.damascium.horizon.TileData.Scanned;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -116,7 +117,7 @@ final class WorldImport implements Supply {
 		for (; next < SIDE * SIDE && chunks.size() < STEP; next++) {
 			var pos = new ChunkPos(place.x * SIDE + everyOther(next), place.z * SIDE + everyOther(next >> 1));
 			if (!isKnown.test(pos)) {
-				chunks.add(() -> read(from, pos));
+				chunks.add(scanner -> read(from, pos, scanner));
 			}
 		}
 		return chunks;
@@ -147,9 +148,9 @@ final class WorldImport implements Supply {
 	}
 
 	/** On any thread. */
-	private Optional<Found> read(Region from, ChunkPos pos) {
+	private Optional<Scanned> read(Region from, ChunkPos pos, Function<Found, Scanned> scanner) {
 		try {
-			return from.read(pos).flatMap(reader);
+			return from.read(pos).flatMap(reader).map(scanner);
 		} catch (IOException damaged) {
 			isAnyMissing = true;
 			throw new UncheckedIOException(damaged);

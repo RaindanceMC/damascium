@@ -1,7 +1,9 @@
 package de.raindancer118.damascium.horizon;
 
+import de.raindancer118.damascium.horizon.TileData.Scanned;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import net.minecraft.world.level.ChunkPos;
 
@@ -12,8 +14,11 @@ interface Supply extends AutoCloseable {
 
 	/** One that can be read on any thread. */
 	interface Chunk {
-		/** @return empty if it is not finished, or if nobody has it after all */
-		Optional<Found> read();
+		/**
+		 * @param scanner takes the chunk while it is read, so that it comes again another time if that fails
+		 * @return empty if it is not finished, or if nobody has it after all
+		 */
+		Optional<Scanned> read(Function<Found, Scanned> scanner);
 	}
 
 	/** @return whether there is nothing left to find, or nobody left to ask */

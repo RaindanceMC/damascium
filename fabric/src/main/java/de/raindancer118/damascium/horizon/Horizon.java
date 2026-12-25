@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -23,6 +24,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
@@ -60,8 +62,8 @@ public final class Horizon {
 	/** Messages from the server come on other threads. */
 	private static volatile Horizon current;
 	private static FarPainter painter;
-	/** May still store something. */
-	private static TileKeeper last;
+	/** The last one may still store something until then. */
+	private static CountDownLatch lastEnd;
 
 	private final ClientLevel level;
 	private final Registry<Biome> biomes;
@@ -71,7 +73,7 @@ public final class Horizon {
 	private final RealChunks real;
 	private final TileKeeper keeper;
 	private final TileBuilder builder;
-	/** Null if the server does not know far terrain. Otherwise everything comes from there. */
+	/** Null if the server does not know far terrain. Otherwise everything comes from there, as soon as it answers. */
 	private final RemoteTiles remote;
 	/** Tiles that are not the same any more. */
 	private final ConcurrentLinkedQueue<Long> changed = new ConcurrentLinkedQueue<>();
@@ -116,12 +118,18 @@ public final class Horizon {
 		var substances = substances(level);
 		keeper = new TileKeeper(store, real == null ? null : StoredWorld.of(realLevel, folder, world),
 				real == null || !Settings.get().explores ? null : new Explorer(real, reach), place, substances, world.hasSky(),
-				changed::add, last);
-		last = keeper;
+				this::tileChanged, lastEnd);
+		lastEnd = keeper.end();
 		builder = new TileBuilder(keeper, substances, world.hasSky(), sea(level));
-		var connection = Minecraft.getInstance().getConnection();
-		remote = real == null && RemoteTiles.arePossible(connection) ? new RemoteTiles(connection, level, biomes, keeper) : null;
+		remote = real == null && RemoteTiles.arePossible(level.connection.serverBrand()) ? remote() : null;
 		meshes = new TileMeshes(FarTerrain.get());
+	}
+
+	private RemoteTiles remote() {
+		// Minecraft itself only has it once there is a player, and the first world comes before that
+		var connection = level.connection;
+		return new RemoteTiles(question -> connection.send(new ServerboundCustomPayloadPacket(question)), level.dimension().location(),
+				biomes, keeper);
 	}
 
 	/** @return see {@link Caves}. That of a flat world is its floor */
@@ -200,8 +208,8 @@ public final class Horizon {
 		if (IS_SHADOWED) {
 			Takeover.finish(LAST_WAIT_MILLIS);
 		}
-		if (last != null) {
-			last.join(LAST_WAIT_MILLIS);
+		if (lastEnd != null) {
+			TileKeeper.await(lastEnd, LAST_WAIT_MILLIS);
 		}
 	}
 
@@ -278,8 +286,16 @@ public final class Horizon {
 	}
 
 	private void scan(LevelChunk chunk) {
-		if (remote == null) {
+		if (remote == null || !remote.hasAnswered()) {
 			keeper.scan(ChunkBlocks.of(chunk, level, world));
+		}
+	}
+
+	/** On the thread of the keeper. */
+	private void tileChanged(long tile) {
+		changed.add(tile);
+		if (remote != null) {
+			remote.changed(tile);
 		}
 	}
 

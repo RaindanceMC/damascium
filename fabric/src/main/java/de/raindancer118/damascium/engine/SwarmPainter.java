@@ -43,6 +43,8 @@ public final class SwarmPainter {
 	private final int sides;
 	private int vertexArray;
 	private int entries;
+	/** Whether {@link #entries} are those of an earlier tick. */
+	private boolean isOutdated = true;
 	private ByteBufferBuilder corners;
 
 	/** @param isCube whether they are little blocks instead of pictures */
@@ -66,12 +68,13 @@ public final class SwarmPainter {
 		if (count == 0) {
 			return;
 		}
+		isOutdated |= isNew;
 		RenderSystem.setShader(GameRenderer::getParticleShader);
 		RenderSystem.disableCull();
 		if (usesCorners || !GpuFeatures.INSTANCES || Shading.isOn() || ReplacedShaders.rain()) {
 			drawCorners(memory, count, x, y, z, partialTick);
 		} else {
-			drawInstances(memory, count, isNew || entries == 0, x, y, z, partialTick);
+			drawInstances(memory, count, x, y, z, partialTick);
 		}
 		RenderSystem.enableCull();
 	}
@@ -90,7 +93,7 @@ public final class SwarmPainter {
 		}
 	}
 
-	private void drawInstances(long memory, int count, boolean isNew, float x, float y, float z, float partialTick) {
+	private void drawInstances(long memory, int count, float x, float y, float z, float partialTick) {
 		// Gives every texture the place that Minecraft's own shader would read it from
 		var shader = RenderSystem.getShader();
 		shader.setDefaultUniforms(VertexFormat.Mode.QUADS, RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(),
@@ -113,7 +116,8 @@ public final class SwarmPainter {
 			create();
 		}
 		TerrainRenderer.bindVertexArray(vertexArray);
-		if (isNew) {
+		if (isOutdated) {
+			isOutdated = false;
 			GL15C.glBindBuffer(GL15C.GL_ARRAY_BUFFER, entries);
 			GL15C.nglBufferData(GL15C.GL_ARRAY_BUFFER, (long) count * BYTES, memory, GL15C.GL_STREAM_DRAW);
 		}

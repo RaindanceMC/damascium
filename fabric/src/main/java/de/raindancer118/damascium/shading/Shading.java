@@ -301,6 +301,21 @@ public final class Shading {
 		}
 	}
 
+	/** An atlas was put together, so nothing in it has to be where it was. */
+	static void texturesChanged() {
+		SurfaceMaps.forget();
+		if (pipeline != null && pipeline.voxels != null) {
+			pipeline.voxels.forgetTextures();
+		}
+	}
+
+	/** Nothing of the world may stay in memory. */
+	static void worldLeft() {
+		if (pipeline != null && pipeline.voxels != null) {
+			pipeline.voxels.forget();
+		}
+	}
+
 	public static boolean isOn() {
 		return pipeline != null;
 	}

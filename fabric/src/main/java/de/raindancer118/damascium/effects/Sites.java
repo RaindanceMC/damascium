@@ -3,6 +3,7 @@ package de.raindancer118.damascium.effects;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -28,6 +29,8 @@ final class Sites {
 	private static final long MOST_NANOS = 150_000;
 	/** In ticks, between looks at what is known already. */
 	private static final int AGAIN = 3;
+	/** After so many of these looks, chunks may have come that were not there before. */
+	private static final int COMING = 7;
 
 	/** Which kinds a block may belong to, as bits. */
 	private final ToIntFunction<BlockState> kinds;
@@ -40,8 +43,11 @@ final class Sites {
 	private int[] steps = {};
 	private int reach = -1;
 	private int next;
+	/** Whether the chunk of any of them was not there yet. */
+	private boolean isAnyMissing;
 	private int sinceNear;
 	private int sinceScan;
+	private int sinceMissing;
 	private long middle = Long.MIN_VALUE;
 	private boolean isChanged;
 	private int wanted;
@@ -111,6 +117,13 @@ final class Sites {
 				return false;
 			}
 			sinceScan = 0;
+			if (isAnyMissing && ++sinceMissing >= COMING) {
+				// Goes through all of them once more, those that are known take no time
+				sinceMissing = 0;
+				isAnyMissing = false;
+				next = 0;
+				return true;
+			}
 			// Those next to the player are looked at every other time
 			int count = steps.length;
 			int index = (sinceNear++ & 1) == 0 ? sinceNear / 2 % Math.min(27, count) : sinceNear / 2 % count;
@@ -148,7 +161,7 @@ final class Sites {
 				}
 			}
 		}
-		Arrays.sort(steps, java.util.Comparator.comparingInt(Sites::distance));
+		Arrays.sort(steps, Comparator.comparingInt(Sites::distance));
 		return Arrays.stream(steps).mapToInt(Integer::intValue).toArray();
 	}
 
@@ -179,6 +192,7 @@ final class Sites {
 		}
 		var chunk = level.getChunkSource().getChunkNow(sectionX, sectionZ);
 		if (chunk == null) {
+			isAnyMissing = true;
 			return;
 		}
 		var section = chunk.getSection(index);

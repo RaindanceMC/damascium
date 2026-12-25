@@ -55,6 +55,10 @@ public final class Hinged extends Moving {
 				|| !Effects.HERE.isInReach(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5)) {
 			return;
 		}
+		if (!Effects.HERE.level.tickRateManager().runsNormally()) {
+			// Time stands still, and the door would never arrive
+			return;
+		}
 		List<Hinge> hinges;
 		if (now.getBlock() instanceof FenceGateBlock) {
 			hinges = ofGate(now);

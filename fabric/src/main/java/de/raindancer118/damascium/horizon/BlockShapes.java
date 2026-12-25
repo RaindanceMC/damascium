@@ -16,6 +16,8 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * What blocks become far away as far as a server can tell, which has no textures. Comes to the same as {@link Substances} for the blocks of
@@ -28,24 +30,22 @@ final class BlockShapes implements ChunkScan.Meaning {
 	/** How much of one of its sides something has to reach over to count as a plant. */
 	private static final double LEAST_UPRIGHT = 0.25;
 
-	private final AtomicReferenceArray<Substance> substances = new AtomicReferenceArray<>(Block.BLOCK_STATE_REGISTRY.size());
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+
+	/** What {@link ChunkScan.Meaning} wants to know about a state. */
+	private record Kind(Substance substance, int look, int plant) {}
+
+	private final AtomicReferenceArray<Kind> kinds = new AtomicReferenceArray<>(Block.BLOCK_STATE_REGISTRY.size());
 
 	@Override
 	public Substance substance(int state) {
-		var substance = substances.get(state);
-		if (substance == null) {
-			substance = find(Block.stateById(state));
-			substances.set(state, substance);
-		}
-		return substance;
+		return kind(state).substance;
 	}
 
 	/** Far away, the states of a block look alike. */
 	@Override
 	public int look(int state) {
-		var blocks = Block.stateById(state);
-		var fluid = blocks.getFluidState();
-		return Block.getId(!fluid.isEmpty() && isLiquid(ofBlock(blocks)) ? whole(fluid) : blocks.getBlock().defaultBlockState());
+		return kind(state).look;
 	}
 
 	@Override
@@ -56,33 +56,57 @@ final class BlockShapes implements ChunkScan.Meaning {
 	/** Everything that a player's {@link Substances} may find something in, those leave out the rest. */
 	@Override
 	public int plant(int state) {
-		var plant = Block.stateById(state);
-		var shape = plant.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
-		if (plant.getRenderShape() != RenderShape.MODEL || shape.isEmpty() || ofBlock(plant) != Substance.NOTHING) {
+		return kind(state).plant;
+	}
+
+	private Kind kind(int state) {
+		var kind = kinds.get(state);
+		if (kind == null) {
+			kind = findSafely(Block.stateById(state));
+			kinds.set(state, kind);
+		}
+		return kind;
+	}
+
+	/** Blocks of other mods may expect more of a world than there is here. */
+	private static Kind findSafely(BlockState state) {
+		try {
+			return find(state);
+		} catch (RuntimeException failure) {
+			LOG.warn("Far away, {} is only a guess", state, failure);
+			return new Kind(state.canOcclude() ? Substance.SOLID : Substance.NOTHING, usual(state), 0);
+		}
+	}
+
+	private static Kind find(BlockState state) {
+		if (state.isAir()) {
+			return new Kind(Substance.NOTHING, usual(state), 0);
+		}
+		var own = ofBlock(state);
+		int plant = own == Substance.NOTHING ? plant(state) : 0;
+		var fluid = state.getFluidState();
+		// Whether the liquid around a block is what can be seen
+		if (fluid.isEmpty() || own != Substance.NOTHING && own != Substance.COVER) {
+			return new Kind(own, usual(state), plant);
+		}
+		return new Kind(fluid.getType().isSame(Fluids.LAVA) ? Substance.SOLID : Substance.CLEAR, Block.getId(whole(fluid)), plant);
+	}
+
+	private static int usual(BlockState state) {
+		return Block.getId(state.getBlock().defaultBlockState());
+	}
+
+	/** @param state of a block that is {@link Substance#NOTHING} by itself */
+	private static int plant(BlockState state) {
+		var shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+		if (state.getRenderShape() != RenderShape.MODEL || shape.isEmpty()) {
 			return 0;
 		}
 		var box = shape.bounds();
 		if (box.getYsize() * Math.max(box.getXsize(), box.getZsize()) < LEAST_UPRIGHT) {
 			return 0;
 		}
-		return plant.getBlock() instanceof VineBlock ? state : Block.getId(plant.getBlock().defaultBlockState());
-	}
-
-	private static Substance find(BlockState state) {
-		if (state.isAir()) {
-			return Substance.NOTHING;
-		}
-		var fluid = state.getFluidState();
-		var own = ofBlock(state);
-		if (fluid.isEmpty() || !isLiquid(own)) {
-			return own;
-		}
-		return fluid.getType().isSame(Fluids.LAVA) ? Substance.SOLID : Substance.CLEAR;
-	}
-
-	/** Whether the liquid around a block is what can be seen. */
-	private static boolean isLiquid(Substance own) {
-		return own == Substance.NOTHING || own == Substance.COVER;
+		return state.getBlock() instanceof VineBlock ? Block.getId(state) : usual(state);
 	}
 
 	/** @return a whole block of it, whatever its height */

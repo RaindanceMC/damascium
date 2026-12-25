@@ -35,8 +35,9 @@ public final class Movers {
 		return Engine.current() != null;
 	}
 
-	static int count() {
-		return ALL.size();
+	/** @return what moves right now, to look at */
+	static List<Moving> all() {
+		return ALL;
 	}
 
 	/** @return what moves there, or null */
@@ -125,6 +126,35 @@ public final class Movers {
 		}
 	}
 
+	/**
+	 * Takes the next step if it is time for it.
+	 * @return whether the terrain still shows the block, or does so again
+	 */
+	private static boolean isInTerrain(Moving moving, Engine engine, float now) {
+		boolean isBuilt = engine.isUpToDate(moving.pos) || Math.abs(now - moving.since) > LONGEST_WAIT;
+		switch (moving.step) {
+			case LEAVING -> {
+				if (!isBuilt) {
+					return true;
+				}
+				moving.step = Moving.Step.FREE;
+				moving.since = now;
+			}
+			case FREE -> {
+				if (moving.isAtRest(now)) {
+					moving.step = Moving.Step.RETURNING;
+					moving.since = now;
+					tellTerrain();
+					rebuild(moving.pos);
+				}
+			}
+			case RETURNING -> {
+				return isBuilt;
+			}
+		}
+		return false;
+	}
+
 	/** Between the block entities. */
 	public static void draw(MultiBufferSource buffers, Vec3 camera, float partialTick, Runnable next) {
 		if (ALL.isEmpty()) {
@@ -141,21 +171,11 @@ public final class Movers {
 		boolean isChanged = false;
 		for (int i = ALL.size() - 1; i >= 0; i--) {
 			var moving = ALL.get(i);
-			boolean isBuilt = engine.isUpToDate(moving.pos) || Math.abs(now - moving.since) > LONGEST_WAIT;
-			if (moving.step == Moving.Step.LEAVING) {
-				if (!isBuilt) {
-					continue;
+			if (isInTerrain(moving, engine, now)) {
+				if (moving.step == Moving.Step.RETURNING) {
+					ALL.remove(i);
+					isChanged = true;
 				}
-				moving.step = Moving.Step.FREE;
-				moving.since = now;
-			} else if (moving.step == Moving.Step.FREE && moving.isAtRest(now)) {
-				moving.step = Moving.Step.RETURNING;
-				moving.since = now;
-				tellTerrain();
-				rebuild(moving.pos);
-			} else if (moving.step == Moving.Step.RETURNING && isBuilt) {
-				ALL.remove(i);
-				isChanged = true;
 				continue;
 			}
 			if (!engine.mayShow(moving.pos.getX() + 0.5, moving.pos.getY() + 0.5, moving.pos.getZ() + 0.5, 1.5F)) {

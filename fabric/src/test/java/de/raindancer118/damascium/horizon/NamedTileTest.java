@@ -6,20 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.mojang.serialization.Lifecycle;
 import io.netty.buffer.Unpooled;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import net.minecraft.SharedConstants;
-import net.minecraft.core.MappedRegistry;
-import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,22 +33,13 @@ class NamedTileTest {
 
 	@BeforeAll
 	static void minecraft() {
-		SharedConstants.tryDetectVersion();
-		Bootstrap.bootStrap();
-		biomes = biomes(false);
-		shuffled = biomes(true);
-	}
-
-	private static Registry<Biome> biomes(boolean isReversed) {
-		var all = new MappedRegistry<>(Registries.BIOME, Lifecycle.stable());
-		var elements = new ArrayList<>(VanillaRegistries.createLookup().lookupOrThrow(Registries.BIOME).listElements().toList());
-		(isReversed ? elements.reversed() : elements).forEach(biome -> all.register(biome.key(), biome.value(), RegistrationInfo.BUILT_IN));
-		return all.freeze();
+		biomes = AllBiomes.load(false);
+		shuffled = AllBiomes.load(true);
 	}
 
 	private Columns tile() {
 		var states = new BlockState[] {Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.WATER.defaultBlockState(),
-				Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP), Blocks.DEEPSLATE.defaultBlockState()};
+			Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP), Blocks.DEEPSLATE.defaultBlockState()};
 		int snow = Covers.number(Block.getId(Blocks.SNOW.defaultBlockState()));
 		var to = new Columns.Writer(SIDE);
 		for (int column = 0; column < SIDE * SIDE; column++) {

@@ -2,6 +2,7 @@ package de.raindancer118.damascium.horizon;
 
 import java.util.Comparator;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import net.minecraft.Util;
 import net.minecraft.server.level.ChunkResult;
@@ -13,16 +14,22 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 
 /** Gets chunks from a world on this computer, wherever the player is. */
-record RealChunks(ServerLevel level, ChunkBlocks.World world) {
+record RealChunks(ServerLevel level, ChunkBlocks.World world) implements Explorer.Maker {
+	private static final long BUSY_NANOS = TimeUnit.MILLISECONDS.toNanos(35);
 	private static final TicketType<ChunkPos> TICKET = TicketType.create("damascium_horizon", Comparator.comparingLong(ChunkPos::toLong));
 
-	/**
-	 * Loads a chunk with its light, or makes it if nobody has been there.
-	 *
-	 * @param listener gets it on the thread of the server, if nothing goes wrong
-	 * @param end runs afterwards in any case
-	 */
-	void get(ChunkPos pos, Consumer<ChunkBlocks> listener, Runnable end) {
+	@Override
+	public boolean isOpen() {
+		return level.getServer().isRunning();
+	}
+
+	@Override
+	public boolean isBusy() {
+		return level.getServer().getAverageTickTimeNanos() > BUSY_NANOS;
+	}
+
+	@Override
+	public void get(ChunkPos pos, Consumer<ChunkBlocks> listener, Runnable end) {
 		var server = level.getServer();
 		var chunks = level.getChunkSource();
 		// Whoever asks for a chunk on the thread of the server has to wait for it, others get it later

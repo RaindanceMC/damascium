@@ -9,6 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The head of the player leans into turns, gives way after a fall and moves with the breath. Only the camera does, so whatever is hit stays
@@ -53,6 +54,7 @@ public final class CameraMotion {
 	private static final double STEP_SECONDS = 1 / 250.0;
 	private static final double LONGEST_FRAME = 0.1;
 	private static final double FARTHEST_LOOK = 64;
+	private static final double NEAREST = 0.1;
 	/** A larger step in the distance, as one over blocks, is the edge of something. */
 	private static final double EDGE = 0.1;
 	private static final double EDGE_SECONDS = 0.05;
@@ -97,13 +99,7 @@ public final class CameraMotion {
 		}
 		long time = System.nanoTime();
 		if (owner != entity) {
-			owner = entity;
-			HEAD.stop();
-			last = time;
-			lastYaw = camera.getYRot();
-			lastTick = entity.tickCount;
-			wasOnGround = true;
-			fallSpeed = 0;
+			follow(entity, camera.getYRot(), time);
 		}
 		double seconds = Math.min((time - last) / 1e9, LONGEST_FRAME);
 		last = time;
@@ -124,10 +120,26 @@ public final class CameraMotion {
 		HEAD.breathe(isResting ? settings.idleBreath / 100.0 : 0, isCalm ? MENU_PACE : 0, seconds);
 		if (HEAD.isLower()) {
 			var hit = game.hitResult;
-			HEAD.look(hit == null || hit.getType() == HitResult.Type.MISS ? farNearness
-					: 1 / Math.max(0.1, Math.sqrt(hit.getLocation().distanceToSqr(camera.getPosition()))), seconds);
+			boolean isNear = hit != null && hit.getType() != HitResult.Type.MISS;
+			HEAD.look(isNear ? nearness(hit, camera.getPosition()) : farNearness, seconds);
 		}
 		return HEAD.isLower() || !HEAD.lean.rests();
+	}
+
+	/** The player is gone, and with them the world. */
+	public static void forget() {
+		owner = null;
+	}
+
+	/** Begins with the head at rest. */
+	private static void follow(Entity entity, float yaw, long time) {
+		owner = entity;
+		HEAD.stop();
+		last = time;
+		lastYaw = yaw;
+		lastTick = entity.tickCount;
+		wasOnGround = true;
+		fallSpeed = 0;
 	}
 
 	/** Finds out whether the player has come down somewhere. */
@@ -147,7 +159,11 @@ public final class CameraMotion {
 		var hit = entity.level()
 				.clip(new ClipContext(from, from.add(ahead.x * FARTHEST_LOOK, ahead.y * FARTHEST_LOOK, ahead.z * FARTHEST_LOOK),
 						ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, entity));
-		return hit.getType() == HitResult.Type.MISS ? 0 : 1 / Math.max(0.1, hit.getLocation().distanceTo(from));
+		return hit.getType() == HitResult.Type.MISS ? 0 : nearness(hit, from);
+	}
+
+	private static double nearness(HitResult hit, Vec3 from) {
+		return 1 / Math.max(NEAREST, hit.getLocation().distanceTo(from));
 	}
 
 	/** @return to the right, in radians */

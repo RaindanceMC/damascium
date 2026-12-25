@@ -68,7 +68,9 @@ public final class HeartRim {
 
 	/** @return from 0 for enough to 1 for nothing at all */
 	static double danger(float health, float mostHealth) {
-		return Math.clamp(1 - health / Math.min(ENOUGH, mostHealth * ENOUGH_OF_ALL), 0, 1);
+		float enough = Math.min(ENOUGH, mostHealth * ENOUGH_OF_ALL);
+		// Not the other way around: a server can send what is no number at all
+		return health < enough ? Math.clamp(1 - health / enough, 0, 1) : 0;
 	}
 
 	/**

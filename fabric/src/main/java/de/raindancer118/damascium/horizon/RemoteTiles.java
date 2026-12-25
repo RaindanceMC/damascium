@@ -3,12 +3,11 @@ package de.raindancer118.damascium.horizon;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.multiplayer.ClientPacketListener;
+import java.util.function.Consumer;
 import net.minecraft.core.Registry;
-import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 
@@ -21,34 +20,48 @@ final class RemoteTiles {
 	/** An answer that takes longer does not come any more. */
 	private static final long LOST_NANOS = TimeUnit.SECONDS.toNanos(20);
 
-	private final ClientPacketListener connection;
+	private final Consumer<TileMessage.Question> server;
 	private final ResourceLocation world;
 	private final Registry<Biome> biomes;
 	private final TileKeeper keeper;
 	/** When somebody has asked for a tile last. */
 	private final Long2LongOpenHashMap asked = new Long2LongOpenHashMap();
-	/** What the server has said about each tile. Only for the thread of the keeper. */
+	/** What goes into the next question. */
+	private final LongArrayList question = new LongArrayList();
+	/** Which version of each tile is here. Only for the thread of the keeper, and so is the next one. */
 	private final Long2IntOpenHashMap versions = new Long2IntOpenHashMap();
+	/** Tiles without an answer yet. */
+	private final LongOpenHashSet awaited = new LongOpenHashSet();
 	private final AtomicInteger onTheirWay = new AtomicInteger();
+	private volatile boolean hasAnswered;
 	private long lastQuestion;
 	/** Where to go on in the list of tiles. */
 	private int next;
 
-	RemoteTiles(ClientPacketListener connection, ClientLevel level, Registry<Biome> biomes, TileKeeper keeper) {
-		this.connection = connection;
-		world = level.dimension().location();
+	/**
+	 * @param server gets the questions
+	 * @param world the dimension
+	 */
+	RemoteTiles(Consumer<TileMessage.Question> server, ResourceLocation world, Registry<Biome> biomes, TileKeeper keeper) {
+		this.server = server;
+		this.world = world;
 		this.biomes = biomes;
 		this.keeper = keeper;
 	}
 
-	/** Whether the server says that it can answer. */
-	static boolean arePossible(ClientPacketListener connection) {
-		return connection != null && connection.serverBrand() != null && connection.serverBrand().contains(HorizonServer.NAME);
+	/** @return whether a server that calls itself that can answer */
+	static boolean arePossible(String brand) {
+		return brand != null && brand.contains(HorizonServer.NAME);
 	}
 
-	/** The tiles are other ones now. */
-	void restart() {
-		next = 0;
+	/** @return false as long as the server only has the name of one that knows far terrain */
+	boolean hasAnswered() {
+		return hasAnswered;
+	}
+
+	/** A tile is not what the server has sent any more. Only for the thread of the keeper. */
+	void changed(long tile) {
+		versions.remove(tile);
 	}
 
 	/** @param tiles all that matter, the most important ones first */
@@ -57,7 +70,7 @@ final class RemoteTiles {
 			onTheirWay.set(0);
 		}
 		int most = Math.min(TileMessage.Question.MOST, MOST_ON_THEIR_WAY - onTheirWay.get());
-		var question = new LongArrayList();
+		question.clear();
 		for (int end = Math.min(tiles.size(), next + 8 * TileMessage.Question.MOST); next < end && question.size() < most; next++) {
 			long tile = tiles.getLong(next);
 			if (!asked.containsKey(tile) || now - asked.get(tile) > PATIENCE_NANOS) {
@@ -71,7 +84,8 @@ final class RemoteTiles {
 		if (!question.isEmpty()) {
 			lastQuestion = now;
 			onTheirWay.addAndGet(question.size());
-			keeper.now(data -> send(data, question.toLongArray()));
+			var tilesOfQuestion = question.toLongArray();
+			keeper.now(data -> send(data, tilesOfQuestion));
 		}
 	}
 
@@ -84,8 +98,9 @@ final class RemoteTiles {
 				versions.put(tile, columns == null ? 0 : NamedTile.of(columns, biomes).version());
 			}
 			known[i] = versions.get(tile);
+			awaited.add(tile);
 		}
-		connection.getConnection().send(new ServerboundCustomPayloadPacket(new TileMessage.Question(world, tiles, known)));
+		server.accept(new TileMessage.Question(world, tiles, known));
 	}
 
 	/** To be called on any thread. */
@@ -93,12 +108,13 @@ final class RemoteTiles {
 		if (!answer.world().equals(world)) {
 			return;
 		}
-		onTheirWay.decrementAndGet();
-		if (answer.columns() != null) {
-			keeper.now(data -> {
-				versions.put(answer.tile(), answer.version());
+		hasAnswered = true;
+		onTheirWay.updateAndGet(count -> Math.max(0, count - 1));
+		keeper.now(data -> {
+			if (awaited.remove(answer.tile()) && answer.columns() != null) {
 				data.replace(answer.tile(), answer.columns().columns(biomes));
-			});
-		}
+				versions.put(answer.tile(), answer.version());
+			}
+		});
 	}
 }

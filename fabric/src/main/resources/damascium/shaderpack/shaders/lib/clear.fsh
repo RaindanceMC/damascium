@@ -6,6 +6,9 @@
 #include "/lib/sky.glsl"
 #include "/lib/shadow.glsl"
 #include "/lib/clouds.glsl"
+#if CLOUDS > 0 && !defined FALLS
+#define BELOW_CLOUDS
+#endif
 
 uniform sampler2D gtexture;
 uniform sampler2D depthtex1;
@@ -206,11 +209,38 @@ vec4 water() {
 	// What lies below already has the air in front of it
 	float air = max(hazeAt(away, rainStrength), endAt(scene));
 	float ownAir = 1.0 - luminance(left) * (1.0 - mirror) * 0.8;
-	color = mix(color, skyAt(vec3(towards.x, 0.02, towards.z), sun), air * ownAir);
+	vec3 airColor = skyAt(vec3(towards.x, 0.02, towards.z), sun);
+#if MORNING_MIST > 0
+	color = mix(color, airColor * 0.92, mistAt(scene, away, sun) * ownAir);
+#endif
+	color = mix(color, airColor, air * ownAir);
 #if LIGHTNING > 0
 	color += isStruck() ? boltAir(towards, away) * ownAir : vec3(0.0);
 #endif
 	return vec4(color, 1.0);
+}
+#endif
+
+#ifdef BELOW_CLOUDS
+#if CLOUD_STYLE == 0
+#include "/lib/blocks.glsl"
+#else
+uniform sampler2D colortex4;
+#endif
+
+// The clouds of deferred1.fsh are below this by now
+vec3 belowClouds(vec3 color) {
+	float away = length(scene);
+	float toClouds = cloudsAfter(scene / away, cameraPosition.y);
+	if (!hasSkylight || cameraPosition.y <= CLOUD_LOW || toClouds < 0.0 || toClouds >= away) {
+		return color;
+	}
+#if CLOUD_STYLE == 0
+	vec4 cloud = blockClouds(scene / away, away, light, sun, 2.0 * gbufferProjectionInverse[1].y / viewHeight);
+#else
+	vec4 cloud = textureLod(colortex4, gl_FragCoord.xy / vec2(viewWidth, viewHeight), 0.0);
+#endif
+	return color * cloud.a + cloud.rgb;
 }
 #endif
 
@@ -248,6 +278,9 @@ void main() {
 #ifdef HAS_WATER
 	if (material == WATER) {
 		picture = water();
+#ifdef BELOW_CLOUDS
+		picture.rgb = belowClouds(picture.rgb);
+#endif
 		return;
 	}
 #endif
@@ -285,6 +318,9 @@ void main() {
 	}
 #if LIGHTNING > 0
 	result += isStruck() ? boltAir(normalize(scene), length(scene)) : vec3(0.0);
+#endif
+#ifdef BELOW_CLOUDS
+	result = belowClouds(result);
 #endif
 	picture = vec4(result, color.a);
 }

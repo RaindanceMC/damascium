@@ -10,6 +10,7 @@ import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Mth;
@@ -169,7 +170,7 @@ public final class Effects {
 
 	/** Whether the parts of the game that this needs are changed. */
 	public static boolean isPossible() {
-		return Holder.class.isAssignableFrom(net.minecraft.client.particle.ParticleEngine.class);
+		return Holder.class.isAssignableFrom(ParticleEngine.class);
 	}
 
 	/** What a tick of the living world takes, on average. */

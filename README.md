@@ -107,7 +107,7 @@ The Damascium for 26.4.1 that was measured here is not finished, so there is not
 
 <img src="docs/marke/readme/shaders.webp" width="100%" alt="Early morning by the sea with the shader pack Complementary Reimagined: low sun behind clouds, mist over the water, long shadows of trees on the grass.">
 
-Put them into the folder `shaderpacks`, as with Iris, or drop them onto the open settings. *Video Settings → Shader packs* chooses one and opens its settings, which can be saved to a file and loaded again. A pack chosen in Iris before stays chosen, and its settings are kept.
+Put them into the folder `shaderpacks`, as with Iris, or drop them onto the open settings. *Video Settings → Shader packs* chooses one and opens its settings, which can be saved to a file and loaded again. A pack chosen in Iris before stays chosen, and its settings are kept. Most sliders of a pack show at once: 216 of the 305 settings of Complementary Reimagined follow the mouse within a few frames, the others take a second.
 
 The graphics driver has to compile the shaders of a pack once. Damascium has it done while the game starts and while you are in the main menu, seven seconds for Complementary Reimagined, and keeps the result for the next starts until there is a new driver. *Prepare more packs* does the same for packs that are not chosen. Switching to a prepared pack in a world then takes half a second. Iris needs 1.5 to 1.8 seconds for it.
 
@@ -151,13 +151,13 @@ At first everything looks as in Minecraft. The pages on top have what most peopl
 | Shader packs | see above |
 | Living world | falling leaves that lie on the ground and swim, fireflies, sparks, drifting sand, rain in gusts with drops from the roofs, splashes and waves, mist at waterfalls, pieces of broken blocks, doors that swing and lanterns that sway. Off at first, each by itself or all at once |
 | Display | window, VSync, also adaptive, frame rate, brightness, interface, frame rate and coordinates in a corner |
-| Extras | Christmas chests on any day, animated mobs from resource packs like Fresh Animations, hair and jackets with depth, capes like cloth, zoom, what you look at, how long gear and effects last, pictures of maps and shulker boxes |
+| Extras | Christmas chests on any day, animated mobs from resource packs like Fresh Animations, hair and jackets with depth, capes like cloth, chests that open smoothly, a camera that leans into turns, zoom, night eyes, what you look at, how long gear and effects last, pictures of maps and shulker boxes, seven crosshairs, a chat that slides in and remembers up to 4,000 lines. A button measures what each of them costs on your computer |
 | Damascium | screens, the window next to the settings |
 | Advanced | how each part of the sky looks, every texture that moves and every kind of particle by itself, item frames, beacon beams, names, colors of distant land, which messages pop up, threads, each part of the mod |
 
 The presets on *Quality* set what brings the most: *Balanced*, *Fastest*, and *Same as Minecraft*, which puts it all back.
 
-`F7` opens the photo mode: the world stands still, the camera flies, and the picture is saved larger than the window.
+`F7` opens the photo mode: the world stands still, the camera flies, and the picture is saved larger than the window. `F8` switches all extras off and on again, `N` the night eyes, and `Z` zooms as long as you hold it.
 
 <img src="docs/marke/readme/loading.webp" width="100%" alt="The loading screen: red lines like in Damascus steel, brightest where the game is being loaded, with the white D of Damascium in the middle.">
 

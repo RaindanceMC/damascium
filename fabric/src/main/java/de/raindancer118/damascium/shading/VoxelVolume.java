@@ -160,9 +160,19 @@ final class VoxelVolume {
 		return (y * deep + z) * wide + x;
 	}
 
-	/** After a while in which nobody told it about changes, or after blocks got other numbers. */
+	/** Blocks have got other numbers, or there is no world any more. Everything is read again before the next picture. */
 	void forget() {
 		current = null;
+		// They would keep the whole world
+		Arrays.fill(chunks, null);
+	}
+
+	/** Blocks have got other textures, or the same ones at other places of the atlas. */
+	void forgetTextures() {
+		forget();
+		if (looks != null) {
+			looks.forget();
+		}
 	}
 
 	private void begin() {

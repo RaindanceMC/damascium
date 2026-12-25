@@ -2,7 +2,6 @@ package de.raindancer118.damascium.effects;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -21,6 +20,8 @@ final class Paint {
 	static final int SHADES = 16;
 	private static final ResourceLocation RAIN = ResourceLocation.withDefaultNamespace("textures/environment/rain.png");
 	private static final int[] WHITE = {0xFFFFFF};
+	/** That of white, see {@link #brightness}. */
+	private static final int BRIGHTEST = 10 * 255;
 
 	private static final Map<TextureAtlasSprite, int[]> KNOWN = new IdentityHashMap<>();
 	/** A new one comes with every other set of resource packs. */
@@ -90,13 +91,28 @@ final class Paint {
 		if (visible == 0) {
 			return WHITE;
 		}
-		var sorted = Arrays.stream(pixels, 0, visible).boxed().sorted((a, b) -> Integer.compare(brightness(a), brightness(b)))
-				.mapToInt(Integer::intValue).toArray();
+		var sorted = sorted(pixels, visible);
 		var picked = new int[count];
 		for (int i = 0; i < count; i++) {
 			picked[i] = sorted[(int) ((i + 0.5) * visible / count)];
 		}
 		return picked;
+	}
+
+	/** Counts how many there are of each brightness, because the skin of a mob may have a million pixels and somebody waits. */
+	private static int[] sorted(int[] pixels, int visible) {
+		var places = new int[BRIGHTEST + 2];
+		for (int i = 0; i < visible; i++) {
+			places[brightness(pixels[i]) + 1]++;
+		}
+		for (int i = 1; i < places.length; i++) {
+			places[i] += places[i - 1];
+		}
+		var sorted = new int[visible];
+		for (int i = 0; i < visible; i++) {
+			sorted[places[brightness(pixels[i])]++] = pixels[i];
+		}
+		return sorted;
 	}
 
 	static int brightness(int color) {

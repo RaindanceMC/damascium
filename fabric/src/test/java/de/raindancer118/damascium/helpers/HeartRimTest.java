@@ -27,6 +27,13 @@ class HeartRimTest {
 		assertEquals(0, HeartRim.danger(14, 40));
 	}
 
+	/** It would stay in all that follows from it. */
+	@Test
+	void nonsenseIsNoDanger() {
+		assertEquals(0, HeartRim.danger(Float.NaN, 20));
+		assertEquals(0, HeartRim.danger(0, 0));
+	}
+
 	@Test
 	void theMiddleOfThePictureStaysClear() {
 		for (double angle = 0; angle < 7; angle += 0.1) {

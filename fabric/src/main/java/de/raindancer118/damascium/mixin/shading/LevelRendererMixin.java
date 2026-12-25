@@ -12,6 +12,7 @@ import de.raindancer118.damascium.shading.Frame;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -53,6 +54,13 @@ abstract class LevelRendererMixin {
 			Matrix4f projection, CallbackInfo ci) {
 		Frame.begin(delta.getGameTimeDeltaPartialTick(true), camera, view, projection);
 		Frame.stage(RenderStage.CUSTOM_SKY);
+	}
+
+	@Inject(method = "setLevel", at = @At("HEAD"))
+	private void damascium$leave(ClientLevel next, CallbackInfo ci) {
+		if (next == null) {
+			Frame.worldLeft();
+		}
 	}
 
 	@Inject(method = "renderSky", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/FogRenderer;levelFogColor()V"))

@@ -106,7 +106,8 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 
 	/**
 	 * @param coverOf the other way round than in {@link #of}
-	 * @throws IndexOutOfBoundsException if these are not the bytes of a tile
+	 * @throws IndexOutOfBoundsException if there are too few bytes for a tile
+	 * @throws IllegalArgumentException if runs are not one below the other
 	 */
 	Columns columns(int side, IntUnaryOperator coverOf) {
 		var from = new Reader();
@@ -123,6 +124,10 @@ record TileFormat(byte[] cells, int[] looks, int[] covers, int[] biomes) {
 				int top = above - from.number();
 				int cells = from.number();
 				int bottom = top - (cells >> CELLS);
+				// The bytes may come from a stranger, and everybody else trusts this order
+				if (top > above || bottom >= top || bottom < 0) {
+					throw new IllegalArgumentException("A run from " + top + " to " + bottom + " below " + above);
+				}
 				int detail = cells >> 1 & Run.MOST_SHADE;
 				int look = looks[from.number()];
 				int light = from.plainByte();

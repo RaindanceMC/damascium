@@ -45,8 +45,6 @@ class HelpersTest {
 		assertEquals("0:07", Readouts.time(7));
 		assertEquals("12:30", Readouts.time(750));
 		assertEquals("2 h", Readouts.time(7300));
-		assertEquals("9.5", Readouts.number(9.5F));
-		assertEquals("10", Readouts.number(10));
 	}
 
 	@Test

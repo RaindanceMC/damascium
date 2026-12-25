@@ -61,6 +61,7 @@ accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape yMax I
 accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape zMin I
 accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape zMax I
 accessible method net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache <init> (Lnet/minecraft/world/level/block/state/BlockState;)V
+accessible field net/minecraft/client/multiplayer/ClientLevel connection Lnet/minecraft/client/multiplayer/ClientPacketListener;
 accessible class net/minecraft/client/renderer/RenderType$CompositeRenderType
 accessible class net/minecraft/client/renderer/RenderType$CompositeState
 accessible method net/minecraft/client/renderer/RenderType$CompositeRenderType state ()Lnet/minecraft/client/renderer/RenderType$CompositeState;

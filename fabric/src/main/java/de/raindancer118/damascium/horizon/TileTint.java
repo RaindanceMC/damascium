@@ -16,6 +16,8 @@ final class TileTint {
 	private final boolean[] isKnown = new boolean[KINDS];
 	private int[] biomes = {};
 	private long[] sums = {};
+	/** For each column the sum of the rows that the square at hand covers. */
+	private long[] ofColumns = {};
 	private long tile;
 	private int side;
 	/** How many columns around each one are blended, and how many there are with those. */
@@ -76,6 +78,7 @@ final class TileTint {
 		}
 		if (sums.length < width * width) {
 			sums = new long[width * width];
+			ofColumns = new long[width];
 		}
 		int cell = 1 << TileKey.level(tile);
 		double west = (double) TileKey.x(tile) * TileKey.blocks(TileKey.level(tile));
@@ -94,23 +97,32 @@ final class TileTint {
 
 	/** Averages the numbers and not the light, because Minecraft does. Those that nobody knows do not count. */
 	private void blend(int[] to) {
-		for (int z = 0; z < side; z++) {
-			for (int x = 0; x < side; x++) {
-				long sum = 0;
-				for (int nextZ = z; nextZ <= z + 2 * radius; nextZ++) {
-					for (int nextX = x; nextX <= x + 2 * radius; nextX++) {
-						sum += sums[nextZ * width + nextX];
-					}
-				}
-				int count = (int) sum & COUNT;
-				if (count > 0) {
-					int red = (int) (sum >>> RED) / count;
-					int green = ((int) (sum >>> GREEN) & SUM) / count;
-					int blue = ((int) (sum >>> BLUE) & SUM) / count;
-					to[z * side + x] = red << 16 | green << 8 | blue;
+		int more = 2 * radius;
+		Arrays.fill(ofColumns, 0, width, 0);
+		for (int z = -more; z < side; z++) {
+			// From one square to the next, one row or column comes in and one goes out. So a large radius takes no longer than a small one
+			for (int x = 0; x < width; x++) {
+				ofColumns[x] += sums[(z + more) * width + x] - (z > 0 ? sums[(z - 1) * width + x] : 0);
+			}
+			long sum = 0;
+			for (int x = -more; x < side && z >= 0; x++) {
+				sum += ofColumns[x + more] - (x > 0 ? ofColumns[x - 1] : 0);
+				if (x >= 0) {
+					to[z * side + x] = mean(sum, to[z * side + x]);
 				}
 			}
 		}
+	}
+
+	private static int mean(long sum, int otherwise) {
+		int count = (int) sum & COUNT;
+		if (count == 0) {
+			return otherwise;
+		}
+		int red = (int) (sum >>> RED) / count;
+		int green = ((int) (sum >>> GREEN) & SUM) / count;
+		int blue = ((int) (sum >>> BLUE) & SUM) / count;
+		return red << 16 | green << 8 | blue;
 	}
 
 	// Sums of up to 15 * 15 colors fit next to each other, together with how many they are

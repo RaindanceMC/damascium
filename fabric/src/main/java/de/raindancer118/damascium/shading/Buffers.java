@@ -220,7 +220,8 @@ final class Buffers {
 		for (int i = 0; i < count(); i++) {
 			if (used[i]) {
 				var size = sizes.get(i);
-				int fullWidth = enlarged.get(i) ? windowWidth : width, fullHeight = enlarged.get(i) ? windowHeight : height;
+				int fullWidth = enlarged.get(i) ? windowWidth : width;
+				int fullHeight = enlarged.get(i) ? windowHeight : height;
 				widths[i] = size == null ? fullWidth : size.width(fullWidth);
 				heights[i] = size == null ? fullHeight : size.height(fullHeight);
 				createTextures(i);

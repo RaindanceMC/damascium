@@ -57,7 +57,7 @@ vec3 sky(vec3 direction, vec3 sun) {
 	float bright = luminance(day);
 	float late = evening(sun);
 	float toSun = saturate(dot(direction, sun));
-	vec3 dusk = mix(vec3(0.72, 0.62, 0.86), vec3(1.55, 0.98, 0.70), low * low);
+	vec3 dusk = mix(vec3(0.72, 0.56, 0.78), vec3(1.62, 0.94, 0.62), low * low);
 	dusk = mix(dusk, vec3(1.75, 1.10, 0.48), square(toSun) * low);
 	day = mix(day, bright * dusk, saturate(late * (0.62 + 0.38 * low)));
 	// The low sun fills half of the sky with its light
@@ -106,7 +106,9 @@ void main() {
 	if (!hasSkylight) {
 		// The air of the Nether has the color of its biome, that of the End is almost black
 		if (hasCeiling) {
-			vec3 air = (toLight(fogColor) * 0.6 + vec3(0.012, 0.007, 0.005)) * NETHER_AIR;
+			// Minecraft has them very dark, but it is the hue that tells one forest from the other
+			vec3 hue = pow(fogColor / max(max(fogColor.r, max(fogColor.g, fogColor.b)), 0.02), vec3(1.6)) * vec3(0.95, 0.90, 1.50);
+			vec3 air = (hue * 0.040 + vec3(0.007, 0.004, 0.003)) * NETHER_AIR;
 			light = at.y >= 2 ? air : at.x == 0 ? vec3(0.0) : (air * 2.0 + 0.10) * NETHER_BRIGHTNESS / 100.0;
 		} else {
 			light = at.y >= 2 ? vec3(0.020, 0.013, 0.032) * END_AIR

@@ -323,10 +323,12 @@ void main() {
 			picture = hazy(picture, scene, sun, rainStrength);
 		}
 	}
+	// Whoever flies above the clouds sees them in front of the water. It is not there yet, so it puts them on top itself
+	vec3 belowClouds = picture;
 #if CLOUDS > 0
 	vec3 direction = scene / away;
-	float toClouds = (CLOUD_LOW + (cameraPosition.y > CLOUD_LOW ? CLOUD_THICK : 0.0) - cameraPosition.y) / direction.y;
-	if (hasSkylight && toClouds > 0.0 && (seen == NOTHING || toClouds < away)) {
+	float toClouds = cloudsAfter(direction, cameraPosition.y);
+	if (hasSkylight && toClouds >= 0.0 && (seen == NOTHING || toClouds < away)) {
 #if CLOUD_STYLE == 0
 		vec4 cloud = blockClouds(direction, seen == NOTHING ? 1e5 : away, light, sun, 1.0 / (gbufferProjection[1].y * viewHeight * 0.5));
 #else
@@ -346,5 +348,5 @@ void main() {
 		// Its colors would drown in the bright rim of the sky
 		picture = picture * (1.0 - 0.30 * saturate(bands.r + bands.g + bands.b)) + bands * sunLight() * 0.16;
 	}
-	behindWater = picture;
+	behindWater = seen != NOTHING && cameraPosition.y > CLOUD_LOW ? belowClouds : picture;
 }
