@@ -2,9 +2,12 @@ package de.raindancer118.damascium.platform;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.resources.model.BakedModel;
@@ -22,6 +25,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.client.RenderTypeGroup;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.client.model.IQuadTransformer;
 import net.neoforged.neoforge.client.model.data.ModelData;
@@ -88,6 +92,21 @@ public final class Additions {
 	private static RenderType common(BlockState state, Stream<BakedModel> models) {
 		var layers = models.map(model -> layer(state, model)).distinct().limit(2).toList();
 		return layers.size() == 1 ? layers.getFirst() : null;
+	}
+
+	/**
+	 * @param state any that has the model
+	 * @param free quads that no neighbour can hide
+	 * @param needsHoles whether the new ones have holes, no matter in which layer the model was
+	 * @return the same model with other quads
+	 */
+	public static SimpleBakedModel withQuads(BlockState state, SimpleBakedModel model, List<BakedQuad> free,
+			Map<Direction, List<BakedQuad>> bySide, boolean needsHoles) {
+		var layer = needsHoles ? RenderType.cutoutMipped() : layer(state, model);
+		// The second one is for items, and those have models of their own
+		var layers = layer == null ? RenderTypeGroup.EMPTY : new RenderTypeGroup(layer, Sheets.cutoutBlockSheet());
+		return new SimpleBakedModel(free, bySide, model.useAmbientOcclusion(), model.usesBlockLight(), model.isGui3d(),
+				model.getParticleIcon(), model.getTransforms(), model.getOverrides(), layers);
 	}
 
 	/** @return true if the liquid does not look like Minecraft's */

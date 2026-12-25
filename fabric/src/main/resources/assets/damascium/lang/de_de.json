@@ -32,6 +32,8 @@
   "note.extrasOn": "Extras an",
   "note.nightEyes": "Nachtaugen %s %%",
   "note.nightEyesOff": "Nachtaugen aus",
+  "note.signsOff": "Redstone ohne Beschriftung",
+  "note.signsOn": "Redstone beschriftet",
   "note.nextStart": "Erscheint nach dem nächsten Start des Spiels.",
   "note.packAtmosphere": "Das Shaderpack macht das auf seine Art",
   "living.none": "Keine",
@@ -159,6 +161,12 @@
   "option.skinDepth": "Skins mit Tiefe",
   "option.bendingCapes": "Umhänge fallen wie Stoff",
   "option.smoothLids": "Truhen öffnen sich weich",
+  "option.bushyLeaves": "Buschiges Laub",
+  "option.fullCrops": "Dichtere Felder",
+  "option.fullPetals": "Dichtere Blütenteppiche",
+  "option.fluffyWool": "Flauschige Wolle und Teppiche",
+  "option.fireHeight": "Höhe von Feuer",
+  "option.redstoneSigns": "Redstone beschriftet",
   "option.cameraLean": "In Kurven neigen",
   "option.softLanding": "Weiche Landung",
   "option.idleBreath": "Atmen",
@@ -364,5 +372,6 @@
   "photo.failed": "Ein Bild dieser Größe schafft die Grafikkarte nicht",
   "key.damascium.photo": "Fotomodus",
   "key.damascium.toggleExtras": "Alle Extras an oder aus",
-  "key.damascium.nightEyes": "Nachtaugen an oder aus"
+  "key.damascium.nightEyes": "Nachtaugen an oder aus",
+  "key.damascium.redstoneSigns": "Redstone-Beschriftung an oder aus"
 }

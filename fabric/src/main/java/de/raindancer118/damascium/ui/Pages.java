@@ -17,6 +17,7 @@ import de.raindancer118.damascium.helpers.ChatLines;
 import de.raindancer118.damascium.helpers.Crosshair;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.horizon.Takeover;
+import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.models.PackModels;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
@@ -419,6 +420,17 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						own("bendingCapes", () -> settings.bendingCapes, value -> settings.bendingCapes = value),
 						own("smoothLids", () -> settings.smoothLids, value -> settings.smoothLids = value)),
 				List.of(
+						look("bushyLeaves", () -> settings.bushyLeaves, value -> settings.bushyLeaves = value),
+						look("fullCrops", () -> settings.fullCrops, value -> settings.fullCrops = value),
+						look("fullPetals", () -> settings.fullPetals, value -> settings.fullPetals = value),
+						look("fluffyWool", () -> settings.fluffyWool, value -> settings.fluffyWool = value),
+						new Option.Range(Words.of("option.fireHeight"), About.of("fireHeight"), 25, 100, 5, true, n -> n + " %",
+								() -> settings.fireHeight, n -> {
+									settings.fireHeight = n;
+									BlockLooks.update();
+								}),
+						look("redstoneSigns", () -> settings.redstoneSigns, value -> settings.redstoneSigns = value)),
+				List.of(
 						own("cameraLean", 0, 200, 10, Pages::percentOrOff, () -> settings.cameraLean, n -> settings.cameraLean = n),
 						own("softLanding", 0, 200, 10, Pages::percentOrOff, () -> settings.softLanding, n -> settings.softLanding = n),
 						own("idleBreath", 0, 200, 10, Pages::percentOrOff, () -> settings.idleBreath, n -> settings.idleBreath = n)),
@@ -432,7 +444,11 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						own("tooltipPictures", () -> settings.tooltipPictures, value -> settings.tooltipPictures = value))));
 	}
 
-	/** An own mix can only be chosen where there is one. It comes first, so that the others stay where they are. */
+	/** Changes the shape of blocks, which are built again then. */
+	private static Option<?> look(String key, Supplier<Boolean> get, Consumer<Boolean> set) {
+		return own(key, get, set.andThen(value -> BlockLooks.update()));
+	}
+
 	/** The player's own mix is only among them if there is one, see {@link PresetOptions#hasOwnMix}. */
 	private static List<Option<?>> presets(Settings settings) {
 		return Stream.of(Preset.values())

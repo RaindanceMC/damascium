@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.platform.Additions;
 import de.raindancer118.damascium.shading.BlockMark;
 import de.raindancer118.damascium.shading.TerrainPasses;
@@ -63,6 +64,8 @@ public final class BlockTraits {
 	/** The same leaves without their holes, see {@link Foliage}. All other blocks have themselves in here. */
 	final BlockTraits filled;
 	final boolean leaves;
+	/** Has twigs that end inside the blocks around, see {@link BlockLooks#isBushy}. */
+	final boolean bushy;
 	/** Short grass, ferns and the tall ones. Farther away they may be left out, see {@link Settings#grassDistance}. */
 	final boolean grass;
 	/** What {@link Region#cell} tells besides the light from outside, if that does not depend on the place. Otherwise 0. */
@@ -102,6 +105,7 @@ public final class BlockTraits {
 				? new BlockTraits(state, generation, true)
 				: this;
 		leaves = filled || this.filled != this;
+		bushy = BlockLooks.isBushy(model);
 		grass = block instanceof TallGrassBlock || block == Blocks.TALL_GRASS || block == Blocks.LARGE_FERN;
 		// Other mods may decide by the place, there is no way to tell
 		boolean fixed = !dynamic && !Additions.glowsByPlace(state) && isMinecrafts(state.isViewBlocking.getClass())

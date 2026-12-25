@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.duel;
 
 import de.raindancer118.damascium.effects.Effects;
+import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.shading.Shading;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -117,7 +118,10 @@ public final class Studio {
 			});
 			case "watch" -> anew(() -> Shading.watch(rest.isEmpty() ? Set.of() : Set.of(parts)));
 			case "slide" -> slide(parts[0], parts[1]);
-			case "setting" -> Show.step(PAUSE, () -> Switches.set(parts[0], FarLooks.valueOf(parts[1])));
+			case "setting" -> Show.step(PAUSE, () -> {
+				Switches.set(parts[0], FarLooks.valueOf(parts[1]));
+				BlockLooks.update();
+			});
 			case "key" -> Show.step(PAUSE, () -> press(game, Integer.parseInt(parts[0])));
 			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
 			case "renew" -> Show.step(1, () -> {

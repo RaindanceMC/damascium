@@ -402,7 +402,11 @@ final class Region extends View {
 
 	/** The same without asking the world each time. */
 	float shade(PackedQuad quad) {
-		return cache.shades[2 * quad.direction + (quad.shaded ? 1 : 0)];
+		return shade(quad.direction, quad.shaded);
+	}
+
+	float shade(int direction, boolean isShaded) {
+		return cache.shades[2 * direction + (isShaded ? 1 : 0)];
 	}
 
 	@Override

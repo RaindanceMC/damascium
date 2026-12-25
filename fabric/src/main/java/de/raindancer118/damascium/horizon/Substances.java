@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import de.raindancer118.damascium.engine.FarFaces;
 import de.raindancer118.damascium.engine.FarTextures;
 import de.raindancer118.damascium.mixin.SpriteContentsAccessor;
+import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.platform.Additions;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
@@ -273,7 +274,7 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 	}
 
 	private Kind block(BlockState state, int id) {
-		var model = models.getBlockModel(state);
+		var model = BlockLooks.plain(state, models.getBlockModel(state));
 		var layer = Additions.layer(state, model);
 		var sides = new SideColor[SIDES];
 		Arrays.fill(sides, SideColor.NONE);

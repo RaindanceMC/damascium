@@ -6,6 +6,7 @@
   "client": [
     "BeaconRendererMixin",
     "BlockEntityRenderDispatcherMixin",
+    "BlockModelShaperMixin",
     "CameraMixin",
     "CapeLayerMixin",
     "ChatComponentMixin",
@@ -35,8 +36,10 @@
     "PlayerModelMixin",
     "PlayerRendererMixin",
     "PostChainMixin",
+    "ScreenEffectRendererMixin",
     "SheetsMixin",
     "ShulkerBoxRendererMixin",
+    "SpriteSourceListMixin",
     "TickerMixin",
     "ToastComponentMixin",
     "WindowMixin"

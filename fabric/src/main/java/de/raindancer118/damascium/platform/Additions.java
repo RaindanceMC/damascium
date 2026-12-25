@@ -2,6 +2,8 @@ package de.raindancer118.damascium.platform;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 import net.fabricmc.fabric.api.renderer.v1.model.FabricBakedModel;
@@ -11,7 +13,9 @@ import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.SimpleBakedModel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,6 +46,18 @@ public final class Additions {
 	/** @return the usual layer of a model, the only one if it does not draw itself */
 	public static RenderType layer(BlockState state, BakedModel model) {
 		return ItemBlockRenderTypes.getChunkRenderType(state);
+	}
+
+	/**
+	 * @param state any that has the model
+	 * @param free quads that no neighbour can hide
+	 * @param needsHoles does nothing here, layers belong to blocks and not to models. See ItemBlockRenderTypesMixin
+	 * @return the same model with other quads
+	 */
+	public static SimpleBakedModel withQuads(BlockState state, SimpleBakedModel model, List<BakedQuad> free,
+			Map<Direction, List<BakedQuad>> bySide, boolean needsHoles) {
+		return new SimpleBakedModel(free, bySide, model.useAmbientOcclusion(), model.usesBlockLight(), model.isGui3d(),
+				model.getParticleIcon(), model.getTransforms(), model.getOverrides());
 	}
 
 	/** @return true if the block may hide sides of its neighbours that Minecraft would show */

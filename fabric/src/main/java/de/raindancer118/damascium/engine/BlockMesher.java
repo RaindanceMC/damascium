@@ -18,6 +18,8 @@ final class BlockMesher {
 	/** Of the light, if every quad has to look for its own. */
 	private static final int NO_COLOR = -1;
 	private static final int[] STEP = {-Region.SIZE * Region.SIZE, Region.SIZE * Region.SIZE, -Region.SIZE, Region.SIZE, -1, 1};
+	/** Along x, y and z, as {@link PackedQuad#DIRECTIONS} has them. */
+	private static final int[] FIRST_SIDES = {4, 0, 2};
 
 	private final MeshSink sink;
 	private final RandomSource random = RandomSource.createNewThreadLocalInstance();
@@ -83,6 +85,9 @@ final class BlockMesher {
 				}
 				continue;
 			}
+			if (!covers && traits.bushy && !showsTwigs(traits, index)) {
+				continue;
+			}
 			if (isAsked) {
 				random.setSeed(seed);
 				asked.set(side, model.getQuads(state, covers ? PackedQuad.DIRECTIONS[side] : null, random));
@@ -92,6 +97,20 @@ final class BlockMesher {
 				sink.leak();
 			}
 		}
+	}
+
+	/** Leaves without holes have no twigs either, and nobody sees those deep in a tree. */
+	private boolean showsTwigs(BlockTraits traits, int index) {
+		if (traits.filled == traits) {
+			return false;
+		}
+		for (int step : STEP) {
+			var neighbour = region.traits(index + step);
+			if (!neighbour.leaves && !neighbour.solid) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** @return one bit for each side of the block that its quads cover completely */
@@ -104,7 +123,9 @@ final class BlockMesher {
 			if (quads.length == 0) {
 				continue;
 			}
-			if (isSmooth) {
+			if (side == StateQuads.ALWAYS && region.traits(index).bushy) {
+				twigs(index, quads);
+			} else if (isSmooth) {
 				smooth(index, quads);
 			} else if (side < StateQuads.ALWAYS) {
 				flat(quads, LevelRenderer.getLightColor(region, state, near.setWithOffset(pos, PackedQuad.DIRECTIONS[side])));
@@ -113,6 +134,39 @@ final class BlockMesher {
 			}
 		}
 		return whole;
+	}
+
+	/** They reach out of their block, where it is as light as around it, and each end is as bright as the sides it looks to. */
+	private void twigs(int index, PackedQuad[] quads) {
+		int sky = 0;
+		int block = 0;
+		for (int step : STEP) {
+			long cell = region.cell(index + step);
+			sky = Math.max(sky, (int) cell & 0xFF0000);
+			block = Math.max(block, (int) cell & 0xFF);
+		}
+		for (var quad : quads) {
+			boolean isEven = brightness(quad) == 1 && region.style.occlusionInAlpha();
+			var positions = quad.quad.getVertices();
+			for (int corner = 0; corner < 4; corner++) {
+				light[corner] = sky | block;
+				shade[corner] = isEven ? 1 : shadeTowards(positions, corner * 8, quad.shaded);
+			}
+			emit(quad);
+		}
+	}
+
+	/** @return what the sides that a corner looks to have on average, seen from the middle of the block */
+	private float shadeTowards(int[] positions, int at, boolean isShaded) {
+		float sum = 0;
+		float length = 0;
+		for (int axis = 0; axis < 3; axis++) {
+			float distance = Float.intBitsToFloat(positions[at + axis]) - 0.5F;
+			int side = FIRST_SIDES[axis] + (distance > 0 ? 1 : 0);
+			sum += distance * distance * region.shade(side, isShaded);
+			length += distance * distance;
+		}
+		return sum / length;
 	}
 
 	private boolean shows(int index, int side) {
