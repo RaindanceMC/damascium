@@ -18,6 +18,8 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.InfestedBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -79,7 +81,7 @@ public final class Readouts {
 		}
 		int y = MARGIN + BOSS_BAR * game.gui.getBossOverlay().events.size();
 		if (hit instanceof BlockHitResult block) {
-			var state = game.level.getBlockState(block.getBlockPos());
+			var state = asSeen(game.level.getBlockState(block.getBlockPos()));
 			if (state.isAir()) {
 				return;
 			}
@@ -89,6 +91,11 @@ public final class Readouts {
 			var entity = entityHit.getEntity();
 			sign(graphics, game, y, ItemStack.EMPTY, named(entity), BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getNamespace());
 		}
+	}
+
+	/** Silverfish hide in blocks that look like others. */
+	static BlockState asSeen(BlockState state) {
+		return state.getBlock() instanceof InfestedBlock infested ? infested.hostStateByInfested(state) : state;
 	}
 
 	/** Whoever hides must not be found with it. */

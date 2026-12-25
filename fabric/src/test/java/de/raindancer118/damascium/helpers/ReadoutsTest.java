@@ -5,7 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.SharedConstants;
+import net.minecraft.core.Direction;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.Team;
 import org.junit.jupiter.api.BeforeAll;
@@ -52,5 +55,14 @@ class ReadoutsTest {
 	void numbersAreShort() {
 		assertEquals("9.5", Readouts.number(9.5F));
 		assertEquals("10", Readouts.number(10));
+	}
+
+	@Test
+	void silverfishStayHidden() {
+		var deepslate = Blocks.INFESTED_DEEPSLATE.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X);
+		assertEquals(Blocks.DEEPSLATE.defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X),
+				Readouts.asSeen(deepslate));
+		assertEquals(Blocks.STONE.defaultBlockState(), Readouts.asSeen(Blocks.INFESTED_STONE.defaultBlockState()));
+		assertEquals(Blocks.STONE.defaultBlockState(), Readouts.asSeen(Blocks.STONE.defaultBlockState()));
 	}
 }
