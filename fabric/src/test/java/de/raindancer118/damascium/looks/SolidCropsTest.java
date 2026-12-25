@@ -194,7 +194,7 @@ class SolidCropsTest {
 		var tops = SolidCrops.plant(like, WARTS, 0).stream().filter(quad -> quad.getDirection() == Direction.UP).map(Cards::highest)
 				.toList();
 		for (var wart : warts) {
-			float top = (wart.boxes().getLast().top() - 1F) / SIZE;
+			float top = (wart.boxes().getLast().top() * Math.min(1, SolidCrops.WIDEST / wart.width()) - 1) / SIZE;
 			assertTrue(tops.stream().anyMatch(height -> height <= top && height > top - 0.6F / SIZE), "a cap at " + wart);
 		}
 	}

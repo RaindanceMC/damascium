@@ -18,16 +18,14 @@ final class SolidCrops {
 	private static final float USUAL = 16;
 	/** Where the plants stand, the one in the middle last. */
 	private static final float[][] SPOTS = {{4, 4}, {12, 4}, {12, 12}, {4, 12}, {8, 8}};
-	/** What makes them look less orderly: how far each is moved, turned in degrees, and sunk into the ground. */
+	/** What makes them look less orderly: how far each is moved, and sunk into the ground. They stand as straight as the blocks around. */
 	private static final float[][] ASIDE = {{0.2F, -0.3F}, {-0.4F, 0.3F}, {0.3F, -0.1F}, {-0.2F, 0.4F}, {0.1F, 0.2F}};
-	private static final float[] TURNS = {12, -20, 27, -9, 41};
 	private static final float[] DEPTHS = {0, 0.4F, 0.15F, 0.5F, 0.3F};
-	/** Roots are larger than in the picture, or their leaves would hide them. */
-	private static final float ROOT_WIDTH = 1.15F;
-	private static final float ROOT_HEIGHT = 1.6F;
-	private static final float HIGHEST_ROOT = 4;
+	/** Roots are a little higher than in the picture, or their leaves would hide them. */
+	private static final float ROOT_HEIGHT = 1.25F;
+	private static final float HIGHEST_ROOT = 3;
 	/** Of all bodies, so there is some space between them. */
-	private static final float WIDEST = 6;
+	static final float WIDEST = 4;
 	/** Width of a tuft. */
 	private static final int LEAVES = 5;
 	/** From the middle of a body to its leaves, and how much farther they are per texel of their height. */
@@ -84,14 +82,13 @@ final class SolidCrops {
 	private void add(Body body, int spot, int variant) {
 		float scale = texels.size / USUAL;
 		boolean hasLeaves = rootRows < texels.size;
-		int quarter = 90 * variant;
+		float turn = 90 * variant;
 		var at = new Vector3f(SPOTS[spot][0] + ASIDE[spot][0] - USUAL / 2, -DEPTHS[spot], SPOTS[spot][1] + ASIDE[spot][1] - USUAL / 2)
-				.rotateY((float) Math.toRadians(quarter)).add(USUAL / 2, 0, USUAL / 2).mul(scale)
+				.rotateY((float) Math.toRadians(turn)).add(USUAL / 2, 0, USUAL / 2).mul(scale)
 				.add(0, Cards.lowest(like) * texels.size, 0);
-		float turn = quarter + TURNS[spot];
-		float height = hasLeaves ? Math.min(ROOT_HEIGHT * blocks, HIGHEST_ROOT * scale / rootRows) : blocks;
-		var size = new Vector2f(Math.min((hasLeaves ? ROOT_WIDTH : 1) * blocks, WIDEST * scale / body.width()), height);
-		body.add(roots, texels, like, at, new Quaternionf().rotateY((float) Math.toRadians(turn)), size);
+		float width = Math.min(blocks, WIDEST * scale / body.width());
+		float height = hasLeaves ? Math.min(ROOT_HEIGHT * blocks, HIGHEST_ROOT * scale / rootRows) : width;
+		body.add(roots, texels, like, at, new Quaternionf().rotateY((float) Math.toRadians(turn)), new Vector2f(width, height));
 		if (hasLeaves) {
 			tuft(body, at.add(0, rootRows * height, 0), turn);
 		}
