@@ -10,6 +10,7 @@ import java.util.concurrent.Executor;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import java.util.stream.LongStream;
+import net.minecraft.core.QuartPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -429,8 +430,10 @@ final class Sketch {
 			float middleX = blockX + cell / 2F;
 			float middleZ = blockZ + cell / 2F;
 			int height = height(middleX, middleZ);
-			// Biomes run into each other instead of meeting along straight lines
-			long place = places[nearest(middleX, middleZ, random(blockX, blockZ, 2), random(blockX, blockZ, 3))];
+			// Biomes run into each other instead of meeting along straight lines, in patches as large as Minecraft's
+			int patchX = QuartPos.fromBlock(blockX);
+			int patchZ = QuartPos.fromBlock(blockZ);
+			long place = places[nearest(middleX, middleZ, random(patchX, patchZ, 2), random(patchX, patchZ, 3))];
 			if (trees == null) {
 				write(height, place, random(blockX, blockZ, 1), random(blockX, blockZ, 4));
 				return;
