@@ -21,9 +21,19 @@ public final class Meter {
 	private static int measured;
 	/** Null between two frames. */
 	private static Frame current;
+	/** Null if nobody wants one. */
+	private static Tally tally;
+
+	/** Whoever wants to know more than the median gets all frames of a while together. */
+	static final class Tally {
+		int frames;
+		long cpuNanos;
+		long gpuNanos;
+	}
 
 	/** Two timestamps of the graphics card, and what the processor took. */
 	private static final class Frame {
+		private final Tally belongsTo = tally;
 		private final long start = System.nanoTime();
 		private final int startQuery = GL15C.glGenQueries();
 		private final int endQuery = GL15C.glGenQueries();
@@ -56,6 +66,11 @@ public final class Meter {
 		measured = 0;
 	}
 
+	/** @param to gets all frames that begin from now on, a bit after they are finished. Null for nobody */
+	static void tally(Tally to) {
+		tally = to;
+	}
+
 	/** @return 0 while there are too few frames to tell */
 	static double medianMillis() {
 		if (measured < SAMPLES) {
@@ -84,7 +99,13 @@ public final class Meter {
 		current = null;
 		while (!WAITING.isEmpty() && WAITING.peek().isAnswered()) {
 			var frame = WAITING.poll();
-			FRAME_MILLIS[measured++ % SAMPLES] = Math.max(frame.gpuNanos(), frame.cpuNanos) / 1e6;
+			long gpuNanos = frame.gpuNanos();
+			FRAME_MILLIS[measured++ % SAMPLES] = Math.max(gpuNanos, frame.cpuNanos) / 1e6;
+			if (frame.belongsTo != null) {
+				frame.belongsTo.frames++;
+				frame.belongsTo.cpuNanos += frame.cpuNanos;
+				frame.belongsTo.gpuNanos += gpuNanos;
+			}
 			frame.free();
 		}
 	}

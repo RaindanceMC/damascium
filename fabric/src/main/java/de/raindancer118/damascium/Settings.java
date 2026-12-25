@@ -100,6 +100,18 @@ public final class Settings {
 	public boolean recipeNotes = true;
 	public boolean systemNotes = true;
 	public boolean tutorialNotes = true;
+	/** New lines push the others up softly. */
+	public boolean chatSlide = false;
+	/** How many lines the chat keeps. Minecraft has 100. */
+	public int chatHistory = 100;
+	/** What stands in front of each message: 0 nothing, 1 hours and minutes, 2 seconds as well. */
+	public int chatTimes = 0;
+	/** 0 is that of Minecraft, see Crosshair for the others. The numbers are units of the interface, the width is percent of one. */
+	public int crosshair = 0;
+	public int crosshairColor = 0;
+	public int crosshairSize = 4;
+	public int crosshairGap = 0;
+	public int crosshairWidth = 100;
 	/** The debug screen counts a few times per second instead of in every picture. */
 	public boolean calmDebug = false;
 	/** The view drops at once when sneaking. */
@@ -112,6 +124,8 @@ public final class Settings {
 	public boolean skinDepth = false;
 	/** Capes bend like cloth instead of like a board. */
 	public boolean bendingCapes = false;
+	/** Lids of chests and shulker boxes move like something with weight. */
+	public boolean smoothLids = false;
 	/** Whether the key to zoom does anything. */
 	public boolean zoom = true;
 	// What the interface shows about things: the name of what the player looks at, how long gear and effects last, what was picked up
@@ -119,8 +133,17 @@ public final class Settings {
 	public boolean gearState = false;
 	public boolean effectTimes = false;
 	public boolean pickedUp = false;
+	/** How strong the rim is that beats like a heart when there is little health left, in percent. */
+	public int lowHealth = 0;
 	/** Tooltips show what is in a box or on a map, and how much food fills. */
 	public boolean tooltipPictures = false;
+	// How the head of the player moves, in percent. See CameraMotion
+	public int cameraLean = 0;
+	public int softLanding = 0;
+	public int idleBreath = 0;
+	/** How much brighter dark places are, in percent, and how much it was before the key turned it off. */
+	public int nightEyes = 0;
+	public int nightEyesLast = 60;
 	/** Height of the clouds, or {@link #CLOUDS_OF_WORLD} for that of the dimension. */
 	public int cloudHeight = CLOUDS_OF_WORLD;
 	/** How many chunks away the world can still be seen in a simpler form, or 0 for no farther than it is loaded. */
@@ -196,6 +219,8 @@ public final class Settings {
 	public int livingReach = 32;
 	/** How many seconds a leaf stays on the ground. */
 	public int leafRest = 15;
+	/** What {@link Extras} have turned off and can bring back, like {@code pollen=true,fireflies=100}. */
+	public String extrasMix = "";
 
 	/** Below everything the slider has. */
 	public static final int CLOUDS_OF_WORLD = -72;
@@ -213,7 +238,11 @@ public final class Settings {
 	public Settings(Path file) {
 		this.file = file;
 		load();
-		// The file can be edited by hand
+		keepWithinReason();
+	}
+
+	/** The file can be edited by hand. */
+	void keepWithinReason() {
 		shaderResolution = Math.clamp(shaderResolution, 50, 100);
 		leafDistance = Math.clamp(leafDistance, 0, Preset.EVERYWHERE);
 		horizon = Math.clamp(horizon, 0, FARTHEST_HORIZON);
@@ -249,6 +278,19 @@ public final class Settings {
 		livingAmount = Math.clamp(livingAmount, 25, 200);
 		livingReach = Math.clamp(livingReach, 16, 64);
 		leafRest = Math.clamp(leafRest, 0, 120);
+		chatHistory = Math.clamp(chatHistory, 100, 4000);
+		chatTimes = Math.clamp(chatTimes, 0, 2);
+		crosshair = Math.clamp(crosshair, 0, 6);
+		crosshairColor = Math.clamp(crosshairColor, 0, 9);
+		crosshairSize = Math.clamp(crosshairSize, 1, 12);
+		crosshairGap = Math.clamp(crosshairGap, 0, 8);
+		crosshairWidth = Math.clamp(crosshairWidth, 50, 200);
+		lowHealth = Math.clamp(lowHealth, 0, 100);
+		cameraLean = Math.clamp(cameraLean, 0, 200);
+		softLanding = Math.clamp(softLanding, 0, 200);
+		idleBreath = Math.clamp(idleBreath, 0, 200);
+		nightEyes = Math.clamp(nightEyes, 0, 100);
+		nightEyesLast = Math.clamp(nightEyesLast, 5, 100);
 	}
 
 	public static Settings get() {
@@ -276,19 +318,45 @@ public final class Settings {
 			if (text == null) {
 				continue;
 			}
-			try {
-				if (field.getType() == boolean.class) {
-					field.setBoolean(this, Boolean.parseBoolean(text.strip()));
-				} else if (field.getType() == String.class) {
-					field.set(this, text.strip());
-				} else {
-					field.setInt(this, Integer.parseInt(text.strip()));
-				}
-			} catch (NumberFormatException nonsense) {
-				LOG.warn("{} is not a value for {}, using the default", text, field.getName());
-			} catch (IllegalAccessException impossible) {
-				throw new IllegalStateException(impossible);
+			put(field, text.strip());
+		}
+	}
+
+	private void put(Field field, String text) {
+		try {
+			if (field.getType() == boolean.class) {
+				field.setBoolean(this, Boolean.parseBoolean(text));
+			} else if (field.getType() == String.class) {
+				field.set(this, text);
+			} else {
+				field.setInt(this, Integer.parseInt(text));
 			}
+		} catch (NumberFormatException nonsense) {
+			LOG.warn("{} is not a value for {}, using the default", text, field.getName());
+		} catch (IllegalAccessException impossible) {
+			throw new IllegalStateException(impossible);
+		}
+	}
+
+	/** @param name of one of the fields */
+	void put(String name, String text) {
+		put(field(name), text);
+	}
+
+	/** @param name of one of the fields */
+	Object value(String name) {
+		try {
+			return field(name).get(this);
+		} catch (IllegalAccessException impossible) {
+			throw new IllegalStateException(impossible);
+		}
+	}
+
+	private static Field field(String name) {
+		try {
+			return Settings.class.getField(name);
+		} catch (NoSuchFieldException unknown) {
+			throw new IllegalArgumentException(unknown);
 		}
 	}
 

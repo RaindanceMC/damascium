@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.effects.Living;
+import de.raindancer118.damascium.helpers.Crosshair;
 import java.io.IOException;
 import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
@@ -67,7 +68,7 @@ class SettingsTest {
 		var settings = new Settings(folder.resolve("none.properties"));
 		var optional = Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
 				"previewInWorld", "explores", "skinDepth", "bendingCapes", "lookedAt", "gearState", "effectTimes", "pickedUp",
-				"tooltipPictures");
+				"tooltipPictures", "smoothLids", "chatSlide");
 		var living = Arrays.stream(Living.class.getRecordComponents()).map(RecordComponent::getName).toList();
 		for (var field : Settings.class.getFields()) {
 			String name = field.getName();
@@ -81,6 +82,19 @@ class SettingsTest {
 	@Test
 	void nothingLivesAtFirst() {
 		assertEquals(Living.NONE, Living.of(new Settings(folder.resolve("none.properties"))));
+	}
+
+	/** What can be chosen from a list is counted here and there. */
+	@Test
+	void theLastOfEachListCanBeChosen() throws IOException {
+		var file = folder.resolve("damascium.properties");
+		Files.writeString(file, "crosshair=99\ncrosshairColor=99\nchatHistory=99999\ncameraLean=-3\nlowHealth=101\n");
+		var settings = new Settings(file);
+		assertEquals(Crosshair.Shape.values().length - 1, settings.crosshair);
+		assertEquals(Crosshair.COLORS.length - 1, settings.crosshairColor);
+		assertEquals(4000, settings.chatHistory);
+		assertEquals(0, settings.cameraLean);
+		assertEquals(100, settings.lowHealth);
 	}
 
 	@Test

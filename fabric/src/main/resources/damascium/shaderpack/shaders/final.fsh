@@ -81,8 +81,8 @@ vec3 aroundEye(vec3 light, float away, vec3 direction) {
 // From light to what a screen can show. Straight in the middle, bright parts slowly turn white
 vec3 developed(vec3 light) {
 	// Eyes see no colors in the dark, and what is left of them turns blue
-	float dim = exp(-luminance(light) * 15.0) * NIGHT_VISION / 100.0;
-	light = mix(light, luminance(light) * vec3(0.60, 0.92, 1.80), 0.66 * dim);
+	float dim = exp(-luminance(light) * 90.0) * NIGHT_VISION / 100.0;
+	light = mix(light, luminance(light) * vec3(0.60, 0.92, 1.80), 0.35 * dim);
 	light *= vec3(RED, GREEN, BLUE) / 100.0 * BRIGHTNESS / 100.0;
 	float before = luminance(light);
 	const float WHITE = 6.5;
@@ -92,7 +92,7 @@ vec3 developed(vec3 light) {
 	vec3 shown = mix(light * together / max(before, 1e-4), each, 0.62);
 	shown = toColor(saturate(shown));
 	// A bit more contrast
-	shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), 0.52 * CONTRAST / 100.0);
+	shown = mix(shown, shown * shown * (3.0 - 2.0 * shown), 0.12 * CONTRAST / 100.0);
 	float grey = luminance(shown);
 	// Pale colors gain more than those that are strong already
 	float strong = max(shown.r, max(shown.g, shown.b)) - min(shown.r, min(shown.g, shown.b));

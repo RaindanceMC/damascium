@@ -24,6 +24,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	private static final float GAP = 16;
 	private static final float NAME_SIZE = 15;
 	private static final float VALUE_SIZE = 14;
+	private static final float STATE_SIZE = 12;
 	/** Of the controls that have a text inside. */
 	private static final float BOX_HEIGHT = 32;
 	private static final long SETTLING_NANOS = 500_000_000;
@@ -113,17 +114,21 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 	abstract float drawControl(Canvas canvas, double mouseX, double mouseY);
 
 	/**
-	 * Writes a text to the left of the control.
+	 * Writes a text to the left of the control, smaller than a value.
 	 *
 	 * @param control its left edge
 	 * @return the left edge of the text, or that of the control if there is none
 	 */
 	float drawState(Canvas canvas, String state, float control) {
-		if (state.isEmpty()) {
+		return drawBeside(canvas, state, control, STATE_SIZE);
+	}
+
+	float drawBeside(Canvas canvas, String text, float control, float size) {
+		if (text.isEmpty()) {
 			return control;
 		}
-		canvas.rightAligned(state, control - GAP, top + HEIGHT / 2 + 5, VALUE_SIZE, FontRaster.TEXT, Palette.TEXT_SOFT);
-		return control - GAP - canvas.width(state, VALUE_SIZE, FontRaster.TEXT);
+		canvas.rightAligned(text, control - GAP, top + HEIGHT / 2 + 5, size, FontRaster.TEXT, Palette.TEXT_SOFT);
+		return control - GAP - canvas.width(text, size, FontRaster.TEXT);
 	}
 
 	/** @return of the value below the mouse, or of the current one. null if it has none */
@@ -260,7 +265,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 			canvas.box(x, middle - 2, knob - x, 4, 2, Palette.STEEL);
 			canvas.box(knob - KNOB_RADIUS, middle - KNOB_RADIUS, 2 * KNOB_RADIUS, 2 * KNOB_RADIUS, KNOB_RADIUS, Palette.STEEL,
 					Palette.GROUND, 2);
-			return drawState(canvas, valueText(), x);
+			return drawState(canvas, option.state().get(), drawBeside(canvas, valueText(), x, VALUE_SIZE));
 		}
 
 		@Override
@@ -449,13 +454,14 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 
 		@Override
 		float drawControl(Canvas canvas, double mouseX, double mouseY) {
-			float boxWidth = Math.round(canvas.width(option.label(), VALUE_SIZE, FontRaster.TEXT)) + 2 * GAP;
+			var label = option.label().get();
+			float boxWidth = Math.round(canvas.width(label, VALUE_SIZE, FontRaster.TEXT)) + 2 * GAP;
 			float x = right - boxWidth;
 			float y = top + (HEIGHT - BOX_HEIGHT) / 2;
 			boolean isPointedAt = mouseX >= x && mouseX < right && mouseY >= y && mouseY < y + BOX_HEIGHT;
 			canvas.box(x, y, boxWidth, BOX_HEIGHT, 6, isPointedAt ? Palette.RAISED : Palette.GROUND, Palette.LINE_STRONG, 1);
-			canvas.centered(option.label(), right - boxWidth / 2, y + 21, VALUE_SIZE, FontRaster.TEXT, Palette.TEXT);
-			return x;
+			canvas.centered(label, right - boxWidth / 2, y + 21, VALUE_SIZE, FontRaster.TEXT, Palette.TEXT);
+			return drawState(canvas, option.state().get(), x);
 		}
 
 		/** Not a change that could be undone. */
@@ -466,7 +472,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 
 		@Override
 		String valueText() {
-			return option.label();
+			return option.label().get();
 		}
 	}
 }

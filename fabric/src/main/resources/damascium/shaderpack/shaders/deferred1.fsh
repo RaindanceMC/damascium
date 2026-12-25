@@ -146,9 +146,13 @@ void main() {
 		vec3 paint = toLight(color.rgb);
 		// The green of the game is that of a screen. That of leaves gets warmer, that of meadows softer, and blades stand out from the ground
 		float green = saturate(2.0 - 2.0 * max(paint.r, paint.b) / max(paint.g, 1e-4));
-		vec3 growing = material == LEAVES || material == HANGING ? vec3(1.50, 1.24, 0.50)
-			: material == PLANT || material == PLANT_TOP ? vec3(1.62, 1.26, 1.45) : vec3(1.20, 1.00, 1.05);
+		vec3 growing = material == LEAVES || material == HANGING ? vec3(1.55, 1.24, 0.62)
+			: material == PLANT || material == PLANT_TOP ? vec3(1.50, 1.18, 1.12) : vec3(1.12, 0.96, 0.92);
 		paint = mix(paint, mix(vec3(luminance(paint)), paint, 0.92) * growing, green);
+		if (material == LEAVES || material == HANGING) {
+			// Between the leaves it is darker
+			paint *= mix(0.58, 1.38, smoothstep(0.12, 0.46, luminance(color.rgb)));
+		}
 		if (material == UNLIT) {
 			picture = paint * 1.4;
 		} else {
@@ -224,7 +228,7 @@ void main() {
 				straight *= throughGlass(scene, normal, light);
 			}
 #endif
-			vec3 arrives = straight * reached + lightAround(normal, levels, color.a, skyLight(), straight);
+			vec3 arrives = straight * reached + lightAround(normal, levels, color.a, skyLight(), straight, light);
 #if RAY_LIGHT > 0
 			vec4 rayed = rayedAt(ivec2(gl_FragCoord.xy), scene, normal);
 			// What shines itself lies in its own light

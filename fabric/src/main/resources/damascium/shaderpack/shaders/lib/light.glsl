@@ -14,7 +14,7 @@ float torchLight(float level) {
 }
 
 float openSky(float level) {
-	return square(level) * level * 0.75 + level * 0.25;
+	return square(level) * (square(level) * 0.8 + 0.2);
 }
 
 // Fire is never still. Several slow waves together do not look like one
@@ -26,16 +26,18 @@ float flicker(float time) {
 const vec3 LEAST_LIGHT = vec3(0.017, 0.019, 0.025) * float(CAVE_BRIGHTNESS) / 100.0;
 
 // Everything but the sun itself
-vec3 lightAround(vec3 normal, vec2 levels, float occlusion, vec3 fromSky, vec3 fromSun) {
+vec3 lightAround(vec3 normal, vec2 levels, float occlusion, vec3 fromSky, vec3 fromSun, vec3 light) {
 	float up = normal.y * 0.5 + 0.5;
 	// Where there is no sky, light comes from the air itself
 	float open = hasSkylight ? openSky(levels.y) : 1.0;
 	// The ground gives back what falls on it, mostly to what looks down or to the side
 	vec3 bounced = (fromSun * 0.10 + fromSky * 0.22) * (1.0 - 0.75 * up);
-	vec3 sky = (fromSky * (0.42 + 0.58 * up) + bounced) * open;
+	// The side that is turned away from the sun looks at the darker half of everything
+	float away = smoothstep(0.1, -0.6, dot(normal, light));
+	vec3 sky = (fromSky * (0.42 + 0.58 * up) * (1.0 - 0.28 * away) + bounced * (1.0 - 0.9 * away)) * open;
 	vec3 torch = torchColor * torchLight(levels.x) * (0.86 + 0.14 * abs(normal.y));
-	vec3 light = (sky + LEAST_LIGHT) * mix(1.0, occlusion, 0.92 * CORNER_SHADE / 100.0) + torch * mix(1.0, occlusion, 0.7 * CORNER_SHADE / 100.0);
-	return max(light, vec3(brightestDark() * (0.95 + 0.20 * normal.y) * mix(1.0, occlusion, 0.6)));
+	vec3 all = (sky + LEAST_LIGHT) * mix(1.0, occlusion, 0.92 * CORNER_SHADE / 100.0) + torch * mix(1.0, occlusion, 0.7 * CORNER_SHADE / 100.0);
+	return max(all, vec3(brightestDark() * (0.95 + 0.20 * normal.y) * mix(1.0, occlusion, 0.6)));
 }
 
 // How much of the sun a surface catches if nothing is in the way
@@ -46,7 +48,7 @@ float facingSun(vec3 normal, vec3 light, int material) {
 	}
 	if (material == LEAVES || material == HANGING) {
 		// Leaves shine through
-		return max(facing, 0.0) * 0.98 + 0.36 * saturate(facing * 0.5 + 0.7) * LEAF_GLOW / 100.0;
+		return max(facing, 0.0) * 0.98 + (material == HANGING ? 0.60 : 0.38) * saturate(facing * 0.5 + 0.7) * LEAF_GLOW / 100.0;
 	}
 	return max(facing, 0.0);
 }

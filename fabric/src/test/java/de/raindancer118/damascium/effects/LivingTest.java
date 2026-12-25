@@ -43,6 +43,16 @@ class LivingTest {
 	}
 
 	@Test
+	void eachCanBeTheOnlyOne() {
+		for (var name : Living.names()) {
+			var only = Living.only(name);
+			for (var other : Living.names()) {
+				assertEquals((other.equals(name) ? Living.ALL : Living.NONE).value(other), only.value(other), name + " and " + other);
+			}
+		}
+	}
+
+	@Test
 	void oneIsEnoughToNeedTheMixins() {
 		var settings = fresh();
 		Living.NONE.apply(settings);

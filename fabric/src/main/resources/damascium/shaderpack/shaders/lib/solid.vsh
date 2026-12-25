@@ -42,9 +42,14 @@ void main() {
 	int material = materialOf(mc_Entity.x);
 	if (material >= PLANT && material <= HANGING) {
 		vec3 world = (gbufferModelViewInverse * view).xyz + cameraPosition;
-		vec3 moved = waved(world, material, gl_MultiTexCoord0.y < mc_midTexCoord.y, place.w, frameTimeCounter, rainStrength) - cameraPosition;
+		bool isTop = gl_MultiTexCoord0.y < mc_midTexCoord.y;
+		vec3 moved = waved(world, material, isTop, place.w, frameTimeCounter, rainStrength) - cameraPosition;
 		view = gbufferModelView * vec4(moved, 1.0);
 		normal = material <= PLANT_TOP ? vec3(0.0, 1.0, 0.0) : normal;
+		if (material == PLANT) {
+			// Little light finds its way down between the blades
+			tint.rgb *= 1.0 + (isTop ? 0.15 : -0.42) * BLADE_SHADE / 100.0;
+		}
 	}
 #ifdef WAVING_LAVA
 	if (material == LAVA) {

@@ -31,10 +31,12 @@ import net.minecraft.world.level.block.Blocks;
  * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
  * -Dduel.prices=true, with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one.
  * {@code -Dduel.prices=living} is about the living world, see {@link Terrarium}. {@code -Dduel.prices=land} with SETTINGS=horizon=128 is
- * about far terrain, see {@link FarLooks}. The values take turns, so a card that gets warmer or slower does the same to all of them.
+ * about far terrain, see {@link FarLooks}, and {@code -Dduel.prices=comfort} about the camera and the interface. The values take turns, so
+ * a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
-	private static final int ROUNDS = 3;
+	/** More of them find the best one even while somebody else uses the machine: -Dduel.rounds=12. */
+	private static final int ROUNDS = Integer.getInteger("duel.rounds", 3);
 	private static final double SECONDS = 1.2;
 	private static final int LEAST_PICTURES = 20;
 	/** Milliseconds. */
@@ -182,6 +184,7 @@ final class Prices {
 			case "land" -> FarLooks.planPrices(own);
 			case "living" -> Terrarium.prices();
 			case "crowd" -> planCrowd(game, own, true);
+			case "comfort" -> planComfort(game, own);
 			default -> {
 				if (Shading.selected().isEmpty()) {
 					planDistances(game, own);
@@ -196,6 +199,36 @@ final class Prices {
 				}
 			}
 		}
+	}
+
+	private static void planComfort(Minecraft game, Settings own) {
+		Show.step(4, () -> {
+			game.options.hideGui = false;
+			game.gui.getChat().clearMessages(false);
+			// Without mobs everybody gets well at once
+			Garden.command("difficulty easy");
+			Garden.command("gamerule naturalRegeneration false");
+			Garden.command("gamerule doMobSpawning false");
+			Garden.command("fill ~-8 ~-1 ~-8 ~8 ~-1 ~8 minecraft:smooth_stone");
+			Garden.command("tp @a ~0.5 ~ ~0.5 135 8");
+			Garden.command("gamemode survival @a");
+			Garden.command("damage @p 15 minecraft:magic");
+		});
+		Show.step(0, () -> Output.screenshot("prices-comfort"));
+		compare("nightEyes", false, value -> own.nightEyes = value, 0, 60);
+		Show.step(0, () -> own.nightEyes = 0);
+		compare("idleBreath", false, value -> own.idleBreath = value, 0, 100);
+		Show.step(0, () -> own.idleBreath = 0);
+		compare("lowHealth", false, value -> own.lowHealth = value, 0, 50, 100);
+		Show.step(0, () -> own.lowHealth = 0);
+		compare("crosshair", false, value -> own.crosshair = value, 0, 1, 5);
+		Show.step(0, () -> own.crosshair = 0);
+		Show.step(0, () -> Motion.spin(60));
+		compare("cameraLean", false, value -> own.cameraLean = value, 0, 100);
+		Show.step(0, () -> {
+			Motion.spin(0);
+			own.cameraLean = 0;
+		});
 	}
 
 	private static void planShaders(Settings own) {

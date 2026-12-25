@@ -1,6 +1,9 @@
 package de.raindancer118.damascium.effects;
 
 import de.raindancer118.damascium.Settings;
+import java.lang.reflect.RecordComponent;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * Which effects of the living world are on, set at once. A mix that is none of the constants is one, too. Read before the game has started,
@@ -49,6 +52,32 @@ public record Living(boolean gustyRain, boolean roofDrops, boolean fineSplashes,
 		settings.swingingDoors = swingingDoors;
 		settings.swayingLanterns = swayingLanterns;
 		settings.flatItems = flatItems;
+	}
+
+	/** Of all effects, as they are called in the settings. */
+	public static List<String> names() {
+		return Arrays.stream(Living.class.getRecordComponents()).map(RecordComponent::getName).toList();
+	}
+
+	/** @return a mix with nothing but this effect, as strong as in {@link #ALL} */
+	public static Living only(String name) {
+		var parts = Living.class.getRecordComponents();
+		var types = Arrays.stream(parts).map(RecordComponent::getType).toArray(Class<?>[]::new);
+		var values = Arrays.stream(parts).map(part -> (part.getName().equals(name) ? ALL : NONE).value(part.getName())).toArray();
+		try {
+			return Living.class.getDeclaredConstructor(types).newInstance(values);
+		} catch (ReflectiveOperationException impossible) {
+			throw new IllegalStateException(impossible);
+		}
+	}
+
+	/** @return true, false or a number */
+	public Object value(String name) {
+		try {
+			return Living.class.getMethod(name).invoke(this);
+		} catch (ReflectiveOperationException impossible) {
+			throw new IllegalArgumentException(name, impossible);
+		}
 	}
 
 	public static boolean isAnyOn(Settings settings) {

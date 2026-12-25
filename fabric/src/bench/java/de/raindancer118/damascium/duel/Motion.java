@@ -15,6 +15,7 @@ final class Motion {
 	/** The direction that the turning goes around. */
 	private static float middle;
 	private static long started;
+	private static double spinning;
 
 	private Motion() {}
 
@@ -60,6 +61,20 @@ final class Motion {
 		var player = Minecraft.getInstance().player;
 		player.setYRot(yaw);
 		player.yRotO = player.getYRot();
+	}
+
+	/** @param speed degrees per second from now on, for as long as {@link #spin()} is called */
+	static void spin(double speed) {
+		spinning = speed;
+		started = System.nanoTime();
+	}
+
+	static void spin() {
+		if (spinning != 0) {
+			long now = System.nanoTime();
+			look(Minecraft.getInstance().player.getYRot() + (float) (spinning * (now - started) / 1e9));
+			started = now;
+		}
 	}
 
 	/** @param now when the frame ended */

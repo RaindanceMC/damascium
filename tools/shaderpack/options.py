@@ -268,6 +268,13 @@ number(
     ("The sun shines through leaves", "Die Sonne scheint durch Blätter"),
 )
 number(
+    "BLADE_SHADE",
+    100,
+    "0 25 50 75 100 125 150 200",
+    ("Shade between blades", "Schatten im Gras"),
+    ("Grass and flowers get darker towards the ground", "Gras und Blumen werden zum Boden hin dunkler"),
+)
+number(
     "CORNER_SHADE",
     100,
     "0 25 50 75 100",

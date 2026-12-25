@@ -15,6 +15,8 @@ What you see, and all that is drawn for it. The grey rest of the world is loaded
 - **Chunks:** several processor cores build them, those you are looking at first.
 - **Mobs, items and chests:** what looks alike is drawn at once instead of one by one.
 - **Rain and snow:** only the drops themselves are drawn, which takes about a quarter of the time.
+- **Distant land:** the world goes on behind the render distance, up to 1024 chunks away, without another mod.
+- **Shader packs:** it loads them itself, and brings one.
 - **Memory:** blocks share what is the same about them. If you play alone, the world is in memory once instead of twice.
 - **Screens:** a loading screen of its own, and video settings that show how long a frame takes while you change them. A title screen and world screens are there too, switched off until you want them.
 
@@ -113,7 +115,19 @@ Caves stay dark. Everything that stands between them and the sun is on the shado
 
 Three keys help while playing: `K` switches the pack off and on, `R` reads it again, `O` opens the list. If your monitor is set to DCI-P3, Display P3, Rec. 2020 or Adobe RGB, say so there, and the colors come out as the pack means them.
 
-If a pack is too slow, lower *Shader resolution* on the page *Speed*. At 65 % the graphics card needs a good 40 % less time, and fine details blur a little.
+If a pack is too slow, lower *Shader resolution* below the list of packs. At 65 % the graphics card needs a good 40 % less time, and fine details blur a little.
+
+### The one that comes with it
+
+*Damascium* is in the list without a download. It has soft, warm light, block clouds that throw shadows, waves that roll like a real sea and break into foam, northern lights, morning mist, puddles that dry after the rain and a rainbow above them. Lamps shine in their own colors. It reads the normal and specular maps of resource packs, and distant land belongs to it like everything nearby.
+
+It is made for speed. On a hill with 128 chunks of distant land, a frame takes 8 ms on the Quadro T1000 at 1920 × 1080, and 25 ms with Complementary Reimagined. The profile *Fast* at a shader resolution of 65 % takes 5 ms, and puts together a sharp picture out of several.
+
+Nearly everything about it can be set, from the height of the waves to how often there are northern lights: 183 settings, with the important ones in front. Two profiles go the other way. *Rays* follows the light through the blocks around you, from the sun, from lamps and in mirrors. The last one is called *I bought the whole GPU, I'm gonna use the whole GPU*, and means it. The T1000 needs 0.4 s for one frame of it.
+
+Its water does not show the lines of the texture at first. *Water texture* brings them back.
+
+Whoever makes shader packs can use what it is built on, [docs/PACKS.md](docs/PACKS.md) explains it.
 
 ## Settings
 
@@ -123,23 +137,27 @@ If a pack is too slow, lower *Shader resolution* on the page *Speed*. At 65 % th
 
 A render distance of up to 128 chunks works in your own worlds and on servers that have Damascium too. If it does not fit onto the graphics card, Damascium shows less of the world and says so in the log.
 
+*Distant land* goes on from there, up to 1024 chunks away: everything you have seen, and in your own worlds everything that is stored, in a simpler form the farther it is away. It is off at first. No edge is more than a few pixels from where it belongs, [and that is proven](docs/proof/horizon.md). Shader packs made for Distant Horizons draw it as well. *Unexplored land* also has the world make what nobody has visited. Those are real chunks, so the world takes more room on the disk, about 400 MB for 128 chunks in all directions.
+
 Bars next to the mouse show how good a value looks and what it costs. [The costs are measured](docs/LOAD.md). In a world the time per frame before and after a change stands below the list.
 
-At first everything looks as in Minecraft. What lowers the quality stands on the pages *Speed*, *Details* and *Motion*, and nowhere else.
+At first everything looks as in Minecraft. The pages on top have what most people want to change, those under *Advanced* have the rest.
 
 | Page | What it sets |
 | --- | --- |
-| Distance | chunks, up to 128, simulation, mobs, clouds and their height |
-| Quality | everything Minecraft has for the picture, with leaves and rain apart from the graphics |
-| Details | sky, sun, moon, stars, rain, fog and where it begins, vignette, colors by biome, item frames, paintings, armor stands, beacon beams and their height, enchanting books, moving pistons, names |
-| Motion | which textures move, and every kind of particle by itself, those of other mods too |
-| Extras | Christmas chests on any day, models and animations that resource packs like Fresh Animations bring for mobs |
-| Speed | leaves without holes in the distance, resolution and shadow distance of shader packs, how far mobs and chests are drawn |
+| Distance | chunks, up to 128, simulation, mobs, clouds |
+| Distant land | how far and how fine, unexplored land, haze and where it begins, shadows, reflections |
+| Quality | presets, graphics, leaves, soft light, particles, moving textures |
 | Shader packs | see above |
-| Display | window, VSync, also adaptive, frame rate, interface, frame rate and coordinates in a corner, a calmer debug screen, which messages pop up |
-| Damascium | each part of the mod, threads, frames that the processor may be ahead, screens, the window next to the settings |
+| Living world | falling leaves that lie on the ground and swim, fireflies, sparks, drifting sand, rain in gusts with drops from the roofs, splashes and waves, mist at waterfalls, pieces of broken blocks, doors that swing and lanterns that sway. Off at first, each by itself or all at once |
+| Display | window, VSync, also adaptive, frame rate, brightness, interface, frame rate and coordinates in a corner |
+| Extras | Christmas chests on any day, animated mobs from resource packs like Fresh Animations, hair and jackets with depth, capes like cloth, zoom, what you look at, how long gear and effects last, pictures of maps and shulker boxes |
+| Damascium | screens, the window next to the settings |
+| Advanced | how each part of the sky looks, every texture that moves and every kind of particle by itself, item frames, beacon beams, names, colors of distant land, which messages pop up, threads, each part of the mod |
 
-The presets on *Speed* set what brings the most: *Balanced*, *Fastest*, and *Same as Minecraft*, which puts it all back.
+The presets on *Quality* set what brings the most: *Balanced*, *Fastest*, and *Same as Minecraft*, which puts it all back.
+
+`F7` opens the photo mode: the world stands still, the camera flies, and the picture is saved larger than the window.
 
 <img src="docs/marke/readme/loading.webp" width="100%" alt="The loading screen: red lines like in Damascus steel, brightest where the game is being loaded, with the white D of Damascium in the middle.">
 
@@ -178,6 +196,7 @@ Put the same jar into the `mods` folder of a Fabric or NeoForge server. Players 
 - **New land:** it is the same down to the last block, and there sooner.
 - **Network:** a chunk that several players get is packed once, away from the thread that runs the world.
 - **Distance:** `view-distance` in `server.properties` may go up to 128. Players with Damascium see that far, all others up to 32 chunks as before. On flat land one player at 128 chunks took 1.7 GB of memory, hills take more. Next to C2ME it stays at 32.
+- **Distant land:** the server makes it from its worlds and sends it to players with Damascium who have it on, also of places where they have never been. `sendsHorizon=false` in `config/damascium.properties` turns that off.
 - **Distant Horizons:** put it next to Damascium, and the server makes far terrain and sends it to everybody who has Distant Horizons too.
 
 [docs/proof/sending.md](docs/proof/sending.md) explains why every player still gets the same bytes in the same order. Paper and its relatives only load plugins, so Damascium does not run there.

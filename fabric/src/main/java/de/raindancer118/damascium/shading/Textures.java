@@ -49,6 +49,7 @@ final class Textures {
 	private static final int OPAQUE = 0xFF000000;
 	/** What a storage buffer has at least, an empty one is an error. */
 	private static final int LEAST_BYTES = 4;
+	private static final ResourceLocation LIGHT_MAP = ResourceLocation.withDefaultNamespace("dynamic/light_map_1");
 
 	private final ShaderPack pack;
 	private final TextureUnits units;
@@ -123,10 +124,9 @@ final class Textures {
 		}
 		int unit = nextUnit();
 		unitsBySource.put(source, unit);
-		if (source.isLightMap()) {
-			borrowed.put(unit, () -> RenderSystem.getShaderTexture(TextureUnits.LIGHT));
-		} else if (source.fromGame()) {
-			var id = ResourceLocation.parse(source.path());
+		if (source.fromGame()) {
+			// Not the one that is bound for light, at the start of a picture there is none
+			var id = source.isLightMap() ? LIGHT_MAP : ResourceLocation.parse(source.path());
 			borrowed.put(unit, () -> Minecraft.getInstance().getTextureManager().getTexture(id).getId());
 		} else {
 			load(unit, source);

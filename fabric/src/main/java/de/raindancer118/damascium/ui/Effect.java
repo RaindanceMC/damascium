@@ -61,6 +61,10 @@ record Effect(int quality, int load) {
 			case "livingAmount" -> new Effect(level(value, 0, 50, 75, 100, 150), 1);
 			case "livingReach" -> new Effect(level(value, 0, 24, 32, 48, 64), 1);
 			case "leafRest" -> new Effect(UNCHANGED, 1);
+			case "nightEyes", "cameraLean", "softLanding", "crosshair" -> value.equals(0) ? new Effect(0, 0) : new Effect(UNCHANGED, 1);
+			case "idleBreath" -> value.equals(0) ? new Effect(0, 0) : new Effect(UNCHANGED, 2);
+			// Only while there is little health left
+			case "lowHealth" -> value.equals(0) ? new Effect(0, 0) : new Effect(UNCHANGED, 3);
 			// They only skip what nobody sees
 			case "renderer", "batching" -> new Effect(UNCHANGED, value.equals(true) ? 1 : 5);
 			case "hiddenMobs" -> new Effect(UNCHANGED, value.equals(true) ? 1 : 3);

@@ -69,6 +69,11 @@ final class Words {
 		return !host.isEmpty() && name.toLowerCase(Locale.ROOT).contains(host) || ADDRESS.matcher(name).find();
 	}
 
+	/** @return the number with two digits behind the point, or the comma */
+	static String hundredths(double value) {
+		return String.format(Locale.forLanguageTag(language().replace('_', '-')), "%.2f", value);
+	}
+
 	private static Map<String, String> textsOf(String language) {
 		return LANGUAGES.computeIfAbsent(language, Words::read);
 	}

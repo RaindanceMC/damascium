@@ -3,6 +3,7 @@ package de.raindancer118.damascium.ui;
 import com.mojang.blaze3d.platform.Window;
 import de.raindancer118.damascium.Details;
 import de.raindancer118.damascium.Distance;
+import de.raindancer118.damascium.Extras;
 import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
@@ -11,6 +12,8 @@ import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.ReplacedShaders;
+import de.raindancer118.damascium.helpers.ChatLines;
+import de.raindancer118.damascium.helpers.Crosshair;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.horizon.Takeover;
 import de.raindancer118.damascium.models.PackModels;
@@ -408,23 +411,32 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	/** What is there for fun. */
 	private static Pages extras(Settings settings) {
 		return new Pages(Words.of("page.extras"), Icon.EXTRAS, List.of(List.of(
-				own("christmasChests", 0, 2, 1, oneOf("value.christmas", "value.always", "value.never"), () -> settings.christmasChests,
-						n -> {
-							settings.christmasChests = n;
-							StaticBlockEntities.invalidate();
+				own("allExtras", () -> Extras.isAnyOn(settings), Keys::turnExtras)),
+				List.of(
+						own("christmasChests", 0, 2, 1, oneOf("value.christmas", "value.always", "value.never"),
+								() -> settings.christmasChests,
+								n -> {
+									settings.christmasChests = n;
+									StaticBlockEntities.invalidate();
+								}),
+						own("entityModels", () -> settings.entityModels, value -> {
+							settings.entityModels = value;
+							PackModels.reload(Minecraft.getInstance());
 						}),
-				own("entityModels", () -> settings.entityModels, value -> {
-					settings.entityModels = value;
-					PackModels.reload(Minecraft.getInstance());
-				}),
-				own("skinDepth", () -> settings.skinDepth, value -> settings.skinDepth = value),
-				own("bendingCapes", () -> settings.bendingCapes, value -> settings.bendingCapes = value)),
+						own("skinDepth", () -> settings.skinDepth, value -> settings.skinDepth = value),
+						own("bendingCapes", () -> settings.bendingCapes, value -> settings.bendingCapes = value),
+						own("smoothLids", () -> settings.smoothLids, value -> settings.smoothLids = value)),
+				List.of(
+						own("cameraLean", 0, 200, 10, Pages::percentOrOff, () -> settings.cameraLean, n -> settings.cameraLean = n),
+						own("softLanding", 0, 200, 10, Pages::percentOrOff, () -> settings.softLanding, n -> settings.softLanding = n),
+						own("idleBreath", 0, 200, 10, Pages::percentOrOff, () -> settings.idleBreath, n -> settings.idleBreath = n)),
 				List.of(
 						own("zoom", () -> settings.zoom, value -> settings.zoom = value),
 						own("lookedAt", () -> settings.lookedAt, value -> settings.lookedAt = value),
 						own("gearState", () -> settings.gearState, value -> settings.gearState = value),
 						own("effectTimes", () -> settings.effectTimes, value -> settings.effectTimes = value),
 						own("pickedUp", () -> settings.pickedUp, value -> settings.pickedUp = value),
+						own("lowHealth", 0, 100, 10, Pages::percentOrOff, () -> settings.lowHealth, n -> settings.lowHealth = n),
 						own("tooltipPictures", () -> settings.tooltipPictures, value -> settings.tooltipPictures = value))));
 	}
 
@@ -492,10 +504,19 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 
 	/** What moves in the world by itself. */
 	private static Pages living(Settings settings) {
-		return new Pages(Words.of("page.living"), noteOnLiving(settings), Icon.LIVING, List.of(
-				List.of(
-						new Option.Pick<>(Words.of("option.living"), About.of("living"), List.of(Living.NONE, Living.SOME, Living.ALL),
-								Pages::nameOf, () -> Living.of(settings), living -> living.apply(settings))),
+		var all = new ArrayList<Option<?>>();
+		all.add(new Option.Pick<>(Words.of("option.living"), About.of("living"), List.of(Living.NONE, Living.SOME, Living.ALL),
+				Pages::nameOf,
+				() -> Costs.chosen(settings), living -> {
+					Costs.stop();
+					living.apply(settings);
+				}));
+		if (Costs.arePossible()) {
+			all.add(new Option.Action(Words.of("option.effectCosts"), About.of("effectCosts"), Costs::progress,
+					() -> Words.of(Costs.areRunning() ? "value.stop" : "value.measure"), Costs::startOrStop));
+		}
+		return new Pages(Words.of("page.living"), noteOnLiving(settings), Icon.LIVING, withCosts(
+				all,
 				List.of(
 						own("fallingLeaves", 0, 300, 25, Pages::percentOrOff, () -> settings.fallingLeaves,
 								n -> settings.fallingLeaves = n),
@@ -520,7 +541,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	}
 
 	private static Pages moreLiving(Settings settings) {
-		return new Pages(Words.of("page.living"), noteOnLiving(settings), Icon.LIVING, List.of(
+		return new Pages(Words.of("page.living"), noteOnLiving(settings), Icon.LIVING, withCosts(
 				List.of(
 						own("livingAmount", 25, 200, 25, n -> n + " %", () -> settings.livingAmount, n -> settings.livingAmount = n),
 						own("livingReach", 16, 64, 8, n -> Words.of("unit.blocks", n), () -> settings.livingReach,
@@ -534,8 +555,39 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						own("oreGlints", () -> settings.oreGlints, on -> settings.oreGlints = on))));
 	}
 
+	/**
+	 * Next to each effect what it costs, as soon as that is known. While it is measured, nothing else counts than what the player has
+	 * chosen.
+	 */
+	@SafeVarargs
+	private static List<List<Option<?>>> withCosts(List<Option<?>>... groups) {
+		return Arrays.stream(groups).map(group -> group.stream().<Option<?>>map(Pages::withCosts).toList()).toList();
+	}
+
+	private static Option<?> withCosts(Option<?> option) {
+		var key = option.about().key();
+		if (!Living.names().contains(key)) {
+			return option;
+		}
+		return switch (option) {
+			case Option.Toggle toggle -> new Option.Toggle(toggle.name(), toggle.about(), () -> Costs.of(key),
+					() -> Costs.areRunning() ? (Boolean) Costs.chosen(Settings.get()).value(key) : toggle.value(), on -> {
+						Costs.stop();
+						toggle.change(on);
+					});
+			case Option.Range range ->
+				new Option.Range(range.name(), range.about(), () -> Costs.of(key), range.min(), range.max(), range.step(),
+						range.appliesOnRelease(), range.label(),
+						() -> Costs.areRunning() ? (Integer) Costs.chosen(Settings.get()).value(key) : range.value(), n -> {
+							Costs.stop();
+							range.change(n);
+						});
+			default -> option;
+		};
+	}
+
 	/** Without anything of it there are no changes to the game, and those can only be made when it starts. */
-	private static String noteOnLiving(Settings settings) {
+	static String noteOnLiving(Settings settings) {
 		return Living.isAnyOn(settings) && !Effects.isPossible() ? Words.of("note.nextStart") : "";
 	}
 
@@ -557,7 +609,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 								() -> options.framerateLimit().get() / FRAMERATE_STEP,
 								n -> options.framerateLimit().set(n * FRAMERATE_STEP)),
 						new Option.Range(Option.name(options.gamma()), About.of("brightness"), 0, 100, 1, false, n -> n + " %",
-								() -> (int) Math.round(options.gamma().get() * 100), n -> options.gamma().set(n / 100.0))),
+								() -> (int) Math.round(options.gamma().get() * 100), n -> options.gamma().set(n / 100.0)),
+						own("nightEyes", 0, 100, 5, Pages::percentOrOff, () -> settings.nightEyes, n -> settings.nightEyes = n)),
 				List.of(
 						Option.range("guiScale", options.guiScale(), 0, window.calculateScale(0, game.isEnforceUnicode()), 1, true,
 								n -> n == 0 ? I18n.get("options.guiScale.auto") : Integer.toString(n)),
@@ -565,7 +618,36 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 				List.of(
 						new Option.Pick<>(Words.of("option.frameRate"), About.NOTHING, List.of(0, 1, 2),
 								oneOf("value.off", "value.on", "value.slowest"), () -> settings.frameRate, n -> settings.frameRate = n),
-						own("coordinates", () -> settings.coordinates, value -> settings.coordinates = value))));
+						own("coordinates", () -> settings.coordinates, value -> settings.coordinates = value)),
+				crosshair(settings), chat(settings)));
+	}
+
+	private static List<Option<?>> crosshair(Settings settings) {
+		return List.of(
+				own("crosshair", 0, Crosshair.Shape.values().length - 1, 1,
+						oneOf("value.minecraft", "value.cross", "value.crossAndDot", "value.tee", "value.dot", "value.circle",
+								"value.circleAndDot"),
+						() -> settings.crosshair, n -> settings.crosshair = n),
+				own("crosshairColor", 0, Crosshair.COLORS.length - 1, 1,
+						oneOf("value.contrast", "value.white", "value.yellow", "value.orange", "value.red", "value.pink", "value.violet",
+								"value.blue",
+								"value.cyan", "value.green"),
+						() -> settings.crosshairColor, n -> settings.crosshairColor = n),
+				own("crosshairSize", 1, 12, 1, n -> Integer.toString(n), () -> settings.crosshairSize, n -> settings.crosshairSize = n),
+				own("crosshairGap", 0, 8, 1, n -> n == 0 ? Words.of("value.none") : Integer.toString(n), () -> settings.crosshairGap,
+						n -> settings.crosshairGap = n),
+				own("crosshairWidth", 50, 200, 25, n -> n + " %", () -> settings.crosshairWidth, n -> settings.crosshairWidth = n));
+	}
+
+	private static List<Option<?>> chat(Settings settings) {
+		return List.of(
+				own("chatSlide", () -> settings.chatSlide, value -> settings.chatSlide = value),
+				own("chatHistory", 100, 4000, 100, n -> Words.of("unit.lines", n), () -> settings.chatHistory,
+						n -> settings.chatHistory = n),
+				own("chatTimes", 0, 2, 1, oneOf("value.off", "value.minutes", "value.seconds"), () -> settings.chatTimes, n -> {
+					settings.chatTimes = n;
+					ChatLines.renew();
+				}));
 	}
 
 	private static List<Option<?>> screen(Settings settings, Options options) {

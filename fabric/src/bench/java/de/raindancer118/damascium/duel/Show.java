@@ -72,6 +72,7 @@ final class Show {
 			planned = true;
 			plan(game);
 		}
+		Motion.spin();
 		Steps.afterFrame(now);
 	}
 
@@ -109,7 +110,7 @@ final class Show {
 	}
 
 	/** From the everyday pages to the advanced ones, or back. */
-	private static void clickLevel() {
+	static void clickLevel() {
 		click(100 * unit(), Minecraft.getInstance().getWindow().getHeight() - 32 * unit());
 	}
 
@@ -132,10 +133,15 @@ final class Show {
 
 	/** Rests the mouse on a row, as if the player wanted to know more about it. */
 	private static void hoverRow(int index) {
+		hover(400, rowY(index, 0) / unit());
+	}
+
+	/** In units, like {@link #clickRow}. */
+	static void hover(double x, double y) {
 		var game = Minecraft.getInstance();
 		var mouse = (MouseAccessor) game.mouseHandler;
-		mouse.duel$x(400 * unit());
-		mouse.duel$y(rowY(index, 0));
+		mouse.duel$x(x * unit());
+		mouse.duel$y(y * unit());
 		game.setLastInputType(InputType.MOUSE);
 	}
 

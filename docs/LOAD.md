@@ -64,6 +64,24 @@ What is off can take a bit longer than what is on: the drops of `gustyRain` are 
 | oreGlints | false | 0.435 | 0.2 % | 0 | 1 |
 | oreGlints | true | 0.434 | 0.0 % | 22 | 1 |
 
+## Night eyes, camera, low health and crosshair
+
+`tools/duel.sh prices damascium -Dduel.show=true -Dduel.prices=comfort -Dduel.rounds=12` stands still in the jungle, for `lowHealth` with two and a half hearts. The machine was busy with other things, so the best of twelve rounds counts, and differences of a few percent are chance.
+
+`lowHealth` comes from a run with three rounds, as its twelve did not agree: the best of them says nothing, their middle 20 %. It is about 0.1 ms in each picture, and only below six hearts. `cameraLean` was measured while turning and could not be told apart from nothing, so it has one bar like `softLanding`, which only moves for half a second. Before `idleBreath` moved in tiny steps it took 29 % longer, because each picture was a new view and everything that hides had to be found again.
+
+| Setting | Value | Picture in ms | More | Bars |
+|---|---|---:|---:|---:|
+| nightEyes | 0 | 0.576 | 0.0 % | 1 |
+| nightEyes | 60 | 0.576 | 0.0 % | 1 |
+| idleBreath | 0 | 0.615 | 0.0 % | 1 |
+| idleBreath | 100 | 0.633 | 2.9 % | 2 |
+| lowHealth | 0 | 1.054 | 0.0 % | 1 |
+| lowHealth | 50 | 1.201 | 13.9 % | 3 |
+| lowHealth | 100 | 1.228 | 16.5 % | 3 |
+| crosshair | 1 | 0.587 | 0.0 % | 1 |
+| crosshair | 5 | 0.596 | 1.5 % | 1 |
+
 ## The times
 
 | Setting | Value | Picture in ms | More | Bars |

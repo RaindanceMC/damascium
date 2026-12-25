@@ -260,7 +260,7 @@ void main() {
 	facing = 0.6;
 #endif
 	float reached = facing > 0.0 && (place.w > 0.02 || !hasSkylight) ? facing * reachedBy(scene, facing) : 0.0;
-	vec3 arrives = straight * reached + lightAround(normal, place.zw, 1.0, around, straight);
+	vec3 arrives = straight * reached + lightAround(normal, place.zw, 1.0, around, straight, light);
 #if LIGHTNING > 0
 	arrives += isStruck() ? boltLight(scene, normal, hasSkylight ? openSky(place.w) : 1.0) : vec3(0.0);
 #endif

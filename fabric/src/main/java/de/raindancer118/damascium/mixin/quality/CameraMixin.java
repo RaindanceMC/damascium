@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.mixin.quality;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.helpers.CameraMotion;
 import de.raindancer118.damascium.helpers.PhotoCamera;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -10,6 +11,7 @@ import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -23,6 +25,8 @@ abstract class CameraMixin {
 	private float eyeHeight;
 	@Shadow
 	private float eyeHeightOld;
+	@Shadow
+	private Vec3 position;
 	@Shadow
 	private boolean detached;
 	@Shadow
@@ -56,15 +60,25 @@ abstract class CameraMixin {
 	private void damascium$leaveThePlayer(CallbackInfo ci) {
 		var photo = PhotoCamera.active();
 		if (photo == null) {
+			if (CameraMotion.next((Camera) (Object) this, entity)) {
+				rotation.rotateX(CameraMotion.raise(forwards.y, up.y)).rotateZ(-CameraMotion.roll());
+				damascium$follow();
+				setPosition(new Vec3(position.x, position.y - CameraMotion.drop(), position.z));
+			}
 			return;
 		}
 		photo.keepTime();
 		detached = photo.seesPlayer();
 		setRotation(photo.yaw(), photo.pitch());
 		photo.tilt(rotation);
+		damascium$follow();
+		setPosition(photo.place());
+	}
+
+	@Unique
+	private void damascium$follow() {
 		rotation.transform(0, 0, -1, forwards);
 		rotation.transform(0, 1, 0, up);
 		rotation.transform(-1, 0, 0, left);
-		setPosition(photo.place());
 	}
 }

@@ -101,6 +101,7 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	protected void init() {
+		Costs.stop();
 		pages = Pages.all(this::openPack, this::openPrepared);
 		if (startsAtPacks) {
 			startsAtPacks = false;
@@ -119,6 +120,7 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	public void removed() {
+		Costs.stop();
 		leavePack();
 		Preview.close();
 		Preview.covered(0);
@@ -131,6 +133,7 @@ public final class SettingsScreen extends Screen {
 	/** A pack that was just put into the folder, or an error in it, should show up without closing the screen. */
 	@Override
 	public void tick() {
+		Costs.tick(minecraft);
 		if (++ticks % PACK_CHECK_TICKS != 0) {
 			return;
 		}
@@ -246,6 +249,7 @@ public final class SettingsScreen extends Screen {
 
 	/** Makes the rows anew for the open page, or for what the search finds. */
 	private void fill() {
+		Costs.disturb();
 		clearWidgets();
 		shown = innerPages.isEmpty() ? pages.get(page) : innerPages.peek().get();
 		var groups = new ArrayList<List<Row<?, ?>>>();
@@ -282,6 +286,7 @@ public final class SettingsScreen extends Screen {
 	/** Moving a slider makes many changes, but only one step to undo. */
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	private void onChange(Option<?> option, Object before) {
+		Costs.stop();
 		Preview.changed();
 		if (shown.icon() == Icon.SHADERS) {
 			// Another shader pack changes the page
@@ -321,6 +326,7 @@ public final class SettingsScreen extends Screen {
 		double mouseX = Canvas.toUnits(minecraft.mouseHandler.xpos() * width / minecraft.getWindow().getScreenWidth());
 		double mouseY = Canvas.toUnits(minecraft.mouseHandler.ypos() * height / minecraft.getWindow().getScreenHeight());
 		areas.clear();
+		Costs.frame();
 		drawWindow(canvas);
 		canvas.box(0, 0, SHEET, canvas.height, 0, Palette.GROUND);
 		canvas.box(SHEET - 1, 0, 1, canvas.height, 0, Palette.LINE);
@@ -453,20 +459,16 @@ public final class SettingsScreen extends Screen {
 	/** What a frame takes now, and what it took before the last change. */
 	private void drawFrameTime(Canvas canvas, float x, float baseline) {
 		double millis = Meter.medianMillis();
-		if (rows.rows().anyMatch(Row::isSettling)) {
+		if (Costs.areRunning() || rows.rows().anyMatch(Row::isSettling)) {
 			Meter.restart();
 		}
 		boolean isKnown = millis > 0;
-		var time = isKnown ? Words.of("settings.frame", format(millis)) : Words.of("settings.measuring");
+		var time = isKnown ? Words.of("settings.frame", Words.hundredths(millis)) : Words.of("settings.measuring");
 		float length = canvas.text(time, x, baseline, 15, FontRaster.STRONG, isKnown ? Palette.TEXT : Palette.TEXT_FAINT);
 		if (millisBefore > 0) {
-			canvas.text(Words.of("settings.before", format(millisBefore)), x + length + 12, baseline, 14, FontRaster.TEXT,
+			canvas.text(Words.of("settings.before", Words.hundredths(millisBefore)), x + length + 12, baseline, 14, FontRaster.TEXT,
 					Palette.TEXT_FAINT);
 		}
-	}
-
-	private String format(double value) {
-		return String.format(Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-')), "%.2f", value);
 	}
 
 	@Override

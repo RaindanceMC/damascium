@@ -1,8 +1,8 @@
 package de.raindancer118.damascium.mixin;
 
+import de.raindancer118.damascium.Extras;
 import de.raindancer118.damascium.ForeignMixins;
 import de.raindancer118.damascium.Settings;
-import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.platform.Platform;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +58,7 @@ public final class Choice implements IMixinConfigPlugin {
 			Map.entry("neoforge", List.of("world.entity.SolidEntitiesMixin")),
 			Map.entry("sable", List.of(INTERFACE)));
 	private static final Map<String, Predicate<Settings>> SWITCHES = Map.of("memory.", settings -> settings.memory, "sharing.",
-			settings -> settings.memory, "batch.", settings -> settings.batching, "effects.", Living::isAnyOn);
+			settings -> settings.memory, "batch.", settings -> settings.batching, "effects.", Extras::needEffects);
 	private static final List<String> OFF = List.of(System.getProperty("damascium.off", "").split(","));
 	private static final int BASE = Choice.class.getPackageName().length() + 1;
 

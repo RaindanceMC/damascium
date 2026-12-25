@@ -79,10 +79,11 @@ vec3 direct(vec3 sun) {
 	vec3 color = lightOf(from, isDay ? sun : -sun);
 	// The real one would be deep red long before it sets
 	color = mix(vec3(luminance(color)), color, 0.62 * WARMTH / 100.0) * mix(vec3(1.0), vec3(1.04, 0.98, 0.88), WARMTH / 100.0);
-	color *= mix(vec3(1.0), vec3(1.50, 0.92, 0.48), isDay ? evening(sun) : 0.0);
-	color *= isDay ? vec3(SUN) : MOON * 9.0 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
+	// It stays strong while it sinks and only turns to gold. Air as thick as the real one would leave dull mornings
+	vec3 golden = mix(vec3(1.0), vec3(1.55, 0.93, 0.42), smoothstep(0.80, 0.12, sun.y) * WARMTH / 100.0) * (1.72 - 0.25 * sun.y);
+	color *= isDay ? golden * SUN : MOON * 4.0 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
 	// When one goes down the other comes up, and their shadows change places
-	return color * smoothstep(0.015, 0.11, abs(sun.y)) * (1.0 - 0.93 * rainStrength) * chosen(DAWN_LIGHT, NOON_LIGHT, NIGHT_LIGHT, RAIN_LIGHT, sun);
+	return color * smoothstep(0.03, 0.12, abs(sun.y)) * (1.0 - 0.93 * rainStrength) * chosen(DAWN_LIGHT, NOON_LIGHT, NIGHT_LIGHT, RAIN_LIGHT, sun);
 }
 
 vec3 atClouds(vec3 sun) {
@@ -136,8 +137,10 @@ void main() {
 		vec3 sum = sky(vec3(0.0, 1.0, 0.0), sun);
 		sum += sky(normalize(vec3(1.0, 0.7, 0.0)), sun) + sky(normalize(vec3(-1.0, 0.7, 0.0)), sun);
 		sum += sky(normalize(vec3(0.0, 0.7, 1.0)), sun) + sky(normalize(vec3(0.0, 0.7, -1.0)), sun);
+		// The red is where the sun is, the rest of the sky stays blue
+		sum *= mix(vec3(1.0), vec3(0.55, 0.78, 1.05), sun.y > -0.1 ? evening(sun) : 0.0);
 		// Eyes get used to the night
-		light = sum / 5.0 * (1.0 + 0.45 * rainStrength) * mix(at.x == 4 ? 0.5 : 5.0, 1.0, smoothstep(-0.18, 0.06, sun.y));
+		light = sum / 5.0 * (1.0 + 0.45 * rainStrength) * mix(at.x == 4 ? 0.5 : 3.8, 1.0, smoothstep(-0.18, 0.06, sun.y));
 #if AURORA_LIGHT > 0
 		vec3 low;
 		vec3 high;

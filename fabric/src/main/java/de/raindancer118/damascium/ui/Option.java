@@ -50,11 +50,17 @@ sealed interface Option<T> {
 	/**
 	 * A whole number between two bounds.
 	 *
+	 * @param state something to know about it besides its value, may be empty
 	 * @param appliesOnRelease true if changing it is so much work that it waits until the slider is let go
 	 */
-	record Range(String name, About about, int min, int max, int step, boolean appliesOnRelease, Function<Integer, String> label,
-			Supplier<Integer> get, Consumer<Integer> set)
-			implements Stored<Integer> {}
+	record Range(String name, About about, Supplier<String> state, int min, int max, int step, boolean appliesOnRelease,
+			Function<Integer, String> label, Supplier<Integer> get, Consumer<Integer> set)
+			implements Stored<Integer> {
+		Range(String name, About about, int min, int max, int step, boolean appliesOnRelease, Function<Integer, String> label,
+				Supplier<Integer> get, Consumer<Integer> set) {
+			this(name, about, () -> "", min, max, step, appliesOnRelease, label, get, set);
+		}
+	}
 
 	/** One of a few values, all of which are visible at once. */
 	record Pick<T>(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get, Consumer<T> set)
@@ -69,8 +75,16 @@ sealed interface Option<T> {
 	record Entry(String name, About about, Supplier<String> state, String id, Supplier<String> get, Consumer<String> set)
 			implements Stored<String> {}
 
-	/** Has no value, only something to do. */
-	record Action(String name, About about, String label, Runnable action) implements Option<Boolean> {
+	/**
+	 * Has no value, only something to do.
+	 *
+	 * @param state how far it has got, may be empty
+	 */
+	record Action(String name, About about, Supplier<String> state, Supplier<String> label, Runnable action) implements Option<Boolean> {
+		Action(String name, About about, String label, Runnable action) {
+			this(name, about, () -> "", () -> label, action);
+		}
+
 		@Override
 		public Boolean value() {
 			return false;

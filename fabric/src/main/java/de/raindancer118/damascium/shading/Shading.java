@@ -12,6 +12,7 @@ import de.raindancer118.damascium.shaders.ShaderPack;
 import de.raindancer118.damascium.shaders.StandardMacros;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -504,7 +505,7 @@ public final class Shading {
 				return;
 			}
 			cancel();
-			if (Distance.giveUp(broken)) {
+			if (!isGone(broken) && Distance.giveUp(broken)) {
 				isOutdated = true;
 			} else {
 				fail(broken);
@@ -530,12 +531,18 @@ public final class Shading {
 
 	/** Goes on without the pack. What it already bound is cleaned up before the next picture. */
 	static void fail(Exception broken) {
-		problem = broken.getMessage() == null ? broken.toString() : broken.getMessage();
+		// The message would be the whole path, and that has the name of the player in it
+		var message = isGone(broken) ? "There is no such file" : broken.getMessage();
+		problem = message == null ? broken.toString() : message;
 		LOG.error("The shader pack {} does not work, going on without it", selected, broken);
 		var game = Minecraft.getInstance();
 		game.getMainRenderTarget().bindWrite(true);
 		String first = problem.lines().limit(PROBLEM_LINES).reduce((one, two) -> one + "\n" + two).orElse("");
 		game.gui.getChat().addMessage(Component.literal("Damascium: " + selected + "\n" + first).withStyle(ChatFormatting.RED));
+	}
+
+	private static boolean isGone(Exception broken) {
+		return broken instanceof NoSuchFileException;
 	}
 
 	private static String system() {
