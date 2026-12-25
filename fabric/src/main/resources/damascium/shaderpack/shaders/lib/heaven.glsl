@@ -5,18 +5,37 @@
 uniform float damp;
 uniform sampler2D moonPhases;
 
+// Four numbers without any order. Those of a sine would stand in rows, which the eye finds at once
+vec4 scattered(ivec3 cell) {
+	uvec4 number = uvec4(cell + 4096, cell.x * 31 + cell.y * 1009 + 4096) * 1664525u + 1013904223u;
+	for (int i = 0; i < 2; i++) {
+		number += number.yzxy * number.wxyz;
+		number ^= number >> 16u;
+	}
+	return vec4(number & 0xFFFFu) / 65535.0;
+}
+
 vec3 stars(vec3 star, float time, float amount) {
+	const float CELLS = 40.0;
+	// A cube around the world, with at most one star in each square of its sides
 	vec3 size = abs(star);
-	vec2 side = size.x > size.y && size.x > size.z ? star.yz / size.x : size.y > size.z ? star.xz / size.y + 7.0 : star.xy / size.z + 17.0;
-	vec2 cell = floor(side * 90.0);
-	float often = 0.0075 * amount / 100.0;
-	if (random(cell) > often) {
+	int side = size.x > size.y && size.x > size.z ? 0 : size.y > size.z ? 1 : 2;
+	float most = side == 0 ? star.x : side == 1 ? star.y : star.z;
+	vec2 at = (side == 0 ? star.yz : side == 1 ? star.xz : star.xy) / abs(most) * CELLS;
+	ivec3 cell = ivec3(floor(at), side * 2 + int(most > 0.0));
+	vec4 its = scattered(cell);
+	if (its.x > 0.075 * amount / 100.0) {
 		return vec3(0.0);
 	}
-	vec2 off = fract(side * 90.0) - 0.5 - 0.4 * (vec2(random(cell + 3.1), random(cell + 5.7)) - 0.5);
-	float bright = square(square(random(cell + 9.3))) * 2.6 + 0.16;
-	bright *= 1.0 - STAR_TWINKLE / 200.0 * (1.0 + sin(time * (2.0 + 5.0 * random(cell + 2.3)) + 40.0 * random(cell + 4.9)));
-	return mix(vec3(0.92, 0.88, 0.94), vec3(0.62, 0.76, 1.0), random(cell + 1.7)) * bright * smoothstep(0.42, 0.12, length(off));
+	vec4 more = scattered(cell + ivec3(0, 0, 100));
+	vec2 there = (floor(at) + mix(vec2(0.18), vec2(0.82), its.yz)) / CELLS;
+	vec3 center = side == 0 ? vec3(sign(most), there) : side == 1 ? vec3(there.x, sign(most), there.y) : vec3(there, sign(most));
+	// Few are bright, and those look larger
+	float bright = square(square(its.w)) * square(its.w) * 3.0 + 0.16;
+	float wide = 0.0030 + 0.0010 * min(bright, 1.5);
+	float shape = smoothstep(wide, wide * 0.3, length(star / length(star) - normalize(center)));
+	bright *= 1.0 - STAR_TWINKLE / 200.0 * (1.0 + sin(time * (2.0 + 5.0 * more.x) + 40.0 * more.y));
+	return mix(vec3(0.96, 0.86, 0.80), vec3(0.62, 0.76, 1.0), more.z) * bright * shape;
 }
 
 #if SHOOTING_STARS > 0
