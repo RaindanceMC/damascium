@@ -59,7 +59,7 @@ abstract class CameraMixin {
 			return;
 		}
 		photo.keepTime();
-		detached = true;
+		detached = photo.seesPlayer();
 		setRotation(photo.yaw(), photo.pitch());
 		photo.tilt(rotation);
 		rotation.transform(0, 0, -1, forwards);

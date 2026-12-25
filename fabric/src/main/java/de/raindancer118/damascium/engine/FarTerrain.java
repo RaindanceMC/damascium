@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 import net.minecraft.Util;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL40C;
@@ -343,14 +344,16 @@ public final class FarTerrain {
 	 * @param ofDepth leave out the same pixels as the others and write the same depth, but no color. Null if there are none
 	 * @param depthTexture that it draws into
 	 * @param isStill whether the programs leave all corners where they are. Those of shader packs may not
+	 * @param shift as in {@link TerrainPasses#shift}
 	 */
 	public void drawVisible(Programs colored, Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture,
-			int width, int height, boolean isStill) {
+			int width, int height, boolean isStill, Vector2f shift) {
 		writePlaces();
 		if (listed.isEmpty()) {
 			return;
 		}
-		var picture = new Picture(new Viewpoint(view, projection, camera), width, height, isStill);
+		var picture = new Picture(new Viewpoint(view, projection, camera, shift), width, height, isStill);
+		feedback.knowShift(shift != null);
 		if (ofDepth == null) {
 			findVisible(colored, true, picture, depthTexture);
 		} else {

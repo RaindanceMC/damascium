@@ -27,7 +27,6 @@ final class ProofQuads {
 	private static final int SHORT = 256;
 	private static final int MOST_FOUND = 3;
 	/** In front of the corners, as in {@link CornerFeedback}. */
-	private static final int HEAD_BYTES = 16;
 	/** By slot. */
 	private static final Map<Integer, Section> SECTIONS = new HashMap<>();
 	/** How many quads in each layer up to the translucent one, by slot. */
@@ -213,7 +212,7 @@ final class ProofQuads {
 
 	/** Has the pack tell where it puts the corners of a quad, all zeros if they are behind the camera. */
 	private static String moved(Program program, int quad) {
-		var reports = new Buffer(HEAD_BYTES + FaceTilt.BYTES);
+		var reports = new Buffer(CornerFeedback.HEAD_BYTES + FaceTilt.BYTES);
 		reports.clear();
 		reports.bindStorage(PackPainter.FEEDBACK_BINDING);
 		program.set("damascium_Turn", quad % FaceTilt.SPACING);
@@ -221,7 +220,7 @@ final class ProofQuads {
 		GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
 		var corners = new float[FaceTilt.QUAD_BYTES / Float.BYTES];
 		GL45C.glGetNamedBufferSubData(reports.id(),
-				HEAD_BYTES + (long) quad / FaceTilt.SPACING % FaceTilt.QUADS * FaceTilt.QUAD_BYTES, corners);
+				CornerFeedback.HEAD_BYTES + (long) quad / FaceTilt.SPACING % FaceTilt.QUADS * FaceTilt.QUAD_BYTES, corners);
 		reports.delete();
 		var text = new StringBuilder("\n      moved from the camera to");
 		for (int corner = 0; corner < corners.length; corner += FaceTilt.CORNER_BYTES / Float.BYTES) {

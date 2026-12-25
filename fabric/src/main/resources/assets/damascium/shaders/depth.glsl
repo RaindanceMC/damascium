@@ -31,13 +31,14 @@ float most4(vec4 four) {
 }
 
 #ifdef LOOSE
-uniform vec2 Loose; // how far a shader pack may move a corner: blocks, and blocks per block of distance
+uniform vec4 Loose; // how many blocks a shader pack may move a corner, by layer
+uniform float LoosePerBlock; // and how many more for each block of distance
 
-// How much a box has to grow to still hold everything in it. See docs/PROOF.md, lemma 8
-float spare(vec3 low, vec3 size) {
+// How much a box has to grow to still hold everything in it, if its corners move by that many blocks. See docs/PROOF.md, lemma 8
+float spare(vec3 low, vec3 size, float blocks) {
 	vec3 along = vec3(ViewProjection[0].w, ViewProjection[1].w, ViewProjection[2].w);
 	float farthest = dot(along, low) + ViewProjection[3].w + dot(max(along, vec3(0.0)), size);
-	return Loose.x + Loose.y * 1.02 * (max(farthest, 0.0) + 2.0 * Loose.x);
+	return blocks + LoosePerBlock * 1.02 * (max(farthest, 0.0) + 2.0 * blocks);
 }
 #endif
 

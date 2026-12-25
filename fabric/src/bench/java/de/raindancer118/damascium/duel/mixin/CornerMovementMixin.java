@@ -8,13 +8,19 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Lets {@link PlainPasses} switch off the culling of single quads. */
-@Mixin(targets = "de.raindancer118.damascium.engine.CornerFeedback", remap = false)
-abstract class CornerFeedbackMixin {
+@Mixin(targets = "de.raindancer118.damascium.engine.CornerMovement", remap = false)
+abstract class CornerMovementMixin {
 	@Shadow
-	float movement;
+	private float allowed;
+	@Shadow
+	private float farthest;
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void duel$cullNothing(CallbackInfo ci) {
-		movement = PlainPasses.movement(movement);
+		float usual = allowed;
+		allowed = PlainPasses.movement(usual);
+		if (allowed != usual) {
+			farthest = allowed;
+		}
 	}
 }

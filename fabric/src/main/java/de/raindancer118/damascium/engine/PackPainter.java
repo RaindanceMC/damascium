@@ -67,6 +67,7 @@ final class PackPainter {
 		var program = programs.computeIfAbsent(id, Program::of);
 		viewpoint.setCamera(program, "damascium_CameraBlock", "damascium_CameraOffset");
 		if (!passes.isShadow()) {
+			feedback.knowShift(passes.shift() != null);
 			feedback.ask(program, layer, viewpoint, passes.width(), passes.height());
 		}
 		feedback.bind(FEEDBACK_BINDING);

@@ -1,3 +1,4 @@
 #version 330 compatibility
+#define MAPPED
 #define MATERIAL CREATURE
-#include "/lib/clear.vsh"
+#include "/lib/solid.vsh"

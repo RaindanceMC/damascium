@@ -24,16 +24,21 @@ import org.lwjgl.glfw.GLFW;
  * setting name value        one of ours
  * command time set noon
  * gui on                    with the hand, or off
+ * cape on                   for all players, or off
  * key 296                   pressed once, by the number GLFW has for it
+ * renew                     the pictures everything is drawn into
  * wait 2
  * shot name
  * time name                 how long pictures take
  * quit
  * </pre>
  */
-final class Studio {
+public final class Studio {
 	static final String FOLDER = System.getProperty("duel.studio");
 	private static final double PAUSE = 0.2;
+
+	/** Whether all players do. */
+	public static boolean wearsCape;
 
 	private Studio() {}
 
@@ -86,11 +91,17 @@ final class Studio {
 		switch (words[0]) {
 			case "place" -> place(game, parts);
 			case "reload" -> anew(Shading::reload);
-			case "select" -> anew(() -> Shading.select(rest));
+			case "select" -> anew(() -> Shading.select(rest.equals("none") ? "" : rest));
 			case "option" -> anew(() -> change(parts[0], parts[1]));
 			case "setting" -> Show.step(PAUSE, () -> Switches.set(parts[0], FarLooks.valueOf(parts[1])));
 			case "key" -> Show.step(PAUSE, () -> press(game, Integer.parseInt(parts[0])));
 			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
+			case "renew" -> Show.step(1, () -> {
+				var window = game.getWindow();
+				game.getMainRenderTarget().resize(window.getWidth(), window.getHeight(), false);
+				game.gameRenderer.resize(window.getWidth(), window.getHeight());
+			});
+			case "cape" -> Show.step(PAUSE, () -> wearsCape = rest.equals("on"));
 			case "gui" -> Show.step(PAUSE, () -> game.options.hideGui = !rest.equals("on"));
 			case "wait" -> Show.step(Double.parseDouble(rest), () -> {});
 			case "shot" -> Show.step(0, () -> Output.screenshot(rest));

@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 
 /**
  * Everything that a pack needs to draw one dimension.
@@ -90,6 +91,10 @@ final class Pipeline {
 	private boolean needsShadowOfSolid;
 	/** By kind of {@link SurfaceMap}, for textures without one. Null if no program looks at them. */
 	private int[] plainSurfaces;
+	/** By which the pack moves the whole picture, null if it does not say. */
+	private final UniformValue shiftX;
+	private final UniformValue shiftY;
+	private final Vector2f shift = new Vector2f();
 	private int width;
 	private int height;
 	/** Of the window. It has more pixels if the player wants the world with fewer, see {@link ScaledWorld}. */
@@ -126,6 +131,9 @@ final class Pipeline {
 		particles = particles();
 		world = new WorldUniforms(directives, packIds, properties.flag("oldHandLight", true), properties.shadowPictures);
 		new CustomUniforms(properties.customs, world).addTo(world.values);
+		boolean isShifted = properties.shift.size() == 2;
+		shiftX = isShifted ? world.values.get(properties.shift.get(0)) : null;
+		shiftY = isShifted ? world.values.get(properties.shift.get(1)) : null;
 		colors = new Buffers("colortex", directives.colors, properties.sizes);
 		shadowColors = new Buffers("shadowcolor", directives.shadowColors, Map.of());
 		shadowDepths = new ShadowDepths(directives, units, pack.features().contains(Feature.SEPARATE_HARDWARE_SAMPLERS));
@@ -325,6 +333,16 @@ final class Pipeline {
 		return width;
 	}
 
+	/** @return as {@link TerrainPasses#shift} */
+	Vector2f shift() {
+		return shiftX == null || shiftY == null ? null : shift.set(now(shiftX), now(shiftY));
+	}
+
+	private float now(UniformValue value) {
+		value.refresh(world.picture);
+		return value.number(0);
+	}
+
 	int height() {
 		return height;
 	}
@@ -471,7 +489,7 @@ final class Pipeline {
 
 	void end() {
 		run(Pass.COMPOSITE);
-		var screen = properties.enlarged < 0 ? Minecraft.getInstance().getMainRenderTarget() : ScaledWorld.enlarging();
+		var screen = properties.enlarged.isEmpty() ? Minecraft.getInstance().getMainRenderTarget() : ScaledWorld.enlarging();
 		finalPass.run(screen, screen.width, screen.height);
 		colors.resetFilters();
 		colors.endPicture(sidesAtEnd);

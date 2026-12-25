@@ -4,6 +4,7 @@ import de.raindancer118.damascium.engine.FarProof;
 import de.raindancer118.damascium.engine.FarTerrain;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -21,7 +22,7 @@ abstract class FarTerrainMixin {
 	@Inject(method = "drawVisible", at = @At("HEAD"))
 	private void duel$begin(FarTerrain.Programs colored, FarTerrain.Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera,
 			int depthTexture, int width,
-			int height, boolean isStill, CallbackInfo ci) {
+			int height, boolean isStill, Vector2f shift, CallbackInfo ci) {
 		if (duel$PROOF) {
 			FarProof.begin(depthTexture, width, height);
 		}
@@ -30,7 +31,7 @@ abstract class FarTerrainMixin {
 	@Inject(method = "drawVisible", at = @At("RETURN"))
 	private void duel$check(FarTerrain.Programs colored, FarTerrain.Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera,
 			int depthTexture, int width,
-			int height, boolean isStill, CallbackInfo ci) {
+			int height, boolean isStill, Vector2f shift, CallbackInfo ci) {
 		if (duel$PROOF) {
 			FarProof.check(this, colored, view, projection, camera, depthTexture, width, height, isStill);
 		}

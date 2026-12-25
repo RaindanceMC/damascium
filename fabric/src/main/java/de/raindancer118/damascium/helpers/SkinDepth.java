@@ -25,6 +25,8 @@ public final class SkinDepth {
 	/** Farther away the walls are smaller than a pixel of the window, in blocks. */
 	private static final double REACH = 28;
 	private static final int SKIN_PIXELS = 64;
+	/** Of a skin pixel. The depth buffer can still tell that apart as far as {@link #REACH}. */
+	private static final float INSET = 0.04F;
 
 	private SkinDepth() {}
 
@@ -111,8 +113,11 @@ public final class SkinDepth {
 			float middle = (row + 0.5F) / rows;
 			float u = (across.u - start.u) * middle;
 			float v = (across.v - start.v) * middle;
-			all.add(wall(side, start, along, new Vector3f(step).mul(row), u, v, away, cube));
-			all.add(wall(side, start, along, new Vector3f(step).mul(row + 1), u, v, towards, cube));
+			// The first and the last lie in the plane of the next side, whose own color has to win
+			var before = new Vector3f(step).mul(row).fma(row == 0 ? INSET : 0, towards);
+			var behind = new Vector3f(step).mul(row + 1).fma(row == rows - 1 ? INSET : 0, away);
+			all.add(wall(side, start, along, before, u, v, away, cube));
+			all.add(wall(side, start, along, behind, u, v, towards, cube));
 		}
 	}
 

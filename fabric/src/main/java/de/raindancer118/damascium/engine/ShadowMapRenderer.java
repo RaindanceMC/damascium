@@ -134,7 +134,7 @@ final class ShadowMapRenderer {
 	}
 
 	private boolean isAnyIn(Vector4f[] volume, int[] entries, Vec3 camera) {
-		float more = LEANING_BLOCKS + pack.feedback.movement;
+		float more = LEANING_BLOCKS + pack.feedback.mostMovement();
 		float size = 16 + 2 * more;
 		for (int entry : entries) {
 			var section = terrain.ids.get(ShadowCasters.id(entry));
@@ -169,7 +169,7 @@ final class ShadowMapRenderer {
 		cull.set("Planes", volume);
 		cull.set("Reach", reach);
 		cull.set("Close", passes.closeReach());
-		cull.set("Spare", pack.feedback.movement);
+		cull.set("Spare", pack.feedback.mostMovement());
 		cull.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection(), pack.feedback.tilt.of(Layer.SOLID)));
 		dispatch(order, opaqueCount, 0);
 		dispatch(terrain.translucentIds, translucentCount, 1);

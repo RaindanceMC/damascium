@@ -4,11 +4,11 @@
 #include "/lib/space.glsl"
 #include "/lib/sky.glsl"
 #include "/lib/water.glsl"
-
-const bool colortex3MipmapEnabled = true;
+#include "/lib/glow.glsl"
 
 uniform sampler2D colortex3;
 uniform sampler2D colortex5;
+uniform sampler2D colortex11;
 uniform float viewWidth;
 uniform float viewHeight;
 uniform int isEyeInWater;
@@ -32,15 +32,6 @@ uniform bool hasCeiling;
 in vec2 uv;
 
 layout(location = 0) out vec4 color;
-
-// Smooth between the large pixels of a smaller picture
-vec3 softLook(float level) {
-	vec2 size = vec2(textureSize(colortex3, int(level)));
-	vec2 at = uv * size + 0.5;
-	vec2 f = fract(at);
-	at = (floor(at) + f * f * (3.0 - 2.0 * f) - 0.5) / size;
-	return textureLod(colortex3, at, level).rgb;
-}
 
 #ifdef QUICK_EDGES
 float glare(vec2 at) {
@@ -69,10 +60,6 @@ vec3 alongEdges(vec2 at, vec2 size, vec3 light) {
 	return light2 < lowest || light2 > highest ? close : wide;
 }
 #endif
-
-vec3 bloom() {
-	return (softLook(2.0) * 0.26 + softLook(3.0) * 0.24 + softLook(4.0) * 0.20 + softLook(5.0) * 0.17 + softLook(6.0) * 0.13);
-}
 
 vec3 aroundEye(vec3 light, float away, vec3 direction) {
 	if (isEyeInWater == 1) {
@@ -171,7 +158,7 @@ void main() {
 	light += textureLod(colortex5, uv, 0.0).rgb;
 #endif
 #if BLOOM > 0
-	light = mix(light, bloom(), 0.075 * BLOOM / 100.0 * (isEyeInWater == 1 ? 2.5 : 1.0));
+	light = mix(light, softLook(colortex11, uv, 0.0), 0.075 * BLOOM / 100.0 * (isEyeInWater == 1 ? 2.5 : 1.0));
 #endif
 #if LENS_FLARE > 0
 	light += isEyeInWater == 0 ? flare(uv) : vec3(0.0);

@@ -8,6 +8,7 @@ import de.raindancer118.damascium.shaders.PackProperties;
 import de.raindancer118.damascium.shaders.TextureFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.IntSupplier;
@@ -180,17 +181,18 @@ final class Buffers {
 	}
 
 	void create(int width, int height) {
-		create(width, height, -1, 0, 0);
+		create(width, height, new BitSet(), width, height);
 	}
 
-	/** @param special the buffer that has a size of its own, or -1 */
-	void create(int width, int height, int special, int specialWidth, int specialHeight) {
+	/** @param enlarged the buffers whose size goes by the window */
+	void create(int width, int height, BitSet enlarged, int windowWidth, int windowHeight) {
 		delete();
 		for (int i = 0; i < count(); i++) {
 			if (used[i]) {
 				var size = sizes.get(i);
-				widths[i] = i == special ? specialWidth : size == null ? width : size.width(width);
-				heights[i] = i == special ? specialHeight : size == null ? height : size.height(height);
+				int fullWidth = enlarged.get(i) ? windowWidth : width, fullHeight = enlarged.get(i) ? windowHeight : height;
+				widths[i] = size == null ? fullWidth : size.width(fullWidth);
+				heights[i] = size == null ? fullHeight : size.height(fullHeight);
 				createTextures(i);
 			}
 		}

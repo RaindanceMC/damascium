@@ -117,7 +117,11 @@ vec4 water() {
 		return vec4(color, 1.0);
 	}
 	vec3 left = throughWater(way);
-	below *= mix(1.0, caustics(ground.xz + cameraPosition.xz, frameTimeCounter, deep), reached);
+	// The ground is lit as if it lay in the open, so its light still has to come down through the water
+	below *= left * throughWater(deep);
+	if (reached > 0.0 && luminance(below) > 0.002) {
+		below *= mix(1.0, caustics(ground.xz + cameraPosition.xz, frameTimeCounter, deep, wide), reached);
+	}
 	// Light goes down before it comes back up
 	vec3 own = WATER_COLOR * mix(vec3(1.0), tint.rgb * 2.0, BIOME_WATER / 100.0);
 #if WATER_TEXTURE > 0 && !defined DISTANT
@@ -126,13 +130,15 @@ vec4 water() {
 	own *= 1.0 + drawn * 2.6 * WATER_TEXTURE / 100.0 / (1.0 + square(away / 90.0));
 #endif
 	vec3 scattered = own * lit * (1.0 - left);
-	// The ground is lit as if it lay in the open, so its light still has to come down through the water
-	color = below * left * throughWater(deep) + scattered;
+	color = below + scattered;
 
 	mirroredWay.y = abs(mirroredWay.y);
 	vec3 above = skyAt(mirroredWay, sun);
 #if AURORA > 0 || MILKY_WAY > 0
-	above += nightAt(mirroredWay) * nightIs(sun) * (1.0 - rainStrength);
+	float night = nightIs(sun) * (1.0 - rainStrength);
+	if (night > 0.0) {
+		above += nightAt(mirroredWay) * night;
+	}
 #endif
 	above *= mix(0.25, 1.0, open) * smoothstep(0.0, 0.5, place.w);
 #if REFLECTIONS > 1

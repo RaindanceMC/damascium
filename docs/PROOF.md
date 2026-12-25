@@ -248,9 +248,16 @@ have faces of anything else (`MeshSink.noteLeak`), or whether a full block is hi
 A pack's vertex shader may put a corner elsewhere: leaves in the wind, or the whole picture by part of a pixel. If no corner moves further than `l + p w` blocks along any axis, `w` being its distance after the move, then
 the box of a face, grown by `l + 1.02 p (W + 2 l)` with `W` the farthest `w` of the box, holds the moved face: `w <= W + sqrt(3) (l + p w)`, and for `p < 0.01` that gives `w <= 1.02 (W + 2 l)`. Lemma 1 goes on from there.
 
-The assumption is counted: every drawn corner compares `gl_Position` with where it was (`damascium_outputs`) and reports if it went further than two thirds of `l`. The next frames then allow for half as much again as the farthest.
-So `l` has grown before anything gets there, unless it goes half as far again within the two or three frames that a report takes. `l` starts at a quarter of a block, `p` is the size of two pixels. A corner that moves too far while it
-is hidden can be missing for as long as nothing else of its kind is drawn.
+The assumption is counted: every drawn corner compares `gl_Position` with where it was (`damascium_outputs`) and reports if it went further than any before. `l` is always at least half as much again as the farthest, so it has
+grown before anything gets there, unless something goes half as far again within the two or three frames that a report takes. `p` is the size of two pixels. A corner that moves too far while it is hidden can be missing for as long as
+nothing else of its kind is drawn.
+
+*Each layer has its own `l`* (`CornerMovement`), which starts at a quarter of a block. Stone stands still in nearly all packs, leaves sway by some hundredths of a block, and a quarter of a block of room around each face makes far ones look
+as if they covered pixels. So after a hundred answers in a row in which the layer was drawn and nobody went further than before, `l` is half as much again as the farthest, and at least 1/64 block. Whoever goes further than `l` brings the quarter
+back for the next hundred answers. For the two or three frames until then, faces that move further than anything of their layer ever did can lack what lies more than `l` beside their old place.
+
+*Packs may say how far they shift the picture* (`damascium.shift`, two uniforms). Then `ViewProjection` here and in lemma 1 is that of the shifted picture, `T P V` with `T` the shift by `(x w, y w)`: what the pack does to `gl_Position`. The box is tested against exactly the pixels it will hit, and `p` only has to hold the
+rounding, for which an eighth of a pixel is plenty. The corners compare with the same matrix, so a pack that does something else is noticed and gets a larger `l`.
 
 *Packs with a geometry shader* for the terrain make their triangles after that, and nobody sees where. For them `l` is a million blocks and every face may be turned in any way (`TerrainPasses.reshapes`), so nothing is left out.
 

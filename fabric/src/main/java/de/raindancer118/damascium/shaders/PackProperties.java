@@ -2,6 +2,7 @@
 package de.raindancer118.damascium.shaders;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,6 +54,7 @@ public final class PackProperties {
 	private static final String BUFFER = "buffer.";
 	private static final String COLOR = "colortex";
 	private static final String ENLARGED = "damascium.enlarged";
+	private static final String SHIFT = "damascium.shift";
 	private static final String SHADOW_PICTURES = "damascium.shadowPictures";
 	private static final int MOST_IMAGES = 16;
 	private static final int LAST_STORAGE = 8;
@@ -67,10 +69,12 @@ public final class PackProperties {
 	public final Map<String, Indirect> indirects = new HashMap<>();
 	public final Map<Integer, Size> sizes = new TreeMap<>();
 	/**
-	 * The color buffer in which the pack enlarges its picture itself, or -1. It always has the size of the window, and so has what the
-	 * program "final" draws into. All others only have the pixels that the player asked for.
+	 * The color buffers for the picture that the pack has enlarged itself, none if it leaves that to us. Their size goes by the window, and
+	 * so does what the program "final" draws into. All others go by the pixels that the player asked for.
 	 */
-	public final int enlarged;
+	public final BitSet enlarged = new BitSet();
+	/** The two uniforms of the pack by which it moves the whole picture, or none if it does not say. See TerrainPasses.shift */
+	public final List<String> shift;
 	/** For how many pictures in a row the pack is content with the same map of the shadows. */
 	public final int shadowPictures;
 	public final Map<Integer, Storage> storages = new TreeMap<>();
@@ -106,7 +110,10 @@ public final class PackProperties {
 		optionalFeatures = words(menu.get("iris.features.optional"));
 		sliders = words(menu.get("sliders"));
 		menu.forEach(this::menu);
-		enlarged = values.containsKey(ENLARGED) ? buffer(values.get(ENLARGED).trim()) : -1;
+		for (var name : words(values.get(ENLARGED))) {
+			enlarged.set(buffer(name));
+		}
+		shift = words(values.get(SHIFT));
 		shadowPictures = number(SHADOW_PICTURES, 1);
 		values.forEach((key, value) -> {
 			try {

@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
+import java.util.HashMap;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.Direction;
 import org.joml.Vector3f;
@@ -54,6 +55,25 @@ class SkinDepthTest {
 			assertEquals(0.5F, across - (float) Math.floor(across), 1e-3F);
 		}
 		assertEquals(6, outer);
+	}
+
+	/** Two faces at the same place would flicker. */
+	@Test
+	void nothingLiesInTheOuterSidesButThese() {
+		var polygons = SkinDepth.deepened(jacket()).polygons;
+		var sides = new HashMap<Vector3f, Float>();
+		for (var polygon : polygons) {
+			sides.merge(polygon.normal, distance(polygon), Math::max);
+		}
+		int outer = 0;
+		for (var polygon : polygons) {
+			outer += distance(polygon) > sides.get(polygon.normal) - 0.01F ? 1 : 0;
+		}
+		assertEquals(6, outer);
+	}
+
+	private static float distance(ModelPart.Polygon polygon) {
+		return new Vector3f(polygon.vertices[0].pos).dot(polygon.normal);
 	}
 
 	@Test

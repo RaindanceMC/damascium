@@ -186,7 +186,7 @@ void main() {
 				// Beyond the shadow map only the light of the sky knows what is below a roof
 				float below = hasSkylight ? smoothstep(0.55, 0.95, levels.y) : 1.0;
 				if (isEyeInWater == 1) {
-					reached *= caustics(world.xz + light.xz / light.y * world.y, frameTimeCounter, 4.0);
+					reached *= caustics(world.xz + light.xz / light.y * world.y, frameTimeCounter, 4.0, away * 2.0 * gbufferProjectionInverse[1].y / viewHeight);
 				}
 				reached *= mix(1.0, below, seen == NEAR ? smoothstep(0.7 * shadowDistance, shadowDistance, away) : 1.0);
 			}
@@ -242,6 +242,9 @@ void main() {
 #endif
 			if (material == GLOWING || material == LAVA || material == FIRE) {
 				picture += paint * (material == GLOWING ? 1.5 : 2.6) * (0.35 + bright) * GLOW_OF_BLOCKS / 100.0;
+			} else if (material == HAND && held > 0.0) {
+				// Whoever holds a torch sees its flame, the arm next to it is not that bright
+				picture += paint * smoothstep(0.78, 0.96, max(color.r, max(color.g, color.b))) * 3.0 * held * GLOW_OF_BLOCKS / 100.0;
 			} else if (material == GLOWING_SPOTS) {
 				float hot = max(color.r, max(color.g, color.b));
 				picture += paint * smoothstep(0.62, 0.95, hot) * 3.4 * GLOW_OF_BLOCKS / 100.0;

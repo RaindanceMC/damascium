@@ -3,6 +3,7 @@ package de.raindancer118.damascium.shading;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 /**
@@ -94,6 +95,14 @@ public interface TerrainPasses {
 	/** Whether the pack may put triangles of the picture where no corner tells, so that nothing is known to be hidden. */
 	default boolean reshapes() {
 		return false;
+	}
+
+	/**
+	 * @return how far the pack moves the whole picture this time, on a screen that is 2 units wide and high. It then moves the corners of
+	 * solid terrain by nothing else. Null if it does not say
+	 */
+	default Vector2f shift() {
+		return null;
 	}
 
 	/** The depth texture that is drawn into, from the first begin of the picture to its last end. */

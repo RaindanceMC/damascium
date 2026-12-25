@@ -225,7 +225,11 @@ void main() {
 	castShadow(slot, whole, origin, low, high);
 #else
 #ifdef LOOSE
-	float more = spare(low, high - low);
+#ifdef OPAQUE
+	float more = spare(low, high - low, max(Loose.x, max(Loose.y, Loose.z)));
+#else
+	float more = spare(low, high - low, Loose.w);
+#endif
 	low -= more;
 	high += more;
 #endif

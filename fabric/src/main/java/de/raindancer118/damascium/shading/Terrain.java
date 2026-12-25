@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 /**
@@ -222,6 +223,11 @@ final class Terrain implements TerrainPasses {
 	@Override
 	public int depthTexture() {
 		return pipeline.depth();
+	}
+
+	@Override
+	public Vector2f shift() {
+		return pipeline.shift();
 	}
 
 	@Override

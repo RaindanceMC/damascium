@@ -12,13 +12,18 @@ import org.lwjgl.opengl.GL45C;
 
 /**
  * What the programs of a shader pack do to the corners of the terrain, as told by the corners themselves. They may move them: leaves in the
- * wind, or the whole picture by a part of a pixel. The culling allows for {@link #movement} blocks and for {@link #tilt}, and corners
- * report before that is too little. The answers arrive some frames later, nobody ever waits for the graphics card. See docs/PROOF.md, lemma
- * 8 and 41.
+ * wind, or the whole picture by a part of a pixel. The culling allows for {@link CornerMovement} and for {@link #tilt}, and corners report
+ * before that is too little. The answers arrive some frames later, nobody ever waits for the graphics card. See docs/PROOF.md, lemma 8 and
+ * 41.
  */
 final class CornerFeedback {
-	/** How far the farthest corner moved in 1/1024 blocks, whether one was too far from the light for its map, and two gaps. */
-	private static final int HEAD_BYTES = 16;
+	/**
+	 * By layer how far the farthest corner moved in 1/1024 blocks and whether there was one, then whether one was too far from the light
+	 * for its map, and three gaps.
+	 */
+	static final int HEAD_BYTES = 48;
+	private static final int SHOWN = 16;
+	private static final int CUT = 32;
 	private static final int REPORT_BYTES = HEAD_BYTES + FaceTilt.BYTES;
 	/** From the quads that write in one frame to those of the next. */
 	private static final int TURN = 3079;
@@ -27,16 +32,16 @@ final class CornerFeedback {
 
 	/** Packs smooth edges by moving the picture by up to half a pixel per frame. */
 	private static final float MOVED_PIXELS = 2;
-	/** Allow for so many times what was seen. */
-	private static final float SPARE = 1.5F;
+	/** Left if the pack tells by how much, which leaves the rounding. */
+	private static final float KNOWN_PIXELS = 0.125F;
 
-	/** Farther than any corner in reach is away. */
-	private static final float ANYWHERE = 1E6F;
+	/** The same for all that are blended. */
+	private static final int LAYERS = 4;
 
-	private static final float AT_FIRST = 0.25F;
-
-	/** How many blocks a pack may move a corner. */
-	float movement = AT_FIRST;
+	final CornerMovement[] movements = {new CornerMovement(), new CornerMovement(), new CornerMovement(), new CornerMovement()};
+	private final float[] allowed = new float[LAYERS];
+	/** Whether the pack told how far it has shifted the picture. */
+	private boolean knowsShift;
 	final FaceTilt tilt = new FaceTilt();
 	private int turn;
 	private boolean isCutOff;
@@ -64,16 +69,13 @@ final class CornerFeedback {
 		reports.bindStorage(binding);
 	}
 
-	/**
-	 * @return how far a corner has to move to report it. Not all the way, so that {@link #movement} has grown before anything gets there.
-	 */
-	float reported() {
-		return movement / SPARE;
-	}
-
-	/** @return how many blocks to allow for from now on, if one of the corners has moved by so many */
-	static float allowed(float movement, float farthest) {
-		return Math.max(movement, SPARE * farthest);
+	/** @return how many blocks a pack may move a corner of any layer */
+	float mostMovement() {
+		float most = 0;
+		for (var movement : movements) {
+			most = Math.max(most, movement.allowed());
+		}
+		return most;
 	}
 
 	/**
@@ -81,13 +83,12 @@ final class CornerFeedback {
 	 * @param width of the picture in pixels
 	 */
 	void ask(Program program, int layer, Viewpoint viewpoint, int width, int height) {
-		var viewProjection = viewpoint.viewProjection(new Matrix4f());
-		program.set("damascium_Back", viewProjection.invert(new Matrix4f()));
-		program.set("damascium_Reported", reported(), movementPerDistance(viewpoint.projection(), width, height));
+		int kind = Math.min(layer, LAYERS - 1);
+		program.set("damascium_Straight", withoutDepth(viewpoint.viewProjection(new Matrix4f())).invert());
+		program.set("damascium_Reported", movements[kind].reported(), movementPerDistance(viewpoint.projection(), width, height));
+		program.set("damascium_Layer", kind);
 		if (layer < Layer.OPAQUE) {
-			program.set("damascium_Straight", withoutDepth(viewProjection).invert());
 			program.set("damascium_Turn", turn);
-			program.set("damascium_Layer", layer);
 		}
 	}
 
@@ -99,22 +100,35 @@ final class CornerFeedback {
 	/**
 	 * Forgets what was seen, another pack comes.
 	 *
-	 * @param reshapes whether it makes triangles of its own behind the corners, so that anything could be visible. See docs/PROOF.md, lemma 8
+	 * @param reshapes whether it makes triangles of its own behind the corners, so that anything could be visible. See docs/PROOF.md, lemma
+	 * 8
 	 */
 	void restart(boolean reshapes) {
-		movement = reshapes ? ANYWHERE : AT_FIRST;
+		for (var movement : movements) {
+			movement.restart(reshapes);
+		}
 		tilt.restart(reshapes);
 	}
 
 	/** Tells the culling how far the pack may move and turn what it tests. */
 	void allowMovement(Program culling, Matrix4f projection, int width, int height) {
-		culling.set("Loose", movement, movementPerDistance(projection, width, height));
+		for (int layer = 0; layer < LAYERS; layer++) {
+			allowed[layer] = movements[layer].allowed();
+		}
+		culling.set("Loose", allowed);
+		culling.set("LoosePerBlock", movementPerDistance(projection, width, height));
 		culling.set("Tilt", tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
 	}
 
-	/** @return how large {@link #MOVED_PIXELS} are, per block of distance */
-	private static float movementPerDistance(Matrix4f projection, int width, int height) {
-		return MOVED_PIXELS * Math.max(2 / (Math.abs(projection.m00()) * width), 2 / (Math.abs(projection.m11()) * height));
+	/** @param known whether each {@link Viewpoint} says how far the pack shifts the picture */
+	void knowShift(boolean known) {
+		knowsShift = known;
+	}
+
+	/** @return how large the pixels are that everything may be moved by, per block of distance */
+	private float movementPerDistance(Matrix4f projection, int width, int height) {
+		return (knowsShift ? KNOWN_PIXELS : MOVED_PIXELS)
+				* Math.max(2 / (Math.abs(projection.m00()) * width), 2 / (Math.abs(projection.m11()) * height));
 	}
 
 	/** Once per frame, after the draws. */
@@ -132,13 +146,15 @@ final class CornerFeedback {
 		if (state == GL32C.GL_ALREADY_SIGNALED || state == GL32C.GL_CONDITION_SATISFIED) {
 			GL32C.glDeleteSync(fence);
 			fence = 0;
-			read(answer.getInt(0) / 1024F, answer.getInt(4) != 0, System.nanoTime());
+			for (int layer = 0; layer < LAYERS; layer++) {
+				movements[layer].take(answer.getInt(4 * layer) / 1024F, answer.getInt(SHOWN + 4 * layer) != 0);
+			}
+			read(answer.getInt(CUT) != 0, System.nanoTime());
 			tilt.read(answer.slice(HEAD_BYTES, FaceTilt.BYTES).order(ByteOrder.nativeOrder()));
 		}
 	}
 
-	private void read(float farthest, boolean isAnyCutOff, long now) {
-		movement = allowed(movement, farthest);
+	private void read(boolean isAnyCutOff, long now) {
 		if (isAnyCutOff) {
 			isCutOff = true;
 			lastCutOff = now;

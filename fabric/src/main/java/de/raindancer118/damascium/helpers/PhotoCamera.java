@@ -17,6 +17,8 @@ public final class PhotoCamera {
 	private static final double REACH_AMONG_OTHERS = 4;
 	/** That view also looks for walls from so far beside its middle, because the corners of the picture are beside it as well. */
 	private static final double BESIDE = 0.1;
+	/** As close as this to the eyes, the inside of the head would be all there is to see. */
+	private static final double INSIDE = 1.2;
 	private static final int FEWEST_DEGREES = 5;
 	private static final int MOST_DEGREES = 110;
 	private static final int TICKS_PER_DAY = 24_000;
@@ -80,6 +82,11 @@ public final class PhotoCamera {
 
 	public Vec3 place() {
 		return place;
+	}
+
+	/** @return whether it is so far away from the eyes of the player that they belong into the picture */
+	public boolean seesPlayer() {
+		return place.distanceToSqr(eyes) > INSIDE * INSIDE;
 	}
 
 	public float yaw() {

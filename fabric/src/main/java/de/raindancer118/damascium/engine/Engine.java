@@ -327,7 +327,7 @@ public final class Engine extends Landscape {
 		if (!isUpdated || reach == null) {
 			return false;
 		}
-		early = new Viewpoint(view, projection, camera).copy();
+		early = new Viewpoint(view, projection, camera, passes.shift()).copy();
 		startFrame(early);
 		return ((ComputeRenderer) terrain).drawEarly(early);
 	}
@@ -359,7 +359,7 @@ public final class Engine extends Landscape {
 		if (reach == null) {
 			return;
 		}
-		var viewpoint = new Viewpoint(view, projection, new Vec3(x, y, z));
+		var viewpoint = new Viewpoint(view, projection, new Vec3(x, y, z), passes == null || passes.isShadow() ? null : passes.shift());
 		int layer = Layer.of(type);
 		if (passes != null && passes.isShadow()) {
 			((ComputeRenderer) terrain).drawShadow(layer, viewpoint, picture);

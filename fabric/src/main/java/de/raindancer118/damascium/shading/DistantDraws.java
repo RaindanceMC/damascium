@@ -36,12 +36,20 @@ final class DistantDraws {
 			var ofDepth = distant.terrainDepth == null ? null
 					: new FarTerrain.Programs(binding(distant, distant.terrainDepth), binding(distant, distant.plantsDepth));
 			terrain.drawVisible(colored, ofDepth, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
-					pipeline.height(), false);
+					pipeline.height(), false, pipeline.shift());
 		} else if (distant.isShadow()) {
 			terrain.drawAll(bind, world.shadowView, world.shadowProjection, world.camera());
 		} else {
 			terrain.drawAll(bind, world.view, world.distance.projection, world.camera());
 		}
+	}
+
+	/** @return projection times view, with what the pack does after that if it is known */
+	private static Matrix4f seen(Pipeline pipeline) {
+		var world = pipeline.world;
+		var matrix = new Matrix4f(world.distance.projection).mul(world.view);
+		var shift = pipeline.shift();
+		return shift == null ? matrix : matrix.translateLocal(shift.x, shift.y, 0);
 	}
 
 	private static IntSupplier binding(DistantTerrain distant, DistantTerrain.Part part) {
@@ -73,7 +81,7 @@ final class DistantDraws {
 			return;
 		}
 		var world = distant.pipeline.world;
-		var frustum = distant.isShadow() ? null : new FrustumIntersection(new Matrix4f(world.distance.projection).mul(world.view), false);
+		var frustum = distant.isShadow() ? null : new FrustumIntersection(seen(distant.pipeline), false);
 		var layer = !isOpaque ? Layer.CLEAR : part == distant.terrain && distant.plants != null ? Layer.OPAQUE : Layer.SOLID;
 		if (Horizon.current().listForPack(layer, frustum, world.camera())) {
 			draw(distant, part, isOpaque);

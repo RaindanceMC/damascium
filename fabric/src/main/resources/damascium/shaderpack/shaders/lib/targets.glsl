@@ -10,6 +10,8 @@ const int colortex6Format = R11F_G11F_B10F;   // the picture without water, for 
 const int colortex7Format = R11F_G11F_B10F;   // the sky, see sky.glsl
 const int colortex8Format = RG16F;            // how far away everything but water is, and how open its corners are
 const int colortex9Format = R11F_G11F_B10F;   // northern lights and the Milky Way, see night.glsl
+const int colortex10Format = R11F_G11F_B10F;  // the picture with a quarter of its width and height
+const int colortex11Format = R11F_G11F_B10F;  // what glows around bright things
 */
 const bool colortex0Clear = false;
 const bool colortex1Clear = false;
@@ -21,3 +23,5 @@ const bool colortex6Clear = false;
 const bool colortex7Clear = false;
 const bool colortex8Clear = false;
 const bool colortex9Clear = false;
+const bool colortex10Clear = false;
+const bool colortex11Clear = false;

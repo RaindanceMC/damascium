@@ -35,10 +35,10 @@ Wave waveAt(vec2 world, float time, float away, float wide, float rain) {
 }
 
 // Where waves gather the light of the sun, on what lies below
-float caustics(vec2 world, float time, float deep) {
+float caustics(vec2 world, float time, float deep, float wide) {
 #if CAUSTICS > 0
-	vec4 a = textureLod(waves, world / 13.0 + time * vec2(0.031, 0.022), 0.0);
-	vec4 b = textureLod(waves, world.yx / 9.0 - time * vec2(0.027, 0.034), 0.0);
+	vec4 a = textureLod(waves, world / 13.0 + time * vec2(0.031, 0.022), log2(wide * 256.0 / 13.0));
+	vec4 b = textureLod(waves, world.yx / 9.0 - time * vec2(0.027, 0.034), log2(wide * 256.0 / 9.0));
 	float line = 1.0 - saturate(abs(a.z + b.z) * 0.72);
 	return mix(1.0, 0.62 + 2.1 * square(line) * line, saturate(deep * 0.5) * CAUSTICS / 100.0);
 #else

@@ -102,7 +102,7 @@ public final class FarPainter {
 		var frustum = new FrustumIntersection(viewpoint.viewProjection(new Matrix4f()), false);
 		lists.list(terrain, Layer.OPAQUE, frustum);
 		var programs = new FarTerrain.Programs(() -> use(solid, viewpoint), () -> usePlants(viewpoint));
-		terrain.drawVisible(programs, null, view, viewpoint.projection(), camera, depth, width, height, true);
+		terrain.drawVisible(programs, null, view, viewpoint.projection(), camera, depth, width, height, true, null);
 		RenderSystem.enableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();

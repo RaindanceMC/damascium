@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -27,7 +28,8 @@ class PackPropertiesTest {
 				blend.gbuffers_water.gaux1=ONE ONE ONE ONE
 				scale.composite=0.5 0.25 0.75
 				size.buffer.colortex2=0.5 256
-				damascium.enlarged=colortex3
+				damascium.enlarged=colortex3 colortex10
+				damascium.shift=shiftX shiftY
 				damascium.shadowPictures=2
 				flip.composite1.colortex3=false
 				program.world0/composite5.enabled=BLOOM && !FAST
@@ -41,7 +43,8 @@ class PackPropertiesTest {
 		var size = properties.sizes.get(2);
 		assertEquals(960, size.width(1920));
 		assertEquals(256, size.height(1080));
-		assertEquals(3, properties.enlarged);
+		assertEquals(BitSet.valueOf(new long[] {1 << 3 | 1 << 10}), properties.enlarged);
+		assertEquals(List.of("shiftX", "shiftY"), properties.shift);
 		assertEquals(2, properties.shadowPictures);
 		assertEquals(Map.of(3, false), properties.flips.get("composite1"));
 		assertEquals("BLOOM && !FAST", properties.enabled.get("world0/composite5"));

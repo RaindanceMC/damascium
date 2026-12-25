@@ -38,6 +38,7 @@ public final class StandardMacros {
 		macros.define("MC_GL_VENDOR_" + brand(vendor, VENDORS), "");
 		macros.define("MC_GL_RENDERER_" + brand(renderer, RENDERERS), "");
 		macros.define("IS_IRIS", "");
+		macros.define("IS_DAMASCIUM", "");
 		macros.define("IRIS_HAS_TRANSLUCENCY_SORTING", "");
 		macros.define("IRIS_TAG_SUPPORT", "2");
 		macros.define("MC_NORMAL_MAP", "");

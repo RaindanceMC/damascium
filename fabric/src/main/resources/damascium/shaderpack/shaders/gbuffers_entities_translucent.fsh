@@ -1,2 +1,5 @@
 #version 330 compatibility
-#include "/lib/clear.fsh"
+#define MAPPED
+#define COLORED
+#define BLENDS
+#include "/lib/solid.fsh"

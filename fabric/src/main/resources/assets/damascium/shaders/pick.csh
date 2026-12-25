@@ -71,7 +71,7 @@ bool canBeSeen(uint quad, uint block, uint layer) {
 	vec3 from = origin + vec3(low) / 32.0 - 8.0;
 	vec3 size = vec3(high - low) / 32.0;
 #ifdef LOOSE
-	float more = spare(from, size);
+	float more = spare(from, size, Loose[layer]);
 	from -= more;
 	size += 2.0 * more;
 #endif

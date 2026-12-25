@@ -58,7 +58,7 @@ bool canBeSeen(vec3 origin, uvec3 low, uvec3 high, uint sides, uint layer) {
 		from.xz -= 0.5 + 0.5 * growth;
 		size += vec3(0.5, 0.0, 0.5) + growth;
 	}
-	float more = spare(from - reach, size + 2.0 * reach);
+	float more = spare(from - reach, size + 2.0 * reach, Loose[layer]);
 	from -= more;
 	size += 2.0 * more;
 	vec3 to = from + size;

@@ -274,9 +274,11 @@ public final class Proof {
 		boolean isOpaque = from < Layer.OPAQUE;
 		var feedback = gpu.pack.feedback;
 		var tilt = feedback.tilt;
-		tally.allowed = String.format(" that only count as nearer | corners moved by up to %.3f, faces turned by up to %.3f, %.3f, %.3f",
-				feedback.movement,
-				tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
+		var movements = feedback.movements;
+		tally.allowed = String.format(
+				" that only count as nearer | corners moved by up to %.3f, %.3f, %.3f, %.3f, faces turned by up to %.3f, %.3f, %.3f",
+				movements[0].allowed(), movements[1].allowed(), movements[2].allowed(), movements[3].allowed(), tilt.of(Layer.SOLID),
+				tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
 		int[] sections = ProofQuads.slots(gpu, isOpaque ? gpu.opaque : gpu.translucent);
 		long before = tally.missing;
 		for (int layer = from; layer < to; layer++) {

@@ -9,6 +9,7 @@ final class DepthTest {
 	/** Beyond the texture units Minecraft keeps track of, and those in {@link TerrainRenderer}. */
 	private static final int PYRAMID_UNIT = 14;
 	private static final int DEPTH_UNIT = 15;
+	private static final float[] NOTHING = new float[4];
 
 	private final DepthPyramid pyramid = new DepthPyramid(DEPTH_UNIT, PYRAMID_UNIT);
 	/** What the card rounds corners to, in pixels. */
@@ -41,7 +42,8 @@ final class DepthTest {
 			feedback.allowMovement(program, viewpoint.projection(), width, height);
 		} else {
 			// The same program may have tested something that moves
-			program.set("Loose", 0F, 0F);
+			program.set("Loose", NOTHING);
+			program.set("LoosePerBlock", 0F);
 			program.set("Tilt", 0F, 0F, 0F);
 		}
 		program.set("Eye", eye.x, eye.y, eye.z);
