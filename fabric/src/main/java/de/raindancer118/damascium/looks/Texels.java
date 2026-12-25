@@ -11,10 +11,13 @@ final class Texels {
 	private static final int HOLE = 128;
 	/** How much more red than green is no longer a leaf or a stalk. */
 	private static final float RED = 1.1F;
+	/** The same for a plant without any green. Ripe wheat is yellow and stays flat, nether wart is really red. */
+	private static final float ALL_RED = 1.5F;
 
 	final int size;
 	private final BitSet filled = new BitSet();
 	private final BitSet red = new BitSet();
+	private int deepRed;
 
 	private Texels(int size) {
 		this.size = size;
@@ -42,7 +45,9 @@ final class Texels {
 			if (color >>> 24 >= HOLE) {
 				int at = (size - 1 - i / size) * size + i % size;
 				texels.filled.set(at);
-				texels.red.set(at, (color & 255) > RED * (color >> 8 & 255));
+				int green = color >> 8 & 255;
+				texels.red.set(at, (color & 255) > RED * green);
+				texels.deepRed += (color & 255) > ALL_RED * green ? 1 : 0;
 			}
 		}
 		return texels;
@@ -67,7 +72,7 @@ final class Texels {
 	 */
 	int rootRows() {
 		if (2 * red.cardinality() > filled.cardinality()) {
-			return red.equals(filled) ? size : 0;
+			return red.equals(filled) && 2 * deepRed > filled.cardinality() ? size : 0;
 		}
 		int rows = 0;
 		while (rows < size && 2 * count(red, rows) > count(filled, rows)) {

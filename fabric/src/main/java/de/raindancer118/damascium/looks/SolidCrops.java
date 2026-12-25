@@ -39,11 +39,14 @@ final class SolidCrops {
 	private final BakedQuad like;
 	private final Texels texels;
 	private final int rootRows;
+	/** How many blocks the whole texture is high. Some resource packs have plants of two. */
+	private final float blocks;
 
 	private SolidCrops(BakedQuad like, Texels texels) {
 		this.like = like;
 		this.texels = texels;
 		rootRows = texels.rootRows();
+		blocks = Cards.textureHeight(like);
 	}
 
 	/** Bodies come last and are shaded, unlike everything else of a plant. */
@@ -86,8 +89,8 @@ final class SolidCrops {
 				.rotateY((float) Math.toRadians(quarter)).add(USUAL / 2, 0, USUAL / 2).mul(scale)
 				.add(0, Cards.lowest(like) * texels.size, 0);
 		float turn = quarter + TURNS[spot];
-		float height = hasLeaves ? Math.min(ROOT_HEIGHT, HIGHEST_ROOT * scale / rootRows) : 1;
-		var size = new Vector2f(Math.min(hasLeaves ? ROOT_WIDTH : 1, WIDEST * scale / body.width()), height);
+		float height = hasLeaves ? Math.min(ROOT_HEIGHT * blocks, HIGHEST_ROOT * scale / rootRows) : blocks;
+		var size = new Vector2f(Math.min((hasLeaves ? ROOT_WIDTH : 1) * blocks, WIDEST * scale / body.width()), height);
 		body.add(roots, texels, like, at, new Quaternionf().rotateY((float) Math.toRadians(turn)), size);
 		if (hasLeaves) {
 			tuft(body, at.add(0, rootRows * height, 0), turn);
@@ -97,17 +100,20 @@ final class SolidCrops {
 	/** @param at the upper end of the body */
 	private void tuft(Body body, Vector3f at, float turn) {
 		float scale = texels.size / USUAL;
-		int left = Math.max(0, Math.round(body.middle() - LEAVES * scale / 2));
-		int right = Math.min(texels.size, Math.round(body.middle() + LEAVES * scale / 2));
+		float half = LEAVES * scale / 2 / blocks;
+		int left = Math.max(0, Math.round(body.middle() - half));
+		int right = Math.min(texels.size, Math.round(body.middle() + half));
+		float from = (left - body.middle()) * blocks;
+		float to = (right - body.middle()) * blocks;
 		float size = texels.size;
 		var patch = new Cards.Patch(like.getSprite(), left / size, 0, right / size, 1 - rootRows / size);
-		float height = size - rootRows;
+		float height = (size - rootRows) * blocks;
 		for (int side = 0; side < 4; side++) {
 			var around = new Quaternionf().rotateY((float) Math.toRadians(turn + 90 * side));
 			float out = OUT * scale;
 			float outAtTop = out + LEAN * height;
-			var corners = new Vector3f[] {new Vector3f(left - body.middle(), height, outAtTop), new Vector3f(left - body.middle(), 0, out),
-				new Vector3f(right - body.middle(), 0, out), new Vector3f(right - body.middle(), height, outAtTop)};
+			var corners = new Vector3f[] {new Vector3f(from, height, outAtTop), new Vector3f(from, 0, out), new Vector3f(to, 0, out),
+				new Vector3f(to, height, outAtTop)};
 			for (var corner : corners) {
 				around.transform(corner).add(at).div(size);
 			}

@@ -11,6 +11,8 @@ final class FullPlants {
 	static final int VARIANTS = 6;
 	/** Crops stand on farmland, which is a little lower than a block. */
 	private static final float GROUND = -1 / 16F;
+	/** Of Minecraft's own plants, in blocks. */
+	private static final float LARGEST = 1.01F;
 	private static final int ROWS = 4;
 	private static final int CROSSED = 2;
 	/** From the middle of the block to a row, and how much farther out it is at the top. */
@@ -26,10 +28,10 @@ final class FullPlants {
 
 	private FullPlants() {}
 
-	/** For plants that are the same upright picture on all quads. */
+	/** Those that a resource pack has already spread out, or drawn larger than a block, stay as they are. */
 	static boolean crops(Dress.Quads quads, int variant) {
 		var old = quads.at(null);
-		if (!isField(old)) {
+		if (!isField(old) || !old.stream().allMatch(Cards::isUpright) || Cards.textureHeight(old.getFirst()) > LARGEST) {
 			return false;
 		}
 		var like = old.getFirst();
@@ -46,6 +48,7 @@ final class FullPlants {
 		return true;
 	}
 
+	/** @return whether all quads show the same picture from the ground up */
 	static boolean isField(List<BakedQuad> quads) {
 		return !quads.isEmpty() && quads.stream().allMatch(quad -> isPicture(quad, quads.getFirst()));
 	}

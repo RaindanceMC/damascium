@@ -20,6 +20,8 @@ final class Cards {
 	/** Only NeoForge keeps one, and takes that of the side for 0. */
 	private static final int NORMAL = 7;
 	private static final int CORNERS = 4;
+	/** More than what is lost when a model is turned. */
+	private static final float ALMOST = 1.0E-3F;
 
 	/** Part of a texture, as shares of its width and height. */
 	record Patch(TextureAtlasSprite sprite, float left, float top, float right, float bottom) {
@@ -119,6 +121,19 @@ final class Cards {
 
 	static float highest(BakedQuad quad) {
 		return corner(quad, byHeight(quad)[CORNERS - 1]).y;
+	}
+
+	/** @return whether its top is right above its bottom */
+	static boolean isUpright(BakedQuad quad) {
+		var bottom = corner(quad, 1);
+		var top = corner(quad, 0);
+		return Math.abs(top.x - bottom.x) + Math.abs(top.z - bottom.z) < ALMOST;
+	}
+
+	/** @return how high all of the texture would be, even if the quad only shows a part of it */
+	static float textureHeight(BakedQuad quad) {
+		var sprite = quad.getSprite();
+		return corner(quad, 0).distance(corner(quad, 1)) * (sprite.getV1() - sprite.getV0()) / Math.abs(v(quad, 1) - v(quad, 0));
 	}
 
 	private static float u(BakedQuad quad, int i) {

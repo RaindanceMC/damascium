@@ -105,6 +105,18 @@ class DressTest {
 		}
 	}
 
+	/** Some have two blocks for wheat, or rows that lean over. One block of straight ones would be less than that. */
+	@Test
+	void whatAPackHasSpreadOutStaysAsItIs() {
+		var sprite = Sprites.sprite("wheat");
+		Dress crops = FullPlants::crops;
+		var straight = Sprites.upright(sprite, 1);
+		var tall = Sprites.loose(sprite, Sprites.upright(sprite, 2), Sprites.upright(sprite, 2));
+		assertSame(tall, crops.on(leaves, tall, FullPlants.VARIANTS, false));
+		var leaning = Sprites.loose(sprite, straight, Cards.moved(straight, corner -> corner.add(0, 0, 0.4F * corner.y)));
+		assertSame(leaning, crops.on(leaves, leaning, FullPlants.VARIANTS, false));
+	}
+
 	@Test
 	void hairIsAboveTheWoolOnEverySide() {
 		var wool = Sprites.cube(Sprites.sprite("wool"));

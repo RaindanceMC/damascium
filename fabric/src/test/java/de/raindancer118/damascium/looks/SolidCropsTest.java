@@ -17,19 +17,20 @@ class SolidCropsTest {
 	private static final int SIZE = 16;
 	private static final int GREEN = 0xFF20A030;
 	private static final int ORANGE = 0xFF1080E0;
+	private static final int YELLOW = 0xFF65BBDC;
 	private static final Texels CARROTS = picture(" oooooooooooo", "  oo  oo  oo", "  gg  g   gg", "  gggggggggg", "  g   g   g");
 	private static final Texels WARTS = picture("  oo   oo  oo", "  oo  oooo oo", "  oo   oo  oo", "oooooo    oooo", "oooooo", " oooo");
 	private static final Texels STALKS = picture("g  g  g", "g  gg g", "gg g  o", "ooooooo", "o  o  o");
 
 	private final BakedQuad like = Cards.moved(Sprites.upright(Sprites.sprite("crop"), 1), corner -> corner.sub(0, 1F / SIZE, 0));
 
-	/** @param rows from the ground up, with g for leaves and o for roots */
+	/** @param rows from the ground up, with g for leaves, o for roots and y for ripe wheat */
 	private static Texels picture(String... rows) {
 		int[] colors = new int[SIZE * SIZE];
 		for (int y = 0; y < rows.length; y++) {
 			for (int x = 0; x < rows[y].length(); x++) {
 				char kind = rows[y].charAt(x);
-				colors[(SIZE - 1 - y) * SIZE + x] = kind == 'g' ? GREEN : kind == 'o' ? ORANGE : 0;
+				colors[(SIZE - 1 - y) * SIZE + x] = kind == 'g' ? GREEN : kind == 'o' ? ORANGE : kind == 'y' ? YELLOW : 0;
 			}
 		}
 		return Texels.of(SIZE, colors);
@@ -136,6 +137,7 @@ class SolidCropsTest {
 		assertEquals(SIZE, WARTS.rootRows());
 		assertEquals(0, STALKS.rootRows());
 		assertEquals(0, picture().rootRows());
+		assertEquals(0, picture("y  y", "yy y", "yyyy").rootRows());
 	}
 
 	@Test
@@ -167,6 +169,22 @@ class SolidCropsTest {
 				}
 				assertTrue(isRoot);
 			}
+		}
+	}
+
+	/** As with Minecraft's own shape, the texture covers two blocks then. */
+	@Test
+	void aPlantOfTwoBlocksStaysThatTall() {
+		var tall = Cards.moved(like, corner -> corner.mul(1, 2, 1));
+		assertEquals(2, Cards.textureHeight(tall), 1E-5F);
+		var usual = SolidCrops.plant(like, CARROTS, 0);
+		var twice = SolidCrops.plant(tall, CARROTS, 0);
+		assertEquals(usual.size(), twice.size());
+		for (int i = 0; i < usual.size(); i++) {
+			float before = Cards.highest(usual.get(i)) - Cards.lowest(usual.get(i));
+			float after = Cards.highest(twice.get(i)) - Cards.lowest(twice.get(i));
+			// Roots do not grow beyond a quarter of a block
+			assertTrue(usual.get(i).isShade() ? after < 0.3F : Math.abs(after - 2 * before) < 1E-4F, before + " and " + after);
 		}
 	}
 
