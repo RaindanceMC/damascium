@@ -117,6 +117,8 @@ final class FarLooks {
 		});
 		Show.await(() -> !game.levelRenderer.getSectionStatistics().contains("more to come"));
 		Prices.compare("shadesHorizon", false, value -> own.shadesHorizon = value, true);
+		Prices.compareSlowly("horizonError", value -> own.horizonError = value, 1, 2, 3, 5, 8);
+		Show.step(9, () -> own.horizonError = 3);
 		Prices.compare("horizonPlants", false, value -> own.horizonPlants = value, 0, 16, 32, 48, Settings.ALL_PLANTS);
 		Prices.compare("horizonTextures", false, value -> own.horizonTextures = value, false, true);
 		Prices.compare("horizonHaze", false, value -> own.horizonHaze = value, 0, 200, 100);
