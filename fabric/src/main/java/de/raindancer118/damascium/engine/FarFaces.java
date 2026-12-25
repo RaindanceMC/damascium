@@ -31,8 +31,9 @@ public final class FarFaces {
 	 * @param material one of the numbers that packs know from Distant Horizons
 	 * @param color red in the lowest byte
 	 * @param texture its number in {@link FarTextures}, or 0 for none
+	 * @param edges what stands around it, one bit each. See farDarkness in edges.glsl
 	 */
-	public void add(int side, int x, int y, int z, int along, int across, int light, int material, int color, int texture) {
+	public void add(int side, int x, int y, int z, int along, int across, int light, int material, int color, int texture, int edges) {
 		int at = count * FarQuads.QUAD_BYTES;
 		if (at == data.capacity()) {
 			data = direct(2 * at).put(data.clear()).clear();
@@ -53,7 +54,7 @@ public final class FarFaces {
 			data.putInt(at + 8, color);
 			data.put(at + 12, (byte) material);
 			data.put(at + 13, (byte) side);
-			data.putShort(at + 14, (short) texture);
+			data.putShort(at + 14, (short) ((ends & 3) == 3 ? edges : texture));
 		}
 	}
 

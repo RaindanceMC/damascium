@@ -1,0 +1,128 @@
+package de.raindancer118.damascium.duel;
+
+import de.raindancer118.damascium.shading.Shading;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+
+/**
+ * Stays open and does what a file asks for, to work on a shader pack without starting the game each time: tools/duel.sh studio damascium
+ * -Dduel.show=true -Dduel.studio=/some/folder. The packs in there are links in its game folder, see tools/studio.sh.
+ *
+ * <p>The folder gets a file "do" with one step per line, which is gone once they are done:
+ *
+ * <pre>
+ * place 0 0 25 -45 10       above that column, looking there
+ * reload                    reads the pack again
+ * select name               another pack, or none
+ * option NAME VALUE         one of the pack
+ * setting name value        one of ours
+ * command time set noon
+ * gui on                    with the hand, or off
+ * wait 2
+ * shot name
+ * time name                 how long pictures take
+ * quit
+ * </pre>
+ */
+final class Studio {
+	static final String FOLDER = System.getProperty("duel.studio");
+	private static final double PAUSE = 0.2;
+
+	private Studio() {}
+
+	static void plan(Minecraft game) {
+		Show.step(1, () -> {
+			Garden.calmDown();
+			game.options.pauseOnLostFocus = false;
+			game.options.framerateLimit().set(260);
+			game.options.enableVsync().set(false);
+			game.options.renderDistance().set(Integer.getInteger("duel.rd", 8));
+			game.options.broadcastOptions();
+			game.options.hideGui = true;
+			System.out.println("STUDIO ready");
+		});
+		listen(game);
+	}
+
+	/** Asks for the next steps once those before are done. */
+	private static void listen(Minecraft game) {
+		Steps.add(() -> {
+			var file = Path.of(FOLDER, "do");
+			boolean goesOn = true;
+			if (Files.exists(file)) {
+				try {
+					var lines = Files.readAllLines(file);
+					for (var line : lines) {
+						if (!line.isBlank()) {
+							goesOn &= plan(game, line.strip());
+						}
+					}
+				} catch (IOException broken) {
+					throw new UncheckedIOException(broken);
+				}
+				Steps.add(() -> file.toFile().delete());
+			}
+			Steps.pause(PAUSE);
+			if (goesOn) {
+				listen(game);
+			} else {
+				Show.planEnd(game);
+			}
+		});
+	}
+
+	/** @return whether anything comes after it */
+	private static boolean plan(Minecraft game, String line) {
+		var words = line.split(" ", 2);
+		var rest = words.length > 1 ? words[1] : "";
+		var parts = rest.split(" ");
+		switch (words[0]) {
+			case "place" -> place(game, parts);
+			case "reload" -> anew(Shading::reload);
+			case "select" -> anew(() -> Shading.select(rest));
+			case "option" -> anew(() -> change(parts[0], parts[1]));
+			case "setting" -> Show.step(PAUSE, () -> Switches.set(parts[0], FarLooks.valueOf(parts[1])));
+			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
+			case "gui" -> Show.step(PAUSE, () -> game.options.hideGui = !rest.equals("on"));
+			case "wait" -> Show.step(Double.parseDouble(rest), () -> {});
+			case "shot" -> Show.step(0, () -> Output.screenshot(rest));
+			case "time" -> Prices.time(rest);
+			case "quit" -> {
+				return false;
+			}
+			default -> System.out.println("STUDIO does not know " + line);
+		}
+		return true;
+	}
+
+	private static void place(Minecraft game, String[] at) {
+		var there = "execute positioned " + at[0] + " 0 " + at[1];
+		Show.step(1.5, () -> Duel.command(there + " run tp @a ~ 250 ~"));
+		Show.step(1.5, () -> Duel.command(there + " positioned over motion_blocking run tp @a ~ ~" + at[2] + " ~ " + at[3] + " " + at[4]));
+		Show.await(() -> game.levelRenderer.hasRenderedAllSections() && !game.levelRenderer.getSectionStatistics().contains("more to come"));
+		Show.step(1, () -> {});
+	}
+
+	private static void anew(Runnable change) {
+		Show.step(0.3, change);
+		Show.await(() -> !Shading.isLoading());
+		Show.step(1, () -> {
+			var problem = Shading.problem();
+			System.out.println(String.format(Locale.ROOT, "STUDIO pack %s%s", Shading.selected(), problem == null ? "" : ": " + problem));
+		});
+	}
+
+	private static void change(String name, String value) {
+		try {
+			Shading.change(Shading.selected(), Map.of(name, value));
+			Shading.apply();
+		} catch (IOException broken) {
+			throw new UncheckedIOException(broken);
+		}
+	}
+}

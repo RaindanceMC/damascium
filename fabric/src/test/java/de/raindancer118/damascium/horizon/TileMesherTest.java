@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.engine.FarFaces;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
@@ -20,12 +22,18 @@ class TileMesherTest {
 	/** One side of one cell. */
 	private record Spot(int side, int x, int y, int z) {}
 
-	private record Look(int color, int texture, int material, int light) {}
+	/** @param shadows for each corner of the block how many fifths of the light the blocks around it take */
+	private record Look(int color, int texture, int material, int light, List<Integer> shadows) {}
 
 	private static final TileMesher.Looks LOOKS = new TileMesher.Looks() {
 		@Override
 		public int color(long run, int column, int side, int shade) {
 			return -1 << 24 | shade << 20 | Run.look(run) << 16 | Math.min(side, 2) << 8 | column % 5;
+		}
+
+		@Override
+		public boolean isSmooth() {
+			return true;
 		}
 
 		@Override
@@ -78,19 +86,71 @@ class TileMesherTest {
 			int side = data.get(face * 64 + 13);
 			int axis = side < 2 ? 1 : side < 4 ? 2 : 0;
 			assertEquals(low[axis], high[axis]);
+			int first = side < 4 ? 0 : 2;
+			int second = side < 2 ? 2 : 1;
+			int edges = 0;
+			for (int corner = 0; corner < 4; corner++) {
+				int at = face * 64 + corner * 16;
+				boolean isLast = data.getShort(at + 2 * first) == high[first] * scale
+						&& data.getShort(at + 2 * second) == high[second] * scale;
+				edges |= isLast ? data.getShort(at + 14) : 0;
+			}
+			int[] size = {high[first] - low[first], high[second] - low[second]};
 			low[axis] -= side % 2;
 			high[axis] += 1 - side % 2;
-			var look = new Look(data.getInt(face * 64 + 8), data.getShort(face * 64 + 14) & 0xFFFF, data.get(face * 64 + 12),
-					light(data.get(face * 64 + 6)));
 			for (int x = low[0]; x < high[0]; x++) {
 				for (int y = low[1]; y < high[1]; y++) {
 					for (int z = low[2]; z < high[2]; z++) {
+						int[] place = {x, y, z};
+						var look = new Look(data.getInt(face * 64 + 8), data.getShort(face * 64 + 14) & 0xFFFF, data.get(face * 64 + 12),
+								light(data.get(face * 64 + 6)),
+								shadows(edges, place[first] - low[first], place[second] - low[second], size));
 						assertNull(spots.put(new Spot(side, x, y, z), look), "twice");
 					}
 				}
 			}
 		}
 		return spots;
+	}
+
+	/** Like farDarkness in edges.glsl at the corners of a block in a face. */
+	private static List<Integer> shadows(int edges, int x, int y, int[] size) {
+		var shadows = new ArrayList<Integer>();
+		for (int corner = 0; corner < 4; corner++) {
+			int atX = x + (corner & 1);
+			int atY = y + (corner >> 1);
+			int[] near = {atX == 0 ? 1 : 0, atX == size[0] ? 1 : 0, atY == 0 ? 1 : 0, atY == size[1] ? 1 : 0};
+			int dark = 0;
+			for (int side = 0; side < 4; side++) {
+				int across = near[side & 1] * near[2 + (side >> 1)];
+				dark += 2 * near[side] * (edges >> side & 1)
+						+ across * ((edges >> 4 + side & 1) - (edges >> (side & 1) & 1) - (edges >> 2 + (side >> 1) & 1));
+			}
+			shadows.add(dark);
+		}
+		return shadows;
+	}
+
+	/** What Minecraft does: each corner looks at two blocks beside the one in front, and across it unless both are solid. */
+	private static List<Integer> shadowsOfMinecraft(Columns tile, Spot spot) {
+		int[] step = STEPS[spot.side];
+		var shadows = new ArrayList<Integer>();
+		for (int corner = 0; corner < 4; corner++) {
+			int first = 2 * (corner & 1) - 1;
+			int second = (corner & 2) - 1;
+			boolean isBeside = isSolid(tile, spot, step, first, 0);
+			boolean isAbove = isSolid(tile, spot, step, 0, second);
+			boolean isAcross = isBeside && isAbove || isSolid(tile, spot, step, first, second);
+			shadows.add((isBeside ? 1 : 0) + (isAbove ? 1 : 0) + (isAcross ? 1 : 0));
+		}
+		return shadows;
+	}
+
+	private static boolean isSolid(Columns tile, Spot spot, int[] step, int first, int second) {
+		int x = spot.x + step[0] + (spot.side < 4 ? first : 0);
+		int y = spot.y + step[1] + (spot.side < 2 ? 0 : second);
+		int z = spot.z + step[2] + (spot.side < 2 ? second : spot.side < 4 ? 0 : first);
+		return isSolid(tile, x, y, z);
 	}
 
 	/** @return how light it is in an empty cell, which is what the next run below it says */
@@ -104,10 +164,13 @@ class TileMesherTest {
 		return VOID;
 	}
 
-	/** Of the water that somebody looks through. */
-	private static int lightInWater(Columns columns, int x, int y, int z) {
+	/** Each block of water takes a step from the light of the sky, but there is always as much as at its bottom. */
+	private static int lightInWater(Columns columns, int x, int y, int z, int scale) {
 		long water = Cells.run(columns, x, y, z);
-		return light(columns, x, Run.bottom(water), z);
+		int bottom = light(columns, x, Run.bottom(water), z);
+		int blocksAbove = (Run.top(water) - 1 - y) * scale;
+		int sky = (Run.light(water) >> 4) - blocksAbove - (scale + 1) / 2;
+		return Math.max(sky, bottom >> 4) << 4 | bottom & 0xF;
 	}
 
 	@Test
@@ -144,8 +207,9 @@ class TileMesherTest {
 				for (int side : new int[] {FarFaces.SOUTH, FarFaces.EAST}) {
 					var look = plants.remove(new Spot(side, x, y, z));
 					boolean isThere = plant != 0 && (side == FarFaces.EAST || Run.look(plant) == Cells.GRASS);
-					assertEquals(isThere ? new Look(LOOKS.plantColor(plant, z * SIDE + x), Run.look(plant), 13, Run.light(plant)) : null,
-							look);
+					assertEquals(isThere
+							? new Look(LOOKS.plantColor(plant, z * SIDE + x), Run.look(plant), 13, Run.light(plant), List.of(0, 0, 0, 0))
+							: null, look);
 				}
 			}
 			assertTrue(plants.isEmpty());
@@ -177,11 +241,14 @@ class TileMesherTest {
 		}
 		assertEquals(Run.look(run), look.material);
 		assertEquals(LOOKS.texture(run, spot.side), look.texture);
-		assertEquals(LOOKS.color(run, spot.z * SIDE + spot.x, spot.side, shade(tile, spot, run, scale)), look.color);
+		int shade = scale == 1 ? 0 : shade(tile, spot, run, scale);
+		assertEquals(LOOKS.color(run, spot.z * SIDE + spot.x, spot.side, shade), look.color);
+		boolean hasShadows = scale == 1 && !isClear && spot.side != FarFaces.DOWN;
+		assertEquals(hasShadows ? shadowsOfMinecraft(tile, spot) : List.of(0, 0, 0, 0), look.shadows, () -> spot.toString());
 		int light = spot.side == FarFaces.UP ? Run.light(run)
 				: next == 0 ? light(tile, spot.x + step[0], nextY, spot.z + step[2])
 						: spot.side == FarFaces.DOWN ? Run.light(next)
-								: lightInWater(tile, spot.x + step[0], nextY, spot.z + step[2]);
+								: lightInWater(tile, spot.x + step[0], nextY, spot.z + step[2], scale);
 		assertEquals(light, look.light, () -> spot.toString());
 	}
 
@@ -191,13 +258,12 @@ class TileMesherTest {
 		}
 		int x = spot.x + STEPS[spot.side][0];
 		int z = spot.z + STEPS[spot.side][2];
-		long next = Cells.run(tile, x, spot.y, z);
 		int low = spot.y;
-		while (low > Run.bottom(run) && Cells.run(tile, x, low - 1, z) == next) {
+		while (low > Run.bottom(run) && isSameBefore(tile, x, low, z, scale)) {
 			low--;
 		}
 		int high = spot.y + 1;
-		while (high < Run.top(run) && Cells.run(tile, x, high, z) == next) {
+		while (high < Run.top(run) && isSameBefore(tile, x, high, z, scale)) {
 			high++;
 		}
 		if (Run.isClear(run)) {
@@ -216,7 +282,14 @@ class TileMesherTest {
 			}
 		}
 		int own = Math.min(7, Math.round(7 * dark / (12F * scale * (high - low))));
-		return scale == 1 ? own : Math.max(Run.shade(run), own);
+		return Math.max(Run.shade(run), own);
+	}
+
+	/** Whether a side can go on here, since what is in front of it stays as it is and as light as it is. */
+	private static boolean isSameBefore(Columns tile, int x, int y, int z, int scale) {
+		long next = Cells.run(tile, x, y, z);
+		return Cells.run(tile, x, y - 1, z) == next
+				&& (next == 0 || lightInWater(tile, x, y - 1, z, scale) == lightInWater(tile, x, y, z, scale));
 	}
 
 	private static boolean isSolid(Columns tile, int x, int y, int z) {
@@ -244,6 +317,9 @@ class TileMesherTest {
 				if (isInside && !isAtCorner && spot.side >= 2) {
 					assertEquals(look.color >> 8, found.get(own).color >> 8, () -> own.toString());
 					assertEquals(look.light, found.get(own).light);
+				}
+				if (isInside && !isAtCorner) {
+					assertEquals(look.shadows, found.get(own).shadows, () -> own.toString());
 				}
 			});
 		}
@@ -273,7 +349,7 @@ class TileMesherTest {
 			var clear = spots(mesher.clear, 1);
 			for (int side = 2; side < 6; side++) {
 				checkEdge(tile, neighbours[side - 2], side, solid);
-				checkLightAtEdge(tile, neighbours[side - 2], side, solid, clear);
+				checkLightAtEdge(tile, neighbours[side - 2], side, 1, solid, clear);
 			}
 		}
 	}
@@ -301,7 +377,7 @@ class TileMesherTest {
 	}
 
 	/** Wherever the next tile has the same level, both look like one. */
-	private static void checkLightAtEdge(Columns tile, Columns next, int side, Map<Spot, Look> solid, Map<Spot, Look> clear) {
+	private static void checkLightAtEdge(Columns tile, Columns next, int side, int scale, Map<Spot, Look> solid, Map<Spot, Look> clear) {
 		for (int i = 0; i < SIDE * HEIGHT; i++) {
 			int place = i % SIDE;
 			int y = i / SIDE;
@@ -315,7 +391,7 @@ class TileMesherTest {
 			var spot = new Spot(side, x, y, z);
 			assertEquals(isClear && theirs == 0, clear.containsKey(spot));
 			if (own != 0 && (theirs == 0 || Run.isClear(theirs) && !isClear)) {
-				int light = theirs == 0 ? light(next, nextX, y, nextZ) : lightInWater(next, nextX, y, nextZ);
+				int light = theirs == 0 ? light(next, nextX, y, nextZ) : lightInWater(next, nextX, y, nextZ, scale);
 				assertEquals(light, (isClear ? clear : solid).get(spot).light, spot.toString());
 			}
 		}

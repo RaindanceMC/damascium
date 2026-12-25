@@ -1,12 +1,15 @@
 package de.raindancer118.damascium.shading;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.engine.FarLook;
 import de.raindancer118.damascium.shaders.Directives;
+import de.raindancer118.damascium.shaders.Haze;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -77,6 +80,7 @@ final class WorldUniforms {
 		shadowProjection = LightView.projection(directives);
 		addCamera();
 		addMatrices();
+		addLook();
 		addTime();
 		new PlayerUniforms(this, packIds, hasOldHandLight).addTo(table);
 		biome.addTo(table);
@@ -210,7 +214,21 @@ final class WorldUniforms {
 		table.vector("playerBodyVector", () -> GAME.getCameraEntity().getForward());
 		table.number("dhNearPlane", () -> distance.near);
 		table.number("dhFarPlane", () -> distance.far);
-		table.integer("dhRenderDistance", () -> distance.reach);
+		table.integer("dhRenderDistance", () -> distance.hazyReach(Settings.get().horizonHaze));
+	}
+
+	/** What the texts of FarLook ask for, and {@link de.raindancer118.damascium.shaders.Haze}. */
+	private void addLook() {
+		var settings = Settings.get();
+		table.floats("damascium_Grade", 4,
+				to -> FarLook.grade(settings, GAME.options.getEffectiveRenderDistance() * SectionPos.SECTION_SIZE, to));
+		table.floats("damascium_Water", 2, to -> FarLook.water(settings, to));
+		for (int i = 0; i < FarLook.WAVES; i++) {
+			int size = i;
+			table.floats("damascium_Wave" + size, 4, to -> FarLook.wave(settings, true, size, camera, to));
+		}
+		table.number(Haze.REACH, () -> FarLook.hazeReach(settings));
+		table.number(Haze.START, () -> FarLook.hazeStart(settings));
 	}
 
 	private static void copy(double[] from, float[] to) {

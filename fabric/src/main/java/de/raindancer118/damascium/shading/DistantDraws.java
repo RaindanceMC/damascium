@@ -6,6 +6,7 @@ import static org.lwjgl.opengl.GL11C.GL_ONE_MINUS_SRC_ALPHA;
 import static org.lwjgl.opengl.GL11C.GL_SRC_ALPHA;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.engine.FarPainter.Layer;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.horizon.Horizon;
 import java.util.function.IntSupplier;
@@ -28,20 +29,32 @@ final class DistantDraws {
 		}
 		var pipeline = distant.pipeline;
 		var world = pipeline.world;
-		IntSupplier bind = () -> {
-			RenderSystem.enableCull();
-			use(distant, part);
-			return part.id();
-		};
+		var bind = binding(distant, part);
 		var terrain = FarTerrain.get();
 		if (part == distant.terrain) {
-			terrain.drawVisible(bind, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
+			var colored = new FarTerrain.Programs(bind, binding(distant, distant.plants));
+			var ofDepth = distant.terrainDepth == null ? null
+					: new FarTerrain.Programs(binding(distant, distant.terrainDepth), binding(distant, distant.plantsDepth));
+			terrain.drawVisible(colored, ofDepth, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
 					pipeline.height(), false);
 		} else if (distant.isShadow()) {
 			terrain.drawAll(bind, world.shadowView, world.shadowProjection, world.camera());
 		} else {
 			terrain.drawAll(bind, world.view, world.distance.projection, world.camera());
 		}
+	}
+
+	private static IntSupplier binding(DistantTerrain distant, DistantTerrain.Part part) {
+		return part == null ? null : () -> {
+			if (part == distant.plants || part == distant.plantsDepth) {
+				// They can be seen from behind as well
+				RenderSystem.disableCull();
+			} else {
+				RenderSystem.enableCull();
+			}
+			use(distant, part);
+			return part.id();
+		};
 	}
 
 	/** Binds a program with everything it needs. */
@@ -61,7 +74,8 @@ final class DistantDraws {
 		}
 		var world = distant.pipeline.world;
 		var frustum = distant.isShadow() ? null : new FrustumIntersection(new Matrix4f(world.distance.projection).mul(world.view), false);
-		if (Horizon.current().listForPack(isOpaque, frustum, world.camera())) {
+		var layer = !isOpaque ? Layer.CLEAR : part == distant.terrain && distant.plants != null ? Layer.OPAQUE : Layer.SOLID;
+		if (Horizon.current().listForPack(layer, frustum, world.camera())) {
 			draw(distant, part, isOpaque);
 			distant.end();
 		}

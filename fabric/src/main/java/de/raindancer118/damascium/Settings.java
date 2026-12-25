@@ -118,6 +118,28 @@ public final class Settings {
 	public boolean shadesHorizon = true;
 	/** Makes the land there before anybody has been to it, in worlds on this computer. They become larger that way. */
 	public boolean explores = false;
+	/** How many chunks away plants still stand there, up to {@link #ALL_PLANTS}. */
+	public int horizonPlants = ALL_PLANTS;
+	/** Without a shader pack, which never has any there. */
+	public boolean horizonTextures = true;
+	// How it looks, in percent. See FarLook
+	public int horizonHaze = 100;
+	/** After how many chunks that begins, or {@link #BEHIND_CHUNKS}. */
+	public int horizonHazeStart = BEHIND_CHUNKS;
+	public int horizonColor = 100;
+	public int horizonBrightness = 100;
+	/** From -100, cold, to 100. */
+	public int horizonWarmth = 0;
+	public int horizonClearness = 100;
+	public int horizonReflections = 100;
+	/** Or {@link #LIKE_NEARBY}. */
+	public int horizonWaves = LIKE_NEARBY;
+	public int horizonWaveSize = 100;
+	public int horizonWaveSpeed = 100;
+	/** Whether it throws shadows with a shader pack that can do that. */
+	public boolean horizonShadows = true;
+	/** How much of it is made at the same time: 0 little, 1 some, 2 much. */
+	public int horizonPace = 1;
 	/** For servers: sends players with Damascium what is beyond their render distance. */
 	public boolean sendsHorizon = true;
 
@@ -136,10 +158,16 @@ public final class Settings {
 	public static final int CLOUDS_OF_WORLD = -72;
 	/** In chunks. */
 	public static final int FARTHEST_HORIZON = 1024;
+	/** In chunks. No plant is so far away, see docs/proof/horizon.md, 5. */
+	public static final int ALL_PLANTS = 72;
+	/** Where the render distance ends, whatever it is. */
+	public static final int BEHIND_CHUNKS = -1;
+	/** Water has waves everywhere or nowhere: shader packs make some nearby, Minecraft does not. */
+	public static final int LIKE_NEARBY = -1;
 
 	private final Path file;
 
-	Settings(Path file) {
+	public Settings(Path file) {
 		this.file = file;
 		load();
 		// The file can be edited by hand
@@ -147,6 +175,18 @@ public final class Settings {
 		leafDistance = Math.clamp(leafDistance, 0, Preset.EVERYWHERE);
 		horizon = Math.clamp(horizon, 0, FARTHEST_HORIZON);
 		horizonError = Math.clamp(horizonError, 1, 8);
+		horizonPlants = Math.clamp(horizonPlants, 0, ALL_PLANTS);
+		horizonHaze = Math.clamp(horizonHaze, 0, 500);
+		horizonHazeStart = Math.clamp(horizonHazeStart, BEHIND_CHUNKS, FARTHEST_HORIZON);
+		horizonColor = Math.clamp(horizonColor, 0, 200);
+		horizonBrightness = Math.clamp(horizonBrightness, 50, 150);
+		horizonWarmth = Math.clamp(horizonWarmth, -100, 100);
+		horizonClearness = Math.clamp(horizonClearness, 0, 200);
+		horizonReflections = Math.clamp(horizonReflections, 0, 200);
+		horizonWaves = Math.clamp(horizonWaves, LIKE_NEARBY, 200);
+		horizonWaveSize = Math.clamp(horizonWaveSize, 50, 300);
+		horizonWaveSpeed = Math.clamp(horizonWaveSpeed, 0, 300);
+		horizonPace = Math.clamp(horizonPace, 0, 2);
 		nearbyThings = Math.clamp(nearbyThings, 25, 100);
 		shadowDistance = Math.clamp(shadowDistance, 0, Preset.EVERYWHERE);
 		fogStart = Math.clamp(fogStart, 0, 100);

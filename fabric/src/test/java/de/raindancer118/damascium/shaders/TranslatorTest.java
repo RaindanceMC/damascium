@@ -53,6 +53,39 @@ class TranslatorTest {
 		return flat(translate(source, "varying vec4 color; void main() { gl_FragData[0] = color; }").sources.get(Stage.VERTEX));
 	}
 
+	private String finished(Inputs inputs, String fragment) throws Exception {
+		return flat(translate(inputs, AlphaTest.OFF, Map.of(Stage.VERTEX, "#version 330\nvoid main() { gl_Position = gl_Vertex; }",
+				Stage.FRAGMENT, fragment)).sources.get(Stage.FRAGMENT));
+	}
+
+	private static Inputs finishing() {
+		return new Inputs(330, "vec3 iris_from; vec4 iris_done(vec4 color, vec3 place) { return color * place.x; }")
+				.vertex("gl_Vertex", "vec4", "vec4(iris_from, 1)").main("iris_from = vec3(gl_VertexID); iris_main();")
+				.blend("iris_place", "vec3", "iris_from").finish("iris_done(%s, iris_place)");
+	}
+
+	@Test
+	void theFirstColorIsFinished() throws Exception {
+		assertTrue(finished(finishing(), "void main() { gl_FragData[0] = vec4(1); }")
+				.contains("iris_FragData0 = iris_done(iris_FragData0, iris_place);"));
+		assertTrue(finished(finishing(), "#version 330\nlayout(location = 0) out vec4 first; void main() { first = vec4(1); }")
+				.contains("first = iris_done(first, iris_place);"));
+		assertFalse(finished(finishing(), "#version 330\nlayout(location = 0) out vec3 first; void main() { first = vec3(1); }")
+				.contains("iris_done"));
+		assertFalse(finished(finishing(), "void main() { gl_FragData[1] = vec4(1); }").contains("iris_done"));
+	}
+
+	/** Its place is only known after the main() of the inputs. */
+	@Test
+	void whatIsBlendedIsHandedOnAtTheEnd() throws Exception {
+		var shader = translate(finishing(), AlphaTest.OFF,
+				Map.of(Stage.VERTEX, "void main() { gl_Position = gl_Vertex; }", Stage.FRAGMENT, "void main() { gl_FragData[0] = vec4(1); }"));
+		String vertex = flat(shader.sources.get(Stage.VERTEX));
+		assertTrue(vertex.contains("iris_from = vec3(gl_VertexID); iris_main(); iris_pass4_iris_place = iris_from;"), vertex);
+		assertFalse(vertex.contains("flat"), vertex);
+		assertTrue(flat(shader.sources.get(Stage.FRAGMENT)).contains("in vec3 iris_pass4_iris_place;"));
+	}
+
 	@Test
 	void oldFragmentOutputsGetTheirNumbers() throws Exception {
 		var shader = translate(VERTEX, "void main() { gl_FragData[2] = vec4(1); gl_FragColor.rgb = vec3(gl_FragData[2].a); }");

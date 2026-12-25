@@ -42,6 +42,14 @@ class EffectTest {
 		rises("renderDistance", IntStream.rangeClosed(2, 128).boxed().toArray());
 		rises("horizon", IntStream.rangeClosed(0, 5).boxed().toArray());
 		rises("horizonDetail", IntStream.rangeClosed(1, 8).boxed().toArray());
+		rises("horizonPlants", IntStream.rangeClosed(0, 72).boxed().toArray());
+		rises("horizonPace", 0, 1, 2);
+		for (var key : List.of("horizonHaze", "horizonHazeStart", "horizonColor", "horizonBrightness", "horizonReflections", "horizonClearness", "horizonWaves",
+				"horizonWaveSize", "horizonWaveSpeed")) {
+			rises(key, IntStream.rangeClosed(0, 300).boxed().toArray());
+		}
+		rises("horizonTextures", false, true);
+		rises("horizonShadows", false, true);
 		rises("explores", false, true);
 		rises("shadesHorizon", false, true);
 		rises("shaderResolution", 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100);

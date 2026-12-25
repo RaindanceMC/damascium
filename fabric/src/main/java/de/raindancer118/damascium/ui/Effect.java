@@ -26,6 +26,13 @@ record Effect(int quality, int load) {
 			case "renderDistance" -> new Effect(level(value, 1, 5, 10, 20, 40), level(value, 1, 8, 16, 32, 64));
 			case "horizon" -> new Effect(level(value, 1, 2, 3, 4, 5), level(value, 1, 3, 5));
 			case "horizonDetail" -> new Effect(level(value, 1, 3, 5, 6, 8), level(value, 1, 4, 7));
+			case "horizonPlants" -> value.equals(0) ? new Effect(0, 0) : new Effect(level(value, 1, 16, 32, 48, 64), 2);
+			case "horizonTextures" -> new Effect(value.equals(true) ? MAX_BARS : 2, 1);
+			case "horizonHaze", "horizonHazeStart", "horizonColor", "horizonBrightness", "horizonWarmth", "horizonReflections", "horizonClearness" ->
+				new Effect(UNCHANGED, 1);
+			case "horizonWaves" -> new Effect(value.equals(0) ? 1 : MAX_BARS, value.equals(0) ? 0 : 1);
+			case "horizonWaveSize", "horizonWaveSpeed" -> new Effect(UNCHANGED, 1);
+			case "horizonPace" -> new Effect(UNCHANGED, level(value, 0, 0, 1, 2, 2));
 			case "simulationDistance" -> new Effect(UNCHANGED, level(value, 1, 8, 12, 17, 24));
 			case "entityDistance" -> new Effect(level(value, 1, 3, 4, 6, 8), level(value, 1, 3, 4, 6, 12));
 			case "clouds" -> value == CloudStatus.OFF ? new Effect(0, 0) : new Effect(value == CloudStatus.FAST ? 3 : MAX_BARS, 1);
@@ -88,7 +95,7 @@ record Effect(int quality, int load) {
 				1;
 			case "sky", "sun", "moon", "paintings", "beaconBeams", "enchantingBooks" -> 2;
 			case "rain", "armorStands", "entityShadows", "anyParticles" -> 3;
-			case "itemFrames", "explores", "shadesHorizon" -> 4;
+			case "itemFrames", "explores", "shadesHorizon", "horizonShadows" -> 4;
 			default -> 0;
 		};
 		if (load == 0) {

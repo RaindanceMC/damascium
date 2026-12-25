@@ -12,35 +12,34 @@ float iris_push(uint bits) {
 }
 #include "farpack.glsl"
 
-// As in FarTextures: where it is in the atlas, and what makes it 1 on average
-struct FarTexture { vec4 area; vec4 perMean; };
-layout(std430, binding = 13) readonly buffer Textures { FarTexture textures[]; };
-
 out vec3 from;
-out vec2 onTexture;
 flat out vec4 vertexColor;
-flat out vec4 area;
-flat out vec4 perMean;
-
-// One texture for each block, the way it lies on whole ones
-vec2 textured(vec3 place, uint side) {
-	return side == 0u ? vec2(place.x, -place.z) : side == 1u ? place.xz : side == 2u ? -place.xy : side == 3u ? vec2(place.x, -place.y)
-		: side == 4u ? vec2(place.z, -place.y) : -place.zy;
-}
+flat out uvec2 pattern;
+flat out float isWater;
+#ifdef CLEAR
+// The plane of the face along its axis, and where in there it begins and ends
+flat out float plane;
+flat out vec2 low;
+flat out vec2 high;
+#else
+out vec2 onFace;
+#endif
 
 void main() {
 	damascium_inputs();
 	from = damascium_from;
-#ifdef PLANTS
-	// The sheet goes through the middle of the blocks and not along their side
-	from -= vec3(iris_Extra.y == 5u, 0.0, iris_Extra.y == 3u) * 0.5;
-#endif
 	gl_Position = ViewProjection * vec4(from, 1.0);
 	// Not the middle of a texel but the edge below it, where Minecraft looks as well. So even daylight is a bit darker than the last one
 	vec2 light = max(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u), 0.5) / 16.0;
 	vertexColor = iris_Color * textureLod(Sampler2, light, 0.0);
-	onTexture = textured(from + damascium_CameraOffset, iris_Extra.y);
-	area = damascium_texture == 0u ? vec4(0.0) : textures[damascium_texture].area;
-	perMean = damascium_texture == 0u ? vec4(0.0) : textures[damascium_texture].perMean;
+	pattern = damascium_pattern;
+#ifdef CLEAR
+	plane = farOnPlane(damascium_low, iris_Extra.y).z;
+	low = farOnPlane(damascium_low, iris_Extra.y).xy;
+	high = farOnPlane(damascium_high, iris_Extra.y).xy;
+#else
+	onFace = damascium_onFace;
+#endif
+	isWater = iris_Extra.x == FAR_WATER ? 1.0 : 0.0;
 	damascium_outputs();
 }

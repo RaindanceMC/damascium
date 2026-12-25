@@ -64,19 +64,20 @@ public final class Shading {
 
 	// What a screen needs
 
-	/** Zips and folders in the folder shaderpacks. */
+	/** Ours first, then the zips and folders in the folder shaderpacks. */
 	public static List<String> packs() {
-		if (!Files.isDirectory(folder())) {
-			return List.of();
+		var packs = new ArrayList<>(List.of(PackConfig.OWN));
+		if (Files.isDirectory(folder())) {
+			try (var files = Files.list(folder())) {
+				files.filter(file -> file.toString().endsWith(".zip") || Files.isDirectory(file.resolve("shaders")))
+						.map(file -> file.getFileName().toString())
+						.filter(name -> !name.equals(PackConfig.OWN))
+						.sorted(String.CASE_INSENSITIVE_ORDER).forEach(packs::add);
+			} catch (IOException broken) {
+				LOG.warn("Cannot look into {}", folder(), broken);
+			}
 		}
-		try (var files = Files.list(folder())) {
-			return files.filter(file -> file.toString().endsWith(".zip") || Files.isDirectory(file.resolve("shaders")))
-					.map(file -> file.getFileName().toString())
-					.sorted(String.CASE_INSENSITIVE_ORDER).toList();
-		} catch (IOException broken) {
-			LOG.warn("Cannot look into {}", folder(), broken);
-			return List.of();
-		}
+		return packs;
 	}
 
 	public static Path folder() {
@@ -136,7 +137,7 @@ public final class Shading {
 
 		// Neither the terrain nor the rest hands out patches
 		var usable = EnumSet.complementOf(EnumSet.of(Feature.TESSELLATION_SHADERS));
-		return () -> ShaderPack.open(folder().resolve(name), ShaderPack.settings(PackConfig.options(name)), macros, usable);
+		return () -> ShaderPack.open(PackConfig.place(name), ShaderPack.settings(PackConfig.options(name)), macros, usable);
 	}
 
 	/** Changes options of a pack and keeps the others. They count from {@link #apply} on. */

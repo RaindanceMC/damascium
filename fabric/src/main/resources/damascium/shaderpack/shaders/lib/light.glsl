@@ -1,0 +1,41 @@
+#include "/lib/materials.glsl"
+
+const vec3 TORCH = mix(vec3(1.0, 0.86, 0.74), vec3(1.0, 0.50, 0.19), 0.72 * float(TORCH_WARMTH) / 100.0) * 2.1 * float(TORCH_BRIGHTNESS) / 100.0;
+
+// As the game counts it, from 0 to 1 in steps of 1/15, to how bright it is. Next to a torch much more than some blocks away
+float torchLight(float level) {
+	float near = square(square(level));
+	return near * near * 1.6 + near * 0.55 + level * level * 0.14;
+}
+
+float openSky(float level) {
+	return square(level) * level * 0.75 + level * 0.25;
+}
+
+// Where nothing shines there still is a bit
+const vec3 LEAST_LIGHT = vec3(0.017, 0.019, 0.025) * float(CAVE_BRIGHTNESS) / 100.0;
+
+// Everything but the sun itself
+vec3 lightAround(vec3 normal, vec2 levels, float occlusion, vec3 fromSky, vec3 fromSun) {
+	float up = normal.y * 0.5 + 0.5;
+	float open = openSky(levels.y);
+	// The ground gives back what falls on it, mostly to what looks down or to the side
+	vec3 bounced = (fromSun * 0.10 + fromSky * 0.22) * (1.0 - 0.75 * up);
+	vec3 sky = (fromSky * (0.42 + 0.58 * up) + bounced) * open;
+	vec3 torch = TORCH * torchLight(levels.x) * (0.86 + 0.14 * abs(normal.y));
+	vec3 light = (sky + LEAST_LIGHT) * mix(1.0, occlusion, 0.92) + torch * mix(1.0, occlusion, 0.7);
+	return max(light, vec3(brightestDark() * (0.95 + 0.20 * normal.y) * mix(1.0, occlusion, 0.6)));
+}
+
+// How much of the sun a surface catches if nothing is in the way
+float facingSun(vec3 normal, vec3 light, int material) {
+	float facing = dot(normal, light);
+	if (material == PLANT || material == PLANT_TOP) {
+		return 0.62 + 0.25 * light.y;
+	}
+	if (material == LEAVES || material == HANGING) {
+		// Leaves shine through
+		return max(facing, 0.0) * 0.98 + 0.36 * saturate(facing * 0.5 + 0.7);
+	}
+	return max(facing, 0.0);
+}

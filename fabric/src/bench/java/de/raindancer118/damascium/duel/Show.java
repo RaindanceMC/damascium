@@ -28,7 +28,8 @@ import org.lwjgl.glfw.GLFW;
  * {@code -Dduel.preview=true} looks through the window next to the settings instead, see {@link Previews}. {@code -Dduel.parade=true} shows
  * mobs with the models of a resource pack, see {@link Parade}. {@code -Dduel.prices=true} measures what each value of the settings costs,
  * see {@link Prices}. {@code -Dduel.tour=the_nether,the_end} visits these dimensions, {@code -Dduel.switches=true} tries out
- * {@link Switches} instead of the screens, with a pack {@link PackSwitches}.
+ * {@link Switches} instead of the screens, with a pack {@link PackSwitches}, and {@code -Dduel.land=true} those of far terrain, see
+ * {@link FarLooks}. {@code -Dduel.studio=} waits for wishes, see {@link Studio}.
  */
 final class Show {
 	/** Minecraft's own classes have no readable names in the finished game. */
@@ -37,8 +38,10 @@ final class Show {
 			TitleScreen.class, "TitleScreen");
 	private static final Set<String> LOADING = Set.of("overlay", "LevelLoadingScreen", "ReceivingLevelScreen", "GenericMessageScreen",
 			"ProgressScreen");
-	private static final int PAGES = 8;
-	private static final int SHADERS = 5;
+	/** Of the everyday ones, and of the advanced ones as well. */
+	static final int PAGES = 7;
+	private static final int SHADERS = 3;
+	private static final int ADVANCED_SHADERS = 4;
 	private static final String LOOKS = System.getProperty("duel.looks", "en_us:3,de_de:2,de_de:4");
 	private static final long START = System.nanoTime();
 	private static boolean planned;
@@ -105,6 +108,11 @@ final class Show {
 		click(100 * unit(), (128 + 18 + 40 * index) * unit());
 	}
 
+	/** From the everyday pages to the advanced ones, or back. */
+	private static void clickLevel() {
+		click(100 * unit(), Minecraft.getInstance().getWindow().getHeight() - 32 * unit());
+	}
+
 	private static void clickRow(int index) {
 		clickRow(400, index, 0);
 	}
@@ -137,10 +145,16 @@ final class Show {
 		}
 		planTitle(game);
 		planWorld(game);
+		if (Studio.FOLDER != null) {
+			Studio.plan(game);
+			return;
+		}
 		if (Boolean.getBoolean("duel.preview")) {
 			Previews.plan(game, true);
 		} else if (System.getProperty("duel.prices") != null) {
 			Prices.plan(game);
+		} else if (System.getProperty("duel.land") != null) {
+			FarLooks.plan(game);
 		} else if (Boolean.getBoolean("duel.parade")) {
 			Parade.plan(game);
 		} else if (Boolean.getBoolean("duel.switches")) {
@@ -197,7 +211,7 @@ final class Show {
 		planSmall(game);
 	}
 
-	private static void planEnd(Minecraft game) {
+	static void planEnd(Minecraft game) {
 		step(1, () -> {
 			game.level.disconnect();
 			game.disconnect(new GenericMessageScreen(Component.translatable("menu.savingLevel")));
@@ -225,6 +239,10 @@ final class Show {
 			});
 			for (int page = 0; page < PAGES; page++) {
 				planPage(game, look.replace(':', '-') + "-" + page, page);
+			}
+			step(0.5, () -> clickLevel());
+			for (int page = 0; page < PAGES; page++) {
+				planPage(game, look.replace(':', '-') + "-more-" + page, page);
 			}
 		}
 		if (SomePacks.ARE_WANTED) {
@@ -262,12 +280,16 @@ final class Show {
 
 	/** Marks another pack as one to prepare, and shows what stands in front of the world while the chosen one is loaded again. */
 	private static void planPrepared(Minecraft game) {
-		step(1.5, () -> clickRow(400, Shading.packs().size() + 5, 2));
+		step(0.5, () -> clickLevel());
+		step(0.5, () -> clickPage(ADVANCED_SHADERS));
+		step(1.5, () -> clickRow(1));
 		step(0.2, () -> Output.screenshot("settings-prepared"));
 		step(1, () -> clickRow(0));
 		step(0.2, () -> Output.screenshot("settings-prepared-on"));
 		step(1, () -> game.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
 		step(0.2, () -> Output.screenshot("settings-prepared-back"));
+		step(0.5, () -> clickLevel());
+		step(0.5, () -> clickPage(SHADERS));
 		step(0.3, () -> Shading.reload());
 		step(0.2, () -> Output.screenshot("swap-loading"));
 		step(1, () -> Output.screenshot("swap-loaded"));

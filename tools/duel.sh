@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One launch of one fighter in the shared duel world: tools/duel.sh <name> <damascium|vanilla|lean|sodium|sodiumextra|iris|stack|stackiris|nvidium|vulkanmod> [-Dduel.x=y ...]
-# All but the first two come from tools/rivals.py, lean is ModernFix and FerriteCore only. PACK=<zip> turns that shader pack on, OPTIONS=<file> sets its options.
+# All but the first two come from tools/rivals.py, lean is ModernFix and FerriteCore only. PACK=<zip or folder> turns that shader pack on, OPTIONS=<file> sets its options.
 # LANGUAGE_CODE, GUI_SCALE, WIDTH and HEIGHT change the window for looking at the screens. DRIVER=mesa draws with the card that has Mesa's driver, the report says which one it was.
 # LANE=look plays next to whoever is being measured, for runs that only compare pictures.
 # LOADER=neoforge plays the build for NeoForge (damascium or vanilla), MODS="create distanthorizons" adds those from run/playtest/mods.
@@ -52,9 +52,14 @@ main() {
 	fi
 	rm -rf "$game/shaderpacks"
 	if [ -n "${PACK:-}" ]; then
-		mkdir "$game/shaderpacks"; cp "$PACK" "$game/shaderpacks/pack.zip"
-		[ -z "${OPTIONS:-}" ] || cp "$OPTIONS" "$game/shaderpacks/pack.zip.txt"
-		printf 'enableShaders=true\nshaderPack=pack.zip\n' > "$game/config/iris.properties"
+		local pack=pack.zip; mkdir "$game/shaderpacks"
+		if [ -d "$PACK" ]; then
+			pack=pack; mkdir "$game/shaderpacks/pack"; ln -s "$(realpath "$PACK")/shaders" "$game/shaderpacks/pack/shaders"
+		else
+			cp "$PACK" "$game/shaderpacks/pack.zip"
+		fi
+		[ -z "${OPTIONS:-}" ] || cp "$OPTIONS" "$game/shaderpacks/$pack.txt"
+		printf 'enableShaders=true\nshaderPack=%s\n' "$pack" > "$game/config/iris.properties"
 	fi
 	if [ "$loader${MODS:-}" != fabric ]; then
 		rm -rf "${game:?}/mods"; mkdir "$game/mods"

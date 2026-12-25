@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shading;
 
+import de.raindancer118.damascium.shaders.Haze;
 import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.Shader;
 import java.util.ArrayDeque;
@@ -19,7 +20,7 @@ public final class ConstantUniforms {
 	static final List<String> NAMES = List.of("isEyeInWater", "rainStrength", "wetness", "thunderStrength", "blindness", "blindFactor",
 			"darknessFactor", "darknessLightFactor", "nightVision", "screenBrightness", "viewWidth", "viewHeight", "aspectRatio", "near",
 			"far", "dhNearPlane", "dhFarPlane", "dhRenderDistance", "hasSkylight", "hasCeiling", "ambientLight", "bedrockLevel",
-			"heightLimit", "logicalHeightLimit", "cloudHeight", "currentColorSpace", "hideGUI", "isSpectator");
+			"heightLimit", "logicalHeightLimit", "cloudHeight", "currentColorSpace", "hideGUI", "isSpectator", Haze.REACH, Haze.START);
 
 	/** Only the benchmark turns it off. */
 	public static boolean on = true;

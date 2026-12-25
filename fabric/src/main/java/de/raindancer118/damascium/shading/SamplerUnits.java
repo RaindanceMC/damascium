@@ -84,6 +84,7 @@ final class SamplerUnits {
 			case "noisetex" -> TextureUnits.NOISE;
 			case "iris_centerDepthSmooth" -> TextureUnits.CENTER_DEPTH;
 			case "iris_NearDepth" -> TextureUnits.NEAR_DEPTH;
+			case "iris_Atlas" -> TextureUnits.ALBEDO;
 			case "gdepthtex", "depthtex0" -> TextureUnits.DEPTHS;
 			case "depthtex1" -> TextureUnits.DEPTHS + 1;
 			case "depthtex2" -> TextureUnits.DEPTHS + 2;

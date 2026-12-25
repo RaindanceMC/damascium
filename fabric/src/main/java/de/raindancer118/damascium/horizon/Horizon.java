@@ -10,7 +10,6 @@ import de.raindancer118.damascium.engine.NearSections;
 import de.raindancer118.damascium.horizon.TileTree.State;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.shading.TerrainPasses;
-import it.unimi.dsi.fastutil.longs.Long2LongLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.nio.file.Path;
@@ -22,6 +21,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -38,12 +38,15 @@ import org.joml.Matrix4f;
 public final class Horizon {
 	private static final int CHUNK = ChunkScan.SIDE;
 	private static final int MOST_OF_MINECRAFT = 32 * CHUNK;
-	/** So long after a chunk has come, its light should be there, too. */
+	/** So long after a chunk has come, its light is usually there, too. */
 	private static final long LIGHT_NANOS = 2_000_000_000L;
-	/** So many tiles are on their way at the same time. More of them would still come after the player has gone elsewhere. */
-	private static final int MOST_ON_THEIR_WAY = 16;
+	/**
+	 * So many tiles are on their way at the same time, by {@link Settings#horizonPace}. More of them would still come after the player has
+	 * gone elsewhere.
+	 */
+	private static final int[] MOST_ON_THEIR_WAY = {4, 16, 48};
 	/** For each picture. */
-	private static final int MOST_NEW = 2;
+	private static final int[] MOST_NEW = {1, 2, 6};
 	/** After so many blocks it is time to look which tiles are fine enough. */
 	private static final double STEP = 8;
 	/** How far into the render distance tiles are kept ready, for chunks that go. */
@@ -64,6 +67,8 @@ public final class Horizon {
 	private final Registry<Biome> biomes;
 	private final ChunkBlocks.World world;
 	private final int reach = reach();
+	/** Null for a world that is not on this computer. */
+	private final RealChunks real;
 	private final TileKeeper keeper;
 	private final TileBuilder builder;
 	/** Null if the server does not know far terrain. Otherwise everything comes from there. */
@@ -73,8 +78,7 @@ public final class Horizon {
 	private final TileMeshes meshes;
 	private final TileTree tree = new TileTree(this::state);
 
-	/** Chunks that have come, and when. */
-	private final Long2LongLinkedOpenHashMap fresh = new Long2LongLinkedOpenHashMap();
+	private final Arrivals fresh = new Arrivals(LIGHT_NANOS);
 	/** Chunks in which something has changed since somebody has looked through them. */
 	private final LongOpenHashSet touched = new LongOpenHashSet();
 
@@ -107,10 +111,11 @@ public final class Horizon {
 		var store = new TileStore(folder, "horizon", level.dimension(), biomes, Minecraft.getInstance().getFixerUpper());
 		var player = Minecraft.getInstance().player;
 		var place = player == null ? new ChunkPos(level.getSharedSpawnPos()) : player.chunkPosition();
-		var real = real(level);
+		var realLevel = real(level);
+		real = realLevel == null ? null : new RealChunks(realLevel, world);
 		var substances = substances(level);
-		keeper = new TileKeeper(store, real == null ? null : StoredWorld.of(real, folder, world),
-				real == null || !Settings.get().explores ? null : new Explorer(real, world, reach), place, substances, world.hasSky(),
+		keeper = new TileKeeper(store, real == null ? null : StoredWorld.of(realLevel, folder, world),
+				real == null || !Settings.get().explores ? null : new Explorer(real, reach), place, substances, world.hasSky(),
 				changed::add, last);
 		last = keeper;
 		builder = new TileBuilder(keeper, substances, world.hasSky(), sea(level));
@@ -240,7 +245,7 @@ public final class Horizon {
 	}
 
 	public void chunkLoaded(int x, int z) {
-		fresh.putAndMoveToLast(ChunkPos.asLong(x, z), System.nanoTime());
+		fresh.add(ChunkPos.asLong(x, z), System.nanoTime());
 	}
 
 	public void blockChanged(int chunkX, int chunkZ) {
@@ -249,12 +254,27 @@ public final class Horizon {
 
 	/** Has to be called while its light is still there. */
 	public void chunkLeft(LevelChunk chunk) {
-		long pos = chunk.getPos().toLong();
-		boolean isFresh = fresh.containsKey(pos);
-		fresh.remove(pos);
-		if (touched.remove(pos) || isFresh) {
-			scan(chunk);
+		var pos = chunk.getPos();
+		if (!(fresh.remove(pos.toLong()) | touched.remove(pos.toLong()))) {
+			return;
 		}
+		if (isLit(pos.toLong())) {
+			scan(chunk);
+		} else {
+			findOut(pos);
+		}
+	}
+
+	/** For a chunk that has left too early. Only the world itself still knows what is there. */
+	private void findOut(ChunkPos pos) {
+		if (real != null) {
+			real.get(pos, keeper::scan, () -> {});
+		}
+	}
+
+	/** Light comes some ticks after its chunk, and until then everything in there is black. */
+	private boolean isLit(long pos) {
+		return level.getLightEngine().lightOnInSection(SectionPos.of(new ChunkPos(pos), level.getMinSection()));
 	}
 
 	private void scan(LevelChunk chunk) {
@@ -275,21 +295,22 @@ public final class Horizon {
 		var chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(pos), ChunkPos.getZ(pos));
 		if (chunk != null) {
 			scan(chunk);
+		} else {
+			findOut(new ChunkPos(pos));
 		}
 	}
 
 	private void scanFresh() {
-		while (!fresh.isEmpty() && now - fresh.get(fresh.firstLongKey()) > LIGHT_NANOS) {
-			long pos = fresh.firstLongKey();
-			fresh.removeFirstLong();
+		// After a long way nobody tells that a chunk has left
+		fresh.take(now, pos -> isLit(pos) || !level.getChunkSource().hasChunk(ChunkPos.getX(pos), ChunkPos.getZ(pos)), pos -> {
 			touched.remove(pos);
 			scan(pos);
-		}
+		});
 	}
 
 	private void leave() {
-		touched.addAll(fresh.keySet());
-		touched.forEach(this::scan);
+		touched.addAll(fresh.chunks());
+		touched.longStream().filter(this::isLit).forEach(this::scan);
 		keeper.close();
 		meshes.clear();
 	}
@@ -324,7 +345,7 @@ public final class Horizon {
 		for (Long tile; (tile = changed.poll()) != null;) {
 			isNew |= meshes.changed(tile);
 		}
-		for (int i = 0; i < MOST_NEW; i++) {
+		for (int i = 0; i < MOST_NEW[Settings.get().horizonPace]; i++) {
 			var built = builder.next();
 			if (built == null) {
 				break;
@@ -422,7 +443,7 @@ public final class Horizon {
 	private boolean ask(LongArrayList tiles) {
 		int blend = Minecraft.getInstance().options.biomeBlendRadius().get();
 		for (int i = 0; i < tiles.size(); i++) {
-			if (meshes.onTheirWay() >= MOST_ON_THEIR_WAY) {
+			if (meshes.onTheirWay() >= MOST_ON_THEIR_WAY[Settings.get().horizonPace]) {
 				return false;
 			}
 			long tile = tiles.getLong(i);
@@ -442,14 +463,21 @@ public final class Horizon {
 		}
 	}
 
+	/** After the water nearby. */
+	public void drawBorder(Matrix4f view, Matrix4f projection, Vec3 camera) {
+		if (!drawn.isEmpty()) {
+			painter().drawBorder((terrain, layer, frustum) -> list(terrain, layer, frustum, camera), view, projection, camera);
+		}
+	}
+
 	/**
 	 * Lists what a shader pack draws next.
 	 *
 	 * @param frustum counted from the camera, or null for everything
 	 * @return whether that is anything
 	 */
-	public boolean listForPack(boolean isSolid, FrustumIntersection frustum, Vec3 camera) {
-		list(FarTerrain.get(), isSolid ? Layer.SOLID : Layer.CLEAR, frustum, camera);
+	public boolean listForPack(Layer layer, FrustumIntersection frustum, Vec3 camera) {
+		list(FarTerrain.get(), layer, frustum, camera);
 		return !drawn.isEmpty();
 	}
 
@@ -457,21 +485,36 @@ public final class Horizon {
 	 * Solid ones begin nearby, clear ones far away because they blend. The graphics card finds out by itself which solid ones are in view.
 	 */
 	private void list(FarTerrain terrain, Layer layer, FrustumIntersection frustum, Vec3 camera) {
+		int plants = Settings.get().horizonPlants;
+		double plantsEnd = plants == Settings.ALL_PLANTS ? Double.POSITIVE_INFINITY : plants * CHUNK;
 		terrain.leaveOut(near);
 		terrain.beginList();
 		for (int i = 0; i < drawn.size(); i++) {
-			int place = layer == Layer.CLEAR ? drawn.size() - 1 - i : i;
+			int place = layer == Layer.CLEAR || layer == Layer.BORDER ? drawn.size() - 1 - i : i;
 			var entry = drawn.get(place);
-			var mesh = switch (layer) {
-				case SOLID -> entry.solid;
-				case PLANTS -> entry.plants;
-				case CLEAR -> entry.clear;
-			};
 			long tile = drawnTiles.getLong(place);
-			if (mesh != null && (layer == Layer.SOLID || frustum == null || isInView(tile, frustum, camera))) {
-				int size = TileKey.blocks(TileKey.level(tile));
-				terrain.list(mesh, TileKey.x(tile) * size, level.getMinBuildHeight(), TileKey.z(tile) * size);
+			switch (layer) {
+				case OPAQUE -> {
+					list(terrain, entry.solid, tile);
+					if (distance(tile) < plantsEnd) {
+						list(terrain, entry.plants, tile);
+					}
+				}
+				case SOLID -> list(terrain, entry.solid, tile);
+				case CLEAR, BORDER -> {
+					boolean isTooFar = layer == Layer.BORDER && distance(tile) >= nearBlocks + 2 * CHUNK;
+					if (!isTooFar && (frustum == null || isInView(tile, frustum, camera))) {
+						list(terrain, entry.clear, tile);
+					}
+				}
 			}
+		}
+	}
+
+	private void list(FarTerrain terrain, FarTerrain.Mesh mesh, long tile) {
+		if (mesh != null) {
+			int size = TileKey.blocks(TileKey.level(tile));
+			terrain.list(mesh, TileKey.x(tile) * size, level.getMinBuildHeight(), TileKey.z(tile) * size);
 		}
 	}
 

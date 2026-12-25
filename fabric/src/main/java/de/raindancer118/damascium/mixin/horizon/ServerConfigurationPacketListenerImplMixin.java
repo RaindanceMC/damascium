@@ -17,8 +17,9 @@ abstract class ServerConfigurationPacketListenerImplMixin extends ServerCommonPa
 		super(server, connection, cookie);
 	}
 
+	// NeoForge tells it one method later, once it knows what the player's game can do.
 	@ModifyExpressionValue(
-			method = "startConfiguration",
+			method = {"startConfiguration", "runConfiguration"},
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/server/MinecraftServer;getServerModName()Ljava/lang/String;"))
 	private String damascium$addName(String name) {
 		return HorizonServer.isOn(server) ? name + " with " + HorizonServer.NAME : name;

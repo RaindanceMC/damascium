@@ -7,6 +7,7 @@ import de.raindancer118.damascium.Preset;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.engine.Engine;
+import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.ReplacedShaders;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.horizon.Takeover;
@@ -15,6 +16,7 @@ import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Preparation;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +24,7 @@ import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
@@ -35,18 +38,25 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * One page of the settings. {@link #all} makes all of them and is the place where a new setting goes.
+ * One page of the settings. {@link #everyday} and {@link #advanced} are the places where a new setting goes: to the first if most players
+ * would want to change it some day.
  *
  * @param note beside the name of the page, or below it if it is long, may be empty
  * @param groups of options that belong together, with a gap between them
+ * @param isAdvanced whether it only shows up for those who ask for more
  */
-record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) {
+record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, boolean isAdvanced) {
 	/** Minecraft keeps the entity distance as a factor, the slider goes in quarters of it. */
 	private static final int ENTITY_DISTANCE_PARTS = 4;
 	/** The last step of {@link #horizon}, 1024 chunks. */
 	private static final int HORIZON_STEPS = 5;
 	/** Edges are off by one pixel there. */
 	private static final int FINEST_HORIZON = 8;
+	private static final int PLANTS_STEP_CHUNKS = 8;
+	/** In chunks, from very close to very far. */
+	private static final int[] HAZE_STARTS = {Settings.BEHIND_CHUNKS, 0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384,
+		512,
+		768};
 	private static final int BEACON_STEP_BLOCKS = 16;
 	/** The end of the slider, for no limit. */
 	private static final int MAX_BEACON_BLOCKS = 528;
@@ -60,56 +70,120 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 		this(name, "", icon, groups);
 	}
 
+	Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) {
+		this(name, note, icon, groups, false);
+	}
+
+	private Pages asAdvanced() {
+		return new Pages(name, note, icon, groups, true);
+	}
+
 	/**
 	 * @param openPackSettings shows what can be set in the chosen shader pack
 	 * @param openPrepared shows which others are prepared
 	 */
 	static List<Pages> all(Runnable openPackSettings, Runnable openPrepared) {
+		return Stream.concat(everyday(openPackSettings).stream(), advanced(openPrepared).stream().map(Pages::asAdvanced)).toList();
+	}
+
+	private static List<Pages> everyday(Runnable openPackSettings) {
 		var game = Minecraft.getInstance();
 		var settings = Settings.get();
 		var pages = new ArrayList<Pages>();
-		pages.add(distance(settings, game.options));
+		pages.add(distance(game.options));
+		if (hasLand()) {
+			pages.add(land(settings));
+		}
 		pages.add(quality(settings, game));
-		pages.add(details(settings, game));
-		pages.add(motion(settings, game.options));
-		pages.add(extras(settings));
-		pages.add(speed(settings));
 		if (PackFolder.packs != null) {
-			pages.add(shaders(settings, PackFolder.packs, openPackSettings, openPrepared));
+			pages.add(shaders(settings, PackFolder.packs, openPackSettings));
 		}
 		pages.add(display(settings, game));
-		pages.add(damascium(settings, game));
+		pages.add(extras(settings));
+		pages.add(new Pages("Damascium", whoDraws(), Icon.DAMASCIUM, List.of(screens(settings))));
 		return pages;
 	}
 
-	private static Pages distance(Settings settings, Options options) {
-		var groups = new ArrayList<List<Option<?>>>();
-		groups.add(List.of(
-				renderDistance(options.renderDistance()),
-				Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
-				new Option.Range(Option.name(options.entityDistanceScaling()), About.of("entityDistance"), 2, 20, 1, false,
-						n -> percent(n / (double) ENTITY_DISTANCE_PARTS),
-						() -> (int) Math.round(options.entityDistanceScaling().get() * ENTITY_DISTANCE_PARTS),
-						n -> options.entityDistanceScaling().set(n / (double) ENTITY_DISTANCE_PARTS))));
-		if (Horizon.isPossible()) {
-			groups.add(horizon(settings));
-		} else if (Platform.isLoaded("distanthorizons") && Takeover.isPossible()) {
-			groups.add(List.of(new Option.Toggle(Words.of("option.takeover"), About.of("takeover"),
-					() -> Takeover.count() == 0 ? "" : Words.of("unit.chunks", Takeover.count()), Takeover::isRunning,
-					on -> {
-						if (on) {
-							Takeover.start();
-						} else {
-							Takeover.stop();
-						}
-					})));
+	private static List<Pages> advanced(Runnable openPrepared) {
+		var game = Minecraft.getInstance();
+		var settings = Settings.get();
+		var pages = new ArrayList<Pages>();
+		if (hasLand() && (Horizon.isPossible() || FarTerrain.isPossible())) {
+			pages.add(moreLand(settings));
 		}
-		groups.add(List.of(
-				Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY),
-				own("cloudHeight", Settings.CLOUDS_OF_WORLD, 384, 8,
-						n -> n == Settings.CLOUDS_OF_WORLD ? Words.of("value.world") : Words.of("unit.blocks", n),
-						() -> settings.cloudHeight, n -> settings.cloudHeight = n)));
-		return new Pages(Words.of("page.distance"), Icon.WORLD, groups);
+		pages.add(moreQuality(settings, game));
+		pages.add(details(settings, game));
+		pages.add(motion(settings));
+		if (PackFolder.packs != null) {
+			pages.add(moreShaders(settings, PackFolder.packs, openPrepared));
+		}
+		pages.add(new Pages(Words.of("page.display"), Icon.DISPLAY,
+				List.of(screen(settings, game.options), corner(settings), notes(settings))));
+		pages.add(engine(settings, game));
+		return pages;
+	}
+
+	private static Pages distance(Options options) {
+		return new Pages(Words.of("page.distance"), Icon.WORLD, List.of(
+				List.of(
+						renderDistance(options.renderDistance()),
+						Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
+						new Option.Range(Option.name(options.entityDistanceScaling()), About.of("entityDistance"), 2, 20, 1, false,
+								n -> percent(n / (double) ENTITY_DISTANCE_PARTS),
+								() -> (int) Math.round(options.entityDistanceScaling().get() * ENTITY_DISTANCE_PARTS),
+								n -> options.entityDistanceScaling().set(n / (double) ENTITY_DISTANCE_PARTS))),
+				List.of(
+						Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY))));
+	}
+
+	/** Whether anything is to be seen beyond the render distance, whoever draws it. */
+	private static boolean hasLand() {
+		return Horizon.isPossible() || Platform.isLoaded("distanthorizons") && Takeover.isPossible();
+	}
+
+	/** The world beyond the render distance, whoever has it. */
+	private static Pages land(Settings settings) {
+		boolean isOwn = Horizon.isPossible();
+		var groups = new ArrayList<List<Option<?>>>();
+		groups.add(isOwn ? horizon(settings) : List.of(takeover()));
+		if (FarTerrain.isPossible()) {
+			groups.add(List.of(
+					own("horizonHaze", 0, 500, 10, Pages::percentOrOff, () -> settings.horizonHaze, n -> settings.horizonHaze = n),
+					own("horizonHazeStart", 0, HAZE_STARTS.length - 1, 1, Pages::hazeStart, () -> hazeStep(settings.horizonHazeStart),
+							n -> settings.horizonHazeStart = HAZE_STARTS[n])));
+			var light = new ArrayList<Option<?>>();
+			if (isOwn) {
+				light.add(own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on));
+			}
+			light.add(own("horizonShadows", () -> settings.horizonShadows, on -> settings.horizonShadows = on));
+			light.add(own("horizonReflections", 0, 200, 5, Pages::percentOrOff, () -> settings.horizonReflections,
+					n -> settings.horizonReflections = n));
+			groups.add(light);
+		}
+		return new Pages(Words.of("page.land"), Icon.LAND, groups);
+	}
+
+	private static Pages moreLand(Settings settings) {
+		var groups = new ArrayList<List<Option<?>>>();
+		if (Horizon.isPossible()) {
+			groups.add(detailOfLand(settings));
+		}
+		if (FarTerrain.isPossible()) {
+			groups.add(colorOfLand(settings));
+			groups.add(farWater(settings));
+		}
+		return new Pages(Words.of("page.land"), Icon.LAND, groups);
+	}
+
+	private static Option<?> takeover() {
+		return new Option.Toggle(Words.of("option.takeover"), About.of("takeover"),
+				() -> Takeover.count() == 0 ? "" : Words.of("unit.chunks", Takeover.count()), Takeover::isRunning, on -> {
+					if (on) {
+						Takeover.start();
+					} else {
+						Takeover.stop();
+					}
+				});
 	}
 
 	private static List<Option<?>> horizon(Settings settings) {
@@ -119,13 +193,56 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 							settings.horizon = n == 0 ? 0 : horizon(n);
 							Horizon.restart();
 						}),
-				own("horizonDetail", 1, FINEST_HORIZON, 1, n -> Integer.toString(n), () -> FINEST_HORIZON + 1 - settings.horizonError,
-						n -> settings.horizonError = FINEST_HORIZON + 1 - n),
-				own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on),
 				own("explores", () -> settings.explores, on -> {
 					settings.explores = on;
 					Horizon.restart();
 				}));
+	}
+
+	private static List<Option<?>> detailOfLand(Settings settings) {
+		return List.of(
+				own("horizonDetail", 1, FINEST_HORIZON, 1, n -> Integer.toString(n), () -> FINEST_HORIZON + 1 - settings.horizonError,
+						n -> settings.horizonError = FINEST_HORIZON + 1 - n),
+				own("horizonPlants", 0, Settings.ALL_PLANTS, PLANTS_STEP_CHUNKS,
+						n -> n == Settings.ALL_PLANTS ? Words.of("value.everywhere")
+								: n == 0 ? Words.of("value.nowhere")
+										: Words.of("unit.chunks", n),
+						() -> settings.horizonPlants, n -> settings.horizonPlants = n),
+				own("horizonTextures", () -> settings.horizonTextures, on -> settings.horizonTextures = on),
+				own("horizonPace", 0, 2, 1, oneOf("value.gentle", "value.normal", "value.fast"), () -> settings.horizonPace,
+						n -> settings.horizonPace = n));
+	}
+
+	private static String hazeStart(int step) {
+		int chunks = HAZE_STARTS[step];
+		if (chunks == Settings.BEHIND_CHUNKS) {
+			return Words.of("value.behindChunks");
+		}
+		return chunks == 0 ? Words.of("value.atYou") : Words.of("unit.chunks", chunks);
+	}
+
+	/** @return the last step that is not farther away, since any number may stand in the file */
+	private static int hazeStep(int chunks) {
+		int step = Arrays.binarySearch(HAZE_STARTS, chunks);
+		return step < 0 ? -step - 2 : step;
+	}
+
+	private static List<Option<?>> colorOfLand(Settings settings) {
+		return List.of(
+				own("horizonColor", 0, 200, 5, n -> n + " %", () -> settings.horizonColor, n -> settings.horizonColor = n),
+				own("horizonBrightness", 50, 150, 5, n -> n + " %", () -> settings.horizonBrightness, n -> settings.horizonBrightness = n),
+				own("horizonWarmth", -100, 100, 10, n -> n > 0 ? "+" + n + " %" : n + " %", () -> settings.horizonWarmth,
+						n -> settings.horizonWarmth = n));
+	}
+
+	private static List<Option<?>> farWater(Settings settings) {
+		return List.of(
+				own("horizonClearness", 0, 200, 5, n -> n + " %", () -> settings.horizonClearness, n -> settings.horizonClearness = n),
+				own("horizonWaves", -5, 200, 5, n -> n < 0 ? Words.of("value.likeNearby") : percentOrOff(n),
+						() -> settings.horizonWaves < 0 ? -5 : settings.horizonWaves,
+						n -> settings.horizonWaves = n < 0 ? Settings.LIKE_NEARBY : n),
+				own("horizonWaveSize", 50, 300, 10, n -> n + " %", () -> settings.horizonWaveSize, n -> settings.horizonWaveSize = n),
+				own("horizonWaveSpeed", 0, 300, 10, n -> n + " %", () -> settings.horizonWaveSpeed, n -> settings.horizonWaveSpeed = n));
 	}
 
 	/** @return how many chunks the step of the slider stands for, each twice as many as the one before */
@@ -159,25 +276,41 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 		var options = game.options;
 		return new Pages(Words.of("page.quality"), Icon.QUALITY, List.of(
 				List.of(
+						new Option.Pick<>(Words.of("option.preset"), About.of("preset"),
+								List.of(Preset.MINECRAFT, Preset.BALANCED, Preset.FASTEST), Pages::nameOf, () -> Preset.of(settings),
+								preset -> preset.apply(settings))),
+				List.of(
 						Option.pick("graphics", options.graphicsMode(), value -> game.levelRenderer.allChanged(), GraphicsStatus.FAST,
 								GraphicsStatus.FANCY, GraphicsStatus.FABULOUS),
 						likeGraphics("leaves", () -> settings.leaves, n -> {
 							settings.leaves = n;
 							game.levelRenderer.allChanged();
 						}),
-						likeGraphics("rainReach", () -> settings.rainReach, n -> settings.rainReach = n),
 						Option.toggle("smoothLight", options.ambientOcclusion()),
 						Option.range("biomeBlend", options.biomeBlendRadius(), 0, 7, 1, true,
 								n -> n == 0 ? Words.of("value.off") : (2 * n + 1) + " × " + (2 * n + 1)),
-						new Option.Range(Option.name(options.mipmapLevels()), About.of("mipmaps"), 0, 4, 1, true,
-								n -> n == 0 ? Words.of("value.off") : Integer.toString(n), options.mipmapLevels()::get, n -> {
-									options.mipmapLevels().set(n);
-									game.updateMaxMipLevel(n);
-									game.delayTextureReload();
-								}),
-						Option.pick("chunkUpdates", options.prioritizeChunkUpdates(), value -> {}, PrioritizeChunkUpdates.NONE,
-								PrioritizeChunkUpdates.PLAYER_AFFECTED, PrioritizeChunkUpdates.NEARBY)),
-				List.of(Option.toggle("entityShadows", options.entityShadows()))));
+						Option.toggle("entityShadows", options.entityShadows())),
+				List.of(
+						Option.pick("particles", options.particles(), value -> {}, ParticleStatus.MINIMAL, ParticleStatus.DECREASED,
+								ParticleStatus.ALL),
+						own("animations", () -> settings.animations, value -> settings.animations = value))));
+	}
+
+	private static Pages moreQuality(Settings settings, Minecraft game) {
+		var options = game.options;
+		return new Pages(Words.of("page.quality"), Icon.QUALITY, List.of(List.of(
+				likeGraphics("rainReach", () -> settings.rainReach, n -> settings.rainReach = n),
+				new Option.Range(Option.name(options.mipmapLevels()), About.of("mipmaps"), 0, 4, 1, true,
+						n -> n == 0 ? Words.of("value.off") : Integer.toString(n), options.mipmapLevels()::get, n -> {
+							options.mipmapLevels().set(n);
+							game.updateMaxMipLevel(n);
+							game.delayTextureReload();
+						}),
+				own("cloudHeight", Settings.CLOUDS_OF_WORLD, 384, 8,
+						n -> n == Settings.CLOUDS_OF_WORLD ? Words.of("value.world") : Words.of("unit.blocks", n),
+						() -> settings.cloudHeight, n -> settings.cloudHeight = n),
+				Option.pick("chunkUpdates", options.prioritizeChunkUpdates(), value -> {}, PrioritizeChunkUpdates.NONE,
+						PrioritizeChunkUpdates.PLAYER_AFFECTED, PrioritizeChunkUpdates.NEARBY))));
 	}
 
 	/** Belongs to the graphics in Minecraft, and can be chosen by itself here: 0 follows them, 1 is fast and 2 is fancy. */
@@ -197,6 +330,10 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 	/** What the picture can do without. */
 	private static Pages details(Settings settings, Minecraft game) {
 		return new Pages(Words.of("page.details"), Words.of("note.quality"), Icon.DETAILS, List.of(
+				List.of(
+						own("leafDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.nowhere", "value.everywhere"),
+								() -> settings.leafDistance, n -> settings.leafDistance = n),
+						own("nearbyThings", 25, 100, 5, n -> n + " %", () -> settings.nearbyThings, n -> settings.nearbyThings = n)),
 				List.of(
 						own("sky", () -> settings.sky, value -> settings.sky = value),
 						own("sun", () -> settings.sun, value -> settings.sun = value),
@@ -229,10 +366,9 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 	}
 
 	/** What moves by itself, and every kind of particle there is. */
-	private static Pages motion(Settings settings, Options options) {
+	private static Pages motion(Settings settings) {
 		return new Pages(Words.of("page.motion"), Words.of("note.quality"), Icon.PLAY, List.of(
 				List.of(
-						own("animations", () -> settings.animations, value -> settings.animations = value),
 						own("movingWater", () -> settings.movingWater, value -> settings.movingWater = value),
 						own("movingLava", () -> settings.movingLava, value -> settings.movingLava = value),
 						own("movingFire", () -> settings.movingFire, value -> settings.movingFire = value),
@@ -240,8 +376,6 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 						own("movingSculk", () -> settings.movingSculk, value -> settings.movingSculk = value),
 						own("movingBlocks", () -> settings.movingBlocks, value -> settings.movingBlocks = value)),
 				List.of(
-						Option.pick("particles", options.particles(), value -> {}, ParticleStatus.MINIMAL, ParticleStatus.DECREASED,
-								ParticleStatus.ALL),
 						own("anyParticles", () -> settings.anyParticles, value -> settings.anyParticles = value),
 						own("breakingBlocks", () -> settings.breakingBlocks, value -> settings.breakingBlocks = value),
 						own("brokenBlocks", () -> settings.brokenBlocks, value -> settings.brokenBlocks = value),
@@ -281,23 +415,6 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				}))));
 	}
 
-	/** What trades the quality of the picture for speed, one by one and all at once. */
-	private static Pages speed(Settings settings) {
-		return new Pages(Words.of("page.speed"), Words.of("note.quality"), Icon.SPEED, List.of(
-				List.of(
-						new Option.Pick<>(Words.of("option.preset"), About.of("preset"),
-								List.of(Preset.MINECRAFT, Preset.BALANCED, Preset.FASTEST), Pages::nameOf, () -> Preset.of(settings),
-								preset -> preset.apply(settings))),
-				List.of(
-						own("leafDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.nowhere", "value.everywhere"),
-								() -> settings.leafDistance, n -> settings.leafDistance = n),
-						own("shaderResolution", 50, 100, 5, n -> n + " %", () -> settings.shaderResolution,
-								n -> settings.shaderResolution = n),
-						own("shadowDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.off", "value.pack"),
-								() -> settings.shadowDistance, n -> settings.shadowDistance = n),
-						own("nearbyThings", 25, 100, 5, n -> n + " %", () -> settings.nearbyThings, n -> settings.nearbyThings = n))));
-	}
-
 	private static String nameOf(Preset preset) {
 		if (preset.equals(Preset.MINECRAFT)) {
 			return Words.of("preset.minecraft");
@@ -316,7 +433,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 		return distance == Preset.EVERYWHERE ? Words.of(all) : Words.of("unit.chunks", distance);
 	}
 
-	private static Pages shaders(Settings settings, ShaderPacks packs, Runnable openPackSettings, Runnable openPrepared) {
+	private static Pages shaders(Settings settings, ShaderPacks packs, Runnable openPackSettings) {
 		var problem = packs.problem() == null ? "" : Words.of("note.problem", packs.problem().replaceAll("\\s+", " "));
 		var choices = new ArrayList<Option<?>>();
 		choices.add(new Option.Entry(Words.of("option.noShaders"), About.NOTHING, () -> "", "", packs::selected, packs::select));
@@ -331,6 +448,13 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 		}
 		actions.add(action("shaderFolder", "value.open", PackFolder::openFolder));
 		actions.add(action("reloadShaders", "value.reload", packs::reload));
+		return new Pages(Words.of("page.shaders"), problem, Icon.SHADERS, List.of(choices, actions, List.of(
+				own("shaderResolution", 50, 100, 5, n -> n + " %", () -> settings.shaderResolution, n -> settings.shaderResolution = n),
+				own("shadowDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.off", "value.pack"),
+						() -> settings.shadowDistance, n -> settings.shadowDistance = n))));
+	}
+
+	private static Pages moreShaders(Settings settings, ShaderPacks packs, Runnable openPrepared) {
 		var others = new ArrayList<Option<?>>();
 		others.add(own("prepareShaders", () -> settings.prepareShaders, value -> {
 			settings.prepareShaders = value;
@@ -341,7 +465,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 		}
 		others.add(own("colorSpace", 0, COLOR_SPACES.size() - 1, 1, COLOR_SPACES::get, () -> settings.colorSpace,
 				n -> settings.colorSpace = n));
-		return new Pages(Words.of("page.shaders"), problem, Icon.SHADERS, List.of(choices, actions, others));
+		return new Pages(Words.of("page.shaders"), Icon.SHADERS, List.of(others));
 	}
 
 	/** Which packs are prepared besides the chosen one. */
@@ -370,13 +494,20 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				List.of(
 						Option.range("guiScale", options.guiScale(), 0, window.calculateScale(0, game.isEnforceUnicode()), 1, true,
 								n -> n == 0 ? I18n.get("options.guiScale.auto") : Integer.toString(n)),
-						Option.toggle("bobbing", options.bobView()),
-						own("instantSneak", () -> settings.instantSneak, value -> settings.instantSneak = value),
-						Option.pick("attackIndicator", options.attackIndicator(), value -> {}, AttackIndicatorStatus.OFF,
-								AttackIndicatorStatus.CROSSHAIR, AttackIndicatorStatus.HOTBAR),
-						Option.toggle("autosave", options.showAutosaveIndicator()),
-						own("calmDebug", () -> settings.calmDebug, value -> settings.calmDebug = value)),
-				corner(settings), notes(settings)));
+						Option.toggle("bobbing", options.bobView())),
+				List.of(
+						new Option.Pick<>(Words.of("option.frameRate"), About.NOTHING, List.of(0, 1, 2),
+								oneOf("value.off", "value.on", "value.slowest"), () -> settings.frameRate, n -> settings.frameRate = n),
+						own("coordinates", () -> settings.coordinates, value -> settings.coordinates = value))));
+	}
+
+	private static List<Option<?>> screen(Settings settings, Options options) {
+		return List.of(
+				own("instantSneak", () -> settings.instantSneak, value -> settings.instantSneak = value),
+				Option.pick("attackIndicator", options.attackIndicator(), value -> {}, AttackIndicatorStatus.OFF,
+						AttackIndicatorStatus.CROSSHAIR, AttackIndicatorStatus.HOTBAR),
+				Option.toggle("autosave", options.showAutosaveIndicator()),
+				own("calmDebug", () -> settings.calmDebug, value -> settings.calmDebug = value));
 	}
 
 	/** Takes effect when the settings are closed, like in Minecraft. The monitor may go dark for a moment. */
@@ -406,12 +537,9 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				});
 	}
 
-	/** What {@link Corner} shows, and where. */
+	/** Where {@link Corner} shows something, and how. */
 	private static List<Option<?>> corner(Settings settings) {
 		return List.of(
-				new Option.Pick<>(Words.of("option.frameRate"), About.NOTHING, List.of(0, 1, 2),
-						oneOf("value.off", "value.on", "value.slowest"), () -> settings.frameRate, n -> settings.frameRate = n),
-				own("coordinates", () -> settings.coordinates, value -> settings.coordinates = value),
 				own("corner", 0, 3, 1, oneOf("value.topLeft", "value.topRight", "value.bottomLeft", "value.bottomRight"),
 						() -> settings.corner, n -> settings.corner = n),
 				own("cornerShade", () -> settings.cornerShade, value -> settings.cornerShade = value));
@@ -426,20 +554,23 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 				own("tutorialNotes", () -> settings.tutorialNotes, value -> settings.tutorialNotes = value));
 	}
 
-	private static Pages damascium(Settings settings, Minecraft game) {
-		return new Pages("Damascium", ReplacedShaders.terrain() ? Words.of("note.replaced") : "", Icon.DAMASCIUM, List.of(
-				List.of(
-						own("renderer", () -> settings.renderer, value -> {
-							settings.renderer = value;
-							game.levelRenderer.allChanged();
-						}),
-						own("hiddenMobs", () -> settings.hiddenMobs, value -> settings.hiddenMobs = value),
-						own("threads", 0, Runtime.getRuntime().availableProcessors(), 1, Pages::numberOrAutomatic, () -> settings.threads,
-								n -> settings.threads = n),
-						own("framesAhead", 0, 5, 1, Pages::numberOrAutomatic, () -> settings.framesAhead, n -> settings.framesAhead = n),
-						own("batching", () -> settings.batching, value -> settings.batching = value),
-						own("memory", () -> settings.memory, value -> settings.memory = value)),
-				screens(settings)));
+	private static Pages engine(Settings settings, Minecraft game) {
+		return new Pages("Damascium", whoDraws(), Icon.DAMASCIUM, List.of(List.of(
+				own("renderer", () -> settings.renderer, value -> {
+					settings.renderer = value;
+					game.levelRenderer.allChanged();
+				}),
+				own("hiddenMobs", () -> settings.hiddenMobs, value -> settings.hiddenMobs = value),
+				own("threads", 0, Runtime.getRuntime().availableProcessors(), 1, Pages::numberOrAutomatic, () -> settings.threads,
+						n -> settings.threads = n),
+				own("framesAhead", 0, 5, 1, Pages::numberOrAutomatic, () -> settings.framesAhead, n -> settings.framesAhead = n),
+				own("batching", () -> settings.batching, value -> settings.batching = value),
+				own("memory", () -> settings.memory, value -> settings.memory = value))));
+	}
+
+	/** @return a note if it is not Damascium, although the player may think so */
+	private static String whoDraws() {
+		return ReplacedShaders.terrain() ? Words.of("note.replaced") : "";
 	}
 
 	private static List<Option<?>> screens(Settings settings) {
@@ -474,6 +605,10 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups) 
 
 	private static String numberOrAutomatic(int number) {
 		return number == 0 ? Words.of("value.automatic") : Integer.toString(number);
+	}
+
+	private static String percentOrOff(int percent) {
+		return percent == 0 ? Words.of("value.off") : percent + " %";
 	}
 
 	private static String percent(double share) {

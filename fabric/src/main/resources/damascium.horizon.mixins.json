@@ -14,7 +14,8 @@
     "ClientCommonPacketListenerImplMixin",
     "ClientLevelMixin",
     "FogRendererMixin",
-    "LevelRendererMixin"
+    "LevelRendererMixin",
+    "MinecraftMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

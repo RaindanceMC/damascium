@@ -30,6 +30,12 @@ final class ChunkBlocks implements ChunkScan.Blocks {
 			return new World(level.registryAccess().registryOrThrow(Registries.BIOME), level.getBiomeManager().biomeZoomSeed,
 					level.dimensionType().hasSkyLight(), level.getMinSection(), level.getSectionsCount());
 		}
+
+		/** @param biome may be one of the server, which has others with the same names, even in the same game */
+		int number(Holder<Biome> biome) {
+			int number = biomes.getId(biome.value());
+			return number >= 0 ? number : biome.unwrapKey().map(name -> biomes.getId(biomes.get(name))).orElse(number);
+		}
 	}
 
 	private static final int SECTION_BITS = 4;
@@ -153,7 +159,7 @@ final class ChunkBlocks implements ChunkScan.Blocks {
 	@Override
 	public int biome(int x, int y, int z) {
 		var place = pos.getBlockAt(x, (world.bottom << SECTION_BITS) + y, z);
-		return world.biomes.getId(places.getBiome(place).value());
+		return world.number(places.getBiome(place));
 	}
 
 	/** The chunks around it may not be there, so its own biomes go on across the border. */

@@ -34,7 +34,12 @@ final class Switches {
 
 	private Switches() {}
 
-	private static void set(String name, Object value) {
+	/** Everything as it was before the last {@link #set}. */
+	static void reset(String name) {
+		set(name, usual);
+	}
+
+	static void set(String name, Object value) {
 		try {
 			Field field = Settings.class.getField(name);
 			usual = field.get(Settings.get());

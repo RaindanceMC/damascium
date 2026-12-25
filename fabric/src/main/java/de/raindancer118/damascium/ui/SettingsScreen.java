@@ -103,7 +103,7 @@ public final class SettingsScreen extends Screen {
 		pages = Pages.all(this::openPack, this::openPrepared);
 		if (startsAtPacks) {
 			startsAtPacks = false;
-			choosePage(Icon.SHADERS);
+			choosePage(Icon.SHADERS, false);
 		}
 		packState = PackFolder.state();
 		fill();
@@ -151,8 +151,25 @@ public final class SettingsScreen extends Screen {
 		ticks = -1;
 	}
 
-	private void choosePage(Icon icon) {
-		page = Math.max(0, pages.stream().map(Pages::icon).toList().indexOf(icon));
+	private void choosePage(Icon icon, boolean isAdvanced) {
+		for (int i = 0; i < pages.size(); i++) {
+			if (pages.get(i).icon() == icon && pages.get(i).isAdvanced() == isAdvanced) {
+				page = i;
+			}
+		}
+	}
+
+	/** From the everyday pages to the advanced ones, and back. */
+	private void changeLevel() {
+		boolean wasAdvanced = pages.get(page).isAdvanced();
+		var now = pages.stream().filter(other -> other.isAdvanced() != wasAdvanced).findFirst().orElseThrow();
+		open(pages.indexOf(now));
+	}
+
+	private void open(int index) {
+		page = index;
+		leavePack();
+		search("");
 	}
 
 	/** Shader packs, and in the settings of a pack also a file with others. */
@@ -173,7 +190,7 @@ public final class SettingsScreen extends Screen {
 			}
 		}
 		leavePack();
-		choosePage(Icon.SHADERS);
+		choosePage(Icon.SHADERS, false);
 		search("");
 		checkPacksNextTick();
 	}
@@ -181,7 +198,7 @@ public final class SettingsScreen extends Screen {
 	private void openPack() {
 		try {
 			packPage = new PackPage(PackFolder.packs, PackFolder.packs.selected(), Words.language(), Words::of);
-			choosePage(Icon.SHADERS);
+			choosePage(Icon.SHADERS, false);
 			enterPackScreen("");
 		} catch (IOException | RuntimeException broken) {
 			// The page of the packs already tells what is wrong with it
@@ -194,7 +211,7 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private void openPrepared() {
-		choosePage(Icon.SHADERS);
+		choosePage(Icon.SHADERS, true);
 		enter(() -> Pages.prepared(PackFolder.packs));
 	}
 
@@ -335,10 +352,14 @@ public final class SettingsScreen extends Screen {
 		canvas.text("Damascium", 60, 40, 17, FontRaster.STRONG, Palette.TEXT);
 		drawSearchField(canvas);
 		float y = HEADER + 52;
+		boolean isAdvanced = pages.get(page).isAdvanced();
 		for (int i = 0; i < pages.size(); i++) {
-			drawPageLink(canvas, i, y, mouseX, mouseY);
-			y += 40;
+			if (pages.get(i).isAdvanced() == isAdvanced) {
+				drawPageLink(canvas, i, y, mouseX, mouseY);
+				y += 40;
+			}
 		}
+		drawLevelLink(canvas, isAdvanced, mouseX, mouseY);
 		canvas.box(NAVIGATION, 0, 1, canvas.height, 0, Palette.LINE);
 	}
 
@@ -358,11 +379,7 @@ public final class SettingsScreen extends Screen {
 	}
 
 	private void drawPageLink(Canvas canvas, int index, float y, double mouseX, double mouseY) {
-		var area = new Area(12, y, NAVIGATION - 24, 36, () -> {
-			page = index;
-			leavePack();
-			search("");
-		});
+		var area = new Area(12, y, NAVIGATION - 24, 36, () -> open(index));
 		boolean isActive = search.isEmpty() && index == page;
 		int color = isActive || area.contains(mouseX, mouseY) ? Palette.TEXT : Palette.TEXT_SOFT;
 		if (isActive) {
@@ -370,6 +387,22 @@ public final class SettingsScreen extends Screen {
 		}
 		canvas.icon(pages.get(index).icon(), 28, y + 9, 18, color);
 		canvas.text(pages.get(index).name(), 58, y + 23, 15, isActive ? FontRaster.STRONG : FontRaster.TEXT, color);
+		areas.add(area);
+	}
+
+	/** Below the pages, to the others. */
+	private void drawLevelLink(Canvas canvas, boolean isAdvanced, double mouseX, double mouseY) {
+		var area = new Area(12, canvas.height - FOOTER + 14, NAVIGATION - 24, 36, this::changeLevel);
+		int color = area.contains(mouseX, mouseY) ? Palette.TEXT : Palette.TEXT_SOFT;
+		float baseline = canvas.height - FOOTER + 37;
+		if (isAdvanced) {
+			canvas.text("‹", 34, baseline, 15, FontRaster.TEXT, color);
+			canvas.text(Words.of("settings.back"), 58, baseline, 15, FontRaster.TEXT, color);
+		} else {
+			canvas.icon(Icon.SETTINGS, 28, canvas.height - FOOTER + 23, 18, color);
+			canvas.text(Words.of("settings.advanced"), 58, baseline, 15, FontRaster.TEXT, color);
+			canvas.rightAligned("›", NAVIGATION - 24, baseline, 15, FontRaster.TEXT, color);
+		}
 		areas.add(area);
 	}
 

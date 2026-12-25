@@ -34,7 +34,7 @@ shared uint knownStart[2];
 shared uint freshStart[2];
 
 #ifdef FAR
-bool canBeSeen(uint quad, uint block) {
+bool canBeSeen(uint quad, uint block, uint layer) {
 	uint third = quads[quad].words[2];
 	uint side = farSide(third);
 	if (side == FAR_REST) {
@@ -52,10 +52,16 @@ bool canBeSeen(uint quad, uint block) {
 	} else {
 		high += farSize(side, second >> 16, third & 0xFFFFu);
 	}
-	return !farIsNear(block, low, side) && canBeSeen(farOrigin(block), low, high, 1u << side);
+	if (layer == SHEETS) {
+		float growth = farGrowth(length(farOrigin(block) + vec3(low)), Fine);
+		if (!farStays(places[blocks[block].words[3] & 0xFFFFFFu].corner + ivec3(low), vec2(second >> 16, third & 0xFFFFu), growth, 0.001)) {
+			return false;
+		}
+	}
+	return !farIsNear(block, low, side) && canBeSeen(farOrigin(block), low, high, 1u << side, layer);
 }
 #else
-bool canBeSeen(uint quad, uint block) {
+bool canBeSeen(uint quad, uint block, uint layer) {
 	uvec3 low = uvec3(boxes[quad].x, boxes[quad].x >> 10, boxes[quad].x >> 20) & 1023u;
 	uvec3 high = uvec3(boxes[quad].y, boxes[quad].y >> 10, boxes[quad].y >> 20) & 1023u;
 	if (low.x > high.x) {
@@ -86,7 +92,7 @@ void main() {
 	}
 	memoryBarrierShared();
 	barrier();
-	if (((item.y >> i) & 1u) != 0u && canBeSeen(block * 32u + i, block)) {
+	if (((item.y >> i) & 1u) != 0u && canBeSeen(block * 32u + i, block, layer)) {
 		atomicOr(picked[part], 1u << i);
 	}
 	memoryBarrierShared();

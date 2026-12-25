@@ -40,12 +40,12 @@ final class Previews {
 		Show.step(0, () -> Output.screenshot("preview-" + name));
 	}
 
-	/** The last row of the last page says what the window shows. Ends with the landscape. */
+	/** The last row of the last everyday page says what the window shows. Ends with the landscape. */
 	private static void choose(boolean isInWorld) {
-		Show.step(1, () -> Show.clickPage(7));
+		Show.step(1, () -> Show.clickPage(Show.PAGES - 1));
 		for (var side : isInWorld ? List.of("landscape", "real", "landscape") : List.of("real", "landscape")) {
 			look((isInWorld ? "world-" : "") + "choose-" + side,
-					() -> Show.clickRow(706, 9, 1));
+					() -> Show.clickRow(706, 3, 0));
 		}
 	}
 

@@ -36,13 +36,18 @@ class SettingsTest {
 	@Test
 	void keepsNumbersWithinReason() throws IOException {
 		var file = folder.resolve("damascium.properties");
-		Files.writeString(file, "shaderResolution=0\nleafDistance=1000\nnearbyThings=-5\nhorizon=9999\nhorizonError=0\n");
+		Files.writeString(file, "shaderResolution=0\nleafDistance=1000\nnearbyThings=-5\nhorizon=9999\nhorizonError=0\n"
+				+ "horizonPlants=100\nhorizonHaze=-1\nhorizonWarmth=-200\nhorizonPace=7\n");
 		var settings = new Settings(file);
 		assertEquals(50, settings.shaderResolution);
 		assertEquals(Preset.EVERYWHERE, settings.leafDistance);
 		assertEquals(25, settings.nearbyThings);
 		assertEquals(Settings.FARTHEST_HORIZON, settings.horizon);
 		assertEquals(1, settings.horizonError);
+		assertEquals(Settings.ALL_PLANTS, settings.horizonPlants);
+		assertEquals(0, settings.horizonHaze);
+		assertEquals(-100, settings.horizonWarmth);
+		assertEquals(2, settings.horizonPace);
 	}
 
 	@Test

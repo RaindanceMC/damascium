@@ -81,6 +81,11 @@ final class Run {
 		return (int) (run >>> LIGHT) & 0xFF;
 	}
 
+	/** @return the light so many blocks deep in water, if it is that much at its bottom */
+	static int inWater(long water, int blocks, int atBottom) {
+		return Math.max((light(water) >> 4) - blocks, atBottom >> 4) << 4 | atBottom & 0xF;
+	}
+
 	/** @return the light for a plant, in steps of four. Otherwise kelp would be another one at each depth */
 	static int lightOfPlant(int light) {
 		return evened(light >> 4) << 4 | evened(light & 0xF);

@@ -1,0 +1,21 @@
+// The numbers of block.properties, and what a surface is made of. They share a number of 8 bits in the second color buffer
+const int PLANT = 1; // stands on the ground
+const int PLANT_TOP = 2; // upper half of a tall one
+const int LEAVES = 3;
+const int HANGING = 4; // vines and the like
+const int WATER = 5;
+const int GLASS = 6;
+const int GLOWING = 10; // all of it
+const int GLOWING_SPOTS = 11; // only what is bright, like the flame of a torch
+const int LAVA = 12;
+const int FIRE = 13;
+const int METAL = 20;
+const int POLISHED = 21;
+const int ICE = 22;
+const int GEM = 23;
+const int SNOW = 24;
+
+// Not blocks
+const int HAND = 30;
+const int CREATURE = 31;
+const int UNLIT = 32; // already has its light

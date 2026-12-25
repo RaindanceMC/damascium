@@ -90,6 +90,16 @@ final class Distance {
 		return Horizon.current() == null || drawsHorizon() ? nearby : Math.max(nearby, Horizon.reach());
 	}
 
+	/**
+	 * Packs hide the end of far terrain behind one more haze, which is as far away as that.
+	 *
+	 * @param haze in percent
+	 * @return in blocks
+	 */
+	int hazyReach(int haze) {
+		return haze >= 100 || !isDrawn() ? reach : reach * 100 / Math.max(haze, 10);
+	}
+
 	/** At the start of each picture. */
 	void begin(float partialTick, Matrix4f game) {
 		if (isDrawn() && isOwn()) {

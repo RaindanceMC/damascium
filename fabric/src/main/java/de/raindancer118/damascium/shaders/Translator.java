@@ -57,9 +57,12 @@ final class Translator {
 	private final List<Token> prologue = new ArrayList<>();
 	private final List<Token> epilogue = new ArrayList<>();
 
+	/** What the vertex shader hands on as the color of a corner, while {@link Inputs#tint} knows better. */
+	private final Set<String> cornerColors;
+
 	/** @param texCoords how many of gl_TexCoord the program uses in any stage */
 	private Translator(Stage stage, String place, Preprocessor.Result source, Inputs inputs, AlphaTest alphaTest, int texCoords,
-			Warnings warnings, Map<String, Link> wanted) {
+			Warnings warnings, Map<String, Link> wanted, Set<String> cornerColors) {
 		this.stage = stage;
 		this.place = place;
 		this.source = source;
@@ -67,9 +70,11 @@ final class Translator {
 		this.alphaTest = alphaTest;
 		this.warnings = warnings;
 		this.wanted = wanted;
+		this.cornerColors = cornerColors;
 		version = version(source.version());
 		boolean outputArray = elements(source.tokens(), "gl_FragData") > MOST_OUTPUTS;
-		var pack = Item.parse(source.tokens(), place);
+		boolean hasReflections = stage == Stage.FRAGMENT && inputs.reflected != null;
+		var pack = Item.parse(hasReflections ? Reflections.scaled(source.tokens(), inputs.reflected) : source.tokens(), place);
 		names = new Names(pack, place);
 		values = new StageValues(stage, place, inputs, alphaTest, declarations);
 		rewriter = new Rewriter(stage, place, version, outputArray, names, declarations, values, warnings);
@@ -99,16 +104,31 @@ final class Translator {
 			}
 		}
 		var shader = new Shader();
+		var cornerColors = inputs.tinted != null && hasOnlyCornersAndPixels(sources)
+				? CornerColors.in(sources[Stage.VERTEX.ordinal()].tokens())
+				: Set.<String>of();
 		Map<String, Link> wanted = Map.of();
 		for (int i = sources.length - 1; i >= 0; i--) {
 			if (sources[i] != null) {
 				var stage = Stage.values()[i];
-				var translator = new Translator(stage, name + stage.ending, sources[i], inputs, alphaTest, texCoords, warnings, wanted);
+				var translator = new Translator(stage, name + stage.ending, sources[i], inputs, alphaTest, texCoords, warnings, wanted,
+						cornerColors);
 				translator.writeTo(shader);
 				wanted = translator.links();
 			}
 		}
 		return shader;
+	}
+
+	private static boolean hasOnlyCornersAndPixels(Preprocessor.Result[] sources) {
+		for (var stage : Stage.values()) {
+			boolean isNeeded = stage == Stage.VERTEX || stage == Stage.FRAGMENT;
+			boolean isThere = stage.ordinal() < sources.length && sources[stage.ordinal()] != null;
+			if (isNeeded != isThere) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/** The highest number in brackets behind the name plus one, very much if there is something else in them. */
@@ -129,7 +149,8 @@ final class Translator {
 			case VERTEX, GEOMETRY -> Math.max(330, inputs.version);
 			case CONTROL, EVALUATION -> Math.max(400, inputs.version);
 			case COMPUTE -> 430;
-			default -> 330;
+			// Only what gives each pixel a color of its own reads the declarations of the inputs here
+			default -> inputs.tinted == null ? 330 : Math.max(330, inputs.version);
 		};
 		try {
 			return text == null ? lowest : Math.max(lowest, Integer.parseInt(text.split(" ")[0]));
@@ -186,11 +207,28 @@ final class Translator {
 			boolean flat = stage == Stage.FRAGMENT && Type.isFlat(item.typeName()) && !item.has("flat");
 			var qualifiers = item.qualifiersWithout(Set.of("varying", "in", "invariant", flat ? "smooth" : ""));
 			declarations.add(item.qualified(qualifiers, flat ? "flat in" : "in"));
+			if (fromPack && stage == Stage.FRAGMENT && cornerColors.contains(item.name()) && isColor(item)) {
+				tint(item);
+			}
 		} else if (fromPack && !inputs.kept.contains(item.name())) {
 			replaceAttribute(item);
 		} else {
 			declarations.add(item.qualified(item.qualifiersWithout(Set.of("attribute", "in")), "in"));
 		}
+	}
+
+	private static boolean isColor(Item item) {
+		return item.array().isEmpty() && (item.typeName().equals("vec3") || item.typeName().equals("vec4"));
+	}
+
+	/** From now on the name of the pack means the color of the pixel. What comes from the corners gets another one. */
+	private void tint(Item corners) {
+		String name = corners.name();
+		String own = "iris_own_" + name;
+		String handedOn = "iris_corner_" + name;
+		declarations.add(Item.variable("", corners.typeName(), own, "= " + inputs.tinted.formatted(handedOn)));
+		names.renameVariable(name, own);
+		names.renameVariable(handedOn, name);
 	}
 
 	/** A "varying" goes into the fragment shader and comes out of every other stage. */
@@ -267,9 +305,13 @@ final class Translator {
 			provide(link);
 		}
 		rewriter.rewriteNeeded();
+		if (stage == Stage.FRAGMENT && inputs.finish != null) {
+			finishColor();
+		}
 		var test = alphaTest();
 		rewriter.rewriteNeeded();
-		boolean callsPack = stage == Stage.VERTEX && inputs.main != null || stage == Stage.FRAGMENT && inputs.hidden != null;
+		boolean callsPack = stage == Stage.VERTEX ? inputs.main != null
+				: stage == Stage.FRAGMENT && (inputs.hidden != null || inputs.leftOut != null);
 		var main = callsPack ? ownMain() : Lexer.spaced("iris_main();");
 		rewriter.rewriteNeeded();
 		declarations.needed().forEach(item -> report(item, shader));
@@ -284,10 +326,16 @@ final class Translator {
 
 	/** What main() does if it calls that of the pack itself. */
 	private List<Token> ownMain() {
-		var code = stage == Stage.VERTEX ? List.of(inputs.main) : Lexer.spaced(hidingMain());
+		var code = stage == Stage.VERTEX ? List.of(inputs.main) : Lexer.spaced(leavingOutMain());
 		var main = new ArrayList<Token>();
 		rewriter.rewrite(code, main);
 		return main;
+	}
+
+	/** See {@link Inputs#leftOutIf}. */
+	private String leavingOutMain() {
+		String main = inputs.hidden == null ? "iris_main();" : hidingMain();
+		return inputs.leftOut == null ? main : "if (" + inputs.leftOut + ") discard; " + main;
 	}
 
 	/** See {@link Inputs#hiddenIf}. A driver sees by itself that nobody needs what is written over right away. */
@@ -335,7 +383,9 @@ final class Translator {
 		declarations.need(index);
 		String name = link.name + (isPerVertex(link) ? "[gl_InvocationID]" : "");
 		if (StageValues.isHandedOn(link.name)) {
-			assign(name, values.handOn(link.name), prologue);
+			// Inputs with a main() of their own may only know it afterwards
+			boolean isLate = stage == Stage.VERTEX && inputs.main != null;
+			assign(name, values.handOn(link.name), isLate ? epilogue : prologue);
 		} else if (Type.of(link.type) == null && !link.type.startsWith("mat")) {
 			warnings.add("Nobody writes " + link.name + " for the stage behind " + place);
 		} else {
@@ -348,6 +398,16 @@ final class Translator {
 		out.addAll(Lexer.spaced(target + " ="));
 		rewriter.rewrite(Lexer.spaced(value), out);
 		out.add(new Token(Token.SYMBOL, ";", Token.NONE));
+	}
+
+	/** See {@link Inputs#finish}. */
+	private void finishColor() {
+		var color = declarations.needed().stream()
+				.filter(item -> item.isOutput() && OutputLocations.of(item) == 0 && item.typeName().equals("vec4")).findFirst();
+		color.ifPresent(item -> {
+			String name = item.name() + (item.array().isEmpty() ? "" : "[0]");
+			assign(name, inputs.finish.formatted(name), epilogue);
+		});
 	}
 
 	private List<Token> alphaTest() {

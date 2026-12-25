@@ -2,9 +2,11 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
@@ -23,7 +25,12 @@ import org.lwjgl.opengl.GL45C;
 public final class FarPainter {
 	/** In this order. */
 	public enum Layer {
-		SOLID, PLANTS, CLEAR
+		/** Everything solid, and plants. */
+		OPAQUE,
+		/** The same without plants, which throw no shadow. */
+		SOLID, CLEAR,
+		/** The clear ones that may touch terrain nearby. */
+		BORDER
 	}
 
 	/** Lists what to draw next. */
@@ -38,20 +45,22 @@ public final class FarPainter {
 	private static final float NEAR_OF_MINECRAFT = 0.05F;
 	/** Beyond the texture units Minecraft keeps track of, and used by nobody at the same time. */
 	private static final int DEPTH_UNIT = 15;
-	/** Next to what {@link FarTerrain} needs. */
-	private static final int TEXTURES_BINDING = TerrainPasses.FIRST_STORAGE + 4;
 	private static final float[] FARTHEST = {1};
+	/** In steps of the depth, which may be off by two where it went from one picture to the other. */
+	private static final int BEHIND = 4;
+	/** In pixels. Water nearby ends up to that much too early where Minecraft does not know the chunk across the corner. */
+	private static final float OVER_THE_BORDER = 1 / 8F;
 
 	private final FarTerrain terrain = FarTerrain.get();
 	private final Program solid = Program.draw("distant", "DAMASCIUM_LISTED");
-	private final Program plants = Program.draw("distant", "PLANTS");
-	private final Program clear = Program.draw("distant");
+	private final Program plants = Program.draw("distant", "DAMASCIUM_LISTED", "PLANTS");
+	private final Program clear = Program.draw("distant", "CLEAR");
 	private final Program begin = Program.draw("seam", "BEGIN");
 	private final Program end = Program.draw("seam");
 	private final int empty = GL45C.glCreateVertexArrays();
-	private final Buffer textures = new Buffer(1 << 13);
 	/** The layers of Minecraft change how their texture is looked at, this one always takes the smaller copies. */
 	private final int sampler = GL45C.glCreateSamplers();
+	private final float[] numbers = new float[4];
 	private int framebuffer;
 	private int depth;
 	private int color;
@@ -65,8 +74,8 @@ public final class FarPainter {
 
 	/** @return in small steps what compiles the programs, see {@link ProgramPreparation} */
 	static List<Runnable> preparation() {
-		return List.of(() -> Program.draw("distant", "DAMASCIUM_LISTED"), () -> Program.draw("distant", "PLANTS"),
-				() -> Program.draw("distant"), () -> Program.draw("seam", "BEGIN"), () -> Program.draw("seam"));
+		return List.of(() -> Program.draw("distant", "DAMASCIUM_LISTED"), () -> Program.draw("distant", "DAMASCIUM_LISTED", "PLANTS"),
+				() -> Program.draw("distant", "CLEAR"), () -> Program.draw("seam", "BEGIN"), () -> Program.draw("seam"));
 	}
 
 	public static boolean isPossible() {
@@ -88,30 +97,54 @@ public final class FarPainter {
 		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
 		GL30C.glClearBufferfv(GL11C.GL_DEPTH, 0, FARTHEST);
 		passDepth(begin, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId(), change);
-		RenderSystem.enableDepthTest();
-		RenderSystem.depthFunc(GL11C.GL_LEQUAL);
-		RenderSystem.enableCull();
+		start();
 		RenderSystem.disableBlend();
-		Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
-		FarTextures.upload(textures);
-		GL45C.glBindSampler(0, sampler);
 		var frustum = new FrustumIntersection(viewpoint.viewProjection(new Matrix4f()), false);
-		lists.list(terrain, Layer.SOLID, frustum);
-		terrain.drawVisible(() -> use(solid, viewpoint), view, viewpoint.projection(), camera, depth, width, height, true);
-		lists.list(terrain, Layer.PLANTS, frustum);
-		// They can be seen from behind as well
-		RenderSystem.disableCull();
-		terrain.drawAll(() -> use(plants, viewpoint), view, viewpoint.projection(), camera);
+		lists.list(terrain, Layer.OPAQUE, frustum);
+		var programs = new FarTerrain.Programs(() -> use(solid, viewpoint), () -> usePlants(viewpoint));
+		terrain.drawVisible(programs, null, view, viewpoint.projection(), camera, depth, width, height, true);
 		RenderSystem.enableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();
 		lists.list(terrain, Layer.CLEAR, frustum);
-		terrain.drawAll(() -> use(clear, viewpoint), view, viewpoint.projection(), camera);
+		terrain.drawWider(() -> useClear(viewpoint, false), viewpoint, height, FarTerrain.OVERLAP);
 		RenderSystem.disableBlend();
-		GL45C.glBindSampler(0, 0);
-		Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();
+		stop();
 		Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
 		passDepth(end, depth, change);
+	}
+
+	/** After the water nearby is drawn, closes the gaps between that and what {@link #draw} has drawn. See docs/proof/horizon.md, 4. */
+	public void drawBorder(Lists lists, Matrix4f view, Matrix4f projection, Vec3 camera) {
+		if (!DrawTarget.isMain()) {
+			return;
+		}
+		var viewpoint = new Viewpoint(view, projection, camera);
+		start();
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		lists.list(terrain, Layer.BORDER, new FrustumIntersection(viewpoint.viewProjection(new Matrix4f()), false));
+		// What is there already lies in front of these
+		RenderSystem.polygonOffset(1, BEHIND);
+		RenderSystem.enablePolygonOffset();
+		terrain.drawWider(() -> useClear(viewpoint, true), viewpoint, Minecraft.getInstance().getMainRenderTarget().height,
+				OVER_THE_BORDER);
+		RenderSystem.polygonOffset(0, 0);
+		RenderSystem.disablePolygonOffset();
+		stop();
+	}
+
+	private void start() {
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthFunc(GL11C.GL_LEQUAL);
+		RenderSystem.enableCull();
+		Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
+		GL45C.glBindSampler(0, sampler);
+	}
+
+	private static void stop() {
+		GL45C.glBindSampler(0, 0);
+		Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();
 	}
 
 	/** Uses the picture of Minecraft as it is right now. */
@@ -175,17 +208,50 @@ public final class FarPainter {
 		RenderSystem.enableCull();
 	}
 
+	private void setLook(Program program, Vec3 camera) {
+		var settings = Settings.get();
+		int chunksEnd = Minecraft.getInstance().options.getEffectiveRenderDistance() * SectionPos.SECTION_SIZE;
+		float fogEnd = RenderSystem.getShaderFogEnd();
+		program.set("FogStart", RenderSystem.getShaderFogStart());
+		program.set("FogEnd", fogEnd);
+		program.set("FogColor", RenderSystem.getShaderFogColor());
+		FarLook.edge(settings, fogEnd, numbers);
+		program.set("Edge", numbers[0], numbers[1]);
+		FarLook.grade(settings, chunksEnd, numbers);
+		program.set("damascium_Grade", numbers);
+		if (program == clear) {
+			FarLook.water(settings, numbers);
+			program.set("damascium_Water", numbers[0], numbers[1]);
+			for (int size = 0; size < FarLook.WAVES; size++) {
+				FarLook.wave(settings, false, size, camera, numbers);
+				program.set("damascium_Wave" + size, numbers);
+			}
+		}
+	}
+
+	private int usePlants(Viewpoint viewpoint) {
+		// They can be seen from behind as well
+		RenderSystem.disableCull();
+		return use(plants, viewpoint);
+	}
+
+	/** @param isBorder whether it only closes gaps, so each face draws all pixels it covers */
+	private int useClear(Viewpoint viewpoint, boolean isBorder) {
+		var target = Minecraft.getInstance().getMainRenderTarget();
+		int id = use(clear, viewpoint);
+		clear.set("ScreenSize", (float) target.width, (float) target.height);
+		clear.set("IsBorder", isBorder ? 1 : 0);
+		return id;
+	}
+
 	private int use(Program program, Viewpoint viewpoint) {
 		program.use();
 		program.set("ViewProjection", viewpoint.viewProjection(new Matrix4f()));
 		program.set("FogShape", RenderSystem.getShaderFogShape().getIndex());
-		program.set("FogStart", RenderSystem.getShaderFogStart());
-		program.set("FogEnd", RenderSystem.getShaderFogEnd());
-		program.set("FogColor", RenderSystem.getShaderFogColor());
+		setLook(program, viewpoint.camera());
 		program.set("ColorModulator", RenderSystem.getShaderColor());
 		program.set("Sampler0", 0);
 		program.set("Sampler2", 2);
-		textures.bindStorage(TEXTURES_BINDING);
 		TerrainRenderer.bindMinecraftsTexture(2);
 		RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
 		TerrainRenderer.bindMinecraftsTexture(0);

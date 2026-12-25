@@ -36,9 +36,9 @@ final class StageValues {
 
 	/** Packs may use the names of the game without a declaration. If it is just a local variable, one more in front does not matter. */
 	private void declare(String name) {
-		var function = LegacyValues.function(name);
-		if (function != null) {
-			declarations.need(declarations.add(Item.parse(function, place).getFirst()));
+		var declaration = LegacyValues.declaration(name);
+		if (declaration != null) {
+			declarations.need(declarations.add(Item.parse(declaration, place).getFirst()));
 			return;
 		}
 		var attribute = stage == Stage.VERTEX ? attribute(name) : null;
@@ -131,7 +131,7 @@ final class StageValues {
 	private String handedOn(String name, String type) {
 		String link = PASSED + stage.ordinal() + "_" + name;
 		if (!declarations.isKnown(link)) {
-			declarations.add(Item.variable("flat in", type, link, stage == Stage.FRAGMENT ? "" : "[]"));
+			declarations.add(Item.variable(inputs.blended.contains(name) ? "in" : "flat in", type, link, stage == Stage.FRAGMENT ? "" : "[]"));
 		}
 		return switch (stage) {
 			case FRAGMENT -> link;

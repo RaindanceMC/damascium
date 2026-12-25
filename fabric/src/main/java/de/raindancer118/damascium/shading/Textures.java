@@ -220,9 +220,10 @@ final class Textures {
 		var image = NativeImage.read(new ByteArrayInputStream(bytes));
 		uploads.add(new Upload(unit, () -> {
 			int texture = own(texture(GL_TEXTURE_2D, filter.blur(), filter.clamp()));
-			glTextureStorage2D(texture, 1, GL_RGBA8, image.getWidth(), image.getHeight());
+			glTextureStorage2D(texture, levels(filter, image.getWidth(), image.getHeight()), GL_RGBA8, image.getWidth(), image.getHeight());
 			unpackTightly();
 			glTextureSubImage2D(texture, 0, 0, 0, image.getWidth(), image.getHeight(), GL_RGBA, GL_UNSIGNED_BYTE, image.getPixelsRGBA());
+			shrink(texture, filter);
 			return texture;
 		}, image::close));
 	}
@@ -241,12 +242,29 @@ final class Textures {
 		var data = MemoryUtil.memAlloc(bytes.length).put(bytes).flip();
 		uploads.add(new Upload(unit, () -> {
 			int texture = own(texture(target, filter.blur() && !raw.format().integer, filter.clamp()));
-			fill(target, texture, raw, data);
+			fill(target, texture, raw, target == GL_TEXTURE_2D ? levels(filter, raw.width(), raw.height()) : 1, data);
+			if (target == GL_TEXTURE_2D) {
+				shrink(texture, filter);
+			}
 			return texture;
 		}, () -> MemoryUtil.memFree(data)));
 	}
 
-	private static void fill(int target, int texture, TextureSource.Raw raw, ByteBuffer data) {
+	/** How many sizes of a texture there are. */
+	private static int levels(ShaderPack.Filter filter, int width, int height) {
+		return filter.mipmap() ? Integer.SIZE - Integer.numberOfLeadingZeros(Math.max(width, height)) : 1;
+	}
+
+	/** Makes the smaller sizes, if there are any. */
+	private static void shrink(int texture, ShaderPack.Filter filter) {
+		if (filter.mipmap()) {
+			glTextureParameteri(texture, GL_TEXTURE_MIN_FILTER, filter.blur() ? GL_LINEAR_MIPMAP_LINEAR : GL_NEAREST_MIPMAP_NEAREST);
+			glGenerateTextureMipmap(texture);
+		}
+	}
+
+	/** @param levels only textures with two sides may have more than one */
+	private static void fill(int target, int texture, TextureSource.Raw raw, int levels, ByteBuffer data) {
 		unpackTightly();
 		int format = GlTextures.sizedFormat(raw.format());
 		switch (target) {
@@ -260,7 +278,7 @@ final class Textures {
 						data);
 			}
 			default -> {
-				glTextureStorage2D(texture, 1, format, raw.width(), raw.height());
+				glTextureStorage2D(texture, levels, format, raw.width(), raw.height());
 				glTextureSubImage2D(texture, 0, 0, 0, raw.width(), raw.height(), raw.pixels().format(), raw.pixels().type(), data);
 			}
 		}

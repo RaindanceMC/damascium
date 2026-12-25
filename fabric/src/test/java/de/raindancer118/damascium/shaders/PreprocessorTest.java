@@ -43,6 +43,35 @@ class PreprocessorTest {
 		return Preprocessor.properties(Unit.properties(SourceFile.of("/shaders.properties", source), warnings), macros, warnings);
 	}
 
+	/** See docs/proof/horizon.md, 8. */
+	@Test
+	void hazeCanReachFarther() {
+		String start = "#define ATM_FOG_DISTANCE 100 //[50 100]\n#define SCALE 100.0 / ATM_FOG_DISTANCE\n";
+		assertEquals("float fog = l / (100* damascium_HazeReach);", text(start + "float fog = l / ATM_FOG_DISTANCE;"));
+		assertEquals("fog *= 100.0 / (100* damascium_HazeReach);", text(start + "fog *= SCALE;"));
+		assertEquals("const float x = 2.0; float y = z * (100* damascium_HazeReach);",
+				text(start + "const float x = 2.0; float y = z * ATM_FOG_DISTANCE;"));
+	}
+
+	@Test
+	void hazeCanStartElsewhere() {
+		String start = "#define FOG_DISTANCE 100\n";
+		assertEquals("float a = b - 20.0; fog = 1.0 - exp2(-max0(l -(damascium_HazeStart < 0.0 ? 40.0: damascium_HazeStart)) * 0.4 / (100* damascium_HazeReach));",
+				text(start + "float a = b - 20.0; fog = 1.0 - exp2(-max0(l - 40.0) * 0.4 / FOG_DISTANCE);"));
+		assertEquals("fog = (l - 0.5) / (100* damascium_HazeReach);", text(start + "fog = (l - 0.5) / FOG_DISTANCE;"));
+	}
+
+	@Test
+	void hazeStaysWhereItHasToBeKnownBefore() {
+		String start = "#define FOG_DISTANCE 100\n#define FOG_DISTANCES 3\n";
+		assertEquals("const float fog = 1.0 / 100;", text(start + "const float fog = 1.0 / FOG_DISTANCE;"));
+		assertEquals("float steps[100];", text(start + "float steps[FOG_DISTANCE];"));
+		assertEquals("x * 3", text(start + "x * FOG_DISTANCES"));
+		assertEquals("yes", text(start + "#if 200 / FOG_DISTANCE == 2\nyes\n#endif"));
+		macros.define("FOG_DISTANCE", "100");
+		assertEquals("uniform.float.x = 1 / 100", properties("uniform.float.x = 1 / FOG_DISTANCE").trim());
+	}
+
 	@Test
 	void takesOneBranchOfACondition() {
 		String source = """

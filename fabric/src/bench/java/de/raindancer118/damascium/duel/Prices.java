@@ -12,9 +12,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Minecraft;
@@ -26,11 +28,13 @@ import net.minecraft.world.level.block.Blocks;
 /**
  * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
  * -Dduel.prices=true, with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one.
- * The values take turns, so a card that gets warmer or slower does the same to all of them.
+ * {@code -Dduel.prices=land} with SETTINGS=horizon=128 is about far terrain, see {@link FarLooks}. The values take turns, so a card that gets warmer or slower does the same to all of them.
  */
 final class Prices {
 	private static final int ROUNDS = 3;
 	private static final double SECONDS = 1.2;
+	/** Milliseconds. */
+	private static final double LEAST_PART = 0.03;
 	/** Names of settings, -Dduel.only=sky,fog leaves out all others. */
 	private static final Set<String> ONLY = Set.of(System.getProperty("duel.only", "").split(","));
 	private static final List<Double> TIMES = new ArrayList<>();
@@ -55,7 +59,7 @@ final class Prices {
 
 	/** @param rebuild whether chunks have to be built again for it, then that is timed as well */
 	@SafeVarargs
-	private static <T> void compare(String name, boolean rebuild, Consumer<T> set, T... values) {
+	static <T> void compare(String name, boolean rebuild, Consumer<T> set, T... values) {
 		if (!ONLY.contains("") && !ONLY.contains(name)) {
 			return;
 		}
@@ -94,6 +98,24 @@ final class Prices {
 		}
 	}
 
+	/** Of the picture as it is, with its largest parts. */
+	static void time(String name) {
+		Show.step(0, Breath::start);
+		Show.await(Breath::isCaught);
+		Show.step(SECONDS, () -> {
+			GpuTimer.reset();
+			TIMES.clear();
+			sampling = true;
+		});
+		Show.step(0, () -> {
+			sampling = false;
+			var parts = GpuTimer.perFrame().entrySet().stream().filter(part -> part.getValue() >= LEAST_PART)
+					.sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+					.map(part -> String.format(Locale.ROOT, "%s %.2f", part.getKey(), part.getValue())).collect(Collectors.joining(", "));
+			System.out.printf(Locale.ROOT, "PRICE %s: middle %.3f ms | %s%n", name, Quantile.ofSorted(TIMES.stream().sorted().toList(), .5), parts);
+		});
+	}
+
 	private static void toggle(String name, boolean rebuild, Consumer<Boolean> set) {
 		compare(name, rebuild, set, false, true);
 		Show.step(0.3, () -> set.accept(true));
@@ -114,6 +136,7 @@ final class Prices {
 		switch (System.getProperty("duel.prices")) {
 			case "again" -> planAgain(game);
 			case "rain" -> planRain(own);
+			case "land" -> FarLooks.planPrices(own);
 			case "crowd" -> planCrowd(game, own, true);
 			default -> {
 				if (Shading.selected().isEmpty()) {

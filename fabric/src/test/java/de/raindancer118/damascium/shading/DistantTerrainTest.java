@@ -9,6 +9,7 @@ import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Glslang;
+import de.raindancer118.damascium.shaders.Haze;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RealPackTest;
 import de.raindancer118.damascium.shaders.Shader;
@@ -23,7 +24,7 @@ class DistantTerrainTest {
 	Path folder;
 
 	private static String corners(boolean areListed) {
-		return Sources.lines(FarTerrain.inputs(areListed));
+		return Sources.lines(FarTerrain.inputs(areListed, false));
 	}
 
 	/** Nothing comes from an attribute, the corners are in storage buffers. */
@@ -35,13 +36,50 @@ class DistantTerrainTest {
 				var programs = pack.dimension(dimension);
 				var opaque = programs.program(ProgramId.DH_TERRAIN).translate(DistantInputs.opaqueTerrain(corners(true)), AlphaTest.OFF);
 				check(opaque);
+				checkDepth(opaque);
 				assertTrue(vertex(opaque).contains("damascium_list["));
-				var water = programs.program(ProgramId.DH_WATER).translate(DistantInputs.terrain(corners(false)), AlphaTest.OFF);
+				assertTrue(opaque.sources.get(Stage.FRAGMENT).contains("damascium_times(glColor, damascium_patterned("));
+				var plants = DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true)));
+				var colored = programs.program(ProgramId.DH_TERRAIN).translate(plants, AlphaTest.OFF);
+				check(colored);
+				checkDepth(colored);
+				assertTrue(colored.depthOnly().sources.get(Stage.FRAGMENT).contains("discard"), "a hole hides nothing");
+				var water = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), true), AlphaTest.OFF);
 				check(water);
+				var shadow = programs.program(ProgramId.DH_SHADOW);
+				if (shadow != null) {
+					check(shadow.translate(DistantInputs.terrain(corners(false)), AlphaTest.OFF));
+				}
 				assertFalse(vertex(water).contains("damascium_list"));
 				assertFalse(vertex(water).contains("damascium_moved"), "nobody tests water, so it reports nothing");
 			}
 		}
+	}
+
+	/** The settings for haze and water do something with it. */
+	@Test
+	void aRealPackLetsThePlayerChangeItsLook() throws Exception {
+		RealPackTest.needsThePack();
+		try (var pack = RealPackTest.open(RealPackTest.saved(), true)) {
+			var programs = pack.dimension("minecraft:overworld");
+			var water = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), true), AlphaTest.OFF);
+			String fragment = water.sources.get(Stage.FRAGMENT);
+			assertTrue(fragment.contains("reflection.rgb,damascium_strengthened( fresnelM, damascium_place)"));
+			assertTrue(fragment.contains("iris_FragData0 = damascium_finished(iris_FragData0, damascium_place, damascium_isWater);"));
+			assertTrue(fragment.contains("uniform float " + Haze.REACH));
+			assertTrue(fragment.contains("lViewPos -(damascium_HazeStart < 0.0 ? 40.0: damascium_HazeStart)"));
+			assertTrue(fragment.contains("uniform float " + Haze.START));
+			assertTrue(vertex(water).contains("damascium_graded(iris_Color.rgb, damascium_from)"));
+			var plain = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), false), AlphaTest.OFF);
+			assertFalse(plain.sources.get(Stage.FRAGMENT).contains("damascium_finished"));
+		}
+	}
+
+	private void checkDepth(Shader colored) throws Exception {
+		var depth = colored.depthOnly();
+		check(depth);
+		assertEquals(vertex(colored), vertex(depth), "the corners land on the same bits");
+		assertTrue(vertex(depth).contains("invariant gl_Position;"));
 	}
 
 	private void check(Shader shader) throws Exception {

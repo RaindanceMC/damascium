@@ -71,27 +71,79 @@ Inside of a tile a side is drawn wherever a solid cell has a neighbour that is n
 At the edge of a tile the neighbour may have another level, or be blocks. There the sides are drawn as if nothing was behind the edge, down to where the ground begins to be out of sight: the lowest top of the columns along this edge in both levels that may meet here, and one cell of the coarser one below it.
 Take a ray that comes from outside, passes the edge and meets no side. Then it passes through a gap or above everything in the first tile, and goes on in the next one, whose sides are closed at the same edge. Below the lowest top of both there is no gap to come from. The other level may fill up less caves, because its cells begin and end elsewhere. That moves the end of a gap and the thickness of what lies on it by less than two cells each, so for this question a cave only counts as filled up if it would be with two cells to spare. ∎
 
+*Faces of different sizes.* Beside one large face may lie many small ones, whose corners are somewhere on its edge. The graphics card rounds every corner to `1/256` of a pixel in both directions. So the edge of the large face is off by at most `sqrt(2) / 512` pixels,
+and so is each corner that should lie on it. Between them is a gap of up to `sqrt(2) / 256 = 1/181` pixels, and with what the numbers themselves lose less than `1/128`. If the middle of a pixel lies in there, it shows what is behind the ground, or the bottom of the sea.
+Therefore each face reaches a bit over its edges. Let `p` be a corner seen from the eye, `d` how far away it is, `n` the part of `p` that is upright to the face and `b` the part along the direction in which the corner moves by `t`. The edge that it takes along, together with the eye,
+spans a plane. The corner leaves that plane by `t |n| / sqrt(b^2 + n^2)`, which looks from the eye like the angle `t |n| / (d sqrt(b^2 + n^2))`. So with
+
+    t = s d sqrt(b^2 + n^2) / |n|
+
+every edge moves outwards by the angle `s`, wherever one looks from. `s` is `1/64` of a pixel in the middle of the picture, and more than that elsewhere.
+
+**Lemma 3.** *Between two solid faces that meet no pixel shows what is behind both, unless one of them is seen from less than `d / 1500` above its plane.*
+
+The face covers what lies up to `1/64` of a pixel beside its edge, and the gap is less than `1/128` wide. `t` never gets larger than `d / 64`, or the corners of a face that is seen edge-on would end up anywhere. That leaves half of `s` as long as `|n| / d >= 32 s`, with `s = 1/64` of `1/771` ∎
+
+Terrain nearby stays in front of what reaches over the border, because it is drawn first.
+
+*What the test has to know.* Only edges move by no more than `s`. A corner moves along with both of its edges, and where a face is seen from a small angle these are nearly the same line in the picture. Then the corner ends up several pixels further along that line. So `fartest.glsl` grows the box of a face by `t` itself (`farReach`).
+Along one axis, `t = s d sqrt((b / n)^2 + 1)` gets larger with `d` and `b` and smaller with `n`. For a box around many faces the largest `d` and `b` in it and the smallest `n` of the planes in it give a `t` that is large enough for every corner. Nothing moves along `n`, so a face never leaves its plane, and which side of it is seen stays the same.
+
+*Clear faces* blend with what is behind them, and would do so twice where they reach over each other. Even without that the rounded edges lie over each other as often as they leave a gap. So the graphics card does not decide alone which pixels a clear face has (`distant.fsh`). For the middle of a pixel, `on` is the point of the plane that is seen there. The face keeps the pixel if and only if `low <= on < high` along both axes.
+
+**Lemma 4.** *Of all clear faces in one plane, each pixel is drawn by exactly the one that `on` lies in.*
+
+`on` comes from the pixel, the plane and the camera, and all faces of a plane calculate it with the same numbers in the same order. An edge that two faces share is one whole number of blocks minus the place of the camera, for both. So whatever is rounded is rounded alike, and `on < edge` is true for one side exactly when `on >= edge` is false for the other. No pixel is kept twice.
+It is not lost either: since faces reach over their edges by `1/64` of a pixel, the card offers it to the face it belongs to. `on` itself is off by less than a thousandth of a pixel. ∎
+
+At the border the water nearby is drawn as Minecraft does it, with rounded edges. Where the chunk across a corner is not loaded, that corner of the water even lies some hundredths of a block lower, because Minecraft takes the mean with what it believes to be air there. Its gaps are closed after it: the clear faces next to it are drawn once more, a bit farther away and with all pixels they cover, up to `1/8` over the border (`FarPainter.drawBorder`). The depth of what is there already rejects everything but the gaps.
+
 ## 5. Colors
 
 From `128` blocks on, one block is at most 6 pixels wide, and Minecraft draws its texture from the smaller copies. Beyond `p` blocks that is a single color: the mean of the texture, with the light of each texel added up instead of the numbers. `Substances` takes that mean, multiplies it with the tint of the biome, blended like nearby,
 and with how bright Minecraft makes this side. So beyond `p` blocks a face has the color that the blocks would have, apart from what darkens their corners.
 
-*Corners.* Minecraft lights each corner of a top with the mean of four blocks above it: the one over the top itself, two at its sides and one across. Whatever is solid there counts a fifth. A block at a side touches two corners and one across only one. So with `s` solid ones at the sides and `c` across, the mean over the top is `1 - 0.8 (2 s + c) / 16`. `ChunkScan` keeps `2 s + c` in eight steps, and `TileMerger` takes the mean of the tops that become one. It rounds up in some columns and down in others, so that the error does not grow with the levels.
+*Corners.* Minecraft lights each corner of a side of a block with the mean of four blocks in the layer in front: the one before the side itself, one beside it, one above it, and one across. Whatever is solid there takes a fifth. The one across also counts if both others are solid, whatever it is. In between it is linear along both axes.
 
-*Upright sides.* Here the four blocks of a corner lie in the layer in front of the side: the one before it, one above or below that, one at the left or right, and one across. So over all corners of the side of `h` blocks let `n` be how often any of the last three is solid, then the mean is `1 - 0.05 n / h`. `TileMesher` counts that from the three columns in front. A wide floor makes `n = 4`, which takes a fifth from the lowest block, and a wall at one side of a high one takes a fifth from all of it.
+On level 0 that is what far terrain does, too. A face names in 8 bits (`Edges`) along which of its four edges the blocks in front are solid, and across which of its corners. `TileMesher` only joins sides if both have the same along the edges they share, and none along the one between them. Let `a` and `b` be 1 at one edge of the face each and fall to 0 within one block. One edge takes `2/5 a`: a fifth at both corners of a block for the one beside, and another one for those across, since a row of solid blocks goes on.
+Where two edges meet, both have counted the block across. So with the bits `l` and `m` of the edges and `c` of the corner the share that is missing is
+
+    2/5 (sum over the edges: l a) + 1/5 (sum over the corners: (c - l - m) a b),        c = 1 if l = m = 1.
+
+**Lemma 5.** *At every corner of every block of a face that is the number of Minecraft.* Inside the face `a = b = 0`, and nothing in front is solid. At an edge but at none of its corners `a = 1`, `b = 0`: two blocks are solid, the one beside and the one across, `2/5`. At a corner `a = b = 1`: `(2 l + 2 m + c - l - m) / 5 = (l + m + c) / 5`. ∎ `TileMesherTest` compares both for each side of random tiles. Between the corners, Minecraft splits each side into two triangles, and here it is the surface through all four.
+
+Each term is a product of something along one axis and something along the other. So `edges.glsl` does not ask for the middle of a pixel, but takes the exact mean over the rectangle that the pixel covers. Far away that is the mean over the face, and nothing flickers on the way. Shader packs color the pixels themselves, and only ask for the color of the corners. They get it with the mean of the face, and `CornerColors` finds the name under which the pack hands it on to its pixels. Whatever it does with that name there, `Translator` puts the color times `(1 - dark) / (1 - mean)` in its place. A pack that hides the color in something else, or has a geometry shader, keeps the mean.
+
+*Coarser levels* have one number for a whole side. With `s` solid blocks beside a top and `c` across, a corner more or less, the mean over it is `1 - 0.8 (2 s + c) / 16`. `ChunkScan` keeps `2 s + c` in eight steps, and `TileMerger` takes the mean of the tops that become one. It rounds up in some columns and down in others, so that the error does not grow with the levels.
+
+For the upright sides of coarser levels let `n` be how often, over all corners of a side of `h` blocks, any of the three blocks is solid. Then the mean is `1 - 0.05 n / h`. `TileMesher` counts that from the three columns in front. A wide floor makes `n = 4`, which takes a fifth from the lowest block, and a wall at one side of a high one takes a fifth from all of it.
 A cell of a coarser level only has one row of blocks at each of its ends that touches others, so there the loss counts for `1 / 2^L`. On the other hand it may as well stand for `h` steps of one block, where each side loses a fifth and each top does, too. So such a side takes the darker one of its own number and that of its top. On a slope with a step at every block that is exact, on flatter ones the sides of coarse levels stay up to a fifth too light.
 
 Closer than that the texture itself has a pattern. A face also names the texture that lies on whole blocks there (`FarTextures`). `distant.fsh` looks it up in the same copies as the terrain nearby and multiplies the color with *texel / mean*. In the smallest copy both are the same, so nothing changes far away, and nearby the pattern is that of the blocks.
-What is missing are the parts that lie over the first texture, like the grass that hangs over the side of its block: they only count for the mean. Shader packs get the color alone, since there is no texture in what they know about far terrain.
+What is missing are the parts that lie over the first texture, like the grass that hangs over the side of its block: they only count for the mean. With a shader pack the pattern goes the same way as the corners below: `Translator` puts the color times *texel / mean* wherever the pack reads the color of its pixel.
 
 *Light.* Minecraft looks up the light of a block between two entries of its table, not in the middle of one: `15` lies halfway between the last two. `distant.vsh` looks at the same place, otherwise all far land would be 6 % brighter by day.
+
+A gap has one number for all of its light, and water keeps how light it is above it and at its bottom. In between the light of the sky loses one step for each block, unless it comes from the side. So `k` blocks deep it is at least the one above less `k`, and never less than at the bottom, and that is what the sides in there get.
 
 *Sky.* Minecraft mixes the color of the fog, and with it that of the sky near the ground, for the render distance: the farther, the bluer. It does so for up to 32 chunks, so without a shader pack that is what it gets told (`Horizon.reachOfSky`). The fog of the terrain ends where far terrain does.
 
 *Plants.* A texture with holes that stands upright, is about as large as a side of the block and is not lit by where it looks (`Substances.Plant`) becomes one or two sheets through the middle of its block, one along `x` if it looks along `z` at all, and one along `z` likewise. Two that cross each other along both diagonals so become two along the axes. That way, sheets of blocks next to each other are one face.
 The pixels use the texture itself instead of its smaller copies, as Minecraft does for these. So each blade has the edges it would have nearby. Its light may be off by two of the 15 steps, except that the brightest and the darkest are exact. Otherwise kelp would be another run at each depth.
 Only level 0 has plants. A tile of level 1 is at least `sqrt(3) 2 p / E` blocks away, 890 with the default of 3 pixels. There a blade is a twentieth of a pixel wide, and what is missing is the mean of grass and ground.
+
+*Fewer and larger.* Long before level 1 begins, plants get smaller than a pixel, and ten of them share one. Drawing all of them costs the most there and shows the least. So sheets stop shrinking once a block is `W = 2 E / 3` pixels wide, 2 by default. That is `F = p / W` blocks away. At a distance of `d` blocks beyond that, a sheet of `a` by `b` blocks grows by `g = d / F - 1` along both axes, sideways around its middle and
+upwards, and only the share `s = a b / ((a + g) (b + g))` of the sheets is drawn. A number that belongs to the place of a sheet decides which ones (`farStays`). Films do the same with leaves and hair (Cook, Halstead, Planck, Ryu: Stochastic Simplification of Aggregate Detail, 2007).
+
+**Lemma 6.** *On average the sheets cover as much as all of them would.* Of the numbers, the share `s` is below `s`, and what is drawn is `(a + g) (b + g)` large: `s (a + g) (b + g) = a b`. ∎ At `d = F` nothing grows and `s = 1`, so there is no edge where it begins. A sheet that has to stay for `d` also stays for everything closer, so on the way there more and more come and none ever goes. No sheet gets more than `W` pixels larger.
+
+The corners and the culling both ask `farStays`. The culling rounds elsewhere, so it lets a thousandth more pass, and what must not stay is hidden by the corners. The box of a sheet grows with it.
+
 Those without any light from the sky are left out as well, if they do not stand in water: they are in caves.
+
+There are more sheets than other faces in view, and few of them can be seen. So they are the second layer of the culling (`far.md`, 3). A sheet has the box of the side it is named after, which goes half a block to the north and west and shows both sides, so `canBeSeen` grows the box by that and never leaves one out for where it looks.
+They are drawn after everything solid, and only those that passed in this picture: none has to help hiding others.
+
 
 ## 6. Two depths in one picture
 
@@ -114,7 +166,7 @@ This needs no order between both, because faces of far terrain only stand in sec
 
 ## 7. Where chunks come from
 
-- *The player.* A chunk is looked at two seconds after it has come, when its light is there, again after blocks have changed in it, and a last time before it leaves (`Horizon`).
+- *The player.* A chunk is looked at two seconds after it has come, again after blocks have changed in it, and a last time before it leaves (`Horizon`). Never without its light, which comes some ticks after the blocks: `Arrivals` waits for it. If the chunk leaves even before that, the world on this computer is asked for it (`RealChunks`), and in the world of somebody else nothing changes far away. That world has biomes of its own, so they are found by their names (`ChunkBlocks.World`).
 - *The world on the disk* (`WorldImport`). In a world of one's own, every chunk that Minecraft has ever stored is read once, those near the player first. Nothing is written into the world, tiles lie next to it in `damascium/`.
 - *The server* (`HorizonServer`). With Damascium on it, it does the same for its worlds as soon as somebody asks, and looks at each chunk again when it is saved. So it knows more than any of its players.
 - *Nobody yet* (`Explorer`). If the player wants that, the world makes the chunks that are missing. These are real ones, stored like all others, because half of a chunk that is thrown away can never be told from a damaged one. Therefore the world grows, by about 8 KB for each chunk. It rests whenever the server needs more than 35 ms for a tick.
@@ -122,3 +174,27 @@ This needs no order between both, because faces of far terrain only stand in sec
 *What goes over the network.* Numbers of blocks differ between games with other mods, so a tile names them (`NamedTile`). The player asks for tiles by place, together with the version they have, and the server only sends those that are different. A version is a sum over the content, so two different ones agree by accident once in 4 billion times, until the tile changes again.
 
 A server has no textures, so `BlockShapes` decides from the shapes alone what is solid, clear or a cover. If the player's `Substances` would call a block nothing that the server calls solid, it is drawn with the color of its texture.
+
+## 8. How the player wants it to look
+
+Haze, colors, light, water and waves of far terrain have settings (`FarLook`, `look.glsl`). Two rules hold for all of them.
+
+*At 100 % nothing changes, except for haze.* A color goes through `damascium_graded` untouched if all three numbers are neutral, that is a comparison and no rounding. Clearness and reflections are products with 1. Waves are left out at 0 %. At first they are what the water nearby has: none without a shader pack, 100 % with one.
+
+*There is no edge where the chunks end.* Let `e` be the render distance in blocks and `d` how far away a place is, measured flat. Then a setting counts for `s = smoothstep(e, e + 128, d)`, so the picture is a mix `(1 - s) before + s after`. At `d = e` that is the picture before, and since `smoothstep` has no slope there, not even the change begins with an edge. Blocks nearby always look as they did. The waves of a shader pack begin at once, because the water nearby has some as well.
+
+*Haze.* The fog of Minecraft covers the last 64 blocks, whatever the distance. With 1024 of them that is a wall in clear air. So without a shader pack there is haze as well, which grows all the way from its start `s` to where far terrain ends, `D`. At first `s = e`, and the player may choose any other. It is the same function as the fog, `smoothstep(s, E, d)`, only with another end: `E = s + 1.2 (D - s) / h`, with `h` the setting. It starts without a slope, covers three eighths half way with 100 %, and what it leaves at the end is covered by the fog of the last 64 blocks as before.
+This is the one setting that changes something at first. With 0 % far terrain looks the same as chunks would.
+If `s < e`, the chunks have to have the haze as well, or there would be an edge at `e`. That is why it is the same function: `s` and `E` are what everybody who draws anything asks Minecraft for (`FogRendererMixin`), so blocks, mobs, particles and far terrain all get the same share at the same distance. Under water, in lava or with an effect that blinds, the fog has another end, and all this stays out of it.
+A shader pack has a haze of its own for near and far together, which 100 % leaves as it is. It mostly depends on a number that the pack calls something with `FOG_DISTANCE`. Wherever the pack multiplies with that or divides by it, `Preprocessor` writes the number times `1 / h`, and if the same calculation takes a number of blocks off the distance first, that is where the haze starts, so the player may choose it. A pack without such a number keeps its haze.
+
+*Clearness.* Of what is behind the water, a share `t = 1 - a` comes through. That becomes `c t`. Above 100 % at most nine tenths come through, unless it was more before, because water that cannot be seen at all is a hole.
+
+*Reflections.* Shader packs put them over the color of the water with `color = mix(color, reflection, part)`. `Reflections` looks for exactly that: the color that is written is the first of the two, and only the second one has something with "reflect" in its name. The part is then multiplied, and never becomes more than 1 if it was not before.
+
+**Theorem 3.** *Waves make far water neither brighter nor darker on average.*
+
+Each of the three sizes of waves is a landscape of random heights `n(x, z)` that repeats after 256 steps in both directions, smooth in between. A place is brightened by `1 + k n'`, with `n'` the slope along the way the waves move. Over a whole period the slope adds up to `n(256) - n(0) = 0` along each line in that direction, for lines along `x` and `z`, and so for every sum of both. Therefore the mean of `1 + k n'` is 1. That stays true when the waves move, since this only shifts the place, and when they fade out far away, since this only makes `k` smaller. `k n'` stays above -1 for every strength that can be set, so nothing is cut off. ∎
+
+A wave that is smaller than two pixels would flicker, so each size fades out before its steps get that small on the screen. What is left far away are the large ones.
+The place in the landscape is worked out in 64 bits for the camera and then taken modulo 256, so waves are as smooth ten million blocks away from the middle of the world as they are there.

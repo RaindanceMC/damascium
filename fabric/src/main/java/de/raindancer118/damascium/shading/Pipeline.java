@@ -150,6 +150,7 @@ final class Pipeline {
 		draws.prepare(false);
 		translatePrograms();
 		terrain.prepareDepth();
+		distant.prepareDepth();
 		usesShadow = properties.flag("shadow.enabled", asksForShadow);
 		shadowSides = new boolean[shadowColors.count()];
 		prepareShadow();

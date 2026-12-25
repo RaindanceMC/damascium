@@ -31,6 +31,8 @@ final class PackConfig {
 	static final String DIMENSION = "lastDimension";
 	/** Packs that are prepared as well. */
 	private static final String PREPARED = "prepare";
+	/** The pack that comes with the mod. */
+	static final String OWN = "Damascium";
 	/** Between names, no file can have it in its own. */
 	private static final String SEPARATOR = "/";
 
@@ -39,6 +41,12 @@ final class PackConfig {
 	/** Where the packs are. */
 	static Path folder() {
 		return Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
+	}
+
+	/** Where a pack is. Ours lies in the jar, unless there is a folder with the same name. */
+	static Path place(String pack) {
+		var file = folder().resolve(pack);
+		return pack.equals(OWN) && !Files.exists(file) ? Platform.resource("damascium/shaderpack") : file;
 	}
 
 	/** Where finished programs are kept. */

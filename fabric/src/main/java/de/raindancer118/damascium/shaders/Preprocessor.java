@@ -40,6 +40,8 @@ final class Preprocessor {
 	private final Function<String, Unit> files;
 	private final Macros macros;
 	private final Warnings warnings;
+	/** Not so for .properties files. */
+	private final boolean isGlsl;
 	/** The files that include each other right now. */
 	private final Deque<String> open = new ArrayDeque<>();
 	private final List<Token> out = new ArrayList<>(1 << 12);
@@ -53,15 +55,16 @@ final class Preprocessor {
 	/** How many calls of {@link #expand} lie inside each other. */
 	private int depth;
 
-	private Preprocessor(Function<String, Unit> files, Macros macros, Warnings warnings) {
+	private Preprocessor(Function<String, Unit> files, Macros macros, Warnings warnings, boolean isGlsl) {
 		this.files = files;
 		this.macros = macros.copy();
 		this.warnings = warnings;
+		this.isGlsl = isGlsl;
 	}
 
 	/** @param files gives the file for a path and throws a PackException if there is none */
 	static Result glsl(Unit unit, Function<String, Unit> files, Macros macros, Warnings warnings) {
-		var run = new Preprocessor(files, macros, warnings);
+		var run = new Preprocessor(files, macros, warnings, true);
 		run.runFile(unit);
 		return new Result(run.version, run.extensions, run.out);
 	}
@@ -71,7 +74,7 @@ final class Preprocessor {
 	 * Iris.
 	 */
 	static String properties(Unit unit, Macros macros, Warnings warnings) {
-		var run = new Preprocessor(null, macros, warnings);
+		var run = new Preprocessor(null, macros, warnings, false);
 		run.unit = unit;
 		var text = new StringBuilder();
 		for (int i = 0; i < unit.parts.length;) {
@@ -248,7 +251,11 @@ final class Preprocessor {
 			} else if (macro == null || isOpen(macro)) {
 				to.add(token.isName() && token.text().startsWith("__") ? builtIn(token) : token);
 			} else if (macro.parameters == null) {
-				push(macro, macro.body, token);
+				boolean isHaze = isGlsl && !condition && Haze.isDistance(macro) && Haze.isFactor(to);
+				if (isHaze) {
+					Haze.moveStart(to);
+				}
+				push(macro, isHaze ? Haze.scaled(macro.body[0]) : macro.body, token);
 			} else {
 				var after = next();
 				if (after == null || !after.is("(")) {

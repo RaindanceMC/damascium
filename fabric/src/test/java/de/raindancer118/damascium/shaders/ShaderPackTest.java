@@ -231,11 +231,13 @@ class ShaderPackTest {
 		write("lang/en_US.lang", "option.SIZE=Gr\u00F6\u00DFe\n");
 		write("a.png", "");
 		write("a.png.mcmeta", "{\"texture\": {\"blur\": true, \"clamp\" : false}}");
+		write("c.png.mcmeta", "{\"texture\": {\"blur\": true, \"mipmap\": true}}");
 		try (var pack = open(Map.of())) {
 			assertEquals("Gr\u00F6\u00DFe", pack.language("en_us").get("option.SIZE"));
 			assertTrue(pack.language("de_de").isEmpty());
-			assertEquals(new ShaderPack.Filter(true, false), pack.filter(new TextureSource("/a.png", null)));
-			assertEquals(new ShaderPack.Filter(false, false), pack.filter(new TextureSource("/b.png", null)));
+			assertEquals(new ShaderPack.Filter(true, false, false), pack.filter(new TextureSource("/a.png", null)));
+			assertEquals(new ShaderPack.Filter(false, false, false), pack.filter(new TextureSource("/b.png", null)));
+			assertEquals(new ShaderPack.Filter(true, false, true), pack.filter(new TextureSource("/c.png", null)));
 		}
 	}
 

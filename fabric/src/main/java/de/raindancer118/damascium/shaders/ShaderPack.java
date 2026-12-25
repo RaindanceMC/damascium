@@ -52,7 +52,7 @@ public final class ShaderPack implements AutoCloseable {
 	}
 
 	/** How a texture of the pack is read between and beyond its pixels. */
-	public record Filter(boolean blur, boolean clamp) {}
+	public record Filter(boolean blur, boolean clamp, boolean mipmap) {}
 
 	private final PackSource source;
 	private final Warnings warnings = new Warnings();
@@ -168,15 +168,18 @@ public final class ShaderPack implements AutoCloseable {
 		return source.read(PackPath.normalize(path));
 	}
 
-	/** From the .mcmeta next to the texture. Without one a picture is sharp and repeated, raw data the opposite. */
+	/**
+	 * From the .mcmeta next to the texture. Without one a picture is sharp and repeated, raw data the opposite. Smaller versions of it are
+	 * something that only Damascium knows, elsewhere {@code mipmap} is ignored.
+	 */
 	public Filter filter(TextureSource texture) throws IOException {
 		boolean raw = texture.raw() != null;
 		String path = texture.path() + ".mcmeta";
 		if (texture.fromGame() || !source.isFile(path)) {
-			return new Filter(raw, raw);
+			return new Filter(raw, raw, false);
 		}
 		var tokens = List.of(Lexer.tokens(new String(source.read(path), StandardCharsets.UTF_8)));
-		return new Filter(setting(tokens, "blur", raw), setting(tokens, "clamp", raw));
+		return new Filter(setting(tokens, "blur", raw), setting(tokens, "clamp", raw), setting(tokens, "mipmap", false));
 	}
 
 	private static boolean setting(List<Token> tokens, String name, boolean otherwise) {

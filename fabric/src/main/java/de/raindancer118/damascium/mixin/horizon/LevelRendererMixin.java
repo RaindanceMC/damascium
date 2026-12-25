@@ -36,13 +36,6 @@ abstract class LevelRendererMixin {
 		}
 	}
 
-	@Inject(method = "close", at = @At("HEAD"))
-	private void damascium$finish(CallbackInfo ci) {
-		if (damascium$isPlayers()) {
-			Horizon.finish();
-		}
-	}
-
 	@Inject(method = "allChanged", at = @At("HEAD"))
 	private void damascium$looksChanged(CallbackInfo ci) {
 		if (damascium$isPlayers() && Horizon.current() != null) {

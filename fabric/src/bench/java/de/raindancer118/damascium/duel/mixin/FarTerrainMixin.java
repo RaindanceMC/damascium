@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.duel.mixin;
 
 import de.raindancer118.damascium.engine.FarProof;
-import java.util.function.IntSupplier;
+import de.raindancer118.damascium.engine.FarTerrain;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +19,8 @@ abstract class FarTerrainMixin {
 	private static final boolean duel$PROOF = System.getProperty("duel.proof") != null;
 
 	@Inject(method = "drawVisible", at = @At("HEAD"))
-	private void duel$begin(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width,
+	private void duel$begin(FarTerrain.Programs colored, FarTerrain.Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera,
+			int depthTexture, int width,
 			int height, boolean isStill, CallbackInfo ci) {
 		if (duel$PROOF) {
 			FarProof.begin(depthTexture, width, height);
@@ -27,10 +28,11 @@ abstract class FarTerrainMixin {
 	}
 
 	@Inject(method = "drawVisible", at = @At("RETURN"))
-	private void duel$check(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width,
+	private void duel$check(FarTerrain.Programs colored, FarTerrain.Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera,
+			int depthTexture, int width,
 			int height, boolean isStill, CallbackInfo ci) {
 		if (duel$PROOF) {
-			FarProof.check(this, bindProgram, view, projection, camera, depthTexture, width, height, isStill);
+			FarProof.check(this, colored, view, projection, camera, depthTexture, width, height, isStill);
 		}
 	}
 }

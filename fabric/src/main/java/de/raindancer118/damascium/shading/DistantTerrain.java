@@ -4,10 +4,13 @@ import static org.lwjgl.opengl.GL45C.*;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.shaders.AlphaTest;
+import de.raindancer118.damascium.shaders.Blend;
 import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Inputs;
+import de.raindancer118.damascium.shaders.Program;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.util.List;
@@ -15,6 +18,7 @@ import java.util.Objects;
 import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.inventory.InventoryMenu;
 
 /**
  * The programs and the depth that a pack has for the terrain of Distant Horizons. {@link DistantHorizons} draws with them.
@@ -62,6 +66,11 @@ final class DistantTerrain {
 	final Pipeline pipeline;
 	/** All of these are null if the pack does not know Distant Horizons, nothing of it is visible then. */
 	final Part terrain;
+	/** Null as well if the pack makes other faces out of what it gets, or if they come from Distant Horizons, which has no plants. */
+	final Part plants;
+	/** Without colors, both null if the pack does more with a pixel than to color it. */
+	Part terrainDepth;
+	Part plantsDepth;
 	final Part water;
 	final Part boxes;
 	/** Null if far terrain throws no shadow. */
@@ -77,14 +86,26 @@ final class DistantTerrain {
 	DistantTerrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
 		boolean draws = Distance.isDrawn() && pipeline.dimension.program(ProgramId.DH_TERRAIN) != null;
-		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true)), ATTRIBUTES, OPAQUE, false) : null;
-		water = draws ? part(ProgramId.DH_WATER, DistantInputs.terrain(corners(false)), ATTRIBUTES, OFFSET, false) : null;
+		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true, false)), ATTRIBUTES, OPAQUE, false)
+				: null;
+		boolean hasPlants = draws && Distance.isOwn() && !pipeline.dimension.program(ProgramId.DH_TERRAIN).reshapes();
+		plants = hasPlants ? part(ProgramId.DH_TERRAIN, DistantInputs.plants(corners(true, true)), ATTRIBUTES, OPAQUE, false) : null;
+		water = draws ? part(ProgramId.DH_WATER, water(pipeline.dimension.program(ProgramId.DH_WATER)), ATTRIBUTES, OFFSET, false) : null;
 		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP, false) : null;
 	}
 
 	/** @return null if Distant Horizons draws by itself */
-	private static String corners(boolean areListed) {
-		return FarTerrain.isPossible() ? Sources.lines(FarTerrain.inputs(areListed)) : null;
+	private static String corners(boolean areListed, boolean arePlants) {
+		return FarTerrain.isPossible() ? Sources.lines(FarTerrain.inputs(areListed, arePlants)) : null;
+	}
+
+	private static Inputs water(Program program) {
+		if (!FarTerrain.isPossible() || program.reshapes()) {
+			return DistantInputs.terrain(corners(false, false));
+		}
+		var ofFirst = program.drawBuffers.length == 0 ? program.blend
+				: program.bufferBlends.getOrDefault(program.drawBuffers[0], program.blend);
+		return DistantInputs.water(corners(false, false), !Blend.OFF.equals(ofFirst));
 	}
 
 	/** From now on, whoever has far terrain draws it with these programs. */
@@ -98,15 +119,35 @@ final class DistantTerrain {
 		}
 	}
 
+	/** Once the programs of the picture are translated. */
+	void prepareDepth() {
+		terrainDepth = depthOf(terrain);
+		plantsDepth = depthOf(plants);
+		if (plants != null && plantsDepth == null) {
+			terrainDepth = null;
+		}
+	}
+
+	private Part depthOf(Part part) {
+		var shader = part == null ? null : part.variant.handle().shader.depthOnly();
+		if (shader == null) {
+			return null;
+		}
+		var colored = part.variant;
+		var handle = pipeline.programs.add(colored.program().name + " for the depth", () -> shader, ATTRIBUTES,
+				any -> pipeline.samplerUnits.ofWorld(any, false, true));
+		return new Part(new ProgramVariant(colored.program(), handle, colored.before(), colored.after()), OPAQUE);
+	}
+
 	void prepareShadow() {
 		if (terrain != null && pipeline.dimension.program(ProgramId.DH_SHADOW) != null
 				&& pipeline.properties.flag("dhShadow.enabled", true)) {
-			shadow = part(ProgramId.DH_SHADOW, DistantInputs.terrain(corners(false)), ATTRIBUTES, OFFSET, true);
+			shadow = part(ProgramId.DH_SHADOW, DistantInputs.terrain(corners(false, false)), ATTRIBUTES, OFFSET, true);
 		}
 	}
 
 	private Stream<Part> parts() {
-		return Stream.of(terrain, water, boxes, shadow).filter(Objects::nonNull);
+		return Stream.of(terrain, plants, water, boxes, shadow).filter(Objects::nonNull);
 	}
 
 	Stream<ProgramVariant> variants() {
@@ -210,8 +251,9 @@ final class DistantTerrain {
 		BufferUploader.invalidate();
 		restoreBlending();
 		ScreenQuad.forgetBinding();
+		RenderSystem.setShaderTexture(TextureUnits.ALBEDO, InventoryMenu.BLOCK_ATLAS);
 		restoresBlending = part.variant.use(pipeline);
-		if (part == terrain) {
+		if (part.uniforms == OPAQUE) {
 			pipeline.units.bind(TextureUnits.NEAR_DEPTH, pipeline.depth());
 			glProgramUniform1i(part.id(), part.location(IS_NEAR_DRAWN), pipeline.skyBehindTerrain.coversDistant() ? 1 : 0);
 		}
@@ -230,7 +272,7 @@ final class DistantTerrain {
 	}
 
 	void drawShadow(boolean translucent) {
-		if (shadow == null) {
+		if (shadow == null || !Settings.get().horizonShadows) {
 			return;
 		}
 		if (Distance.isOwn()) {
@@ -268,6 +310,9 @@ final class DistantTerrain {
 	}
 
 	void delete() {
+		if (terrain != null && FarTerrain.isPossible()) {
+			FarTerrain.get().forgetPrograms();
+		}
 		glDeleteTextures(depths);
 		glDeleteFramebuffers(clearing);
 	}

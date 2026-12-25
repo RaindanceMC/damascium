@@ -75,7 +75,8 @@ final class TileMeshes {
 			remove(entry);
 			entry.solid = add(built.solid());
 			entry.clear = add(built.clear());
-			entry.plants = add(built.plants());
+			var plants = built.plants();
+			entry.plants = plants == null ? null : terrain.addPlants(plants.data(), plants.count());
 			entry.state = entry.solid == null && entry.clear == null ? State.NOTHING : State.READY;
 		}
 		built.release();

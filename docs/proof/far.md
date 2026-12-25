@@ -30,13 +30,16 @@ In one picture let `S` be the sections Distant Horizons lists, and `D` the bits 
 **Theorem.** *Every face of `S` that is visible in any pixel is drawn, and nothing is drawn that is not in `S`.*
 
 Let a face `q` of `S` be visible. If it is in `D`, step 1 draws it. If not, it is enough that steps 2 and 3 let it pass. Its box is that of its four corners, grown by 1/64 of a block, which is more than the push of 0.01 and its rounding. The box of its block
-holds the boxes of all entries in it. Both grow by what the pack may move a corner (`docs/PROOF.md`, lemma 8). The depth they are tested against is that of faces in `S`, all of which belong to the picture. So lemma 1 there says that neither is hidden, and
+holds the boxes of all entries in it. Both grow by how far our own faces reach over their edges (`horizon.md`, 4), and by what the pack may move a corner (`docs/PROOF.md`, lemma 8). The depth they are tested against is that of faces in `S`, all of which belong to the picture. So lemma 1 there says that neither is hidden, and
 lemma 41 that neither is turned away. The rest of a whole face and gaps have no picture, `pick.csh` leaves them out.
 
 *Packs with a geometry shader* for `dh_terrain` leave nothing out, as in lemma 8 there.
 
-*Memory of sections that are gone.* `D` only names places in the buffer. When a section goes, `FarTerrain.remove` gives its blocks to section 0, which nobody lists, so step 1 leaves them out. When another one moves in there, step 1 draws what lies there now, and
-step 3 counts just that as drawn. If the new section is in `S`, that is right, and if not, neither step touches it. ∎
+*Memory of sections that are gone.* `D` only names places in the buffer. When a section goes, `FarTerrain.remove` gives its blocks to section 0, which nobody lists, so step 1 leaves them out. Another one may only move in there after the next picture. That one goes over `S`, which the section no longer belongs to, so what it finds does not name these places
+any more. Otherwise step 1 would draw what lies there now as if it was of the kind that was there before: water as ground, for one picture. ∎
+
+*Depth first.* A pack may do a lot for a pixel, and far away faces cover each other many times over. So `FarTerrain` may go through all three steps with programs that only write the depth, and then draw the colors of all it has found. That is lemma 10 of `docs/PROOF.md`: what is left in front has exactly the depth that is there. Where two faces have the same
+depth in a pixel, the later one wins, and which one that is can depend on the way. This only happens along the edge that both share. `Trial` measures both ways and takes the faster one.
 
 *The depth stays exact.* Packs read the depth of the far terrain where the near one covers it, too, for shadows that reach from there into the picture. So the depth of the near terrain never decides here what is left out.
 

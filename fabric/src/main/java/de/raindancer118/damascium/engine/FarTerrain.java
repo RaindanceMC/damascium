@@ -1,9 +1,10 @@
 package de.raindancer118.damascium.engine;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.RingBuffer;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,15 +33,18 @@ public final class FarTerrain {
 	public static final class Mesh {
 		private final int id;
 		private final boolean areTextured;
+		/** {@link #SOLID}, also for what blends, or {@link #PLANTS}. */
+		final int layer;
 		private final int[] layers = new int[Layer.COUNT];
 		/** Null once {@link #store} is through. */
 		private CompletableFuture<FarQuads> packing;
 		int first;
 		int count;
 
-		private Mesh(int id, boolean areTextured) {
+		private Mesh(int id, boolean areTextured, int layer) {
 			this.id = id;
 			this.areTextured = areTextured;
+			this.layer = layer;
 		}
 
 		/** @return 0 until they are on the graphics card */
@@ -54,6 +58,16 @@ public final class FarTerrain {
 	private static final int LISTED = 1;
 	/** Together with {@link #LISTED}, if its faces have a texture instead of a second color. */
 	private static final int TEXTURED = 2;
+	/**
+	 * What {@link #drawVisible} draws with. Each of these binds a program with all it needs but the corners, and returns its number.
+	 *
+	 * @param plants null if none are listed
+	 */
+	public record Programs(IntSupplier solid, IntSupplier plants) {}
+
+	/** Where a picture is seen from, its size, and whether no pack moves anything in it. */
+	record Picture(Viewpoint viewpoint, int width, int height, boolean isStill) {}
+
 	/** Blocks that a group of far.csh goes over. */
 	private static final int RUN = 64;
 	private static final int RUN_BYTES = 8;
@@ -62,12 +76,22 @@ public final class FarTerrain {
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
 	/** Where a program finds which faces to draw. */
 	static final int LIST_BINDING = TerrainPasses.FIRST_STORAGE + 3;
+	/** The layers in {@link #visible}, as in fartest.glsl. */
+	static final int SOLID = 0;
+	static final int PLANTS = 1;
+	/** Where they begin in the number of a block. */
+	private static final int LAYER_BIT = 27;
+	private static final int TEXTURES_BINDING = TerrainPasses.FIRST_STORAGE + 4;
 	private static final int FEEDBACK_BINDING = TerrainPasses.FIRST_STORAGE + 5;
 	/** Enough for more than Distant Horizons can show at all. Some drivers let a shader see much less. */
 	private static final long LEAST_LIMIT = 1L << 30;
 
 	/** Each takes about a megabyte. */
 	private static final int MOST_PACKERS = 8;
+	/** How large a block stays for plants, in pixels for each that an edge of far terrain may be off. See docs/proof/horizon.md, 5 */
+	private static final float PLANT_PIXELS = 2 / 3F;
+	/** How far faces reach over their edges, in pixels in the middle of the picture. See docs/proof/horizon.md, 4. */
+	static final float OVERLAP = 1 / 64F;
 
 	private static Boolean isPossible;
 	private static FarTerrain only;
@@ -77,26 +101,34 @@ public final class FarTerrain {
 	private final Buffer entries = Buffer.large((long) arena.capacity() * FarQuads.BYTES, (long) mostEntries * FarQuads.BYTES);
 	private final Buffer blocks = Buffer.large((long) arena.capacity() / Quads.BLOCK * FarQuads.BLOCK_BYTES,
 			(long) mostEntries / Quads.BLOCK * FarQuads.BLOCK_BYTES);
-	final VisibleQuads visible = new VisibleQuads(pickProgram(), arena.capacity(), mostEntries);
+	private final Program pick = pickProgram();
+	final VisibleQuads visible = new VisibleQuads(pick, arena.capacity(), mostEntries);
 	private final Program cull = cullProgram();
 	private final CornerFeedback feedback = new CornerFeedback();
 	private final DepthTest depthTest = new DepthTest(feedback);
 	/** Without a shader pack nobody moves the corners. */
 	private final DepthTest stillTest = new DepthTest(null);
+	/** Whether the depth comes first. */
+	private final Trial trial = new Trial();
+	private final GpuStopwatch stopwatch = new GpuStopwatch(trial::took);
 	private final Buffer indices = TerrainRenderer.quadIndices(QuadLists.CHUNK);
 	private final int vertexArray = GL45C.glCreateVertexArrays();
 	/** Draws and runs of blocks, new in every picture. */
 	private final RingBuffer numbers = new RingBuffer(1 << 18);
 
+	private final Buffer textures = new Buffer(1 << 13);
 	private final Buffer places = new Buffer(1 << 12);
-	/** What {@link #places} should hold, and what it does. */
-	private ByteBuffer newPlaces = buffer(1 << 12);
-	private ByteBuffer oldPlaces = buffer(1 << 12);
+	private final ListTable table = new ListTable(1 << 12);
+	/** What {@link #places} has to hold for the list that is being made. */
+	private ByteBuffer newPlaces;
 
 	/** What other threads are packing. */
 	private final ArrayDeque<Mesh> waiting = new ArrayDeque<>();
 	private final ArrayDeque<FarQuads> packers = new ArrayDeque<>();
 	private final ArrayDeque<Integer> freeIds = new ArrayDeque<>();
+	/** Gone, but the next picture still starts with what the last one has seen of them. */
+	private final List<Mesh> leaving = new ArrayList<>();
+	private int stored;
 	/** The first one is nobody's, see {@link #remove}. */
 	private int ids = 1;
 
@@ -140,20 +172,18 @@ public final class FarTerrain {
 	}
 
 	private static Program cullProgram() {
-		return Program.compute("far", "LOOSE");
+		return Program.compute("far", "LOOSE", "FAR");
 	}
 
 	/**
 	 * @param isListed whether the draws only name what is visible, or go over all of it
+	 * @param arePlants whether the faces are the sheets of plants
 	 * @return what a program needs to find the corners. It declares iris_Place, iris_Color and iris_Extra, and has to be called with
 	 * damascium_inputs() before the main function of the pack and with damascium_outputs() after it.
 	 */
-	public static String inputs(boolean isListed) {
-		return (isListed ? "#define DAMASCIUM_LISTED\n" : "") + ShaderTexts.whole("farpack.glsl");
-	}
-
-	private static ByteBuffer buffer(int bytes) {
-		return ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
+	public static String inputs(boolean isListed, boolean arePlants) {
+		return (isListed ? "#define DAMASCIUM_LISTED\n" : "") + (arePlants ? "#define PLANTS\n" : "") + ShaderTexts.whole("farpack.glsl")
+				+ ShaderTexts.whole("pattern.glsl") + ShaderTexts.whole("look.glsl");
 	}
 
 	/**
@@ -164,10 +194,19 @@ public final class FarTerrain {
 	 * @param areTextured whether they have textures from {@link FarTextures}
 	 */
 	public Mesh add(ByteBuffer data, int quads, boolean areTextured) {
+		return add(data, quads, areTextured, SOLID);
+	}
+
+	/** The same for the sheets of plants, which can be seen from both sides. */
+	public Mesh addPlants(ByteBuffer data, int quads) {
+		return add(data, quads, true, PLANTS);
+	}
+
+	private Mesh add(ByteBuffer data, int quads, boolean areTextured, int layer) {
 		if (waiting.size() == MOST_PACKERS) {
 			store(waiting.pop());
 		}
-		var mesh = new Mesh(freeIds.isEmpty() ? ids++ : freeIds.pop(), areTextured);
+		var mesh = new Mesh(freeIds.isEmpty() ? ids++ : freeIds.pop(), areTextured, layer);
 		var copy = MemoryUtil.memAlloc(quads * FarQuads.QUAD_BYTES);
 		MemoryUtil.memCopy(MemoryUtil.memAddress(data), MemoryUtil.memAddress(copy), copy.capacity());
 		var packer = packers.isEmpty() ? new FarQuads() : packers.pop();
@@ -189,12 +228,26 @@ public final class FarTerrain {
 			waiting.remove(mesh);
 		} else if (mesh.count > 0) {
 			visible.listing.account(mesh.layers, -1);
-			// The next picture still starts with the faces of this one. In blocks of nobody they are left out
+			// In blocks of nobody faces are left out
 			blocks.clear((long) mesh.first / Quads.BLOCK * FarQuads.BLOCK_BYTES, (long) mesh.count / Quads.BLOCK * FarQuads.BLOCK_BYTES);
-			arena.give(mesh.first, mesh.count);
-			shrink();
+			leaving.add(mesh);
+			stored--;
+			if (stored == 0) {
+				visible.forgetAll();
+				giveBack();
+			}
 		}
 		freeIds.push(mesh.id);
+	}
+
+	/** Others may have the places of what is gone, once a picture was drawn without it. See docs/proof/far.md, 3 */
+	private void giveBack() {
+		if (leaving.isEmpty()) {
+			return;
+		}
+		leaving.forEach(mesh -> arena.give(mesh.first, mesh.count));
+		leaving.clear();
+		shrink();
 	}
 
 	/** Gives back memory once much of it is empty. */
@@ -236,8 +289,9 @@ public final class FarTerrain {
 		}
 		entries.write((long) mesh.first * FarQuads.BYTES, packer.entries());
 		blocks.write((long) mesh.first / Quads.BLOCK * FarQuads.BLOCK_BYTES, packer.blocks());
-		mesh.layers[0] = mesh.count;
+		mesh.layers[mesh.layer] = mesh.count;
 		visible.listing.account(mesh.layers, 1);
+		stored++;
 	}
 
 	private void grow(int count) {
@@ -257,11 +311,7 @@ public final class FarTerrain {
 		listed.clear();
 		storeFinished();
 		int bytes = ids * PLACE_BYTES + near.bytes();
-		if (newPlaces.capacity() < bytes) {
-			newPlaces = buffer(2 * bytes);
-		}
-		newPlaces.limit(bytes);
-		MemoryUtil.memSet(newPlaces.slice(0, bytes), 0);
+		newPlaces = table.begin(bytes);
 		newPlaces.putInt(0, ids).putInt(4, near.side).putInt(8, near.height);
 		near.write(newPlaces, ids * PLACE_BYTES);
 	}
@@ -280,67 +330,121 @@ public final class FarTerrain {
 	}
 
 	private void writePlaces() {
-		if (newPlaces.slice(0, newPlaces.limit()).equals(oldPlaces.slice(0, oldPlaces.limit()))) {
-			return;
+		var changes = table.changes();
+		if (changes != null) {
+			places.ensure(changes.capacity(), false);
+			places.write(0, changes);
 		}
-		places.ensure(newPlaces.capacity(), false);
-		places.write(0, newPlaces);
-		var written = newPlaces;
-		newPlaces = oldPlaces;
-		oldPlaces = written;
 	}
 
 	/**
-	 * Draws what is visible of the listed meshes.
-	 * @param bindProgram binds the program of the pack with all it needs but the corners, and returns its number
+	 * Draws what is visible of the listed meshes, first everything solid and then the plants.
+	 *
+	 * @param ofDepth leave out the same pixels as the others and write the same depth, but no color. Null if there are none
 	 * @param depthTexture that it draws into
-	 * @param isStill whether the program leaves all corners where they are. Those of shader packs may not
+	 * @param isStill whether the programs leave all corners where they are. Those of shader packs may not
 	 */
-	public void drawVisible(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width,
-			int height, boolean isStill) {
+	public void drawVisible(Programs colored, Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture,
+			int width, int height, boolean isStill) {
 		writePlaces();
 		if (listed.isEmpty()) {
 			return;
 		}
-		var viewpoint = new Viewpoint(view, projection, camera);
-		bindListed(bindProgram, viewpoint, width, height, isStill);
-		VisibleQuads.draw(visible.last, 0);
-		visible.begin();
-		var depthTest = isStill ? stillTest : this.depthTest;
-		depthTest.look(depthTexture, width, height, viewpoint);
-		cull(viewpoint, depthTest);
-		entries.bindStorage(0);
-		visible.pick(depthTest, viewpoint);
-		bindListed(bindProgram, viewpoint, width, height, isStill);
-		VisibleQuads.drawNew(visible.next, 0);
+		var picture = new Picture(new Viewpoint(view, projection, camera), width, height, isStill);
+		if (ofDepth == null) {
+			findVisible(colored, true, picture, depthTexture);
+		} else {
+			drawFaster(colored, ofDepth, picture, depthTexture);
+		}
 		visible.keep();
+		giveBack();
 		if (!isStill) {
 			feedback.update();
 		}
 		TerrainRenderer.release();
 	}
 
-	void bindListed(IntSupplier bindProgram, Viewpoint viewpoint, int width, int height, boolean isStill) {
-		var program = bind(bindProgram, viewpoint);
-		if (!isStill) {
-			feedback.ask(program, 0, viewpoint, width, height);
+	/** Either at once, or first the depth and then the colors of what is in front. See docs/PROOF.md, lemma 10 */
+	private void drawFaster(Programs colored, Programs ofDepth, Picture picture, int depthTexture) {
+		trial.look(picture.viewpoint.view());
+		boolean depthFirst = trial.second();
+		if (trial.wantsTime()) {
+			stopwatch.start(depthFirst);
+		}
+		if (depthFirst) {
+			findVisible(ofDepth, false, picture, depthTexture);
+			bindListed(colored.solid, SOLID, picture);
+			RenderSystem.depthMask(false);
+			VisibleQuads.draw(visible.next, SOLID);
+			if (colored.plants != null) {
+				bindListed(colored.plants, PLANTS, picture);
+				RenderSystem.depthMask(false);
+				VisibleQuads.draw(visible.next, PLANTS);
+			}
+			RenderSystem.depthMask(true);
+		} else {
+			findVisible(colored, true, picture, depthTexture);
+		}
+		stopwatch.stop();
+	}
+
+	/** Draws what the last picture found, then finds out what else can be seen and draws that. */
+	private void findVisible(Programs with, boolean hasColors, Picture picture, int depthTexture) {
+		bindListed(with.solid, SOLID, picture);
+		maskColors(hasColors);
+		VisibleQuads.draw(visible.last, SOLID);
+		visible.begin();
+		var depthTest = picture.isStill ? stillTest : this.depthTest;
+		depthTest.look(depthTexture, picture.width, picture.height, picture.viewpoint);
+		cull(picture, depthTest);
+		entries.bindStorage(0);
+		pick.use();
+		describe(pick, picture);
+		visible.pick(depthTest, picture.viewpoint);
+		bindListed(with.solid, SOLID, picture);
+		maskColors(hasColors);
+		VisibleQuads.drawNew(visible.next, SOLID);
+		if (with.plants != null) {
+			bindListed(with.plants, PLANTS, picture);
+			maskColors(hasColors);
+			VisibleQuads.draw(visible.next, PLANTS);
+		}
+		maskColors(true);
+	}
+
+	private static void maskColors(boolean areDrawn) {
+		RenderSystem.colorMask(areDrawn, areDrawn, areDrawn, areDrawn);
+	}
+
+	void bindListed(IntSupplier bindProgram, int layer, Picture picture) {
+		var program = bind(bindProgram, picture.viewpoint, seam(picture));
+		if (layer == PLANTS) {
+			program.set("damascium_Fine", fine(picture));
+		}
+		if (!picture.isStill) {
+			feedback.ask(program, layer, picture.viewpoint, picture.width, picture.height);
 			feedback.bind(FEEDBACK_BINDING);
 		}
 		visible.list.bindStorage(LIST_BINDING);
 	}
 
-	private Program bind(IntSupplier bindProgram, Viewpoint viewpoint) {
+	/** @param seam by which angle faces reach over their edges */
+	private Program bind(IntSupplier bindProgram, Viewpoint viewpoint, float seam) {
 		var program = programs.computeIfAbsent(bindProgram.getAsInt(), Program::of);
 		viewpoint.setCamera(program, "damascium_CameraBlock", "damascium_CameraOffset");
+		program.set("damascium_Seam", seam);
 		entries.bindStorage(TerrainPasses.FIRST_STORAGE);
 		blocks.bindStorage(TerrainPasses.FIRST_STORAGE + 1);
 		places.bindStorage(TerrainPasses.FIRST_STORAGE + 2);
+		program.set("damascium_IsTextured", Settings.get().horizonTextures ? 1 : 0);
+		FarTextures.upload(textures);
+		textures.bindStorage(TEXTURES_BINDING);
 		TerrainRenderer.bindVertexArray(vertexArray);
 		return program;
 	}
 
 	/** Finds the blocks in which something could be visible. */
-	private void cull(Viewpoint viewpoint, DepthTest depthTest) {
+	private void cull(Picture picture, DepthTest depthTest) {
 		int runs = listed.stream().mapToInt(mesh -> (mesh.count / Quads.BLOCK + RUN - 1) / RUN).sum();
 		int bytes = runs * RUN_BYTES;
 		int offset = numbers.take(bytes, STORAGE_ALIGN);
@@ -348,7 +452,7 @@ public final class FarTerrain {
 		for (var mesh : listed) {
 			int end = (mesh.first + mesh.count) / Quads.BLOCK;
 			for (int block = mesh.first / Quads.BLOCK; block < end; block += RUN) {
-				MemoryUtil.memPutInt(at, block);
+				MemoryUtil.memPutInt(at, mesh.layer << LAYER_BIT | block);
 				MemoryUtil.memPutInt(at + 4, Math.min(RUN, end - block));
 				at += RUN_BYTES;
 			}
@@ -360,22 +464,53 @@ public final class FarTerrain {
 		cull.use();
 		cull.set("Total", runs);
 		cull.set("Region", visible.listing.blocks);
-		var viewProjection = viewpoint.viewProjection(new Matrix4f());
+		describe(cull, picture);
+		var viewProjection = picture.viewpoint.viewProjection(new Matrix4f());
 		for (int i = 0; i < planes.length; i++) {
 			viewProjection.frustumPlane(i, planes[i]);
 		}
 		cull.set("Planes", planes);
-		depthTest.describe(cull, viewpoint);
+		depthTest.describe(cull, picture.viewpoint);
 		// As ROW in frame.glsl
 		int row = 1 << 15;
 		GL43C.glDispatchCompute(Math.min(runs, row), (runs + row - 1) / row, 1);
 	}
 
+	/** Tells a test how the corners will be moved. Only faces with textures reach over their edges. */
+	private void describe(Program test, Picture picture) {
+		test.set("Fine", fine(picture));
+		test.set("Seam", listed.stream().anyMatch(mesh -> mesh.areTextured) ? seam(picture) : 0);
+	}
+
+	/** @return at how many blocks of distance plants stop shrinking. See docs/proof/horizon.md, 5 */
+	private static float fine(Picture picture) {
+		float pixels = picture.height * picture.viewpoint.projection().m11() / 2;
+		return pixels / (PLANT_PIXELS * Settings.get().horizonError);
+	}
+
+	private static float seam(Picture picture) {
+		return seam(picture.viewpoint, picture.height, OVERLAP);
+	}
+
+	/** @return as damascium_Seam, for an overlap in pixels in the middle of a picture with that many lines. See docs/proof/horizon.md, 4 */
+	private static float seam(Viewpoint viewpoint, int height, float overlap) {
+		return overlap * 2 / (height * viewpoint.projection().m11());
+	}
+
 	/**
 	 * Draws the listed meshes as they are, for what blends and for the light.
-	 * @param bindProgram as for {@link #drawVisible}
+	 * @param bindProgram like those of {@link Programs}
 	 */
 	public void drawAll(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera) {
+		drawAll(bindProgram, new Viewpoint(view, projection, camera), 0);
+	}
+
+	/** Like {@link #drawAll}, but in a picture of that height all faces reach over their edges by a part of a pixel. */
+	void drawWider(IntSupplier bindProgram, Viewpoint viewpoint, int height, float overlap) {
+		drawAll(bindProgram, viewpoint, seam(viewpoint, height, overlap));
+	}
+
+	private void drawAll(IntSupplier bindProgram, Viewpoint viewpoint, float seam) {
 		writePlaces();
 		if (listed.isEmpty()) {
 			return;
@@ -394,19 +529,19 @@ public final class FarTerrain {
 				at += COMMAND_BYTES;
 			}
 		}
-		bind(bindProgram, new Viewpoint(view, projection, camera));
+		bind(bindProgram, viewpoint, seam);
 		GL30C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, numbers.id());
 		VisibleQuads.drawIndirect(offset, draws);
 		TerrainRenderer.release();
 	}
 
-	/**
-	 * Another pack comes, and its programs may get the numbers of the old ones.
-	 *
-	 * @param reshapes whether it makes triangles of its own behind the corners
-	 */
+	/** @param reshapes whether the pack that comes makes triangles of its own behind the corners */
 	public void restart(boolean reshapes) {
-		programs.clear();
 		feedback.restart(reshapes);
+	}
+
+	/** The programs of a pack are gone, and whichever comes next may get their numbers, even {@link FarPainter}'s. */
+	public void forgetPrograms() {
+		programs.clear();
 	}
 }

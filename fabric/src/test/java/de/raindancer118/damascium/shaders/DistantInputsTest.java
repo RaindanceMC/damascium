@@ -38,6 +38,19 @@ class DistantInputsTest {
 			}
 			""";
 
+	/** What the pack needs of FarTerrain.inputs and FarLook. */
+	private static final String CORNERS = """
+			uvec4 iris_Place = uvec4(gl_VertexID); vec4 iris_Color = vec4(1); uvec4 iris_Extra = uvec4(0);
+			vec3 damascium_from = vec3(0); vec2 damascium_onFace = vec2(0); uvec2 damascium_pattern = uvec2(1);
+			void damascium_inputs() {} void damascium_outputs() {}
+			vec4 iris_vertex() { return vec4(damascium_from, 1); }
+			vec3 damascium_graded(vec3 color, vec3 from) { return color; }
+			vec2 farSizeOf(uvec2 pattern) { return vec2(pattern); }
+			float farShade(vec2 onFace, vec2 pixel, uvec2 pattern) { return 0.1 * onFace.x; }
+			vec3 farPattern(sampler2D atlas, vec2 onFace, vec2 right, vec2 up, uvec2 pattern) { return texture(atlas, onFace).rgb; }
+			vec4 farBlade(sampler2D atlas, vec2 onFace, uvec2 pattern) { return texture(atlas, onFace); }
+			""";
+
 	@TempDir
 	Path folder;
 
@@ -47,9 +60,13 @@ class DistantInputsTest {
 	}
 
 	private Shader translate(ProgramId id, Inputs inputs) throws Exception {
+		return translate(id, FRAGMENT, inputs);
+	}
+
+	private Shader translate(ProgramId id, String fragment, Inputs inputs) throws Exception {
 		var shaders = Files.createDirectories(folder.resolve("shaders"));
 		Files.writeString(shaders.resolve(id.file + ".vsh"), VERTEX);
-		Files.writeString(shaders.resolve(id.file + ".fsh"), FRAGMENT);
+		Files.writeString(shaders.resolve(id.file + ".fsh"), fragment);
 		var macros = StandardMacros.of("1.21.1", "1.8.8", "LINUX", "4.6.0", "4.60", "NVIDIA Corporation", "RTX", List.of());
 		try (var pack = ShaderPack.open(folder, Map.of(), macros, Set.of())) {
 			return pack.dimension("minecraft:overworld").program(id).translate(inputs, AlphaTest.OFF);
@@ -83,6 +100,28 @@ class DistantInputsTest {
 		assertFalse(shader.sources.get(Stage.VERTEX).contains("Near"));
 		assertTrue(shader.samplers.stream().anyMatch(sampler -> sampler.name().equals("iris_NearDepth")));
 		assertFalse(translate(ProgramId.DH_WATER, DistantInputs.terrain(null)).sources.get(Stage.FRAGMENT).contains("Near"));
+	}
+
+	/** Also if functions of the pack call something else like its color. */
+	@Test
+	void eachPixelHasAColorOfItsOwn() throws Exception {
+		var shaders = Files.createDirectories(folder.resolve("shaders"));
+		String pack = FRAGMENT.replace("void main() {", "vec4 half(vec4 color) { color *= 0.5; return color; }\nvoid main() {")
+				.replace("= color *", "= half(color) * color.a *");
+		var shader = translate(ProgramId.DH_TERRAIN, pack, DistantInputs.opaqueTerrain(CORNERS));
+		assertNull(Glslang.check(shaders, shader));
+		String fragment = shader.sources.get(Stage.FRAGMENT);
+		assertTrue(fragment.contains("vec4 iris_own_color = damascium_times(color, damascium_patterned("), fragment);
+		assertTrue(fragment.contains("half(iris_own_color) * iris_own_color.a"), fragment);
+	}
+
+	@Test
+	void plantsHaveHoles() throws Exception {
+		var shader = translate(ProgramId.DH_TERRAIN, DistantInputs.plants(CORNERS));
+		assertNull(Glslang.check(folder, shader));
+		String fragment = shader.sources.get(Stage.FRAGMENT);
+		assertTrue(fragment.contains(").a < 0.1) discard; if (iris_isBehindNear()) { iris_main();"), fragment);
+		assertTrue(shader.sources.get(Stage.VERTEX).contains("int dhMaterialId = 1;"), shader.sources.get(Stage.VERTEX));
 	}
 
 	@Test

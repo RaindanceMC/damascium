@@ -56,6 +56,8 @@ public final class Inputs {
 	final Map<String, Value> everywhere = new HashMap<>();
 	/** See {@link #pass}. */
 	final Map<String, Value> passed = new HashMap<>();
+	/** Those of them that every pixel gets between the corners. */
+	final Set<String> blended = new HashSet<>();
 	/** Attributes that stay what they are in the pack. */
 	final Set<String> kept = new HashSet<>();
 	/** See {@link #main(String)}, null if the main() of the pack just runs once. */
@@ -64,6 +66,14 @@ public final class Inputs {
 	boolean depthFirst;
 	/** See {@link #hiddenIf}, null if every color counts. */
 	String hidden;
+	/** See {@link #leftOutIf}, null if no pixel is. */
+	String leftOut;
+	/** See {@link #finish}, null if the first color is right as it is. */
+	String finish;
+	/** See {@link #tint}, null if all pixels of a face have the colors of its corners. */
+	String tinted;
+	/** See {@link #scaleReflections}, null if they are right as they are. */
+	String reflected;
 	/** Instead of this for programs that widen lines themselves, or null. */
 	Inputs unwidened;
 
@@ -103,6 +113,35 @@ public final class Inputs {
 		return this;
 	}
 
+	/** Like {@link #pass}, but what changes from corner to corner. Not for programs with a geometry shader, that gets the first one. */
+	public Inputs blend(String name, String type, String expression) {
+		blended.add(name);
+		return pass(name, type, expression);
+	}
+
+	/** @param color GLSL for another color, with %s for the first one that the pack writes with its alpha */
+	public Inputs finish(String color) {
+		finish = color;
+		return this;
+	}
+
+	/**
+	 * For a color that is not the same in all of a face, or changes other than from corner to corner. Without effect if the pack hides what
+	 * it does with the color, or has a geometry shader.
+	 *
+	 * @param color GLSL for the color of a pixel, with %s for the one that the pack got from the corners. That is a vec3 or a vec4
+	 */
+	public Inputs tint(String color) {
+		tinted = color;
+		return this;
+	}
+
+	/** @param part GLSL for how much of a color a reflection covers, with %s for what the pack wants. That is a float or a vec3 */
+	public Inputs scaleReflections(String part) {
+		reflected = part;
+		return this;
+	}
+
 	/**
 	 * For what is drawn twice: only its depth with {@link Shader#depthOnly}, then its colors where the depth is the same. Both programs
 	 * calculate exactly the same positions.
@@ -121,6 +160,14 @@ public final class Inputs {
 	 */
 	public Inputs hiddenIf(String condition) {
 		hidden = condition;
+		return this;
+	}
+
+	/**
+	 * @param condition GLSL for the fragment shader that is true for pixels which do not belong to the face, like the holes of a texture
+	 */
+	public Inputs leftOutIf(String condition) {
+		leftOut = condition;
 		return this;
 	}
 

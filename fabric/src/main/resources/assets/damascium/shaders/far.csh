@@ -6,7 +6,7 @@ layout(local_size_x = 64) in;
 #include "far.glsl"
 #include "fartest.glsl"
 
-layout(std430, binding = 1) readonly buffer Runs { uvec2 runs[]; }; // the first block and how many, one group of work at most
+layout(std430, binding = 1) readonly buffer Runs { uvec2 runs[]; }; // the first block, with the layer from bit 27 on, and how many. One group of work at most
 layout(std430, binding = 5) writeonly buffer Work { uvec2 work[]; };
 
 uniform int Total; // runs
@@ -21,13 +21,18 @@ void main() {
 	if (gl_LocalInvocationID.x >= run.y) {
 		return;
 	}
-	uint block = run.x + gl_LocalInvocationID.x;
+	uint layer = run.x >> 27;
+	uint block = (run.x & 0x7FFFFFFu) + gl_LocalInvocationID.x;
 	uvec3 low = farPlace(blocks[block].words[0], blocks[block].words[1]);
 	uvec3 high = uvec3(blocks[block].words[1] >> 16, blocks[block].words[2] & 0xFFFFu, blocks[block].words[2] >> 16);
 	uint sides = blocks[block].words[3] >> 24;
 	vec3 origin = farOrigin(block);
-	float reach = PUSH + spare(origin + vec3(low), vec3(high - low));
-	if (sides == 0u || !inView(origin + vec3(low) - reach, origin + vec3(high) + reach) || !canBeSeen(origin, low, high, sides)) {
+	vec3 reach = PUSH + farReach(origin + vec3(low) - PUSH, vec3(high - low) + 2.0 * PUSH, sides);
+	reach += spare(origin + vec3(low) - reach, vec3(high - low) + 2.0 * reach);
+	if (layer == SHEETS) {
+		reach += 0.5 + farMostGrowth(origin + vec3(low), vec3(high - low));
+	}
+	if (sides == 0u || !inView(origin + vec3(low) - reach, origin + vec3(high) + reach) || !canBeSeen(origin, low, high, sides, layer)) {
 		return;
 	}
 	uint entry = atomicAdd(entries, 1u);
@@ -37,6 +42,6 @@ void main() {
 		if (groups > ROW) {
 			atomicMax(groupsY, (groups + ROW - 1u) / ROW);
 		}
-		work[entry] = uvec2(block, 0xFFFFFFFFu);
+		work[entry] = uvec2(layer << 27 | block, 0xFFFFFFFFu);
 	}
 }

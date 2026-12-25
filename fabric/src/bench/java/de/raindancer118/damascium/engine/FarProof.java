@@ -2,7 +2,6 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.FloatBuffer;
-import java.util.function.IntSupplier;
 import java.util.stream.IntStream;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -34,23 +33,27 @@ public final class FarProof {
 		read(depthTexture, before);
 	}
 
-	public static void check(Object renderer, IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture,
-			int width, int height, boolean isStill) {
+	public static void check(Object renderer, FarTerrain.Programs with, Matrix4f view, Matrix4f projection,
+			Vec3 camera, int depthTexture, int width, int height, boolean isStill) {
 		var terrain = (FarTerrain) renderer;
-		int[] entries = terrain.listed.stream().flatMapToInt(mesh -> IntStream.range(mesh.first, mesh.first + mesh.count)).toArray();
-		if (entries.length == 0) {
+		int[] solid = entries(terrain, FarTerrain.SOLID);
+		int[] plants = with.plants() == null ? new int[0] : entries(terrain, FarTerrain.PLANTS);
+		if (solid.length + plants.length == 0) {
 			return;
 		}
 		var real = MemoryUtil.memAllocFloat(width * height);
 		var full = MemoryUtil.memAllocFloat(width * height);
 		read(depthTexture, real);
 		GL45C.glTextureSubImage2D(depthTexture, 0, 0, 0, width, height, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, before);
-		terrain.bindListed(bindProgram, new Viewpoint(view, projection, camera), width, height, isStill);
-		RenderSystem.colorMask(false, false, false, false);
-		RenderSystem.depthMask(true);
-		ProofQuads.bindList(entries, FarTerrain.LIST_BINDING);
-		ProofQuads.drawListed(entries.length);
-		RenderSystem.colorMask(true, true, true, true);
+		var picture = new FarTerrain.Picture(new Viewpoint(view, projection, camera), width, height, isStill);
+		// The plants before had it off
+		RenderSystem.enableCull();
+		terrain.bindListed(with.solid(), FarTerrain.SOLID, picture);
+		draw(solid);
+		if (plants.length > 0) {
+			terrain.bindListed(with.plants(), FarTerrain.PLANTS, picture);
+			draw(plants);
+		}
 		TerrainRenderer.release();
 		read(depthTexture, full);
 		for (int i = 0; i < width * height; i++) {
@@ -61,8 +64,21 @@ public final class FarProof {
 		MemoryUtil.memFree(real);
 		MemoryUtil.memFree(full);
 		frames++;
-		all += entries.length;
+		all += solid.length + plants.length;
 		drawn += CullingNumbers.quads(terrain.visible.last);
+	}
+
+	private static int[] entries(FarTerrain terrain, int layer) {
+		return terrain.listed.stream().filter(mesh -> mesh.layer == layer)
+				.flatMapToInt(mesh -> IntStream.range(mesh.first, mesh.first + mesh.count)).toArray();
+	}
+
+	private static void draw(int[] entries) {
+		RenderSystem.colorMask(false, false, false, false);
+		RenderSystem.depthMask(true);
+		ProofQuads.bindList(entries, FarTerrain.LIST_BINDING);
+		ProofQuads.drawListed(entries.length);
+		RenderSystem.colorMask(true, true, true, true);
 	}
 
 	private static void read(int texture, FloatBuffer into) {

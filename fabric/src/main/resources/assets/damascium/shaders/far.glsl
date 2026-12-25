@@ -41,6 +41,30 @@ bool farIsSet(FarPlace bits, uint bit) {
 	return (found >> (bit & 31u) & 1u) != 0u;
 }
 
+// Plants stop shrinking at a distance of so many blocks. Beyond that some of them grow, and the others are left out. See
+// docs/proof/horizon.md, 5
+float farGrowth(float away, float fine) {
+	return max(away / fine - 1.0, 0.0);
+}
+
+// Whether the sheet with this lowest corner in the world is one of those that grow
+bool farStays(ivec3 corner, vec2 size, float growth, float tolerance) {
+	uvec3 seed = uvec3(corner) * uvec3(0x8DA6B343u, 0xD8163841u, 0xCB1AB31Fu);
+	uint number = seed.x ^ seed.y ^ seed.z;
+	number = (number ^ number >> 15) * 0x2C1B3C6Du;
+	number = (number ^ number >> 12) * 0x297A2D39u;
+	number ^= number >> 15;
+	return float(number >> 8) / 16777216.0 < size.x * size.y / ((size.x + growth) * (size.y + growth)) + tolerance;
+}
+
+// How much a face may reach over its edges, for each block that it is away
+const float FAR_MOST_OVERLAP = 1.0 / 64.0;
+
+// Along both axes of a side, and then away from it
+vec3 farOnPlane(vec3 place, uint side) {
+	return side < 2u ? place.xzy : side < 4u ? place : place.zyx;
+}
+
 // How far a face reaches along x, y and z
 uvec3 farSize(uint side, uint along, uint across) {
 	return side < 2u ? uvec3(along, 0u, across) : side < 4u ? uvec3(along, across, 0u) : uvec3(0u, across, along);

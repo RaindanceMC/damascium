@@ -18,8 +18,10 @@ final class LegacyValues {
 			Map.of("vaPosition", "vec3", "vaColor", "vec4", "vaNormal", "vec3", "vaUV0", "vec2", "vaUV1", "vec2", "vaUV2", "vec2"));
 
 	/** Noble asks newer versions of Distant Horizons for textures. */
-	private static final Map<String, List<Token>> FUNCTIONS = Map.of("dh_hasTexture", Lexer.list("bool dh_hasTexture() { return false; }"),
-			"dh_sampleTexture", Lexer.list("vec4 dh_sampleTexture() { return vec4(0); }"));
+	private static final Map<String, List<Token>> DECLARATIONS = Map.of(
+			"dh_hasTexture", Lexer.list("bool dh_hasTexture() { return false; }"),
+			"dh_sampleTexture", Lexer.list("vec4 dh_sampleTexture() { return vec4(0); }"),
+			Haze.REACH, Lexer.list("uniform float " + Haze.REACH + ";"), Haze.START, Lexer.list("uniform float " + Haze.START + ";"));
 
 	static {
 		putTyped(ATTRIBUTES, "gl_Vertex", "vec4", "vec4(0, 0, 0, 1)");
@@ -88,8 +90,8 @@ final class LegacyValues {
 		return TYPES.getOrDefault(name, value.type());
 	}
 
-	/** The whole function, or null. */
-	static List<Token> function(String name) {
-		return FUNCTIONS.get(name);
+	/** The whole function or uniform, or null. */
+	static List<Token> declaration(String name) {
+		return DECLARATIONS.get(name);
 	}
 }

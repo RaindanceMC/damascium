@@ -47,7 +47,8 @@ public final class HorizonServer {
 		world = ChunkBlocks.World.of(level);
 		var folder = StoredWorld.folder(level);
 		var store = new TileStore(folder, "horizon", level.dimension(), biomes, level.getServer().getFixerUpper());
-		keeper = new TileKeeper(store, StoredWorld.of(level, folder, world), null, new ChunkPos(level.getSharedSpawnPos()), new BlockShapes(),
+		keeper = new TileKeeper(store, StoredWorld.of(level, folder, world), null, new ChunkPos(level.getSharedSpawnPos()),
+				new BlockShapes(),
 				world.hasSky(), versions::remove, null);
 	}
 
@@ -113,7 +114,7 @@ public final class HorizonServer {
 	/** A chunk has changed and goes to the disk. */
 	public static void chunkSaved(ServerLevel level, LevelChunk chunk) {
 		var horizon = of(level, false);
-		if (horizon != null) {
+		if (horizon != null && chunk.isLightCorrect()) {
 			horizon.keeper.scan(ChunkBlocks.of(chunk, level, horizon.world));
 		}
 	}

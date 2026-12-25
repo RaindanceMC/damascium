@@ -35,7 +35,7 @@ public class RealPackTest {
 		Assumptions.assumeTrue(Files.exists(PACK));
 	}
 
-	private static Macros macros(boolean distantHorizons) {
+	static Macros macros(boolean distantHorizons) {
 		var macros = StandardMacros.of("1.21.1", "1.8.8", "LINUX", "4.6.0 NVIDIA 595.80", "4.60 NVIDIA", "NVIDIA Corporation",
 				"NVIDIA GeForce RTX 4070/PCIe/SSE2", List.of("GL_ARB_shader_image_load_store"));
 		macros.define("MC_MIPMAP_LEVEL", "4");

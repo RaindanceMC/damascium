@@ -108,6 +108,7 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 	private final Registry<Biome> biomes;
 	/** How much light each side sends back, for each {@link Run#shade}. */
 	private final float[][] shades;
+	private final boolean isSmooth;
 
 	/**
 	 * @param shades by side, as {@link BlockAndTintGetter#getShade} says
@@ -115,6 +116,7 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 	 */
 	Substances(Registry<Biome> biomes, float[] shades, boolean hasSmoothLight) {
 		this.biomes = biomes;
+		isSmooth = hasSmoothLight;
 		this.shades = new float[SIDES][Run.MOST_SHADE + 1];
 		float darkest = hasSmoothLight ? DARKEST : 0;
 		for (int side = 0; side < SIDES; side++) {
@@ -171,6 +173,11 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 
 		private int tint(SideColor color, int tint, int fixed, int column) {
 			return !color.isTinted() ? WHITE : tint == NO_TINT ? fixed : tints.color(tint, column);
+		}
+
+		@Override
+		public boolean isSmooth() {
+			return isSmooth;
 		}
 
 		@Override

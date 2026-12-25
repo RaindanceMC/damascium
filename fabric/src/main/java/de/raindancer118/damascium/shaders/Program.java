@@ -55,6 +55,11 @@ public final class Program {
 		flips = properties.flips.getOrDefault(name, Map.of());
 	}
 
+	/** Whether triangles are made after the vertex shader, see {@link Shader#reshapes}. */
+	public boolean reshapes() {
+		return sources[Stage.GEOMETRY.ordinal()] != null;
+	}
+
 	/**
 	 * Builds the GLSL for the driver. The same program can be translated for different inputs.
 	 *

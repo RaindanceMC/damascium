@@ -313,9 +313,11 @@ abstract class LevelRendererMixin {
 		if (damascium$engine != null) {
 			Frame.beforeLayer(type);
 			damascium$engine.draw(type, view, projection, x, y, z);
-			var horizon = type == RenderType.cutout() && TerrainPasses.current() == null ? damascium$horizon() : null;
-			if (horizon != null) {
+			var horizon = TerrainPasses.current() == null ? damascium$horizon() : null;
+			if (horizon != null && type == RenderType.cutout()) {
 				horizon.draw(view, projection, new Vec3(x, y, z));
+			} else if (horizon != null && type == RenderType.translucent()) {
+				horizon.drawBorder(view, projection, new Vec3(x, y, z));
 			}
 			if (damascium$GUESTS) {
 				return;

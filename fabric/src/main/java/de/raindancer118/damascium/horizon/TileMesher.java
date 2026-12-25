@@ -19,10 +19,13 @@ final class TileMesher {
 		/**
 		 * @param column of the tile, for the biome
 		 * @param side one of those in {@link FarFaces}
-		 * @param shade how much the blocks next to it darken it, as in {@link Run#shade}
+		 * @param shade how much the blocks next to it darken it, as in {@link Run#shade}, if {@link Edges} do not say it better
 		 * @return red in the lowest byte, alpha in the highest
 		 */
 		int color(long run, int column, int side, int shade);
+
+		/** @return whether corners between blocks are darker */
+		boolean isSmooth();
 
 		/** @return the number that shader packs know it by */
 		int material(long run, int side);
@@ -47,13 +50,15 @@ final class TileMesher {
 	/** What shader packs take plants for: grass. */
 	private static final int PLANT = 13;
 
-	// Of a face: where it is in its row, which look it has, how light it is, and between which heights it stands. A row sorted by that has
-	// those next to each other that can become one
+	// Of a face: its edges, where it is in its row, which look it has, how light it is, and between which heights it stands. A row sorted
+	// by
+	// that has those next to each other that can become one
 	private static final int PLACE_BITS = 6;
 	private static final int LOOK_BITS = 16;
 	private static final int LIGHT_BITS = 8;
 	private static final int HEIGHT_BITS = 13;
-	private static final int LIGHT = PLACE_BITS + LOOK_BITS;
+	private static final int LOOK = Edges.BITS + PLACE_BITS;
+	private static final int LIGHT = LOOK + LOOK_BITS;
 	private static final int LOW = LIGHT + LIGHT_BITS;
 	private static final int HIGH = LOW + HEIGHT_BITS;
 
@@ -82,6 +87,7 @@ final class TileMesher {
 	private final int[] frontColumn = new int[3];
 	private int level;
 	private int scale;
+	private boolean hasEdges;
 	/** Where faces end in any case, at each multiple of this. */
 	private int longest;
 	private int side;
@@ -104,6 +110,8 @@ final class TileMesher {
 		this.level = level;
 		this.neighbours = neighbours;
 		scale = 1 << level;
+		// One block is less than a pixel wide where there are other levels
+		hasEdges = level == 0 && looks.isSmooth();
 		longest = staysInSections ? Math.max(1, ChunkScan.SIDE >> level) : SKY;
 		numbers.clear();
 		known.clear();
@@ -132,10 +140,12 @@ final class TileMesher {
 		private long[] keys = new long[64];
 		private int[] lengths = new int[64];
 		private int[] starts = new int[64];
+		private int[] edges = new int[64];
 		private int count;
 		private long[] nextKeys = new long[64];
 		private int[] nextLengths = new int[64];
 		private int[] nextStarts = new int[64];
+		private int[] nextEdges = new int[64];
 
 		Open(FarFaces to) {
 			this.to = to;
@@ -150,6 +160,7 @@ final class TileMesher {
 				nextKeys = new long[2 * size];
 				nextLengths = new int[2 * size];
 				nextStarts = new int[2 * size];
+				nextEdges = new int[2 * size];
 			}
 			int next = 0;
 			int old = 0;
@@ -158,13 +169,15 @@ final class TileMesher {
 			}
 			for (int i = 0; i < size;) {
 				int length = alike(all, i, size);
-				long key = all[i];
+				long key = all[i] & ~Edges.ALL;
+				int around = edges(all, i, length);
 				while (old < count && keys[old] < key) {
 					close(old++, z);
 				}
-				boolean goesOn = old < count && keys[old] == key && lengths[old] == length;
+				boolean goesOn = old < count && keys[old] == key && lengths[old] == length && Edges.goOnAbove(edges[old], around);
 				nextKeys[next] = key;
 				nextLengths[next] = length;
+				nextEdges[next] = goesOn ? Edges.above(edges[old], around) : around;
 				nextStarts[next++] = goesOn ? starts[old++] : z;
 				i += length;
 			}
@@ -179,17 +192,20 @@ final class TileMesher {
 			long[] freeKeys = keys;
 			int[] freeLengths = lengths;
 			int[] freeStarts = starts;
+			int[] freeEdges = edges;
 			keys = nextKeys;
 			lengths = nextLengths;
 			starts = nextStarts;
+			edges = nextEdges;
 			nextKeys = freeKeys;
 			nextLengths = freeLengths;
 			nextStarts = freeStarts;
+			nextEdges = freeEdges;
 		}
 
 		private void close(int i, int z) {
 			long face = keys[i];
-			add(to, face, place(face), low(face), starts[i], lengths[i], z - starts[i]);
+			add(to, face, place(face), low(face), starts[i], lengths[i], z - starts[i], edges[i]);
 		}
 	}
 
@@ -203,7 +219,7 @@ final class TileMesher {
 			clearRow.clear();
 			for (int x = 0; z < tile.side && x < tile.side; x++) {
 				if (side == FarFaces.UP) {
-					tops(z * tile.side + x, x);
+					tops(z * tile.side + x, x, z);
 				} else {
 					bottoms(z * tile.side + x, x);
 				}
@@ -213,7 +229,7 @@ final class TileMesher {
 		}
 	}
 
-	private void tops(int column, int x) {
+	private void tops(int column, int x, int z) {
 		int above = SKY;
 		boolean isAboveClear = false;
 		for (int i = tile.first(column); i < tile.end(column); i++) {
@@ -221,11 +237,28 @@ final class TileMesher {
 			boolean isClear = Run.isClear(run);
 			int top = Run.top(run);
 			if (above > top || isAboveClear && !isClear) {
-				(isClear ? clearRow : solidRow).add(face(top, top, Run.light(run), look(run, column, Run.shade(run), Run.drop(run)), x));
+				int look = look(run, column, level == 0 ? 0 : Run.shade(run), Run.drop(run));
+				(isClear ? clearRow : solidRow).add(face(top, top, Run.light(run), look, x) | (isClear ? 0 : edgesOfTop(x, top, z)));
 			}
 			above = Run.bottom(run);
 			isAboveClear = isClear;
 		}
+	}
+
+	private int edgesOfTop(int x, int y, int z) {
+		if (!hasEdges) {
+			return 0;
+		}
+		return Edges.of(isSolid(x - 1, y, z), isSolid(x + 1, y, z), isSolid(x, y, z - 1), isSolid(x, y, z + 1), isSolid(x - 1, y, z - 1),
+				isSolid(x + 1, y, z - 1), isSolid(x - 1, y, z + 1), isSolid(x + 1, y, z + 1));
+	}
+
+	/** @return false where nobody knows, as in the tiles across the corners of this one */
+	private boolean isSolid(int x, int y, int z) {
+		boolean isInX = x >= 0 && x < tile.side;
+		boolean isInZ = z >= 0 && z < tile.side;
+		var there = isInX && isInZ ? tile : isInX ? neighbours[z < 0 ? 0 : 1] : isInZ ? neighbours[x < 0 ? 2 : 3] : null;
+		return there != null && solidUntil(there, Math.floorMod(z, tile.side) * tile.side + Math.floorMod(x, tile.side), y) > 0;
 	}
 
 	private void bottoms(int column, int x) {
@@ -318,7 +351,7 @@ final class TileMesher {
 			show(column, Run.top(run), above, Run.light(run), true, true, place);
 			if (Run.isClear(run)) {
 				boolean isLast = i + 1 == next.end(neighbour);
-				show(column, Run.bottom(run), Run.top(run), isLast ? lightOfVoid : Run.light(next.run(i + 1)), false, true, place);
+				inWater(column, run, isLast ? lightOfVoid : Run.light(next.run(i + 1)), place);
 			} else {
 				show(column, Math.max(hidden, Run.bottom(run)), Run.top(run), light, false, false, place);
 			}
@@ -326,6 +359,21 @@ final class TileMesher {
 			last = run;
 		}
 		show(column, 0, above, lightOfVoid, true, true, place);
+	}
+
+	/** Adds what a column shows next to something clear, which gets darker with each block. See docs/proof/horizon.md, 5 */
+	private void inWater(int column, long water, int atBottom, int place) {
+		int low = Run.bottom(water);
+		int blocks = (1 << level) + 1 >> 1;
+		for (int high = Run.top(water); high > low; high--) {
+			int light = Run.inWater(water, blocks, atBottom);
+			boolean isRest = light == atBottom;
+			show(column, isRest ? low : high - 1, high, light, false, true, place);
+			if (isRest) {
+				return;
+			}
+			blocks += 1 << level;
+		}
 	}
 
 	/**
@@ -345,19 +393,55 @@ final class TileMesher {
 			int low = Math.max(from, Run.bottom(run));
 			int high = Math.min(to, Run.top(run));
 			if (low < high && (alsoClear || !Run.isClear(run))) {
-				int shade = isOpen && !Run.isClear(run) ? shade(low, high) : 0;
-				shade = level == 0 ? shade : Math.max(shade, Run.shade(run));
+				boolean isDarkened = isOpen && !Run.isClear(run);
+				int shade = level == 0 ? 0 : Math.max(isDarkened ? shade(low, high) : 0, Run.shade(run));
 				int look = look(run, column, shade, 0);
-				stand(Run.isClear(run) ? clearRow : solidRow, low, high, light, look, place);
+				stand(Run.isClear(run) ? clearRow : solidRow, low, high, light, look, place, isDarkened && hasEdges);
 			}
 		}
 	}
 
-	private void stand(LongArrayList row, int low, int high, int light, int look, int place) {
+	/** @param hasEdges whether it also has to end where one of the columns in front of its neighbours does */
+	private void stand(LongArrayList row, int low, int high, int light, int look, int place, boolean hasEdges) {
 		for (int from = low, end; from < high; from = end) {
 			end = Math.min(high, (from / longest + 1) * longest);
-			row.add(face(from, end, light, look, place));
+			int edges = 0;
+			if (hasEdges) {
+				int left = solidInFront(1, from);
+				int right = solidInFront(2, from);
+				end = Math.min(end, Math.min(Math.abs(left), Math.abs(right)));
+				edges = Edges.of(left > 0, right > 0, solidInFront(0, from - 1) > 0, solidInFront(0, end) > 0,
+						solidInFront(1, from - 1) > 0,
+						solidInFront(2, from - 1) > 0, solidInFront(1, end) > 0, solidInFront(2, end) > 0);
+			}
+			row.add(face(from, end, light, look, place) | edges);
 		}
+	}
+
+	/** @param which of the columns in front. See {@link #solidUntil} */
+	private int solidInFront(int which, int y) {
+		return front[which] == null ? -SKY : solidUntil(front[which], frontColumn[which], y);
+	}
+
+	/** @return up to which height a column goes on as it is at this one, negative if there is nothing solid */
+	private static int solidUntil(Columns columns, int column, int y) {
+		int above = SKY;
+		int top = SKY;
+		for (int i = columns.first(column); i < columns.end(column); i++) {
+			long run = columns.run(i);
+			if (Run.isClear(run)) {
+				continue;
+			}
+			top = Run.top(run) == above ? top : Run.top(run);
+			if (y >= Run.top(run)) {
+				break;
+			}
+			if (y >= Run.bottom(run)) {
+				return top;
+			}
+			above = Run.bottom(run);
+		}
+		return -above;
 	}
 
 	private void plants(Columns all, int side, int sheet) {
@@ -370,7 +454,7 @@ final class TileMesher {
 					long plant = all.run(i);
 					if ((looks.sheets(plant) & sheet) != 0) {
 						int look = look(looks.plantColor(plant, column), looks.plantTexture(plant), PLANT, 0);
-						stand(solidRow, Run.bottom(plant), Run.top(plant), Run.light(plant), look, place);
+						stand(solidRow, Run.bottom(plant), Run.top(plant), Run.light(plant), look, place, false);
 					}
 				}
 			}
@@ -426,7 +510,7 @@ final class TileMesher {
 		Arrays.sort(all, 0, size);
 		for (int i = 0; i < size;) {
 			int length = alike(all, i, size);
-			add(to, all[i], place(all[i]), low(all[i]), row, length, high(all[i]) - low(all[i]));
+			add(to, all[i], place(all[i]), low(all[i]), row, length, high(all[i]) - low(all[i]), edges(all, i, length));
 			i += length;
 		}
 	}
@@ -436,18 +520,28 @@ final class TileMesher {
 	/** @return how many places in a row look like the one at i */
 	private int alike(long[] faces, int i, int size) {
 		int length = 1;
-		while (i + length < size && faces[i + length] == faces[i] + length && (place(faces[i]) + length) % longest != 0) {
+		while (i + length < size && faces[i + length] >>> Edges.BITS == (faces[i] >>> Edges.BITS) + length
+				&& (place(faces[i]) + length) % longest != 0 && Edges.goOn(edges(faces[i + length - 1]), edges(faces[i + length]))) {
 			length++;
 		}
 		return length;
 	}
 
+	/** @return those of so many faces together */
+	private static int edges(long[] faces, int i, int length) {
+		return Edges.beside(edges(faces[i]), edges(faces[i + length - 1]));
+	}
+
+	private static int edges(long face) {
+		return (int) face & Edges.ALL;
+	}
+
 	private static long face(int low, int high, int light, int look, int place) {
-		return (long) high << HIGH | (long) low << LOW | (long) light << LIGHT | (long) look << PLACE_BITS | place;
+		return (long) high << HIGH | (long) low << LOW | (long) light << LIGHT | (long) look << LOOK | (long) place << Edges.BITS;
 	}
 
 	private static int place(long face) {
-		return (int) face & (1 << PLACE_BITS) - 1;
+		return (int) face >>> Edges.BITS & (1 << PLACE_BITS) - 1;
 	}
 
 	private static int low(long face) {
@@ -478,13 +572,13 @@ final class TileMesher {
 	}
 
 	/** @param row which of them it stands in, z for all but west and east */
-	private void add(FarFaces to, long face, int place, int height, int row, int along, int across) {
-		long look = known.getLong((int) (face >>> PLACE_BITS) & (1 << LOOK_BITS) - 1);
+	private void add(FarFaces to, long face, int place, int height, int row, int along, int across, int edges) {
+		long look = known.getLong((int) (face >>> LOOK) & (1 << LOOK_BITS) - 1);
 		boolean isAlongX = side <= FarFaces.SOUTH;
 		int behind = side == FarFaces.SOUTH || side == FarFaces.EAST ? row + 1 : row;
 		int drop = (int) (look >>> DROP) * Run.dropStep(level);
 		to.add(side, scale * (isAlongX ? place : behind), scale * height - drop, scale * (isAlongX ? behind : place), scale * along,
 				scale * across,
-				(int) (face >>> LIGHT) & 0xFF, (int) look & 0xFF, (int) (look >> 24), (int) (look >> 8) & 0xFFFF);
+				(int) (face >>> LIGHT) & 0xFF, (int) look & 0xFF, (int) (look >> 24), (int) (look >> 8) & 0xFFFF, edges);
 	}
 }

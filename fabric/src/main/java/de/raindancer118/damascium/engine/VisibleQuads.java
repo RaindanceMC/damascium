@@ -69,6 +69,12 @@ final class VisibleQuads {
 		last.visible.clear((long) first / Quads.BLOCK * 4, 4L * Quads.whole(quads) / Quads.BLOCK);
 	}
 
+	/** The next picture starts with nothing. */
+	void forgetAll() {
+		last.visible.clear();
+		last.chunks = 0;
+	}
+
 	/** Makes room for what this picture finds. */
 	void begin() {
 		int[] empty = listing.renew();

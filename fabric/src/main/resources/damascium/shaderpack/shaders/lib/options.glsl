@@ -1,0 +1,28 @@
+// What players can choose. shaders.properties puts them on pages, lang/ has their names
+#define SHADOWS 2 // [0 1 2 3]
+#define SHADOW_SOFTNESS 100 // [25 50 75 100 150 200 300]
+#define CLOUDS 2 // [0 1 2 3]
+#define CLOUD_STYLE 0 // [0 1]
+#define CLOUD_HEIGHT 192 // [128 160 192 224 256 320 384]
+#define CLOUD_AMOUNT 100 // [40 60 80 100 120 140 160]
+#define CLOUD_SHADOWS
+#define LIGHT_SHAFTS 1 // [0 1 2]
+#define REFLECTIONS 2 // [0 1 2 3]
+#define WAVES 100 // [0 25 50 75 100 150 200]
+#define WAVE_SPEED 100 // [25 50 75 100 150 200]
+#define FOAM 100 // [0 50 100 150 200]
+#define WATER_CLARITY 100 // [50 75 100 150 200 300]
+#define CAUSTICS
+#define WATER_TEXTURE
+#define WAVING_PLANTS
+#define SMOOTHING
+#define SHARPNESS 50 // [0 25 50 75 100]
+#define BLOOM 100 // [0 50 75 100 150 200]
+#define BRIGHTNESS 100 // [60 70 80 90 100 110 120 130 140 160]
+#define SATURATION 100 // [60 70 80 90 100 110 120 130 140]
+#define WARMTH 100 // [0 50 100 150 200]
+#define NIGHT_BRIGHTNESS 100 // [25 50 75 100 150 200 300]
+#define CAVE_BRIGHTNESS 100 // [0 25 50 75 100 150 200 300]
+#define TORCH_BRIGHTNESS 100 // [50 75 100 125 150 200]
+#define TORCH_WARMTH 100 // [0 50 100 150]
+#define HAZE 100 // [0 25 50 75 100 150 200 300]
