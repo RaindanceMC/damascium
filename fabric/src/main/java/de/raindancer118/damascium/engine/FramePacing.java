@@ -9,6 +9,8 @@ import org.lwjgl.opengl.GL32C;
  * why that costs no frames.
  */
 public final class FramePacing {
+	/** So many frames wait for the card at most, whatever {@link Lateness} says. */
+	private static final int MOST_WAITING = 3;
 	/** Longer than a nap can be late. */
 	private static final long SPIN_NANOS = 150_000;
 	/** A card that hangs, or a driver that keeps its writes to itself, must not stop the game. */
@@ -19,10 +21,10 @@ public final class FramePacing {
 	public static boolean on = true;
 
 	private static Boolean usable;
+	/** The number of the last frame that the card has got through, null if it cannot tell. */
+	private static GpuCounter ends;
 	/** The last one that was handed over. */
 	private static long frame;
-	/** The stamps at the end of the last frames, the last bits of their numbers say where. */
-	private static final long[] ENDS = new long[4];
 	/** Behind the wanted mark of this frame, or 0 if it has none. */
 	private static long reached;
 	private static final Lateness LATENESS = new Lateness();
@@ -47,7 +49,7 @@ public final class FramePacing {
 		}
 		STAMPS.mark();
 		if (marks++ == wanted) {
-			// To write a time here, the card would have to finish everything before it goes on. Lemma 50
+			// The number of a counter could be there before the card is done with what is in front of it
 			reached = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 		}
 	}
@@ -55,25 +57,22 @@ public final class FramePacing {
 	/** Last command of a frame, before the buffers are swapped. */
 	public static void handOver() {
 		if (usable == null) {
-			usable = GpuClock.isDirect();
+			ends = GpuCounter.create();
+			usable = ends != null;
 		}
 		if (usable) {
 			long now = System.nanoTime();
 			REST.prepared(now - begun);
 			LATENESS.frame(isCardWaiting(), now);
 			STAMPS.end(REST);
-			ENDS[place(++frame)] = GpuClock.stamp();
+			ends.note(++frame);
 		}
 		GpuClock.write();
 	}
 
-	private static int place(long number) {
-		return (int) (number & ENDS.length - 1);
-	}
-
 	/** @param number of one of the last frames */
 	private static boolean isDone(long number) {
-		return number <= 0 || GpuClock.isKnown(ENDS[place(number)]);
+		return number <= 0 || ends.isAt(number);
 	}
 
 	/** @return true if the card has nothing left to do, so the time it takes for this frame does not matter yet */
@@ -111,7 +110,7 @@ public final class FramePacing {
 					Thread.sleep(0, NAPS.next(waited));
 				} else {
 					// One before all that may wait. If the card has not even noted that one, it never does
-					usable = isDone(frame - ENDS.length + 1);
+					usable = isDone(frame - MOST_WAITING);
 					return;
 				}
 				waited = System.nanoTime() - start;

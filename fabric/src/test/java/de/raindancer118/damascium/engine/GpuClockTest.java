@@ -9,8 +9,10 @@ import org.junit.jupiter.api.Test;
 
 /** Lemma 50. */
 class GpuClockTest {
-	/** Stamps of a frame at most: its end, all marks, and both ends of what three stopwatches and the readout take. */
-	private static final int PER_FRAME = 1 + FrameStart.MOST_MARKS + 1 + 2 * 4 + 1;
+	/** Stamps of a frame at most: both ends of what three stopwatches and the readout take, and that of the corners. */
+	private static final int PER_FRAME = 2 * 4 + 1;
+	/** Only one of many frames has these. */
+	private static final int MARKS = FrameStart.MOST_MARKS + 1;
 
 	@Test
 	void allThatAreKeptHaveAPlaceOfTheirOwn() {
@@ -23,9 +25,9 @@ class GpuClockTest {
 		assertEquals(GpuClock.KEPT, places.cardinality());
 	}
 
-	/** The driver takes in three frames, and what is behind them may still be asked for. */
+	/** Times are written two frames later, the driver takes in three of them, and what is behind may still be asked for. */
 	@Test
 	void nothingOnItsWayIsOverwritten() {
-		assertTrue(5 * PER_FRAME <= GpuClock.KEPT, PER_FRAME + " per frame");
+		assertTrue((2 + 3 + 1) * PER_FRAME + MARKS <= GpuClock.KEPT);
 	}
 }

@@ -9,7 +9,7 @@ final class GpuStopwatch {
 	}
 
 	/** So many measurements may be on their way at the same time. */
-	private static final int FRAMES = 6;
+	private static final int FRAMES = 8;
 
 	private final Listener listener;
 	private final long[] begins = new long[FRAMES];

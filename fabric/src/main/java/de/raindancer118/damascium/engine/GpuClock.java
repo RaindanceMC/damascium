@@ -10,9 +10,9 @@ import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * When the graphics card gets to a place among its commands. It writes the time into memory that the game reads. Whoever asks the driver
- * instead waits until its own thread has caught up, which takes up to a third of a frame if there is little to draw. See docs/PROOF.md,
- * lemma 50.
+ * When the graphics card gets to a place among its commands. It writes the time into memory that the game reads, two frames later. Whoever
+ * asks the driver instead waits until its own thread has caught up, which takes up to a third of a frame if there is little to draw. See
+ * docs/PROOF.md, lemma 50.
  */
 public final class GpuClock {
 	/** So many stamps are kept, a lot more than belong to the frames on their way. */
@@ -25,6 +25,9 @@ public final class GpuClock {
 	private static long next;
 	/** The first stamp whose time the card has not been told to write. */
 	private static long unwritten;
+	/** Where the last frame ended, and the one before. */
+	private static long lastEnd;
+	private static long endBefore;
 
 	private GpuClock() {}
 
@@ -35,7 +38,7 @@ public final class GpuClock {
 	}
 
 	/**
-	 * Lets the card note when it is done with everything so far. The game gets to know that after the frame.
+	 * Lets the card note when it is done with everything so far. The game gets to know that some frames later.
 	 * @return the number of the stamp, for {@link #isKnown} and {@link #nanos}
 	 */
 	public static long stamp() {
@@ -48,17 +51,19 @@ public final class GpuClock {
 	}
 
 	/**
-	 * Has the card write the times of all stamps so far. It finishes everything else before it does so, which would take longer in the
-	 * middle of a frame than to wait for the driver. So this belongs to its end.
+	 * At the end of each frame. Has the card write the times of all stamps from the frame before the last one. For any that is younger it
+	 * would stop and wait until that is there, instead of beginning with the next frame.
 	 */
 	static void write() {
 		if (times == 0) {
 			return;
 		}
-		for (; unwritten < next; unwritten++) {
+		for (; unwritten < endBefore; unwritten++) {
 			int slot = slot(unwritten);
 			GL45C.glGetQueryBufferObjectui64v(QUERIES[slot], buffer, GL15C.GL_QUERY_RESULT, (long) slot * Long.BYTES);
 		}
+		endBefore = lastEnd;
+		lastEnd = next;
 	}
 
 	/** @return false if so many have come since that the time is gone */

@@ -828,15 +828,22 @@ A swap that waits for the screen does not lose anything either. The window syste
 ## Lemma 50: a look at the clock of the card
 
 OpenGL drivers with a thread of their own only note down what the game wants, and that thread does it later. A call with an answer (`glClientWaitSync`, `glGetQueryObject`), and on NVIDIA also `glClearNamedBufferSubData`, waits until the thread has caught up. With
-little to draw that was 0.08 to 0.16 ms in each picture of 0.4 ms.
+little to draw that was 0.08 to 0.16 ms in each picture of 0.4 ms. So the game never asks. It has the card write into shared memory, which is only noted down, and looks there.
 
-`GpuClock` never asks. `stamp()` sets a place in shared memory to 0 and asks the card for the time (`glQueryCounter`). At the end of the frame `write()` lets the card write all of them there (`glGetQueryBufferObject`). Both are only noted down. Whoever wants to know looks at the memory.
+*When something was* (`GpuClock`). `stamp()` sets a place in that memory to 0 and asks the card for the time (`glQueryCounter`). At the end of frame `n` `write()` lets the card write those of frame `n-2` there (`glGetQueryBufferObject`).
 
 - *Not 0 means that everything before the stamp is done.* The card takes the time only when all commands before it are, and writes the result after that. The time of a running card is never 0.
-- *Only at the end of a frame.* The card finishes everything before it writes such a result, instead of beginning with the next thing meanwhile. In the middle of a frame with a shader pack that took 1.5 to 3 % longer for one single time. The mark of lemma 36 has to be known before
-  the frame is over, so it is a fence: that one waits for the thread, but only when the game has nothing else to do than to wait for the card.
+- *Two frames later nobody waits for it.* The card reads on while it still works on what it has read before, so the shadows of one picture begin next to the end of the one before. A time that is not there yet stops it: everything has to be finished first, and nothing of the next picture begins meanwhile.
+  Writing them at the end of their own frame made pictures of 5.6 and 6.4 ms with a shader pack take 0.14 ms longer.
 - *Data that the card has written before is there, too.* `CornerFeedback` puts a fence behind its copy, and the stamp behind the fence. OpenGL shows the game all of what was written into a coherent mapping once the fence is done, and it is, because the stamp is.
-- *No place is used twice at a time.* There are 256, and a frame needs at most 43. So a place comes around again after five frames at the earliest, while the driver takes in three. Whoever asks for an older stamp is told that it is gone (`isKept`).
-- *Without the extension* (OpenGL 3.3, Macs) the driver is asked like before, and `FramePacing` stays out of it. If the card never writes anything, `FramePacing` gives up after 0.2 s, and `CornerFeedback` asks for the fence after 16 frames. ∎
+- *No place is used twice at a time.* There are 256. A frame needs at most 9, and one of 32 frames 33 more for its marks. A time is written two frames later and the driver takes in three, so after six frames everybody knows it, and until then at most 87 have come. Whoever asks for an older stamp is told that it is gone (`isKept`).
+- *Without the extension* (OpenGL 3.3, Macs) the driver is asked like before.
 
-`GpuClockTest` counts the places.
+*How far the card is* (`GpuCounter`). At the end of a frame it copies the number of that frame from a list of numbers. Nothing waits for a copy, on either side.
+
+- The number says that the card has got to the end of the frame, not that every pixel is done. `FramePacing` only wants to know when to begin with the next one, and so nothing in the picture hangs on it. What needs to be certain has a stamp or a fence.
+- Numbers begin again after 1024. Of two that are less than 512 frames apart it is still clear which one is later, and at most three wait.
+- The mark of lemma 36 is a fence, for the lemma counts from when the card is done with what comes before. That one waits for the thread of the driver, but only when the game has nothing else to do than to wait for the card.
+- If the card cannot do that, or never writes anything, `FramePacing` stays out of it, in the second case after 0.2 s. `CornerFeedback` asks for its fence after 16 frames without a stamp. ∎
+
+`GpuClockTest` counts the places, `GpuCounterTest` the numbers.
