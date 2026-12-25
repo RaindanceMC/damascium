@@ -102,7 +102,7 @@ class DensityBoundsTest {
 			((List<Object>) cells.get(noise)).clear();
 			var values = cell.newInstance(noise, function).values;
 			noise.selectCellYZ(y, z);
-			var bounds = DensityBounds.of(function);
+			var bounds = DensityBounds.of(function, noise);
 			bounds.compute(y, z);
 			narrow += bounds.high <= 0 || bounds.low > 0 ? 1 : 0;
 			tested++;

@@ -11,4 +11,11 @@ public interface GroundRules {
 
 	/** @return the function that is far from 0 where there are ore veins, or null if the dimension has none */
 	DensityFunction damascium$veinToggle();
+
+	/**
+	 * @param y of the cell among those of the chunk, from the bottom
+	 * @param z of the cell in the current row
+	 * @return whether structures may change the density of any block there
+	 */
+	boolean damascium$isNearStructure(StructureReach structures, int y, int z);
 }

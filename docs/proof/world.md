@@ -83,7 +83,9 @@ its own columns and those up to two blocks around it. If the eye gets to another
 
 **Theorem 10 (reading and saving sections, `SectionPacking`).** To save a section, Minecraft gives every block the number of its state in a new palette. Asking twice for
 the same state gives the same number, so asking once per old number is enough. A section with a palette of one value has nothing but zeros in it, which are not
-saved. When a section is read, its blocks are counted by state and the counts are added up, so it does not matter in which order they come.
+saved. When a section is read, its blocks are counted by state and the counts are added up, so it does not matter in which order they come. If a palette gets too small, Minecraft moves all blocks to a
+larger one, and asks both palettes about every block. The new one numbers blocks in the order in which it hears of them, which is the same if it is asked once per old number, whenever that comes up for the first time. In a section with a single
+block, which every new one is before its first stone, that block gets the number 0, and the new storage is full of zeros. If it gets another number, everything is written as usual.
 
 **Lemma (rays).** `BlockGetter.clip` asks each block on the way for its shape and its fluid and takes the nearer hit. If the block is air, its shape for this ray is
 empty and it has no fluid, both answers are "nothing", which is what we say without asking further.
@@ -290,6 +292,10 @@ world and in chunks that are not there is only air. If another mod changes `doAn
 *From 1.21.11 on* theorem 6 is not needed, because `BiomeParticles` asks the section at the drawn place for its biomes (`mayHaveParticles`). There Minecraft puts the particles together from layers: the dimension, the biome, the time of day. If the biome is the only one that has a say, a place gets
 none unless its biome names some. That biome stands in the palette of the section at this height, or of the lowest or highest one outside of the world, and never is one of a neighbor, because Minecraft looks up the cell itself. A palette in which no biome names any answers for all places of the section, and
 one that still names biomes that are gone only costs a question. With a layer from somebody else, or in a chunk that is not there, Minecraft goes on. In a debug world up to 26.3 blocks do not come out of the sections, but those hold the same ones. ∎
+
+**Theorem 36 (heights of new chunks, `HighestBlocks`).** Before a new chunk gets its trees, Minecraft looks for the highest block of each column that counts for each of four maps: it goes down block by block and asks about each of them. Whether a block counts only depends on its state. *Asking each palette once is enough*:
+the bits of a state say for which maps it counts, and of a section in which no state counts, no block does. Going down layer by layer instead of column by column changes nothing, since columns do not know of each other, and each map still gets the first block that counts, from above. Plain air never counts, and sections with nothing but air
+are left out, both as in Minecraft. Only for chunks that are exactly `ProtoChunk`, whose blocks are those of its sections, and if no other mod changes one of the two classes. ∎
 
 ## What checks this
 

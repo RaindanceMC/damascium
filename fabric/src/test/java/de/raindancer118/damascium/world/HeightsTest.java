@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.world;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.EnumSet;
 import java.util.Random;
@@ -26,6 +28,25 @@ class HeightsTest {
 		public BlockState getBlockState(BlockPos pos) {
 			count++;
 			return super.getBlockState(pos);
+		}
+	}
+
+	@Test
+	void findsTheSameHeights() {
+		var random = new Random(36);
+		var types = EnumSet.allOf(Heightmap.Types.class);
+		for (int round = 0; round < 200; round++) {
+			var chunk = Chunks.random(random, round, 0, random.nextDouble());
+			// Minecraft's own search, which asks for every single block
+			var slow = new Asked(chunk);
+			var missing = EnumSet.copyOf(types.stream().filter(type -> type.ordinal() == 0 || random.nextBoolean()).toList());
+			Heightmap.primeHeightmaps(slow, missing);
+			Heightmap.primeHeightmaps(chunk, missing);
+			assertTrue(slow.count > 0);
+			for (var type : missing) {
+				assertArrayEquals(slow.getOrCreateHeightmapUnprimed(type).getRawData(),
+						chunk.getOrCreateHeightmapUnprimed(type).getRawData(), type.name());
+			}
 		}
 	}
 

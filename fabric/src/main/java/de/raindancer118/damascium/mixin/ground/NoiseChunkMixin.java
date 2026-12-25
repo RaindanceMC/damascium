@@ -8,6 +8,7 @@ import de.raindancer118.damascium.ground.AquiferLevels;
 import de.raindancer118.damascium.ground.Blueprint;
 import de.raindancer118.damascium.ground.ColumnCache;
 import de.raindancer118.damascium.ground.GroundRules;
+import de.raindancer118.damascium.ground.StructureReach;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
@@ -35,6 +36,20 @@ abstract class NoiseChunkMixin implements GroundRules {
 	@Shadow
 	@Final
 	private Aquifer aquifer;
+	@Shadow
+	@Final
+	private int firstCellZ;
+	@Shadow
+	@Final
+	int cellNoiseMinY;
+	@Shadow
+	@Final
+	int cellWidth;
+	@Shadow
+	@Final
+	int cellHeight;
+	@Shadow
+	private int cellStartBlockX;
 	@Unique
 	private NoiseRouter damascium$router;
 	@Unique
@@ -115,5 +130,10 @@ abstract class NoiseChunkMixin implements GroundRules {
 	@Override
 	public DensityFunction damascium$veinToggle() {
 		return damascium$veinToggle;
+	}
+
+	@Override
+	public boolean damascium$isNearStructure(StructureReach structures, int y, int z) {
+		return structures.touches(cellStartBlockX, (cellNoiseMinY + y) * cellHeight, (firstCellZ + z) * cellWidth, cellWidth, cellHeight);
 	}
 }

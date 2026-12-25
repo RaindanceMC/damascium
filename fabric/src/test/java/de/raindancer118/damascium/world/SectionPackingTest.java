@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.HashMap;
 import java.util.Random;
+import net.minecraft.world.level.block.state.BlockState;
 import org.junit.jupiter.api.Test;
 
 class SectionPackingTest {
@@ -26,6 +27,28 @@ class SectionPackingTest {
 			SectionPacking.renumber(numbers, number -> again.computeIfAbsent(number, key -> again.size()));
 			assertArrayEquals(expected, numbers);
 			assertEquals(order, again);
+		}
+	}
+
+	/** A palette that grows with every new block, compared with Minecraft's way to move them, one after the other. */
+	@Test
+	void movesBlocksIntoALargerPalette() {
+		var random = new Random(15);
+		for (int round = 0; round < 300; round++) {
+			var from = Chunks.random(random, round, 0, random.nextDouble()).getSection(0).getStates();
+			var data = from.data;
+			int bits = Math.min(data.storage().getBits() + 1 + random.nextInt(5), 15);
+			var fast = from.strategy.<BlockState>getConfiguration(from.registry, bits).createData(from.registry, from, 4096);
+			var slow = from.strategy.<BlockState>getConfiguration(from.registry, bits).createData(from.registry, from, 4096);
+			SectionPacking.copy(data.palette(), data.storage(), fast);
+			for (int i = 0; i < 4096; i++) {
+				slow.storage().set(i, slow.palette().idFor(data.palette().valueFor(data.storage().get(i))));
+			}
+			assertArrayEquals(slow.storage().getRaw(), fast.storage().getRaw());
+			assertEquals(slow.palette().getSize(), fast.palette().getSize());
+			for (int i = 0; i < Math.min(slow.palette().getSize(), 300); i++) {
+				assertEquals(slow.palette().valueFor(i), fast.palette().valueFor(i));
+			}
 		}
 	}
 }

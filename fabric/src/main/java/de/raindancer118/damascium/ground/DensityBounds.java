@@ -29,24 +29,26 @@ abstract class DensityBounds {
 	 */
 	abstract void compute(int y, int z);
 
-	static DensityBounds of(DensityFunction function) {
+	/** @param noise the chunk that the function belongs to */
+	static DensityBounds of(DensityFunction function, NoiseChunk noise) {
 		return switch (function) {
 			case NoiseChunk.NoiseInterpolator corners -> new Interpolated(corners);
-			case NoiseChunk.CacheAllInCell cache -> of(cache.wrapped());
-			case NoiseChunk.CacheOnce cache -> of(cache.wrapped());
-			case NoiseChunk.Cache2D cache -> of(cache.wrapped());
-			case DensityFunctions.HolderHolder holder -> of(holder.function().value());
+			case NoiseChunk.CacheAllInCell cache -> of(cache.wrapped(), noise);
+			case NoiseChunk.CacheOnce cache -> of(cache.wrapped(), noise);
+			case NoiseChunk.Cache2D cache -> of(cache.wrapped(), noise);
+			case DensityFunctions.HolderHolder holder -> of(holder.function().value(), noise);
 			case DensityFunctions.Constant constant -> new Constant(constant.value());
-			case DensityFunctions.Ap2 pair -> new TwoArguments(pair.type(), of(pair.argument1()), of(pair.argument2()),
+			case DensityFunctions.Ap2 pair -> new TwoArguments(pair.type(), of(pair.argument1(), noise), of(pair.argument2(), noise),
 					pair.argument2().minValue(), pair.argument2().maxValue());
 			case DensityFunctions.MulOrAdd single ->
-				new WithConstant(single.specificType() == DensityFunctions.MulOrAdd.Type.MUL, of(single.input()), single.argument());
-			case DensityFunctions.Mapped mapped -> new Mapped(mapped.type(), of(mapped.input()));
-			case DensityFunctions.Clamp clamp -> new Clamp(of(clamp.input()), clamp.minValue(), clamp.maxValue());
-			case DensityFunctions.RangeChoice choice -> new RangeChoice(of(choice.input()), choice.minInclusive(), choice.maxExclusive(),
-					of(choice.whenInRange()), of(choice.whenOutOfRange()));
-			case Beardifier structures when !structures.pieceIterator.hasNext() && !structures.junctionIterator.hasNext() ->
-				new Constant(0);
+				new WithConstant(single.specificType() == DensityFunctions.MulOrAdd.Type.MUL, of(single.input(), noise), single.argument());
+			case DensityFunctions.Mapped mapped -> new Mapped(mapped.type(), of(mapped.input(), noise));
+			case DensityFunctions.Clamp clamp -> new Clamp(of(clamp.input(), noise), clamp.minValue(), clamp.maxValue());
+			case DensityFunctions.RangeChoice choice ->
+				new RangeChoice(of(choice.input(), noise), choice.minInclusive(), choice.maxExclusive(),
+						of(choice.whenInRange(), noise), of(choice.whenOutOfRange(), noise));
+			case Beardifier structures when (Object) structures instanceof StructureReach.Owner owner ->
+				new Structures(owner.damascium$reach(), (GroundRules) noise);
 			default -> new Unknown();
 		};
 	}
@@ -70,6 +72,26 @@ abstract class DensityBounds {
 
 		@Override
 		void compute(int y, int z) {}
+	}
+
+	/** Of the ground around structures, which is 0 where none of them is near. */
+	private static final class Structures extends DensityBounds {
+		private final StructureReach structures;
+		private final GroundRules noise;
+
+		Structures(StructureReach structures, GroundRules noise) {
+			this.structures = structures;
+			this.noise = noise;
+		}
+
+		@Override
+		void compute(int y, int z) {
+			if (noise.damascium$isNearStructure(structures, y, z)) {
+				set(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+			} else {
+				set(0, 0);
+			}
+		}
 	}
 
 	/** Between the smallest and the largest corner of the cell. */

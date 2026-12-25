@@ -1,6 +1,10 @@
 package de.raindancer118.damascium.world;
 
+import java.util.Arrays;
 import java.util.function.IntUnaryOperator;
+import net.minecraft.util.BitStorage;
+import net.minecraft.util.ZeroBitStorage;
+import net.minecraft.world.level.chunk.Palette;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.chunk.SingleValuePalette;
 
@@ -37,6 +41,26 @@ public final class SectionPacking {
 				}
 			}
 			numbers[i] = lastNew;
+		}
+	}
+
+	/**
+	 * Fills the storage of {@code to} with the values of another one, and gives them their numbers in the same order as Minecraft:
+	 * whichever comes first in the storage.
+	 */
+	public static <T> void copy(Palette<T> palette, BitStorage storage, PalettedContainer.Data<T> to) {
+		if (storage instanceof ZeroBitStorage) {
+			int number = to.palette().idFor(palette.valueFor(0));
+			if (number == 0) {
+				Arrays.fill(to.storage().getRaw(), 0);
+				return;
+			}
+		}
+		var numbers = new int[storage.getSize()];
+		storage.unpack(numbers);
+		renumber(numbers, number -> to.palette().idFor(palette.valueFor(number)));
+		for (int i = 0; i < numbers.length; i++) {
+			to.storage().set(i, numbers[i]);
 		}
 	}
 

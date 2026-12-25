@@ -47,6 +47,7 @@
     "roll.ServerLevelMixin",
     "save.ChunkSerializerMixin",
     "save.LevelChunkSectionMixin",
+    "save.PalettedContainerDataMixin",
     "save.PalettedContainerMixin",
     "save.RegionFileVersionMixin",
     "spawn.ChunkMapMixin",

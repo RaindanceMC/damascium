@@ -97,8 +97,8 @@ public final class NoiseFill {
 		var rules = (GroundRules) noise;
 		var density = (NoiseChunk.CacheAllInCell) rules.damascium$functions().density();
 		densities = density.values;
-		densityBounds = DensityBounds.of(density);
-		toggleBounds = rules.damascium$veinToggle() == null ? null : DensityBounds.of(rules.damascium$veinToggle());
+		densityBounds = DensityBounds.of(density, noise);
+		toggleBounds = rules.damascium$veinToggle() == null ? null : DensityBounds.of(rules.damascium$veinToggle(), noise);
 		airHeights = new AirHeights(aquifer, fluids, minX, minZ, firstCellY * cellHeight, cellCountY * cellHeight);
 		isAquiferIndependent = !(aquifer instanceof Aquifer.NoiseBasedAquifer noisy) || noisy.barrierNoise instanceof ColumnCache.Plain
 				|| noisy.barrierNoise instanceof DensityFunctions.Noise || noisy.barrierNoise instanceof DensityFunctions.Constant;
