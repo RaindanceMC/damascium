@@ -10,7 +10,6 @@ import de.raindancer118.damascium.shaders.Program;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.util.EnumSet;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +26,6 @@ final class Draws {
 	/** What was found out about a shader of the game, so that no draw compares names again. */
 	private static final class GameShader {
 		final boolean isOutline;
-		/** Whether its letters have a single channel. */
-		final boolean isGray;
 		final boolean isParticle;
 		/** By stage, with the shadow behind the picture. Null for those that stay Minecraft's. */
 		private final ProgramVariant[] variants = new ProgramVariant[LATE_PARTICLES + 1];
@@ -36,7 +33,6 @@ final class Draws {
 
 		GameShader(String name) {
 			isOutline = name.equals("rendertype_outline");
-			isGray = name.startsWith("rendertype_text_intensity");
 			isParticle = name.equals("particle");
 		}
 	}
@@ -55,7 +51,6 @@ final class Draws {
 	private final Map<ShaderInstance, GameShader> gameShaders = new IdentityHashMap<>();
 	/** Whether a part of the particles comes after the deferred programs. */
 	private final boolean mixesParticles;
-	private final Set<Integer> grayFonts = new HashSet<>();
 	/** What the pack paints itself, or does without. */
 	private final Set<RenderStage> hidden = EnumSet.noneOf(RenderStage.class);
 	/** For shaders that the pack knows nothing about, before and after the deferred programs. */
@@ -186,10 +181,9 @@ final class Draws {
 		return known.variants[index];
 	}
 
-	/** The game loads its shaders and letters anew, textures may get the numbers of old ones. */
+	/** The game loads its shaders anew. */
 	void forget() {
 		gameShaders.clear();
-		grayFonts.clear();
 	}
 
 	/**
@@ -212,9 +206,6 @@ final class Draws {
 				ScreenQuad.bind(pipeline.translucent ? after : before);
 			}
 			return isShadow;
-		}
-		if (known.isGray) {
-			spreadChannel(RenderSystem.getShaderTexture(0));
 		}
 		pipeline.world.draw.view = view;
 		pipeline.world.draw.projection = projection;
@@ -283,13 +274,6 @@ final class Draws {
 			leavesOutSky = false;
 		}
 		current = null;
-	}
-
-	/** Fonts with a single channel are read by packs like all the others. */
-	private void spreadChannel(int texture) {
-		if (grayFonts.add(texture)) {
-			glTextureParameteriv(texture, GL_TEXTURE_SWIZZLE_RGBA, new int[] {GL_RED, GL_RED, GL_RED, GL_RED});
-		}
 	}
 
 	void delete() {

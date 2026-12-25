@@ -57,6 +57,7 @@
     "ui.AbstractWidgetAccessor",
     "ui.ClientLanguageMixin",
     "ui.FarOptionsMixin",
+    "ui.FontTextureMixin",
     "ui.GameRendererMixin",
     "ui.IntegratedServerMixin",
     "ui.LevelLoadingScreenMixin",
