@@ -16,6 +16,12 @@ Several mods were in the game at once, about ten each. A mod that only does some
 | Better Block Entities 1.3.5, Chloride 2.0.3, Cull Less Leaves 1.4.2, Shadowy Path Blocks 4.1.0, Iris Flywheel Compat 2.0.5 | are parts of Sodium or Iris and do not start without them | equal chests, signs and banners are drawn at once anyway, and *Holes in leaves* in the settings fills the leaves far away, which hides what is inside of trees. There is nothing for soft shadows on paths yet |
 | Particle Rain 4.0.5 together with Particle Core 0.3.3 | crash each other as soon as it rains, in code that is not ours. Each of them alone runs | take one of them |
 
+## NoRisk Client
+
+It puts its own Sodium into every profile, so the game stops at the start. In the launcher, open the profile, go to *NoRisk Mods*, choose *NoRisk Production* and switch Sodium off. WaveyCapes, ImmediatelyFast, FerriteCore and Lithium can go too, Damascium does what they do. The pack *NRC Standalone* comes without Sodium.
+
+Both ways started and opened a world with all mods of NoRisk from December 2026. What needs a login was not tried.
+
 ## Fabric
 
 | Mod | Version | Result |
