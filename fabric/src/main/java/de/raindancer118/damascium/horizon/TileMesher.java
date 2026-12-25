@@ -50,9 +50,8 @@ final class TileMesher {
 	/** What shader packs take plants for: grass. */
 	private static final int PLANT = 13;
 
-	// Of a face: its edges, where it is in its row, which look it has, how light it is, and between which heights it stands. A row sorted
-	// by
-	// that has those next to each other that can become one
+	// Of a face: its edges, where it is in its row, which look it has, how light it is, and between which heights it stands. A row
+	// sorted by that has those next to each other that can become one
 	private static final int PLACE_BITS = 6;
 	private static final int LOOK_BITS = 16;
 	private static final int LIGHT_BITS = 8;
@@ -62,10 +61,10 @@ final class TileMesher {
 	private static final int LOW = LIGHT + LIGHT_BITS;
 	private static final int HIGH = LOW + HEIGHT_BITS;
 
-	private final Caves caves;
-	/** Where that is in the number of a look. */
+	/** Where {@link Run#drop} is in the number of a look. */
 	private static final int DROP = 56;
 
+	private final Caves caves;
 	/** How light it is below the lowest blocks. */
 	private final int lightOfVoid;
 
