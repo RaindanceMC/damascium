@@ -31,6 +31,7 @@ precise vec3 damascium_high;
 #endif
 vec2 damascium_onFace = vec2(0.0); // in blocks
 uvec2 damascium_pattern = uvec2(0u); // for pattern.glsl
+uint damascium_texture = 0u;
 bool damascium_gone = false;
 
 // Whether the blocks themselves are drawn. See docs/proof/horizon.md, 3
@@ -91,6 +92,7 @@ void damascium_inputs() {
 		iris_Color = unpackUnorm4x8(damascium_entries[entry].words[!isTextured && side > 1u && (how & 2u) != 0u ? 4 : 3]);
 		if (isTextured) {
 			uint look = damascium_entries[entry].words[4]; // the texture, and what stands around the face
+			damascium_texture = look & 0xFFFFu;
 			vec2 size = vec2(second >> 16, third & 0xFFFFu);
 			damascium_onFace = vec2(how & 1u, how >> 1 & 1u) * size;
 #ifndef DAMASCIUM_STILL

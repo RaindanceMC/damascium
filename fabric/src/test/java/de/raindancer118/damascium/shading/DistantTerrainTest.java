@@ -69,7 +69,7 @@ class DistantTerrainTest {
 			assertTrue(fragment.contains("uniform float " + Haze.REACH));
 			assertTrue(fragment.contains("lViewPos -(damascium_HazeStart < 0.0 ? 40.0: damascium_HazeStart)"));
 			assertTrue(fragment.contains("uniform float " + Haze.START));
-			assertTrue(vertex(water).contains("damascium_graded(iris_Color.rgb, damascium_from)"));
+			assertTrue(vertex(water).contains("damascium_graded(iris_Extra.x == FAR_WATER ? farTint(iris_Color.rgb, damascium_texture)"));
 			var plain = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), false), AlphaTest.OFF);
 			assertFalse(plain.sources.get(Stage.FRAGMENT).contains("damascium_finished"));
 		}

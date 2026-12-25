@@ -24,6 +24,11 @@ vec3 farPattern(sampler2D atlas, vec2 onFace, vec2 right, vec2 up, uvec2 pattern
 	return mix(vec3(1.0), texel.rgb, min(texel.a, 1.0));
 }
 
+// What the color of a face was before its texture came into it
+vec3 farTint(vec3 color, uint number) {
+	return number == 0u ? color : min(color * farTextures[number].perMean.rgb, 1.0);
+}
+
 // The same for plants. Their pixels have the size that they have nearby, because the edges of a blade depend on it
 vec4 farBlade(sampler2D atlas, vec2 onFace, uvec2 pattern) {
 	FarTexture found = farTextures[pattern.y & 0xFFFFu];

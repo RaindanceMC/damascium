@@ -48,6 +48,10 @@ public final class DistantInputs {
 			}
 			""";
 
+	private static final String COLOR_OF_WATER = """
+			vec4(damascium_graded(iris_Extra.x == FAR_WATER ? farTint(iris_Color.rgb, damascium_texture) : iris_Color.rgb, damascium_from), \
+			iris_Color.a)""";
+
 	/** What the functions of FarLook do to the water of a pack. Not every pack asks for the material, so that has to be handed on. */
 	private static final String LOOK_OF_WATER = """
 			vec4 damascium_finished(vec4 color, vec3 from, float isWater) {
@@ -77,6 +81,12 @@ public final class DistantInputs {
 			vec3 damascium_times(vec3 color, vec3 light) { return color * light; }
 			vec4 damascium_times(vec4 color, vec3 light) { return vec4(color.rgb * light, color.a); }
 			""";
+
+	/**
+	 * With its lowest quality, Complementary (r5.9) takes all sunlight from water because it wants to work it out in a simpler way later
+	 * on. That it only does nearby, so everything beyond was dark blue. Without this line it does the same for both.
+	 */
+	private static final String DARK_WATER = "shadowMult = vec3(0.0);";
 
 	private DistantInputs() {}
 
@@ -124,13 +134,15 @@ public final class DistantInputs {
 	}
 
 	/**
-	 * For dh_water, with everything about it that the player can change.
+	 * For dh_water, with everything about it that the player can change. Nearby, packs color water by the biome alone and leave out its
+	 * texture, so far away it must not be in there either, or both would meet in an edge.
 	 *
 	 * @param corners see {@link #terrain}, never null
 	 * @param isBlended whether the first thing that the pack writes is a color that is laid over what is behind the water
 	 */
 	public static Inputs water(String corners, boolean isBlended) {
-		var inputs = terrain(LOOK_OF_WATER, corners).blend("damascium_place", "vec3", "damascium_from")
+		var inputs = terrain(LOOK_OF_WATER, corners).vertex("gl_Color", "vec4", COLOR_OF_WATER)
+				.blend("damascium_place", "vec3", "damascium_from")
 				.pass("damascium_isWater", "float", "iris_Extra.x == FAR_WATER ? 1.0 : 0.0")
 				.scaleReflections("damascium_strengthened(%s, damascium_place)");
 		return isBlended ? inputs.finish("damascium_finished(%s, damascium_place, damascium_isWater)") : inputs;
@@ -144,7 +156,7 @@ public final class DistantInputs {
 		} else {
 			common(inputs).vertex("gl_Color", "vec4", "vec4(damascium_graded(iris_Color.rgb, damascium_from), iris_Color.a)");
 		}
-		return inputs.manyCorners().vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
+		return inputs.manyCorners().leaveOut(DARK_WATER).vertex("gl_Normal", "vec3", "iris_sides[iris_Extra.y]")
 				.vertex("gl_MultiTexCoord1", "vec2", "(vec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) + 0.5) / 16.0")
 				.vertex("dhMaterialId", "int", "int(iris_Extra.x)");
 	}

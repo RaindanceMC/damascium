@@ -76,6 +76,8 @@ public final class Inputs {
 	String tinted;
 	/** See {@link #scaleReflections}, null if they are right as they are. */
 	String reflected;
+	/** See {@link #leaveOut}, null if the pack does nothing that has to be left out. */
+	Token[] unwanted;
 	/** Instead of this for programs that widen lines themselves, or null. */
 	Inputs unwidened;
 
@@ -141,6 +143,12 @@ public final class Inputs {
 	/** @param part GLSL for how much of a color a reflection covers, with %s for what the pack wants. That is a float or a vec3 */
 	public Inputs scaleReflections(String part) {
 		reflected = part;
+		return this;
+	}
+
+	/** @param statement what the fragment shader of the pack must not do, with its semicolon */
+	public Inputs leaveOut(String statement) {
+		unwanted = Lexer.tokens(statement);
 		return this;
 	}
 

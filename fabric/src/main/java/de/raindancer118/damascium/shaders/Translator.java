@@ -69,6 +69,11 @@ final class Translator {
 
 	private final Corners corners;
 
+	private static List<Token> changed(List<Token> code, Inputs inputs) {
+		var changed = inputs.unwanted == null ? code : Statements.without(code, inputs.unwanted);
+		return inputs.reflected == null ? changed : Reflections.scaled(changed, inputs.reflected);
+	}
+
 	/** @param texCoords how many of gl_TexCoord the program uses in any stage */
 	private Translator(Stage stage, String place, Preprocessor.Result source, Inputs inputs, AlphaTest alphaTest, int texCoords,
 			Warnings warnings, Map<String, Link> wanted, Corners corners) {
@@ -82,8 +87,7 @@ final class Translator {
 		this.corners = corners;
 		version = version(source.version());
 		boolean outputArray = elements(source.tokens(), "gl_FragData") > MOST_OUTPUTS;
-		boolean hasReflections = stage == Stage.FRAGMENT && inputs.reflected != null;
-		var pack = Item.parse(hasReflections ? Reflections.scaled(source.tokens(), inputs.reflected) : source.tokens(), place);
+		var pack = Item.parse(stage == Stage.FRAGMENT ? changed(source.tokens(), inputs) : source.tokens(), place);
 		if (stage == Stage.FRAGMENT && !corners.declared.isEmpty()) {
 			pack = SteadyValues.move(corners.declared, pack);
 		}
@@ -131,7 +135,8 @@ final class Translator {
 	}
 
 	private static Corners corners(List<Token> code, Inputs inputs, String place) {
-		return new Corners(inputs.tinted == null ? Set.of() : CornerColors.in(code), inputs.manyCorners ? Item.parse(code, place) : List.of());
+		return new Corners(inputs.tinted == null ? Set.of() : CornerColors.in(code),
+				inputs.manyCorners ? Item.parse(code, place) : List.of());
 	}
 
 	private static boolean hasOnlyCornersAndPixels(Preprocessor.Result[] sources) {
