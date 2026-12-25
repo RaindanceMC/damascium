@@ -59,7 +59,7 @@ public final class ClassList {
 	private static synchronized boolean isLoadingSafe() {
 		if (guest == null) {
 			guest = Transformer.guest();
-			guest.ifPresent(name -> LOG.info("Nobody helps with loading classes, {} may do so while mixins are applied", name));
+			guest.ifPresent(name -> LOG.debug("Nobody helps with loading classes, {} may do so while mixins are applied", name));
 		}
 		return guest.isEmpty();
 	}

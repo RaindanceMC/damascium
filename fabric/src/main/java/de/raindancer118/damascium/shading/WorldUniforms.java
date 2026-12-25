@@ -334,6 +334,8 @@ final class WorldUniforms {
 		table.number("ambientLight", () -> level().dimensionType().ambientLight());
 		table.number("rainStrength", this::rain);
 		table.number("thunderStrength", () -> Math.clamp(level().getThunderLevel(partialTick), 0, 1));
+		// The End has its flashes since Minecraft 1.21.9
+		table.number("endFlashIntensity", () -> 0);
 		table.vector("skyColor", () -> level().getSkyColor(GAME.getCameraEntity().position(), partialTick));
 		table.floats("lightningBoltPosition", 4, this::findLightning);
 		table.integer("currentColorSpace", () -> Settings.get().colorSpace);

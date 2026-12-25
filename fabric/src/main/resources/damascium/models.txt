@@ -30,7 +30,7 @@
 @wolf body mane=upper_body head=head>real_head tail=tail>real_tail @legs
 @chest base=bottom lid knob=lock
 @paddles paddle_left=left_paddle paddle_right=right_paddle
-@boat bottom back front left right water_patch @paddles
+@boat bottom back front left right bottom_no_water=water_patch @paddles
 @cargo chest_base=chest_bottom chest_lid chest_knob=chest_lock
 @cart bottom back front left right
 @book cover_right=right_lid cover_left=left_lid pages_right=right_pages pages_left=left_pages flipping_page_right=flip_page1 flipping_page_left=flip_page2 book_spine=seam

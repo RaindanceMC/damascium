@@ -8,13 +8,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /** The uniforms and variables that a pack calculates in shaders.properties. */
 final class CustomUniforms {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+	/** What was said already. A pack is read once for each dimension and by whoever prepares it, but the list stays the same. */
+	private static final Set<String> SAID = ConcurrentHashMap.newKeySet();
 	private static final Set<String> INTEGERS = Set.of("int", "bool", "ivec2", "ivec3", "ivec4");
+
+	/** One of a newer Minecraft. Nobody can be in there. */
+	private static final Expression.Node UNKNOWN_BIOME = ExpressionFunctions.number(() -> -1);
 
 	private final WorldUniforms world;
 	private final Map<String, PackProperties.Custom> customs = new LinkedHashMap<>();
@@ -32,7 +38,9 @@ final class CustomUniforms {
 			try {
 				value(name);
 			} catch (PackException broken) {
-				LOG.warn("The uniform {} of the shader pack stays 0: {}", name, broken.getMessage());
+				if (SAID.add(name + broken.getMessage())) {
+					LOG.warn("The uniform {} of the shader pack stays 0: {}", name, broken.getMessage());
+				}
 			}
 		}
 	}
@@ -95,7 +103,7 @@ final class CustomUniforms {
 		var own = value(name);
 		var value = own == null ? world.values.get(name) : own;
 		if (value == null) {
-			return null;
+			return name.startsWith("BIOME_") ? UNKNOWN_BIOME : null;
 		}
 		var numbers = new float[value.size()];
 		return () -> {

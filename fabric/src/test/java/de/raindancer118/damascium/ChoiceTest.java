@@ -35,4 +35,11 @@ class ChoiceTest {
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", "sable"::equals));
 		assertFalse(Choice.isDoneByOthers("world.entity.EntityMixin", mod -> false));
 	}
+
+	@Test
+	void leavesOutWhatHooksIntoModsThatAreMissing() {
+		assertTrue(Choice.isThere("net.minecraft.client.Minecraft"));
+		assertTrue(Choice.isThere("com.google.gson.Gson"));
+		assertFalse(Choice.isThere("org.example.mod.Missing"));
+	}
 }

@@ -73,11 +73,17 @@ public final class Choice implements IMixinConfigPlugin {
 	@Override
 	public boolean shouldApplyMixin(String target, String mixin) {
 		var name = mixin.substring(BASE);
-		return OFF.stream().noneMatch(off -> !off.isBlank() && name.startsWith(off))
+		return isThere(target) && OFF.stream().noneMatch(off -> !off.isBlank() && name.startsWith(off))
 				&& (!name.equals(INTERFACE) || MixinEnvironment.Feature.INJECTORS_IN_INTERFACE_MIXINS.isEnabled())
 				&& SWITCHES.entrySet().stream()
 						.noneMatch(entry -> name.startsWith(entry.getKey()) && !entry.getValue().test(Settings.get()))
 				&& !isDoneByOthers(name, Platform::isLoaded);
+	}
+
+	/** Mixin looks for the class otherwise and puts a warning into the log of everybody who does not have the mod it belongs to. */
+	public static boolean isThere(String target) {
+		return target.startsWith("net.minecraft.") || target.startsWith("com.mojang.")
+				|| Choice.class.getClassLoader().getResource(target.replace('.', '/') + ".class") != null;
 	}
 
 	/** @param name of a mixin, below this package */
