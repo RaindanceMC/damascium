@@ -42,7 +42,8 @@ class SteadyValuesTest {
 
 	/** @param main what the vertex shader does to find "value" */
 	private void value(String declarations, String main) throws Exception {
-		translate(manyCorners(), UNIFORMS + "flat out vec3 value; " + declarations + " void main() { gl_Position = ftransform(); " + main + " }",
+		translate(manyCorners(),
+				UNIFORMS + "flat out vec3 value; " + declarations + " void main() { gl_Position = ftransform(); " + main + " }",
 				"#version 330 compatibility\nflat in vec3 value; void main() { gl_FragData[0] = vec4(value, 1.0); }");
 	}
 
@@ -103,23 +104,24 @@ class SteadyValuesTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {
-			"value = gl_NormalMatrix * gl_Normal;",
-			"value = gl_Color.rgb * timeAngle;",
-			"value = vec3(float(gl_VertexID));",
-			"value = vec3(mc_Entity.x);",
-			"value = texture2D(noisetex, vec2(timeAngle)).rgb;",
-			"value = vec3(timeAngle); if (gl_Color.r > 0.5) { value = vec3(1.0); }",
-			"value = vec3(timeAngle); value.x += 1.0;",
-			"value = vec3(timeAngle); value.yz *= 2.0;",
-			"value = vec3(timeAngle); change(value);",
-			"if (gl_Color.r > 0.5) value = vec3(timeAngle);",
-			"if (gl_Color.r > 0.5) { value = vec3(timeAngle); } else { value = vec3(0.0); }",
-			"float a = gl_Color.r; value = vec3(a);",
-			"float a = timeAngle; a += gl_Color.r; value = vec3(a);",
-			"value = vec3(later); later = timeAngle;",
-			"value = summed();",
-			"value = vec3(ofMain()); later = timeAngle;"})
+	@ValueSource(
+			strings = {
+				"value = gl_NormalMatrix * gl_Normal;",
+				"value = gl_Color.rgb * timeAngle;",
+				"value = vec3(float(gl_VertexID));",
+				"value = vec3(mc_Entity.x);",
+				"value = texture2D(noisetex, vec2(timeAngle)).rgb;",
+				"value = vec3(timeAngle); if (gl_Color.r > 0.5) { value = vec3(1.0); }",
+				"value = vec3(timeAngle); value.x += 1.0;",
+				"value = vec3(timeAngle); value.yz *= 2.0;",
+				"value = vec3(timeAngle); change(value);",
+				"if (gl_Color.r > 0.5) value = vec3(timeAngle);",
+				"if (gl_Color.r > 0.5) { value = vec3(timeAngle); } else { value = vec3(0.0); }",
+				"float a = gl_Color.r; value = vec3(a);",
+				"float a = timeAngle; a += gl_Color.r; value = vec3(a);",
+				"value = vec3(later); later = timeAngle;",
+				"value = summed();",
+				"value = vec3(ofMain()); later = timeAngle;"})
 	void everythingElseStays(String main) throws Exception {
 		value("in vec4 mc_Entity; uniform sampler2D noisetex; float later; void change(inout vec3 it) { it += 1.0; } "
 				+ "float ofMain() { return later; } vec3 summed() { vec3 sum = vec3(0.0); for (int i = 0; i < 9; i++) { sum += timeAngle; } "

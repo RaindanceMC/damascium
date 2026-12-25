@@ -34,9 +34,9 @@ import net.minecraft.world.level.block.Blocks;
  * How much time each value of each setting takes, for the bars next to the settings: tools/duel.sh prices damascium -Dduel.show=true
  * -Dduel.prices=true, with PACK= for those that need a shader pack, and with -Dduel.prices=crowd SETTINGS=batching=false for the last one.
  * {@code -Dduel.prices=living} is about the living world, see {@link Terrarium}. {@code -Dduel.prices=land} with SETTINGS=horizon=128 is
- * about far terrain, see {@link FarLooks}, and {@code -Dduel.prices=comfort} about the camera and the interface,
- * and {@code -Dduel.prices=atmosphere} about {@link Atmosphere}. The values take turns, so
- * a card that gets warmer or slower does the same to all of them.
+ * about far terrain, see {@link FarLooks}, and {@code -Dduel.prices=comfort} about the camera and the interface, and
+ * {@code -Dduel.prices=atmosphere} about {@link Atmosphere}. The values take turns, so a card that gets warmer or slower does the same to
+ * all of them.
  */
 final class Prices {
 	/** More of them find the best one even while somebody else uses the machine: -Dduel.rounds=12. */
@@ -216,8 +216,10 @@ final class Prices {
 
 	/** Without a shader pack. SPOTS with the first place at a coast, for the water. */
 	private static void planAtmosphere(Settings own) {
-		compareSoon("atmosphere", value -> (value.equals("NONE") ? Atmosphere.NONE : value.equals("SOFT") ? Atmosphere.SOFT
-				: Atmosphere.FULL).apply(own), "NONE", "SOFT", "FULL");
+		compareSoon("atmosphere", value -> (value.equals("NONE") ? Atmosphere.NONE
+				: value.equals("SOFT") ? Atmosphere.SOFT
+						: Atmosphere.FULL)
+				.apply(own), "NONE", "SOFT", "FULL");
 		Show.step(0, () -> Atmosphere.NONE.apply(own));
 		var day = new LinkedHashMap<String, Consumer<Integer>>();
 		day.put("sunlight", value -> own.sunlight = value);

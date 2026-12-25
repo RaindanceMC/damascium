@@ -8,9 +8,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Packs like to work out once per corner what is the same for the whole picture, like where the sun is, and hand it on to every pixel.
- * With four corners for the screen that is right. Terrain has more corners than pixels sometimes, and for each of them the graphics card
- * has to keep these numbers until the triangle is drawn. A pixel finds them faster on its own.
+ * Packs like to work out once per corner what is the same for the whole picture, like where the sun is, and hand it on to every pixel. With
+ * four corners for the screen that is right. Terrain has more corners than pixels sometimes, and for each of them the graphics card has to
+ * keep these numbers until the triangle is drawn. A pixel finds them faster on its own.
  *
  * <p>Moves are only what main() of the vertex shader sets once, always, and from nothing but uniforms and constants. See
  * docs/proof/shading.md, 19.

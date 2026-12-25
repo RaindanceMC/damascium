@@ -15,8 +15,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.storage.RegionFileVersion;
 
 /**
- * Reads the chunks in a file of Minecraft on any number of threads. The game may write into it meanwhile: then a chunk may come out damaged,
- * which its checksum shows.
+ * Reads the chunks in a file of Minecraft on any number of threads. The game may write into it meanwhile: then a chunk may come out
+ * damaged, which its checksum shows.
  */
 final class RegionReader implements AutoCloseable {
 	/** Chunks along each axis. */

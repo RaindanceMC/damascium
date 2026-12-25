@@ -56,7 +56,8 @@ class PreprocessorTest {
 	@Test
 	void hazeCanStartElsewhere() {
 		String start = "#define FOG_DISTANCE 100\n";
-		assertEquals("float a = b - 20.0; fog = 1.0 - exp2(-max0(l -(damascium_HazeStart < 0.0 ? 40.0: damascium_HazeStart)) * 0.4 / (100* damascium_HazeReach));",
+		assertEquals(
+				"float a = b - 20.0; fog = 1.0 - exp2(-max0(l -(damascium_HazeStart < 0.0 ? 40.0: damascium_HazeStart)) * 0.4 / (100* damascium_HazeReach));",
 				text(start + "float a = b - 20.0; fog = 1.0 - exp2(-max0(l - 40.0) * 0.4 / FOG_DISTANCE);"));
 		assertEquals("fog = (l - 0.5) / (100* damascium_HazeReach);", text(start + "fog = (l - 0.5) / FOG_DISTANCE;"));
 	}

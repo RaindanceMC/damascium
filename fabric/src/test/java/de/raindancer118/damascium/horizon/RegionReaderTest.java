@@ -48,7 +48,8 @@ class RegionReaderTest {
 	}
 
 	private void write(RegionFileVersion version) throws IOException {
-		try (var file = new RegionFile(new RegionStorageInfo("test", Level.OVERWORLD, "chunk"), folder.resolve("r.-1.1.mca"), folder, version,
+		try (var file = new RegionFile(new RegionStorageInfo("test", Level.OVERWORLD, "chunk"), folder.resolve("r.-1.1.mca"), folder,
+				version,
 				false)) {
 			for (var pos : new ChunkPos[] {SMALL, LARGE}) {
 				try (var to = file.getChunkDataOutputStream(pos)) {

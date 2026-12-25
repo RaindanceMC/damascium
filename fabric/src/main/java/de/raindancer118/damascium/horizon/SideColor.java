@@ -19,7 +19,8 @@ record SideColor(float red, float green, float blue, float tintedRed, float tint
 		float rest = 1 - part;
 		float plain = isTinted ? 0 : part;
 		float tinted = part - plain;
-		return new SideColor(rest * red + plain * texture.red(), rest * green + plain * texture.green(), rest * blue + plain * texture.blue(),
+		return new SideColor(rest * red + plain * texture.red(), rest * green + plain * texture.green(),
+				rest * blue + plain * texture.blue(),
 				rest * tintedRed + tinted * texture.red(), rest * tintedGreen + tinted * texture.green(),
 				rest * tintedBlue + tinted * texture.blue(), all);
 	}

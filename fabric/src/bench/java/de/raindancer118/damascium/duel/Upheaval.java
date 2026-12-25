@@ -4,8 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
 
 /**
- * -Dduel.upheaval=true: the window gets another size and its old one back, then the picture of the game is made anew, and then all resources
- * are loaded again. Takes a picture after each of them, everything has to be drawn as before.
+ * -Dduel.upheaval=true: the window gets another size and its old one back, then the picture of the game is made anew, and then all
+ * resources are loaded again. Takes a picture after each of them, everything has to be drawn as before.
  */
 final class Upheaval {
 	static final boolean IS_WANTED = Boolean.getBoolean("duel.upheaval");

@@ -30,7 +30,7 @@ final class Layer {
 
 	/**
 	 * @return false for the kinds that other mods add, with Veil for example. Each of them is drawn like Minecraft's, but its blocks are in
-	 *         {@link #TRANSLUCENT} already
+	 * {@link #TRANSLUCENT} already
 	 */
 	static boolean isMinecrafts(RenderType type) {
 		return type == type(of(type));

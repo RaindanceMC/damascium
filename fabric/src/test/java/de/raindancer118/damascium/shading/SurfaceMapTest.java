@@ -12,7 +12,8 @@ class SurfaceMapTest {
 	void liesNextToItsTexture() {
 		assertEquals(ResourceLocation.parse("a:textures/entity/bat_n.png"),
 				Kind.NORMALS.file(ResourceLocation.parse("a:textures/entity/bat.png")));
-		assertEquals(ResourceLocation.parse("a:textures/block/stone_s.png"), Kind.SPECULAR.fileOfSprite(ResourceLocation.parse("a:block/stone")));
+		assertEquals(ResourceLocation.parse("a:textures/block/stone_s.png"),
+				Kind.SPECULAR.fileOfSprite(ResourceLocation.parse("a:block/stone")));
 	}
 
 	@Test

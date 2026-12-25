@@ -79,7 +79,8 @@ class TranslatorTest {
 	@Test
 	void whatIsBlendedIsHandedOnAtTheEnd() throws Exception {
 		var shader = translate(finishing(), AlphaTest.OFF,
-				Map.of(Stage.VERTEX, "void main() { gl_Position = gl_Vertex; }", Stage.FRAGMENT, "void main() { gl_FragData[0] = vec4(1); }"));
+				Map.of(Stage.VERTEX, "void main() { gl_Position = gl_Vertex; }", Stage.FRAGMENT,
+						"void main() { gl_FragData[0] = vec4(1); }"));
 		String vertex = flat(shader.sources.get(Stage.VERTEX));
 		assertTrue(vertex.contains("iris_from = vec3(gl_VertexID); iris_main(); iris_pass4_iris_place = iris_from;"), vertex);
 		assertFalse(vertex.contains("flat"), vertex);

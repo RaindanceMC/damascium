@@ -128,7 +128,8 @@ final class ComputeRenderer extends TerrainRenderer {
 		super.fetchPrograms();
 		// Called by the constructor of the other class as well
 		if (visible != null) {
-			listPrograms = LIST_USES.stream().map(defines -> TerrainPrograms.ofOpaqueLayers(pages, mood, defines)).toArray(Program[][]::new);
+			listPrograms = LIST_USES.stream().map(defines -> TerrainPrograms.ofOpaqueLayers(pages, mood, defines))
+					.toArray(Program[][]::new);
 			fetchCulling((mood & Mood.SWAY) != 0);
 		}
 	}

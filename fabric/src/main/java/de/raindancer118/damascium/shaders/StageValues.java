@@ -131,7 +131,8 @@ final class StageValues {
 	private String handedOn(String name, String type) {
 		String link = PASSED + stage.ordinal() + "_" + name;
 		if (!declarations.isKnown(link)) {
-			declarations.add(Item.variable(inputs.blended.contains(name) ? "in" : "flat in", type, link, stage == Stage.FRAGMENT ? "" : "[]"));
+			declarations
+					.add(Item.variable(inputs.blended.contains(name) ? "in" : "flat in", type, link, stage == Stage.FRAGMENT ? "" : "[]"));
 		}
 		return switch (stage) {
 			case FRAGMENT -> link;

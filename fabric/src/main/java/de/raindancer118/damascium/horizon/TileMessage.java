@@ -66,7 +66,8 @@ public sealed interface TileMessage extends CustomPacketPayload {
 		}
 
 		private static Answer read(FriendlyByteBuf from) {
-			return new Answer(from.readResourceLocation(), from.readLong(), from.readInt(), from.readBoolean() ? NamedTile.read(from) : null);
+			return new Answer(from.readResourceLocation(), from.readLong(), from.readInt(),
+					from.readBoolean() ? NamedTile.read(from) : null);
 		}
 
 		@Override

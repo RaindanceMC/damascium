@@ -27,7 +27,8 @@ final class FarMaterial {
 	private static final int GRASS = 13;
 	private static final int GLOWING = 15;
 
-	private static final Set<SoundType> DEEPSLATE_SOUNDS = Set.of(SoundType.DEEPSLATE, SoundType.DEEPSLATE_BRICKS, SoundType.DEEPSLATE_TILES,
+	private static final Set<SoundType> DEEPSLATE_SOUNDS = Set.of(SoundType.DEEPSLATE, SoundType.DEEPSLATE_BRICKS,
+			SoundType.DEEPSLATE_TILES,
 			SoundType.POLISHED_DEEPSLATE);
 	private static final Set<SoundType> METAL_SOUNDS = Set.of(SoundType.METAL, SoundType.COPPER, SoundType.NETHERITE_BLOCK);
 

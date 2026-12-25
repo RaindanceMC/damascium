@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Smooth letters lie in a texture with only one channel, and Minecraft has a shader of its own to read them. Resource packs that replace
- * it (Coffee GUI does) and shader packs read all four, and the letters would turn red on black. So all four say the same.
+ * Smooth letters lie in a texture with only one channel, and Minecraft has a shader of its own to read them. Resource packs that replace it
+ * (Coffee GUI does) and shader packs read all four, and the letters would turn red on black. So all four say the same.
  */
 @Mixin(FontTexture.class)
 abstract class FontTextureMixin extends AbstractTexture {

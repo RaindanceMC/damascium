@@ -26,7 +26,8 @@ final class TerrainPrograms {
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			// Which quads may stand for both sides of a plane
 			String pairs = layer == Layer.SOLID ? "SINGLE" : "FLOWERS";
-			programs[layer] = create(pages, Mood.of(layer, mood), Stream.concat(Stream.of(defines), Stream.of(pairs, ALPHA_TEST[layer])).toArray(String[]::new));
+			programs[layer] = create(pages, Mood.of(layer, mood),
+					Stream.concat(Stream.of(defines), Stream.of(pairs, ALPHA_TEST[layer])).toArray(String[]::new));
 		}
 		return programs;
 	}

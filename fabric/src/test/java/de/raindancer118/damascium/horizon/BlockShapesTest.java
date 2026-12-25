@@ -31,12 +31,14 @@ class BlockShapesTest {
 
 	@Test
 	void landscapes() {
-		expect(Substance.SOLID, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.OAK_LOG, Blocks.DIRT_PATH, Blocks.FARMLAND, Blocks.LAVA,
+		expect(Substance.SOLID, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SAND, Blocks.OAK_LOG, Blocks.DIRT_PATH, Blocks.FARMLAND,
+				Blocks.LAVA,
 				Blocks.CACTUS, Blocks.OAK_STAIRS, Blocks.OAK_SLAB, Blocks.MUD, Blocks.SOUL_SAND);
 		expect(Substance.SOLID, Blocks.OAK_LEAVES, Blocks.SPRUCE_LEAVES, Blocks.CHERRY_LEAVES, Blocks.MANGROVE_LEAVES);
 		expect(Substance.CLEAR, Blocks.WATER, Blocks.ICE, Blocks.RED_STAINED_GLASS, Blocks.KELP, Blocks.SEAGRASS);
 		expect(Substance.COVER, Blocks.SNOW, Blocks.WHITE_CARPET, Blocks.MOSS_CARPET);
-		expect(Substance.NOTHING, Blocks.AIR, Blocks.CAVE_AIR, Blocks.BARRIER, Blocks.LIGHT, Blocks.SHORT_GRASS, Blocks.TALL_GRASS, Blocks.FERN,
+		expect(Substance.NOTHING, Blocks.AIR, Blocks.CAVE_AIR, Blocks.BARRIER, Blocks.LIGHT, Blocks.SHORT_GRASS, Blocks.TALL_GRASS,
+				Blocks.FERN,
 				Blocks.POPPY, Blocks.TORCH, Blocks.GLASS, Blocks.OAK_FENCE, Blocks.RAIL, Blocks.VINE);
 	}
 

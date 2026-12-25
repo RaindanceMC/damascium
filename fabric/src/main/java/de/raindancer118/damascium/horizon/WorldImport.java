@@ -21,8 +21,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Finds the chunks that a world of the player already has, so that it can be seen from the start. Each file is looked through only once. Only
- * for one thread.
+ * Finds the chunks that a world of the player already has, so that it can be seen from the start. Each file is looked through only once.
+ * Only for one thread.
  */
 final class WorldImport implements Supply {
 	/** The files of a world. */
@@ -132,7 +132,10 @@ final class WorldImport implements Supply {
 		return number;
 	}
 
-	/** Opens the nearest file. @return whether that was possible */
+	/**
+	 * Opens the nearest file.
+	 * @return whether that was possible
+	 */
 	private boolean enter(ChunkPos player) {
 		place = places.stream().min(Comparator.comparingDouble(any -> any.distance(player))).orElseThrow();
 		places.remove(place);

@@ -34,7 +34,10 @@ final class FaceTilt {
 	private final int[] seen = new int[Layer.OPAQUE];
 	private boolean isUnknown;
 
-	/** Forgets what was seen. @param reshapes see {@link CornerFeedback#restart} */
+	/**
+	 * Forgets what was seen.
+	 * @param reshapes see {@link CornerFeedback#restart}
+	 */
 	void restart(boolean reshapes) {
 		isUnknown = reshapes;
 		Arrays.fill(most, 0);
