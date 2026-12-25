@@ -13,11 +13,14 @@ import org.lwjgl.opengl.GL14C;
 
 /**
  * Draws the world of a shader pack with fewer pixels than the window has and enlarges the finished picture, the interface keeps all of
- * them. Without a pack most of the time does not depend on the number of pixels, half of them in each direction saved 5 %.
+ * them. A pack that knows how can do that itself, from several pictures in a row. Without a pack most of the time does not depend on the
+ * number of pixels, half of them in each direction saved 5 %.
  */
 public final class ScaledWorld {
 	private static RenderTarget small;
 	private static boolean active;
+	/** The pack has already drawn into the window. */
+	private static boolean isEnlarged;
 	/** The atlas that picks its texture sizes for the enlarged picture, and by how much. */
 	private static int sharpened;
 	private static float sharpenedBy;
@@ -27,6 +30,26 @@ public final class ScaledWorld {
 	/** @return where the world is drawn right now, null for Minecraft's own target */
 	public static RenderTarget target() {
 		return active ? small : null;
+	}
+
+	/** @return the picture that belongs to the window. The caller draws the finished world into it, nobody has to enlarge it any more */
+	public static RenderTarget enlarging() {
+		isEnlarged = true;
+		return window();
+	}
+
+	/** @return the picture that belongs to the window, no matter where the world is drawn right now */
+	public static RenderTarget window() {
+		boolean before = active;
+		active = false;
+		var window = Minecraft.getInstance().getMainRenderTarget();
+		active = before;
+		return window;
+	}
+
+	/** @return how many of the window's pixels the world has along each side, 1 for all of them */
+	public static float scale() {
+		return active ? (float) small.width / window().width : 1;
 	}
 
 	static int size(int pixels, int percent) {
@@ -62,6 +85,7 @@ public final class ScaledWorld {
 		}
 		sharpen((float) (Math.log(percent / 100.0) / Math.log(2)));
 		active = true;
+		isEnlarged = false;
 		small.bindWrite(true);
 	}
 
@@ -71,7 +95,9 @@ public final class ScaledWorld {
 		}
 		active = false;
 		Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
-		InterfacePainter.enlarge(small.getColorTextureId());
+		if (!isEnlarged) {
+			InterfacePainter.enlarge(small.getColorTextureId());
+		}
 	}
 
 	/** Textures would be chosen for the small picture and look washed out in the large one. */

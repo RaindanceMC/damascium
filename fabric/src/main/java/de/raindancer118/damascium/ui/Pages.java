@@ -412,7 +412,17 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 				own("entityModels", () -> settings.entityModels, value -> {
 					settings.entityModels = value;
 					PackModels.reload(Minecraft.getInstance());
-				}))));
+				}),
+				own("skinDepth", () -> settings.skinDepth, value -> settings.skinDepth = value),
+				own("bendingCapes", () -> settings.bendingCapes, value -> settings.bendingCapes = value),
+				own("lyingItems", () -> settings.lyingItems, value -> settings.lyingItems = value)),
+				List.of(
+						own("zoom", () -> settings.zoom, value -> settings.zoom = value),
+						own("lookedAt", () -> settings.lookedAt, value -> settings.lookedAt = value),
+						own("gearState", () -> settings.gearState, value -> settings.gearState = value),
+						own("effectTimes", () -> settings.effectTimes, value -> settings.effectTimes = value),
+						own("pickedUp", () -> settings.pickedUp, value -> settings.pickedUp = value),
+						own("tooltipPictures", () -> settings.tooltipPictures, value -> settings.tooltipPictures = value))));
 	}
 
 	private static String nameOf(Preset preset) {

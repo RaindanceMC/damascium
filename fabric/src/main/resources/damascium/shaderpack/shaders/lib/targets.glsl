@@ -8,7 +8,7 @@ const int colortex4Format = RGBA16F;          // clouds, and how much shines thr
 const int colortex5Format = RGBA16F;          // light in the air, and how much shines through
 const int colortex6Format = R11F_G11F_B10F;   // the picture without water, for what water shows
 const int colortex7Format = R11F_G11F_B10F;   // the sky, see sky.glsl
-const int colortex8Format = R16F;             // how far away everything but water is, for what water mirrors
+const int colortex8Format = RG16F;            // how far away everything but water is, and how open its corners are
 const int colortex9Format = R11F_G11F_B10F;   // northern lights and the Milky Way, see night.glsl
 */
 const bool colortex0Clear = false;

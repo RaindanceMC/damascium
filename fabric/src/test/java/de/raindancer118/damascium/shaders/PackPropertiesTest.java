@@ -27,6 +27,8 @@ class PackPropertiesTest {
 				blend.gbuffers_water.gaux1=ONE ONE ONE ONE
 				scale.composite=0.5 0.25 0.75
 				size.buffer.colortex2=0.5 256
+				damascium.enlarged=colortex3
+				damascium.shadowPictures=2
 				flip.composite1.colortex3=false
 				program.world0/composite5.enabled=BLOOM && !FAST
 				indirect.composite=2 64
@@ -39,6 +41,8 @@ class PackPropertiesTest {
 		var size = properties.sizes.get(2);
 		assertEquals(960, size.width(1920));
 		assertEquals(256, size.height(1080));
+		assertEquals(3, properties.enlarged);
+		assertEquals(2, properties.shadowPictures);
 		assertEquals(Map.of(3, false), properties.flips.get("composite1"));
 		assertEquals("BLOOM && !FAST", properties.enabled.get("world0/composite5"));
 		assertEquals(new PackProperties.Indirect(2, 64), properties.indirects.get("composite"));

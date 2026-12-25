@@ -80,6 +80,7 @@ accessible field net/minecraft/client/renderer/RenderStateShard NO_COLOR_LOGIC L
 accessible class net/minecraft/client/model/geom/ModelPart$Polygon
 accessible class net/minecraft/client/model/geom/ModelPart$Vertex
 accessible field net/minecraft/client/model/geom/ModelPart$Cube polygons [Lnet/minecraft/client/model/geom/ModelPart$Polygon;
+mutable field net/minecraft/client/model/geom/ModelPart$Cube polygons [Lnet/minecraft/client/model/geom/ModelPart$Polygon;
 accessible class com/mojang/blaze3d/vertex/VertexMultiConsumer$Double
 accessible field com/mojang/blaze3d/vertex/VertexMultiConsumer$Double first Lcom/mojang/blaze3d/vertex/VertexConsumer;
 accessible field com/mojang/blaze3d/vertex/VertexMultiConsumer$Double second Lcom/mojang/blaze3d/vertex/VertexConsumer;
@@ -150,6 +151,9 @@ accessible method net/minecraft/world/level/chunk/storage/SectionStorage getOrLo
 accessible field net/minecraft/world/level/chunk/SingleValuePalette value Ljava/lang/Object;
 accessible field net/minecraft/server/level/DistanceManager ticketTickCounter J
 accessible method net/minecraft/world/level/chunk/PalettedContainer$Strategy calculateBitsForSerialization (Lnet/minecraft/core/IdMap;I)I
+accessible field net/minecraft/client/renderer/texture/AbstractTexture id I
+accessible field net/minecraft/client/renderer/texture/TextureManager byPath Ljava/util/Map;
+accessible field net/minecraft/client/renderer/texture/TextureAtlas texturesByName Ljava/util/Map;
 accessible field net/minecraft/client/renderer/texture/SpriteContents byMipLevel [Lcom/mojang/blaze3d/platform/NativeImage;
 accessible class net/minecraft/client/renderer/texture/SpriteContents$InterpolationData
 accessible class net/minecraft/client/renderer/texture/SpriteContents$Ticker
@@ -301,3 +305,4 @@ accessible field net/minecraft/client/renderer/entity/EntityRenderer shadowStren
 accessible field net/minecraft/server/level/ThreadedLevelLightEngine taskMailbox Lnet/minecraft/util/thread/ProcessorMailbox;
 accessible method net/minecraft/world/level/chunk/storage/ChunkSerializer makeBiomeCodec (Lnet/minecraft/core/Registry;)Lcom/mojang/serialization/Codec;
 accessible field net/minecraft/world/level/chunk/storage/ChunkSerializer BLOCK_STATE_CODEC Lcom/mojang/serialization/Codec;
+accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;

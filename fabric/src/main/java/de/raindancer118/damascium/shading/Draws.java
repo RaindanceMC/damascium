@@ -220,6 +220,7 @@ final class Draws {
 		pipeline.world.draw.projection = projection;
 		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, Sources.VERTICES, buffer.vertexBufferId);
 		pipeline.textures.bindStorages();
+		pipeline.bindSurfaceMaps(RenderSystem.getShaderTexture(TextureUnits.ALBEDO));
 		if (runs.isEmpty()) {
 			runs = List.of(VertexMarks.now(0));
 		}

@@ -19,9 +19,11 @@ vec3 sunLight() {
 	return texelFetch(colortex7, ivec2(0, 0), 0).rgb;
 }
 
+const vec3 CLOUD_COLOR = vec3(CLOUD_RED, CLOUD_GREEN, CLOUD_BLUE) / 100.0;
+
 // As it arrives at the clouds, which still see the sun when it is gone down here
 vec3 cloudLight() {
-	return texelFetch(colortex7, ivec2(2, 0), 0).rgb;
+	return texelFetch(colortex7, ivec2(2, 0), 0).rgb * CLOUD_COLOR;
 }
 
 // 1 if the player sees in the dark, thanks to a potion, a mod or a resource pack. Otherwise 0
@@ -31,7 +33,7 @@ float brightestDark() {
 
 // What the sky gives to clouds. Down here eyes get used to the night, up there it stays dark
 vec3 cloudSky() {
-	return texelFetch(colortex7, ivec2(4, 0), 0).rgb;
+	return texelFetch(colortex7, ivec2(4, 0), 0).rgb * CLOUD_COLOR;
 }
 
 // From all of the sky together

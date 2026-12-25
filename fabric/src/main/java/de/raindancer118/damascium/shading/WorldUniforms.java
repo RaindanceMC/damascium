@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shading;
 
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.FarLook;
+import de.raindancer118.damascium.engine.ScaledWorld;
 import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.Haze;
 import java.time.LocalDateTime;
@@ -67,6 +68,7 @@ final class WorldUniforms {
 	private final Matrix4f previousProjection = new Matrix4f();
 	final Distance distance = new Distance();
 	Matrix4f shadowView = new Matrix4f();
+	final KeptShadow keptShadow;
 	final Matrix4f shadowProjection;
 	private Vec3 camera = Vec3.ZERO;
 	private Vec3 previousCamera = Vec3.ZERO;
@@ -75,8 +77,10 @@ final class WorldUniforms {
 	private double[] previousPosition = new double[3];
 	private final double[] shift = new double[3];
 
-	WorldUniforms(Directives directives, PackIds packIds, boolean hasOldHandLight) {
+	/** @param shadowPictures how many pictures a map of the shadows may serve */
+	WorldUniforms(Directives directives, PackIds packIds, boolean hasOldHandLight, int shadowPictures) {
 		this.directives = directives;
+		keptShadow = new KeptShadow(shadowPictures);
 		shadowProjection = LightView.projection(directives);
 		addCamera();
 		addMatrices();
@@ -106,7 +110,7 @@ final class WorldUniforms {
 		this.projection.set(projection);
 		distance.begin(partialTick, projection);
 		moveCamera();
-		shadowView = LightView.view(directives, sunAngle(), camera.x, camera.y, camera.z);
+		shadowView = keptShadow.next(LightView.view(directives, sunAngle(), camera.x, camera.y, camera.z), camera, beganAt);
 		biome.begin();
 		for (var value : followed) {
 			value.refresh(picture);
@@ -203,6 +207,7 @@ final class WorldUniforms {
 		table.ints("previousCameraPositionInt", 3, to -> floor(previousCamera, to));
 		table.vector("cameraPositionFract", () -> fraction(camera));
 		table.vector("previousCameraPositionFract", () -> fraction(previousCamera));
+		table.number("resolutionScale", ScaledWorld::scale);
 		table.number("viewWidth", () -> GAME.getMainRenderTarget().width);
 		table.number("viewHeight", () -> GAME.getMainRenderTarget().height);
 		table.number("aspectRatio", () -> (float) GAME.getMainRenderTarget().width / GAME.getMainRenderTarget().height);

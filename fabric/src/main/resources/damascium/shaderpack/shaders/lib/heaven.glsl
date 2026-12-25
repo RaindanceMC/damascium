@@ -4,11 +4,11 @@
 uniform float wetness;
 uniform int moonPhase;
 
-vec3 stars(vec3 star, float time) {
+vec3 stars(vec3 star, float time, float amount) {
 	vec3 size = abs(star);
 	vec2 side = size.x > size.y && size.x > size.z ? star.yz / size.x : size.y > size.z ? star.xz / size.y + 7.0 : star.xy / size.z + 17.0;
 	vec2 cell = floor(side * 90.0);
-	float often = 0.030 * STARS / 100.0 * (1.0 + 1.6 * exp(-square(besideMilkyWay(star) / 0.25)));
+	float often = 0.030 * amount / 100.0 * (1.0 + 1.6 * exp(-square(besideMilkyWay(star) / 0.25)));
 	if (random(cell) > often) {
 		return vec3(0.0);
 	}
@@ -81,7 +81,7 @@ vec3 rainbow(vec3 direction, vec3 sun) {
 vec3 heaven(vec3 direction, vec3 sun, float time) {
 	vec3 light = skyAt(direction, sun);
 	if (!hasSkylight) {
-		return hasCeiling ? light : light + stars(direction, time) * 0.5 + vec3(0.05, 0.02, 0.08) * square(1.0 - abs(direction.y));
+		return hasCeiling ? light : light + stars(direction, time, float(END_STARS)) * 0.7 + nightAt(vec3(direction.x, abs(direction.y), direction.z));
 	}
 	float clear = 1.0 - rainStrength;
 	float isUp = smoothstep(-0.02, 0.05, direction.y);
@@ -92,7 +92,7 @@ vec3 heaven(vec3 direction, vec3 sun, float time) {
 		light += nightAt(direction) * night;
 #endif
 #if STARS > 0
-		light += stars(star, time) * night * 0.95 * STAR_BRIGHTNESS / 100.0;
+		light += stars(star, time, float(STARS)) * night * 0.95 * STAR_BRIGHTNESS / 100.0;
 #endif
 #if SHOOTING_STARS > 0
 		light += shootingStar(direction, time) * night;

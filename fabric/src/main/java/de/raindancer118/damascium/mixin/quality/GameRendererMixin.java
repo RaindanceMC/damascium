@@ -1,6 +1,10 @@
 package de.raindancer118.damascium.mixin.quality;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import de.raindancer118.damascium.engine.ScaledWorld;
+import de.raindancer118.damascium.helpers.PhotoCamera;
+import de.raindancer118.damascium.helpers.Zoom;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -20,6 +24,21 @@ abstract class GameRendererMixin {
 
 	@Shadow
 	public abstract boolean isPanoramicMode();
+
+	@Inject(method = "renderLevel", at = @At("HEAD"))
+	private void damascium$zoom(DeltaTracker delta, CallbackInfo ci) {
+		Zoom.next();
+	}
+
+	/** @param isForWorld false for the hand, which stays where it is */
+	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
+	private double damascium$fov(double original, @Local(argsOnly = true) boolean isForWorld) {
+		var photo = PhotoCamera.active();
+		if (photo != null) {
+			return photo.degrees();
+		}
+		return isForWorld ? Zoom.narrower(original) : original;
+	}
 
 	@Inject(
 			method = "renderLevel",

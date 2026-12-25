@@ -8,6 +8,7 @@ uniform mat4 gbufferModelViewInverse;
 uniform vec3 sunPosition;
 uniform float frameTimeCounter;
 uniform int frameCounter;
+uniform bool hasSkylight;
 
 in vec2 uv;
 
@@ -39,7 +40,7 @@ vec3 aurora(vec3 direction, float dither) {
 		fold += 0.30 * (smokeAt(at * 0.075 - tonight + time * vec2(-0.0011, 0.0009)).gb - 0.5);
 		// A curtain hangs where the noise crosses its middle
 		float field = smokeAt((at + fold * 5.0) * vec2(0.016, 0.034) + tonight.yx + time * 0.0002).b - 0.5;
-		float curtain = exp(-square(field / 0.030));
+		float curtain = exp(-square(field / 0.036));
 		if (curtain < 0.01) {
 			continue;
 		}
@@ -51,7 +52,7 @@ vec3 aurora(vec3 direction, float dither) {
 		sum += (low * edge * (0.35 + rays) * 1.5 + high * veil * 1.35) * curtain * lit * part;
 	}
 	// Far away the air is in front of them
-	return sum * (3.0 / float(PLACES_ALONG)) * 2.6 * exp(-length(way) * 0.12) * smoothstep(0.03, 0.16, direction.y);
+	return sum * (3.0 / float(PLACES_ALONG)) * 4.6 * exp(-length(way) * 0.10) * smoothstep(0.03, 0.16, direction.y);
 }
 
 vec3 milkyWay(vec3 direction, vec3 sun) {
@@ -76,6 +77,27 @@ vec3 milkyWay(vec3 direction, vec3 sun) {
 	return color * (1.0 - 0.72 * dark) * smoothstep(0.0, 0.40, direction.y);
 }
 
+// Swathes that wind around the middle of the End, with rays of light from there
+vec3 endNebula(vec3 direction) {
+	float time = frameTimeCounter;
+	vec2 at = direction.xz / (0.55 + direction.y);
+	vec2 pull = (smokeAt(at * 0.050 + time * vec2(0.0005, -0.0003)).rg - 0.5) * 0.09;
+	vec4 wide = smokeAt(at * 0.062 + pull - time * 0.0003);
+	vec4 middle = smokeAt(at * 0.150 + pull * 2.2 + time * vec2(-0.0004, 0.0006));
+	vec4 fine = smokeAt(at * 0.410 + pull * 4.0 + time * vec2(0.0007, 0.0004));
+	vec4 finest = smokeAt(at * 1.030 + pull * 7.0);
+	vec4 gas = wide * 0.46 + middle.brag * 0.28 + fine.gbar * 0.17 + finest.abgr * 0.09;
+	vec3 color = square(smoothstep(0.46, 0.86, gas.r)) * mix(vec3(0.42, 0.12, 0.92), vec3(0.98, 0.32, 0.70), smoothstep(0.42, 0.68, gas.g)) * 1.25;
+	color += square(smoothstep(0.44, 0.90, gas.b)) * vec3(0.07, 0.30, 0.62);
+	// Dark clouds in front of it
+	color *= 1.0 - 0.75 * smoothstep(0.52, 0.72, gas.a);
+	float around = atan(direction.z, direction.x) / (2.0 * PI);
+	float ray = square(smokeAt(vec2(around * 2.0, time * 0.0012)).r) * smokeAt(vec2(around * 5.0, 0.3 - time * 0.0019)).g;
+	// Below the horizon it is the same once more, which must not catch the eye
+	color *= 0.12 + 0.88 * smoothstep(0.02, 0.40, direction.y);
+	return color * 0.15 + vec3(0.50, 0.26, 0.95) * ray * 0.16 * exp(-6.0 * direction.y);
+}
+
 void main() {
 	ivec2 block = ivec2(gl_FragCoord.xy) / 2 % 2;
 	vec2 disc = (uv - 0.5) / DISC;
@@ -84,10 +106,14 @@ void main() {
 		discard;
 	}
 	vec3 direction = vec3(disc * 2.0, 1.0 - out_).xzy / (1.0 + out_);
+	if (!hasSkylight) {
+		light = vec4(endNebula(direction) * END_NEBULA / 100.0, 0.12);
+		return;
+	}
 	vec3 color = vec3(0.0);
 #if MILKY_WAY > 0
 	vec3 sun = normalize(mat3(gbufferModelViewInverse) * sunPosition);
-	color += milkyWay(direction, sun) * 0.085 * MILKY_WAY / 100.0;
+	color += milkyWay(direction, sun) * vec3(0.8, 0.9, 1.25) * 0.060 * MILKY_WAY / 100.0;
 #endif
 	float tonight = auroraTonight();
 	if (tonight > 0.0) {

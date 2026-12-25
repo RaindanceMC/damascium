@@ -16,6 +16,18 @@ uniform ivec2 eyeBrightnessSmooth;
 uniform float blindness;
 uniform int frameCounter;
 uniform float darknessFactor;
+uniform float frameTimeCounter;
+uniform float rainStrength;
+uniform float centerDepthSmooth;
+uniform mat4 gbufferProjection;
+uniform mat4 gbufferPreviousProjection;
+uniform mat4 gbufferPreviousModelView;
+uniform vec3 cameraPosition;
+uniform vec3 previousCameraPosition;
+uniform vec3 sunPosition;
+uniform bool hasCeiling;
+
+#include "/lib/camera.glsl"
 
 in vec2 uv;
 
@@ -29,6 +41,34 @@ vec3 softLook(float level) {
 	at = (floor(at) + f * f * (3.0 - 2.0 * f) - 0.5) / size;
 	return textureLod(colortex3, at, level).rgb;
 }
+
+#ifdef QUICK_EDGES
+float glare(vec2 at) {
+	float light = luminance(textureLod(colortex3, at, 0.0).rgb);
+	return light / (1.0 + light);
+}
+
+// Blurs along edges, which it finds by comparing the corners around a pixel (after Lottes 2009, FXAA)
+vec3 alongEdges(vec2 at, vec2 size, vec3 light) {
+	vec2 pixel = 1.0 / size;
+	float here = luminance(light) / (1.0 + luminance(light));
+	float a = glare(at + vec2(-0.5, -0.5) * pixel);
+	float b = glare(at + vec2(0.5, -0.5) * pixel);
+	float c = glare(at + vec2(-0.5, 0.5) * pixel);
+	float d = glare(at + vec2(0.5, 0.5) * pixel);
+	float lowest = min(here, min(min(a, b), min(c, d)));
+	float highest = max(here, max(max(a, b), max(c, d)));
+	if (highest - lowest < max(0.02, highest * 0.10)) {
+		return light;
+	}
+	vec2 way = vec2(c + d - a - b, a + c - b - d);
+	way = clamp(way / (min(abs(way.x), abs(way.y)) + 0.03 * (a + b + c + d) + 1e-3), -6.0, 6.0) * pixel;
+	vec3 close = 0.5 * (textureLod(colortex3, at - way / 6.0, 0.0).rgb + textureLod(colortex3, at + way / 6.0, 0.0).rgb);
+	vec3 wide = 0.5 * close + 0.25 * (textureLod(colortex3, at - way / 2.0, 0.0).rgb + textureLod(colortex3, at + way / 2.0, 0.0).rgb);
+	float light2 = luminance(wide) / (1.0 + luminance(wide));
+	return light2 < lowest || light2 > highest ? close : wide;
+}
+#endif
 
 vec3 bloom() {
 	return (softLook(2.0) * 0.26 + softLook(3.0) * 0.24 + softLook(4.0) * 0.20 + softLook(5.0) * 0.17 + softLook(6.0) * 0.13);
@@ -52,10 +92,10 @@ vec3 aroundEye(vec3 light, float away, vec3 direction) {
 }
 
 // From light to what a screen can show. Straight in the middle, bright parts slowly turn white
-vec3 toScreen(vec3 light) {
+vec3 developed(vec3 light) {
 	// Eyes see no colors in the dark, and what is left of them turns blue
-	float dim = exp(-luminance(light) * 26.0) * NIGHT_VISION / 100.0;
-	light = mix(light, luminance(light) * vec3(0.72, 0.98, 1.42), 0.45 * dim);
+	float dim = exp(-luminance(light) * 15.0) * NIGHT_VISION / 100.0;
+	light = mix(light, luminance(light) * vec3(0.60, 0.92, 1.80), 0.66 * dim);
 	light *= vec3(RED, GREEN, BLUE) / 100.0 * BRIGHTNESS / 100.0;
 	float before = luminance(light);
 	const float WHITE = 6.5;
@@ -74,13 +114,30 @@ vec3 toScreen(vec3 light) {
 }
 
 void main() {
-	ivec2 at = ivec2(gl_FragCoord.xy);
-	ivec2 last = ivec2(viewWidth, viewHeight) - 1;
+	// The picture has as many pixels as the window by now, its depth may have fewer
+	vec2 size = vec2(textureSize(colortex3, 0));
+	vec2 place = uv;
+#if DIVING_SWAY > 0
+	if (isEyeInWater == 1) {
+		place += sin(frameTimeCounter * vec2(1.1, 1.4) + uv.yx * vec2(13.0, 11.0)) * 0.0022 * DIVING_SWAY / 100.0;
+	}
+#endif
+#if HEAT_HAZE > 0
+	if (hasCeiling && isEyeInWater == 0) {
+		float hot = smoothstep(6.0, 70.0, awayAt(uv));
+		place += sin(frameTimeCounter * vec2(3.1, 4.7) + uv.yx * vec2(90.0, 60.0)) * vec2(0.0005, 0.0009) * hot * HEAT_HAZE / 100.0;
+	}
+#endif
+	ivec2 last = ivec2(size) - 1;
+	ivec2 at = clamp(ivec2(place * size), ivec2(0), last);
 	vec3 light = texelFetch(colortex3, at, 0).rgb;
+#ifdef QUICK_EDGES
+	light = alongEdges(place, size, light);
+#endif
 #if COLOR_FRINGES > 0
 	vec2 fringe = (uv - 0.5) * dot(uv - 0.5, uv - 0.5) * 0.020 * COLOR_FRINGES / 100.0;
-	light.r = textureLod(colortex3, uv - fringe, 0.0).r;
-	light.b = textureLod(colortex3, uv + fringe, 0.0).b;
+	light.r = textureLod(colortex3, place - fringe, 0.0).r;
+	light.b = textureLod(colortex3, place + fringe, 0.0).b;
 #endif
 #if SHARPNESS > 0
 	vec3 a = texelFetch(colortex3, min(at + ivec2(1, 0), last), 0).rgb;
@@ -91,18 +148,38 @@ void main() {
 	vec3 highest = max(light, max(max(a, b), max(c, d)));
 	light = clamp(light + (light * 4.0 - a - b - c - d) * 0.16 * SHARPNESS / 100.0, lowest, highest);
 #endif
+#if MOTION_BLUR > 0 || DEPTH_OF_FIELD > 0 || FAR_BLUR > 0
+	// The hand is always sharp
+	if (textureLod(depthtex0, place, 0.0).r > 0.56) {
+		vec3 view;
+		int seen = seenAt(place, depthtex0, 1.0, view);
+#if MOTION_BLUR > 0
+		light = blurredByMotion(place, seen == NOTHING ? view * 1e3 : view, ditherAt(gl_FragCoord.xy));
+#endif
+#if DEPTH_OF_FIELD > 0 || FAR_BLUR > 0
+		float focus = max(-toView(vec2(0.5), centerDepthSmooth, gbufferProjectionInverse).z, 0.5);
+		light = blurredByLens(place, seen == NOTHING ? 1e4 : -view.z, focus, ditherAt(gl_FragCoord.xy, frameCounter));
+#endif
+	}
+#endif
 	if (isEyeInWater > 0 || blindness > 0.0 || darknessFactor > 0.0) {
 		vec3 view;
 		int seen = seenAt(uv, depthtex0, 1.0, view);
 		light = aroundEye(light, seen == NOTHING ? 400.0 : length(view), normalize(toScene(view)));
 	}
-#if LIGHT_SHAFTS > 0
+#if LIGHT_SHAFTS > 0 || NETHER_STORM > 0
 	light += textureLod(colortex5, uv, 0.0).rgb;
 #endif
 #if BLOOM > 0
 	light = mix(light, bloom(), 0.075 * BLOOM / 100.0 * (isEyeInWater == 1 ? 2.5 : 1.0));
 #endif
-	vec3 shown = toScreen(light);
+#if LENS_FLARE > 0
+	light += isEyeInWater == 0 ? flare(uv) : vec3(0.0);
+#endif
+#if ADAPTATION > 0
+	light *= 1.0 + 0.9 * ADAPTATION / 100.0 * (1.0 - max(float(eyeBrightnessSmooth.x), float(eyeBrightnessSmooth.y)) / 240.0);
+#endif
+	vec3 shown = developed(light);
 #if VIGNETTE > 0
 	shown *= mix(1.0, smoothstep(0.95, 0.25, length(uv - 0.5)), VIGNETTE / 200.0);
 #endif

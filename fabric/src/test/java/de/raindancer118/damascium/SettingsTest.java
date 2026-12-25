@@ -63,7 +63,8 @@ class SettingsTest {
 	void nothingIsLeftOutAtFirst() throws IllegalAccessException {
 		var settings = new Settings(folder.resolve("none.properties"));
 		var optional = Set.of("titleScreen", "worldScreens", "coordinates", "calmDebug", "instantSneak", "adaptiveSync",
-				"previewInWorld", "explores");
+				"previewInWorld", "explores", "skinDepth", "bendingCapes", "lyingItems", "lookedAt", "gearState", "effectTimes", "pickedUp",
+				"tooltipPictures");
 		for (var field : Settings.class.getFields()) {
 			if (field.getType() == boolean.class) {
 				assertEquals(!optional.contains(field.getName()), field.getBoolean(settings), field.getName());

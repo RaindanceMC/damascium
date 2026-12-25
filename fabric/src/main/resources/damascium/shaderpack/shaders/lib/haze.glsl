@@ -1,27 +1,55 @@
 // The air between the eye and what it sees
 uniform float far;
+uniform ivec2 eyeBrightnessSmooth;
 #ifdef DISTANT_HORIZONS
 uniform int dhRenderDistance;
 #endif
 
 float hazeAt(float away, float rain) {
-	float thick = away / mix(1450.0, 420.0, rain) * HAZE / 100.0;
-	return 1.0 - exp(-thick * mix(thick, sqrt(thick), rain));
+	float thick = away * (HAZE / 100.0 / 1450.0 + rain * RAIN_HAZE / 100.0 / 590.0);
+	thick *= mix(thick, sqrt(thick), rain);
+	return 1.0 - exp(-thick - (hasCeiling ? square(away / 170.0) * NETHER_MIST / 100.0 : 0.0));
 }
 
 // Where the world ends it turns into the sky
 float endAt(vec3 scene) {
+#ifndef BORDER_HAZE
+	return 0.0;
+#else
 #ifdef DISTANT_HORIZONS
 	float end = float(dhRenderDistance);
 	return smoothstep(0.72 * end, 0.98 * end, length(scene.xz));
 #else
 	return smoothstep(0.78 * far, 0.98 * far, max(length(scene.xz), abs(scene.y)));
 #endif
+#endif
+}
+
+// Mist that lies on the water and in the valleys while the sun comes up. It gets thinner with every meter it is higher
+float mistAt(vec3 scene, float away, vec3 sun) {
+	float early = smoothstep(0.0, 0.35, sun.x) * smoothstep(-0.16, 0.0, sun.y) * smoothstep(0.55, 0.12, sun.y);
+	if (early <= 0.0 || !hasSkylight) {
+		return 0.0;
+	}
+	const float HIGH = 9.0;
+	float from = (cameraPosition.y - 64.0) / HIGH;
+	float rise = scene.y / HIGH;
+	float along = abs(rise) < 0.01 ? 1.0 : (1.0 - exp(-rise)) / rise;
+	return 1.0 - exp(-min(exp(-from) * along, 4.0) * away * 0.0085 * early * MORNING_MIST / 100.0);
 }
 
 vec3 hazy(vec3 light, vec3 scene, vec3 sun, float rain) {
 	float away = length(scene);
 	vec3 direction = scene / max(away, 1e-4);
 	vec3 air = skyAt(vec3(direction.x, max(direction.y, 0.0) * 0.5 + 0.02, direction.z), sun);
+#if MORNING_MIST > 0
+	light = mix(light, air * 0.92, mistAt(scene, away, sun));
+#endif
+#if CAVE_MIST > 0
+	if (hasSkylight) {
+		float inside = 1.0 - smoothstep(0.0, 0.35, float(eyeBrightnessSmooth.y) / 240.0);
+		light = mix(light, LEAST_LIGHT * 0.7, inside * (1.0 - exp(-square(away / 110.0) * CAVE_MIST / 50.0)));
+	}
+#endif
 	return mix(light, air, max(hazeAt(away, rain), endAt(scene)));
 }

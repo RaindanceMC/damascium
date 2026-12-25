@@ -17,10 +17,28 @@ uniform bool hasCeiling;
 const float SUN = 6.4 * float(SUN_BRIGHTNESS) / 100.0;
 const float SKY = 5.0;
 const vec3 MOON = vec3(0.50, 0.68, 1.0) * 0.085;
-const vec3 STARLIGHT = vec3(0.0032, 0.0046, 0.0074);
+const vec3 STARLIGHT = vec3(0.0016, 0.0027, 0.0075);
 
 /* RENDERTARGETS: 7 */
 layout(location = 0) out vec3 light;
+
+const vec3 DAWN_LIGHT = vec3(DAWN_LIGHT_RED, DAWN_LIGHT_GREEN, DAWN_LIGHT_BLUE) / 100.0;
+const vec3 NOON_LIGHT = vec3(NOON_LIGHT_RED, NOON_LIGHT_GREEN, NOON_LIGHT_BLUE) / 100.0;
+const vec3 NIGHT_LIGHT = vec3(NIGHT_LIGHT_RED, NIGHT_LIGHT_GREEN, NIGHT_LIGHT_BLUE) / 100.0;
+const vec3 RAIN_LIGHT = vec3(RAIN_LIGHT_RED, RAIN_LIGHT_GREEN, RAIN_LIGHT_BLUE) / 100.0;
+const vec3 END_LIGHT = vec3(END_LIGHT_RED, END_LIGHT_GREEN, END_LIGHT_BLUE) / 100.0;
+const vec3 DAWN_AIR = vec3(DAWN_AIR_RED, DAWN_AIR_GREEN, DAWN_AIR_BLUE) / 100.0;
+const vec3 NOON_AIR = vec3(NOON_AIR_RED, NOON_AIR_GREEN, NOON_AIR_BLUE) / 100.0;
+const vec3 NIGHT_AIR = vec3(NIGHT_AIR_RED, NIGHT_AIR_GREEN, NIGHT_AIR_BLUE) / 100.0;
+const vec3 RAIN_AIR = vec3(RAIN_AIR_RED, RAIN_AIR_GREEN, RAIN_AIR_BLUE) / 100.0;
+const vec3 NETHER_AIR = vec3(NETHER_AIR_RED, NETHER_AIR_GREEN, NETHER_AIR_BLUE) / 100.0;
+const vec3 END_AIR = vec3(END_AIR_RED, END_AIR_GREEN, END_AIR_BLUE) / 100.0;
+
+// What the player has chosen for this time of the day
+vec3 chosen(vec3 dawn, vec3 noon, vec3 night, vec3 rain, vec3 sun) {
+	vec3 day = mix(noon, dawn, smoothstep(0.58, 0.12, abs(sun.y)));
+	return mix(mix(day, night, nightIs(sun)), rain, rainStrength);
+}
 
 // 1 while the sun is low
 float evening(vec3 sun) {
@@ -37,13 +55,21 @@ vec3 sky(vec3 direction, vec3 sun) {
 	float low = square(1.0 - saturate(direction.y));
 	day *= mix(vec3(1.0), vec3(1.03, 0.95, 1.05), low * low);
 	float bright = luminance(day);
-	day = mix(day, bright * mix(vec3(1.50, 0.90, 0.80), vec3(1.62, 0.94, 0.56), low), saturate(evening(sun) * (0.45 + 0.50 * low)));
-	vec3 night = airLight(direction, -sun) * MOON * SKY * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
+	float late = evening(sun);
+	float toSun = saturate(dot(direction, sun));
+	vec3 dusk = mix(vec3(0.72, 0.62, 0.86), vec3(1.55, 0.98, 0.70), low * low);
+	dusk = mix(dusk, vec3(1.75, 1.10, 0.48), square(toSun) * low);
+	day = mix(day, bright * dusk, saturate(late * (0.62 + 0.38 * low)));
+	// The low sun fills half of the sky with its light
+	day += bright * vec3(1.5, 0.86, 0.34) * late * square(square(toSun)) * 0.9 * SUN_GLOW / 100.0;
+	vec3 night = airLight(direction, -sun) * MOON * 3.0 * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
 	night += STARLIGHT * (1.6 - direction.y);
+	// Air close to the ground glows a bit
+	night += vec3(0.0010, 0.0034, 0.0044) * low * low;
 	vec3 clear = day + night * (NIGHT_BRIGHTNESS / 100.0);
 	// Clouds everywhere let light through, but no color
 	vec3 grey = luminance(clear) * vec3(0.82, 0.88, 1.0) * (0.95 - 0.45 * thunderStrength);
-	return mix(clear, grey, rainStrength * 0.92) * SKY_BRIGHTNESS / 100.0;
+	return mix(clear, grey, rainStrength * 0.92) * SKY_BRIGHTNESS / 100.0 * chosen(DAWN_AIR, NOON_AIR, NIGHT_AIR, RAIN_AIR, sun);
 }
 
 vec3 direct(vec3 sun) {
@@ -52,17 +78,17 @@ vec3 direct(vec3 sun) {
 	vec3 color = lightOf(from, isDay ? sun : -sun);
 	// The real one would be deep red long before it sets
 	color = mix(vec3(luminance(color)), color, 0.62 * WARMTH / 100.0) * mix(vec3(1.0), vec3(1.04, 0.98, 0.88), WARMTH / 100.0);
-	color *= mix(vec3(1.0), vec3(1.30, 0.86, 0.50), isDay ? evening(sun) : 0.0);
+	color *= mix(vec3(1.0), vec3(1.50, 0.92, 0.48), isDay ? evening(sun) : 0.0);
 	color *= isDay ? vec3(SUN) : MOON * 9.0 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
 	// When one goes down the other comes up, and their shadows change places
-	return color * smoothstep(0.015, 0.11, abs(sun.y)) * (1.0 - 0.93 * rainStrength);
+	return color * smoothstep(0.015, 0.11, abs(sun.y)) * (1.0 - 0.93 * rainStrength) * chosen(DAWN_LIGHT, NOON_LIGHT, NIGHT_LIGHT, RAIN_LIGHT, sun);
 }
 
 vec3 atClouds(vec3 sun) {
 	vec3 from = vec3(0.0, GROUND + 2500.0, 0.0);
 	vec3 bySun = lightOf(from, normalize(sun + vec3(0.0, 0.035, 0.0)));
-	bySun = mix(vec3(luminance(bySun)), bySun, 0.85) * SUN * 1.15;
-	vec3 byMoon = lightOf(from, -sun) * MOON * 4.2 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
+	bySun = mix(vec3(luminance(bySun)), bySun, 0.85) * SUN * 1.15 * mix(vec3(1.0), vec3(0.95, 0.62, 0.42), evening(sun));
+	vec3 byMoon = lightOf(from, -sun) * MOON * 1.7 * (NIGHT_BRIGHTNESS / 100.0) * (0.5 + 0.125 * abs(4.0 - float(moonPhase)));
 	return (bySun + byMoon) * (1.0 - 0.93 * rainStrength);
 }
 
@@ -77,8 +103,13 @@ void main() {
 	vec3 sun = normalize(mat3(gbufferModelViewInverse) * sunPosition);
 	if (!hasSkylight) {
 		// The air of the Nether has the color of its biome, that of the End is almost black
-		vec3 air = hasCeiling ? toLight(fogColor) * 0.6 + vec3(0.012, 0.007, 0.005) : vec3(0.020, 0.013, 0.032);
-		light = at.y >= 2 ? air : at.x == 0 ? (hasCeiling ? vec3(0.0) : vec3(0.55, 0.42, 0.75)) : hasCeiling ? air * 2.0 + 0.10 : vec3(0.34, 0.27, 0.44);
+		if (hasCeiling) {
+			vec3 air = (toLight(fogColor) * 0.6 + vec3(0.012, 0.007, 0.005)) * NETHER_AIR;
+			light = at.y >= 2 ? air : at.x == 0 ? vec3(0.0) : (air * 2.0 + 0.10) * NETHER_BRIGHTNESS / 100.0;
+		} else {
+			light = at.y >= 2 ? vec3(0.020, 0.013, 0.032) * END_AIR
+				: (at.x == 0 ? vec3(0.55, 0.42, 0.75) * END_LIGHT : vec3(0.34, 0.27, 0.44) * END_AIR) * END_BRIGHTNESS / 100.0;
+		}
 		return;
 	}
 	if (at.y >= 2) {
@@ -100,7 +131,7 @@ void main() {
 		sum += sky(normalize(vec3(1.0, 0.7, 0.0)), sun) + sky(normalize(vec3(-1.0, 0.7, 0.0)), sun);
 		sum += sky(normalize(vec3(0.0, 0.7, 1.0)), sun) + sky(normalize(vec3(0.0, 0.7, -1.0)), sun);
 		// Eyes get used to the night
-		light = sum / 5.0 * (at.x == 4 ? 1.0 : mix(5.0, 1.0, smoothstep(-0.18, 0.06, sun.y)));
+		light = sum / 5.0 * mix(at.x == 4 ? 0.5 : 5.0, 1.0, smoothstep(-0.18, 0.06, sun.y));
 #if AURORA_LIGHT > 0
 		vec3 low;
 		vec3 high;

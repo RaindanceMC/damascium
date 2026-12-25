@@ -3,6 +3,7 @@ package de.raindancer118.damascium.mixin.quality;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.helpers.Readouts;
 import de.raindancer118.damascium.ui.Corner;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
@@ -13,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The vignette can be switched off, and frame rate and coordinates can be shown in a corner. */
+/** The vignette can be switched off, and more can be shown than Minecraft does: {@link Corner} and {@link Readouts}. */
 @Mixin(Gui.class)
 abstract class GuiMixin {
 	/** The red warning of the world border stays. */
@@ -31,5 +32,6 @@ abstract class GuiMixin {
 	@Inject(method = "render", at = @At("RETURN"))
 	private void damascium$corner(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
 		Corner.draw(graphics);
+		Readouts.draw(graphics);
 	}
 }

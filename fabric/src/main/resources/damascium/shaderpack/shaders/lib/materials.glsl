@@ -9,6 +9,7 @@ const int GLOWING = 10; // all of it
 const int GLOWING_SPOTS = 11; // only what is bright, like the flame of a torch
 const int LAVA = 12;
 const int FIRE = 13;
+const int ORE = 14;
 const int METAL = 20;
 const int POLISHED = 21;
 const int ICE = 22;

@@ -312,6 +312,14 @@ class ShaderPackTest {
 	}
 
 	@Test
+	void saysHowTheSurfacesAreMeant() {
+		var macros = new Macros();
+		StandardMacros.addSurfaces(macros, "lab-pbr/1.3");
+		assertEquals(List.of("MC_TEXTURE_FORMAT_LAB_PBR", "MC_TEXTURE_FORMAT_LAB_PBR_1_3"),
+				macros.list().lines().map(String::strip).toList());
+	}
+
+	@Test
 	void versionsAsNumbers() {
 		assertEquals("12101", StandardMacros.gameVersion("1.21.1"));
 		assertEquals("12100", StandardMacros.gameVersion("1.21"));

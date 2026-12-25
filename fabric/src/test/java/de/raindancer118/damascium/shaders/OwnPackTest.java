@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,14 +27,17 @@ class OwnPackTest {
 	private static final Path PACK = Path.of("src/main/resources/damascium/shaderpack");
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
 
+	/** Most programs do not care about most options, and once is enough. */
+	private static final Set<Map<Stage, String>> CHECKED = new HashSet<>();
+
 	private static ShaderPack open(Map<String, String> saved, boolean hasFarTerrain) throws IOException {
 		return ShaderPack.open(PACK, saved, RealPackTest.macros(hasFarTerrain), EnumSet.allOf(Feature.class));
 	}
 
 	/** Everything that the pack draws with these options, checked by a compiler. */
 	private static List<String> failures(Path folder, Map<String, String> saved, boolean hasFarTerrain) throws Exception {
-		var failures = new ArrayList<String>();
-		var checked = new HashSet<Map<Stage, String>>();
+		var programs = new HashMap<Map<Stage, String>, String>();
+		var shaders = new ArrayList<Shader>();
 		var formats = List.of(Inputs.game(EnumSet.allOf(Inputs.Attribute.class)), Inputs.game(Set.of()), Inputs.lines(),
 				RealPackTest.pulled());
 		try (var pack = open(saved, hasFarTerrain)) {
@@ -40,16 +45,33 @@ class OwnPackTest {
 			for (var dimension : DIMENSIONS) {
 				for (var format : formats) {
 					for (var entry : RealPackTest.translate(pack.dimension(dimension), format, hasFarTerrain).entrySet()) {
-						String error = checked.add(entry.getValue().sources) ? Glslang.check(folder, entry.getValue()) : null;
-						if (error != null) {
-							failures.add(dimension + " " + entry.getKey() + " " + saved + ": " + error);
+						var shader = entry.getValue();
+						programs.putIfAbsent(shader.sources, dimension + " " + entry.getKey());
+						if (CHECKED.add(shader.sources)) {
+							shaders.add(shader);
 						}
 					}
 				}
 			}
 		}
-		assertTrue(checked.size() > 20, checked.size() + " programs");
-		return failures;
+		assertTrue(programs.size() > 20, programs.size() + " programs");
+		try (var workers = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())) {
+			var checks = new ArrayList<Callable<String>>();
+			for (var shader : shaders) {
+				checks.add(() -> {
+					var own = Files.createTempDirectory(folder, "program");
+					String error = Glslang.check(own, shader);
+					return error == null ? null : programs.get(shader.sources) + " " + saved + ": " + error;
+				});
+			}
+			var failures = new ArrayList<String>();
+			for (var check : workers.invokeAll(checks)) {
+				if (check.get() != null) {
+					failures.add(check.get());
+				}
+			}
+			return failures;
+		}
 	}
 
 	/** Shaders also switch parts of each other, but whatever players may choose stands in this file. */

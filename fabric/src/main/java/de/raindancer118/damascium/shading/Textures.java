@@ -370,6 +370,11 @@ final class Textures {
 		borrowed.forEach((unit, texture) -> units.bind(unit, texture.getAsInt()));
 	}
 
+	/** @return the texture that says nothing special about a surface, for each kind of {@link SurfaceMap} */
+	int[] plainSurfaces() {
+		return new int[] {fixed.get(TextureUnits.NORMALS), fixed.get(TextureUnits.SPECULAR)};
+	}
+
 	/** Others may have used the bindings since the last program. */
 	void bindStorages() {
 		for (var storage : storages) {

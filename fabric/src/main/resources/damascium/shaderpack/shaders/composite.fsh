@@ -8,6 +8,7 @@
 uniform sampler2D colortex5;
 uniform vec3 shadowLightPosition;
 uniform float rainStrength;
+uniform vec3 fogColor;
 uniform int frameCounter;
 uniform int isEyeInWater;
 uniform ivec2 eyeBrightnessSmooth;
@@ -16,6 +17,9 @@ uniform mat4 gbufferPreviousProjection;
 uniform vec3 cameraPosition;
 uniform vec3 previousCameraPosition;
 uniform bool hasSkylight;
+uniform bool hasCeiling;
+uniform float frameTimeCounter;
+uniform sampler2D smoke;
 
 in vec2 uv;
 
@@ -28,16 +32,54 @@ const int PLACES_ALONG = 8;
 const int PLACES_ALONG = 20;
 #endif
 
+// Where this place was in the picture before, or somewhere outside of it
+vec2 placeBefore(vec3 scene) {
+	vec4 before = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(scene + cameraPosition - previousCameraPosition, 1.0));
+	return before.w > 0.0 ? before.xy / before.w * 0.5 + 0.5 : vec2(-1.0);
+}
+
+vec4 smoothed(vec3 light, vec3 scene, vec3 direction) {
+	vec2 old = placeBefore(direction * min(length(scene), 60.0));
+	return vec4(old == clamp(old, 0.0, 1.0) ? mix(light, textureLod(colortex5, old, 0.0).rgb, 0.86) : light, 1.0);
+}
+
+#if NETHER_STORM > 0
+// Smoke that is lit from below by all the lava
+vec3 storm(vec3 direction, float end, float dither) {
+	const int PLACES = 10;
+	end = min(end, 110.0);
+	vec3 sum = vec3(0.0);
+	vec3 wind = vec3(frameTimeCounter * 1.7, frameTimeCounter * 0.35, frameTimeCounter * 0.6);
+	for (int i = 0; i < PLACES; i++) {
+		float at = end * (float(i) + dither) / float(PLACES);
+		vec3 place = cameraPosition + direction * at + wind;
+		// Two noises that cross each other make one with a shape in all directions
+		float a = textureLod(smoke, (place.xz + place.y * vec2(0.6, -0.4)) / 210.0, 0.0).r;
+		float b = textureLod(smoke, vec2(place.x * 0.7 - place.z * 0.7, place.y * 1.4) / 160.0, 0.0).g;
+		float c = textureLod(smoke, (place.zx * 1.1 - place.y * vec2(0.3, 0.7)) / 61.0, 0.0).b;
+		float thick = smoothstep(0.52, 0.95, a * 0.40 + b * 0.40 + c * 0.20);
+		sum += thick * (0.5 + 0.5 * smoothstep(110.0, 34.0, place.y)) * exp(-at / 70.0);
+	}
+	return sum * end / float(PLACES) * mix(toLight(fogColor), vec3(0.55, 0.14, 0.03), 0.55) * 0.030 * NETHER_STORM / 100.0;
+}
+#endif
+
 void main() {
 	shafts = vec4(0.0);
-#if LIGHT_SHAFTS > 0 && SHADOWS > 0
-	if (!hasSkylight) {
-		return;
-	}
 	vec3 view;
 	int seen = seenAt(uv, depthtex0, 1.0, view);
 	vec3 scene = toScene(view);
 	vec3 direction = normalize(scene);
+#if NETHER_STORM > 0
+	if (hasCeiling && isEyeInWater == 0) {
+		shafts = smoothed(storm(direction, seen == NOTHING ? 200.0 : length(scene), ditherAt(gl_FragCoord.xy, frameCounter)), scene, direction);
+		return;
+	}
+#endif
+#if LIGHT_SHAFTS > 0 && SHADOWS > 0
+	if (!hasSkylight) {
+		return;
+	}
 	float end = min(seen == NOTHING ? shadowDistance : length(scene), shadowDistance * 0.94);
 	vec3 light = normalize(mat3(gbufferModelViewInverse) * shadowLightPosition);
 	float dither = ditherAt(gl_FragCoord.xy, frameCounter);
@@ -59,13 +101,6 @@ void main() {
 	float forward = 0.22 + 1.5 * pow(saturate(c * 0.5 + 0.5), 7.0);
 	float amount = sum * thick * forward * (0.35 + 0.65 * outside);
 	vec3 color = sunLight() * amount * (SHAFT_STRENGTH / 100.0) * (isWet ? vec3(0.16, 0.62, 0.74) : vec3(1.0));
-	// The pictures before make it smooth
-	vec3 far_ = direction * min(length(scene), 60.0) + cameraPosition - previousCameraPosition;
-	vec4 before = gbufferPreviousProjection * (gbufferPreviousModelView * vec4(far_, 1.0));
-	vec2 old = before.xy / before.w * 0.5 + 0.5;
-	if (before.w > 0.0 && old == clamp(old, 0.0, 1.0)) {
-		color = mix(color, textureLod(colortex5, old, 0.0).rgb, 0.86);
-	}
-	shafts = vec4(color, 1.0);
+	shafts = smoothed(color, scene, direction);
 #endif
 }

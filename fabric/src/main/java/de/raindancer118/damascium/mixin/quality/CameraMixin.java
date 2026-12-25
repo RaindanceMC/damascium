@@ -1,15 +1,20 @@
 package de.raindancer118.damascium.mixin.quality;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.helpers.PhotoCamera;
 import net.minecraft.client.Camera;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The camera can follow a sneaking player at once instead of gliding down over a few ticks. */
+/** The camera can follow a sneaking player at once instead of gliding down over a few ticks, and leave the player for a photo. */
 @Mixin(Camera.class)
 abstract class CameraMixin {
 	@Shadow
@@ -18,6 +23,26 @@ abstract class CameraMixin {
 	private float eyeHeight;
 	@Shadow
 	private float eyeHeightOld;
+	@Shadow
+	private boolean detached;
+	@Shadow
+	@Final
+	private Quaternionf rotation;
+	@Shadow
+	@Final
+	private Vector3f forwards;
+	@Shadow
+	@Final
+	private Vector3f up;
+	@Shadow
+	@Final
+	private Vector3f left;
+
+	@Shadow
+	protected abstract void setRotation(float yaw, float pitch);
+
+	@Shadow
+	protected abstract void setPosition(Vec3 position);
 
 	@Inject(method = "tick", at = @At("RETURN"))
 	private void damascium$sneakAtOnce(CallbackInfo ci) {
@@ -25,5 +50,21 @@ abstract class CameraMixin {
 			eyeHeight = entity.getEyeHeight();
 			eyeHeightOld = eyeHeight;
 		}
+	}
+
+	@Inject(method = "setup", at = @At("RETURN"))
+	private void damascium$leaveThePlayer(CallbackInfo ci) {
+		var photo = PhotoCamera.active();
+		if (photo == null) {
+			return;
+		}
+		photo.keepTime();
+		detached = true;
+		setRotation(photo.yaw(), photo.pitch());
+		photo.tilt(rotation);
+		rotation.transform(0, 0, -1, forwards);
+		rotation.transform(0, 1, 0, up);
+		rotation.transform(-1, 0, 0, left);
+		setPosition(photo.place());
 	}
 }

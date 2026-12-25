@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.AnimatedTextures;
 import de.raindancer118.damascium.engine.SpriteOpacity;
+import de.raindancer118.damascium.shading.SurfaceMaps;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,6 +34,10 @@ abstract class SpriteContentsMixin implements SpriteOpacity.Known {
 	private void damascium$upload(int x, int y, int fromX, int fromY, NativeImage[] images, CallbackInfo ci) {
 		if (SpriteOpacity.hasHoles((SpriteContents) (Object) this)) {
 			Engine.texturesChanged();
+		}
+		var contents = (SpriteContents) (Object) this;
+		if (images == contents.byMipLevel) {
+			SurfaceMaps.moved(contents, fromX, fromY);
 		}
 	}
 

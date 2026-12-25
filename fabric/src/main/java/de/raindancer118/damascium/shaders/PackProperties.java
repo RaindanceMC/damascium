@@ -52,6 +52,8 @@ public final class PackProperties {
 	private static final String SCREEN = "screen.";
 	private static final String BUFFER = "buffer.";
 	private static final String COLOR = "colortex";
+	private static final String ENLARGED = "damascium.enlarged";
+	private static final String SHADOW_PICTURES = "damascium.shadowPictures";
 	private static final int MOST_IMAGES = 16;
 	private static final int LAST_STORAGE = 8;
 
@@ -64,6 +66,13 @@ public final class PackProperties {
 	public final Map<String, Map<Integer, Boolean>> flips = new HashMap<>();
 	public final Map<String, Indirect> indirects = new HashMap<>();
 	public final Map<Integer, Size> sizes = new TreeMap<>();
+	/**
+	 * The color buffer in which the pack enlarges its picture itself, or -1. It always has the size of the window, and so has what the
+	 * program "final" draws into. All others only have the pixels that the player asked for.
+	 */
+	public final int enlarged;
+	/** For how many pictures in a row the pack is content with the same map of the shadows. */
+	public final int shadowPictures;
 	public final Map<Integer, Storage> storages = new TreeMap<>();
 	/** By stage, then by the name of the sampler that it replaces. */
 	public final Map<TextureStage, Map<String, TextureSource>> textures = new HashMap<>();
@@ -97,6 +106,8 @@ public final class PackProperties {
 		optionalFeatures = words(menu.get("iris.features.optional"));
 		sliders = words(menu.get("sliders"));
 		menu.forEach(this::menu);
+		enlarged = values.containsKey(ENLARGED) ? buffer(values.get(ENLARGED).trim()) : -1;
+		shadowPictures = number(SHADOW_PICTURES, 1);
 		values.forEach((key, value) -> {
 			try {
 				entry(key, value.trim());
@@ -165,6 +176,16 @@ public final class PackProperties {
 	public boolean weatherParticles() {
 		var words = words(text("weather"));
 		return words.size() < 2 || words.get(1).equals("true");
+	}
+
+	private int number(String key, int otherwise) {
+		String value = values.get(key);
+		try {
+			return value == null ? otherwise : Integer.parseInt(value.trim());
+		} catch (NumberFormatException broken) {
+			warnings.add(key + " is no number in shaders.properties: " + value);
+			return otherwise;
+		}
 	}
 
 	private String oneOf(String key, String... allowed) {

@@ -90,10 +90,14 @@ number("CAVE_BRIGHTNESS", 100, "0 25 50 75 100 150 200 300 500", ("Dark caves", 
 number("HELD_LIGHT", 100, "0 50 75 100 125 150", ("Light in the hand", "Licht in der Hand"),
        ("A torch in the hand lights up its surroundings", "Eine Fackel in der Hand erhellt die Umgebung"), none=OFF)
 more()
+choice("AMBIENT_OCCLUSION", 1, [OFF, ("On", "An"), ("Fine", "Fein")], ("Soft corners", "Weiche Ecken"),
+       ("Darkens every nook, plants as well", "Verdunkelt jeden Winkel, auch bei Pflanzen"))
 number("shadowMapResolution", 2048, "1024 1536 2048 3072 4096 8192", ("Shadow detail", "Schattenauflösung"),
        ("Small things only throw a shadow in a large picture", "Kleine Dinge werfen nur in einem großen Bild einen Schatten"), PIXELS, constant="int")
 number("sunPathRotation", "0.0", "-60.0 -50.0 -40.0 -30.0 -20.0 -10.0 0.0 10.0 20.0 30.0 40.0 50.0 60.0", ("Path of the sun", "Bahn der Sonne"),
        ("Tilted, there are shadows at noon as well", "Geneigt gibt es auch mittags Schatten"), "°", constant="float")
+number("SHADOW_PICTURES", 2, "1 2 3 4", ("Reuse of shadows", "Wiederverwendung der Schatten"),
+       ("In how many pictures in a row they stay the same, if there are enough of them", "In wie vielen Bildern hintereinander sie gleich bleiben, wenn es genug davon gibt"), (" pictures", " Bilder"))
 number("SUN_BRIGHTNESS", 100, AROUND, ("Sunlight", "Sonnenlicht"), ("How bright the sun is", "Wie hell die Sonne scheint"))
 number("SKY_BRIGHTNESS", 100, AROUND, ("Light of the sky", "Himmelslicht"), ("How bright shadows are", "Wie hell es im Schatten ist"))
 number("LEAF_GLOW", 100, "0 25 50 75 100 150 200", ("Glowing leaves", "Leuchtendes Laub"), ("The sun shines through leaves", "Die Sonne scheint durch Blätter"))
@@ -101,6 +105,31 @@ number("CORNER_SHADE", 100, "0 25 50 75 100", ("Shaded corners", "Schattige Ecke
        ("How dark it is where blocks meet", "Wie dunkel es ist, wo Blöcke aufeinandertreffen"))
 number("SHAFT_STRENGTH", 100, AMOUNTS, ("Strength of sunbeams", "Stärke der Sonnenstrahlen"), ("How bright they are", "Wie hell sie sind"))
 number("TORCH_FLICKER", 0, "0 25 50 75 100", ("Flickering light", "Flackerndes Licht"), ("Block light moves like fire", "Blocklicht bewegt sich wie Feuer"), none=OFF)
+
+switch("PIXEL_SHADOWS", False, ("Shadows in pixels", "Schatten in Pixeln"), ("They follow the pixels of the textures", "Sie folgen den Pixeln der Texturen"))
+
+page("SURFACES", "Surfaces", "Oberflächen")
+choice("RESOURCE_MAPS", 0, [OFF, ("labPBR", "labPBR")], ("Maps of resource packs", "Karten der Ressourcenpakete"),
+       ("Slopes, shine and glow, if your resource pack brings them along", "Neigung, Glanz und Leuchten, wenn dein Ressourcenpaket sie mitbringt"))
+number("RELIEF", 50, "0 25 50 75 100 150 200", ("Relief", "Relief"), ("Bright parts of a texture stand out", "Helle Stellen einer Textur stehen hervor"), none=OFF)
+number("SHINE", 100, "0 25 50 75 100 150 200", ("Shine", "Glanz"), ("Metal, ice and polished stone catch the light", "Metall, Eis und polierter Stein fangen das Licht"), none=OFF)
+choice("BLOCK_REFLECTIONS", 2, [OFF, ("Sky", "Himmel"), ("Land", "Landschaft")], ("Reflections", "Spiegelungen"), ("What shiny blocks mirror", "Was sich in glänzenden Blöcken spiegelt"))
+number("PUDDLES", 100, "0 25 50 75 100 150 200", ("Puddles", "Pfützen"), ("They grow while it rains and dry up slowly", "Sie wachsen im Regen und trocknen langsam"), none=OFF)
+number("WET_GROUND", 100, "0 50 100 150", ("Wet ground", "Nasser Boden"), ("Rain makes everything darker", "Regen macht alles dunkler"), none=OFF)
+choice("SEASON", 0, [("As in the game", "Wie im Spiel"), ("Spring", "Frühling"), ("Autumn", "Herbst"), ("Winter", "Winter"), ("Changing", "Wechselnd")],
+       ("Season", "Jahreszeit"), ("Colors leaves and grass", "Färbt Laub und Gras"))
+more()
+number("MAP_STRENGTH", 100, "25 50 75 100 125 150", ("Slopes in the maps", "Neigungen der Karten"), ("How rough surfaces with a map look", "Wie rau Oberflächen mit Karte wirken"))
+number("PARALLAX", 0, "0 25 50 75 100 150 200", ("Depth in the maps", "Tiefe der Karten"), ("Joints between stones become real gaps", "Fugen zwischen Steinen werden zu echten Lücken"), none=OFF)
+number("PARALLAX_DISTANCE", 24, "8 16 24 32 48 64", ("Distance of the depth", "Weite der Tiefe"), ("Further away maps are flat", "Weiter weg sind Karten flach"), BLOCKS)
+number("RELIEF_DISTANCE", 32, "8 16 24 32 48 64 96", ("Distance of the relief", "Weite des Reliefs"), ("Further away it is flat", "Weiter weg ist es flach"), BLOCKS)
+number("RIPPLES_OF_RAIN", 100, "0 50 100 150 200", ("Rings in puddles", "Ringe in Pfützen"), ("Drops fall into them", "Tropfen fallen hinein"), none=OFF)
+number("SEASON_DAYS", 8, "1 2 4 8 16 30 90", ("Length of a season", "Länge einer Jahreszeit"), ("If they change", "Wenn sie wechseln"), (" days", " Tage"))
+number("SEASON_STRENGTH", 100, "25 50 75 100", ("Strength of the season", "Stärke der Jahreszeit"), ("How much it colors", "Wie stark sie färbt"))
+number("GLOW_OF_BLOCKS", 100, AMOUNTS, ("Glowing blocks", "Leuchtende Blöcke"), ("How bright they are themselves", "Wie hell sie selbst sind"))
+switch("GLOWING_ORES", False, ("Glowing ores", "Leuchtende Erze"), ("Their colored spots shine a little", "Ihre farbigen Stellen leuchten ein wenig"))
+choice("OUTLINES", 0, [OFF, ("Dark", "Dunkel"), ("Bright", "Hell")], ("Outlines", "Umrisse"), ("Lines around everything, as if drawn", "Linien um alles, wie gezeichnet"))
+number("OUTLINE_STRENGTH", 100, "25 50 75 100 150 200", ("Strength of outlines", "Stärke der Umrisse"), ("How clear the lines are", "Wie deutlich die Linien sind"))
 
 page("SKY", "Sky", "Himmel")
 number("AURORA", 100, "0 25 50 75 100 125 150 200 300", ("Northern lights", "Nordlichter"), ("How bright they are", "Wie hell sie leuchten"), none=OFF)
@@ -139,6 +168,7 @@ choice("CLOUD_STYLE", 0, [("Blocks", "Blöcke"), ("Soft", "Weich")], ("Kind of c
 number("CLOUD_AMOUNT", 100, "40 60 80 100 120 140 160", ("Cloud cover", "Bewölkung"), ("How much of the sky they cover", "Wie viel vom Himmel sie bedecken"))
 number("CLOUD_HEIGHT", 192, "96 128 160 192 224 256 320 384 512", ("Cloud height", "Wolkenhöhe"), ("Where they begin", "Wo sie beginnen"), BLOCKS)
 number("CLOUD_SPEED", 100, "0 25 50 75 100 150 200 300 500 1000", ("Speed of clouds", "Wolkentempo"), ("How fast they pass", "Wie schnell sie ziehen"))
+number("HIGH_CLOUDS", 50, "0 25 50 75 100 150 200", ("High clouds", "Hohe Wolken"), ("Thin veils far above the others", "Dünne Schleier weit über den anderen"), none=OFF)
 switch("CLOUD_SHADOWS", True, ("Cloud shadows", "Wolkenschatten"), ("They pass over the land", "Sie ziehen über das Land"))
 more()
 number("CLOUD_THICKNESS", 100, "50 75 100 150 200 300", ("Thickness", "Dicke"), ("From flat to towering", "Von flach bis aufgetürmt"))
@@ -146,6 +176,8 @@ number("CLOUD_WIDTH", 100, "50 75 100 125 150 200 300", ("Width", "Breite"), ("H
 number("CLOUD_OPACITY", 95, "20 30 40 50 60 70 80 90 95 100", ("Opacity", "Deckkraft"), ("How little sky shines through", "Wie wenig Himmel durchscheint"))
 number("CLOUD_BRIGHTNESS", 100, "50 75 90 100 110 125 150 200", ("Brightness", "Helligkeit"), ("From grey to bright white", "Von Grau bis strahlend Weiß"))
 number("CLOUD_SHADE", 100, "25 50 75 100 125", ("Strength of cloud shadows", "Stärke der Wolkenschatten"), ("How dark it gets below them", "Wie dunkel es unter ihnen wird"))
+for color, names in (("RED", ("Red", "Rot")), ("GREEN", ("Green", "Grün")), ("BLUE", ("Blue", "Blau"))):
+    number(f"CLOUD_{color}", 100, AROUND, names, ("Part in the light of the clouds", "Anteil im Licht der Wolken"))
 
 page("WATER", "Water", "Wasser")
 number("WAVES", 100, "0 25 50 75 100 125 150 200 300", ("Waves", "Wellen"), ("How high they are", "Wie hoch sie sind"), none=OFF)
@@ -173,10 +205,27 @@ number("WATER_GREEN", 100, AMOUNTS, ("Green in water", "Grün im Wasser"), ("Par
 number("WATER_BLUE", 100, AMOUNTS, ("Blue in water", "Blau im Wasser"), ("Part of its own color", "Anteil an seiner eigenen Farbe"))
 number("DIVING_CLARITY", 100, "25 50 75 100 150 200 300 500", ("Sight under water", "Sicht unter Wasser"), ("How far divers can look", "Wie weit Taucher sehen"))
 
+page("WEATHER", "Weather and air", "Wetter und Luft")
+number("RAIN_VISIBILITY", 100, "25 50 75 100 150 200", ("Rain and snow", "Regen und Schnee"), ("How well drops and flakes can be seen", "Wie gut Tropfen und Flocken zu sehen sind"))
+number("RAIN_HAZE", 100, "0 25 50 75 100 150 200", ("Haze in the rain", "Dunst im Regen"), ("How soon the land disappears", "Wie schnell das Land verschwindet"))
+number("MORNING_MIST", 100, "0 25 50 75 100 150 200 300", ("Morning mist", "Morgennebel"), ("Lies low in the early light", "Liegt tief im frühen Licht"), none=OFF)
+number("CAVE_MIST", 50, "0 25 50 75 100 150 200", ("Mist in caves", "Nebel in Höhlen"), ("Far walls fade into the dark", "Ferne Wände verschwinden im Dunkeln"), none=OFF)
+switch("BORDER_HAZE", True, ("Hidden border", "Verborgener Rand"), ("The world ends in the sky", "Die Welt endet im Himmel"))
+
+page("ELSEWHERE", "Nether and End", "Nether und Ende")
+number("NETHER_BRIGHTNESS", 100, "50 75 100 125 150 200 300", ("Light in the Nether", "Licht im Nether"), ("Without lava close by", "Ohne Lava in der Nähe"))
+number("NETHER_MIST", 100, "0 25 50 75 100 150 200", ("Mist in the Nether", "Nebel im Nether"), ("How soon the land disappears", "Wie schnell das Land verschwindet"), none=OFF)
+number("NETHER_STORM", 100, "0 25 50 75 100 150 200 300", ("Smoke in the Nether", "Rauch im Nether"), ("Glowing swathes drift through the air", "Glühende Schwaden ziehen durch die Luft"), none=OFF)
+number("END_BRIGHTNESS", 100, "50 75 100 125 150 200 300", ("Light in the End", "Licht im Ende"), ("How bright its islands are", "Wie hell seine Inseln sind"))
+number("END_NEBULA", 100, "0 25 50 75 100 150 200 300", ("Nebula of the End", "Nebel im Ende"), ("Violet light behind the stars", "Violettes Licht hinter den Sternen"), none=OFF)
+number("END_STARS", 100, "0 25 50 75 100 150 200 300", ("Stars of the End", "Sterne im Ende"), ("How many there are", "Wie viele es gibt"), none=OFF)
+
 page("WIND", "Wind and plants", "Wind und Pflanzen")
 switch("WAVING_PLANTS", True, ("Waving plants", "Wehende Pflanzen"), ("Grass, leaves and vines move in the wind", "Gras, Blätter und Ranken bewegen sich im Wind"))
 number("WIND_STRENGTH", 100, "25 50 75 100 125 150 200 300", ("Strength of the wind", "Windstärke"), ("How far they bend", "Wie weit sie sich biegen"))
 number("WIND_SPEED", 100, "25 50 75 100 125 150 200 300", ("Speed of the wind", "Windtempo"), ("How fast they move", "Wie schnell sie sich bewegen"))
+switch("WAVING_WATER", True, ("Rising water", "Wogendes Wasser"), ("Its surface goes up and down", "Seine Oberfläche hebt und senkt sich"))
+switch("WAVING_LAVA", True, ("Rising lava", "Wogende Lava"), ("Its surface goes up and down", "Ihre Oberfläche hebt und senkt sich"))
 
 page("PICTURE", "Picture", "Bild")
 number("BRIGHTNESS", 100, "50 60 70 80 90 100 110 120 130 140 160 200", ("Brightness", "Helligkeit"), ("Of the whole picture", "Des ganzen Bildes"))
@@ -185,22 +234,60 @@ number("SATURATION", 100, "0 25 50 60 70 80 90 100 110 120 130 140 160 200", ("C
 number("BLOOM", 100, "0 25 50 75 100 150 200 300", ("Glow", "Leuchten"), ("Bright things light up what is next to them", "Helles strahlt auf seine Umgebung ab"), none=OFF)
 number("SHARPNESS", 50, "0 25 50 75 100 150", ("Sharpness", "Schärfe"), ("Brings out fine detail", "Hebt feine Einzelheiten hervor"), none=OFF)
 switch("SMOOTHING", True, ("Smooth edges", "Kantenglättung"), ("Puts several pictures together", "Setzt mehrere Bilder zusammen"))
+switch("QUICK_EDGES", False, ("Blur edges", "Kanten verwischen"), ("Costs less than smooth edges, but thin things flicker", "Kostet weniger als Kantenglättung, aber Dünnes flimmert"))
 number("VIGNETTE", 0, "0 25 50 75 100 150 200", ("Dark corners", "Dunkle Bildecken"), ("The picture gets darker towards its corners", "Das Bild wird zu den Ecken hin dunkler"), none=OFF)
 more()
 number("VIBRANCE", 100, "0 25 50 75 100 125 150 200", ("Pale colors", "Blasse Farben"), ("Makes only those stronger that are pale", "Macht nur die kräftiger, die blass sind"))
 number("NIGHT_VISION", 100, "0 25 50 75 100 125 150", ("Pale nights", "Blasse Nächte"), ("In the dark colors fade, as they do for eyes", "Im Dunkeln verblassen Farben wie für das Auge"), none=OFF)
+number("MOTION_BLUR", 0, "0 25 50 75 100 150 200", ("Motion blur", "Bewegungsunschärfe"), ("Fast turns blur the picture", "Schnelle Drehungen verwischen das Bild"), none=OFF)
+number("DEPTH_OF_FIELD", 0, "0 25 50 75 100 150 200 300", ("Depth of field", "Tiefenunschärfe"), ("Sharp is only what the eye looks at", "Scharf ist nur, was das Auge ansieht"), none=OFF)
+number("FAR_BLUR", 0, "0 25 50 75 100 150 200 300", ("Soft distance", "Weiche Ferne"), ("Land far away gets blurred", "Fernes Land wird unscharf"), none=OFF)
+number("LENS_FLARE", 0, "0 25 50 75 100 150 200", ("Lens flare", "Blendenflecke"), ("Light of the sun between the glasses of a lens", "Sonnenlicht zwischen den Gläsern einer Linse"), none=OFF)
+number("ADAPTATION", 0, "0 25 50 75 100", ("Adapting eyes", "Anpassung der Augen"), ("Caves get brighter after a moment", "Höhlen werden nach einem Moment heller"), none=OFF)
+number("DIVING_SWAY", 50, "0 25 50 75 100 150 200", ("Swaying under water", "Schwanken unter Wasser"), ("The picture moves with the water", "Das Bild bewegt sich mit dem Wasser"), none=OFF)
+number("HEAT_HAZE", 0, "0 50 100 150 200", ("Shimmering heat", "Hitzeflimmern"), ("The air of the Nether trembles", "Die Luft des Nethers zittert"), none=OFF)
 number("RED", 100, AROUND, ("Red", "Rot"), ("Part in the whole picture", "Anteil im ganzen Bild"))
 number("GREEN", 100, AROUND, ("Green", "Grün"), ("Part in the whole picture", "Anteil im ganzen Bild"))
 number("BLUE", 100, AROUND, ("Blue", "Blau"), ("Part in the whole picture", "Anteil im ganzen Bild"))
 number("GRAIN", 0, "0 25 50 75 100 150 200", ("Film grain", "Filmkorn"), ("Fine noise as on film", "Feines Rauschen wie auf Film"), none=OFF)
 number("COLOR_FRINGES", 0, "0 25 50 75 100 150 200", ("Color fringes", "Farbsäume"), ("As at the edge of a lens", "Wie am Rand einer Linse"), none=OFF)
 
+page("HELP", "Aids", "Hilfen")
+choice("SELECTION", 0, [("Like the game", "Wie im Spiel"), ("White", "Weiß"), ("Rainbow", "Regenbogen"), ("Own color", "Eigene Farbe")],
+       ("Outline of the block", "Umriss des Blocks"), ("Color of the lines around the block you look at", "Farbe der Linien um den Block, den du ansiehst"))
+number("SELECTION_WIDTH", 100, "50 75 100 150 200 300 400", ("Width of the outline", "Breite des Umrisses"), ("From fine to thick", "Von fein bis dick"))
+for color, start, names in (("RED", 200, ("Red", "Rot")), ("GREEN", 67, ("Green", "Grün")), ("BLUE", 43, ("Blue", "Blau"))):
+    number(f"SELECTION_{color}", start, " ".join(str(n) for n in sorted({*range(0, 256, 15), start})), names,
+           ("Part in your own color of the outline", "Anteil in deiner eigenen Farbe des Umrisses"), unit="")
+choice("LIGHT_LEVELS", 0, [OFF, ("Where monsters appear", "Wo Monster erscheinen"), ("All levels", "Alle Stufen")], ("Light on the ground", "Licht am Boden"),
+       ("Red is always too dark, yellow only at night", "Rot ist immer zu dunkel, Gelb nur nachts"))
+
+page("COLORS", "Colors of the light", "Farben des Lichts")
+TIMES = {
+    "DAWN": ("Morning and evening", "Morgen und Abend"),
+    "NOON": ("Day", "Tag"),
+    "NIGHT": ("Night", "Nacht"),
+    "RAIN": ("Rain", "Regen"),
+    "NETHER": ("Nether", "Nether"),
+    "END": ("End", "Ende"),
+}
+for time in TIMES:
+    place(f"[{time}_COLORS]")
+for time, names in TIMES.items():
+    page(f"{time}_COLORS", *names)
+    for part, whole, tips in (("LIGHT", ("Light", "Licht"), ("Straight from the sun or the moon", "Direkt von Sonne oder Mond")),
+                              ("AIR", ("Sky", "Himmel"), ("The sky and what it lights up", "Der Himmel und was er erhellt"))):
+        if part == "LIGHT" and time == "NETHER":
+            continue
+        for color, colors in (("RED", ("red", "Rot")), ("GREEN", ("green", "Grün")), ("BLUE", ("blue", "Blau"))):
+            number(f"{time}_{part}_{color}", 100, AROUND, (f"{whole[0]}: {colors[0]}", f"{whole[1]}: {colors[1]}"), tips)
+
 text("profile", "Quality", "Qualität")
 text("profile.comment", "How much the graphics card has to do", "Wie viel die Grafikkarte zu tun bekommt")
 PROFILES = {
-    "LOW": (("Fast", "Schnell"), "SHADOWS=1 CLOUDS=1 LIGHT_SHAFTS=0 REFLECTIONS=1 CAUSTICS=0 shadowMapResolution=1024 shadowDistance=96.0"),
-    "MEDIUM": (("Balanced", "Ausgewogen"), "SHADOWS=2 CLOUDS=2 LIGHT_SHAFTS=1 REFLECTIONS=2 CAUSTICS=100 shadowMapResolution=2048 shadowDistance=128.0"),
-    "HIGH": (("Beautiful", "Schön"), "SHADOWS=3 CLOUDS=3 LIGHT_SHAFTS=2 REFLECTIONS=3 CAUSTICS=100 shadowMapResolution=4096 shadowDistance=192.0"),
+    "LOW": (("Fast", "Schnell"), "SHADOWS=1 SHADOW_PICTURES=3 CLOUDS=1 LIGHT_SHAFTS=0 REFLECTIONS=1 BLOCK_REFLECTIONS=0 AMBIENT_OCCLUSION=0 RELIEF=0 CAUSTICS=0 shadowMapResolution=1024 shadowDistance=96.0"),
+    "MEDIUM": (("Balanced", "Ausgewogen"), "SHADOWS=2 SHADOW_PICTURES=2 CLOUDS=2 LIGHT_SHAFTS=1 REFLECTIONS=2 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=1 RELIEF=50 CAUSTICS=100 shadowMapResolution=2048 shadowDistance=128.0"),
+    "HIGH": (("Beautiful", "Schön"), "SHADOWS=3 SHADOW_PICTURES=1 CLOUDS=3 LIGHT_SHAFTS=2 REFLECTIONS=3 BLOCK_REFLECTIONS=2 AMBIENT_OCCLUSION=2 RELIEF=50 CAUSTICS=100 shadowMapResolution=4096 shadowDistance=192.0"),
 }
 
 
@@ -213,7 +300,7 @@ def main():
         (PACK / f"lang/{language}.lang").write_text("".join(f"{line[0]}={line[column]}\n" for line in texts))
     properties = PACK / "shaders.properties"
     lines = [f"profile.{name} = {settings}" for name, (_, settings) in PROFILES.items()]
-    lines += ["", "screen = <profile> <empty> " + " ".join(f"[{name}]" for name, _ in pages if not name.endswith("_MORE"))]
+    lines += ["", "screen = <profile> <empty> " + " ".join(f"[{name}]" for name, _ in pages if not name.endswith(("_MORE", "_COLORS")))]
     lines += [f"screen.{name} = {' '.join(items)}" for name, items in pages]
     lines += ["sliders = " + " ".join(sliders)]
     properties.write_text(properties.read_text().split(MARK)[0] + MARK + "\n".join(lines) + "\n")

@@ -1,7 +1,11 @@
 // Writes down what is there, see lib/solid.vsh
 // WITHOUT_HOLES  the texture covers all of it
+// MAPPED  resource packs may say more about it, see lib/maps.glsl
 #include "/lib/common.glsl"
 #include "/lib/targets.glsl"
+#if RESOURCE_MAPS == 0
+#undef MAPPED
+#endif
 
 uniform sampler2D gtexture;
 uniform float alphaTestRef;
@@ -12,6 +16,9 @@ uniform vec4 entityColor;
 in vec4 tint;
 in vec4 place;
 flat in vec2 surface;
+#ifdef MAPPED
+#include "/lib/maps.glsl"
+#endif
 
 /* RENDERTARGETS: 0,1 */
 layout(location = 0) out vec4 color;
@@ -21,7 +28,18 @@ void main() {
 #ifdef WITHOUT_TEXTURE
 	color = tint;
 #else
-	color = texture(gtexture, place.xy);
+	vec2 uv = place.xy;
+#ifdef MAPPED
+	mat2 change = mat2(dFdx(uv), dFdy(uv));
+	vec3 normal = unpackNormal(surface.x);
+	vec3 other = cross(along.xyz, normal) * along.w;
+#if defined TERRAIN && PARALLAX > 0
+	uv = below(uv, normal, along.xyz, other, change);
+#endif
+	color = textureGrad(gtexture, uv, change[0], change[1]);
+#else
+	color = texture(gtexture, uv);
+#endif
 #ifndef WITHOUT_HOLES
 	if (color.a < alphaTestRef) {
 		discard;
@@ -40,4 +58,15 @@ void main() {
 	color.a *= tint.a;
 #endif
 	data = vec4(pack2(place.zw), surface, 1.0);
+#ifdef MAPPED
+	vec3 slope;
+	float smooth_;
+	mapped(uv, normal, along.xyz, other, change, color.a, slope, smooth_, data.w);
+	int material = int(unpack2(surface.y).x * 255.0 + 0.5);
+	// Plants get their light as if they lay flat, or their two halves would differ
+	if (material == 0 || material > 4) {
+		data.y = packNormal(slope);
+	}
+	data.z = pack2(vec2(float(material) / 255.0, smooth_));
+#endif
 }

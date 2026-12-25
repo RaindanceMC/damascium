@@ -7,14 +7,20 @@ import java.util.Map;
 
 /** How large the textures of the game are. The driver knows as well, but asking it takes long. */
 public final class AtlasSizes {
-	/** By the number of the texture, width and height. */
+	/** By the number of the texture: width, height, and how many sizes of it there are. */
 	private static final Map<Integer, int[]> SIZES = new HashMap<>();
 
 	private AtlasSizes() {}
 
 	/** Called whenever an atlas was put together. */
-	public static void stitched(int texture, int width, int height) {
-		SIZES.put(texture, new int[] {width, height});
+	public static void stitched(int texture, int width, int height, int levels) {
+		SIZES.put(texture, new int[] {width, height, levels});
+		SurfaceMaps.forget();
+	}
+
+	/** @return how many sizes of an atlas there are, from the whole one down */
+	static int levels(int texture) {
+		return SIZES.get(texture)[2];
 	}
 
 	/** @param to gets the width and the height, 0 for everything that is no atlas */

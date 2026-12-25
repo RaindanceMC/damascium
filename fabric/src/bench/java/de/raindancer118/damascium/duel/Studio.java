@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Stays open and does what a file asks for, to work on a shader pack without starting the game each time: tools/duel.sh studio damascium
@@ -23,6 +24,7 @@ import net.minecraft.client.Minecraft;
  * setting name value        one of ours
  * command time set noon
  * gui on                    with the hand, or off
+ * key 296                   pressed once, by the number GLFW has for it
  * wait 2
  * shot name
  * time name                 how long pictures take
@@ -87,6 +89,7 @@ final class Studio {
 			case "select" -> anew(() -> Shading.select(rest));
 			case "option" -> anew(() -> change(parts[0], parts[1]));
 			case "setting" -> Show.step(PAUSE, () -> Switches.set(parts[0], FarLooks.valueOf(parts[1])));
+			case "key" -> Show.step(PAUSE, () -> press(game, Integer.parseInt(parts[0])));
 			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
 			case "gui" -> Show.step(PAUSE, () -> game.options.hideGui = !rest.equals("on"));
 			case "wait" -> Show.step(Double.parseDouble(rest), () -> {});
@@ -98,6 +101,13 @@ final class Studio {
 			default -> System.out.println("STUDIO does not know " + line);
 		}
 		return true;
+	}
+
+	/** @param key its number for GLFW */
+	private static void press(Minecraft game, int key) {
+		long window = game.getWindow().getWindow();
+		game.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_PRESS, 0);
+		game.keyboardHandler.keyPress(window, key, 0, GLFW.GLFW_RELEASE, 0);
 	}
 
 	private static void place(Minecraft game, String[] at) {

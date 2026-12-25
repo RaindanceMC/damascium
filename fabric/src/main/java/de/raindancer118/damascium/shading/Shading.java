@@ -16,6 +16,7 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.LongStream;
 import net.minecraft.ChatFormatting;
@@ -59,6 +60,8 @@ public final class Shading {
 	private static boolean isUpcomingBroken;
 	/** The dimension of the last picture. */
 	private static ResourceKey<Level> drawnDimension;
+	/** What packs were last told about the maps of the resource packs. */
+	private static Optional<String> surfaceFormat = Optional.empty();
 
 	private Shading() {}
 
@@ -129,6 +132,8 @@ public final class Shading {
 				glGetString(GL_SHADING_LANGUAGE_VERSION), glGetString(GL_VENDOR), glGetString(GL_RENDERER), extensions());
 		BiomeUniforms.biomeMacros().forEach(macros::define);
 		macros.define("MC_MIPMAP_LEVEL", String.valueOf(Minecraft.getInstance().options.mipmapLevels().get()));
+		surfaceFormat = SurfaceMaps.format();
+		surfaceFormat.ifPresent(format -> StandardMacros.addSurfaces(macros, format));
 		if (Distance.isDrawn()) {
 			macros.define("DISTANT_HORIZONS", "");
 		}
@@ -217,6 +222,7 @@ public final class Shading {
 	/** The game loads its shaders or letters anew. */
 	public static void forget() {
 		Preparation.forget();
+		SurfaceMaps.forget();
 		if (upcoming != null) {
 			// It may just be looking at them
 			cancel();
@@ -224,6 +230,7 @@ public final class Shading {
 		}
 		if (pipeline != null) {
 			pipeline.draws.forget();
+			isOutdated |= !SurfaceMaps.format().equals(surfaceFormat);
 		}
 	}
 

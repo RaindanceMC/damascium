@@ -63,6 +63,20 @@ public final class StandardMacros {
 		return macros;
 	}
 
+	/**
+	 * What packs know about the surfaces of the resource packs.
+	 *
+	 * @param format like "lab-pbr/1.3", its version may be missing
+	 */
+	public static void addSurfaces(Macros macros, String format) {
+		String name = "MC_TEXTURE_FORMAT_";
+		for (var part : format.trim().toUpperCase(Locale.ROOT).split("/", 2)) {
+			name += part.replaceAll("[^A-Z0-9]", "_");
+			macros.define(name, "");
+			name += "_";
+		}
+	}
+
 	/** 12101 for "1.21.1". */
 	static String gameVersion(String version) {
 		var match = VERSION.matcher(version);

@@ -6,6 +6,11 @@
 #include "/lib/materials.glsl"
 
 uniform mat4 gbufferModelViewInverse;
+#if defined TERRAIN && defined WAVING_WATER
+uniform vec3 cameraPosition;
+uniform float frameTimeCounter;
+#include "/lib/waving.glsl"
+#endif
 #ifdef DISTANT
 uniform mat4 dhProjection;
 #elif defined TERRAIN
@@ -31,6 +36,13 @@ void main() {
 #else
 #ifdef TERRAIN
 	material = int(mc_Entity.x + 0.5);
+#ifdef WAVING_WATER
+	if (material == WATER) {
+		float lift = lifted(scene + cameraPosition, frameTimeCounter);
+		view.xyz += (gl_ModelViewMatrix * vec4(0.0, lift, 0.0, 0.0)).xyz;
+		scene.y += lift;
+	}
+#endif
 #else
 	material = MATERIAL;
 #endif

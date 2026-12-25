@@ -23,7 +23,8 @@ const vec3 LEAST_LIGHT = vec3(0.017, 0.019, 0.025) * float(CAVE_BRIGHTNESS) / 10
 // Everything but the sun itself
 vec3 lightAround(vec3 normal, vec2 levels, float occlusion, vec3 fromSky, vec3 fromSun) {
 	float up = normal.y * 0.5 + 0.5;
-	float open = openSky(levels.y);
+	// Where there is no sky, light comes from the air itself
+	float open = hasSkylight ? openSky(levels.y) : 1.0;
 	// The ground gives back what falls on it, mostly to what looks down or to the side
 	vec3 bounced = (fromSun * 0.10 + fromSky * 0.22) * (1.0 - 0.75 * up);
 	vec3 sky = (fromSky * (0.42 + 0.58 * up) + bounced) * open;

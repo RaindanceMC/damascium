@@ -108,6 +108,21 @@ public final class Settings {
 	public int christmasChests = 0;
 	/** Resource packs may bring models and animations for mobs, like those made for OptiFine. */
 	public boolean entityModels = true;
+	/** Hair, jackets and trousers of players stand out from their skin. */
+	public boolean skinDepth = false;
+	/** Capes bend like cloth instead of like a board. */
+	public boolean bendingCapes = false;
+	/** Dropped things lie on the ground instead of floating above it. */
+	public boolean lyingItems = false;
+	/** Whether the key to zoom does anything. */
+	public boolean zoom = true;
+	// What the interface shows about things: the name of what the player looks at, how long gear and effects last, what was picked up
+	public boolean lookedAt = false;
+	public boolean gearState = false;
+	public boolean effectTimes = false;
+	public boolean pickedUp = false;
+	/** Tooltips show what is in a box or on a map, and how much food fills. */
+	public boolean tooltipPictures = false;
 	/** Height of the clouds, or {@link #CLOUDS_OF_WORLD} for that of the dimension. */
 	public int cloudHeight = CLOUDS_OF_WORLD;
 	/** How many chunks away the world can still be seen in a simpler form, or 0 for no farther than it is loaded. */

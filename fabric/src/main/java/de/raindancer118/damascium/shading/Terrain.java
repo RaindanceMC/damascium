@@ -8,7 +8,9 @@ import de.raindancer118.damascium.shaders.RenderStage;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
@@ -194,6 +196,7 @@ final class Terrain implements TerrainPasses {
 			RenderSystem.disableCull();
 		}
 		pipeline.textures.bindStorages();
+		pipeline.bindSurfaceMaps(Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).id);
 		// The terrain works with other framebuffers in between
 		ScreenQuad.forgetBinding();
 		restoresBlending = current.use(pipeline);

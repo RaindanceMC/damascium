@@ -19,3 +19,12 @@ vec3 waved(vec3 world, int material, bool isTop, float open, float time, float r
 	return world;
 #endif
 }
+
+// How far the surface of water and lava goes up here. Only what lies below the edge of its block is a surface
+float lifted(vec3 world, float time) {
+	float inBlock = fract(world.y + 0.01);
+	if (inBlock < 0.05 || inBlock > 0.95) {
+		return 0.0;
+	}
+	return 0.035 * sin(time * 1.3 + dot(world.xz, vec2(0.41, 0.23))) + 0.022 * sin(time * 2.1 + dot(world.xz, vec2(-0.29, 0.62))) - 0.02;
+}

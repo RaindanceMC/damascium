@@ -21,7 +21,7 @@ vec3 nightAt(vec3 direction) {
 }
 
 float nightIs(vec3 sun) {
-	return smoothstep(0.02, -0.16, sun.y);
+	return smoothstep(0.06, -0.16, sun.y);
 }
 
 // Turns with the stars: towards the sun, towards where it goes, towards the pole

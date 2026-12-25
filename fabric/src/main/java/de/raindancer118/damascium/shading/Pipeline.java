@@ -5,6 +5,7 @@ import static org.lwjgl.opengl.GL45C.*;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.engine.ScaledWorld;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Compute;
 import de.raindancer118.damascium.shaders.Dimension;
@@ -87,8 +88,13 @@ final class Pipeline {
 	private boolean needsDepthOfSolid;
 	private boolean needsDepthWithoutHand;
 	private boolean needsShadowOfSolid;
+	/** By kind of {@link SurfaceMap}, for textures without one. Null if no program looks at them. */
+	private int[] plainSurfaces;
 	private int width;
 	private int height;
+	/** Of the window. It has more pixels if the player wants the world with fewer, see {@link ScaledWorld}. */
+	private int windowWidth;
+	private int windowHeight;
 	private int depth;
 	/** Whose depth that is, see {@link Renewed}. */
 	private int texturesOfGame;
@@ -118,7 +124,7 @@ final class Pipeline {
 		knowsColorSpaces = properties.flag("supportsColorCorrection", false);
 		packIds = new PackIds(pack.ids());
 		particles = particles();
-		world = new WorldUniforms(directives, packIds, properties.flag("oldHandLight", true));
+		world = new WorldUniforms(directives, packIds, properties.flag("oldHandLight", true), properties.shadowPictures);
 		new CustomUniforms(properties.customs, world).addTo(world.values);
 		colors = new Buffers("colortex", directives.colors, properties.sizes);
 		shadowColors = new Buffers("shadowcolor", directives.shadowColors, Map.of());
@@ -200,6 +206,9 @@ final class Pipeline {
 		needsDepthOfSolid = programs.read(TextureUnits.DEPTHS + 1);
 		needsDepthWithoutHand = programs.read(TextureUnits.DEPTHS + 2);
 		needsShadowOfSolid = programs.read(TextureUnits.SHADOW_DEPTHS + 1) || programs.read(TextureUnits.SHADOW_COMPARED + 1);
+		if (programs.read(TextureUnits.NORMALS) || programs.read(TextureUnits.SPECULAR)) {
+			plainSurfaces = textures.plainSurfaces();
+		}
 		var ofScreen = Stream.concat(chains.values().stream().flatMap(ScreenPasses::handles), finalPass.handles()).toList();
 		constants = new ConstantUniforms(linker, programs, ofScreen, world.values);
 		colors.skipUnseen(findLeftovers(), sidesAtEnd);
@@ -332,16 +341,19 @@ final class Pipeline {
 
 	private void resize(RenderTarget target) throws IOException {
 		int textures = ((Renewed) target).damascium$textures();
-		if (texturesOfGame == textures) {
+		var window = ScaledWorld.window();
+		if (texturesOfGame == textures && windowWidth == window.width && windowHeight == window.height) {
 			return;
 		}
 		texturesOfGame = textures;
+		windowWidth = window.width;
+		windowHeight = window.height;
 		width = target.width;
 		height = target.height;
 		depth = target.getDepthTextureId();
 		units.forget();
 		distant.resize(width, height);
-		colors.create(width, height);
+		colors.create(width, height, properties.enlarged, windowWidth, windowHeight);
 		this.textures.create(width, height);
 		createDepthCopies();
 		isFresh = true;
@@ -366,6 +378,13 @@ final class Pipeline {
 			readingShadow = shadowSides;
 		} else {
 			readingShadow = sides;
+		}
+	}
+
+	/** The next things are drawn with this texture. */
+	void bindSurfaceMaps(int albedo) {
+		if (plainSurfaces != null) {
+			SurfaceMaps.bind(units, albedo, plainSurfaces);
 		}
 	}
 
@@ -452,8 +471,8 @@ final class Pipeline {
 
 	void end() {
 		run(Pass.COMPOSITE);
-		var screen = Minecraft.getInstance().getMainRenderTarget();
-		finalPass.run(screen, width, height);
+		var screen = properties.enlarged < 0 ? Minecraft.getInstance().getMainRenderTarget() : ScaledWorld.enlarging();
+		finalPass.run(screen, screen.width, screen.height);
 		colors.resetFilters();
 		colors.endPicture(sidesAtEnd);
 		screen.bindWrite(true);

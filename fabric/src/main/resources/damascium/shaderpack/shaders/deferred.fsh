@@ -11,12 +11,15 @@ uniform vec3 cameraPosition;
 uniform float frameTimeCounter;
 uniform float rainStrength;
 uniform int frameCounter;
+uniform sampler2D colortex1;
+uniform mat4 gbufferProjection;
+uniform mat4 gbufferModelView;
 
 in vec2 uv;
 
 /* RENDERTARGETS: 4,8 */
 layout(location = 0) out vec4 cloud; // its light, and how much shines through
-layout(location = 1) out float distant;
+layout(location = 1) out vec2 distant;
 
 #if CLOUDS == 1
 const int CLOUD_STEPS = 6;
@@ -43,11 +46,38 @@ float densityAt(vec3 at, out float height) {
 	return saturate(shape * 3.6);
 }
 
+#if AMBIENT_OCCLUSION > 0
+// How much of the light from around arrives in a corner (after McGuire et al. 2012, Scalable Ambient Obscurance)
+float openAt(vec3 view, vec3 normal) {
+	const int LOOKS = AMBIENT_OCCLUSION == 1 ? 6 : 14;
+	const float REACH = 0.9;
+	vec2 wide = vec2(gbufferProjection[0].x, gbufferProjection[1].y) * 0.5 * min(REACH / -view.z, 0.35);
+	float turn = ditherAt(gl_FragCoord.xy, frameCounter) * 2.0 * PI;
+	float between = ditherAt(gl_FragCoord.yx + 31.7, frameCounter);
+	float sum = 0.0;
+	for (int i = 0; i < LOOKS; i++) {
+		float out_ = (float(i) + between) / float(LOOKS);
+		float angle = turn + float(i) * 2.39996;
+		vec2 at = uv + vec2(cos(angle), sin(angle)) * out_ * wide;
+		vec3 off = toView(at, texelFetch(depthtex0, ivec2(at * vec2(textureSize(depthtex0, 0))), 0).r, gbufferProjectionInverse) - view;
+		float away = dot(off, off);
+		sum += max(dot(off, normal) - 0.012 * -view.z - 0.02, 0.0) / (away + 0.03) * square(saturate(1.0 - away / square(REACH))) * REACH;
+	}
+	return saturate(1.0 - 2.2 * sum / float(LOOKS));
+}
+#endif
+
 void main() {
 	cloud = vec4(0.0, 0.0, 0.0, 1.0);
 	vec3 view;
 	int seen = seenAt(uv, depthtex0, 1.0, view);
-	distant = seen == NOTHING ? 60000.0 : min(-view.z, 60000.0);
+	distant = vec2(seen == NOTHING ? 60000.0 : min(-view.z, 60000.0), 1.0);
+#if AMBIENT_OCCLUSION > 0
+	if (seen == NEAR && view.z > -80.0) {
+		vec3 normal = unpackNormal(texelFetch(colortex1, ivec2(uv * vec2(textureSize(colortex1, 0))), 0).y);
+		distant.y = mix(openAt(view, mat3(gbufferModelView) * normal), 1.0, smoothstep(50.0, 80.0, -view.z));
+	}
+#endif
 #if CLOUDS > 0 && CLOUD_STYLE == 1
 	vec3 scene = toScene(view);
 	vec3 direction = normalize(scene);

@@ -6,8 +6,6 @@
 #include "/lib/sky.glsl"
 #include "/lib/shadow.glsl"
 #include "/lib/clouds.glsl"
-#include "/lib/light.glsl"
-#include "/lib/haze.glsl"
 
 uniform sampler2D gtexture;
 uniform sampler2D depthtex1;
@@ -23,6 +21,10 @@ uniform int isEyeInWater;
 uniform float viewWidth;
 uniform float viewHeight;
 uniform bool hasSkylight;
+uniform bool hasCeiling;
+
+#include "/lib/light.glsl"
+#include "/lib/haze.glsl"
 
 in vec4 tint;
 in vec4 place;
@@ -74,10 +76,9 @@ vec4 water() {
 	Wave wave = waveAt(world.xz + world.y * 0.37, frameTimeCounter, away, wide, rainStrength);
 	vec3 up = normal;
 	if (abs(normal.y) > 0.5) {
-		up = normalize(vec3(-wave.slope.x, 1.0, -wave.slope.y));
+		up = normalize(vec3(-wave.slope.x, 1.0, -wave.slope.y)) * (isBelow ? -1.0 : 1.0);
 		// Never turned away from the eye
 		up = normalize(up - towards * max(dot(up, towards) * 1.02, 0.0));
-		up = isBelow ? -up : up;
 	} else {
 		up = normalize(normal + vec3(wave.slope.x, 0.0, wave.slope.y) * 0.6);
 	}
@@ -106,10 +107,13 @@ vec4 water() {
 	lit = max(lit, vec3(brightestDark()));
 	vec3 color;
 	if (isBelow) {
-		// From below, flat looks only see the water again
+		// Straight up there is a window to the sky, whose rim the waves tear apart. Flat looks only see the water again
 		float bend = 1.0 - square(1.33) * (1.0 - facing * facing);
-		mirror = bend < 0.0 ? 1.0 : saturate(mirror + 0.6 * smoothstep(0.35, 0.0, bend));
-		color = mix(below, WATER_COLOR * lit, mirror);
+		mirror = bend < 0.0 ? 1.0 : saturate(mirror + 0.85 * smoothstep(0.30, 0.0, bend));
+		vec3 outside = refract(towards, up, 1.33);
+		below += straight * reached * pow(saturate(dot(outside, light)), 220.0) * 1.6 * GLINT / 100.0;
+		vec3 again = WATER_COLOR * lit * (1.3 + 2.6 * square(saturate(1.0 + mirroredWay.y)));
+		color = mix(below, again, mirror);
 		return vec4(color, 1.0);
 	}
 	vec3 left = throughWater(way);
@@ -131,11 +135,15 @@ vec4 water() {
 	above += nightAt(mirroredWay) * nightIs(sun) * (1.0 - rainStrength);
 #endif
 	above *= mix(0.25, 1.0, open) * smoothstep(0.0, 0.5, place.w);
+#if REFLECTIONS > 1
 	// Where next to nothing is mirrored, nobody misses it
 	if (mirror > 0.045) {
-		vec4 found = mirrored(mat3(gbufferModelView) * scene, mat3(gbufferModelView) * mirroredWay, dither);
-		above = mix(above, found.rgb, found.a);
+		vec2 at;
+		float there;
+		float sure = mirrorSearch(mat3(gbufferModelView) * scene, mat3(gbufferModelView) * mirroredWay, dither, at, there);
+		above = mix(above, textureLod(colortex6, at, 0.0).rgb, sure);
 	}
+#endif
 	// The sun is a small spot, but on water a whole street
 	vec3 half_ = normalize(light - towards);
 	float glint = pow(saturate(dot(up, half_)), 900.0) * 34.0 + pow(saturate(dot(up, half_)), 140.0) * 1.3;
@@ -188,6 +196,7 @@ void main() {
 	// Drops are clear and only catch some light. Snow stays white
 	bool isRain = color.b > color.r * 1.3;
 	color = isRain ? vec4(0.62, 0.70, 0.80, color.a * 0.26) : color;
+	color.a = min(color.a * RAIN_VISIBILITY / 100.0, 1.0);
 #endif
 #endif
 #ifdef HAS_WATER

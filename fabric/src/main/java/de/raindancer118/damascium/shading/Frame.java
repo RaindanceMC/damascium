@@ -115,7 +115,7 @@ public final class Frame {
 	}
 
 	private static void drawShadow(Pipeline pack) {
-		if (pack.usesShadow) {
+		if (pack.usesShadow && pack.world.keptShadow.isFresh()) {
 			pack.shadow.draw(camera, partialTick);
 		}
 	}

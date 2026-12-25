@@ -180,12 +180,17 @@ final class Buffers {
 	}
 
 	void create(int width, int height) {
+		create(width, height, -1, 0, 0);
+	}
+
+	/** @param special the buffer that has a size of its own, or -1 */
+	void create(int width, int height, int special, int specialWidth, int specialHeight) {
 		delete();
 		for (int i = 0; i < count(); i++) {
 			if (used[i]) {
 				var size = sizes.get(i);
-				widths[i] = size == null ? width : size.width(width);
-				heights[i] = size == null ? height : size.height(height);
+				widths[i] = i == special ? specialWidth : size == null ? width : size.width(width);
+				heights[i] = i == special ? specialHeight : size == null ? height : size.height(height);
 				createTextures(i);
 			}
 		}

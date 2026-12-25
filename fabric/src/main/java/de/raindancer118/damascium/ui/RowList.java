@@ -9,14 +9,20 @@ final class RowList {
 	private static final float SCROLLBAR_WIDTH = 4;
 	private static final float MIN_SCROLLBAR_HEIGHT = 24;
 
+	/** After this time two thirds of the way are done. */
+	private static final float SCROLL_SECONDS = 0.05F;
+
 	private List<List<Row<?, ?>>> groups = List.of();
 	private float scroll;
+	/** Where the wheel wants to go. */
+	private float wantedScroll;
+	private long lastDrawn;
 	private float maxScroll;
 	private Row<?, ?> pointedAt;
 
 	void setGroups(List<List<Row<?, ?>>> groups) {
 		this.groups = groups;
-		scroll = 0;
+		setScroll(0);
 		pointedAt = null;
 	}
 
@@ -40,16 +46,25 @@ final class RowList {
 	/** What is too far is cut off when the list is drawn the next time. */
 	void setScroll(float scroll) {
 		this.scroll = scroll;
+		wantedScroll = scroll;
 	}
 
 	/** @param rows negative to go up */
 	void scrollBy(float rows) {
-		scroll = Math.clamp(scroll + rows * Row.HEIGHT, 0, maxScroll);
+		wantedScroll = Math.clamp(wantedScroll + rows * Row.HEIGHT, 0, maxScroll);
+	}
+
+	/** Glides after the wheel. */
+	private void glide() {
+		long now = System.nanoTime();
+		float left = (wantedScroll - scroll) * (float) Math.exp(-(now - lastDrawn) / 1e9 / SCROLL_SECONDS);
+		lastDrawn = now;
+		scroll = Math.abs(left) < 1 ? wantedScroll : wantedScroll - left;
 	}
 
 	/** Scrolls just as far as it takes to see all of this row. */
 	void reveal(Row<?, ?> row) {
-		scroll += Math.min(0, row.top - row.clipTop) + Math.max(0, row.top + row.height() - row.clipBottom);
+		setScroll(scroll + Math.min(0, row.top - row.clipTop) + Math.max(0, row.top + row.height() - row.clipBottom));
 	}
 
 	/**
@@ -59,10 +74,13 @@ final class RowList {
 	 */
 	void draw(Canvas canvas, float left, float top, float right, float bottom, double mouseX, double mouseY, boolean isByKeyboard) {
 		maxScroll = Math.max(0, contentHeight() - (bottom - top));
+		wantedScroll = Math.clamp(wantedScroll, 0, maxScroll);
+		glide();
 		scroll = Math.clamp(scroll, 0, maxScroll);
 		float rowLeft = left + SettingsScreen.MARGIN;
 		float rowRight = right - SettingsScreen.MARGIN;
-		placeRows(rowLeft, top, rowRight, bottom);
+		// By whole pixels, otherwise boxes and letters are rounded differently and jump against each other
+		placeRows(rowLeft, top, rowRight, bottom, Math.round(scroll * canvas.unit) / canvas.unit);
 		pointedAt = findPointedAt(Canvas.toGui(mouseX), Canvas.toGui(mouseY), isByKeyboard);
 		canvas.clip(left + 1, top, right - left - 2, bottom - top, () -> {
 			for (var group : groups) {
@@ -94,8 +112,8 @@ final class RowList {
 		return height;
 	}
 
-	private void placeRows(float left, float top, float right, float bottom) {
-		float y = top - scroll;
+	private void placeRows(float left, float top, float right, float bottom, float shift) {
+		float y = top - shift;
 		for (var group : groups) {
 			for (var row : group) {
 				row.place(left, y, right, top, bottom);

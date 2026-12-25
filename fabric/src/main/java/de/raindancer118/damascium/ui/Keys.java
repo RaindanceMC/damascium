@@ -8,12 +8,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.ArrayUtils;
 
-/** Keys for shader packs: load the pack again, turn it on and off, open its settings. They lie where players of Iris expect them. */
+/** Keys to load a shader pack again, to turn it on and off and to open its settings, where players of Iris expect them, one to zoom and one for photos. */
 public final class Keys {
 	private static final KeyMapping RELOAD = key("reloadShaders", InputConstants.KEY_R);
 	private static final KeyMapping TOGGLE = key("toggleShaders", InputConstants.KEY_K);
 	private static final KeyMapping OPEN = key("openShaders", InputConstants.KEY_O);
-	private static final List<KeyMapping> ALL = List.of(RELOAD, TOGGLE, OPEN);
+	/** Most zooms have C, but Minecraft saves hotbars with it and only hears one of two mappings with the same key. */
+	private static final KeyMapping ZOOM = key("zoom", InputConstants.KEY_Z);
+	private static final KeyMapping PHOTO = key("photo", InputConstants.KEY_F7);
+	private static final List<KeyMapping> ALL = List.of(RELOAD, TOGGLE, OPEN, ZOOM, PHOTO);
 
 	private Keys() {}
 
@@ -34,8 +37,15 @@ public final class Keys {
 		ALL.forEach(key -> texts.putIfAbsent(key.getName(), Words.of(key.getName())));
 	}
 
-	/** Called while no screen is open. As long as nobody can draw with packs, the keys do nothing. */
+	public static boolean isZooming() {
+		return ZOOM.isDown();
+	}
+
+	/** Called while no screen is open. As long as nobody can draw with packs, those for them do nothing. */
 	public static void handle(Minecraft game) {
+		while (PHOTO.consumeClick()) {
+			game.setScreen(new PhotoScreen());
+		}
 		var packs = PackFolder.packs;
 		while (RELOAD.consumeClick()) {
 			if (packs != null && !packs.selected().isEmpty()) {
