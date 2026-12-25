@@ -113,8 +113,8 @@ void main() {
 		return;
 	}
 	if (at.y >= 2) {
-		// A quarter of the lines in each picture is enough, the sun is not that fast
-		if ((at.y + frameCounter) % 4 != 0) {
+		// Some of the lines in each picture are enough, the sun is not that fast
+		if ((at.y + frameCounter) % 8 != 0) {
 			discard;
 		}
 		float around = float(at.x) / 127.0 * PI;
@@ -127,6 +127,11 @@ void main() {
 	} else if (at.x == 2) {
 		light = atClouds(sun);
 	} else {
+		// Everything else has to wait for this one, as it looks in many directions
+		if (frameCounter % 8 != 0) {
+			discard;
+		}
+		steps = 8;
 		vec3 sum = sky(vec3(0.0, 1.0, 0.0), sun);
 		sum += sky(normalize(vec3(1.0, 0.7, 0.0)), sun) + sky(normalize(vec3(-1.0, 0.7, 0.0)), sun);
 		sum += sky(normalize(vec3(0.0, 0.7, 1.0)), sun) + sky(normalize(vec3(0.0, 0.7, -1.0)), sun);

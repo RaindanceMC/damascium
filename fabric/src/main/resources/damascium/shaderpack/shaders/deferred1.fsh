@@ -224,7 +224,8 @@ void main() {
 			vec3 arrives = straight * reached + lightAround(normal, levels, color.a, skyLight(), straight);
 #if RAY_LIGHT > 0
 			vec4 rayed = rayedAt(ivec2(gl_FragCoord.xy), scene, normal);
-			if (rayed.a > 0.0 && seen == NEAR) {
+			// What shines itself lies in its own light
+			if (rayed.a > 0.0 && seen == NEAR && !shines(material)) {
 				arrives = mix(arrives, straight * reached + lightOfRays(normal, levels, color.a, rayed.rgb), rayed.a * insideVolume(scene));
 			}
 #endif

@@ -46,6 +46,35 @@ damascium.shadowPictures = 2
 
 The map of the shadows then serves up to that many pictures in a row, but never for more than 30 ms, two blocks of way or a visible turn of the sun. `shadowModelView` always is the one that fits the map.
 
+## The blocks around the player
+
+Colored light and rays need to know which block is where. Packs write that into an image while they draw the shadow map, every block in every picture. Damascium can do it instead, and only writes what has changed:
+
+```properties
+image.voxels = blocksAround RED_INTEGER R16UI UNSIGNED_SHORT false false 128 128 128
+image.wakes = none RED_INTEGER R8UI UNSIGNED_BYTE false false 16 16 16
+damascium.voxels = voxels wakes
+```
+
+The first image has a place for each block, the second one for each 8 x 8 x 8 blocks, with a 1 where something is new. Clear it once you have seen it. Both begin anew behind their end: a block is at its position modulo the size, so nothing moves when the player does.
+
+What stands there:
+
+| Number | Block |
+|---|---|
+| 0 | air, or something small |
+| 1 | a full one that lets no light through |
+| 2 | fills a part of its place |
+| 3 | full and clear |
+| 4 | water |
+| 5 | leaves |
+| 100 to 4095 | its number in `block.properties` if it glows, and its light divided by two in the three bits above |
+| from 32768 on | glows without a number there: its color, 5 bits each for red, green and blue |
+
+Water, leaves and glass are what has the numbers 5, 3 and 6 in `block.properties`. Glass may have hundreds in front of its 6, a color for example.
+
+For rays there may be up to three more names: the color of each block (`R32UI`), the number of its look (`R16UI`), and the looks themselves (`RGBA16UI`, two sides). `lib/worldmirror.glsl` of our own pack shows how to read them.
+
 ## Distant land
 
 *Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws.

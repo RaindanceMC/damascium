@@ -4,8 +4,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * Lets a map of the shadows serve for several pictures, if the pack allows that. The sun moves slowly, so all that changes from one
- * picture to the next is where the camera stands, and that can be calculated.
+ * Lets a map of the shadows serve for several pictures, if the pack allows that. The sun moves slowly, so all that changes from one picture
+ * to the next is where the camera stands, and that can be calculated.
  */
 final class KeptShadow {
 	/** With only few pictures a second, everybody would see the shadows of moving things jump. */

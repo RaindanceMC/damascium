@@ -175,7 +175,7 @@ vec4 water() {
 	shore *= 0.62 + 0.38 * sin(deep * 7.0 - frameTimeCounter * 1.1 + wave.height * 2.0);
 	float foam = max(crest * 0.85, shore) * FOAM / 100.0;
 	if (normal.y > 0.5 && foam > 0.02) {
-		float size = log2(wide * float(textureSize(clouds, 0).x) * 0.12);
+		float size = log2(wide * 512.0 * 0.12);
 		vec2 drift = wave.slope * 0.6 + frameTimeCounter * vec2(0.004, 0.003);
 		float web = textureLod(clouds, world.xz * 0.12 + drift, size).a;
 		vec3 white = vec3(0.86, 0.92, 0.95) * (straight * reached * light.y * 0.8 + around * open);

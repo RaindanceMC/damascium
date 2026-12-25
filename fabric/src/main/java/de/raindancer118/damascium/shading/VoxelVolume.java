@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec3;
@@ -131,6 +132,19 @@ final class VoxelVolume {
 		}
 	}
 
+	/** A chunk came. If there was one before, Minecraft keeps the object and only fills it anew. */
+	static void arrived(ChunkPos pos) {
+		if (current != null) {
+			current.markColumnStale(pos.x, pos.z);
+		}
+	}
+
+	private void markColumnStale(int x, int z) {
+		for (int y = first[1]; y < first[1] + high; y++) {
+			markStale(x, y, z);
+		}
+	}
+
 	private void markStale(int x, int y, int z) {
 		if (x < first[0] || x >= first[0] + wide || y < first[1] || y >= first[1] + high || z < first[2] || z >= first[2] + deep) {
 			return;
@@ -231,9 +245,7 @@ final class VoxelVolume {
 				var chunk = source.getChunk(x, z, false);
 				if (chunks[column] != chunk) {
 					chunks[column] = chunk;
-					for (int y = first[1]; y < first[1] + high; y++) {
-						markStale(x, y, z);
-					}
+					markColumnStale(x, z);
 				}
 			}
 		}

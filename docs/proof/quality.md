@@ -36,3 +36,12 @@ do not hide it:
 **What stays although it is switched off.** These options are for speed and calm, and must not show or hide anything that decides a fight or a life: the fog in water, lava, powder snow and the Nether, of blindness and darkness stays (`FogRendererMixin`
 only touches the fog at the end of the view, which it recognizes by the numbers Minecraft calculates for it). So does the red edge that warns of the world border. Players are never farther away than they are. Rain that is not drawn falls, puts out fires
 and can be heard. What a server hides from the debug screen (`reducedDebugInfo`) does not appear in the corner either.
+
+**What our own shader pack trades.** Two of its savings change the picture, and both can be switched off:
+
+- *Reuse of shadows* (`SHADOW_PICTURES`, `KeptShadow`) lets one map of the shadows serve several pictures. Shadows of the terrain stay exact, as `shadowModelView` keeps up with the camera. Those of creatures and of leaves in the wind are up to 30 ms
+  behind, never more, however many pictures are chosen. The profile "Beautiful" and those above draw the map in every picture.
+- *Shader resolution* below 100 % works out fewer pixels. The pack enlarges them with the pictures before, each of which lay a bit beside the others. Standing still, the edges end up as fine as with all pixels. While something moves they are softer.
+  The setting is marked as one that costs quality and is off in a new installation.
+
+Colored light (`COLORED_LIGHT`) only takes the hue from the volume. How bright a place is still comes from the light that Minecraft worked out, so nobody sees farther or less far with it.

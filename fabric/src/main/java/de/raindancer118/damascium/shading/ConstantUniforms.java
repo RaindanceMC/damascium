@@ -18,7 +18,8 @@ import org.slf4j.LoggerFactory;
 public final class ConstantUniforms {
 	/** What changes because of the weather, a potion or a setting, and never all the time. */
 	static final List<String> NAMES = List.of("isEyeInWater", "rainStrength", "wetness", "thunderStrength", "blindness", "blindFactor",
-			"darknessFactor", "darknessLightFactor", "nightVision", "screenBrightness", "resolutionScale", "viewWidth", "viewHeight", "aspectRatio", "near",
+			"darknessFactor", "darknessLightFactor", "nightVision", "screenBrightness", "resolutionScale", "viewWidth", "viewHeight",
+			"aspectRatio", "near",
 			"far", "dhNearPlane", "dhFarPlane", "dhRenderDistance", "hasSkylight", "hasCeiling", "ambientLight", "bedrockLevel",
 			"heightLimit", "logicalHeightLimit", "cloudHeight", "currentColorSpace", "hideGUI", "isSpectator", Haze.REACH, Haze.START);
 

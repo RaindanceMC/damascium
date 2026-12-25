@@ -33,17 +33,30 @@ float mirrorSearch(vec3 from, vec3 direction, float dither, out vec2 uv, out flo
 	vec2 way = toScreen(direction) - start;
 	vec2 border = (step(vec2(0.0), way) - start) / way;
 	float end = min(min(border.x, border.y), 0.998);
-	float looks = clamp(ceil(length(way * end * vec2(viewWidth, viewHeight)) / PIXELS), 3.0, MOST);
+	float looks = clamp(4.0 * ceil(length(way * end * vec2(viewWidth, viewHeight)) / (4.0 * PIXELS)), 4.0, MOST);
 	float part = end / looks;
-	float last = 0.0;
-	for (float at = part * (0.25 + 0.75 * dither); at < end; at += part) {
-		if (-from.z > distanceAt(start + way * at) * (1.0 - at)) {
+	vec2 size = vec2(textureSize(colortex8, 0));
+	vec2 first = start * size;
+	vec2 along = way * size;
+	// Four steps at once, because the graphics card can wait for all of them together
+	for (float at = part * (0.25 + 0.75 * dither); at < end; at += 4.0 * part) {
+		vec4 places = at + part * vec4(0.0, 1.0, 2.0, 3.0);
+		vec4 distances = vec4(texelFetch(colortex8, ivec2(first + along * places.x), 0).r, texelFetch(colortex8, ivec2(first + along * places.y), 0).r,
+				texelFetch(colortex8, ivec2(first + along * places.z), 0).r, texelFetch(colortex8, ivec2(first + along * places.w), 0).r);
+		vec4 isBehind = step(distances * (1.0 - places), vec4(-from.z)) * step(places, vec4(end));
+		if (dot(isBehind, isBehind) == 0.0) {
+			continue;
+		}
+		for (int i = 0; i < 4; i++) {
+			if (isBehind[i] == 0.0) {
+				continue;
+			}
 			// Somewhere in the last step it went behind something
-			float low = last;
-			float high = at;
+			float low = max(places[i] - part, 0.0);
+			float high = places[i];
 			for (int j = 0; j < 4; j++) {
 				float middle = 0.5 * (low + high);
-				if (-from.z > distanceAt(start + way * middle) * (1.0 - middle)) {
+				if (-from.z > texelFetch(colortex8, ivec2(first + along * middle), 0).r * (1.0 - middle)) {
 					high = middle;
 				} else {
 					low = middle;
@@ -58,7 +71,6 @@ float mirrorSearch(vec3 from, vec3 direction, float dither, out vec2 uv, out flo
 				return smoothstep(0.0, 0.06, min(rest.x, rest.y));
 			}
 		}
-		last = at;
 	}
 	return 0.0;
 }

@@ -6,7 +6,8 @@ const vec3 AIR = vec3(5.802, 13.558, 33.1) * 1e-6;
 const float DUST = 4.0e-6;
 const float DUST_LOST = 4.4e-6;
 const vec3 OZONE = vec3(0.65, 1.881, 0.085) * 1e-6;
-const int STEPS = 20;
+// Fewer are enough where many directions are mixed
+int steps = 20;
 const int STEPS_TO_SUN = 6;
 
 // From a point inside of a sphere around the origin to its surface
@@ -49,9 +50,9 @@ vec3 airLight(vec3 direction, vec3 sun) {
 	vec3 light = vec3(0.0);
 	vec3 passed = vec3(0.0);
 	float last = 0.0;
-	for (int i = 0; i < STEPS; i++) {
+	for (int i = 0; i < steps; i++) {
 		// Short steps where the air is thick
-		float next = way * square((float(i) + 1.0) / float(STEPS));
+		float next = way * square((float(i) + 1.0) / float(steps));
 		float part = next - last;
 		vec3 at = eye + direction * (last + 0.5 * part);
 		vec3 density = densityAt(at) * part;

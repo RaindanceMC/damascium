@@ -28,3 +28,7 @@ int materialOf(float number) {
 const int HAND = 30;
 const int CREATURE = 31;
 const int UNLIT = 32; // already has its light
+
+bool shines(int material) {
+	return material >= GLOWING && material <= FIRE;
+}

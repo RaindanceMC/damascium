@@ -22,6 +22,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.armortrim.ArmorTrim;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
@@ -193,6 +194,11 @@ public final class Frame {
 	/** Some block became another one. */
 	public static void blockChanged(BlockPos pos) {
 		VoxelVolume.changed(pos);
+	}
+
+	/** The server has sent a chunk, maybe one that is there already. */
+	public static void chunkArrived(ChunkPos pos) {
+		VoxelVolume.arrived(pos);
 	}
 
 	/** Whether an item in the hand belongs to the other half than the one that is being drawn. */

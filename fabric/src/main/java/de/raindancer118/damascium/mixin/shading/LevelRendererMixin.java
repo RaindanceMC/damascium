@@ -23,6 +23,7 @@ import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 import org.objectweb.asm.Opcodes;
@@ -290,6 +291,11 @@ abstract class LevelRendererMixin {
 	@Inject(method = "blockChanged", at = @At("HEAD"))
 	private void damascium$blockChanged(BlockGetter level, BlockPos pos, BlockState before, BlockState now, int flags, CallbackInfo ci) {
 		Frame.blockChanged(pos);
+	}
+
+	@Inject(method = "onChunkLoaded", at = @At("HEAD"))
+	private void damascium$chunkArrived(ChunkPos pos, CallbackInfo ci) {
+		Frame.chunkArrived(pos);
 	}
 
 	@Inject(method = "renderLevel", at = @At("RETURN"))
