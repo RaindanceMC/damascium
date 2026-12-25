@@ -55,8 +55,8 @@ import net.minecraft.resources.ResourceLocation;
 record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, boolean isAdvanced) {
 	/** Minecraft keeps the entity distance as a factor, the slider goes in quarters of it. */
 	private static final int ENTITY_DISTANCE_PARTS = 4;
-	/** The last step of {@link #horizon}, 1024 chunks. */
-	private static final int HORIZON_STEPS = 5;
+	/** In chunks, 0 for off. */
+	private static final int[] HORIZONS = {0, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, Settings.FARTHEST_HORIZON};
 	/** Edges are off by one pixel there. */
 	private static final int FINEST_HORIZON = 8;
 	private static final int PLANTS_STEP_CHUNKS = 8;
@@ -162,7 +162,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		if (FarTerrain.isPossible()) {
 			groups.add(List.of(
 					own("horizonHaze", 0, 500, 10, Pages::percentOrOff, () -> settings.horizonHaze, n -> settings.horizonHaze = n),
-					own("horizonHazeStart", 0, HAZE_STARTS.length - 1, 1, Pages::hazeStart, () -> hazeStep(settings.horizonHazeStart),
+					own("horizonHazeStart", 0, HAZE_STARTS.length - 1, 1, Pages::hazeStart,
+							() -> stepOf(HAZE_STARTS, settings.horizonHazeStart),
 							n -> settings.horizonHazeStart = HAZE_STARTS[n])));
 			var light = new ArrayList<Option<?>>();
 			if (isOwn) {
@@ -201,9 +202,9 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 
 	private static List<Option<?>> horizon(Settings settings) {
 		return List.of(
-				own("horizon", 0, HORIZON_STEPS, 1, n -> n == 0 ? Words.of("value.off") : Words.of("unit.chunks", horizon(n)),
-						() -> horizonStep(settings.horizon), n -> {
-							settings.horizon = n == 0 ? 0 : horizon(n);
+				own("horizon", 0, HORIZONS.length - 1, 1, n -> n == 0 ? Words.of("value.off") : Words.of("unit.chunks", HORIZONS[n]),
+						() -> stepOf(HORIZONS, settings.horizon), n -> {
+							settings.horizon = HORIZONS[n];
 							Horizon.restart();
 						}),
 				own("explores", () -> settings.explores, on -> {
@@ -235,8 +236,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	}
 
 	/** @return the last step that is not farther away, since any number may stand in the file */
-	private static int hazeStep(int chunks) {
-		int step = Arrays.binarySearch(HAZE_STARTS, chunks);
+	private static int stepOf(int[] steps, int chunks) {
+		int step = Arrays.binarySearch(steps, chunks);
 		return step < 0 ? -step - 2 : step;
 	}
 
@@ -256,20 +257,6 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						n -> settings.horizonWaves = n < 0 ? Settings.LIKE_NEARBY : n),
 				own("horizonWaveSize", 50, 300, 10, n -> n + " %", () -> settings.horizonWaveSize, n -> settings.horizonWaveSize = n),
 				own("horizonWaveSpeed", 0, 300, 10, n -> n + " %", () -> settings.horizonWaveSpeed, n -> settings.horizonWaveSpeed = n));
-	}
-
-	/** @return how many chunks the step of the slider stands for, each twice as many as the one before */
-	private static int horizon(int step) {
-		return 32 << step;
-	}
-
-	/** @return the step that comes closest, since any number may stand in the file */
-	private static int horizonStep(int chunks) {
-		int step = 0;
-		while (step < HORIZON_STEPS && horizon(step) < chunks) {
-			step++;
-		}
-		return chunks == 0 ? 0 : Math.max(1, step);
 	}
 
 	/** The slider counts the steps of {@link Distance}, not chunks. */

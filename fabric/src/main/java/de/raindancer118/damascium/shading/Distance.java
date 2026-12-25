@@ -103,7 +103,7 @@ final class Distance {
 	/** At the start of each picture. */
 	void begin(float partialTick, Matrix4f game) {
 		if (isDrawn() && isOwn()) {
-			lookFar(OWN_NEAR, Horizon.reach(), game);
+			lookFar(OWN_NEAR, Math.max(Horizon.reach(), Minecraft.getInstance().options.getEffectiveRenderDistance() * 16), game);
 		} else if (isDrawn()) {
 			lookFar(DistantHorizons.near(partialTick), DistantHorizons.chunks() * 16, game);
 		} else {

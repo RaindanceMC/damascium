@@ -26,7 +26,7 @@ record Effect(int quality, int load) {
 	static Effect of(String key, Object value) {
 		return switch (key) {
 			case "renderDistance" -> new Effect(level(value, 1, 5, 10, 20, 40), level(value, 1, 8, 16, 32, 64));
-			case "horizon" -> new Effect(level(value, 1, 2, 3, 4, 5), level(value, 1, 3, 5));
+			case "horizon" -> new Effect(level(value, 1, 5, 7, 9, 11), level(value, 1, 9, 13));
 			case "horizonDetail" -> new Effect(level(value, 1, 3, 5, 6, 8), level(value, 1, 4, 7));
 			case "horizonPlants" -> value.equals(0) ? new Effect(0, 0) : new Effect(level(value, 1, 16, 32, 48, 64), 2);
 			case "horizonTextures" -> new Effect(value.equals(true) ? MAX_BARS : 2, 1);

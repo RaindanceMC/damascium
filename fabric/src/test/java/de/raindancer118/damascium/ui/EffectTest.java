@@ -41,7 +41,7 @@ class EffectTest {
 			rises(key, numbers);
 		}
 		rises("renderDistance", IntStream.rangeClosed(2, 128).boxed().toArray());
-		rises("horizon", IntStream.rangeClosed(0, 5).boxed().toArray());
+		rises("horizon", IntStream.rangeClosed(0, 13).boxed().toArray());
 		rises("horizonDetail", IntStream.rangeClosed(1, 8).boxed().toArray());
 		rises("horizonPlants", IntStream.rangeClosed(0, 72).boxed().toArray());
 		rises("horizonPace", 0, 1, 2);
