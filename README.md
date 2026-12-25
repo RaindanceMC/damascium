@@ -75,6 +75,32 @@ With a shader pack (Complementary Reimagined, 8 chunks):
 
 Each number is the better of two passes, and for building chunks the average of four places. Where there is a dash, nobody has measured. With Distant Horizons, all of the far terrain was there before anybody was measured.
 
+### Minecraft 26.4.1
+
+[Honeydusk](https://github.com/exocutor/honeydusk) draws waving plants, soft shadows and reflections in water without a shader pack. It only exists for the newest versions of Minecraft, so this is a race of its own: Honeydusk 1.2.0 as it comes, and once more with all of its effects turned off.
+
+<!-- newest Minecraft, from tools/league.py -->
+| | Minecraft | Sodium | Honeydusk | Honeydusk without effects | Damascium |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Standing in the jungle, 8 chunks | 1.68 ms | 1.49 ms | 1.66 ms | 1.30 ms | **0.93 ms** |
+| Looking around in the jungle, 8 chunks | 1.73 ms | 1.54 ms | 1.70 ms | 1.33 ms | **1.19 ms** |
+| At the coast, 8 chunks | 1.13 ms | 1.03 ms | 1.49 ms | 1.11 ms | **0.89 ms** |
+| Flying over the jungle, 8 chunks | 1.42 ms | 1.24 ms | 1.44 ms | **1.11 ms** | 1.15 ms |
+| Looking around in the jungle, 16 chunks | 3.04 ms | 2.76 ms | 2.46 ms | 2.08 ms | **1.78 ms** |
+| Below the trees, 16 chunks | 2.89 ms | 2.50 ms | 2.29 ms | 1.94 ms | **1.33 ms** |
+| Flying over the jungle, 16 chunks | 2.78 ms | 2.46 ms | 2.35 ms | 1.98 ms | **1.88 ms** |
+| The slowest 1 % of frames while flying | 5.32 ms | 4.19 ms | 6.92 ms | 6.04 ms | **2.87 ms** |
+| Looking around in the jungle, 32 chunks | 4.31 ms | 5.04 ms | 3.62 ms | 3.17 ms | **2.26 ms** |
+| Looking around at a cliff, 32 chunks | 4.43 ms | 4.42 ms | 4.46 ms | 4.09 ms | **2.89 ms** |
+| Flying over the jungle, 32 chunks | 6.31 ms | 5.61 ms | 4.61 ms | 4.20 ms | **2.63 ms** |
+| Game start | 15.5 s | 16.3 s | 15.4 s | 15.5 s | **14.9 s** |
+| Joining a world | 3.41 s | 3.49 s | 3.59 s | 3.45 s | **2.86 s** |
+| Memory for the world, 16 chunks | 800 MB | 824 MB | 814 MB | 814 MB | **618 MB** |
+| Memory of the graphics card, 16 chunks | 454 MB | 650 MB | 535 MB | **390 MB** | 861 MB |
+<!-- end of newest Minecraft -->
+
+The Damascium for 26.4.1 that was measured here is not finished, so there is nothing to download yet. It still needs far more memory of the graphics card than the others. These numbers do not compare with those above, 26.4.1 is another game to a renderer than 1.21.1.
+
 ## Shader packs
 
 <img src="docs/marke/readme/shaders.webp" width="100%" alt="Early morning by the sea with the shader pack Complementary Reimagined: low sun behind clouds, mist over the water, long shadows of trees on the grass.">

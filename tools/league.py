@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Table of all fighters from the reports below a folder of tools/league.sh.
 
-  league.py <folder>             prints everything
-  league.py <folder> README.md   also puts the rows players care about into that file, between the two marks
+  league.py <folder>                    prints everything
+  league.py <folder> README.md          also puts the rows players care about into that file, between two marks
+  league.py <folder> README.md newest   the same for the newest Minecraft, whose numbers have a table of their own
 
 Other programs only ever make a launch slower, so the smallest value of all launches and rounds counts. The folder of a
 launch ends with its scenes, as in "1-shader": those with a shader pack count on their own.
@@ -13,7 +14,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-ORDER = ["vanilla", "sodium", "sodiumextra", "iris", "stack", "stackiris", "damascium"]
+ORDER = ["vanilla", "sodium", "sodiumextra", "iris", "stack", "stackiris", "honeydusk", "honeyduskplain", "damascium"]
 PACKED = {"shader": "pack ", "small": "pack small ", "far": "pack far ", "voxel": "pack voxel "}
 best = defaultdict(dict)
 behind = 0
@@ -49,9 +50,10 @@ for report in Path(sys.argv[1]).glob("**/report.txt"):
         elif found := re.match(r"DUEL (\S+)\s+turned around ([\d.]+) s", line):
             # Some build what is behind the player right away, others only when it is in view
             keep(f"{found[1]} rebuild all around, s", fighter, behind + float(found[2]))
-        elif found := re.match(r"DUEL (\S+)\s+frame ([\d.]+) ms  fps \d+  p99 ([\d.]+) ms  cpu ([\d.]+) ms  gpu ([\d.]+) ms", line):
+        elif found := re.match(r"DUEL (\S+)\s+frame ([\d.]+) ms  fps \d+  p99 ([\d.]+) ms  cpu ([\d.]+) ms(?:  gpu ([\d.]+) ms)?", line):
             for what, value in zip(("frame", "p99", "cpu", "gpu"), found.groups()[1:]):
-                keep(f"{found[1]} {what}, ms", fighter, float(value))
+                if value:
+                    keep(f"{found[1]} {what}, ms", fighter, float(value))
             if delay := re.search(r"input delay ([\d.]+) ms", line):
                 keep(f"{found[1]} input delay, ms", fighter, float(delay[1]))
 
@@ -63,6 +65,7 @@ for distance in ("rd8", "rd16"):
                 best[f"average/{distance} {what}"][fighter] = sum(place[fighter] for place in places) / len(places)
 
 MARKS = ("<!-- numbers from tools/league.py -->", "<!-- end of numbers -->")
+NEWEST_MARKS = ("<!-- newest Minecraft, from tools/league.py -->", "<!-- end of newest Minecraft -->")
 COLUMNS = {
     "vanilla": "Minecraft",
     "sodium": "Sodium",
@@ -71,6 +74,30 @@ COLUMNS = {
     "damascium": "Damascium",
 }
 PACK_COLUMNS = {"iris": "Iris and Sodium", "stackiris": "17 mods and Iris", "damascium": "Damascium"}
+NEWEST_COLUMNS = {
+    "vanilla": "Minecraft",
+    "sodium": "Sodium",
+    "honeydusk": "Honeydusk",
+    "honeyduskplain": "Honeydusk without effects",
+    "damascium": "Damascium",
+}
+NEWEST_ROWS = [
+    ("Standing in the jungle, 8 chunks", "hills/rd8 frame, ms"),
+    ("Looking around in the jungle, 8 chunks", "hills/rd8/turn frame, ms"),
+    ("At the coast, 8 chunks", "coast/rd8 frame, ms"),
+    ("Flying over the jungle, 8 chunks", "flight/rd8 frame, ms"),
+    ("Looking around in the jungle, 16 chunks", "hills/rd16/turn frame, ms"),
+    ("Below the trees, 16 chunks", "ground/rd16 frame, ms"),
+    ("Flying over the jungle, 16 chunks", "flight/rd16 frame, ms"),
+    ("The slowest 1 % of frames while flying", "flight/rd16 p99, ms"),
+    ("Looking around in the jungle, 32 chunks", "hills/rd32/turn frame, ms"),
+    ("Looking around at a cliff, 32 chunks", "cliff/rd32/turn frame, ms"),
+    ("Flying over the jungle, 32 chunks", "flight/rd32 frame, ms"),
+    ("Game start", "to the title screen, s"),
+    ("Joining a world", "into the world, s"),
+    ("Memory for the world, 16 chunks", "hills/rd16 heap, MB"),
+    ("Memory of the graphics card, 16 chunks", "hills/rd16 graphics card, MB"),
+]
 ROWS = [
     ("Standing in the jungle, 8 chunks", "hills/rd8 frame, ms"),
     ("Looking around in the jungle, 8 chunks", "hills/rd8/turn frame, ms"),
@@ -128,12 +155,10 @@ def table(columns, rows):
     return "\n".join(lines) if len(lines) > 2 else "Not measured for this version yet."
 
 
-def write_into(file):
+def write_into(file, marks, numbers):
     text = file.read_text()
-    start, end = (text.index(mark) for mark in MARKS)
-    packs = "With a shader pack (Complementary Reimagined, 8 chunks):"
-    numbers = f"{table(COLUMNS, ROWS)}\n\n{packs}\n\n{table(PACK_COLUMNS, PACK_ROWS)}"
-    file.write_text(f"{text[:start]}{MARKS[0]}\n{numbers}\n{text[end:]}")
+    start, end = (text.index(mark) for mark in marks)
+    file.write_text(f"{text[:start]}{marks[0]}\n{numbers}\n{text[end:]}")
 
 
 fighters = [f for f in ORDER if any(f in values for values in best.values())]
@@ -145,5 +170,8 @@ for what, values in sorted(best.items()):
     if others and values.get("damascium"):
         row += f"   {(min(others) / values['damascium'] - 1) * 100:+6.0f} %"
     print(row)
-if len(sys.argv) > 2:
-    write_into(Path(sys.argv[2]))
+if len(sys.argv) > 3:
+    write_into(Path(sys.argv[2]), NEWEST_MARKS, table(NEWEST_COLUMNS, NEWEST_ROWS))
+elif len(sys.argv) > 2:
+    packs = "With a shader pack (Complementary Reimagined, 8 chunks):"
+    write_into(Path(sys.argv[2]), MARKS, f"{table(COLUMNS, ROWS)}\n\n{packs}\n\n{table(PACK_COLUMNS, PACK_ROWS)}")
