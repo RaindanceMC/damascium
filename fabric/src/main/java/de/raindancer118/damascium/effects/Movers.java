@@ -182,6 +182,7 @@ public final class Movers {
 				continue;
 			}
 			var whole = blocks.getBlockModel(moving.state);
+			var around = new OwnLight(level, moving.pos);
 			for (int part = 0; part < moving.parts(); part++) {
 				next.run();
 				pose.pushPose();
@@ -189,7 +190,7 @@ public final class Movers {
 				if (moving.step == Moving.Step.FREE) {
 					moving.place(part, now, pose);
 				}
-				blocks.getModelRenderer().tesselateBlock(level, moving.part(part, whole), moving.state, moving.pos, pose,
+				blocks.getModelRenderer().tesselateBlock(around, moving.part(part, whole), moving.state, moving.pos, pose,
 						buffers.getBuffer(ItemBlockRenderTypes.getMovingBlockRenderType(moving.state)), false, RANDOM,
 						moving.state.getSeed(moving.pos), OverlayTexture.NO_OVERLAY);
 				pose.popPose();
