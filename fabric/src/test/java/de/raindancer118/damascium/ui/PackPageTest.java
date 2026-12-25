@@ -14,6 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -198,6 +200,24 @@ class PackPageTest {
 		assertEquals("3", saved.get("SHADOWS"));
 		assertEquals("true", saved.get("FOG"));
 		assertNull(profile.value());
+	}
+
+	/** So many profiles are on a slider. */
+	@Test
+	void theOwnMixIsBeforeTheFirstOfManyProfiles() throws IOException {
+		var many = IntStream.range(0, 9).mapToObj(n -> "profile.P" + n + "=SHADOWS=" + n % 5 + " STYLE=" + (n < 5 ? 1 : 2) + "\n")
+				.collect(Collectors.joining());
+		write("shaders.properties", many + "screen=<profile> STYLE\n");
+		saved.putAll(Map.of("SHADOWS", "7", "STYLE", "2"));
+		var profile = assertInstanceOf(Option.Range.class, find(screen(page(), ""), "option.preset"));
+		assertEquals(-1, profile.value());
+		assertEquals(-1, profile.min());
+		assertEquals("preset.own", profile.label().apply(profile.value()));
+		profile.change(1);
+		assertEquals("1", saved.get("SHADOWS"));
+		assertEquals("P1", profile.label().apply(profile.value()));
+		profile.change(-1);
+		assertEquals("7", saved.get("SHADOWS"));
 	}
 
 	@Test

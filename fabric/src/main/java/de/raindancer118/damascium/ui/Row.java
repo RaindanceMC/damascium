@@ -403,7 +403,7 @@ abstract class Row<T, O extends Option<T>> extends AbstractWidget {
 				return false;
 			}
 			var choices = option.choices();
-			change(choices.get(Math.floorMod(choices.indexOf(option.value()) + direction, choices.size())));
+			change(choices.get(Math.floorMod(Option.indexOf(choices, option.value()) + direction, choices.size())));
 			return true;
 		}
 

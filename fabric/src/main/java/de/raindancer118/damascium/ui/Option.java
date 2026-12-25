@@ -18,6 +18,11 @@ sealed interface Option<T> {
 
 	void change(T value);
 
+	/** @return -1 for null, which means none of them. A list from {@link List#of} throws an exception if it is asked for that. */
+	static <T> int indexOf(List<T> choices, T value) {
+		return value == null ? -1 : choices.indexOf(value);
+	}
+
 	/** An option with a value of its own, which is kept somewhere else. */
 	sealed interface Stored<T> extends Option<T> {
 		Supplier<T> get();

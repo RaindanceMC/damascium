@@ -152,7 +152,7 @@ final class PackPage {
 	private Option<?> profile() {
 		return pickOrRange(textOf("profile", words.apply("option.preset")), About.textOnly(textOf("profile.comment", "")), profiles.all(),
 				profile -> profile == null ? words.apply("preset.own") : textOf("profile." + profile.name(), profile.name()),
-				() -> profiles.current(options), profile -> change(profile == null ? ownMix : profile.values()), true);
+				() -> profiles.current(options), profile -> change(profile == null ? ownMix : profile.values()), true, !ownMix.isEmpty());
 	}
 
 	private Option<?> option(String key) {
@@ -168,7 +168,7 @@ final class PackPage {
 		values.add(options.value(key));
 		return pickOrRange(name, about, List.copyOf(values),
 				value -> (textOf("prefix." + key, "") + textOf("value." + key + "." + value, value) + textOf("suffix." + key, "")).strip(),
-				() -> options.value(key), value -> change(Map.of(key, value)), !menu.sliders.contains(key));
+				() -> options.value(key), value -> change(Map.of(key, value)), !menu.sliders.contains(key), false);
 	}
 
 	/**
@@ -176,16 +176,17 @@ final class PackPage {
 	 *
 	 * @param get may return null if none of them is set
 	 * @param sideBySide false if the author of the pack wants a slider
+	 * @param offersNone whether the slider begins with none of them
 	 */
 	private static <T> Option<?> pickOrRange(String name, About about, List<T> choices, Function<T, String> label, Supplier<T> get,
-			Consumer<T> set, boolean sideBySide) {
+			Consumer<T> set, boolean sideBySide, boolean offersNone) {
 		if (sideBySide && choices.size() <= MAX_CHOICES && choices.stream().map(label).mapToInt(String::length).sum() <= MAX_LETTERS) {
 			return new Option.Pick<>(name, about, choices, label, get, set);
 		}
 		// Before the first one means none of them
 		Function<Integer, T> at = index -> index < 0 ? null : choices.get(index);
-		return new Option.Range(name, about, 0, choices.size() - 1, 1, true, index -> label.apply(at.apply(index)),
-				() -> choices.indexOf(get.get()), index -> set.accept(at.apply(index)));
+		return new Option.Range(name, about, offersNone ? -1 : 0, choices.size() - 1, 1, true, index -> label.apply(at.apply(index)),
+				() -> Option.indexOf(choices, get.get()), index -> set.accept(at.apply(index)));
 	}
 
 	private void change(Map<String, String> values) {
