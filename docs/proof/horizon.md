@@ -59,6 +59,9 @@ That is the rule of `TileTree`. `E` is the setting for the quality. The levels d
 
 A tile that is not built yet leaves its place to the coarser one, as long as that is there. So nothing disappears while something finer is on its way.
 
+After joining there is no coarser one either, and with 128 chunks 1,300 tiles are missing. Those nearby come first, so the horizon would stay empty the longest. Therefore tiles that are two levels coarser than they should be come before all others if more than 64 are missing (`TileTree.standIns`). One of them stands in for up to 16 until the last of these is there, so all of them together cost a sixteenth.
+Then it is replaced for good: when the player moves and something new comes into reach, the 15 others stay as they are, or fine land would turn coarse again and again. The leaves of the tree still do not overlap, because a stand-in is drawn instead of everything below it.
+
 *The border to the blocks.* A section of the world is *near* if the engine has built it and its column is within the view distance of the search that the picture is made of (`Landscape.ready`). Both matter: the engine keeps a square of sections but only draws a circle, so what a player has walked away from may still be built. Of the near ones it leaves out only those that no line of sight reaches, and nothing far can be seen there either. `farpack.glsl` looks up the section of the blocks behind each face, and leaves the face out if that one is near. All four corners ask about the same section, and no face goes from one section into the next where one of them may be near (`TileMesher.mesh`, `staysInSections`).
 Cells are never larger than a section there (`Horizon.cellDistance`). So each section is drawn by exactly one of both, and it changes from one to the other between two pictures. ∎
 
@@ -73,6 +76,8 @@ Inside of a tile a side is drawn wherever a solid cell has a neighbour that is n
 
 At the edge of a tile the neighbour may have another level, or be blocks. There the sides are drawn as if nothing was behind the edge, down to where the ground begins to be out of sight: the lowest top of the columns along this edge in both levels that may meet here, and one cell of the coarser one below it.
 Take a ray that comes from outside, passes the edge and meets no side. Then it passes through a gap or above everything in the first tile, and goes on in the next one, whose sides are closed at the same edge. Below the lowest top of both there is no gap to come from. The other level may fill up less caves, because its cells begin and end elsewhere. That moves the end of a gap and the thickness of what lies on it by less than two cells each, so for this question a cave only counts as filled up if it would be with two cells to spare. ∎
+
+A stand-in may also meet tiles that are two levels finer. Their ground can be lower than two of its cells, and then there is a gap below its side until it is replaced.
 
 *Faces of different sizes.* Beside one large face may lie many small ones, whose corners are somewhere on its edge. The graphics card rounds every corner to `1/256` of a pixel in both directions. So the edge of the large face is off by at most `sqrt(2) / 512` pixels,
 and so is each corner that should lie on it. Between them is a gap of up to `sqrt(2) / 256 = 1/181` pixels, and with what the numbers themselves lose less than `1/128`. If the middle of a pixel lies in there, it shows what is behind the ground, or the bottom of the sea.

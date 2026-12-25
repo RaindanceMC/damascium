@@ -82,8 +82,17 @@ final class WorldClock {
 
 	/** The far terrain of Damascium says so itself, for that of others there is a pause. */
 	static void awaitHorizon() {
+		awaitHorizonWithout("more to come");
+	}
+
+	/** The far terrain may still be coarse, but there is something everywhere. */
+	static void awaitOutline() {
+		awaitHorizonWithout("with gaps");
+	}
+
+	private static void awaitHorizonWithout(String remark) {
 		Steps.waitUntil(now -> now - started > MOST_NANOS
-				|| !Minecraft.getInstance().levelRenderer.getSectionStatistics().contains("more to come"));
+				|| !Minecraft.getInstance().levelRenderer.getSectionStatistics().contains(remark));
 	}
 
 	private static void await(int framesToBegin) {

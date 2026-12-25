@@ -7,6 +7,8 @@ final class FarWait {
 	private static final boolean IS_WANTED = Boolean.getBoolean("duel.far");
 	private static final int ROUNDS = 2;
 
+	private static double outline;
+
 	private FarWait() {}
 
 	static void plan(String name) {
@@ -18,12 +20,16 @@ final class FarWait {
 				WorldClock.start();
 				WorldClock.beginRebuild();
 				Horizon.restart();
+				WorldClock.awaitOutline();
+			});
+			Steps.add(() -> {
+				outline = WorldClock.sinceStart();
 				WorldClock.awaitHorizon();
 			});
 			Steps.add(() -> {
 				WorldClock.endRebuild();
-				System.out.printf("DUEL %-22s far terrain after %.2f s |%s%n", name, WorldClock.sinceStart(),
-						WorldClock.frames("until then"));
+				System.out.printf("DUEL %-22s far terrain after %.2f s, without gaps after %.2f s |%s%n", name, WorldClock.sinceStart(),
+						outline, WorldClock.frames("until then"));
 			});
 		}
 	}

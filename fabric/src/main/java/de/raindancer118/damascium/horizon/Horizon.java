@@ -57,6 +57,10 @@ public final class Horizon {
 	private static final double STEP = 8;
 	/** How far into the render distance tiles are kept ready, for chunks that go. */
 	private static final int READY_BLOCKS = 3 * CHUNK;
+	/** If more tiles are missing, coarse ones come first. */
+	private static final int MANY = 64;
+	/** Nobody flies so far until these are replaced. */
+	private static final int STAND_IN_BLOCKS = 256;
 	private static final long TIDY_NANOS = 1_000_000_000L;
 	private static final long LAST_WAIT_MILLIS = 10_000;
 
@@ -429,13 +433,15 @@ public final class Horizon {
 
 	private boolean staysInSections(long tile) {
 		int level = TileKey.level(tile);
-		return level == 0 || selectedCell * (1 << level) < nearBlocks + CHUNK;
+		double end = selectedCell * (1 << level);
+		// One that stands in for finer ones is nearer than it should be, and the player may still come closer
+		return level == 0 || end < nearBlocks + CHUNK || distance(tile) < Math.min(end, nearBlocks + STAND_IN_BLOCKS);
 	}
 
 	private State state(long tile) {
 		var entry = meshes.use(tile, now);
 		if (isInside(tile)) {
-			return State.NOTHING;
+			return State.HIDDEN;
 		}
 		lookedAt.add(tile);
 		if (entry.hasToLookAgain()) {
@@ -467,6 +473,7 @@ public final class Horizon {
 		drawn.clear();
 		drawnTiles.forEach(tile -> drawn.add(meshes.use(tile, now)));
 		tree.wanted.unstableSort((first, second) -> Double.compare(distance(first), distance(second)));
+		tree.standIns.unstableSort((first, second) -> Double.compare(distance(first), distance(second)));
 		isAnyMissing = true;
 	}
 
@@ -476,7 +483,10 @@ public final class Horizon {
 
 	/** What is missing comes first, then what has changed. */
 	private void ask() {
-		isAnyMissing = isAnyMissing && !(ask(tree.wanted) && ask(emptyTiles) && ask(drawnTiles));
+		// After a few steps the finer ones are there before anybody misses them
+		boolean isMuchMissing = tree.wanted.size() > MANY;
+		isAnyMissing = isAnyMissing
+				&& !((!isMuchMissing || ask(tree.standIns)) && ask(tree.wanted) && ask(emptyTiles) && ask(drawnTiles));
 	}
 
 	/** @return whether somebody takes care of all of them now */
@@ -498,7 +508,7 @@ public final class Horizon {
 	public void draw(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (!drawn.isEmpty()) {
 			// Up to the corners of the last tiles
-			float far = (float) Math.sqrt(2) * (reach + TileKey.blocks(TileTree.coarsest(reach, selectedCell)));
+			float far = (float) Math.sqrt(2) * (reach + TileKey.blocks(TileTree.root(reach, selectedCell)));
 			painter().draw((terrain, layer, frustum) -> list(terrain, layer, frustum, camera), view, projection, camera, far);
 		}
 	}
@@ -570,7 +580,8 @@ public final class Horizon {
 	/** @return a part of a line for the debug screen */
 	public String statistics() {
 		int faces = drawn.stream().mapToInt(TileMeshes.Entry::faces).sum();
-		return String.format("horizon %d tiles, %,d faces%s", drawn.size(), faces, isComplete() ? "" : ", more to come");
+		return String.format("horizon %d tiles, %,d faces%s%s", drawn.size(), faces, tree.isCovered() ? "" : ", with gaps",
+				isComplete() ? "" : ", more to come");
 	}
 
 	private boolean isComplete() {
