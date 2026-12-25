@@ -182,9 +182,13 @@ public final class Duel {
 
 	/** Says yes to whatever Minecraft asks on the way, but wants no backup. */
 	private static void clickThrough(Screen screen) {
+		if (screen instanceof AccessibilityOnboardingScreen) {
+			// Its first button only turns the narrator on and off
+			screen.onClose();
+			return;
+		}
 		boolean isBackup = screen instanceof BackupConfirmScreen;
-		if (isBackup || screen instanceof ConfirmScreen || screen instanceof AccessibilityOnboardingScreen
-				|| screen instanceof WarningScreen || screen instanceof ErrorScreen) {
+		if (isBackup || screen instanceof ConfirmScreen || screen instanceof WarningScreen || screen instanceof ErrorScreen) {
 			var buttons = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
 			if (!buttons.isEmpty()) {
 				buttons.get(isBackup ? Math.min(1, buttons.size() - 1) : 0).onPress();

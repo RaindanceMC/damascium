@@ -18,7 +18,8 @@ start() {
 		${GAME:-} ${WITH:+"-Dduel.with=$WITH"} "$@" > "$out/run.log" 2>&1 || fail "the game ended with an error"
 	grep -aq 'DUEL done' "$out/run.log" || fail "the game did not get to the end"
 	grep -a 'DUEL' "$out/run.log" | sed 's/.*DUEL/DUEL/' | tee "$out/report.txt"
-	if grep -aE '^\[[0-9:]+\] \[[^]]*/(ERROR|FATAL)\]|Mixin apply .*failed|InvalidInjection' "$out/run.log" | grep -v narrator; then fail "errors in the log"; fi
+	# Once the game is told to stop, the network may complain that nobody is there any more
+	if sed '/Stopping!$/q' "$out/run.log" | grep -aE '^\[[0-9:]+\] \[[^]]*/(ERROR|FATAL)\]|Mixin apply .*failed|InvalidInjection' | grep -v narrator; then fail "errors in the log"; fi
 	if grep -a 'OpenGL debug message.*type=ERROR' "$out/run.log"; then fail "the graphics driver refused something"; fi
 	if grep -aE 'DUEL programs .* [1-9][0-9]* late' "$out/run.log"; then fail "the world had to wait for a program to be compiled"; fi
 }
