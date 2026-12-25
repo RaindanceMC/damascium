@@ -158,7 +158,7 @@ void main() {
 #endif
 			float open = seen == NEAR && normal.y > 0.9 && !isPlant && material < HAND ? levels.y : 0.0;
 #if WET_GROUND > 0
-			paint *= 1.0 - 0.28 * WET_GROUND / 100.0 * wetness * rainy * smoothstep(0.80, 0.95, levels.y);
+			paint *= 1.0 - 0.28 * WET_GROUND / 100.0 * damp * rainy * smoothstep(0.80, 0.95, levels.y);
 #endif
 #if PUDDLES > 0
 			float puddle = open > 0.0 ? puddleAt(world, open) : 0.0;
@@ -325,7 +325,9 @@ void main() {
 #endif
 	float bow = hasSkylight && isEyeInWater == 0 ? rainbowNow(sun) : 0.0;
 	if (bow > 0.0) {
-		picture += rainbow(scene / away, sun) * sunLight() * bow * 0.05 * (seen == NOTHING ? 1.0 : 1.0 - exp(-away / 220.0));
+		vec3 bands = rainbow(scene / away, sun) * bow * (seen == NOTHING ? 1.0 : 1.0 - exp(-square(away / 200.0)));
+		// Its colors would drown in the bright rim of the sky
+		picture = picture * (1.0 - 0.30 * saturate(bands.r + bands.g + bands.b)) + bands * sunLight() * 0.16;
 	}
 	behindWater = picture;
 }

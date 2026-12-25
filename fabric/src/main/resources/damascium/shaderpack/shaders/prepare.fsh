@@ -68,7 +68,8 @@ vec3 sky(vec3 direction, vec3 sun) {
 	night += vec3(0.0010, 0.0034, 0.0044) * low * low;
 	vec3 clear = day + night * (NIGHT_BRIGHTNESS / 100.0);
 	// Clouds everywhere let light through, but no color
-	vec3 grey = luminance(clear) * vec3(0.82, 0.88, 1.0) * (0.95 - 0.45 * thunderStrength);
+	// They are darker at the horizon, where one looks at them from the side
+	vec3 grey = luminance(clear) * mix(vec3(1.12, 1.13, 1.20), vec3(0.50, 0.49, 0.53), low) * (1.0 - 0.45 * thunderStrength);
 	return mix(clear, grey, rainStrength * 0.92) * SKY_BRIGHTNESS / 100.0 * chosen(DAWN_AIR, NOON_AIR, NIGHT_AIR, RAIN_AIR, sun);
 }
 
@@ -136,7 +137,7 @@ void main() {
 		sum += sky(normalize(vec3(1.0, 0.7, 0.0)), sun) + sky(normalize(vec3(-1.0, 0.7, 0.0)), sun);
 		sum += sky(normalize(vec3(0.0, 0.7, 1.0)), sun) + sky(normalize(vec3(0.0, 0.7, -1.0)), sun);
 		// Eyes get used to the night
-		light = sum / 5.0 * mix(at.x == 4 ? 0.5 : 5.0, 1.0, smoothstep(-0.18, 0.06, sun.y));
+		light = sum / 5.0 * (1.0 + 0.45 * rainStrength) * mix(at.x == 4 ? 0.5 : 5.0, 1.0, smoothstep(-0.18, 0.06, sun.y));
 #if AURORA_LIGHT > 0
 		vec3 low;
 		vec3 high;

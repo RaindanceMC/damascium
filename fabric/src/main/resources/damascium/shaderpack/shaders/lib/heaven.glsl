@@ -1,7 +1,7 @@
 // What is behind the air: sun, moon and stars, northern lights, and the rainbow in front of it
 #include "/lib/night.glsl"
 
-uniform float wetness;
+uniform float damp;
 uniform int moonPhase;
 
 vec3 stars(vec3 star, float time, float amount) {
@@ -61,7 +61,7 @@ float rainbowNow(vec3 sun) {
 #if RAINBOW == 0
 	return 0.0;
 #else
-	float when = RAINBOW == 1 ? saturate((wetness - rainStrength) * 1.6) : 1.0 - rainStrength;
+	float when = RAINBOW == 1 ? saturate((damp - rainStrength) * 2.2) : 1.0 - rainStrength;
 	return when * smoothstep(0.02, 0.12, sun.y) * smoothstep(0.75, 0.45, sun.y) * RAINBOW_STRENGTH / 100.0;
 #endif
 }
@@ -75,7 +75,7 @@ vec3 rainbow(vec3 direction, vec3 sun) {
 	vec3 colors = saturate(1.0 - square(3.2 * (at - 0.80)) * vec3(1.0, 0.0, 0.0) - square(3.4 * (at - 0.50)) * vec3(0.0, 1.0, 0.0)
 		- square(3.6 * (at - 0.24)) * vec3(0.0, 0.0, 1.0));
 	// Between the two bows it is a bit darker than inside of the first
-	return colors * (first < 1.2 ? 1.0 : 0.28) + 0.10 * smoothstep(1.0, 0.0, first) * smoothstep(-9.0, 0.0, first);
+	return colors * (first < 1.2 ? 1.0 : 0.28) + 0.06 * smoothstep(1.0, 0.0, first) * smoothstep(-9.0, 0.0, first);
 }
 
 vec3 heaven(vec3 direction, vec3 sun, float time) {

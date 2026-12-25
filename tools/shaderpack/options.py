@@ -724,6 +724,14 @@ number(
     none=OFF,
 )
 number(
+    "WATERFALLS",
+    100,
+    "0 25 50 75 100 150 200",
+    ("Waterfalls", "Wasserfälle"),
+    ("White threads in falling water", "Weiße Fäden in fallendem Wasser"),
+    none=OFF,
+)
+number(
     "CAUSTICS",
     100,
     "0 25 50 75 100 150 200",

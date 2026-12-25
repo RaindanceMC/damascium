@@ -182,6 +182,18 @@ vec4 water() {
 		color = mix(color, white, smoothstep(1.0 - foam, 1.45 - 0.45 * foam, web) * 0.85);
 	}
 #endif
+#if WATERFALLS > 0 && !defined DISTANT
+	if (abs(normal.y) < 0.5) {
+		// Falling water tears into threads, the outer ones faster than those behind them
+		vec2 on = vec2(dot(world.xz, abs(normal.zx)), world.y);
+		float size = log2(wide * 512.0 * 0.34);
+		float slow = textureLod(clouds, vec2(on.x * 0.34, on.y * 0.024 + frameTimeCounter * 0.092), size).b;
+		float fast = textureLod(clouds, vec2(on.x * 0.59 + 0.37, on.y * 0.037 + frameTimeCounter * 0.205), size + 0.8).b;
+		float threads = smoothstep(0.34, 1.02, slow * 0.55 + fast * 0.60) * WATERFALLS / 100.0;
+		vec3 white = vec3(0.86, 0.92, 0.95) * (straight * reached * (0.35 + 0.45 * light.y) + around * open);
+		color = mix(color, white, min(threads, 1.0) * 0.68);
+	}
+#endif
 	// What lies below already has the air in front of it
 	float air = max(hazeAt(away, rainStrength), endAt(scene));
 	color = mix(color, skyAt(vec3(towards.x, 0.02, towards.z), sun), air * (1.0 - luminance(left) * (1.0 - mirror) * 0.8));

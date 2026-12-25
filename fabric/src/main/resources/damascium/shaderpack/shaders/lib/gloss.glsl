@@ -42,7 +42,7 @@ Gloss glossOfMap(float smooth_, float mirror, vec3 paint) {
 
 // How much water stands here, in the hollows of a ground that is flat otherwise
 float puddleAt(vec3 world, float open) {
-	float grown = wetness * rainy * smoothstep(0.90, 0.97, open);
+	float grown = damp * rainy * smoothstep(0.90, 0.97, open);
 	if (grown <= 0.0) {
 		return 0.0;
 	}

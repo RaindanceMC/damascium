@@ -86,6 +86,7 @@ const float sunPathRotation = 0.0; // [-60.0 -50.0 -40.0 -30.0 -20.0 -10.0 0.0 1
 #define REFLECTIONS 2 // [0 1 2 3]
 #define WATER_CLARITY 100 // [25 50 75 100 150 200 300 500]
 #define FOAM 100 // [0 25 50 75 100 150 200]
+#define WATERFALLS 100 // [0 25 50 75 100 150 200]
 #define CAUSTICS 100 // [0 25 50 75 100 150 200]
 #define WATER_TEXTURE 0 // [0 25 50 75 100 150 200]
 #define SWELL 100 // [0 25 50 75 100 125 150 200 300]
