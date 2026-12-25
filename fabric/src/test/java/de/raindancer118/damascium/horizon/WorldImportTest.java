@@ -188,6 +188,22 @@ class WorldImportTest {
 		assertFalse(start().isDone());
 	}
 
+	/** Several parts of the world are on their way at the same time. */
+	@Test
+	void aFileStaysOpenUntilItsLastChunkIsRead() {
+		var world = start();
+		var chunks = new ArrayList<Supply.Chunk>();
+		while (!world.isDone()) {
+			chunks.addAll(world.next(PLAYER, pos -> false));
+		}
+		assertEquals(3, open);
+		for (var chunk : chunks) {
+			assertTrue(open > 0);
+			chunk.read(WorldImportTest::scanned);
+		}
+		assertEquals(0, open);
+	}
+
 	@Test
 	void aWorldWithoutFilesHasNothing() {
 		assertTrue(new WorldImport(folder.resolve("nowhere"), folder.resolve("list.txt"), source, WorldImportTest::read).isDone());

@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -42,8 +43,8 @@ final class WorldImport implements Supply {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final Pattern FILE = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
 	private static final int SIDE = RegionReader.SIDE;
-	/** So many are read at a time. */
-	private static final int STEP = 64;
+	/** So many come at a time, those of one tile. */
+	private static final int STEP = (TileKey.SIDE / ChunkScan.SIDE) * (TileKey.SIDE / ChunkScan.SIDE);
 
 	private record Place(int x, int z) {
 		String name() {
@@ -55,6 +56,34 @@ final class WorldImport implements Supply {
 		}
 	}
 
+	/** A file, which stays open as long as somebody reads from it. */
+	private static final class Visit {
+		final Place place;
+		final Region region;
+		/** Chunks that nobody has read yet, and one for whoever looks for more. */
+		final AtomicInteger left = new AtomicInteger(1);
+		volatile boolean isAnyMissing;
+
+		Visit(Place place, Region region) {
+			this.place = place;
+			this.region = region;
+		}
+
+		void leave() {
+			if (left.decrementAndGet() == 0) {
+				close();
+			}
+		}
+
+		void close() {
+			try {
+				region.close();
+			} catch (IOException failure) {
+				LOG.warn("A file of the world stays open", failure);
+			}
+		}
+	}
+
 	private final Path files;
 	private final Path list;
 	private final Source source;
@@ -62,13 +91,10 @@ final class WorldImport implements Supply {
 	/** Null until somebody asks. */
 	private List<Place> places;
 	/** Looked through, but nobody has stored yet what was there. */
-	private final List<Place> done = new ArrayList<>();
-	/** The one that is looked through right now, and its file. */
-	private Place place;
-	private Region region;
+	private final List<Visit> done = new ArrayList<>();
+	/** The one that is looked through right now, or null. */
+	private Visit visit;
 	private int next;
-	/** Other threads read. */
-	private volatile boolean isAnyMissing;
 
 	/**
 	 * @param files folder with the files of the world
@@ -102,22 +128,28 @@ final class WorldImport implements Supply {
 			findPlaces();
 		}
 		if (next == SIDE * SIDE) {
-			leave();
+			next = 0;
+			done.add(visit);
+			visit.leave();
+			visit = null;
 		}
-		return region == null && places.isEmpty();
+		return visit == null && places.isEmpty();
 	}
 
 	@Override
 	public List<Chunk> next(ChunkPos player, Predicate<ChunkPos> isKnown) {
-		if (isDone() || region == null && !enter(player)) {
-			return List.of();
-		}
 		var chunks = new ArrayList<Chunk>();
-		var from = region;
-		for (; next < SIDE * SIDE && chunks.size() < STEP; next++) {
-			var pos = new ChunkPos(place.x * SIDE + everyOther(next), place.z * SIDE + everyOther(next >> 1));
-			if (!isKnown.test(pos)) {
-				chunks.add(scanner -> read(from, pos, scanner));
+		if (isDone() || visit == null && !enter(player)) {
+			return chunks;
+		}
+		var from = visit;
+		while (next < SIDE * SIDE && chunks.isEmpty()) {
+			for (int end = next + STEP; next < end; next++) {
+				var pos = new ChunkPos(from.place.x * SIDE + everyOther(next), from.place.z * SIDE + everyOther(next >> 1));
+				if (!isKnown.test(pos)) {
+					from.left.incrementAndGet();
+					chunks.add(scanner -> read(from, pos, scanner));
+				}
 			}
 		}
 		return chunks;
@@ -137,12 +169,10 @@ final class WorldImport implements Supply {
 	 * @return whether that was possible
 	 */
 	private boolean enter(ChunkPos player) {
-		place = places.stream().min(Comparator.comparingDouble(any -> any.distance(player))).orElseThrow();
+		var place = places.stream().min(Comparator.comparingDouble(any -> any.distance(player))).orElseThrow();
 		places.remove(place);
-		next = 0;
-		isAnyMissing = false;
 		try {
-			region = source.open(place.x, place.z);
+			visit = new Visit(place, source.open(place.x, place.z));
 			return true;
 		} catch (IOException failure) {
 			LOG.warn("Far away, {} is left out because it cannot be read", place, failure);
@@ -151,24 +181,18 @@ final class WorldImport implements Supply {
 	}
 
 	/** On any thread. */
-	private Optional<Scanned> read(Region from, ChunkPos pos, Function<Found, Scanned> scanner) {
+	private Optional<Scanned> read(Visit from, ChunkPos pos, Function<Found, Scanned> scanner) {
+		boolean isFine = false;
 		try {
-			return from.read(pos).flatMap(reader).map(scanner);
+			var found = from.region.read(pos).flatMap(reader).map(scanner);
+			isFine = true;
+			return found;
 		} catch (IOException damaged) {
-			isAnyMissing = true;
 			throw new UncheckedIOException(damaged);
-		} catch (RuntimeException damaged) {
-			isAnyMissing = true;
-			throw damaged;
+		} finally {
+			from.isAnyMissing |= !isFine;
+			from.leave();
 		}
-	}
-
-	private void leave() {
-		if (!isAnyMissing) {
-			done.add(place);
-		}
-		close();
-		next = 0;
 	}
 
 	@Override
@@ -178,7 +202,8 @@ final class WorldImport implements Supply {
 		}
 		try {
 			Files.createDirectories(list.getParent());
-			Files.write(list, done.stream().map(Place::name).toList(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+			var names = done.stream().filter(all -> !all.isAnyMissing).map(all -> all.place.name()).toList();
+			Files.write(list, names, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 		} catch (IOException failure) {
 			LOG.warn("The world will be looked through again", failure);
 		}
@@ -187,14 +212,9 @@ final class WorldImport implements Supply {
 
 	@Override
 	public void close() {
-		if (region == null) {
-			return;
+		if (visit != null) {
+			visit.close();
+			visit = null;
 		}
-		try {
-			region.close();
-		} catch (IOException failure) {
-			LOG.warn("A file of the world stays open", failure);
-		}
-		region = null;
 	}
 }

@@ -8,12 +8,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Random;
 import net.minecraft.core.Registry;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.util.datafix.DataFixers;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
+import net.minecraft.world.level.chunk.storage.SimpleRegionStorage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -53,6 +61,35 @@ class TileStoreTest {
 			assertEquals(tile, store.read(TILE));
 			assertNull(store.read(TileKey.of(2, -41, 7)));
 		}
+	}
+
+	@Test
+	void tilesFromBeforeTheyWerePackedComeBack() throws IOException {
+		var tile = tile();
+		var named = NamedTile.of(tile, biomes);
+		var tag = new CompoundTag();
+		tag.putInt("format", 2);
+		tag.putByteArray("cells", named.cells());
+		tag.put("looks", list(named.looks()));
+		tag.put("covers", list(named.covers()));
+		tag.put("biomes", list(named.biomes()));
+		var place = new ChunkPos(TileKey.x(TILE), TileKey.z(TILE));
+		try (var old = new SimpleRegionStorage(new RegionStorageInfo("test", Level.OVERWORLD, "horizon2"), folder.resolve("2"),
+				DataFixers.getDataFixer(), false, DataFixTypes.CHUNK)) {
+			old.write(place, tag).join();
+			tag.putInt("format", 1);
+			old.write(new ChunkPos(place.x + 1, place.z), tag).join();
+		}
+		try (var store = store()) {
+			assertEquals(tile, store.read(TILE));
+			assertNull(store.read(TileKey.of(2, place.x + 1, place.z)));
+		}
+	}
+
+	private static ListTag list(List<String> names) {
+		var list = new ListTag();
+		names.forEach(name -> list.add(StringTag.valueOf(name)));
+		return list;
 	}
 
 	/** Then the files of the world have to be looked through once more. */

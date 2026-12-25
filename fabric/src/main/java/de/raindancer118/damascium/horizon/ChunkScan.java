@@ -72,7 +72,7 @@ final class ChunkScan {
 		}
 	}
 
-	private final Meaning meaning;
+	final Meaning meaning;
 	/** Whether light comes from the sky in this world. */
 	private final boolean hasSky;
 	private final Int2ObjectOpenHashMap<Kind> known = new Int2ObjectOpenHashMap<>();
@@ -115,6 +115,7 @@ final class ChunkScan {
 		for (int column = 0; column < LAYER; column++) {
 			scan(column, columns);
 		}
+		this.blocks = null;
 		return columns.finish(plants.finish());
 	}
 

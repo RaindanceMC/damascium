@@ -38,10 +38,11 @@ class TileDataTest {
 
 	private final Random random = new Random(17);
 	private final Disk disk = new Disk();
+	private final Helpers helpers = new Helpers(3);
 	private final Set<Long> changed = new HashSet<>();
 
 	private TileData data(long bytes) {
-		return new TileData(disk, changed::add, bytes);
+		return new TileData(disk, helpers, changed::add, bytes);
 	}
 
 	/** Some with plants. */
@@ -122,7 +123,7 @@ class TileDataTest {
 	@Test
 	void littleMemoryOnlyMeansMoreReading() {
 		var tight = data(200_000);
-		var roomy = new TileData(new Disk(), tile -> {}, Long.MAX_VALUE);
+		var roomy = new TileData(new Disk(), helpers, tile -> {}, Long.MAX_VALUE);
 		for (int i = 0; i < 80; i++) {
 			int x = random.nextInt(-20, 20);
 			int z = random.nextInt(-20, 20);

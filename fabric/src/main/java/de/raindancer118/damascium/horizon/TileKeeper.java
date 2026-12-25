@@ -3,18 +3,20 @@ package de.raindancer118.damascium.horizon;
 import de.raindancer118.damascium.ThreadPriority;
 import de.raindancer118.damascium.horizon.TileData.Scanned;
 import it.unimi.dsi.fastutil.longs.LongConsumer;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongList;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
-import java.util.stream.IntStream;
-import net.minecraft.Util;
 import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,12 +29,20 @@ final class TileKeeper {
 	private static final long SAVE_NANOS = TimeUnit.MINUTES.toNanos(1);
 	/** So often coarse tiles follow while more and more chunks come. */
 	private static final long SETTLE_NANOS = TimeUnit.SECONDS.toNanos(1);
+	/** Bytes of tiles that stay in memory while there is much to do. */
 	private static final long MEMORY = 24L << 20;
+	/** Bytes that stay after a while in which there was nothing to do. */
+	private static final long REST = 8L << 20;
+	/** So many parts of the world are looked through ahead, so that nobody waits for the next one. */
+	private static final int AHEAD = 2 * THREADS;
 	private static final int TRIES = 50;
 	private static final long RETRY_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 
-	/** Those that somebody waits for come first, and otherwise whoever was there first. */
-	private record Task(boolean isUrgent, long number, Runnable work) implements Comparable<Task> {
+	/**
+	 * Those that somebody waits for come first, and otherwise whoever was there first.
+	 * @param tiles what it needs
+	 */
+	private record Task(boolean isUrgent, long number, LongList tiles, Runnable work) implements Comparable<Task> {
 		@Override
 		public int compareTo(Task other) {
 			return isUrgent == other.isUrgent ? Long.compare(number, other.number) : isUrgent ? -1 : 1;
@@ -48,6 +58,11 @@ final class TileKeeper {
 	private final Explorer explorer;
 	private final boolean hasSky;
 	private final TileData data;
+	private final Helpers helpers = new Helpers(THREADS);
+	/** They remember what they have learned about blocks. */
+	private final ConcurrentLinkedQueue<ChunkScan> scans = new ConcurrentLinkedQueue<>();
+	/** From the disk, in the same order as they were found. Only for the thread of this keeper. */
+	private final ArrayDeque<CompletableFuture<List<Scanned>>> coming = new ArrayDeque<>();
 	private final CountDownLatch end = new CountDownLatch(1);
 	private volatile ChunkScan.Meaning meaning;
 	private volatile ChunkPos player;
@@ -72,7 +87,7 @@ final class TileKeeper {
 		this.player = player;
 		this.meaning = meaning;
 		this.hasSky = hasSky;
-		data = new TileData(store, listener, MEMORY);
+		data = new TileData(store, helpers, listener, MEMORY);
 		var thread = new Thread(() -> work(previous), "Damascium horizon");
 		thread.setDaemon(true);
 		thread.start();
@@ -87,30 +102,52 @@ final class TileKeeper {
 		this.meaning = meaning;
 	}
 
-	private void add(boolean isUrgent, Runnable work) {
-		tasks.add(new Task(isUrgent, lastTask.incrementAndGet(), work));
+	private void add(boolean isUrgent, LongList tiles, Runnable work) {
+		tasks.add(new Task(isUrgent, lastTask.incrementAndGet(), tiles, work));
 	}
 
 	/** @return null if there is still nothing to do after so long */
 	private Runnable poll(long nanos) throws InterruptedException {
 		var task = tasks.poll(nanos, TimeUnit.NANOSECONDS);
-		return task == null ? null : task.work;
+		if (task == null) {
+			return null;
+		}
+		return () -> {
+			fetch(task);
+			task.work.run();
+		};
+	}
+
+	/** Where one tile has to be read from the disk, those for all the others that somebody waits for can be read as well. */
+	private void fetch(Task first) {
+		if (!data.hasAll(first.tiles)) {
+			var needed = new LongLinkedOpenHashSet(first.tiles);
+			tasks.stream().filter(Task::isUrgent).forEach(task -> needed.addAll(task.tiles));
+			data.fetch(needed);
+		}
 	}
 
 	void scan(ChunkBlocks chunk) {
-		add(false, () -> data.put(List.of(scanned(new Supply.Found(chunk.pos(), chunk)))));
+		add(false, LongList.of(), () -> data.put(List.of(scanned(new Supply.Found(chunk.pos(), chunk)))));
 	}
 
-	/** Does something with the tiles before anything else that is left to do. */
-	void now(Consumer<TileData> task) {
-		add(true, () -> task.accept(data));
+	/**
+	 * Does something with the tiles before anything else that is left to do.
+	 * @param tiles what it needs. It may do without, but takes longer then
+	 */
+	void now(Consumer<TileData> task, long... tiles) {
+		add(true, LongList.of(tiles), () -> task.accept(data));
 	}
 
 	/** The world may change a chunk while somebody looks through it, and the textures may be on their way to be replaced. */
 	private Scanned scanned(Supply.Found chunk) {
 		for (int i = 1;; i++) {
 			try {
-				return new Scanned(chunk.pos(), new ChunkScan(meaning, hasSky).scan(chunk.blocks()));
+				var known = scans.poll();
+				var scan = known != null && known.meaning == meaning ? known : new ChunkScan(meaning, hasSky);
+				var found = new Scanned(chunk.pos(), scan.scan(chunk.blocks()));
+				scans.add(scan);
+				return found;
 			} catch (RuntimeException changedMeanwhile) {
 				if (i == TRIES) {
 					throw changedMeanwhile;
@@ -121,14 +158,24 @@ final class TileKeeper {
 	}
 
 	private void takeStored() {
-		var chunks = stored.next(player, pos -> data.isKnown(pos.x, pos.z));
-		var parts = new ArrayList<CompletableFuture<List<Scanned>>>();
-		for (int i = 0; i < THREADS; i++) {
-			int first = i;
-			parts.add(CompletableFuture.supplyAsync(() -> IntStream.iterate(first, chunk -> chunk < chunks.size(), chunk -> chunk + THREADS)
-					.mapToObj(chunk -> scanStored(chunks.get(chunk))).flatMap(Optional::stream).toList(), Util.backgroundExecutor()));
+		while (coming.size() < AHEAD && !stored.isDone()) {
+			var chunks = stored.next(player, pos -> data.isKnown(pos.x, pos.z));
+			if (chunks.isEmpty()) {
+				break;
+			}
+			coming.add(CompletableFuture
+					.supplyAsync(() -> chunks.stream().map(this::scanStored).flatMap(Optional::stream).toList(), helpers));
 		}
-		data.put(parts.stream().flatMap(part -> part.join().stream()).toList());
+		takeComing();
+	}
+
+	/** Waits for the first ones and takes everything else that is there by then. */
+	private void takeComing() {
+		var chunks = new ArrayList<Scanned>();
+		while (!coming.isEmpty() && (chunks.isEmpty() || coming.peek().isDone())) {
+			chunks.addAll(coming.remove().join());
+		}
+		data.put(chunks);
 	}
 
 	/** @return empty if the chunk is not finished or damaged */
@@ -153,7 +200,7 @@ final class TileKeeper {
 	/** Stores everything that is known by now, in the background. */
 	void close() {
 		isClosing = true;
-		add(false, () -> {});
+		add(false, LongList.of(), () -> {});
 	}
 
 	/** Opens once everything is stored. To wait for that, nobody has to hold on to the keeper itself, which has the whole world. */
@@ -205,6 +252,9 @@ final class TileKeeper {
 			if (now - lastSaved > SAVE_NANOS) {
 				lastSaved = now;
 				save();
+				if (task == null) {
+					data.shrink(REST);
+				}
 			}
 		} catch (RuntimeException failure) {
 			LOG.error("A part of the far terrain is missing", failure);
@@ -216,10 +266,15 @@ final class TileKeeper {
 			save();
 		} catch (RuntimeException failure) {
 			LOG.error("Far terrain is not stored completely", failure);
+		} finally {
+			helpers.close();
 		}
 	}
 
 	private void save() {
+		while (!coming.isEmpty()) {
+			takeComing();
+		}
 		data.save();
 		// Otherwise nobody would look again for what is missing
 		if (stored != null && store.isSafe()) {
@@ -236,7 +291,7 @@ final class TileKeeper {
 		if (task != null || isClosing) {
 			return task;
 		}
-		if (stored != null && !stored.isDone()) {
+		if (stored != null && !(stored.isDone() && coming.isEmpty())) {
 			return this::takeStored;
 		}
 		var exploring = explorer == null ? Explorer.Progress.DONE : explorer.advance(player, pos -> data.isKnown(pos.x, pos.z), this::scan);
@@ -244,6 +299,7 @@ final class TileKeeper {
 			return exploring == Explorer.Progress.WAITS ? poll(SETTLE_NANOS) : null;
 		}
 		data.settle();
+		scans.clear();
 		isResting = true;
 		task = poll(SAVE_NANOS);
 		isResting = false;

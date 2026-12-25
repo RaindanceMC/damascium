@@ -1,9 +1,11 @@
 package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.engine.FarFaces;
+import java.util.Arrays;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.LongStream;
 import net.minecraft.Util;
 
 /** Finds the faces of tiles, on the threads that Minecraft has for work in the background. */
@@ -63,6 +65,7 @@ final class TileBuilder {
 
 	/** Somebody gets the faces with {@link #next}. */
 	void build(long tile, boolean staysInSections, int blendRadius) {
+		var needed = LongStream.concat(LongStream.of(tile), Arrays.stream(neighbours(tile))).toArray();
 		keeper.now(data -> {
 			boolean isOnItsWay = false;
 			try {
@@ -72,7 +75,16 @@ final class TileBuilder {
 					finished.add(new Built(tile, null));
 				}
 			}
-		});
+		}, needed);
+	}
+
+	/** @return those to the north, south, west and east */
+	private static long[] neighbours(long tile) {
+		int level = TileKey.level(tile);
+		int x = TileKey.x(tile);
+		int z = TileKey.z(tile);
+		return new long[] {TileKey.of(level, x, z - 1), TileKey.of(level, x, z + 1), TileKey.of(level, x - 1, z),
+			TileKey.of(level, x + 1, z)};
 	}
 
 	/** @return whether there is something to find */
@@ -82,17 +94,13 @@ final class TileBuilder {
 		if (mesher == null) {
 			return false;
 		}
-		int level = TileKey.level(tile);
-		int x = TileKey.x(tile);
-		int z = TileKey.z(tile);
-		var neighbours = new Columns[] {data.get(TileKey.of(level, x, z - 1)), data.get(TileKey.of(level, x, z + 1)),
-			data.get(TileKey.of(level, x - 1, z)), data.get(TileKey.of(level, x + 1, z))};
+		var neighbours = Arrays.stream(neighbours(tile)).mapToObj(data::get).toArray(Columns[]::new);
 		Util.backgroundExecutor().execute(() -> {
 			Built built = null;
 			try {
 				var looks = substances.new Looks();
 				looks.open(tile, columns, neighbours, blendRadius);
-				mesher.mesh(looks, columns, level, neighbours, staysInSections);
+				mesher.mesh(looks, columns, TileKey.level(tile), neighbours, staysInSections);
 				built = new Built(tile, mesher);
 			} finally {
 				if (built == null) {

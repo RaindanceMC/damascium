@@ -1,13 +1,17 @@
 package de.raindancer118.damascium.horizon;
 
 import com.mojang.datafixers.DataFixer;
+import java.io.BufferedInputStream;
+import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
+import java.util.BitSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -27,11 +31,14 @@ import org.slf4j.LoggerFactory;
 /** Tiles on the disk, in the same files that Minecraft has for its chunks: one folder for each level, and 32 x 32 tiles in a file. */
 final class TileStore implements TileData.Storage {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	/** Others are not read. */
-	static final int FORMAT = 2;
+	static final int FORMAT = 3;
+	/** Without {@link Packed}. Any others are not read. */
+	private static final int PLAIN_FORMAT = 2;
+	/** Tiles in a file. */
+	private static final int TILES = 1024;
 
-	/** Files that are there, or will be as soon as somebody has time to write them. */
-	private final Set<Path> files = new HashSet<>();
+	/** By file, the tiles that are there, or will be as soon as somebody has time to write them. */
+	private final Map<Path, BitSet> files = new ConcurrentHashMap<>();
 	private final SimpleRegionStorage[] levels = new SimpleRegionStorage[TileKey.HIGHEST_LEVEL + 1];
 	private final Path folder;
 	private final String name;
@@ -62,7 +69,7 @@ final class TileStore implements TileData.Storage {
 		return folder(TileKey.level(tile)).resolve("r." + place.getRegionX() + "." + place.getRegionZ() + ".mca");
 	}
 
-	private SimpleRegionStorage level(int level) {
+	private synchronized SimpleRegionStorage level(int level) {
 		if (levels[level] == null) {
 			levels[level] = new SimpleRegionStorage(new RegionStorageInfo(name, dimension, "horizon" + level), folder(level), fixer, false,
 					DataFixTypes.CHUNK);
@@ -75,7 +82,7 @@ final class TileStore implements TileData.Storage {
 	}
 
 	/** Two games may play on the same server, and each would write over what the other one has just stored. */
-	private boolean isOurs() {
+	private synchronized boolean isOurs() {
 		if (lock == null && !isTaken) {
 			try {
 				lock = DirectoryLock.create(folder);
@@ -88,30 +95,61 @@ final class TileStore implements TileData.Storage {
 		return lock != null;
 	}
 
+	/** Otherwise Minecraft would make an empty file, and whoever asks would have to wait until it has written everything else. */
+	private boolean isThere(long tile) {
+		var tiles = files.computeIfAbsent(file(tile), TileStore::tilesIn);
+		synchronized (tiles) {
+			return tiles.get(placeInFile(tile));
+		}
+	}
+
+	private static int placeInFile(long tile) {
+		var place = place(tile);
+		return place.getRegionLocalZ() * RegionReader.SIDE + place.getRegionLocalX();
+	}
+
+	/** A file begins with the places of everything that is in it. */
+	private static BitSet tilesIn(Path file) {
+		var tiles = new BitSet(TILES);
+		if (!Files.exists(file)) {
+			return tiles;
+		}
+		try (var from = new DataInputStream(new BufferedInputStream(Files.newInputStream(file)))) {
+			for (int i = 0; i < TILES; i++) {
+				tiles.set(i, from.readInt() != 0);
+			}
+		} catch (EOFException empty) {
+			// Nobody has written anything yet
+		} catch (IOException damaged) {
+			// Whoever reads a tile will find out more
+			tiles.set(0, TILES);
+		}
+		return tiles;
+	}
+
 	@Override
 	public Columns read(long tile) {
-		if (!isOurs()) {
+		if (!isOurs() || !isThere(tile)) {
 			return null;
-		}
-		var file = file(tile);
-		if (!files.contains(file)) {
-			if (!Files.exists(file)) {
-				// Minecraft would make an empty one
-				return null;
-			}
-			files.add(file);
 		}
 		try {
 			var found = level(TileKey.level(tile)).read(place(tile)).join();
-			return found.filter(tag -> tag.getInt("format") == FORMAT).map(this::columns).orElse(null);
+			return found.map(this::columns).orElse(null);
 		} catch (RuntimeException damaged) {
 			LOG.warn("Far terrain at {} cannot be read and comes back with the next visit", place(tile), damaged);
 			return null;
 		}
 	}
 
+	/** @return null if this has another format */
 	private Columns columns(CompoundTag tag) {
-		return new NamedTile(tag.getByteArray("cells"), names(tag, "looks"), names(tag, "covers"), names(tag, "biomes")).columns(biomes);
+		int format = tag.getInt("format");
+		if (format != FORMAT && format != PLAIN_FORMAT) {
+			return null;
+		}
+		var cells = tag.getByteArray("cells");
+		return new NamedTile(format == PLAIN_FORMAT ? cells : Packed.open(cells, tag.getInt("size")), names(tag, "looks"),
+				names(tag, "covers"), names(tag, "biomes")).columns(biomes);
 	}
 
 	private static List<String> names(CompoundTag tag, String list) {
@@ -120,17 +158,30 @@ final class TileStore implements TileData.Storage {
 
 	@Override
 	public void write(long tile, Columns columns) {
-		if (!isOurs()) {
-			return;
-		}
+		prepare(tile, columns).run();
+	}
+
+	@Override
+	public Runnable prepare(long tile, Columns columns) {
 		var named = NamedTile.of(columns, biomes);
 		var tag = new CompoundTag();
 		tag.putInt("format", FORMAT);
-		tag.putByteArray("cells", named.cells());
+		tag.putInt("size", named.cells().length);
+		tag.putByteArray("cells", Packed.pack(named.cells()));
 		tag.put("looks", list(named.looks()));
 		tag.put("covers", list(named.covers()));
 		tag.put("biomes", list(named.biomes()));
-		files.add(file(tile));
+		return () -> write(tile, tag);
+	}
+
+	private void write(long tile, CompoundTag tag) {
+		if (!isOurs()) {
+			return;
+		}
+		var tiles = files.computeIfAbsent(file(tile), TileStore::tilesIn);
+		synchronized (tiles) {
+			tiles.set(placeInFile(tile));
+		}
 		level(TileKey.level(tile)).write(place(tile), tag).exceptionally(failure -> {
 			hasFailed = true;
 			LOG.error("Far terrain at {} cannot be stored", place(tile), failure);

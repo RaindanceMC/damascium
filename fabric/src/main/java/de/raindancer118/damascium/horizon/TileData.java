@@ -1,9 +1,15 @@
 package de.raindancer118.damascium.horizon;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongCollection;
 import it.unimi.dsi.fastutil.longs.LongConsumer;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.UnaryOperator;
 import net.minecraft.world.level.ChunkPos;
 
 /**
@@ -12,10 +18,15 @@ import net.minecraft.world.level.ChunkPos;
  */
 final class TileData {
 	interface Storage extends AutoCloseable {
-		/** @return null if there is none */
+		/** @return null if there is none. Any thread may ask */
 		Columns read(long tile);
 
 		void write(long tile, Columns columns);
+
+		/** @return what does the same later on. To prepare that is most of the work, which any thread may do */
+		default Runnable prepare(long tile, Columns columns) {
+			return () -> write(tile, columns);
+		}
 
 		/** @return whether everything that was ever written has arrived, waits for the last of it */
 		default boolean isSafe() {
@@ -48,16 +59,17 @@ final class TileData {
 	private final Storage storage;
 	/** Hears of every tile that has changed. */
 	private final LongConsumer listener;
+	private final Helpers helpers;
 	private final long mostBytes;
 	/** Those that were used last are at the end. */
 	private final Long2ObjectLinkedOpenHashMap<Entry> entries = new Long2ObjectLinkedOpenHashMap<>();
 	/** By level, those that the coarser one above does not know yet. */
 	private final LongLinkedOpenHashSet[] risen = new LongLinkedOpenHashSet[TileKey.HIGHEST_LEVEL];
-	private final TileMerger merger = new TileMerger();
 	private long bytes;
 
-	TileData(Storage storage, LongConsumer listener, long mostBytes) {
+	TileData(Storage storage, Helpers helpers, LongConsumer listener, long mostBytes) {
 		this.storage = storage;
+		this.helpers = helpers;
 		this.listener = listener;
 		this.mostBytes = mostBytes;
 		for (int level = 0; level < risen.length; level++) {
@@ -74,13 +86,28 @@ final class TileData {
 
 	private Entry entry(long tile) {
 		var entry = entries.getAndMoveToLast(tile);
-		if (entry == null) {
-			entry = new Entry();
-			entry.columns = storage.read(tile);
-			entries.put(tile, entry);
-			bytes += entry.size();
-		}
+		return entry == null ? add(tile, storage.read(tile)) : entry;
+	}
+
+	private Entry add(long tile, Columns columns) {
+		var entry = new Entry();
+		entry.columns = columns;
+		entries.put(tile, entry);
+		bytes += entry.size();
 		return entry;
+	}
+
+	boolean hasAll(LongCollection tiles) {
+		return tiles.longStream().allMatch(entries::containsKey);
+	}
+
+	/** Reads all of these at the same time that are not in memory yet. */
+	void fetch(LongCollection tiles) {
+		var missing = tiles.longStream().filter(tile -> !entries.containsKey(tile)).boxed().toList();
+		var found = helpers.each(missing, storage::read);
+		for (int i = 0; i < found.size(); i++) {
+			add(missing.get(i), found.get(i));
+		}
 	}
 
 	/** @return whether somebody has looked through this chunk */
@@ -100,7 +127,7 @@ final class TileData {
 			int place = Math.floorMod(pos.z, CHUNKS) * CHUNKS + Math.floorMod(pos.x, CHUNKS);
 			tiles.computeIfAbsent(tile, any -> new Columns[CHUNKS * CHUNKS])[place] = chunk.columns;
 		}
-		tiles.forEach(this::change);
+		change(tiles, UnaryOperator.identity());
 		makeRoom();
 	}
 
@@ -111,18 +138,38 @@ final class TileData {
 		bytes += entry.size();
 	}
 
-	private void change(long tile, Columns[] parts) {
-		var entry = entry(tile);
-		var before = entry.columns == null ? Columns.unknown(TileKey.SIDE) : entry.columns;
-		var after = before.with(parts);
-		if (after.equals(before)) {
-			return;
+	/** A tile, what it was before, and what is not the same any more. */
+	private record Change(long tile, Entry entry, Columns[] parts) {
+		/** @return what it is now, or null if that is the same */
+		Columns after(UnaryOperator<Columns[]> finish) {
+			var before = entry.columns == null ? Columns.unknown(TileKey.SIDE) : entry.columns;
+			var after = before.with(finish.apply(parts));
+			return after.equals(before) ? null : after;
 		}
-		set(entry, after);
-		if (TileKey.level(tile) < TileKey.HIGHEST_LEVEL) {
-			risen[TileKey.level(tile)].add(tile);
+	}
+
+	/** @param finish makes parts of the tile out of those that are given here. Several threads need it at once */
+	private void change(Long2ObjectLinkedOpenHashMap<Columns[]> tiles, UnaryOperator<Columns[]> finish) {
+		fetch(tiles.keySet());
+		var changes = new ArrayList<Change>();
+		for (var tile : tiles.long2ObjectEntrySet()) {
+			changes.add(new Change(tile.getLongKey(), entry(tile.getLongKey()), tile.getValue()));
 		}
-		listener.accept(tile);
+		var after = helpers.each(changes, change -> change.after(finish));
+		for (int i = 0; i < changes.size(); i++) {
+			if (after.get(i) != null) {
+				change(changes.get(i), after.get(i));
+			}
+		}
+	}
+
+	private void change(Change change, Columns after) {
+		set(change.entry, after);
+		int level = TileKey.level(change.tile);
+		if (level < TileKey.HIGHEST_LEVEL) {
+			risen[level].add(change.tile);
+		}
+		listener.accept(change.tile);
 	}
 
 	/** Takes a whole tile from somebody who has all levels. */
@@ -135,38 +182,45 @@ final class TileData {
 
 	/** Afterwards all levels agree. */
 	void settle() {
-		for (var level : risen) {
-			var coarser = new Long2ObjectLinkedOpenHashMap<Columns[]>();
-			for (long tile : level) {
-				int place = (TileKey.z(tile) & 1) * 2 + (TileKey.x(tile) & 1);
-				coarser.computeIfAbsent(TileKey.parent(tile), any -> new Columns[4])[place] = merger.merge(entry(tile).columns,
-						TileKey.level(tile));
+		for (int i = 0; i < risen.length; i++) {
+			int level = i;
+			var finer = risen[level];
+			if (finer.isEmpty()) {
+				continue;
 			}
-			level.clear();
-			coarser.forEach(this::change);
+			fetch(finer);
+			var coarser = new Long2ObjectLinkedOpenHashMap<Columns[]>();
+			for (long tile : finer) {
+				int place = (TileKey.z(tile) & 1) * 2 + (TileKey.x(tile) & 1);
+				coarser.computeIfAbsent(TileKey.parent(tile), any -> new Columns[4])[place] = entry(tile).columns;
+			}
+			finer.clear();
+			change(coarser, tiles -> Arrays.stream(tiles).map(tile -> tile == null ? null : new TileMerger().merge(tile, level))
+					.toArray(Columns[]::new));
 		}
 	}
 
 	/** Stores everything that is new. If the game ends in the middle of it, the next look at a chunk still finds what is missing. */
 	void save() {
 		settle();
-		for (int level = TileKey.HIGHEST_LEVEL; level >= 0; level--) {
-			for (var entry : entries.long2ObjectEntrySet()) {
-				if (entry.getValue().isNew && TileKey.level(entry.getLongKey()) == level) {
-					storage.write(entry.getLongKey(), entry.getValue().columns);
-					entry.getValue().isNew = false;
-				}
-			}
-		}
+		var tiles = new ArrayList<Long2ObjectMap.Entry<Entry>>();
+		entries.long2ObjectEntrySet().stream().filter(tile -> tile.getValue().isNew).forEach(tiles::add);
+		tiles.sort(Comparator.comparingInt(tile -> -TileKey.level(tile.getLongKey())));
+		helpers.each(tiles, tile -> storage.prepare(tile.getLongKey(), tile.getValue().columns)).forEach(Runnable::run);
+		tiles.forEach(tile -> tile.getValue().isNew = false);
 	}
 
 	/** Much at once, because everything has to be stored before. */
 	private void makeRoom() {
-		if (bytes <= mostBytes) {
-			return;
+		if (bytes > mostBytes) {
+			shrink(mostBytes / 4 * 3);
 		}
+	}
+
+	/** Afterwards, everything that is still in memory does not take more than so many bytes. */
+	void shrink(long most) {
 		save();
-		while (bytes > mostBytes / 4 * 3 && entries.size() > 1) {
+		while (bytes > most && entries.size() > 1) {
 			bytes -= entries.removeFirst().size();
 		}
 	}
