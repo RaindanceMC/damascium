@@ -140,6 +140,18 @@ final class Columns {
 		}
 	}
 
+	/** @return the same where solid runs that touch each other are one, with the light above it */
+	Columns shape() {
+		var to = new Writer(side);
+		for (int column = 0; column < side * side; column++) {
+			for (int i = first(column); i < end(column); i++) {
+				to.add(Run.isClear(run(i)) ? run(i) : Run.plain(run(i)));
+			}
+			to.endColumn(biome(column));
+		}
+		return to.finish();
+	}
+
 	/** @return where the runs of a column begin, for {@link #run} */
 	int first(int column) {
 		return starts[column];

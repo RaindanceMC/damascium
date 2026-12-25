@@ -1,9 +1,8 @@
 package de.raindancer118.damascium.engine;
 
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
+import java.util.Arrays;
 
-/** Collects rectangles for {@link FarTerrain#pack}, in the form that Distant Horizons sends them, and with textures. */
+/** Collects rectangles along the grid for {@link FarTerrain#pack}. Each one is an entry as {@link FarQuads} writes them. */
 public final class FarFaces {
 	public static final int DOWN = 0;
 	public static final int UP = 1;
@@ -12,15 +11,10 @@ public final class FarFaces {
 	public static final int WEST = 4;
 	public static final int EAST = 5;
 
-	private static final int CORNER_BYTES = FarQuads.QUAD_BYTES / 4;
 	private static final int AT_FIRST = 1024;
 
-	private ByteBuffer data = direct(AT_FIRST * FarQuads.QUAD_BYTES);
+	private int[] entries = new int[AT_FIRST * FarQuads.WORDS];
 	private int count;
-
-	private static ByteBuffer direct(int bytes) {
-		return ByteBuffer.allocateDirect(bytes).order(ByteOrder.nativeOrder());
-	}
 
 	/**
 	 * Adds a face whose lowest corner is at x, y and z.
@@ -34,37 +28,26 @@ public final class FarFaces {
 	 * @param edges what stands around it, one bit each. See farDarkness in edges.glsl
 	 */
 	public void add(int side, int x, int y, int z, int along, int across, int light, int material, int color, int texture, int edges) {
-		int at = count * FarQuads.QUAD_BYTES;
-		if (at == data.capacity()) {
-			data = direct(2 * at).put(data.clear()).clear();
+		int at = count++ * FarQuads.WORDS;
+		if (at == entries.length) {
+			entries = Arrays.copyOf(entries, 2 * at);
 		}
-		count++;
-		int ends = FarQuads.CORNERS[side];
-		for (int i = 0; i < 4; i++, at += CORNER_BYTES, ends >>>= 8) {
-			int first = (ends & 1) * along;
-			int second = (ends >> 1 & 1) * across;
-			boolean isLevel = side <= UP;
-			boolean isAcrossX = side <= SOUTH;
-			data.putShort(at, (short) (isAcrossX ? x + first : x));
-			data.putShort(at + 2, (short) (isLevel ? y : y + second));
-			data.putShort(at + 4, (short) (isLevel ? z + second : isAcrossX ? z : z + first));
-			// Distant Horizons has it the other way round
-			data.put(at + 6, (byte) (light << 4 | light >> 4 & 0xF));
-			data.put(at + 7, (byte) (ends >> 2 & 0x3F));
-			data.putInt(at + 8, color);
-			data.put(at + 12, (byte) material);
-			data.put(at + 13, (byte) side);
-			data.putShort(at + 14, (short) ((ends & 3) == 3 ? edges : texture));
-		}
+		// Distant Horizons has it the other way round
+		int turned = light << 4 & 0xF0 | light >> 4 & 0xF;
+		entries[at] = x | y << 16;
+		entries[at + 1] = z | along << 16;
+		entries[at + 2] = across | turned << 16 | material << 24 | side << 29;
+		entries[at + 3] = color;
+		entries[at + 4] = texture | edges << 16;
 	}
 
 	public int count() {
 		return count;
 	}
 
-	/** @return all faces so far. Only good until the next one is added */
-	public ByteBuffer data() {
-		return data.slice(0, count * FarQuads.QUAD_BYTES).order(ByteOrder.nativeOrder());
+	/** @return {@link FarQuads#WORDS} for each face, and then anything. Only good until the next one is added */
+	int[] entries() {
+		return entries;
 	}
 
 	public void clear() {

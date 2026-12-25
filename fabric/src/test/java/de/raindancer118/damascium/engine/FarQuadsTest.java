@@ -97,7 +97,7 @@ class FarQuadsTest {
 
 	/** @return the faces that come out, in their order */
 	private List<long[]> packed(List<long[]> quads) {
-		int entries = packer.pack(bytes(quads), quads.size(), false);
+		int entries = packer.pack(bytes(quads), quads.size());
 		FarQuads.belongTo(SECTION, packer.blocks());
 		assertEquals(0, entries % Quads.BLOCK);
 		assertEquals(entries * FarQuads.BYTES, packer.entries().remaining());
@@ -142,7 +142,7 @@ class FarQuadsTest {
 	@Test
 	void aPlainFaceTakesOneEntry() {
 		var quad = plain(4096, 0);
-		assertEquals(Quads.BLOCK, packer.pack(bytes(List.of(quad)), 1, false));
+		assertEquals(Quads.BLOCK, packer.pack(bytes(List.of(quad)), 1));
 		assertTrue(side(0) < 6);
 		assertEquals(FarQuads.REST, side(1));
 		assertEquals(Arrays.toString(visible(quad, false)), Arrays.toString(unpack(0)));
@@ -168,7 +168,7 @@ class FarQuadsTest {
 			var found = texts(packed(quads));
 			// A changed bit may give another plain face
 			var texts = expected.stream().map(quad -> {
-				packer.pack(bytes(List.of(quad)), 1, false);
+				packer.pack(bytes(List.of(quad)), 1);
 				return Arrays.toString(visible(quad, side(0) == FarQuads.WHOLE));
 			}).toList();
 			assertEquals(isOpaque ? texts.stream().sorted().toList() : texts, isOpaque ? found.stream().sorted().toList() : found);
@@ -188,7 +188,7 @@ class FarQuadsTest {
 					}
 				}
 			}
-			packer.pack(bytes(List.of(quad)), 1, false);
+			packer.pack(bytes(List.of(quad)), 1);
 			assertEquals(FarQuads.WHOLE, side(0));
 			assertEquals(Arrays.toString(quad), Arrays.toString(unpack(0)));
 		}
@@ -207,7 +207,7 @@ class FarQuadsTest {
 			}
 			quads.add(quad);
 		}
-		int blocks = packer.pack(bytes(quads), quads.size(), false) / Quads.BLOCK;
+		int blocks = packer.pack(bytes(quads), quads.size()) / Quads.BLOCK;
 		assertEquals(quads.size() / Quads.BLOCK, blocks);
 		long area = 0;
 		for (int block = 0; block < blocks; block++) {

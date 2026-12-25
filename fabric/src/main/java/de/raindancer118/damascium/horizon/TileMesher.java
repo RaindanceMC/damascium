@@ -5,6 +5,7 @@ import de.raindancer118.damascium.engine.FarTextures;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import java.util.Arrays;
+import java.util.stream.Stream;
 
 /**
  * Finds the faces of a tile, and makes one out of all that lie next to each other and look the same. See docs/proof/horizon.md, 4. Not for
@@ -43,8 +44,7 @@ final class TileMesher {
 		int plantTexture(long plant);
 	}
 
-	/** Above everything. */
-	private static final int SKY = Run.MOST_HEIGHT + 1;
+	private static final int SKY = Descent.SKY;
 	/** How far the sides at an edge go below the lowest opening there, in cells. */
 	private static final int BELOW = 2;
 	/** What shader packs take plants for: grass. */
@@ -81,16 +81,25 @@ final class TileMesher {
 	private final LongArrayList clearRow = new LongArrayList();
 	private Looks looks;
 	private Columns tile;
+	/** What is solid in the tile, no matter what it looks like. Below the ground, most runs only touch others. */
+	private Columns shape;
 	private Columns[] neighbours;
-	/** The column in front of a side, and those at its left and right. Null for one that nobody knows. */
-	private final Columns[] front = new Columns[3];
-	private final int[] frontColumn = new int[3];
+	/** The column whose faces are looked for. */
+	private final Descent own = new Descent();
+	/** The one in front of a side, and those at its left and right. */
+	private final Descent[] front = descents(3);
+	/** Those around a top, in the same order as in {@link Edges#of}. */
+	private final Descent[] around = descents(8);
 	private int level;
 	private int scale;
 	private boolean hasEdges;
 	/** Where faces end in any case, at each multiple of this. */
 	private int longest;
 	private int side;
+
+	private static Descent[] descents(int count) {
+		return Stream.generate(Descent::new).limit(count).toArray(Descent[]::new);
+	}
 
 	TileMesher(boolean hasSky, int sea) {
 		caves = new Caves(sea);
@@ -107,6 +116,7 @@ final class TileMesher {
 	void mesh(Looks looks, Columns tile, int level, Columns[] neighbours, boolean staysInSections) {
 		this.looks = looks;
 		this.tile = caves.close(tile, level);
+		shape = this.tile.shape();
 		this.level = level;
 		this.neighbours = neighbours;
 		scale = 1 << level;
@@ -129,6 +139,7 @@ final class TileMesher {
 		}
 		this.looks = null;
 		this.tile = null;
+		shape = null;
 		this.neighbours = null;
 	}
 
@@ -230,6 +241,9 @@ final class TileMesher {
 	}
 
 	private void tops(int column, int x, int z) {
+		if (hasEdges) {
+			lookAround(x, z);
+		}
 		int above = SKY;
 		boolean isAboveClear = false;
 		for (int i = tile.first(column); i < tile.end(column); i++) {
@@ -238,27 +252,39 @@ final class TileMesher {
 			int top = Run.top(run);
 			if (above > top || isAboveClear && !isClear) {
 				int look = look(run, column, level == 0 ? 0 : Run.shade(run), Run.drop(run));
-				(isClear ? clearRow : solidRow).add(face(top, top, Run.light(run), look, x) | (isClear ? 0 : edgesOfTop(x, top, z)));
+				(isClear ? clearRow : solidRow).add(face(top, top, Run.light(run), look, x) | (isClear ? 0 : edgesOfTop(top)));
 			}
 			above = Run.bottom(run);
 			isAboveClear = isClear;
 		}
 	}
 
-	private int edgesOfTop(int x, int y, int z) {
-		if (!hasEdges) {
-			return 0;
+	private void lookAround(int x, int z) {
+		int i = 0;
+		for (int step = -1; step <= 1; step += 2) {
+			open(around[i++], x + step, z);
 		}
-		return Edges.of(isSolid(x - 1, y, z), isSolid(x + 1, y, z), isSolid(x, y, z - 1), isSolid(x, y, z + 1), isSolid(x - 1, y, z - 1),
-				isSolid(x + 1, y, z - 1), isSolid(x - 1, y, z + 1), isSolid(x + 1, y, z + 1));
+		for (int step = -1; step <= 1; step += 2) {
+			open(around[i++], x, z + step);
+		}
+		for (int corner = 0; corner < 4; corner++) {
+			open(around[i++], x + 2 * (corner & 1) - 1, z + (corner & 2) - 1);
+		}
 	}
 
-	/** @return false where nobody knows, as in the tiles across the corners of this one */
-	private boolean isSolid(int x, int y, int z) {
+	/** Nobody knows the tiles across the corners of this one. */
+	private void open(Descent to, int x, int z) {
 		boolean isInX = x >= 0 && x < tile.side;
 		boolean isInZ = z >= 0 && z < tile.side;
-		var there = isInX && isInZ ? tile : isInX ? neighbours[z < 0 ? 0 : 1] : isInZ ? neighbours[x < 0 ? 2 : 3] : null;
-		return there != null && solidUntil(there, Math.floorMod(z, tile.side) * tile.side + Math.floorMod(x, tile.side), y) > 0;
+		var there = isInX && isInZ ? shape : isInX ? neighbours[z < 0 ? 0 : 1] : isInZ ? neighbours[x < 0 ? 2 : 3] : null;
+		to.open(there, Math.floorMod(z, tile.side) * tile.side + Math.floorMod(x, tile.side));
+	}
+
+	private int edgesOfTop(int y) {
+		return hasEdges
+				? Edges.of(around[0].isSolid(y), around[1].isSolid(y), around[2].isSolid(y), around[3].isSolid(y), around[4].isSolid(y),
+						around[5].isSolid(y), around[6].isSolid(y), around[7].isSolid(y))
+				: 0;
 	}
 
 	private void bottoms(int column, int x) {
@@ -289,7 +315,7 @@ final class TileMesher {
 			boolean isEdge = next < 0 || next == tile.side;
 			for (int place = 0; place < tile.side; place++) {
 				int column = isAlongX ? row * tile.side + place : place * tile.side + row;
-				var behind = isEdge ? neighbour : tile;
+				var behind = isEdge ? neighbour : shape;
 				int behindColumn = isEdge ? atEdge(place, true) : isAlongX ? next * tile.side + place : place * tile.side + next;
 				if (behind == null || !behind.isKnown(behindColumn)) {
 					alone(column, isEdge ? floor : caves.lowestOpening(tile, column, level) - BELOW, place);
@@ -306,19 +332,17 @@ final class TileMesher {
 	/** @param row where the column in front is, place likewise along the side */
 	private void findFront(Columns before, int column, int row, int place, boolean isEdge) {
 		boolean isAlongX = side <= FarFaces.SOUTH;
-		front[0] = before;
-		frontColumn[0] = column;
+		front[0].open(before, column);
 		for (int i = 0; i < 2; i++) {
 			int step = 2 * i - 1;
 			int next = place + step;
 			if (next >= 0 && next < tile.side) {
-				front[1 + i] = before;
-				frontColumn[1 + i] = column + (isAlongX ? step : step * tile.side);
+				front[1 + i].open(before, column + (isAlongX ? step : step * tile.side));
 			} else {
-				// Only the tile across the corner would know
-				front[1 + i] = isEdge ? null : neighbours[isAlongX ? 2 + i : i];
 				int nearest = next < 0 ? tile.side - 1 : 0;
-				frontColumn[1 + i] = isAlongX ? row * tile.side + nearest : nearest * tile.side + row;
+				// Only the tile across the corner would know
+				front[1 + i].open(isEdge ? null : neighbours[isAlongX ? 2 + i : i],
+						isAlongX ? row * tile.side + nearest : nearest * tile.side + row);
 			}
 		}
 	}
@@ -327,6 +351,7 @@ final class TileMesher {
 	private void alone(int column, int floor, int place) {
 		int light = lightOfVoid;
 		long above = 0;
+		own.open(tile, column);
 		for (int i = tile.first(column); i < tile.end(column); i++) {
 			long run = tile.run(i);
 			light = Run.isOpen(above, run) ? Run.light(run) : light;
@@ -345,6 +370,7 @@ final class TileMesher {
 		int above = SKY;
 		int light = lightOfVoid;
 		long last = 0;
+		own.open(tile, column);
 		for (int i = next.first(neighbour); i < next.end(neighbour); i++) {
 			long run = next.run(i);
 			light = Run.isOpen(last, run) ? Run.light(run) : light;
@@ -364,8 +390,10 @@ final class TileMesher {
 	/** Adds what a column shows next to something clear, which gets darker with each block. See docs/proof/horizon.md, 5 */
 	private void inWater(int column, long water, int atBottom, int place) {
 		int low = Run.bottom(water);
-		int blocks = (1 << level) + 1 >> 1;
-		for (int high = Run.top(water); high > low; high--) {
+		// Most of the time there is only water on both sides
+		int highest = own.solidBelow(Run.top(water));
+		int blocks = ((1 << level) + 1 >> 1) + (Run.top(water) - highest << level);
+		for (int high = highest; high > low; high--) {
 			int light = Run.inWater(water, blocks, atBottom);
 			boolean isRest = light == atBottom;
 			show(column, isRest ? low : high - 1, high, light, false, true, place);
@@ -377,7 +405,7 @@ final class TileMesher {
 	}
 
 	/**
-	 * Adds what a column shows between two heights.
+	 * Adds what a column shows between two heights. Never higher up than the last time.
 	 *
 	 * @param isOpen whether it can be seen from the column in front
 	 */
@@ -385,8 +413,14 @@ final class TileMesher {
 		if (from >= to) {
 			return;
 		}
-		for (int i = tile.first(column); i < tile.end(column); i++) {
-			long run = tile.run(i);
+		own.lower(to - 1);
+		if (isOpen) {
+			for (var ahead : front) {
+				ahead.lower(to);
+			}
+		}
+		for (int i = own.next(); i < own.end(); i++) {
+			long run = own.run(i);
 			if (Run.top(run) <= from) {
 				return;
 			}
@@ -407,41 +441,15 @@ final class TileMesher {
 			end = Math.min(high, (from / longest + 1) * longest);
 			int edges = 0;
 			if (hasEdges) {
-				int left = solidInFront(1, from);
-				int right = solidInFront(2, from);
+				int left = front[1].solidUntil(from);
+				int right = front[2].solidUntil(from);
 				end = Math.min(end, Math.min(Math.abs(left), Math.abs(right)));
-				edges = Edges.of(left > 0, right > 0, solidInFront(0, from - 1) > 0, solidInFront(0, end) > 0,
-						solidInFront(1, from - 1) > 0,
-						solidInFront(2, from - 1) > 0, solidInFront(1, end) > 0, solidInFront(2, end) > 0);
+				edges = Edges.of(left > 0, right > 0, front[0].solidUntil(from - 1) > 0, front[0].solidUntil(end) > 0,
+						front[1].solidUntil(from - 1) > 0, front[2].solidUntil(from - 1) > 0, front[1].solidUntil(end) > 0,
+						front[2].solidUntil(end) > 0);
 			}
 			row.add(face(from, end, light, look, place) | edges);
 		}
-	}
-
-	/** @param which of the columns in front. See {@link #solidUntil} */
-	private int solidInFront(int which, int y) {
-		return front[which] == null ? -SKY : solidUntil(front[which], frontColumn[which], y);
-	}
-
-	/** @return up to which height a column goes on as it is at this one, negative if there is nothing solid */
-	private static int solidUntil(Columns columns, int column, int y) {
-		int above = SKY;
-		int top = SKY;
-		for (int i = columns.first(column); i < columns.end(column); i++) {
-			long run = columns.run(i);
-			if (Run.isClear(run)) {
-				continue;
-			}
-			top = Run.top(run) == above ? top : Run.top(run);
-			if (y >= Run.top(run)) {
-				break;
-			}
-			if (y >= Run.bottom(run)) {
-				return top;
-			}
-			above = Run.bottom(run);
-		}
-		return -above;
 	}
 
 	private void plants(Columns all, int side, int sheet) {
@@ -464,25 +472,11 @@ final class TileMesher {
 
 	/** @return how much the blocks in front of a side darken its corners, on average. See docs/proof/horizon.md, 5 */
 	private int shade(int low, int high) {
-		int dark = 2 * (solidCells(0, low - 1, low) + solidCells(0, high, high + 1));
+		int dark = 2 * (front[0].solidCells(low - 1, low) + front[0].solidCells(high, high + 1));
 		for (int i = 1; i < front.length; i++) {
-			if (front[i] != null) {
-				dark += 2 * solidCells(i, low, high) + solidCells(i, low - 1, high - 1) + solidCells(i, low + 1, high + 1);
-			}
+			dark += 2 * front[i].solidCells(low, high) + front[i].solidCells(low - 1, high - 1) + front[i].solidCells(low + 1, high + 1);
 		}
 		return Math.min(Run.MOST_SHADE, Math.round(Run.MOST_SHADE * dark / (12F * scale * (high - low))));
-	}
-
-	/** @param which of the columns in front */
-	private int solidCells(int which, int low, int high) {
-		var columns = front[which];
-		int column = frontColumn[which];
-		int cells = 0;
-		for (int i = columns.first(column); i < columns.end(column) && Run.top(columns.run(i)) > low; i++) {
-			long run = columns.run(i);
-			cells += Run.isClear(run) ? 0 : Math.max(0, Math.min(high, Run.top(run)) - Math.max(low, Run.bottom(run)));
-		}
-		return cells;
 	}
 
 	/** @return how far the sides at the edge of the tile go down */

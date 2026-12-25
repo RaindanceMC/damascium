@@ -38,7 +38,9 @@ final class FarQuads {
 	private static final int DIGIT = 8;
 	private static final int DIGITS = 3;
 
+	/** Four for each face, or null if they come as {@link FarFaces}. */
 	private ByteBuffer corners;
+	private int[] known;
 	private ByteBuffer entries = direct(0);
 	private ByteBuffer blocks = direct(0);
 
@@ -56,7 +58,6 @@ final class FarQuads {
 	private int lowX;
 	private int lowY;
 	private int lowZ;
-	private boolean areTextured;
 	private int highX;
 	private int highY;
 	private int highZ;
@@ -97,18 +98,11 @@ final class FarQuads {
 	/**
 	 * Faces that let through what is behind them stay in their order.
 	 * @param data four corners per face
-	 * @param areTextured whether the entries get the texture and the edges instead of the second color, which is the same as the first one
-	 * then
 	 * @return how many entries there are, whole blocks
 	 */
-	int pack(ByteBuffer data, int quads, boolean areTextured) {
-		this.areTextured = areTextured;
+	int pack(ByteBuffer data, int quads) {
 		corners = data.slice().order(ByteOrder.nativeOrder());
-		if (keys.length < quads) {
-			keys = new int[quads + quads / 4];
-			order = new int[keys.length];
-			otherOrder = new int[keys.length];
-		}
+		makeRoom(quads);
 		int whole = 0;
 		int all = 0;
 		boolean blends = false;
@@ -121,6 +115,36 @@ final class FarQuads {
 			all |= (int) (place | place >>> 16 | place >>> 32) & 0xFFFF;
 			blends |= corners.get(quad * QUAD_BYTES + 11) != -1;
 		}
+		return write(quads, whole, all, blends);
+	}
+
+	/** The same for faces that are entries already, with their texture and their edges instead of the second color. */
+	int pack(FarFaces faces) {
+		known = faces.entries();
+		int quads = faces.count();
+		makeRoom(quads);
+		int all = 0;
+		boolean blends = false;
+		for (int quad = 0; quad < quads; quad++) {
+			int at = quad * WORDS;
+			keys[quad] = known[at + 2] >>> 29;
+			order[quad] = quad;
+			all |= known[at] | known[at] >>> 16 | known[at + 1];
+			blends |= known[at + 3] >>> 24 != 0xFF;
+		}
+		return write(quads, 0, all & 0xFFFF, blends);
+	}
+
+	private void makeRoom(int quads) {
+		if (keys.length < quads) {
+			keys = new int[quads + quads / 4];
+			order = new int[keys.length];
+			otherOrder = new int[keys.length];
+		}
+	}
+
+	/** @param all the bits of all places */
+	private int write(int quads, int whole, int all, boolean blends) {
 		if (!blends) {
 			sort(quads, Math.max(0, Integer.SIZE - Integer.numberOfLeadingZeros(all) - CURVE_BITS));
 		}
@@ -129,6 +153,8 @@ final class FarQuads {
 		entries = room(entries, most * BYTES);
 		blocks = room(blocks, most / Quads.BLOCK * BLOCK_BYTES);
 		write(quads);
+		corners = null;
+		known = null;
 		return count;
 	}
 
@@ -200,11 +226,17 @@ final class FarQuads {
 		return (int) (place >>> axis) & 0xFFFF;
 	}
 
+	/** @return the numbers for x, y and z of one of its corners, and something above them */
+	private long place(int quad) {
+		return known == null ? corners.getLong(quad * QUAD_BYTES)
+				: Integer.toUnsignedLong(known[quad * WORDS]) | (long) known[quad * WORDS + 1] << 32;
+	}
+
 	/** By their side first, then along a curve that fills the section. Those with the same place keep their order. */
 	private void sort(int quads, int shift) {
 		var counts = new int[DIGITS][1 << DIGIT];
 		for (int quad = 0; quad < quads; quad++) {
-			long place = corners.getLong(quad * QUAD_BYTES);
+			long place = place(quad);
 			int key = keys[quad] << 3 * CURVE_BITS | SPREAD[number(place, 0) >> shift] | SPREAD[number(place, 16) >> shift] << 1
 					| SPREAD[number(place, 32) >> shift] << 2;
 			keys[quad] = key;
@@ -240,6 +272,10 @@ final class FarQuads {
 		count = 0;
 		sides = 0;
 		for (int i = 0; i < quads; i++) {
+			if (known != null) {
+				writeKnown(order[i] * WORDS);
+				continue;
+			}
 			int at = order[i] * QUAD_BYTES;
 			int side = keys[order[i]];
 			if (side != WHOLE) {
@@ -274,7 +310,15 @@ final class FarQuads {
 		int material = corners.get(at + 12);
 		cover(low, high, side);
 		write((int) low, number(low, 32) | width << 16, height | light << 16 | material << 24 | side << 29, corners.getInt(lowest + 8),
-				areTextured ? corners.getShort(lowest + 14) & 0xFFFF | corners.getShort(highest + 14) << 16 : corners.getInt(highest + 8));
+				corners.getInt(highest + 8));
+	}
+
+	private void writeKnown(int at) {
+		int side = known[at + 2] >>> 29;
+		long low = Integer.toUnsignedLong(known[at]) | (known[at + 1] & 0xFFFFL) << 32;
+		long size = (known[at + 1] & 0xFFFF0000L) >>> 16 << firstAxis(side) | (known[at + 2] & 0xFFFFL) << secondAxis(side);
+		cover(low, low + size, side);
+		write(known[at], known[at + 1], known[at + 2], known[at + 3], known[at + 4]);
 	}
 
 	private void writeGap() {

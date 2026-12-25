@@ -66,7 +66,7 @@ Chunks would be too coarse for that. The engine never builds what nobody can see
 
 ## 4. No cracks
 
-Inside of a tile a side is drawn wherever a solid cell has a neighbour that is not. So the solid part of a tile is closed.
+Inside of a tile a side is drawn wherever a solid cell has a neighbour that is not. So the solid part of a tile is closed. What the neighbour looks like does not matter for that, only whether it is solid. So all solid runs of a column that touch each other count as one there (`Columns.shape`), and of ten runs about two are left.
 
 At the edge of a tile the neighbour may have another level, or be blocks. There the sides are drawn as if nothing was behind the edge, down to where the ground begins to be out of sight: the lowest top of the columns along this edge in both levels that may meet here, and one cell of the coarser one below it.
 Take a ray that comes from outside, passes the edge and meets no side. Then it passes through a gap or above everything in the first tile, and goes on in the next one, whose sides are closed at the same edge. Below the lowest top of both there is no gap to come from. The other level may fill up less caves, because its cells begin and end elsewhere. That moves the end of a gap and the thickness of what lies on it by less than two cells each, so for this question a cave only counts as filled up if it would be with two cells to spare. ∎

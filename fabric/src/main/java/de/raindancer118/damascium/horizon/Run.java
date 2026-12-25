@@ -118,6 +118,11 @@ final class Run {
 		return run & ~(MOST_HEIGHT | (long) MOST_HEIGHT << TOP) | bottom | (long) (bottom + 1) << TOP;
 	}
 
+	/** @return the same one without its look and what lies on it */
+	static long plain(long run) {
+		return run & ~((long) (MOST_LOOKS - 1) << LOOK | (long) MOST_COVERS << COVER);
+	}
+
 	static long withBottom(long run, int bottom) {
 		return run & ~MOST_HEIGHT | bottom;
 	}

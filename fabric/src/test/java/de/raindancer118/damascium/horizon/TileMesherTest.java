@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.engine.FarFaces;
+import de.raindancer118.damascium.engine.PlainFace;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -63,38 +64,30 @@ class TileMesherTest {
 		}
 	};
 
-	/** @return the light as {@link Run} has it */
-	private static int light(byte ofFace) {
-		return (ofFace & 0xF) << 4 | ofFace >> 4 & 0xF;
+	/** @return where a face begins and ends along x, y and z. It has no extent along one of them */
+	private static int[][] extent(PlainFace face) {
+		boolean isLevel = face.side() <= FarFaces.UP;
+		boolean isAlongX = face.side() <= FarFaces.SOUTH;
+		return new int[][] {{face.x(), face.x() + (isAlongX ? face.along() : 0)}, {face.y(), face.y() + (isLevel ? 0 : face.across())},
+			{face.z(), face.z() + (isLevel ? face.across() : isAlongX ? 0 : face.along())}};
 	}
 
 	/** @return what each side of a cell looks like */
 	private static Map<Spot, Look> spots(FarFaces faces, int scale) {
 		var spots = new HashMap<Spot, Look>();
-		var data = faces.data();
-		for (int face = 0; face < faces.count(); face++) {
-			int[] low = {1 << 16, 1 << 16, 1 << 16};
-			int[] high = {0, 0, 0};
-			for (int corner = 0; corner < 4; corner++) {
-				for (int axis = 0; axis < 3; axis++) {
-					int place = data.getShort(face * 64 + corner * 16 + 2 * axis) & 0xFFFF;
-					assertEquals(0, place % scale);
-					low[axis] = Math.min(low[axis], place / scale);
-					high[axis] = Math.max(high[axis], place / scale);
-				}
+		for (var face : PlainFace.of(faces)) {
+			int[] low = new int[3];
+			int[] high = new int[3];
+			for (int axis = 0; axis < 3; axis++) {
+				int[] ends = extent(face)[axis];
+				assertEquals(0, (ends[0] | ends[1]) % scale);
+				low[axis] = ends[0] / scale;
+				high[axis] = ends[1] / scale;
 			}
-			int side = data.get(face * 64 + 13);
+			int side = face.side();
 			int axis = side < 2 ? 1 : side < 4 ? 2 : 0;
-			assertEquals(low[axis], high[axis]);
 			int first = side < 4 ? 0 : 2;
 			int second = side < 2 ? 2 : 1;
-			int edges = 0;
-			for (int corner = 0; corner < 4; corner++) {
-				int at = face * 64 + corner * 16;
-				boolean isLast = data.getShort(at + 2 * first) == high[first] * scale
-						&& data.getShort(at + 2 * second) == high[second] * scale;
-				edges |= isLast ? data.getShort(at + 14) : 0;
-			}
 			int[] size = {high[first] - low[first], high[second] - low[second]};
 			low[axis] -= side % 2;
 			high[axis] += 1 - side % 2;
@@ -102,9 +95,8 @@ class TileMesherTest {
 				for (int y = low[1]; y < high[1]; y++) {
 					for (int z = low[2]; z < high[2]; z++) {
 						int[] place = {x, y, z};
-						var look = new Look(data.getInt(face * 64 + 8), data.getShort(face * 64 + 14) & 0xFFFF, data.get(face * 64 + 12),
-								light(data.get(face * 64 + 6)),
-								shadows(edges, place[first] - low[first], place[second] - low[second], size));
+						var look = new Look(face.color(), face.texture(), face.material(), face.light(),
+								shadows(face.edges(), place[first] - low[first], place[second] - low[second], size));
 						assertNull(spots.put(new Spot(side, x, y, z), look), "twice");
 					}
 				}
@@ -410,9 +402,7 @@ class TileMesherTest {
 			int[] heights = new int[2];
 			for (int kind = 0; kind < 2; kind++) {
 				var faces = kind == 0 ? mesher.solid : mesher.clear;
-				for (int face = 0; face < faces.count(); face++) {
-					heights[kind] = faces.data().get(face * 64 + 13) == FarFaces.UP ? faces.data().getShort(face * 64 + 2) : heights[kind];
-				}
+				heights[kind] = PlainFace.of(faces).stream().filter(face -> face.side() == FarFaces.UP).findAny().orElseThrow().y();
 			}
 			assertEquals(2 << level, heights[0]);
 			assertEquals((5 << level) - 3 * (level < 4 ? 1 : level == 4 ? 2 : 4), heights[1]);
@@ -429,19 +419,9 @@ class TileMesherTest {
 			var expected = spots(mesher.solid, 1 << level);
 			mesher.mesh(LOOKS, tile, level, new Columns[4], true);
 			assertEquals(expected, spots(mesher.solid, 1 << level));
-			var data = mesher.solid.data();
-			for (int face = 0; level <= 4 && face < mesher.solid.count(); face++) {
-				int side = data.get(face * 64 + 13);
-				for (int axis = 0; axis < 3; axis++) {
-					boolean isAcross = side / 2 != (axis == 1 ? 0 : axis == 2 ? 1 : 2);
-					int low = 1 << 16;
-					int high = 0;
-					for (int corner = 0; corner < 4; corner++) {
-						int at = data.getShort(face * 64 + corner * 16 + 2 * axis) & 0xFFFF;
-						low = Math.min(low, at);
-						high = Math.max(high, at);
-					}
-					assertTrue(!isAcross || low >> 4 == high - 1 >> 4);
+			for (var face : level <= 4 ? PlainFace.of(mesher.solid) : List.<PlainFace>of()) {
+				for (int[] ends : extent(face)) {
+					assertTrue(ends[0] == ends[1] || ends[0] >> 4 == ends[1] - 1 >> 4);
 				}
 			}
 		}

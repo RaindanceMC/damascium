@@ -36,13 +36,15 @@ final class TileBuilder {
 		}
 	}
 
+	/** So many tiles are built at the same time. The other half of the processor is left to the game. */
+	private static final int AT_ONCE = Math.max(2, Runtime.getRuntime().availableProcessors() / 2);
 	private static final int WAIT_MILLIS = 100;
 
 	private final TileKeeper keeper;
 	/** For what nobody knows, or null to leave that out. */
 	private final Sketch sketch;
 	private final ConcurrentLinkedQueue<Built> finished = new ConcurrentLinkedQueue<>();
-	private final ArrayBlockingQueue<TileMesher> meshers = new ArrayBlockingQueue<>(2 * TileKeeper.THREADS);
+	private final ArrayBlockingQueue<TileMesher> meshers = new ArrayBlockingQueue<>(AT_ONCE);
 	private volatile Substances substances;
 	/** Whether nobody asks for {@link #next} any more. */
 	private volatile boolean isClosed;

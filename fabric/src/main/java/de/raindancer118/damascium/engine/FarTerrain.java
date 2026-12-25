@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import net.minecraft.Util;
@@ -214,13 +215,13 @@ public final class FarTerrain {
 
 	/** On any thread but the one that draws, a large mesh would hold up a picture for milliseconds. */
 	public static Packed pack(FarFaces faces) {
-		return pack(faces.data(), faces.count(), true);
+		return pack(packer -> packer.pack(faces));
 	}
 
-	private static Packed pack(ByteBuffer data, int quads, boolean areTextured) {
+	private static Packed pack(Consumer<FarQuads> how) {
 		var known = PACKERS.poll();
 		var packer = known == null ? new FarQuads() : known;
-		packer.pack(data, quads, areTextured);
+		how.accept(packer);
 		var packed = new Packed(packer);
 		PACKERS.add(packer);
 		return packed;
@@ -239,7 +240,7 @@ public final class FarTerrain {
 		MemoryUtil.memCopy(MemoryUtil.memAddress(data), MemoryUtil.memAddress(copy), copy.capacity());
 		mesh.packing = CompletableFuture.supplyAsync(() -> {
 			try {
-				return pack(copy, quads, false);
+				return pack(packer -> packer.pack(copy, quads));
 			} finally {
 				MemoryUtil.memFree(copy);
 			}

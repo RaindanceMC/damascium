@@ -1,66 +1,94 @@
 package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
-import java.util.HashSet;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class FarFacesTest {
 	private static final int FACES = 3000;
 
 	private final Random random = new Random(19);
-	private final FarFaces faces = new FarFaces();
 
-	/** Each face takes one entry then, and not the four of those that {@link FarQuads} does not know. */
-	@Test
-	void everyFaceIsAPlainOne() {
-		for (int i = 0; i < FACES; i++) {
-			faces.add(random.nextInt(6), random.nextInt(1000), random.nextInt(1000), random.nextInt(1000), 1 + random.nextInt(64),
-					1 + random.nextInt(64), random.nextInt(256), random.nextInt(16), random.nextInt() | 0xFF << 24, 1 + i, i & 0xFF);
-		}
-		var packer = new FarQuads();
-		int entries = packer.pack(faces.data(), faces.count(), true);
-		assertEquals(Quads.whole(FACES), entries);
-		var textures = new HashSet<Integer>();
-		for (int entry = 0; entry < entries; entry++) {
-			int side = packer.entries().getInt(entry * FarQuads.BYTES + 8) >>> 29;
-			assertNotEquals(FarQuads.WHOLE, side);
-			if (side != FarQuads.REST) {
-				int look = packer.entries().getInt(entry * FarQuads.BYTES + 16);
-				textures.add(look & 0xFFFF);
-				assertEquals((look & 0xFFFF) - 1 & 0xFF, look >>> 16);
-			}
-		}
-		assertEquals(IntStream.rangeClosed(1, FACES).boxed().collect(Collectors.toSet()), textures);
+	private PlainFace face(int number, int alpha) {
+		return new PlainFace(random.nextInt(6), random.nextInt(1000), random.nextInt(1000), random.nextInt(1000), 1 + random.nextInt(64),
+				1 + random.nextInt(64), random.nextInt(256), random.nextInt(16), random.nextInt() & 0xFFFFFF | alpha << 24, 1 + number,
+				random.nextInt(256));
 	}
 
-	/** The light of the sky comes first, as shader packs know it from Distant Horizons. */
-	@Test
-	void theCornersAreWhereTheFaceIs() {
-		faces.add(FarFaces.EAST, 10, 20, 30, 4, 7, 0xF3, 9, 0xFF000001, 0x9876, 0xA5);
-		var data = faces.data();
-		int low = 0;
-		for (int corner = 0; corner < 4; corner++) {
-			int at = corner * 16;
-			assertEquals(10, data.getShort(at));
-			boolean isLow = data.getShort(at + 2) == 20;
-			assertEquals(isLow ? 20 : 27, data.getShort(at + 2));
-			assertEquals(0, (data.getShort(at + 4) - 30) % 4);
-			assertEquals(0x3F, data.get(at + 6) & 0xFF);
-			assertEquals(0xFF000001, data.getInt(at + 8));
-			boolean isLast = !isLow && data.getShort(at + 4) == 34;
-			assertEquals((short) (isLast ? 0xA5 : 0x9876), data.getShort(at + 14));
-			assertEquals(9, data.get(at + 12));
-			assertEquals(FarFaces.EAST, data.get(at + 13));
-			low += isLow ? 1 : 0;
+	private static FarFaces collected(List<PlainFace> all) {
+		var faces = new FarFaces();
+		all.forEach(face -> faces.add(face.side(), face.x(), face.y(), face.z(), face.along(), face.across(), face.light(),
+				face.material(), face.color(), face.texture(), face.edges()));
+		return faces;
+	}
+
+	/** Four corners for each face, with the light the other way round. */
+	private static ByteBuffer asDistantHorizonsSendsThem(List<PlainFace> all) {
+		var data = ByteBuffer.allocateDirect(all.size() * FarQuads.QUAD_BYTES).order(ByteOrder.nativeOrder());
+		for (var face : all) {
+			for (int corner = 0; corner < 4; corner++) {
+				int ends = FarQuads.CORNERS[face.side()] >>> 8 * corner;
+				int along = (ends & 1) * face.along();
+				int across = (ends >> 1 & 1) * face.across();
+				boolean isLevel = face.side() <= FarFaces.UP;
+				boolean isAlongX = face.side() <= FarFaces.SOUTH;
+				data.putShort((short) (face.x() + (isAlongX ? along : 0))).putShort((short) (face.y() + (isLevel ? 0 : across)))
+						.putShort((short) (face.z() + (isLevel ? across : isAlongX ? 0 : along)));
+				data.put((byte) (face.light() << 4 | face.light() >> 4)).put((byte) (ends >> 2 & 0x3F)).putInt(face.color())
+						.put((byte) face.material()).put((byte) face.side()).putShort((short) 0);
+			}
 		}
-		assertEquals(2, low);
+		return data.flip();
+	}
+
+	/** @return the words of all entries that are faces */
+	private static Stream<List<Integer>> entries(FarQuads packer, int count) {
+		var entries = packer.entries();
+		return IntStream.range(0, count)
+				.mapToObj(entry -> IntStream.range(0, FarQuads.WORDS).mapToObj(word -> entries.getInt(entry * FarQuads.BYTES + 4 * word))
+						.toList())
+				.filter(words -> words.get(2) >>> 29 != FarQuads.REST);
+	}
+
+	private static List<List<Integer>> sorted(Stream<List<Integer>> entries) {
+		var all = new ArrayList<>(entries.map(words -> words.subList(0, 4)).toList());
+		all.sort((first, second) -> first.toString().compareTo(second.toString()));
+		return all;
+	}
+
+	/** {@link FarQuads} checks each corner of those, so whatever it finds there is right. */
+	@Test
+	void anEntryIsWhatItsFourCornersBecome() {
+		for (int alpha : new int[] {0xFF, 0x80}) {
+			var all = IntStream.range(0, FACES).mapToObj(number -> face(number, alpha)).toList();
+			var packer = new FarQuads();
+			int count = packer.pack(collected(all));
+			assertEquals(Quads.whole(FACES), count);
+			var theirs = new FarQuads();
+			assertEquals(count, theirs.pack(asDistantHorizonsSendsThem(all), FACES));
+			assertEquals(sorted(entries(theirs, count)), sorted(entries(packer, count)));
+			// Those that blend stay in their order, so the boxes around them are the same as well
+			if (alpha != 0xFF) {
+				assertEquals(theirs.blocks(), packer.blocks());
+				assertEquals(all.stream().map(face -> face.texture() | face.edges() << 16).toList(),
+						entries(packer, count).map(words -> words.get(4)).toList());
+			}
+		}
+	}
+
+	@Test
+	void remembersWhatItWasTold() {
+		var all = IntStream.range(0, FACES).mapToObj(number -> face(number, 0xFF)).toList();
+		var faces = collected(all);
+		assertEquals(all, PlainFace.of(faces));
 		faces.clear();
-		assertEquals(0, faces.count());
-		assertEquals(0, faces.data().remaining());
+		assertEquals(List.of(), PlainFace.of(faces));
 	}
 }
