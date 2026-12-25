@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import de.raindancer118.damascium.mixin.ShaderInstanceAccessor;
 import de.raindancer118.damascium.platform.Platform;
+import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -164,6 +165,9 @@ abstract class TerrainRenderer {
 
 	/** Tells the vertex arrays where the corners and the indices are now. */
 	abstract void attachBuffers();
+
+	/** Goes on with the programs of another shader pack, see {@link Engine#keepsUp}. */
+	void follow(TerrainPasses next) {}
 
 	/**
 	 * Copies a mesh into the buffer. {@link #show} makes it visible.

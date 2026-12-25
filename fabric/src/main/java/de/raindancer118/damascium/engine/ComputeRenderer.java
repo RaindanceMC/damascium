@@ -601,6 +601,11 @@ final class ComputeRenderer extends TerrainRenderer {
 	}
 
 	@Override
+	void follow(TerrainPasses next) {
+		pack.follow(next);
+	}
+
+	@Override
 	void delete() {
 		super.delete();
 		if (stopwatch != null) {

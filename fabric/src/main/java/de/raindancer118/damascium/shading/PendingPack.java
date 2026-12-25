@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import org.slf4j.Logger;
@@ -27,15 +28,20 @@ final class PendingPack {
 	private final boolean isDistant = Distance.isDrawn();
 	private final Linker linker = new Linker(PackConfig.cache());
 	private final CompletableFuture<Translated> translation;
+	/** The options that stay changeable if they can, see {@link de.raindancer118.damascium.shaders.LiveOptions}. */
+	final Set<String> live;
+	/** What was changed since, and the pack does not know about yet. */
+	private final Map<String, String> late = new HashMap<>();
 	/** Null until the translation is done, and after {@link #create}. */
 	private Linking linking;
 	/** When the last program was there, 0 before. */
 	private long linkedAt;
 
-	PendingPack(String name, String dimension) {
+	PendingPack(String name, String dimension, Set<String> live) {
 		this.name = name;
 		this.dimension = dimension;
-		var opening = Shading.opening(name);
+		this.live = live;
+		var opening = Shading.opening(name, live);
 		var used = USED.get(name + "/" + dimension);
 		linker.guess(used == null ? Prepared.guess(PackConfig.cache(), name, dimension) : used);
 		translation = CompletableFuture.supplyAsync(() -> translate(opening, dimension));
@@ -57,6 +63,28 @@ final class PendingPack {
 
 	boolean isFor(String name, String dimension) {
 		return this.name.equals(name) && this.dimension.equals(dimension) && isDistant == Distance.isDrawn();
+	}
+
+	/** Changes options while it is on its way. Whether it can do that only shows later, see {@link #fits}. */
+	void change(Map<String, String> changes) {
+		late.putAll(changes);
+	}
+
+	/**
+	 * Only once {@link #advance} is done.
+	 * @return false if there are options by now that need other programs
+	 */
+	boolean fits() throws IOException {
+		if (!translated().pack.change(late)) {
+			return false;
+		}
+		late.clear();
+		return true;
+	}
+
+	/** Whether {@link #advance} has nothing left to do. */
+	boolean isDone() {
+		return linkedAt != 0;
 	}
 
 	/** @return how many programs there are, 0 while that is not known yet */
@@ -106,6 +134,11 @@ final class PendingPack {
 		}
 	}
 
+	/** Before {@link #create}: the first picture of this version follows the last one of another. */
+	void continueFrom(Pipeline before) throws IOException {
+		translated().pipeline.continueFrom(before);
+	}
+
 	/** The last step. From here on the pipeline and the pack belong to the caller. */
 	Pipeline create() throws IOException {
 		var translated = translated();
@@ -114,7 +147,9 @@ final class PendingPack {
 		linking = null;
 		translated.pipeline.create(linker, programs);
 		var files = translated.pipeline.programs.jobs().stream().map(linker::file).toList();
-		USED.put(name + "/" + dimension, files);
+		if (live.isEmpty()) {
+			USED.put(name + "/" + dimension, files);
+		}
 		linker.keep(files);
 		LOG.info(
 				"Shader pack {} is ready after {} ms: translated in {} ms, {} programs compiled and {} from the disk in {} ms, set up in {} ms",

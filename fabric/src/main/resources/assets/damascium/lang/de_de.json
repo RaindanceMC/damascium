@@ -220,7 +220,7 @@
   "info.prepareShaders": "Übersetzt sie beim Spielstart und im Hauptmenü. Der erste Start mit einem Pack dauert länger.",
   "info.preparedPacks": "Vorbereitete Packs sind nach dem Umschalten schneller da.",
   "info.shaderFolder": "Du kannst Packs auch direkt in dieses Fenster ziehen.",
-  "info.packSettings": "Änderungen gelten, sobald du zurückgehst.",
+  "info.packSettings": "Das Bild folgt, während du etwas änderst.",
   "info.loadPack": "Liest auch Dateien aus Iris und OptiFine.",
   "info.savePack": "Iris und OptiFine können sie auch lesen.",
   "info.calmDebug": "Die Zahlen wechseln nur viermal pro Sekunde.",

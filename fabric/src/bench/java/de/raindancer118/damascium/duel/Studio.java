@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
@@ -97,7 +98,12 @@ public final class Studio {
 			case "place" -> place(game, parts);
 			case "reload" -> anew(Shading::reload);
 			case "select" -> anew(() -> Shading.select(rest.equals("none") ? "" : rest));
-			case "option" -> anew(() -> change(parts[0], parts[1]));
+			case "option" -> anew(() -> {
+				change(parts[0], parts[1]);
+				Shading.apply();
+			});
+			case "watch" -> anew(() -> Shading.watch(rest.isEmpty() ? Set.of() : Set.of(parts)));
+			case "slide" -> slide(parts[0], parts[1]);
 			case "setting" -> Show.step(PAUSE, () -> Switches.set(parts[0], FarLooks.valueOf(parts[1])));
 			case "key" -> Show.step(PAUSE, () -> press(game, Integer.parseInt(parts[0])));
 			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
@@ -141,17 +147,28 @@ public final class Studio {
 
 	private static void anew(Runnable change) {
 		Show.step(0.3, change);
-		Show.await(() -> !Shading.isLoading());
+		Show.await(() -> !Shading.isWorking());
 		Show.step(1, () -> {
 			var problem = Shading.problem();
 			System.out.println(String.format(Locale.ROOT, "STUDIO pack %s%s", Shading.selected(), problem == null ? "" : ": " + problem));
 		});
 	}
 
+	/** Like somebody who moves a slider. Tells how long the picture took to follow. */
+	private static void slide(String name, String value) {
+		long[] start = {0};
+		Show.step(0, () -> {
+			start[0] = System.nanoTime();
+			change(name, value);
+		});
+		Show.await(() -> !Shading.isBehind());
+		Show.step(0, () -> System.out.println(
+				String.format(Locale.ROOT, "STUDIO %s is %s after %.0f ms", name, value, (System.nanoTime() - start[0]) / 1e6)));
+	}
+
 	private static void change(String name, String value) {
 		try {
 			Shading.change(Shading.selected(), Map.of(name, value));
-			Shading.apply();
 		} catch (IOException broken) {
 			throw new UncheckedIOException(broken);
 		}

@@ -3,9 +3,11 @@ package de.raindancer118.damascium.shading;
 import static org.lwjgl.opengl.GL30C.*;
 
 import de.raindancer118.damascium.batch.Batches;
+import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shaders.Feature;
+import de.raindancer118.damascium.shaders.LiveOptions;
 import de.raindancer118.damascium.shaders.ShaderPack;
 import de.raindancer118.damascium.shaders.StandardMacros;
 import java.io.IOException;
@@ -17,6 +19,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.LongStream;
 import net.minecraft.ChatFormatting;
@@ -37,6 +40,10 @@ public final class Shading {
 	private static final String IRIS = "1.8.8";
 	/** Between two of these the loading screen moves on. */
 	private static final long STEP_NANOS = 25_000_000;
+	/** The same while the pack is still drawn with as it was, nobody should notice it then. */
+	private static final long STEP_ASIDE_NANOS = 3_000_000;
+	/** New options are left alone for this long, a slider that is being moved has the next one soon. */
+	private static final long SETTLING_NANOS = 120_000_000;
 	private static final int PROBLEM_LINES = 4;
 
 	/** Null while nobody can draw the terrain with a pack. */
@@ -52,10 +59,20 @@ public final class Shading {
 	private static boolean isOutdated = true;
 	/** Whether Distant Horizons draws, packs are compiled for one of both. */
 	private static boolean isDistant;
-	/** The pack whose options were changed since they were last read, null if there is none. */
+	/** The pack whose options were changed since the player opened its settings, null if there is none. */
 	private static String changed;
+	/** Whether the chosen pack has to be translated again for that. */
+	private static boolean isOptionMissing;
+	/** From when on, some of {@link System#nanoTime}. */
+	private static long settledAt;
+	/** The options whose sliders the player sees right now. */
+	private static Set<String> watched = Set.of();
+	/** Those that the pack in use tried to keep changeable, see {@link PendingPack#live}. */
+	private static Set<String> drawnLive = Set.of();
 	/** The chosen pack while it is not ready yet, null for none. */
 	private static PendingPack upcoming;
+	/** Whether the upcoming pack is the same with live options, and waits for the first of them to be moved. */
+	private static boolean isSpare;
 	/** Whether the upcoming pack is broken, so there is no point in getting it ready. */
 	private static boolean isUpcomingBroken;
 	/** The dimension of the last picture. */
@@ -123,11 +140,14 @@ public final class Shading {
 
 	/** Opens a pack to show its menu, options and profiles. The caller closes it. */
 	public static ShaderPack open(String name) throws IOException {
-		return opening(name).open();
+		return opening(name, Set.of()).open();
 	}
 
-	/** Asks the graphics card and the game for everything that the pack wants to know. */
-	static Opening opening(String name) {
+	/**
+	 * Asks the graphics card and the game for everything that the pack wants to know.
+	 * @param live options that should stay changeable
+	 */
+	static Opening opening(String name, Set<String> live) {
 		var macros = StandardMacros.of(SharedConstants.getCurrentVersion().getName(), IRIS, system(), glGetString(GL_VERSION),
 				glGetString(GL_SHADING_LANGUAGE_VERSION), glGetString(GL_VENDOR), glGetString(GL_RENDERER), extensions());
 		BiomeUniforms.biomeMacros().forEach(macros::define);
@@ -142,29 +162,71 @@ public final class Shading {
 
 		// Neither the terrain nor the rest hands out patches
 		var usable = EnumSet.complementOf(EnumSet.of(Feature.TESSELLATION_SHADERS));
-		return () -> ShaderPack.open(PackConfig.place(name), ShaderPack.settings(PackConfig.options(name)), macros, usable);
+		return () -> ShaderPack.open(PackConfig.place(name), ShaderPack.settings(PackConfig.options(name)), macros, usable, live);
 	}
 
-	/** Changes options of a pack and keeps the others. They count from {@link #apply} on. */
+	/** Changes options of a pack and keeps the others. The picture follows as fast as it can. */
 	public static void change(String name, Map<String, String> changes) throws IOException {
 		var options = new TreeMap<>(ShaderPack.settings(PackConfig.options(name)));
 		options.putAll(changes);
 		PackConfig.write(PackConfig.options(name), options);
 		changed = name;
+		if (name.equals(selected()) && !takes(changes)) {
+			isOptionMissing = true;
+			settledAt = System.nanoTime() + SETTLING_NANOS;
+		}
 	}
 
-	/** Nobody wants to wait after each of many changes. */
-	public static void apply() {
-		if (changed == null) {
-			return;
+	/** @return false if a pack has to be translated for it that is not on its way yet */
+	private static boolean takes(Map<String, String> changes) {
+		if (upcoming != null) {
+			upcoming.change(changes);
 		}
-		if (changed.equals(selected()) || PackConfig.prepared().contains(changed)) {
+		if (upcoming != null && !isSpare) {
+			return true;
+		}
+		if (pack != null && pack.change(changes)) {
+			return true;
+		}
+		boolean isComing = upcoming != null;
+		isSpare = false;
+		return isComing;
+	}
+
+	/** The player is done with the settings of a pack. */
+	public static void apply() {
+		if (changed != null && (changed.equals(selected()) || PackConfig.prepared().contains(changed))) {
 			Preparation.add(changed);
 		}
-		if (changed.equals(selected())) {
-			reload();
-		}
 		changed = null;
+		settledAt = System.nanoTime();
+	}
+
+	/**
+	 * Gets a second version of the chosen pack ready whose picture can follow these options at once, see {@link LiveOptions}. It takes over
+	 * when the first of them is changed.
+	 * @param options empty once nobody can change them any more. Then the pack goes back to programs that have them written down
+	 */
+	public static void watch(Set<String> options) {
+		if (watched.equals(options)) {
+			return;
+		}
+		watched = Set.copyOf(options);
+		if (isSpare) {
+			cancel();
+		}
+		if (watched.isEmpty() && pack != null && !pack.live().names().isEmpty()) {
+			isOptionMissing = true;
+			settledAt = System.nanoTime();
+		}
+	}
+
+	private static boolean wantsSpare() {
+		return pipeline != null && upcoming == null && !isOptionMissing && !watched.isEmpty() && !watched.equals(drawnLive);
+	}
+
+	private static boolean areNewOptionsDue() {
+		return isOptionMissing && System.nanoTime() - settledAt >= 0;
 	}
 
 	/** @param on whether a pack is prepared even while another one is chosen */
@@ -186,6 +248,9 @@ public final class Shading {
 	 * @param until when to stop
 	 */
 	public static void getReady(long until) {
+		if (areNewOptionsDue() && pipeline == null) {
+			reload();
+		}
 		if (isOutdated && pipeline != null) {
 			close();
 		}
@@ -193,7 +258,7 @@ public final class Shading {
 			return;
 		}
 		if (upcoming == null) {
-			upcoming = new PendingPack(selected(), lastDimension());
+			upcoming = new PendingPack(selected(), lastDimension(), Set.of());
 		}
 		try {
 			upcoming.advance(until);
@@ -211,6 +276,7 @@ public final class Shading {
 	public static void reload() {
 		Distance.isGivenUp = false;
 		isOutdated = true;
+		isOptionMissing = false;
 		cancel();
 	}
 
@@ -256,14 +322,24 @@ public final class Shading {
 		return pipeline;
 	}
 
-	/** Whether {@link #update} has something to do because another pack was chosen, or none. */
+	/** Whether the picture is not yet what the player chose, but another pack, none, or one with other options. */
 	public static boolean isBehind() {
-		return upcoming != null || isOutdated && (pipeline != null || !selected().isEmpty());
+		return upcoming != null && !isSpare || isOptionMissing || isReplacing();
+	}
+
+	/** Whether {@link #update} has something to do. */
+	public static boolean isWorking() {
+		return isBehind() || wantsSpare() || isSpare && !upcoming.isDone();
+	}
+
+	/** Whether there is a pack to wait for before the next picture, so that whatever is made for the current one is lost. */
+	public static boolean isReplacing() {
+		return upcoming != null && pipeline == null || isOutdated && (pipeline != null || !selected().isEmpty());
 	}
 
 	/** Whether the chosen pack is not there yet, so there is nothing to show of the world. */
 	public static boolean isLoading() {
-		return upcoming != null && Minecraft.getInstance().level != null;
+		return upcoming != null && pipeline == null && Minecraft.getInstance().level != null;
 	}
 
 	/** @return how many of its programs are there */
@@ -289,6 +365,16 @@ public final class Shading {
 			replace();
 		} else if (pipeline != null) {
 			checkPipeline();
+		}
+		if (areNewOptionsDue()) {
+			// The pack is drawn with as it was until it is ready anew
+			isOptionMissing = false;
+			problem = null;
+			cancel();
+			begin();
+		} else if (wantsSpare()) {
+			begin();
+			isSpare = upcoming != null;
 		}
 		if (upcoming != null) {
 			advance();
@@ -360,13 +446,14 @@ public final class Shading {
 			cancel();
 		}
 		if (upcoming == null) {
-			upcoming = new PendingPack(selected(), currentDimension());
+			upcoming = new PendingPack(selected(), currentDimension(), watched);
 		}
 	}
 
 	/** Forgets the upcoming pack. */
 	private static void cancel() {
 		isUpcomingBroken = false;
+		isSpare = false;
 		if (upcoming != null) {
 			upcoming.cancel();
 			upcoming = null;
@@ -375,12 +462,32 @@ public final class Shading {
 
 	/** Goes on with the upcoming pack, and draws with it from now on if it is ready. */
 	private static void advance() {
+		boolean wasOn = pipeline != null;
 		try {
-			if (!upcoming.advance(System.nanoTime() + STEP_NANOS)) {
+			if (!upcoming.advance(System.nanoTime() + (pipeline == null ? STEP_NANOS : STEP_ASIDE_NANOS))) {
 				return;
 			}
+			if (isSpare) {
+				if (upcoming.pack().live().names().isEmpty()) {
+					// Nothing here can follow, so there is no use for it
+					drawnLive = upcoming.live;
+					cancel();
+				}
+				return;
+			}
+			if (!upcoming.fits()) {
+				isOptionMissing = true;
+				cancel();
+				return;
+			}
+			if (pipeline != null) {
+				upcoming.continueFrom(pipeline);
+			}
+			// The graphics card may not have room for both
+			close();
 			var next = upcoming.create();
 			pack = upcoming.pack();
+			drawnLive = upcoming.live;
 			pipeline = next;
 			upcoming = null;
 			drawnDimension = Minecraft.getInstance().level.dimension();
@@ -389,13 +496,24 @@ public final class Shading {
 				PackConfig.keep(selected(), PackConfig.DIMENSION, drawnDimension.location().toString());
 			}
 		} catch (IOException | RuntimeException broken) {
+			if (isSpare) {
+				// The sliders are slower without it, but the pack itself runs
+				LOG.info("{} has no version for its sliders: {}", selected, broken.getMessage());
+				drawnLive = upcoming.live;
+				cancel();
+				return;
+			}
 			cancel();
-			if (!Distance.giveUp(broken)) {
+			if (Distance.giveUp(broken)) {
+				isOutdated = true;
+			} else {
 				fail(broken);
 			}
 		}
 		Batches.setPlain(pipeline != null);
-		rebuildTerrain();
+		if (pipeline == null || !wasOn || Engine.current() == null) {
+			rebuildTerrain();
+		}
 	}
 
 	private static void close() {

@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.DoubleBinaryOperator;
 import java.util.function.DoubleUnaryOperator;
-import java.util.function.Supplier;
 
 /**
  * What the operators and functions of an {@link Expression} calculate. Most of them work on each part of a vector, those with a condition
@@ -98,10 +97,10 @@ final class ExpressionFunctions {
 
 	/**
 	 * @param with the arguments
-	 * @param seconds how long the last picture took
+	 * @param smoothed where those of the smooth function belong
 	 * @return null if there is no such function with so many arguments
 	 */
-	static Node call(String name, List<Node> with, Supplier<Float> seconds) {
+	static Node call(String name, List<Node> with, SmoothedValues smoothed) {
 		int count = with.size();
 		if (count == 1 && OF_ONE.containsKey(name)) {
 			var operator = OF_ONE.get(name);
@@ -121,7 +120,7 @@ final class ExpressionFunctions {
 			case "equals" -> count != 3 ? null : isClose(with.get(0), with.get(1), with.get(2));
 			case "random" -> count != 0 && count != 2 ? null : random(with);
 			case "randomInt" -> count > 2 ? null : randomInt(with);
-			case "smooth" -> count < 1 || count > 4 ? null : smooth(with, seconds);
+			case "smooth" -> count < 1 || count > 4 ? null : smooth(with, smoothed);
 			default -> name.equals("vec" + count) ? vector(with) : null;
 		};
 	}
@@ -197,13 +196,13 @@ final class ExpressionFunctions {
 	}
 
 	/** smooth(value), smooth(value, up and down) or smooth(value, up, down), each also with a number in front. */
-	private static Node smooth(List<Node> with, Supplier<Float> seconds) {
+	private static Node smooth(List<Node> with, SmoothedValues smoothed) {
 		int value = with.size() > 1 && with.getFirst() instanceof Literal ? 1 : 0;
-		var smooth = new SmoothedValue();
+		var smooth = smoothed.add();
 		return number(() -> {
 			float up = with.size() > value + 1 ? with.get(value + 1).get()[0] : 1;
 			float down = with.size() > value + 2 ? with.get(value + 2).get()[0] : up;
-			return smooth.follow(with.get(value).get()[0], up, down, seconds.get());
+			return smooth.follow(with.get(value).get()[0], up, down, smoothed.seconds.get());
 		});
 	}
 

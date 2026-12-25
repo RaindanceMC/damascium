@@ -23,6 +23,7 @@ class PackPageTest {
 	Path folder;
 	private final Map<String, String> saved = new HashMap<>();
 	private final List<String> entered = new ArrayList<>();
+	private Set<String> watched = Set.of();
 
 	private final ShaderPacks packs = new ShaderPacks() {
 		@Override
@@ -51,6 +52,11 @@ class PackPageTest {
 		@Override
 		public void change(String name, Map<String, String> values) {
 			saved.putAll(values);
+		}
+
+		@Override
+		public void watch(Set<String> options) {
+			watched = options;
 		}
 
 		@Override
@@ -123,6 +129,16 @@ class PackPageTest {
 
 	private static Option<?> find(Pages page, String name) {
 		return page.groups().stream().flatMap(List::stream).filter(option -> option.name().equals(name)).findFirst().orElseThrow();
+	}
+
+	/** Only a number can become a uniform. */
+	@Test
+	void numbersOfTheOpenScreenAreWatched() throws IOException {
+		var page = new PackPage(packs, "Pack.zip", "en_us", key -> key);
+		page.page("LIGHT", screen -> {});
+		assertEquals(Set.of("SHADOWS"), watched);
+		page.page("", screen -> {});
+		assertEquals(Set.of("STYLE"), watched);
 	}
 
 	@Test

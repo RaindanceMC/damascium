@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -91,7 +93,9 @@ class TranslucentSorterTest {
 		assertEquals(List.of(close), replaced.stream().map(Replaced::section).toList());
 		replaced.clear();
 		moveTo(17);
-		assertEquals(List.of(close, far), replaced.stream().map(Replaced::section).toList());
+		// Two threads sort them, either may be the first
+		assertEquals(Set.of(close, far), replaced.stream().map(Replaced::section).collect(Collectors.toSet()));
+		assertEquals(2, replaced.size());
 	}
 
 	@Test

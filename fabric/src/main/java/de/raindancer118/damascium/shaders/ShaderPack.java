@@ -72,13 +72,15 @@ public final class ShaderPack implements AutoCloseable {
 	/** Programs that do not run with these options, named like "world0/composite". */
 	private final Set<String> disabled = new HashSet<>();
 	private final Options options;
+	private final LiveOptions live = new LiveOptions();
 	private final PackProperties properties;
 	private final Profiles profiles;
 	private final Menu menu;
 	private final Ids ids;
 	private volatile boolean closed;
 
-	private ShaderPack(PackSource source, Map<String, String> saved, Macros standard, Set<Feature> usable) throws IOException {
+	private ShaderPack(PackSource source, Map<String, String> saved, Macros standard, Set<Feature> usable, Set<String> live)
+			throws IOException {
 		this.source = source;
 		this.standard = standard;
 		findDimensions();
@@ -100,6 +102,7 @@ public final class ShaderPack implements AutoCloseable {
 		options.defineIn(idMacros);
 		ids = new Ids(preprocessed("/block.properties", idMacros), preprocessed("/item.properties", idMacros),
 				preprocessed("/entity.properties", idMacros), warnings);
+		makeLive(live);
 	}
 
 	/**
@@ -107,15 +110,21 @@ public final class ShaderPack implements AutoCloseable {
 	 * @param saved values of options that the player changed, see {@link #settings}
 	 * @param standard the macros of {@link StandardMacros} and whatever else is known about the game
 	 * @param usable what the driver and the renderer can do
+	 * @param live options that {@link #change} should be able to change, where that works
 	 */
-	public static ShaderPack open(Path path, Map<String, String> saved, Macros standard, Set<Feature> usable) throws IOException {
+	public static ShaderPack open(Path path, Map<String, String> saved, Macros standard, Set<Feature> usable, Set<String> live)
+			throws IOException {
 		var source = PackSource.open(path);
 		try {
-			return new ShaderPack(source, saved, standard, usable);
+			return new ShaderPack(source, saved, standard, usable, live);
 		} catch (IOException | RuntimeException failed) {
 			source.close();
 			throw failed;
 		}
+	}
+
+	public static ShaderPack open(Path path, Map<String, String> saved, Macros standard, Set<Feature> usable) throws IOException {
+		return open(path, saved, standard, usable, Set.of());
 	}
 
 	/** Reads the changed options that Iris and OptiFine keep in a .txt next to the pack. */
@@ -125,6 +134,21 @@ public final class ShaderPack implements AutoCloseable {
 
 	public Options options() {
 		return options;
+	}
+
+	/** What {@link #change} has power over. */
+	public LiveOptions live() {
+		return live;
+	}
+
+	/**
+	 * Changes options while the pack is in use.
+	 * @return false if it has to be opened again for that, then nothing has changed
+	 */
+	public boolean change(Map<String, String> changes) {
+		boolean areAllLive = changes.entrySet().stream()
+				.allMatch(change -> live.uniform(change.getKey()) != null || change.getValue().equals(options.value(change.getKey())));
+		return areAllLive && live.change(changes);
 	}
 
 	public PackProperties properties() {
@@ -210,9 +234,32 @@ public final class ShaderPack implements AutoCloseable {
 			throw new IllegalStateException("The pack is closed");
 		}
 		String folder = folder(id);
-		var sources = programs.get(folder).parallelStream().filter(name -> !isDisabled(folder, name)).collect(Collectors.toConcurrentMap(
-				Function.identity(), name -> Preprocessor.glsl(unit(PackPath.resolve(folder, name)), this::unit, shaderMacros, warnings)));
+		var sources = sources(folder);
+		while (live.settle()) {
+			units.clear();
+			sources = sources(folder);
+		}
 		return new Dimension(folder, sources, properties, warnings);
+	}
+
+	private Map<String, Preprocessor.Result> sources(String folder) {
+		return programs.get(folder).parallelStream().filter(name -> !isDisabled(folder, name)).collect(
+				Collectors.toConcurrentMap(Function.identity(),
+						name -> Preprocessor.glsl(unit(PackPath.resolve(folder, name)), this::unit, shaderMacros, live, warnings)));
+	}
+
+	private void makeLive(Set<String> names) throws IOException {
+		for (var name : names) {
+			if (options.get(name) != null) {
+				live.add(options.get(name), options.value(name));
+			}
+		}
+		for (var file : List.of("/shaders.properties", "/block.properties", "/item.properties", "/entity.properties")) {
+			live.fixNamesIn(text(file));
+		}
+		// With other values it may be another profile
+		profiles.all().stream().filter(profile -> !profile.disabled().isEmpty()).flatMap(profile -> profile.values().keySet().stream())
+				.forEach(live::fix);
 	}
 
 	/** Changes with the pack, its options, the macros, the features and the translation. */
@@ -355,7 +402,7 @@ public final class ShaderPack implements AutoCloseable {
 					}
 					file = SourceFile.of(path, text);
 				}
-				return Unit.glsl(options.apply(file), warnings);
+				return Unit.glsl(options.apply(file, live), warnings);
 			} catch (IOException broken) {
 				throw new PackException("Cannot read " + path, broken);
 			}

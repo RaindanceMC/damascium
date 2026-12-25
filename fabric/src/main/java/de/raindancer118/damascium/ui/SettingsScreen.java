@@ -13,6 +13,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
@@ -229,11 +230,11 @@ public final class SettingsScreen extends Screen {
 		fill();
 	}
 
-	/** Its options only count from here on, so that nobody has to wait after each of them. */
 	private void leavePack() {
 		innerPages.clear();
 		if (packPage != null) {
 			packPage = null;
+			PackFolder.packs.watch(Set.of());
 			PackFolder.packs.apply();
 		}
 	}

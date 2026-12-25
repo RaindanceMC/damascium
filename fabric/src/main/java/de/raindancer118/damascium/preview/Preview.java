@@ -227,10 +227,10 @@ public final class Preview {
 		if (picture == null || picture.width != width || picture.height != height) {
 			resize(width, height);
 		}
-		if (game.level == null && Shading.isBehind()) {
+		if (game.level == null && Shading.isWorking()) {
 			// In a world its own pictures do that
+			isDue |= Shading.isBehind();
 			within(Shading::update);
-			isDue = true;
 		}
 		if (isDue) {
 			ask();
@@ -329,7 +329,7 @@ public final class Preview {
 		game.gameRenderer.renderLevel(DeltaTracker.ONE);
 		game.getProfiler().pop();
 		renderer.doEntityOutline();
-		boolean isWhole = missing == 0 && isBuilt() && !Shading.isLoading();
+		boolean isWhole = missing == 0 && isBuilt() && !Shading.isBehind();
 		if (isWhole || System.nanoTime() - changed > HOLD_NANOS) {
 			copy(target, picture);
 			isPictureThere = true;

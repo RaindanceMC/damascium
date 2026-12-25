@@ -31,10 +31,8 @@ final class Terrain implements TerrainPasses {
 	private static final int TRANSLUCENT = 3;
 	/** The map moves in steps, by up to one and a half of them along each axis. This is how many that are along its diagonal. */
 	private static final float MOST_STEPS = 1.5F * Mth.sqrt(3);
-	private static int versions;
 
 	private final Pipeline pipeline;
-	private final int version = ++versions;
 	/** Asked for every side of a block, so nobody looks them up by name again. */
 	private final boolean shadesItself;
 	private final boolean occlusionInAlpha;
@@ -334,7 +332,9 @@ final class Terrain implements TerrainPasses {
 	}
 
 	@Override
-	public int version() {
-		return version;
+	public boolean needsMeshesOf(TerrainPasses other) {
+		return other instanceof Terrain before && shadesItself == before.shadesItself && occlusionInAlpha == before.occlusionInAlpha
+				&& occlusion() == before.occlusion() && everyShadow() == before.everyShadow()
+				&& pipeline.packIds.isSameForBlocks(before.pipeline.packIds);
 	}
 }

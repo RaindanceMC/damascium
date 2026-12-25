@@ -70,10 +70,17 @@ class SettingsTest {
 				"tooltipPictures");
 		var living = Arrays.stream(Living.class.getRecordComponents()).map(RecordComponent::getName).toList();
 		for (var field : Settings.class.getFields()) {
-			if (field.getType() == boolean.class && !living.contains(field.getName())) {
-				assertEquals(!optional.contains(field.getName()), field.getBoolean(settings), field.getName());
+			String name = field.getName();
+			if (field.getType() == boolean.class) {
+				assertEquals(!optional.contains(name) && !living.contains(name), field.getBoolean(settings), name);
 			}
 		}
+	}
+
+	/** Whoever wants another look than that of Minecraft asks for it. */
+	@Test
+	void nothingLivesAtFirst() {
+		assertEquals(Living.NONE, Living.of(new Settings(folder.resolve("none.properties"))));
 	}
 
 	@Test

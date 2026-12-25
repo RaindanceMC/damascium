@@ -229,3 +229,52 @@ If the depth is not there yet, because all at once was faster, `iris_IsNearDrawn
 includes what is saved here.
 
 `SkyBehindTerrainTest` draws random packs both ways. `-Dduel.proof=true` paints `F` in `Q` as well and counts what is left of it, and `-Dduel.twin=covered` compares pictures with and without.
+
+## 19. What is the same for all corners is worked out for each pixel
+
+Many packs find the direction of the sun in the vertex shader and hand it on as `flat`, so that every pixel has it for free. For a rectangle over the whole screen that is right. Terrain often has triangles as small as a pixel, and the graphics card
+stores what is handed on for each of them. `SteadyValues` moves such a value into the fragment shader of terrain, near and far.
+
+*It is the same value.* Let `v` be handed on. It moves only if all of this holds, otherwise it stays:
+
+* **There is one definition.** In the whole vertex shader exactly one statement writes to `v` or a part of it, it reads `v = e;`, and it stands in main() outside of every other brace, condition and loop. So wherever main() ends, `v` is `e`. Where a function
+  has `out` parameters, a `v` as a whole argument counts as written.
+* **`e` knows nothing about the corner.** It is made only of uniforms that are no textures, constants, functions of GLSL without side effects, variables with one definition in the same sense that stands before, and functions of the pack made only of the same.
+  Attributes, `gl_VertexID` and everything else with `gl_` stop it.
+* **The names mean the same.** What comes along gets names of its own. A uniform keeps its name, and stops it if the fragment shader means something else by it. Uniforms are shared by all stages of a program.
+
+`flat` hands on the value of one corner without changing it, and all corners have `e`. So before and after, the pixel sees `e` for the same uniforms. ∎
+
+GLSL only promises that two shaders calculate the same bits if they say so, so `e` may differ in its last bit between the stages. For numbers around 1 that is 1/8388608, while a step of the picture is 1/255.
+
+`SteadyValuesTest` checks what moves and what stays, `RealPackTest` compiles whole packs with it.
+
+## 20. Other options, the same meshes
+
+When an option of a pack changes, the whole pack is translated again. It gets its programs beside the game (14) while the old ones go on drawing. Between two pictures the new ones take over. Until now everything around the player had to be built again
+after that, although most options only change colors. `Engine.keepsUp` keeps the meshes if it can.
+
+*They are the ones that would be built.* A mesh is made of the blocks and their models, which no pack touches, and of what `TerrainPasses` answers about them: the number and the layer of each block state, whether it darkens the sides itself, where the
+ambient occlusion belongs and how strong it is (`MeshStyle`). `Terrain.needsMeshesOf` compares all of these answers, for every block state there is. It also compares `everyShadow`, which decides which sections are built at all. If one of them differs, there is
+a new engine as before. The way a mesh lies in memory is the same for all packs. ∎
+
+*Nothing is left out by mistake.* How far the old programs moved the corners says nothing about the new ones. So `CornerFeedback` starts from the beginning, as with a new engine, and lemma 8 of [PROOF.md](../PROOF.md) holds from the first picture on.
+
+*The picture goes on.* Many packs mix a picture with the last one, or work on their sky a bit at a time. `Pipeline.continueFrom` therefore hands everything over that the pack keeps from one picture to the next: buffers that it does not clear, images and
+storage buffers, clocks and smoothed values, each if the new version asks for exactly the same one. The first new picture then finds what it would have found with the old programs. Whatever has another size or format begins empty, as it does when a pack is
+chosen. ∎
+
+## 21. Sliders without waiting
+
+Who moves a slider of a pack wants to see what it does. On such a page a second version of the pack gets ready in which these options are uniforms (`LiveOptions`), and it takes over with the first change. After that a new value only has to be handed to the
+graphics card.
+
+*It is the program that the pack would have with the new value*, as far as it can be read:
+
+* **The same branches.** The preprocessor decides each condition with a live option by its value of now, and writes down the condition and the answer. A new value is only taken if all of them would be answered the same way. Otherwise the pack is translated
+  again (20).
+* **The same places.** What is left of the option after that stands in expressions, where a uniform of the same type and value means the same. A `const` that is made of it loses this word, and so does each that is made of that one. The value is the same, it is
+  only worked out for each pixel. Where GLSL wants a constant, behind `case` and `layout` and between brackets, the option is written down as always. The same goes for a constant that Damascium looks for by its name, such as `sunPathRotation`, and for an
+  option that a .properties file mentions, or that belongs to a profile which turns programs off.
+
+The driver may round differently when it does not know a number in advance. So this is only for as long as the page is open: afterwards the pack goes back to programs with all values written down, which are the ones that everything else in here is about.

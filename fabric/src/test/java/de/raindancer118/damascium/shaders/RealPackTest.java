@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
@@ -167,6 +168,32 @@ public class RealPackTest {
 		}
 		assertEquals(List.of(), failures);
 		assertTrue(count > 50, count + " programs");
+	}
+
+	/** While somebody moves sliders, their numbers are uniforms. Here all of them at once. */
+	@Test
+	void slidersAreValidAsUniforms(@TempDir Path folder) throws Exception {
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
+		var failures = new ArrayList<String>();
+		for (var path : packs()) {
+			Set<String> options;
+			try (var pack = open(path, Map.of(), false)) {
+				options = pack.menu().screens.values().stream().flatMap(screen -> screen.entries().stream())
+						.filter(entry -> entry.kind() == Menu.Kind.OPTION).map(Menu.Entry::name).collect(Collectors.toSet());
+			}
+			try (var pack = ShaderPack.open(path, Map.of(), macros(false), EnumSet.allOf(Feature.class), options)) {
+				for (var dimension : DIMENSIONS) {
+					for (var entry : translate(pack.dimension(dimension), pulled(), false).entrySet()) {
+						String error = Glslang.check(folder, entry.getValue());
+						if (error != null) {
+							failures.add(path.getFileName() + " " + dimension + " " + entry.getKey() + ": " + error);
+						}
+					}
+				}
+				System.out.println(path.getFileName() + ": " + pack.live().names().size() + " of " + options.size() + " options are live");
+			}
+		}
+		assertEquals(List.of(), failures);
 	}
 
 	@Test

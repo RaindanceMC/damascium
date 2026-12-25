@@ -23,7 +23,7 @@ final class PackPainter {
 		TerrainPasses.provide(PackPainter::inputs);
 	}
 
-	final TerrainPasses passes;
+	TerrainPasses passes;
 	final CornerFeedback feedback = new CornerFeedback();
 	private final Map<Integer, Program> programs = new HashMap<>();
 	private final Trial trial = new Trial();
@@ -31,6 +31,13 @@ final class PackPainter {
 
 	PackPainter(TerrainPasses passes) {
 		this.passes = passes;
+	}
+
+	/** Goes on with a pack that needs the same meshes. The numbers of the old programs may already belong to its own. */
+	void follow(TerrainPasses next) {
+		passes = next;
+		programs.clear();
+		feedback.restart(next.reshapes());
 	}
 
 	/** Loads the class. From then on packs know what their programs get from Damascium. */

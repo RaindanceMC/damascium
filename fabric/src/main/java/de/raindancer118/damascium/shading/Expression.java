@@ -4,7 +4,6 @@ import de.raindancer118.damascium.shaders.PackException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * The formulas behind the uniforms that a pack defines itself.
@@ -36,23 +35,23 @@ final class Expression {
 		{"*", "/", "%"}};
 	private final String text;
 	private final Function<String, Node> names;
-	private final Supplier<Float> seconds;
+	private final SmoothedValues smoothed;
 	private int at;
 	private int depth;
 	private int operations;
 
-	private Expression(String text, Function<String, Node> names, Supplier<Float> seconds) {
+	private Expression(String text, Function<String, Node> names, SmoothedValues smoothed) {
 		this.text = text;
 		this.names = names;
-		this.seconds = seconds;
+		this.smoothed = smoothed;
 	}
 
 	/**
 	 * @param names what a word means, null for words that nobody knows
-	 * @param seconds how long the last picture took, for the smooth function
+	 * @param smoothed where those of the smooth function belong
 	 */
-	static Node read(String text, Function<String, Node> names, Supplier<Float> seconds) {
-		var reader = new Expression(text, names, seconds);
+	static Node read(String text, Function<String, Node> names, SmoothedValues smoothed) {
+		var reader = new Expression(text, names, smoothed);
 		var node = reader.level(0);
 		reader.space();
 		if (reader.at < text.length()) {
@@ -196,7 +195,7 @@ final class Expression {
 		}
 		if (take("(")) {
 			var arguments = arguments();
-			var call = ExpressionFunctions.call(name, arguments, seconds);
+			var call = ExpressionFunctions.call(name, arguments, smoothed);
 			if (call == null) {
 				throw broken("no function " + name + " with " + arguments.size() + " arguments");
 			}

@@ -20,4 +20,9 @@ final class SmoothedValue {
 		}
 		return value;
 	}
+
+	void continueFrom(SmoothedValue before) {
+		value = before.value;
+		hasStarted = before.hasStarted;
+	}
 }

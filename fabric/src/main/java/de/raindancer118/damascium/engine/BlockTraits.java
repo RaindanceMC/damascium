@@ -154,6 +154,11 @@ public final class BlockTraits {
 		current++;
 	}
 
+	/** Everything that is known stays right, but the last pack is not kept alive any longer. */
+	static void follow(TerrainPasses same) {
+		passes = same;
+	}
+
 	private static boolean isMinecrafts(Class<?> type) {
 		return type.getName().startsWith("net.minecraft.");
 	}

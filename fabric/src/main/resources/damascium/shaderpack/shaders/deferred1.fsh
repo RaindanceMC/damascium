@@ -35,6 +35,9 @@ uniform bool hasCeiling;
 #include "/lib/veil.glsl"
 #endif
 #include "/lib/seasons.glsl"
+#if LIGHTNING > 0
+#include "/lib/storm.glsl"
+#endif
 #if RELIEF > 0
 #include "/lib/relief.glsl"
 #endif
@@ -156,7 +159,7 @@ void main() {
 #if SEASON > 0
 			paint = inSeason(paint, green, material, world, normal, levels.y);
 #endif
-			float open = seen == NEAR && normal.y > 0.9 && !isPlant && material < HAND ? levels.y : 0.0;
+			float open = seen == NEAR && normal.y > 0.9 && !isPlant && material != LEAVES && material != HANGING && material < HAND ? levels.y : 0.0;
 #if WET_GROUND > 0
 			paint *= 1.0 - 0.28 * WET_GROUND / 100.0 * damp * rainy * smoothstep(0.80, 0.95, levels.y);
 #endif
@@ -227,6 +230,11 @@ void main() {
 			// What shines itself lies in its own light
 			if (rayed.a > 0.0 && seen == NEAR && !shines(material)) {
 				arrives = mix(arrives, straight * reached + lightOfRays(normal, levels, color.a, rayed.rgb), rayed.a * insideVolume(scene));
+			}
+#endif
+#if LIGHTNING > 0
+			if (isStruck()) {
+				arrives += boltLight(scene, normal, hasSkylight ? openSky(levels.y) : 1.0) * color.a;
 			}
 #endif
 			picture = paint * arrives;
@@ -321,6 +329,11 @@ void main() {
 		vec4 cloud = textureLod(colortex4, uv, 0.0);
 #endif
 		picture = picture * cloud.a + cloud.rgb;
+	}
+#endif
+#if LIGHTNING > 0
+	if (isStruck()) {
+		picture += boltAir(scene / away, seen == NOTHING ? 1e4 : away);
 	}
 #endif
 	float bow = hasSkylight && isEyeInWater == 0 ? rainbowNow(sun) : 0.0;

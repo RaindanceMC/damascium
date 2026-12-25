@@ -39,6 +39,7 @@ final class Preprocessor {
 
 	private final Function<String, Unit> files;
 	private final Macros macros;
+	private final LiveOptions live;
 	private final Warnings warnings;
 	/** Not so for .properties files. */
 	private final boolean isGlsl;
@@ -55,18 +56,23 @@ final class Preprocessor {
 	/** How many calls of {@link #expand} lie inside each other. */
 	private int depth;
 
-	private Preprocessor(Function<String, Unit> files, Macros macros, Warnings warnings, boolean isGlsl) {
+	private Preprocessor(Function<String, Unit> files, Macros macros, LiveOptions live, Warnings warnings, boolean isGlsl) {
 		this.files = files;
 		this.macros = macros.copy();
+		this.live = live;
 		this.warnings = warnings;
 		this.isGlsl = isGlsl;
 	}
 
 	/** @param files gives the file for a path and throws a PackException if there is none */
-	static Result glsl(Unit unit, Function<String, Unit> files, Macros macros, Warnings warnings) {
-		var run = new Preprocessor(files, macros, warnings, true);
+	static Result glsl(Unit unit, Function<String, Unit> files, Macros macros, LiveOptions live, Warnings warnings) {
+		var run = new Preprocessor(files, macros, live, warnings, true);
 		run.runFile(unit);
-		return new Result(run.version, run.extensions, run.out);
+		return live.declared(new Result(run.version, run.extensions, run.out));
+	}
+
+	static Result glsl(Unit unit, Function<String, Unit> files, Macros macros, Warnings warnings) {
+		return glsl(unit, files, macros, new LiveOptions(), warnings);
 	}
 
 	/**
@@ -74,7 +80,7 @@ final class Preprocessor {
 	 * Iris.
 	 */
 	static String properties(Unit unit, Macros macros, Warnings warnings) {
-		var run = new Preprocessor(null, macros, warnings, false);
+		var run = new Preprocessor(null, macros, new LiveOptions(), warnings, false);
 		run.unit = unit;
 		var text = new StringBuilder();
 		for (int i = 0; i < unit.parts.length;) {
@@ -192,7 +198,7 @@ final class Preprocessor {
 				top = new Feed(part.tokens, null, null);
 				var tokens = new ArrayList<Token>();
 				expand(tokens, true);
-				yield Condition.test(tokens, warnings, place());
+				yield live.test(tokens, warnings, place());
 			}
 		};
 	}

@@ -78,6 +78,12 @@ final class Buffers {
 		}
 	}
 
+	/**
+	 * What another version of the same pack leaves for the next picture.
+	 * @param second 0 if there was only one texture
+	 */
+	private record Past(int width, int height, int first, int second) {}
+
 	private static final float[] WHITE = {1, 1, 1, 1};
 	/** Black, and without any alpha. */
 	private static final float[] NOTHING = new float[4];
@@ -98,6 +104,10 @@ final class Buffers {
 	private final int[][] textures;
 	/** One for each texture, only to clear it. The graphics card has a shortcut for that, but not for clearing a texture directly. */
 	private final int[][] framebuffers;
+	/** By texture and buffer, whether there is something in it that the next picture may want to see. */
+	private final boolean[][] isKept;
+	/** By buffer, null for those that begin empty. */
+	private final Past[] past;
 	final int[] widths;
 	final int[] heights;
 	private final List<Surface> surfaces = new ArrayList<>();
@@ -115,6 +125,8 @@ final class Buffers {
 		swaps = new boolean[count];
 		textures = new int[2][count];
 		framebuffers = new int[2][count];
+		isKept = new boolean[2][count];
+		past = new Past[count];
 		widths = new int[count];
 		heights = new int[count];
 	}
@@ -180,13 +192,31 @@ final class Buffers {
 		}
 	}
 
+	/** Before {@link #create}: takes over what is kept from one picture to the next. */
+	void continueFrom(Buffers before) {
+		for (int i = 0; i < Math.min(count(), before.count()); i++) {
+			boolean isAlike = used[i] && before.used[i] && format(i).equals(before.format(i)) && hasMipmaps[i] == before.hasMipmaps[i];
+			if (isAlike && !wishes[i].clear && !before.wishes[i].clear) {
+				past[i] = before.release(i);
+			}
+		}
+	}
+
+	/** Nobody deletes these textures any more. */
+	private Past release(int buffer) {
+		var released = new Past(widths[buffer], heights[buffer], texture(buffer, false), hasBoth[buffer] ? texture(buffer, true) : 0);
+		textures[0][buffer] = 0;
+		textures[1][buffer] = 0;
+		return released;
+	}
+
 	void create(int width, int height) {
 		create(width, height, new BitSet(), width, height);
 	}
 
 	/** @param enlarged the buffers whose size goes by the window */
 	void create(int width, int height, BitSet enlarged, int windowWidth, int windowHeight) {
-		delete();
+		deleteTextures();
 		for (int i = 0; i < count(); i++) {
 			if (used[i]) {
 				var size = sizes.get(i);
@@ -196,6 +226,7 @@ final class Buffers {
 				createTextures(i);
 			}
 		}
+		deletePast();
 		for (var surface : surfaces) {
 			surface.create();
 			if (surface.buffers.length == 0) {
@@ -206,8 +237,20 @@ final class Buffers {
 	}
 
 	private void createTextures(int buffer) {
+		var kept = past[buffer];
+		if (kept != null && kept.width == widths[buffer] && kept.height == heights[buffer]) {
+			textures[0][buffer] = kept.first;
+			textures[1][buffer] = hasBoth[buffer] ? kept.second : 0;
+			past[buffer] = hasBoth[buffer] ? null : new Past(0, 0, 0, kept.second);
+			areSwapped = false;
+		}
 		for (int side = 0; side < textureCount(buffer); side++) {
-			textures[side][buffer] = createTexture(buffer);
+			isKept[side][buffer] = textures[side][buffer] != 0;
+			if (isKept[side][buffer]) {
+				GlTextures.setSampling(textures[side][buffer], filter(buffer));
+			} else {
+				textures[side][buffer] = createTexture(buffer);
+			}
 			framebuffers[side][buffer] = glCreateFramebuffers();
 			glNamedFramebufferTexture(framebuffers[side][buffer], GL_COLOR_ATTACHMENT0, textures[side][buffer], 0);
 		}
@@ -228,7 +271,7 @@ final class Buffers {
 	/**
 	 * Empties what the pack wants to be empty at the start of a picture, as far as anybody would see it.
 	 *
-	 * @param isFresh whether the textures are new, then all of them are emptied
+	 * @param isFresh whether the textures are new, then all of them are emptied that hold nothing from before
 	 * @param fog null for the buffers of the shadow
 	 */
 	void clear(boolean isFresh, float[] fog) {
@@ -238,7 +281,7 @@ final class Buffers {
 			}
 			float[] color = clearColor(i, fog);
 			for (int side = 0; side < textureCount(i); side++) {
-				if (isFresh || leftovers == null || leftovers.areSeen(i, side == 1)) {
+				if (isFresh ? !isKept[side][i] : leftovers == null || leftovers.areSeen(i, side == 1)) {
 					clear(framebuffers[side][i], format(i), color);
 				}
 			}
@@ -300,6 +343,21 @@ final class Buffers {
 	}
 
 	void delete() {
+		deleteTextures();
+		deletePast();
+	}
+
+	private void deletePast() {
+		for (int i = 0; i < past.length; i++) {
+			if (past[i] != null) {
+				glDeleteTextures(past[i].first);
+				glDeleteTextures(past[i].second);
+				past[i] = null;
+			}
+		}
+	}
+
+	private void deleteTextures() {
 		for (int side = 0; side < 2; side++) {
 			glDeleteTextures(textures[side]);
 			glDeleteFramebuffers(framebuffers[side]);

@@ -59,6 +59,15 @@ class PackIdsTest {
 		assertFalse(names.refresh());
 	}
 
+	/** Most options of a pack have nothing to do with its blocks, then the meshes can stay. */
+	@Test
+	void sameNumbersAreFoundOut() throws ReflectiveOperationException {
+		var names = names("block.7=stone dirt\nlayer.cutout=glass");
+		assertTrue(names.isSameForBlocks(names("block.7=dirt stone\nlayer.cutout=glass")));
+		assertFalse(names.isSameForBlocks(names("block.7=stone\nlayer.cutout=glass")));
+		assertFalse(names.isSameForBlocks(names("block.7=stone dirt")));
+	}
+
 	private static void tag(Block block) {
 		BuiltInRegistries.BLOCK.bindTags(Map.of(SHINY, List.of(BuiltInRegistries.BLOCK.wrapAsHolder(block))));
 	}

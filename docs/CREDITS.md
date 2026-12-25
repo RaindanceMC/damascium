@@ -15,3 +15,8 @@ Ideas came from others, too, with code of our own:
 - **ModernFix** (embeddedt, LGPL-3.0): walls share their shapes.
 - **OptiFine** (sp614x): the format in which resource packs bring models and animations for mobs, from its public documentation. **Fresh Animations** (FreshLX) is the pack it was tried with, and is not part of the mod.
 - **Lithium** (CaffeineMC, LGPL-3.0): skipping whole sections in block collisions, looking up entity sections directly, counting entities others can collide with by class, storage columns for places of villagers, flat lists of behaviors, a shape of its own for full blocks, cheaper counting and packing of sections.
+- **Distant Horizons** (James Seibel and contributors, LGPL-3.0): land beyond the render distance in simpler and simpler forms, and the programs of shader packs for it, from its public interface. How we find, store and draw that land is worked out in [horizon.md](proof/horizon.md).
+- **Complementary Reimagined** (EminGT): the soft and warm look that our own shader pack is after. Nothing of it is in our pack, its shaders and pictures are made from scratch.
+- **Honeydusk** (Exocutor, LGPL-3.0): that a mod for speed can also have a living world, and which effects people like there.
+- **labPBR**: the format of normal and specular maps in resource packs, from its public documentation.
+- **Stochastic Simplification of Aggregate Detail** (Cook, Halstead, Planck, Ryu, 2007): fewer and wider blades of grass in the distance.

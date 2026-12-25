@@ -16,7 +16,7 @@ class ExpressionTest {
 			() -> new float[] {++asked});
 
 	private Expression.Node read(String text) {
-		return Expression.read(text, names::get, () -> SECONDS);
+		return Expression.read(text, names::get, new SmoothedValues(() -> SECONDS));
 	}
 
 	private float number(String text) {

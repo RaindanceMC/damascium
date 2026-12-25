@@ -63,7 +63,7 @@ public final class Preparation {
 
 	private Preparation(String name) {
 		this.name = name;
-		opening = Shading.opening(name);
+		opening = Shading.opening(name, Set.of());
 		// Programs also depend on who translates them, on the driver and on whether the terrain takes part
 		var maker = String.join(" ", Platform.version(), String.valueOf(Shading.terrainInputs() != null), glGetString(GL_RENDERER),
 				glGetString(GL_VERSION));

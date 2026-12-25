@@ -47,6 +47,7 @@ final class WorldUniforms {
 	final Map<String, UniformValue> values = table.values;
 	/** What the draw at hand is about. */
 	final DrawUniforms draw = new DrawUniforms();
+	final SmoothedValues smoothed = new SmoothedValues(this::frameTime);
 	private final BiomeUniforms biome = new BiomeUniforms();
 	private final Directives directives;
 	/** Those that some program asks for and that are the same for a whole picture. */
@@ -91,6 +92,24 @@ final class WorldUniforms {
 		addDimension();
 		new SmoothUniforms(this, biome, directives).addTo(table);
 		draw.addTo(table);
+	}
+
+	/** Before the first picture: the pictures go on where another version of the same pack has stopped. */
+	void continueFrom(WorldUniforms before) {
+		smoothed.continueFrom(before.smoothed);
+		frame = before.frame;
+		time = before.time;
+		beganAt = before.beganAt;
+		view.set(before.view);
+		projection.set(before.projection);
+		distance.projection.set(before.distance.projection);
+		camera = before.camera;
+		position = before.position;
+		System.arraycopy(before.shift, 0, shift, 0, shift.length);
+	}
+
+	private float frameTime() {
+		return frameTime;
 	}
 
 	/** To be called when all programs are there, what none of them asks for does not have to follow the game. */
@@ -323,6 +342,10 @@ final class WorldUniforms {
 	/** @param to gets the way from the camera to any bolt of lightning and a 1, or only zeros without one */
 	private void findLightning(float[] to) {
 		Arrays.fill(to, 0);
+		if (GAME.options.hideLightningFlash().get()) {
+			// For some players flashes are more than unpleasant, so packs do not get to know of any
+			return;
+		}
 		for (var entity : level().entitiesForRendering()) {
 			if (entity instanceof LightningBolt) {
 				var way = entity.getPosition(partialTick).subtract(camera);

@@ -152,6 +152,6 @@ public interface TerrainPasses {
 	/** How strong the ambient occlusion is, 0 to 1. */
 	float occlusion();
 
-	/** Changes whenever the answers of the last five questions may have changed. The meshes have to be built again then. */
-	int version();
+	/** Whether the meshes that were built for another pack, or for other options of the same one, are right for this one as well. */
+	boolean needsMeshesOf(TerrainPasses other);
 }

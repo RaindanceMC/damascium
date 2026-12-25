@@ -58,6 +58,11 @@ public final class PackIds {
 		return !blocks.equals(before);
 	}
 
+	/** Whether blocks have the same numbers and layers in both, so that their meshes are the same as well. */
+	boolean isSameForBlocks(PackIds other) {
+		return layers.equals(other.layers) && blocks.equals(other.blocks);
+	}
+
 	private static Map<BlockState, Integer> numbers(Ids ids) {
 		var numbers = new HashMap<BlockState, Integer>();
 		for (var rule : ids.blocks) {

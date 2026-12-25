@@ -25,6 +25,9 @@ uniform bool hasCeiling;
 
 #include "/lib/light.glsl"
 #include "/lib/haze.glsl"
+#if LIGHTNING > 0
+#include "/lib/storm.glsl"
+#endif
 #ifdef VOXELS
 #include "/lib/glow.glsl"
 #endif
@@ -112,6 +115,9 @@ vec4 water() {
 	float facing = saturate(-dot(towards, up));
 	float mirror = min((0.05 + 0.95 * square(square(1.0 - facing))) * MIRROR_STRENGTH / 100.0, 1.0);
 	vec3 lit = (straight * reached * (0.35 + 0.65 * light.y) + around * open * 1.2) + LEAST_LIGHT + torchColor * torchLight(place.z) * 0.4;
+#if LIGHTNING > 0
+	lit += isStruck() ? boltLight(scene, vec3(0.0, 1.0, 0.0), open) : vec3(0.0);
+#endif
 	lit = max(lit, vec3(brightestDark()));
 	vec3 color;
 	if (isBelow) {
@@ -147,6 +153,9 @@ vec4 water() {
 	if (night > 0.0) {
 		above += nightAt(mirroredWay) * night;
 	}
+#endif
+#if LIGHTNING > 0
+	above += isStruck() ? boltAir(mirroredWay, 1e4) : vec3(0.0);
 #endif
 	above *= mix(0.25, 1.0, open) * smoothstep(0.0, 0.5, place.w);
 #if REFLECTIONS > 1
@@ -196,7 +205,11 @@ vec4 water() {
 #endif
 	// What lies below already has the air in front of it
 	float air = max(hazeAt(away, rainStrength), endAt(scene));
-	color = mix(color, skyAt(vec3(towards.x, 0.02, towards.z), sun), air * (1.0 - luminance(left) * (1.0 - mirror) * 0.8));
+	float ownAir = 1.0 - luminance(left) * (1.0 - mirror) * 0.8;
+	color = mix(color, skyAt(vec3(towards.x, 0.02, towards.z), sun), air * ownAir);
+#if LIGHTNING > 0
+	color += isStruck() ? boltAir(towards, away) * ownAir : vec3(0.0);
+#endif
 	return vec4(color, 1.0);
 }
 #endif
@@ -247,7 +260,11 @@ void main() {
 	facing = 0.6;
 #endif
 	float reached = facing > 0.0 && (place.w > 0.02 || !hasSkylight) ? facing * reachedBy(scene, facing) : 0.0;
-	vec3 result = paint * (straight * reached + lightAround(normal, place.zw, 1.0, around, straight));
+	vec3 arrives = straight * reached + lightAround(normal, place.zw, 1.0, around, straight);
+#if LIGHTNING > 0
+	arrives += isStruck() ? boltLight(scene, normal, hasSkylight ? openSky(place.w) : 1.0) : vec3(0.0);
+#endif
+	vec3 result = paint * arrives;
 #endif
 #if RAY_MIRRORS > 0 && defined TERRAIN
 	if (material == GLASS || material == ICE) {
@@ -266,5 +283,8 @@ void main() {
 	if (isEyeInWater == 0) {
 		result = hazy(result, scene, sun, rainStrength);
 	}
+#if LIGHTNING > 0
+	result += isStruck() ? boltAir(normalize(scene), length(scene)) : vec3(0.0);
+#endif
 	picture = vec4(result, color.a);
 }

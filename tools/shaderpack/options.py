@@ -824,6 +824,14 @@ number(
     ("How soon the land disappears", "Wie schnell das Land verschwindet"),
 )
 number(
+    "LIGHTNING",
+    100,
+    "0 25 50 75 100 150 200 300",
+    ("Lightning", "Blitze"),
+    ("How bright the land gets around them", "Wie hell das Land um sie herum wird"),
+    none=OFF,
+)
+number(
     "MORNING_MIST",
     100,
     "0 25 50 75 100 150 200 300",

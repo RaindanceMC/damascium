@@ -74,13 +74,11 @@ public final class PlainPasses implements TerrainPasses {
 	public static Boolean depthOfPack = System.getProperty("duel.depth") == null ? null : Boolean.getBoolean("duel.depth");
 	/** Holds the engine without a pack to one of the two ways of lemma 14: everything in view or only what is not hidden. */
 	public static Boolean everythingInView = System.getProperty("duel.direct") == null ? null : Boolean.getBoolean("duel.direct");
-	private static int versions;
 
 	private final boolean shadows;
 	private final boolean sways;
 	/** Compare with this one: nothing is left out. */
 	private final boolean everything;
-	private final int version = versions++;
 	private final Program[] picture = new Program[Layer.COUNT];
 	private final Program[] light = new Program[Layer.COUNT];
 	private final Program[] depth = new Program[Layer.COUNT];
@@ -311,7 +309,7 @@ public final class PlainPasses implements TerrainPasses {
 	}
 
 	@Override
-	public int version() {
-		return version;
+	public boolean needsMeshesOf(TerrainPasses other) {
+		return false;
 	}
 }

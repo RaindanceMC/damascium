@@ -54,7 +54,7 @@ final class CustomUniforms {
 		if (!begun.add(name)) {
 			throw new PackException(name + " needs itself or something broken");
 		}
-		var result = Expression.read(custom.expression(), this::node, () -> world.frameTime);
+		var result = Expression.read(custom.expression(), this::node, world.smoothed);
 		int size = size(custom.type());
 		UniformValue value;
 		if (INTEGERS.contains(custom.type())) {

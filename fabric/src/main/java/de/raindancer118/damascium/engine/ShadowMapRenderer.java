@@ -28,7 +28,6 @@ final class ShadowMapRenderer {
 
 	private final ComputeRenderer terrain;
 	private final PackPainter pack;
-	private final TerrainPasses passes;
 	private final Program cull;
 	final ShadowCasters opaque = new ShadowCasters();
 	final ShadowCasters translucent = new ShadowCasters();
@@ -43,7 +42,6 @@ final class ShadowMapRenderer {
 	ShadowMapRenderer(ComputeRenderer terrain, PackPainter pack) {
 		this.terrain = terrain;
 		this.pack = pack;
-		passes = pack.passes;
 		isCounted = isCounted();
 		cull = cullProgram();
 	}
@@ -59,14 +57,14 @@ final class ShadowMapRenderer {
 
 	/** @return what throws shadows, null if everything has to be on the map or nothing */
 	ShadowLight light() {
-		if (passes.everyShadow() || passes.shadowReach() == 0) {
+		if (pack.passes.everyShadow() || pack.passes.shadowReach() == 0) {
 			return null;
 		}
-		return new ShadowLight(passes.lightDirection(), reach(), pack.shadowDepth(), passes.closeReach());
+		return new ShadowLight(pack.passes.lightDirection(), reach(), pack.shadowDepth(), pack.passes.closeReach());
 	}
 
 	private float reach() {
-		float reach = passes.shadowReach();
+		float reach = pack.passes.shadowReach();
 		return reach < 0 ? ENDLESS : reach;
 	}
 
@@ -114,7 +112,7 @@ final class ShadowMapRenderer {
 
 	private void choose(Viewpoint lightView, Matrix4f picture) {
 		var camera = lightView.camera();
-		var volume = passes.everyShadow() ? new Vector4f[0] : ShadowVolume.planes(picture, passes.lightDirection());
+		var volume = pack.passes.everyShadow() ? new Vector4f[0] : ShadowVolume.planes(picture, pack.passes.lightDirection());
 		var search = terrain.reach;
 		// Whatever the search counts on stays on the map until the next one, even if the camera is already next door
 		float reach = reach() + (search.isIn(camera.x, camera.y, camera.z) ? 0 : 16);
@@ -123,7 +121,7 @@ final class ShadowMapRenderer {
 		translucent.update(terrain.translucent, terrain.ids::get, camera, far, lit);
 		translucentCount = isAnyIn(volume, translucent.entries, camera) ? terrain.translucent.length : 0;
 		if (translucentCount == 0) {
-			passes.noBlendedShadow();
+			pack.passes.noBlendedShadow();
 		}
 		if (opaque.update(terrain.opaque, terrain.ids::get, camera, far, lit)) {
 			opaqueCount = opaque.entries.length;
@@ -153,7 +151,7 @@ final class ShadowMapRenderer {
 
 	/** @return whether a cube with this lowest corner is on the map, no matter where its shadow falls */
 	private boolean isClose(float x, float y, float z, float size) {
-		float reach = passes.closeReach();
+		float reach = pack.passes.closeReach();
 		return reach > 0 && Math.max(x, Math.max(y, z)) < reach && Math.min(x, Math.min(y, z)) + size > -reach;
 	}
 
@@ -168,9 +166,9 @@ final class ShadowMapRenderer {
 		cull.set("PlaneCount", volume.length);
 		cull.set("Planes", volume);
 		cull.set("Reach", reach);
-		cull.set("Close", passes.closeReach());
+		cull.set("Close", pack.passes.closeReach());
 		cull.set("Spare", pack.feedback.mostMovement());
-		cull.set("Lit", passes.everyShadow() ? -1 : ShadowVolume.sides(passes.lightDirection(), pack.feedback.tilt.of(Layer.SOLID)));
+		cull.set("Lit", pack.passes.everyShadow() ? -1 : ShadowVolume.sides(pack.passes.lightDirection(), pack.feedback.tilt.of(Layer.SOLID)));
 		dispatch(order, opaqueCount, 0);
 		dispatch(terrain.translucentIds, translucentCount, 1);
 		GL42C.glMemoryBarrier(GL42C.GL_COMMAND_BARRIER_BIT);

@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 /** Settings that a pack writes into its fragment shaders, like "const int shadowMapResolution = 2048;". */
 public final class Directives {
@@ -14,6 +15,9 @@ public final class Directives {
 	public static final int SHADOW_COLORS = 8;
 	private static final String MIPMAP_ENABLED = "MipmapEnabled";
 	private static final String SHADOW_COLOR = "shadowcolor";
+	private static final Pattern SETTINGS = Pattern
+			.compile("shadow\\w*|generateShadow\\w*|workGroups\\w*|\\w+(Format|Clear|ClearColor|MipmapEnabled|Halflife)"
+					+ "|noiseTextureResolution|sunPathRotation|ambientOcclusionLevel|entityShadowDistanceMul|voxelDistance");
 	private static final Set<String> TYPES = Set.of("int", "float", "bool", "vec2", "ivec3", "vec4");
 
 	/** One "const type name = value;". */
@@ -96,6 +100,11 @@ public final class Directives {
 			buffers[i] = new Buffer();
 		}
 		return buffers;
+	}
+
+	/** Whether a constant of this name may be a setting for the loader, so that its value has to be known before anything is drawn. */
+	static boolean isSetting(String constant) {
+		return SETTINGS.matcher(constant).matches();
 	}
 
 	/** The constants of a source, those hidden in comments as well. They have to begin their line and end on it. */

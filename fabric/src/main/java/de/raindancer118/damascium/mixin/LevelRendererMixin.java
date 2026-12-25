@@ -229,14 +229,14 @@ abstract class LevelRendererMixin {
 	private void damascium$updateEarly(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
 			Matrix4f view, Matrix4f projection, CallbackInfo ci,
 			@Local Frustum frustum) {
-		if (damascium$engine != null && damascium$engine.wantsEarly() && !damascium$isOutdated()) {
+		if (damascium$engine != null && !damascium$isOutdated() && damascium$engine.wantsEarly()) {
 			damascium$engine.updateEarly(camera.getPosition(), frustum, damascium$prepareUpdate(camera, minecraft.player.isSpectator()));
 		}
 	}
 
 	@Unique
 	private boolean damascium$isOutdated() {
-		return minecraft.options.getEffectiveRenderDistance() != lastViewDistance || damascium$engine.isOutdated();
+		return minecraft.options.getEffectiveRenderDistance() != lastViewDistance || !damascium$engine.keepsUp();
 	}
 
 	/** @return whether walls hide what is behind them */

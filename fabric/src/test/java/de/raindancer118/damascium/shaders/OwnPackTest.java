@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shaders;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -120,6 +121,28 @@ class OwnPackTest {
 			}
 			assertEquals(List.of(), failures(folder, saved, i % 2 == 0, i % 3 > 0));
 		}
+	}
+
+	/** While a page of settings is open, its numbers are uniforms. Only a few have to stay constants. */
+	@Test
+	void slidersFollowAtOnce(@TempDir Path folder) throws Exception {
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
+		var numbers = new TreeSet<String>();
+		var live = new TreeSet<String>();
+		try (var pack = ShaderPack.open(PACK, Map.of(), RealPackTest.macros(true), EnumSet.allOf(Feature.class), forPlayers())) {
+			forPlayers().stream().map(pack.options()::get)
+					.filter(option -> !option.toggle() && !option.constant() && option.values().size() > 5).map(Option::name)
+					.forEach(numbers::add);
+			for (var dimension : DIMENSIONS) {
+				for (var entry : RealPackTest.translate(pack.dimension(dimension), RealPackTest.pulled(), true).entrySet()) {
+					assertNull(Glslang.check(folder, entry.getValue()), entry.getKey());
+				}
+				pack.live().names().forEach(name -> live.add(name.substring(LiveOptions.PREFIX.length())));
+			}
+		}
+		numbers.removeAll(live);
+		// These also decide which programs there are, or how large something is
+		assertEquals(Set.of("BLOOM", "LIGHT_FOG", "LIGHT_REACH"), numbers);
 	}
 
 	/** An option that nobody can find is of no use, and one without a name looks like a mistake. */

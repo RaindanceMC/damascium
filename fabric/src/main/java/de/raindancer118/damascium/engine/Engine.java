@@ -40,8 +40,7 @@ public final class Engine extends Landscape {
 	private final LevelRenderer renderer;
 	private final TerrainRenderer terrain;
 	/** How the shader pack in use wants the terrain, null without one. */
-	private final TerrainPasses passes;
-	private final int passesVersion;
+	private TerrainPasses passes;
 	private final Clouds clouds = new Clouds();
 	private int seenTextureVersion;
 	/** The graphics card has no room for more terrain, see {@link #giveUp}. */
@@ -59,7 +58,6 @@ public final class Engine extends Landscape {
 				passes != null && passes.everyShadow());
 		this.renderer = renderer;
 		this.passes = passes;
-		passesVersion = passes == null ? 0 : passes.version();
 		BlockTraits.forget(passes);
 		terrain = GpuFeatures.OLD ? new LegacyRenderer(grid) : new ComputeRenderer(grid, passes);
 		if (passes != null) {
@@ -82,7 +80,7 @@ public final class Engine extends Landscape {
 	 * and one without it would only have to be thrown away again
 	 */
 	public static boolean isTooEarly() {
-		return isUsual() && !Preview.isDrawing() && Shading.isBehind();
+		return isUsual() && !Preview.isDrawing() && Shading.isReplacing();
 	}
 
 	static boolean isSupported() {
@@ -156,10 +154,27 @@ public final class Engine extends Landscape {
 		return passes != null && passes.shadesItself();
 	}
 
-	/** @return whether another shader pack, or none, needs other meshes. Then there has to be a new engine. */
-	public boolean isOutdated() {
+	/**
+	 * Goes on with the shader pack of the next picture if that needs the same meshes, like after most changes of its options.
+	 * @return false if there has to be a new engine
+	 */
+	public boolean keepsUp() {
 		var now = passes();
-		return isFull || now != passes || now != null && now.version() != passesVersion;
+		if (isFull) {
+			return false;
+		}
+		if (now == passes) {
+			return true;
+		}
+		if (now == null || passes == null || !now.needsMeshesOf(passes)) {
+			return false;
+		}
+		passes.setEarly(null);
+		passes = now;
+		passes.setEarly(this::drawEarly);
+		BlockTraits.follow(passes);
+		terrain.follow(passes);
+		return true;
 	}
 
 	/** @return the one of the world the player is in, or null if Minecraft draws it */

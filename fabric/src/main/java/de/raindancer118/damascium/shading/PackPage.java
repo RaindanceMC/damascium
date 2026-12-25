@@ -5,6 +5,7 @@ import de.raindancer118.damascium.ui.ShaderPacks;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Lets the settings screen choose a pack. */
 public final class PackPage implements ShaderPacks {
@@ -42,6 +43,11 @@ public final class PackPage implements ShaderPacks {
 	@Override
 	public void change(String name, Map<String, String> values) throws IOException {
 		Shading.change(name, values);
+	}
+
+	@Override
+	public void watch(Set<String> options) {
+		Shading.watch(options);
 	}
 
 	@Override

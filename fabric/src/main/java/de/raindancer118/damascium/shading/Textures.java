@@ -67,6 +67,9 @@ final class Textures {
 	private final List<Image> images = new ArrayList<>();
 	private final List<Storage> storages = new ArrayList<>();
 	private int nextUnit = TextureUnits.CUSTOM;
+	/** Of the screen that {@link #images} and {@link #storages} were made for. */
+	private int width;
+	private int height;
 
 	Textures(ShaderPack pack, TextureUnits units, int noiseResolution) throws IOException {
 		this.pack = pack;
@@ -308,6 +311,26 @@ final class Textures {
 		uploads.clear();
 	}
 
+	/** Before {@link #create}: takes over the images and buffers of another version of the same pack that are no different here. */
+	void continueFrom(Textures before) {
+		width = before.width;
+		height = before.height;
+		for (var image : images) {
+			before.images.stream().filter(other -> other.wish.equals(image.wish)).findFirst()
+					.ifPresent(other -> move(other.texture, image.texture));
+		}
+		for (var storage : storages) {
+			before.storages.stream().filter(other -> other.index == storage.index && other.wish.equals(storage.wish)).findFirst()
+					.ifPresent(other -> move(other.buffer, storage.buffer));
+		}
+	}
+
+	/** Now it is up to the new owner to delete it. */
+	private static void move(int[] from, int[] to) {
+		to[0] = from[0];
+		from[0] = 0;
+	}
+
 	/** Makes what depends on the size of the screen, everything else as well when it is called for the first time. */
 	void create(int width, int height) throws IOException {
 		long bytes = images.stream().mapToLong(image -> bytes(image.wish, width, height)).sum();
@@ -315,15 +338,18 @@ final class Textures {
 			throw new PackException(
 					"With these options the pack needs " + (bytes >> 20) + " MB of graphics memory, too much for this card");
 		}
+		boolean isOtherSize = this.width != width || this.height != height;
+		this.width = width;
+		this.height = height;
 		for (var image : images) {
-			if (image.texture[0] == 0 || image.wish.relative()) {
+			if (image.texture[0] == 0 || isOtherSize && image.wish.relative()) {
 				glDeleteTextures(image.texture[0]);
 				image.texture[0] = create(image.wish, width, height);
 				clear(image);
 			}
 		}
 		for (var storage : storages) {
-			if (storage.buffer[0] == 0 || storage.wish.relative()) {
+			if (storage.buffer[0] == 0 || isOtherSize && storage.wish.relative()) {
 				glDeleteBuffers(storage.buffer[0]);
 				storage.buffer[0] = create(storage.wish, width, height);
 			}

@@ -27,7 +27,7 @@ abstract class GameRendererMixin {
 					value = "INVOKE",
 					target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
 	private boolean damascium$isWorldSeen(GameRenderer renderer, DeltaTracker delta) {
-		return !Preview.coversWorld() || Shading.isBehind();
+		return !Preview.coversWorld() || Shading.isWorking();
 	}
 
 	/** Otherwise the preview could end up as the picture of the world in the list. */

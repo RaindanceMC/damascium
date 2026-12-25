@@ -4,6 +4,7 @@ import de.raindancer118.damascium.shaders.ShaderPack;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** What the page for shader packs asks of whoever draws with them. As long as nobody is connected, there is no such page. */
 public interface ShaderPacks {
@@ -26,10 +27,16 @@ public interface ShaderPacks {
 	/** For its menu, options and profiles. The caller closes it. */
 	ShaderPack open(String name) throws IOException;
 
-	/** Changes these options of a pack and keeps the others. The picture only follows with {@link #apply}. */
+	/** Changes these options of a pack and keeps the others. If it is the chosen one, the picture follows. */
 	void change(String name, Map<String, String> values) throws IOException;
 
-	/** Draws with the options as they are now, which takes a while if the programs have to be compiled again. */
+	/**
+	 * The player can change these options of the chosen pack now, and wants to see at once what they do.
+	 * @param options empty if there are none any more
+	 */
+	default void watch(Set<String> options) {}
+
+	/** The player is done with changing options. */
 	void apply();
 
 	/** @return whether its programs are compiled before it is chosen */

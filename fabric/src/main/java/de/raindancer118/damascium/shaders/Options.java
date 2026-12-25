@@ -52,12 +52,22 @@ public final class Options {
 			scan(file, asked);
 		}
 		collect(files, asked, warnings);
-		for (var option : options.values()) {
-			String value = saved.get(option.name());
-			if (value != null && !value.equals(option.standard()) && fits(value, option)) {
-				changed.put(option.name(), value);
+		change(saved);
+	}
+
+	/** Takes other values for some options and keeps the rest. Files that {@link #apply} already went through do not change by that. */
+	public void change(Map<String, String> values) {
+		values.forEach((name, value) -> {
+			var option = options.get(name);
+			if (option == null || !fits(value, option)) {
+				return;
 			}
-		}
+			if (value.equals(option.standard())) {
+				changed.remove(name);
+			} else {
+				changed.put(name, value);
+			}
+		});
 	}
 
 	/** Puts together what several files say about the same option. */
@@ -128,11 +138,15 @@ public final class Options {
 		}
 	}
 
-	/** Writes the chosen values into a file. A file without any comes back as it is. */
-	SourceFile apply(SourceFile file) {
+	/**
+	 * Writes the chosen values into a file. A file without any comes back as it is.
+	 * @param live options that get the name of their uniform instead
+	 */
+	SourceFile apply(SourceFile file, LiveOptions live) {
 		String[] result = null;
 		for (var line : lines.getOrDefault(file.path(), List.of())) {
-			String value = changed.get(line.option.name());
+			String uniform = live.uniform(line.option.name());
+			String value = uniform == null ? changed.get(line.option.name()) : uniform;
 			if (value != null) {
 				result = result == null ? file.lines().clone() : result;
 				result[line.row] = applied(result[line.row], line.option, value);

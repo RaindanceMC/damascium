@@ -13,11 +13,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,6 +30,8 @@ final class PackPage {
 	private static final int MAX_CHOICES = 3;
 	/** Of all choices together, for the same reason. */
 	private static final int MAX_LETTERS = 28;
+
+	private static final Menu.Screen NO_SCREEN = new Menu.Screen(1, List.of());
 
 	private final ShaderPacks packs;
 	private final String pack;
@@ -42,6 +46,8 @@ final class PackPage {
 	private Map<String, String> texts;
 	/** What the player had put together himself before he chose a profile, so that he can go back. */
 	private Map<String, String> ownMix = Map.of();
+	/** Whether options were changed since the pack was read. What stands on its screens may depend on them. */
+	private boolean isOutdated;
 
 	/** @param words our own texts by their key */
 	PackPage(ShaderPacks packs, String pack, String language, UnaryOperator<String> words) throws IOException {
@@ -52,7 +58,6 @@ final class PackPage {
 		read();
 	}
 
-	/** Looks at the pack again, which has other values after a change. */
 	private void read() throws IOException {
 		try (var opened = packs.open(pack)) {
 			menu = opened.menu();
@@ -61,6 +66,11 @@ final class PackPage {
 			texts = new HashMap<>(opened.language("en_us"));
 			texts.putAll(opened.language(language));
 		}
+		isOutdated = false;
+		rememberMix();
+	}
+
+	private void rememberMix() {
 		if (!profiles.all().isEmpty() && profiles.current(options) == null) {
 			ownMix = valuesInProfiles();
 		}
@@ -86,9 +96,16 @@ final class PackPage {
 	 * @param enter shows another screen of the pack
 	 */
 	Pages page(String screen, Consumer<String> enter) {
+		if (isOutdated) {
+			try {
+				read();
+			} catch (IOException failure) {
+				LOG.warn("Cannot read the settings of {} again", pack, failure);
+			}
+		}
 		var groups = new ArrayList<List<Option<?>>>();
 		var group = new ArrayList<Option<?>>();
-		for (var entry : menu.screens.getOrDefault(screen, new Menu.Screen(1, List.of())).entries()) {
+		for (var entry : menu.screens.getOrDefault(screen, NO_SCREEN).entries()) {
 			switch (entry.kind()) {
 				case EMPTY -> {
 					groups.add(group);
@@ -104,8 +121,15 @@ final class PackPage {
 			groups.add(actions());
 		}
 		groups.removeIf(List::isEmpty);
+		packs.watch(numbersOn(screen));
 		return new Pages(screen.isEmpty() ? PackFolder.label(pack) : textOf("screen." + screen, screen),
 				options.all().isEmpty() ? words.apply("note.nothingToSet") : "", Icon.SHADERS, List.copyOf(groups));
+	}
+
+	/** @return the options of a screen that are no switches */
+	private Set<String> numbersOn(String screen) {
+		return menu.screens.getOrDefault(screen, NO_SCREEN).entries().stream().filter(entry -> entry.kind() == Menu.Kind.OPTION)
+				.map(Menu.Entry::name).filter(name -> !options.get(name).toggle()).collect(Collectors.toSet());
 	}
 
 	/** What can be done with all options of the pack at once. */
@@ -167,7 +191,10 @@ final class PackPage {
 	private void change(Map<String, String> values) {
 		try {
 			packs.change(pack, values);
-			read();
+			// Reading everything again takes too long for each step of a slider
+			options.change(values);
+			isOutdated = true;
+			rememberMix();
 		} catch (IOException failure) {
 			LOG.warn("Cannot change the options of {}", pack, failure);
 		}

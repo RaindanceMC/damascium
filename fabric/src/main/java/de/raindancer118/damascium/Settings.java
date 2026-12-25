@@ -1,6 +1,5 @@
 package de.raindancer118.damascium;
 
-import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.platform.Platform;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -169,28 +168,28 @@ public final class Settings {
 	public int colorSpace = 0;
 
 	// The living world, see Living for what belongs together. The numbers are percent of the usual amount
-	public boolean gustyRain = Living.SOME.gustyRain();
-	public boolean roofDrops = Living.SOME.roofDrops();
+	public boolean gustyRain = false;
+	public boolean roofDrops = false;
 	/** Drops look different on the ground, on leaves and on water. */
-	public boolean fineSplashes = Living.SOME.fineSplashes();
+	public boolean fineSplashes = false;
 	/** When something falls into water. */
-	public boolean waterCrowns = Living.SOME.waterCrowns();
-	public boolean boatWaves = Living.SOME.boatWaves();
-	public boolean waterfallMist = Living.SOME.waterfallMist();
-	public int fallingLeaves = Living.SOME.fallingLeaves();
-	public boolean pollen = Living.SOME.pollen();
-	public int fireflies = Living.SOME.fireflies();
-	public boolean moths = Living.SOME.moths();
-	public boolean fireSparks = Living.SOME.fireSparks();
-	public boolean caveDust = Living.SOME.caveDust();
-	public boolean lavaBubbles = Living.SOME.lavaBubbles();
-	public boolean driftingSand = Living.SOME.driftingSand();
-	public boolean oreGlints = Living.SOME.oreGlints();
-	public int blockPieces = Living.SOME.blockPieces();
-	public boolean mobPieces = Living.SOME.mobPieces();
-	public boolean swingingDoors = Living.SOME.swingingDoors();
-	public boolean swayingLanterns = Living.SOME.swayingLanterns();
-	public boolean flatItems = Living.SOME.flatItems();
+	public boolean waterCrowns = false;
+	public boolean boatWaves = false;
+	public boolean waterfallMist = false;
+	public int fallingLeaves = 0;
+	public boolean pollen = false;
+	public int fireflies = 0;
+	public boolean moths = false;
+	public boolean fireSparks = false;
+	public boolean caveDust = false;
+	public boolean lavaBubbles = false;
+	public boolean driftingSand = false;
+	public boolean oreGlints = false;
+	public int blockPieces = 0;
+	public boolean mobPieces = false;
+	public boolean swingingDoors = false;
+	public boolean swayingLanterns = false;
+	public boolean flatItems = false;
 	/** Of all of them together, in percent. */
 	public int livingAmount = 100;
 	/** Up to how many blocks away. */

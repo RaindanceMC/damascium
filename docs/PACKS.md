@@ -75,6 +75,12 @@ Water, leaves and glass are what has the numbers 5, 3 and 6 in `block.properties
 
 For rays there may be up to three more names: the color of each block (`R32UI`), the number of its look (`R16UI`), and the looks themselves (`RGBA16UI`, two sides). `lib/worldmirror.glsl` of our own pack shows how to read them.
 
+## Sliders that show at once
+
+While the settings of a pack are open, each of its options with numbers on that page is a uniform, so the picture follows the slider. Nothing has to be done for it, and `realtime.properties` is not needed. Afterwards the number is a constant again, because that is faster.
+
+An option has to stay a constant if the size of an array depends on it, a `case`, a `layout` or a setting like `const float sunPathRotation`, or if it stands anywhere in `shaders.properties` apart from the menu. A step that turns the outcome of an `#if` around needs other programs too. The old picture then stays until they are ready.
+
 ## Distant land
 
 *Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws.

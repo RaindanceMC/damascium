@@ -1,6 +1,7 @@
 // Writes down what is there, see lib/solid.vsh
 // WITHOUT_HOLES  the texture covers all of it
 // MAPPED  resource packs may say more about it, see lib/maps.glsl
+// SCATTERED  see-through, but it has to be there before anything gets its light. So only some of its pixels are drawn, others each time
 #include "/lib/common.glsl"
 #include "/lib/targets.glsl"
 #if RESOURCE_MAPS == 0
@@ -11,6 +12,10 @@ uniform sampler2D gtexture;
 uniform float alphaTestRef;
 #ifdef COLORED
 uniform vec4 entityColor;
+#endif
+
+#ifdef SCATTERED
+uniform int frameCounter;
 #endif
 
 in vec4 tint;
@@ -49,6 +54,11 @@ void main() {
 #endif
 #ifdef COLORED
 	color.rgb = mix(color.rgb, entityColor.rgb, entityColor.a);
+#endif
+#ifdef SCATTERED
+	if (ditherAt(gl_FragCoord.xy + 61.0 * fract(gl_FragCoord.z * 971.0) + 5.588238 * float(frameCounter % 64)) > color.a) {
+		discard;
+	}
 #endif
 #ifdef TERRAIN
 	color.a = tint.a;

@@ -28,11 +28,11 @@ final class SmoothUniforms {
 	}
 
 	void addTo(UniformTable table) {
-		var wetness = new SmoothedValue();
+		var wetness = world.smoothed.add();
 		table.number("wetness",
 				() -> wetness.follow(world.rain(), directives.wetnessHalfLife, directives.drynessHalfLife, world.frameTime));
-		var block = new SmoothedValue();
-		var sky = new SmoothedValue();
+		var block = world.smoothed.add();
+		var sky = world.smoothed.add();
 		table.ints("eyeBrightnessSmooth", 2, to -> {
 			PlayerUniforms.eyeBrightness(to);
 			to[0] = (int) block.follow(to[0], directives.eyeBrightnessHalfLife, directives.eyeBrightnessHalfLife, world.frameTime);
@@ -54,18 +54,18 @@ final class SmoothUniforms {
 		smooth(table, "touchmybody", 0, 0.1F, () -> PlayerUniforms.ask(player -> player.hurtTime > 0 || player.deathTime > 0) ? 0.4F : 0);
 		smooth(table, "sneakSmooth", 2, 0.9F, () -> PlayerUniforms.ask(Entity::isCrouching) ? 1 : 0);
 		smooth(table, "burningSmooth", 1, 2, () -> PlayerUniforms.ask(Entity::isOnFire) ? 1 : 0);
-		var cave = new SmoothedValue();
+		var cave = world.smoothed.add();
 		table.number("isEyeInCave", () -> {
 			float depth = cave.follow(GAME.getCameraEntity().getEyeY() < 5 ? 1 - PlayerUniforms.skyAtEyes() : 0, 6, 12, world.frameTime);
 			return PlayerUniforms.fluid() == 0 ? depth : 0;
 		});
-		var hasMoved = new SmoothedValue();
+		var hasMoved = world.smoothed.add();
 		smooth(table, "starter", 20, 20, () -> {
 			double way = Math.abs(moved(0)) + Math.abs(moved(1)) + Math.abs(moved(2));
 			return hasMoved.follow(way > 0 && way < 1 ? 1 : 0, 0, A_YEAR, world.frameTime);
 		});
 		table.number("velocity", this::velocity);
-		var speed = new SmoothedValue();
+		var speed = world.smoothed.add();
 		table.number("effectStrength",
 				() -> 1 - Math
 						.exp(-speed.follow(world.frameTime == 0 ? 0 : velocity() / world.frameTime, 1, 1.5F, world.frameTime) * 0.003906F));
@@ -85,7 +85,7 @@ final class SmoothUniforms {
 	}
 
 	private void smooth(UniformTable table, String name, float up, float down, DoubleSupplier value) {
-		var smooth = new SmoothedValue();
+		var smooth = world.smoothed.add();
 		table.number(name, () -> smooth.follow((float) value.getAsDouble(), up, down, world.frameTime));
 	}
 

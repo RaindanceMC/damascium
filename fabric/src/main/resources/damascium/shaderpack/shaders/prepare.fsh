@@ -114,8 +114,8 @@ void main() {
 		return;
 	}
 	if (at.y >= 2) {
-		// Some of the lines in each picture are enough, the sun is not that fast
-		if ((at.y + frameCounter) % 8 != 0) {
+		// Some of the lines in each picture are enough, the sun is not that fast. Only the first one needs all
+		if ((at.y + frameCounter) % 8 != 0 && frameCounter > 1) {
 			discard;
 		}
 		float around = float(at.x) / 127.0 * PI;
@@ -129,7 +129,7 @@ void main() {
 		light = atClouds(sun);
 	} else {
 		// Everything else has to wait for this one, as it looks in many directions
-		if (frameCounter % 8 != 0) {
+		if (frameCounter % 8 != 0 && frameCounter > 1) {
 			discard;
 		}
 		steps = 8;

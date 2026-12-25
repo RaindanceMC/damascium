@@ -20,7 +20,7 @@ class OptionsTest {
 	}
 
 	private String applied(String source, Map<String, String> saved) {
-		return String.join("\n", options(source, saved).apply(SourceFile.of("/a.glsl", source)).lines());
+		return String.join("\n", options(source, saved).apply(SourceFile.of("/a.glsl", source), new LiveOptions()).lines());
 	}
 
 	@Test
@@ -85,9 +85,19 @@ class OptionsTest {
 	}
 
 	@Test
+	void valuesCanChangeLater() {
+		var options = options("#define SIZE 2 // [1 2 3]\n#define COUNT 5 // [5 6]\n", Map.of("SIZE", "3"));
+		options.change(Map.of("COUNT", "6", "UNKNOWN", "1"));
+		assertEquals(Map.of("SIZE", "3", "COUNT", "6"), options.changed());
+		options.change(Map.of("SIZE", "2"));
+		assertEquals("2", options.value("SIZE"));
+		assertEquals(Map.of("COUNT", "6"), options.changed());
+	}
+
+	@Test
 	void leavesAFileAloneIfNothingChanged() {
 		var file = SourceFile.of("/a.glsl", "#define A 1 // [1 2]\n");
-		assertSame(file, new Options(List.of(file), Map.of("A", "1", "B", "7"), warnings).apply(file));
+		assertSame(file, new Options(List.of(file), Map.of("A", "1", "B", "7"), warnings).apply(file, new LiveOptions()));
 	}
 
 	@Test
@@ -140,7 +150,7 @@ class OptionsTest {
 			}
 			var file = SourceFile.of("/a.glsl", source.toString());
 			var options = new Options(List.of(file), saved, warnings);
-			var changed = options.apply(file);
+			var changed = options.apply(file, new LiveOptions());
 			var macros = new Macros();
 			Preprocessor.glsl(Unit.glsl(changed, warnings), path -> null, macros, warnings);
 			for (var chosen : saved.entrySet()) {

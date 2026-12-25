@@ -12,6 +12,7 @@ import de.raindancer118.damascium.shaders.Dimension;
 import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.Feature;
 import de.raindancer118.damascium.shaders.Inputs;
+import de.raindancer118.damascium.shaders.LiveOptions;
 import de.raindancer118.damascium.shaders.PackProperties;
 import de.raindancer118.damascium.shaders.Pass;
 import de.raindancer118.damascium.shaders.Program;
@@ -105,6 +106,8 @@ final class Pipeline {
 	private int depth;
 	/** Whose depth that is, see {@link Renewed}. */
 	private int texturesOfGame;
+	/** Whether some textures come from another version of the pack. */
+	private boolean isContinuing;
 	/** Whether the textures are new, so nothing is in them yet. */
 	private boolean isFresh;
 
@@ -133,6 +136,7 @@ final class Pipeline {
 		particles = particles();
 		world = new WorldUniforms(directives, packIds, properties.flag("oldHandLight", true), properties.shadowPictures);
 		new CustomUniforms(properties.customs, world).addTo(world.values);
+		pack.live().names().forEach(name -> world.values.put(name, value(pack.live(), name)));
 		boolean isShifted = properties.shift.size() == 2;
 		shiftX = isShifted ? world.values.get(properties.shift.get(0)) : null;
 		shiftY = isShifted ? world.values.get(properties.shift.get(1)) : null;
@@ -174,6 +178,12 @@ final class Pipeline {
 		centerDepth = asksForCenterDepth ? new CenterDepth(programs, world, directives.centerDepthHalfLife) : null;
 		programs.translate();
 		draws.close();
+	}
+
+	/** What a slider says right now. */
+	private static UniformValue value(LiveOptions options, String name) {
+		return options.isInteger(name) ? UniformValue.ints(1, false, to -> to[0] = (int) options.number(name))
+				: UniformValue.floats(1, false, to -> to[0] = options.number(name));
 	}
 
 	private String particles() {
@@ -531,11 +541,26 @@ final class Pipeline {
 		read(colors, sidesBefore);
 	}
 
+	/**
+	 * Before {@link #create}: goes on where another version of the same pack has stopped, so that nothing has to begin from black. The
+	 * other one cannot draw any more, only {@link #delete} is left for it.
+	 */
+	void continueFrom(Pipeline before) {
+		isContinuing = true;
+		colors.continueFrom(before.colors);
+		textures.continueFrom(before.textures);
+		world.continueFrom(before.world);
+	}
+
 	void delete() {
 		if (voxels != null) {
 			voxels.delete();
 		}
 		if (!isCreated) {
+			if (isContinuing) {
+				colors.delete();
+				textures.delete();
+			}
 			textures.forgetPixels();
 			replay.delete();
 			return;
