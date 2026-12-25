@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.horizon;
 
+import de.raindancer118.damascium.ground.GuessedSurface;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -27,10 +28,12 @@ final class Sketch {
 	 *
 	 * @param biome its number, for the colors
 	 * @param top what the ground is covered with
-	 * @param below what comes to light where it is steep
+	 * @param soil what is below that, also under shallow water
+	 * @param rock what comes to light where it is steep
+	 * @param bed what is under deep water
 	 * @param trees null if there are none
 	 */
-	record Ground(int biome, int top, int below, Tree trees) {}
+	record Ground(int biome, int top, int soil, int rock, int bed, Tree trees) {}
 
 	/**
 	 * What usually grows somewhere.
@@ -73,8 +76,8 @@ final class Sketch {
 	private static final int FULL_LIGHT = 15;
 	private static final int OPEN_SKY = FULL_LIGHT << 4;
 	private static final int BELOW_LEAVES = 13 << 4;
-	/** So deep the ground looks like at its top. */
-	private static final int SOIL = 3;
+	/** So deep there is no rock yet. */
+	private static final int SOIL = 4;
 
 	/** One tree may be in every square of so many blocks. */
 	private static final int SPACING = 6;
@@ -239,11 +242,15 @@ final class Sketch {
 		 * @param light above it
 		 * @param cover what lies on it
 		 */
-		private void solid(int top, int look, int below, int light, int cover) {
-			int soil = Math.max(0, top - Math.max(1, SOIL >> level));
-			add(soil, top, look, light, cover);
-			if (soil > 0) {
-				add(0, soil, meaning.look(below), light, 0);
+		private void solid(int top, int look, int soil, int rock, int light, int cover) {
+			int deep = Math.max(0, top - Math.max(1, SOIL >> level));
+			int below = look == soil ? deep : top - 1;
+			add(below, top, look, light, cover);
+			if (below > deep) {
+				add(deep, below, soil, light, 0);
+			}
+			if (deep > 0) {
+				add(0, deep, rock, light, 0);
 			}
 		}
 
@@ -270,6 +277,7 @@ final class Sketch {
 			int cover = isCold ? meaning.cover(world.snow) : 0;
 			int top = Math.max(1, cells(height));
 			int look = meaning.look(ground.top);
+			int soil = meaning.look(ground.soil);
 			int light = OPEN_SKY;
 			if (crown > height) {
 				int bottom = Math.max(top, bare >> level);
@@ -292,8 +300,10 @@ final class Sketch {
 				}
 				cover = 0;
 				light = Math.max(1, FULL_LIGHT - (world.sea - height)) << 4;
+				soil = world.sea - height > GuessedSurface.SHALLOW ? meaning.look(ground.bed) : soil;
+				look = soil;
 			}
-			solid(top, look, ground.below, light, cover);
+			solid(top, look, soil, meaning.look(ground.rock), light, cover);
 			to.endColumn(ground.biome);
 		}
 

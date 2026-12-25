@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -14,10 +16,12 @@ import org.junit.jupiter.api.Test;
 class SketchTest {
 	private static final int SEA = 63;
 	private static final int TOP = 1;
-	private static final int BELOW = 2;
+	private static final int ROCK = 2;
 	private static final int LEAVES = 3;
 	private static final int ICE = 4;
 	private static final int LOG = 5;
+	private static final int SOIL = 20;
+	private static final int BED = 21;
 	private static final int BIOME = 12;
 	private static final Cells MEANING = new Cells(1, 1);
 
@@ -27,7 +31,7 @@ class SketchTest {
 	}
 
 	private static Sketch sketch(float trees, boolean isSnowy) {
-		var ground = new Sketch.Ground(BIOME, TOP, BELOW, new Sketch.Tree(LOG, LEAVES, 7, 3, false, trees));
+		var ground = new Sketch.Ground(BIOME, TOP, SOIL, ROCK, BED, new Sketch.Tree(LOG, LEAVES, 7, 3, false, trees));
 		return new Sketch(new Sketch.World(() -> (x, z) -> Sketch.place(height(x), isSnowy, 0), number -> ground, Cells.WATER, Cells.SNOW,
 				ICE, SEA), Runnable::run);
 	}
@@ -41,7 +45,8 @@ class SketchTest {
 	private static int ground(Columns columns, int x, int z) {
 		int column = z * TileKey.SIDE + x;
 		for (int i = columns.first(column); i < columns.end(column); i++) {
-			if (Run.look(columns.run(i)) == TOP) {
+			int look = Run.look(columns.run(i));
+			if (look == TOP || look == SOIL || look == BED) {
 				return Run.top(columns.run(i));
 			}
 		}
@@ -74,6 +79,29 @@ class SketchTest {
 			int surface = (Run.top(water) << level) - Run.drop(water) * Run.dropStep(level);
 			assertTrue(surface >= SEA && surface < SEA + Run.dropStep(level), "level " + level + ": " + surface);
 		}
+	}
+
+	@Test
+	void theGroundHasLayers() {
+		int inland = 40;
+		var land = whole(sketch(0, false), TileKey.of(0, 0, 0));
+		assertEquals(height(inland), ground(land, inland, 0));
+		assertEquals(List.of(TOP, 1, SOIL, 3, ROCK, height(inland) - 4), layers(land, inland));
+		// Grass needs light, and far down there is no soil either
+		var sea = whole(sketch(0, false), TileKey.of(0, -1, 0));
+		assertEquals(List.of(Cells.WATER, 2, SOIL, 4, ROCK, SEA - 6), layers(sea, TileKey.SIDE - 16));
+		var deep = whole(sketch(0, false), TileKey.of(0, -2, 0));
+		assertEquals(List.of(Cells.WATER, 12, BED, 4, ROCK, SEA - 16), layers(deep, TileKey.SIDE - 32));
+	}
+
+	/** @return the look and the height of each run, from the top down */
+	private static List<Integer> layers(Columns columns, int column) {
+		var layers = new ArrayList<Integer>();
+		for (int i = columns.first(column); i < columns.end(column); i++) {
+			layers.add(Run.look(columns.run(i)));
+			layers.add(Run.top(columns.run(i)) - Run.bottom(columns.run(i)));
+		}
+		return layers;
 	}
 
 	@Test
@@ -152,7 +180,7 @@ class SketchTest {
 	@Test
 	void waitsForPlacesOnlyOnce() {
 		var count = new AtomicInteger();
-		var ground = new Sketch.Ground(BIOME, TOP, BELOW, null);
+		var ground = new Sketch.Ground(BIOME, TOP, SOIL, ROCK, BED, null);
 		var waiting = new ArrayDeque<Runnable>();
 		var sketch = new Sketch(new Sketch.World(() -> (x, z) -> {
 			count.incrementAndGet();

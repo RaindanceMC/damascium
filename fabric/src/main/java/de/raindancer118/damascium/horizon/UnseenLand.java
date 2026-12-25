@@ -2,11 +2,13 @@ package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.ground.GuessedLand;
+import de.raindancer118.damascium.ground.GuessedSurface;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
@@ -19,21 +21,27 @@ final class UnseenLand implements Sketch.Land {
 	/** The same for all threads. */
 	private static final class Grounds {
 		private final ChunkBlocks.World world;
+		private final GuessedSurface surface;
 		private final ConcurrentHashMap<Holder<Biome>, Integer> numbers = new ConcurrentHashMap<>();
 		private final CopyOnWriteArrayList<Sketch.Ground> all = new CopyOnWriteArrayList<>();
 
-		Grounds(ChunkBlocks.World world) {
+		Grounds(ChunkBlocks.World world, GuessedSurface surface) {
 			this.world = world;
+			this.surface = surface;
 		}
 
-		int number(Holder<Biome> biome) {
+		/** @param land where to look, around these blocks */
+		int number(Holder<Biome> biome, GuessedLand land, int blockX, int blockZ) {
 			var number = numbers.get(biome);
-			return number == null ? numbers.computeIfAbsent(biome, this::add) : number;
+			return number == null ? numbers.computeIfAbsent(biome, missing -> add(missing, land, blockX, blockZ)) : number;
 		}
 
-		private int add(Holder<Biome> biome) {
+		private int add(Holder<Biome> biome, GuessedLand land, int blockX, int blockZ) {
+			var cover = surface.of(biome, land, blockX, blockZ);
+			var ground = new Sketch.Ground(world.number(biome), Block.getId(cover.top()), Block.getId(cover.soil()),
+					Block.getId(cover.rock()), Block.getId(cover.bed()), trees(biome));
 			synchronized (all) {
-				all.add(ground(biome, world.number(biome)));
+				all.add(ground);
 				return all.size() - 1;
 			}
 		}
@@ -58,7 +66,8 @@ final class UnseenLand implements Sketch.Land {
 		}
 		var settings = generator.generatorSettings().value();
 		var random = level.getChunkSource().randomState();
-		var grounds = new Grounds(world);
+		var surface = new GuessedSurface(generator, random, level, level.registryAccess().registryOrThrow(Registries.BIOME));
+		var grounds = new Grounds(world, surface);
 		int bottom = level.getMinBuildHeight();
 		return Optional.of(new Sketch.World(
 				() -> new UnseenLand(new GuessedLand(settings, random, generator.getBiomeSource()), grounds, bottom), grounds.all::get,
@@ -70,7 +79,7 @@ final class UnseenLand implements Sketch.Land {
 		int height = land.height(blockX, blockZ);
 		var biome = land.biome(blockX, height, blockZ);
 		boolean isSnowy = biome.value().coldEnoughToSnow(new BlockPos(blockX, height, blockZ));
-		return Sketch.place(Math.clamp(height - bottom, 1, Run.MOST_HEIGHT), isSnowy, grounds.number(biome));
+		return Sketch.place(Math.clamp(height - bottom, 1, Run.MOST_HEIGHT), isSnowy, grounds.number(biome, land, blockX, blockZ));
 	}
 
 	private static int id(Block block) {
@@ -78,29 +87,8 @@ final class UnseenLand implements Sketch.Land {
 	}
 
 	/** Names say more than tags, also about the biomes of most mods. */
-	private static Sketch.Ground ground(Holder<Biome> biome, int number) {
+	private static Sketch.Tree trees(Holder<Biome> biome) {
 		var name = biome.unwrapKey().map(key -> key.location().getPath()).orElse("");
-		var top = Blocks.GRASS_BLOCK;
-		var below = Blocks.STONE;
-		if (biome.is(BiomeTags.IS_BADLANDS)) {
-			top = Blocks.RED_SAND;
-			below = Blocks.TERRACOTTA;
-		} else if (biome.is(BiomeTags.IS_BEACH) || name.contains("desert") || name.contains("dune")) {
-			top = Blocks.SAND;
-			below = Blocks.SANDSTONE;
-		} else if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_RIVER) || name.contains("gravel")) {
-			top = Blocks.GRAVEL;
-		} else if (name.contains("mushroom")) {
-			top = Blocks.MYCELIUM;
-		} else if (name.contains("mangrove")) {
-			top = Blocks.MUD;
-		} else if (name.contains("ston") || name.contains("peaks")) {
-			top = Blocks.STONE;
-		}
-		return new Sketch.Ground(number, id(top), id(below), trees(biome, name));
-	}
-
-	private static Sketch.Tree trees(Holder<Biome> biome, String name) {
 		if (biome.is(BiomeTags.IS_JUNGLE)) {
 			return tree(Blocks.JUNGLE_LOG, Blocks.JUNGLE_LEAVES, 14, 4.5F, name.contains("sparse") ? 0.12F : 0.8F);
 		} else if (biome.is(BiomeTags.IS_TAIGA) || name.equals("grove")) {

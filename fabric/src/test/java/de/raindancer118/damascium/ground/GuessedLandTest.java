@@ -13,7 +13,7 @@ class GuessedLandTest {
 		return planet.generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, planet.height, planet.random);
 	}
 
-	private static GuessedLand land(Planet planet) {
+	static GuessedLand land(Planet planet) {
 		return new GuessedLand(planet.generator.generatorSettings().value(), planet.random, planet.generator.getBiomeSource());
 	}
 
