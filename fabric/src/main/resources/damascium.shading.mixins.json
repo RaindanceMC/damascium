@@ -11,6 +11,7 @@
     "shading.ClientLevelMixin",
     "shading.CubeMixin",
     "shading.ElytraLayerMixin",
+    "shading.EntityMixin",
     "shading.EntityRenderDispatcherMixin",
     "shading.FlywheelMixin",
     "shading.FontSetMixin",

@@ -3,6 +3,7 @@ package de.raindancer118.damascium.shading;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.FarLook;
 import de.raindancer118.damascium.engine.ScaledWorld;
+import de.raindancer118.damascium.helpers.Rings;
 import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.Haze;
 import java.time.LocalDateTime;
@@ -250,6 +251,10 @@ final class WorldUniforms {
 		for (int i = 0; i < FarLook.WAVES; i++) {
 			int size = i;
 			table.floats("damascium_Wave" + size, 4, to -> FarLook.wave(settings, true, size, camera, to));
+		}
+		for (int i = 0; i < Rings.MATRICES; i++) {
+			int number = i;
+			table.floats("damasciumRings" + number, 16, to -> Rings.fill(number, camera, partialTick, to));
 		}
 		table.number(Haze.REACH, () -> FarLook.hazeReach(settings));
 		table.number(Haze.START, () -> FarLook.hazeStart(settings));

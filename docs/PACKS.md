@@ -81,6 +81,15 @@ While the settings of a pack are open, each of its options with numbers on that 
 
 An option has to stay a constant if the size of an array depends on it, a `case`, a `layout` or a setting like `const float sunPathRotation`, or if it stands anywhere in `shaders.properties` apart from the menu. A step that turns the outcome of an `#if` around needs other programs too. The old picture then stays until they are ready.
 
+## What has fallen into the water
+
+```glsl
+uniform mat4 damasciumRings0;
+uniform mat4 damasciumRings1;
+```
+
+Each column stands for something that has just fallen in, a seed as well as a horse: how far away that was along x and z from the camera, how many seconds ago, and how hard, from 0.4 to 1.5. If the last number is 0, there is nothing. There are eight at most, each for six seconds. Whoever is invisible is left out, so that no pack gives anybody away.
+
 ## Distant land
 
 *Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws.
