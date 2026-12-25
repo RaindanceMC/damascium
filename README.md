@@ -138,7 +138,7 @@ Whoever makes shader packs can use what it is built on, [docs/PACKS.md](docs/PAC
 
 A render distance of up to 128 chunks works in your own worlds and on servers that have Damascium too. If it does not fit onto the graphics card, Damascium shows less of the world and says so in the log.
 
-*Distant land* goes on from there, up to 1024 chunks away: everything you have seen, and in your own worlds everything that is stored, in a simpler form the farther it is away. It is off at first. No edge is more than a few pixels from where it belongs, [and that is proven](docs/proof/horizon.md). Shader packs made for Distant Horizons draw it as well. *Unexplored land* also has the world make what nobody has visited. Those are real chunks, so the world takes more room on the disk, about 400 MB for 128 chunks in all directions.
+*Distant land* goes on from there, up to 1024 chunks away: everything you have seen, and in your own worlds everything that is stored, in a simpler form the farther it is away. It is off at first. No edge is more than a few pixels from where it belongs, [and that is proven](docs/proof/horizon.md). Shader packs made for Distant Horizons draw it as well. In your own worlds, places where nobody has been are there within seconds as a sketch, with their real heights, waters and biomes. *Unexplored land* also has the world make them. Those are real chunks, so the world takes more room on the disk, about 400 MB for 128 chunks in all directions.
 
 Bars next to the mouse show how good a value looks and what it costs. [The costs are measured](docs/LOAD.md). In a world the time per frame before and after a change stands below the list.
 
@@ -153,7 +153,7 @@ At first everything looks as in Minecraft. The pages on top have what most peopl
 | Atmosphere | what shader packs are loved for, without one: warm sunlight and cloud shadows, haze towards the sun, light that you carry, water that mirrors, waves, a sea that glows at night, wind in the plants, bloom, northern lights. Off at first, *Soft* and *Full* set all of it at once |
 | Living world | falling leaves that lie on the ground and swim, fireflies, sparks, drifting sand, rain in gusts with drops from the roofs, splashes and waves, mist at waterfalls, pieces of broken blocks, doors that swing and lanterns that sway. Off at first, each by itself or all at once |
 | Display | window, VSync, also adaptive, frame rate, brightness, interface, frame rate and coordinates in a corner |
-| Extras | Christmas chests on any day, animated mobs from resource packs like Fresh Animations, hair and jackets with depth, capes like cloth, chests that open smoothly, a camera that leans into turns, zoom, night eyes, what you look at, how long gear and effects last, pictures of maps and shulker boxes, seven crosshairs, a chat that slides in and remembers up to 4,000 lines. A button measures what each of them costs on your computer |
+| Extras | bushy leaves, dense crops and petals, fluffy wool and carpets, low fire, redstone that says how strong it is and which way things go, Christmas chests on any day, animated mobs from resource packs like Fresh Animations, hair and jackets with depth, capes like cloth, chests that open smoothly, a camera that leans into turns, zoom, night eyes, what you look at, how long gear and effects last, pictures of maps and shulker boxes, seven crosshairs, a chat that slides in and remembers up to 4,000 lines. A button measures what each of them costs on your computer |
 | Damascium | screens, the window next to the settings |
 | Advanced | how each part of the sky looks, every texture that moves and every kind of particle by itself, item frames, beacon beams, names, colors of distant land, which messages pop up, threads, each part of the mod |
 
@@ -169,7 +169,9 @@ The presets on *Quality* are named after the computer they are made for:
 
 *Your own mix* is kept while you try them and comes back with one click.
 
-`F7` opens the photo mode: the world stands still, the camera flies, and the picture is saved larger than the window. `F8` switches all extras off and on again, `N` the night eyes, and `Z` zooms as long as you hold it.
+`F7` opens the photo mode: the world stands still, the camera flies, and the picture is saved larger than the window. `F8` switches all extras off and on again, `N` the night eyes, `F9` writes on redstone, and `Z` zooms as long as you hold it.
+
+Two resource packs go well with it. [Fresh Animations](https://modrinth.com/resourcepack/fresh-animations) moves the mobs, and Damascium plays it without another mod. [Dark Coffee GUI](https://modrinth.com/resourcepack/dark-coffe-gui) makes the menus dark and warm. Both belong to their authors and are not part of the mod.
 
 <img src="docs/marke/readme/loading.webp" width="100%" alt="The loading screen: red lines like in Damascus steel, brightest where the game is being loaded, with the white D of Damascium in the middle.">
 
