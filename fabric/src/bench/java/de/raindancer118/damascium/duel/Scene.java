@@ -102,6 +102,7 @@ final class Scene {
 			WorldClock.awaitWorld();
 		});
 		Steps.add(WorldClock::awaitHorizon);
+		FarWait.plan(key);
 		if (spot.name().startsWith("hull")) {
 			Steps.add(() -> Hull.launch(spot.x(), game.player.getEyeY(), spot.z(), spot.yaw(), spot.pitch()));
 		}
