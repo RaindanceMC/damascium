@@ -66,13 +66,15 @@ public final class DistantInputs {
 
 	/**
 	 * Packs know one color for a face, the mean of its texture and of what takes light from its corners. This is how both are spread, and
-	 * what a plant looks like.
+	 * what a plant looks like. {@link PerPixel} knows two of the functions by their names.
 	 */
 	private static final String PATTERN = """
 			uniform sampler2D iris_Atlas;
+			vec2 damascium_right(vec2 onFace) { return dFdx(onFace); }
+			vec2 damascium_up(vec2 onFace) { return dFdy(onFace); }
 			vec3 damascium_patterned(vec2 onFace, uvec2 pattern) {
-				vec2 right = dFdx(onFace);
-				vec2 up = dFdy(onFace);
+				vec2 right = damascium_right(onFace);
+				vec2 up = damascium_up(onFace);
 				vec2 size = farSizeOf(pattern);
 				return farPattern(iris_Atlas, onFace, right, up, pattern) * farShade(onFace, abs(right) + abs(up), pattern)
 					/ farShade(0.5 * size, size, pattern);

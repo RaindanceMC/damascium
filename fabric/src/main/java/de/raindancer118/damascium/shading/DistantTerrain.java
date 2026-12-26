@@ -8,17 +8,24 @@ import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Blend;
+import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Inputs;
+import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.Program;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
+import de.raindancer118.damascium.shaders.Shader;
+import de.raindancer118.damascium.shaders.TextureFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.InventoryMenu;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The programs and the depth that a pack has for the terrain of Distant Horizons. {@link DistantHorizons} draws with them.
@@ -52,7 +59,10 @@ final class DistantTerrain {
 		}
 	}
 
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final float[] FARTHEST = {1};
+	/** What OpenGL 4.3 promises for a fragment shader. */
+	private static final int MOST_BUFFERS = 8;
 	private static final List<String> OFFSET = List.of("iris_ModelOffset");
 	private static final List<String> OPAQUE = List.of("iris_ModelOffset", "iris_IsNearDrawn");
 	private static final int IS_NEAR_DRAWN = 1;
@@ -71,6 +81,11 @@ final class DistantTerrain {
 	/** Without colors, both null if the pack does more with a pixel than to color it. */
 	Part terrainDepth;
 	Part plantsDepth;
+	/** Without faces, both null if the pack needs to know more about them than {@link #marks} says. */
+	Part terrainPixels;
+	Part plantsPixels;
+	/** Which face is in front in each pixel. Written by the programs for the depth, null without {@link #terrainPixels}. */
+	private Buffers marks;
 	final Part water;
 	final Part boxes;
 	/** Null if far terrain throws no shadow. */
@@ -121,22 +136,67 @@ final class DistantTerrain {
 
 	/** Once the programs of the picture are translated. */
 	void prepareDepth() {
-		terrainDepth = depthOf(terrain);
-		plantsDepth = depthOf(plants);
-		if (plants != null && plantsDepth == null) {
-			terrainDepth = null;
+		if (!canDrawDepth(terrain) || plants != null && !canDrawDepth(plants)) {
+			return;
+		}
+		try {
+			var solid = pixels(terrain, 0);
+			var thin = plants == null ? null : pixels(plants, 1);
+			prepareMarks(solid, thin);
+		} catch (PackException needsFaces) {
+			LOG.info("Far terrain gets its colors face by face with this shader pack: {}", needsFaces.getMessage());
+			terrainDepth = with(terrain, " for the depth", shader(terrain).depthOnly(), terrain.variant.before(), terrain.variant.after());
+			plantsDepth = plants == null ? null
+					: with(plants, " for the depth", shader(plants).depthOnly(), plants.variant.before(), plants.variant.after());
 		}
 	}
 
-	private Part depthOf(Part part) {
-		var shader = part == null ? null : part.variant.handle().shader.depthOnly();
-		if (shader == null) {
-			return null;
+	private static Shader shader(Part part) {
+		return part.variant.handle().shader;
+	}
+
+	private static boolean canDrawDepth(Part part) {
+		return part != null && shader(part).depthOnly() != null;
+	}
+
+	private Shader pixels(Part part, int kind) {
+		var pixels = shader(part).ofMarks(kind);
+		if (pixels.blocks.stream().filter(block -> block.type().equals("buffer")).count() > MOST_BUFFERS) {
+			throw new PackException("it reads more buffers than every graphics card allows for a pixel");
 		}
-		var colored = part.variant;
-		var handle = pipeline.programs.add(colored.program().name + " for the depth", () -> shader, ATTRIBUTES,
+		for (var sampler : pixels.unsized) {
+			if (!pipeline.samplerUnits.hasOneSize(sampler, pixels)) {
+				throw new PackException("it leaves the size of " + sampler + " to the graphics card");
+			}
+		}
+		return pixels;
+	}
+
+	private void prepareMarks(Shader solid, Shader thin) {
+		var wish = new Directives.Buffer();
+		wish.format = TextureFormat.R32UI;
+		wish.clearColor = new float[] {-1, -1, -1, -1};
+		marks = new Buffers("damascium_Marks", new Directives.Buffer[] {wish}, Map.of());
+		var surface = marks.surface(new int[1], new boolean[1], () -> depths[0]);
+		terrainDepth = with(terrain, " for the depth", shader(terrain).marking(0), surface, surface);
+		terrainPixels = ofPixels(terrain, solid);
+		if (plants != null) {
+			plantsDepth = with(plants, " for the depth", shader(plants).marking(1), surface, surface);
+			plantsPixels = ofPixels(plants, thin);
+		}
+	}
+
+	private Part ofPixels(Part part, Shader shader) {
+		int[] buffers = part.variant.program().drawBuffers;
+		return with(part, " for its pixels", shader, pipeline.colors.surface(buffers, pipeline.sidesBefore, null),
+				pipeline.colors.surface(buffers, pipeline.sidesAfter, null));
+	}
+
+	private Part with(Part part, String purpose, Shader shader, Buffers.Surface before, Buffers.Surface after) {
+		var program = part.variant.program();
+		var handle = pipeline.programs.add(program.name + purpose, () -> shader, ATTRIBUTES,
 				any -> pipeline.samplerUnits.ofWorld(any, false, true));
-		return new Part(new ProgramVariant(colored.program(), handle, colored.before(), colored.after()), OPAQUE);
+		return new Part(new ProgramVariant(program, handle, before, after), OPAQUE);
 	}
 
 	void prepareShadow() {
@@ -189,6 +249,9 @@ final class DistantTerrain {
 			clearing = glCreateFramebuffers();
 		}
 		glNamedFramebufferTexture(clearing, GL_DEPTH_ATTACHMENT, depths[0], 0);
+		if (marks != null) {
+			marks.create(width, height);
+		}
 		isDirty = true;
 	}
 
@@ -199,7 +262,13 @@ final class DistantTerrain {
 			RenderSystem.depthMask(true);
 			glClearNamedFramebufferfv(clearing, GL_DEPTH, 0, FARTHEST);
 			glClearTexImage(depths[1], 0, GL_DEPTH_COMPONENT, GL_FLOAT, FARTHEST);
+			if (marks != null) {
+				marks.clear(false, null);
+			}
 			isDirty = false;
+		}
+		if (marks != null) {
+			pipeline.units.bind(TextureUnits.MARKS, marks.texture(0, false));
 		}
 		for (int i = 0; i < depths.length; i++) {
 			pipeline.units.bind(TextureUnits.DISTANT_DEPTHS + i, depths[i]);
@@ -315,5 +384,8 @@ final class DistantTerrain {
 		}
 		glDeleteTextures(depths);
 		glDeleteFramebuffers(clearing);
+		if (marks != null) {
+			marks.delete();
+		}
 	}
 }

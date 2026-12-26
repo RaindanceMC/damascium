@@ -38,7 +38,7 @@ final class Declarations {
 		if (item.kind() == Item.Kind.BLOCK) {
 			register(item.typeName(), index);
 			if (name == null) {
-				registerMembers(item.type(), index);
+				item.members().forEach(member -> register(member, index));
 			}
 		}
 		if (item.kind() == Item.Kind.VARIABLE && item.storage().equals("const")) {
@@ -56,16 +56,6 @@ final class Declarations {
 
 	private void register(String name, int index) {
 		byName.computeIfAbsent(name, any -> new ArrayList<>(1)).add(index);
-	}
-
-	/** Without a name for the block, what is in it can be used like any other variable. */
-	private void registerMembers(List<Token> block, int index) {
-		for (int i = 2; i + 1 < block.size(); i++) {
-			var next = block.get(i + 1);
-			if (block.get(i).isName() && (next.is(";") || next.is(",") || next.is("["))) {
-				register(block.get(i).text(), index);
-			}
-		}
 	}
 
 	/** The declarations of the pack come next. What is added behind {@link #endPack} belongs in front of them. */

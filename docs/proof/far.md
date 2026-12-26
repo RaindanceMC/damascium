@@ -57,3 +57,22 @@ All draws use the same program and the same arithmetic: whole blocks are subtrac
 Distant Horizons subtracted the camera from the corner of a section as `double`, rounded that, and then added the place in the section. Both are at most one rounding away from the exact place, which is less than 1/2000 of a block at 4000 blocks. ∎
 
 `-Dduel.proof=true` with Distant Horizons draws all of `S` once more without any test, and lets the graphics card count the pixels in which something would be nearer than what is there.
+
+## 5. The colors of each pixel once
+
+Far away a face covers about one pixel. The graphics card always works on squares of 2×2 pixels, so for a face of one pixel the program of the pack runs four times, and three of the results are thrown away. That was the largest part of far terrain with a pack.
+
+With *depth first* it is known which face is in front before any color is needed. So the programs for the depth also write that down, in one number per pixel: the entry, which of its two triangles, and whether it is a plant. Then one triangle that covers the picture goes over all pixels, and `PerPixel` has turned the program of the pack into one that works out a pixel from this number.
+
+**Theorem.** *Each pixel gets the color that the triangle in front would have given it, up to the rounding of what is blended between its corners and of where they are in the picture.*
+
+1. *The same triangle.* The number is written together with the depth, under the same test, so it belongs to the face whose depth is left (lemma 10).
+2. *The same corners.* The vertex shader of the pack runs for the three corners, with the numbers they have in the index buffer. All it reads are uniforms and buffers, which are the same. What only the drawing needs is left out: whether the face is listed or near, because then it would not be in the picture, and what is reported about the corners, because the program for the depth has done that. Variables that keep something from one run to the next begin each run with their first value again, like for each corner of a draw. `damascium_readFace` depends on the number of the face alone, so it runs once instead of three times.
+3. *The same place in the triangle.* Let the corners be `(xᵢ, yᵢ, wᵢ)` in clip space, and `p` the middle of the pixel from −1 to 1. OpenGL blends a value linearly along the triangle in space, so the pixel sees the place with the weights `bᵢ`, `b₀ + b₁ + b₂ = 1`, for which `Σ bᵢ (xᵢ, yᵢ) = p · Σ bᵢ wᵢ`. With `eᵢ = (xᵢ, yᵢ) − p wᵢ` that is `Σ bᵢ eᵢ = 0`. For any three vectors of a plane `e₀ (e₁ × e₂) + e₁ (e₂ × e₀) + e₂ (e₀ × e₁) = 0`, so the weights are these three products divided by their sum. That sum times `Σ bᵢ wᵢ` is `det(xᵢ, yᵢ, wᵢ)`, which is only 0 for a triangle that the picture shows from its edge, and that covers no pixel. No `wᵢ` has to be positive for any of this, so faces that reach behind the eye are no exception. The graphics card moves the corners to steps of 1/256 of a pixel before it blends, and this does not. So the pixel sees a place that is up to 1/256 of a pixel away, and usually none of the 255 steps of a color fits in there.
+4. *The same numbers.* A value `v` becomes `v₀ + b₁ (v₁ − v₀) + b₂ (v₂ − v₀)`, a flat one that of the last corner. `gl_FragCoord` has the place of the pixel, the depth that is there, and `1 / Σ bᵢ wᵢ`.
+5. *The same steps to the side.* Only the texture on a face asks how fast something changes. OpenGL takes the difference to the neighbour in the square of 2×2 pixels, as if the triangle went on there. `PerPixel` puts the middle of that pixel into step 3.
+6. *The same program.* The rest of the fragment shader is taken over as it is. Pixels that it throws away are not in the picture, because the program for the depth has thrown them away as well.
+
+A pack could still do something that depends on the square of pixels, on the triangle, or on what else is drawn. `PerPixel` refuses programs that ask for `dFdx` and the like, for anything of `gl_` that is not named here, or that store something, and those that let the graphics card pick how blurred a texture is, unless that texture has only one size. The same goes for a program with more than the eight storage buffers that every fragment shader may have. They are drawn as before. ∎
+
+`PerPixelTest` has programs of all these kinds, and the compiler of Khronos reads what becomes of real packs. `-Dduel.proof=true` with a pack compares the colors as well.

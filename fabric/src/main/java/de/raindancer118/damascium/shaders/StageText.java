@@ -55,20 +55,14 @@ record StageText(Stage stage, int version, boolean invariant, Collection<String>
 	}
 
 	private void print(StringBuilder out, Item item, boolean wrapped, boolean depthOnly) {
-		boolean isMain = item.kind() == Item.Kind.FUNCTION && item.name().equals("main");
-		out.append('\n');
-		print(out, depthOnly && item.isOutput() ? List.of() : item.qualifiers());
-		print(out, item.type());
-		if (item.name() != null) {
-			out.append(' ').append(isMain && wrapped ? "iris_main" : item.name());
-		}
-		if (isMain) {
+		if (item.kind() == Item.Kind.FUNCTION && item.name().equals("main")) {
+			out.append('\n');
+			print(out, item.qualifiers());
+			print(out, item.type());
+			out.append(wrapped ? " iris_main" : " main");
 			printMain(out, item.rest());
 		} else {
-			print(out, item.rest());
-		}
-		if (item.kind() != Item.Kind.FUNCTION) {
-			out.append(';');
+			(depthOnly && item.isOutput() ? item.withoutQualifiers() : item).print(out);
 		}
 	}
 

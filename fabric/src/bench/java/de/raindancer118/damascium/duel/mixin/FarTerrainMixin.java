@@ -20,22 +20,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FarTerrainMixin {
 	@Unique
 	private static final boolean duel$PROOF = System.getProperty("duel.proof") != null;
+	/** What draws everything at once. */
+	@Unique
+	private static FarTerrain.Programs duel$faces;
 
 	@Inject(method = "drawVisible", at = @At("HEAD"))
-	private void duel$begin(FarTerrain.Programs colored, FarTerrain.Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera,
-			int depthTexture, int width,
-			int height, boolean isStill, Vector2f shift, CallbackInfo ci) {
+	private void duel$begin(FarTerrain.Ways ways, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width, int height,
+			boolean isStill, Vector2f shift, CallbackInfo ci) {
+		duel$faces = ways.ofFaces();
 		if (duel$PROOF) {
 			FarProof.begin(depthTexture, width, height);
 		}
 	}
 
 	@Inject(method = "drawVisible", at = @At("RETURN"))
-	private void duel$check(FarTerrain.Programs colored, FarTerrain.Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera,
-			int depthTexture, int width,
-			int height, boolean isStill, Vector2f shift, CallbackInfo ci) {
+	private void duel$check(FarTerrain.Ways ways, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width, int height,
+			boolean isStill, Vector2f shift, CallbackInfo ci) {
 		if (duel$PROOF) {
-			FarProof.check(this, colored, view, projection, camera, depthTexture, width, height, isStill);
+			FarProof.check(this, ways.ofFaces(), view, projection, camera, depthTexture, width, height, isStill);
 		}
 	}
 
@@ -46,8 +48,8 @@ abstract class FarTerrainMixin {
 	}
 
 	@Inject(method = "findVisible", at = @At("HEAD"))
-	private void duel$find(FarTerrain.Programs with, boolean hasColors, @Coerce Object picture, int depthTexture, CallbackInfo ci) {
-		GpuTimer.beginPass(hasColors ? "far terrain" : "far depth");
+	private void duel$find(FarTerrain.Programs with, @Coerce Object picture, int depthTexture, CallbackInfo ci) {
+		GpuTimer.beginPass(with == duel$faces ? "far terrain" : "far depth");
 	}
 
 	@Inject(method = "cull", at = @At("HEAD"))

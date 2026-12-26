@@ -15,9 +15,11 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.IntSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
@@ -67,6 +69,8 @@ final class Textures {
 	private final Map<TextureStage, Map<String, Integer>> overrides = new HashMap<>();
 	private final List<Image> images = new ArrayList<>();
 	private final List<Storage> storages = new ArrayList<>();
+	/** The units of textures that have, or may have, smaller versions of themselves. */
+	private final Set<Integer> shrinking = new HashSet<>();
 	private int nextUnit = TextureUnits.CUSTOM;
 	/** Of the screen that {@link #images} and {@link #storages} were made for. */
 	private int width;
@@ -127,6 +131,7 @@ final class Textures {
 		if (source.fromGame()) {
 			// Not the one that is bound for light, at the start of a picture there is none
 			var id = source.isLightMap() ? LIGHT_MAP : ResourceLocation.parse(source.path());
+			shrinking.add(unit);
 			borrowed.put(unit, () -> Minecraft.getInstance().getTextureManager().getTexture(id).getId());
 		} else {
 			load(unit, source);
@@ -142,6 +147,11 @@ final class Textures {
 	/** The unit of a sampler that only this pack has, or -1. */
 	int custom(String sampler) {
 		return samplers.getOrDefault(sampler, -1);
+	}
+
+	/** Whether the unit belongs to one of these textures, and that is always read as it is. */
+	boolean hasOneSize(int unit) {
+		return (unit == TextureUnits.NOISE || unit >= TextureUnits.CUSTOM) && !shrinking.contains(unit);
 	}
 
 	/** The images by their names in the shaders. */
@@ -223,6 +233,9 @@ final class Textures {
 			throw new PackException("The noise has to be a file of the pack: " + source.path());
 		}
 		var filter = pack.filter(source);
+		if (filter.mipmap()) {
+			shrinking.add(unit);
+		}
 		byte[] bytes = pack.file(source.path());
 		if (source.raw() == null) {
 			loadImage(unit, bytes, filter);

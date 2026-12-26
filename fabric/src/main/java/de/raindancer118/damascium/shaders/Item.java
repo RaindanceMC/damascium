@@ -45,6 +45,10 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 		return new Item(kind, all, type, name, rest);
 	}
 
+	Item withoutQualifiers() {
+		return new Item(kind, List.of(), type, name, rest);
+	}
+
 	List<Token> qualifiersWithout(Set<String> names) {
 		return qualifiers.stream().filter(token -> !names.contains(token.text())).toList();
 	}
@@ -57,6 +61,40 @@ record Item(Kind kind, List<Token> qualifiers, List<Token> type, String name, Li
 	/** Like "layout(depth_any) out float gl_FragDepth;". */
 	boolean isBuiltIn() {
 		return name != null && name.startsWith("gl_");
+	}
+
+	/** What a block without a name of its own declares, which can be used like any other variable. */
+	List<String> members() {
+		var members = new ArrayList<String>();
+		for (int i = 2; i + 1 < type.size(); i++) {
+			if (isMember(type, i)) {
+				members.add(type.get(i).text());
+			}
+		}
+		return members;
+	}
+
+	/** Whether the token is the name of something that a block or a struct declares. */
+	static boolean isMember(List<Token> block, int at) {
+		if (!block.get(at).isName() || at + 1 == block.size()) {
+			return false;
+		}
+		var next = block.get(at + 1);
+		return next.is(";") || next.is(",") || next.is("[");
+	}
+
+	/** Writes it down in a line of its own. */
+	void print(StringBuilder out) {
+		out.append('\n');
+		Token.print(out, qualifiers, 0, qualifiers.size());
+		Token.print(out, type, 0, type.size());
+		if (name != null) {
+			out.append(' ').append(name);
+		}
+		Token.print(out, rest, 0, rest.size());
+		if (kind != Kind.FUNCTION) {
+			out.append(';');
+		}
 	}
 
 	/** Whether the pack hands something on with it that GLSL does not know itself. */

@@ -17,10 +17,16 @@ import org.lwjgl.system.MemoryUtil;
 public final class FarProof {
 	private static int frames;
 	private static long missing;
+	private static final float STEP = 1.01F / 255;
+	private static final int SHOWN = 20; // missing pixels in the log
 	private static long extra;
 	private static long covered;
 	private static long drawn;
 	private static long all;
+	/** Pixels whose color is more than a step of 1/255 away from what the face itself would give them, and how far they are away. */
+	private static long discolored;
+	private static double farthest;
+	private static double sum;
 
 	/** The depth that was there before, usually that of terrain nearby. */
 	private static FloatBuffer before = MemoryUtil.memAllocFloat(1);
@@ -49,18 +55,34 @@ public final class FarProof {
 		// The plants before had it off
 		RenderSystem.enableCull();
 		terrain.bindListed(with.solid(), FarTerrain.SOLID, picture);
+		var colors = MemoryUtil.memAllocFloat(4 * width * height);
+		var faces = MemoryUtil.memAllocFloat(4 * width * height);
+		GL11C.glReadPixels(0, 0, width, height, GL11C.GL_RGBA, GL11C.GL_FLOAT, colors);
 		draw(solid);
 		if (plants.length > 0) {
 			terrain.bindListed(with.plants(), FarTerrain.PLANTS, picture);
 			draw(plants);
 		}
+		GL11C.glReadPixels(0, 0, width, height, GL11C.GL_RGBA, GL11C.GL_FLOAT, faces);
 		TerrainRenderer.release();
 		read(depthTexture, full);
 		for (int i = 0; i < width * height; i++) {
-			missing += full.get(i) < real.get(i) ? 1 : 0;
+			if (full.get(i) < real.get(i) && missing++ < SHOWN) {
+				System.out.printf("DUEL far terrain is missing at %d, %d of picture %d: depth %a, but %a without a test and %a before%n",
+						i % width, i / width, frames, real.get(i), full.get(i), before.get(i));
+			}
 			extra += full.get(i) > real.get(i) ? 1 : 0;
 			covered += full.get(i) < before.get(i) ? 1 : 0;
+			float away = 0;
+			for (int channel = 0; channel < 3; channel++) {
+				away = Math.max(away, Math.abs(colors.get(4 * i + channel) - faces.get(4 * i + channel)));
+			}
+			discolored += away > STEP ? 1 : 0;
+			farthest = Math.max(farthest, away);
+			sum += away;
 		}
+		MemoryUtil.memFree(colors);
+		MemoryUtil.memFree(faces);
 		MemoryUtil.memFree(real);
 		MemoryUtil.memFree(full);
 		frames++;
@@ -74,11 +96,10 @@ public final class FarProof {
 	}
 
 	private static void draw(int[] entries) {
-		RenderSystem.colorMask(false, false, false, false);
+		RenderSystem.enableDepthTest();
 		RenderSystem.depthMask(true);
 		ProofQuads.bindList(entries, FarTerrain.LIST_BINDING);
 		ProofQuads.drawListed(entries.length);
-		RenderSystem.colorMask(true, true, true, true);
 	}
 
 	private static void read(int texture, FloatBuffer into) {
@@ -92,11 +113,14 @@ public final class FarProof {
 		if (count == 0) {
 			return "";
 		}
-		var text = String.format(" | far terrain: missing %d, extra %d in %d pictures with %,d pixels each, %,d of %,d faces drawn",
-				missing,
-				extra, count, covered / count, drawn / count, all / count);
+		var text = String.format(
+				" | far terrain: missing %d, extra %d in %d pictures with %,d pixels each, %,d of %,d faces drawn, "
+						+ "%,d pixels of another color, by %.6f on average and %.3f at most",
+				missing, extra, count, covered / count, drawn / count, all / count, discolored / count, sum / Math.max(1, covered),
+				farthest);
 		frames = 0;
-		missing = extra = covered = drawn = all = 0;
+		missing = extra = covered = drawn = all = discolored = 0;
+		farthest = sum = 0;
 		return text;
 	}
 }

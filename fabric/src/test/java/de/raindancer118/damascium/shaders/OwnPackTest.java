@@ -24,14 +24,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /** The shader pack that comes with the mod. */
-class OwnPackTest {
+public class OwnPackTest {
 	private static final Path PACK = Path.of("src/main/resources/damascium/shaderpack");
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
 
 	/** Most programs do not care about most options, and once is enough. */
 	private static final Set<Map<Stage, String>> CHECKED = new HashSet<>();
 
-	private static ShaderPack open(Map<String, String> saved, boolean hasFarTerrain) throws IOException {
+	public static ShaderPack open(Map<String, String> saved, boolean hasFarTerrain) throws IOException {
 		return open(saved, hasFarTerrain, true);
 	}
 
@@ -95,15 +95,20 @@ class OwnPackTest {
 		return options;
 	}
 
-	@Test
-	void everyProfileIsValid(@TempDir Path folder) throws Exception {
-		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
+	/** The options of each. */
+	public static List<Map<String, String>> profiles() throws IOException {
 		var profiles = new ArrayList<Map<String, String>>();
 		try (var pack = open(Map.of(), true)) {
 			assertTrue(pack.profiles().current(pack.options()) != null, "what it starts with is none of the profiles");
 			pack.profiles().all().forEach(profile -> profiles.add(profile.values()));
 		}
-		for (var profile : profiles) {
+		return profiles;
+	}
+
+	@Test
+	void everyProfileIsValid(@TempDir Path folder) throws Exception {
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
+		for (var profile : profiles()) {
 			assertEquals(List.of(), failures(folder, profile, true, true));
 			assertEquals(List.of(), failures(folder, profile, false, false));
 		}

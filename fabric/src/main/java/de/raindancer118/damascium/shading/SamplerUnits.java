@@ -85,6 +85,8 @@ final class SamplerUnits {
 			case "iris_centerDepthSmooth" -> TextureUnits.CENTER_DEPTH;
 			case "iris_NearDepth" -> TextureUnits.NEAR_DEPTH;
 			case "iris_Atlas" -> TextureUnits.ALBEDO;
+			case "damascium_Marks" -> TextureUnits.MARKS;
+			case "damascium_FarDepth" -> TextureUnits.DISTANT_DEPTHS;
 			case "gdepthtex", "depthtex0" -> TextureUnits.DEPTHS;
 			case "depthtex1" -> TextureUnits.DEPTHS + 1;
 			case "depthtex2" -> TextureUnits.DEPTHS + 2;
@@ -104,6 +106,13 @@ final class SamplerUnits {
 
 	private static boolean hasSampler(Shader shader, String name) {
 		return shader.samplers.stream().anyMatch(sampler -> sampler.name().equals(name));
+	}
+
+	/** Whether there are surely no smaller versions of the texture behind a sampler. */
+	boolean hasOneSize(String name, Shader shader) {
+		int unit = ofWorld(name, shader, true);
+		return unit >= TextureUnits.DEPTHS && unit < TextureUnits.SHADOW_DEPTHS || unit == TextureUnits.CENTER_DEPTH
+				|| unit >= TextureUnits.DISTANT_DEPTHS && unit <= TextureUnits.NEAR_DEPTH || textures.hasOneSize(unit);
 	}
 
 	/** The number of a color buffer of the shadow, -1 if the name means something else. */

@@ -123,8 +123,9 @@ public final class FarPainter {
 		RenderSystem.disableBlend();
 		// The graphics card finds out by itself which solid faces are in the picture
 		lists.list(terrain, Layer.OPAQUE, null);
-		var programs = new FarTerrain.Programs(() -> use(solid, viewpoint), () -> usePlants(viewpoint));
-		terrain.drawVisible(programs, null, view, viewpoint.projection(), camera, depth, width, height, true, null);
+		var programs = new FarTerrain.Programs(() -> use(solid, viewpoint), () -> usePlants(viewpoint), true);
+		terrain.drawVisible(new FarTerrain.Ways(programs, null, null), view, viewpoint.projection(), camera, depth, width, height, true,
+				null);
 		RenderSystem.enableCull();
 		RenderSystem.enableBlend();
 		RenderSystem.defaultBlendFunc();

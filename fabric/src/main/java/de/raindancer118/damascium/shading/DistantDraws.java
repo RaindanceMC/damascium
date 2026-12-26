@@ -33,10 +33,10 @@ final class DistantDraws {
 		var bind = binding(distant, part);
 		var terrain = FarTerrain.get();
 		if (part == distant.terrain) {
-			var colored = new FarTerrain.Programs(bind, binding(distant, distant.plants));
-			var ofDepth = distant.terrainDepth == null ? null
-					: new FarTerrain.Programs(binding(distant, distant.terrainDepth), binding(distant, distant.plantsDepth));
-			terrain.drawVisible(colored, ofDepth, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
+			var ways = new FarTerrain.Ways(programs(distant, part, distant.plants, true),
+					programs(distant, distant.terrainDepth, distant.plantsDepth, distant.terrainPixels != null),
+					programs(distant, distant.terrainPixels, distant.plantsPixels, true));
+			terrain.drawVisible(ways, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
 					pipeline.height(), false, pipeline.shift());
 		} else if (distant.isShadow()) {
 			terrain.drawAll(bind, world.shadowView, world.shadowProjection, world.camera());
@@ -51,6 +51,11 @@ final class DistantDraws {
 		var matrix = new Matrix4f(world.distance.projection).mul(world.view);
 		var shift = pipeline.shift();
 		return shift == null ? matrix : matrix.translateLocal(shift.x, shift.y, 0);
+	}
+
+	private static FarTerrain.Programs programs(DistantTerrain distant, DistantTerrain.Part solid, DistantTerrain.Part plants,
+			boolean hasColors) {
+		return solid == null ? null : new FarTerrain.Programs(binding(distant, solid), binding(distant, plants), hasColors);
 	}
 
 	private static IntSupplier binding(DistantTerrain distant, DistantTerrain.Part part) {

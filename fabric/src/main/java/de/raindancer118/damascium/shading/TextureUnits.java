@@ -32,7 +32,9 @@ final class TextureUnits {
 	static final int DISTANT_DEPTHS = 52;
 	/** What the terrain of Minecraft has drawn before its colors, for programs of Distant Horizons. */
 	static final int NEAR_DEPTH = 54;
-	static final int CUSTOM = 55;
+	/** Which face of far terrain is in front, see {@link DistantTerrain}. */
+	static final int MARKS = 55;
+	static final int CUSTOM = 56;
 	/** What OpenGL 4.5 promises. */
 	static final int COUNT = 80;
 

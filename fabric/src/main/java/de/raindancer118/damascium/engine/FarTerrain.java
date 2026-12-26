@@ -21,6 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector4f;
+import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL40C;
 import org.lwjgl.opengl.GL43C;
@@ -96,8 +97,19 @@ public final class FarTerrain {
 	 * What {@link #drawVisible} draws with. Each of these binds a program with all it needs but the corners, and returns its number.
 	 *
 	 * @param plants null if none are listed
+	 * @param hasColors whether they write anything besides the depth
 	 */
-	public record Programs(IntSupplier solid, IntSupplier plants) {}
+	public record Programs(IntSupplier solid, IntSupplier plants, boolean hasColors) {}
+
+	/**
+	 * How to get the same picture. The first one is always there, the others may be null.
+	 *
+	 * @param ofFaces draw everything at once
+	 * @param ofDepth leave out the same pixels and write the same depth, but no color, so that the others only have to work for what is
+	 * seen
+	 * @param ofPixels color everything that these have marked, without any face. See docs/proof/far.md, 5
+	 */
+	public record Ways(Programs ofFaces, Programs ofDepth, Programs ofPixels) {}
 
 	/** Where a picture is seen from, its size, and whether no pack moves anything in it. */
 	record Picture(Viewpoint viewpoint, int width, int height, boolean isStill) {}
@@ -408,13 +420,12 @@ public final class FarTerrain {
 	/**
 	 * Draws what is visible of the listed meshes, first everything solid and then the plants.
 	 *
-	 * @param ofDepth leave out the same pixels as the others and write the same depth, but no color. Null if there are none
 	 * @param depthTexture that it draws into
 	 * @param isStill whether the programs leave all corners where they are. Those of shader packs may not
 	 * @param shift as in {@link TerrainPasses#shift}
 	 */
-	public void drawVisible(Programs colored, Programs ofDepth, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture,
-			int width, int height, boolean isStill, Vector2f shift) {
+	public void drawVisible(Ways ways, Matrix4f view, Matrix4f projection, Vec3 camera, int depthTexture, int width, int height,
+			boolean isStill, Vector2f shift) {
 		writePlaces();
 		if (listed.isEmpty()) {
 			return;
@@ -424,10 +435,10 @@ public final class FarTerrain {
 		if (!isStill) {
 			feedback.beginPicture();
 		}
-		if (ofDepth == null) {
-			findVisible(colored, true, picture, depthTexture);
+		if (ways.ofDepth == null) {
+			findVisible(ways.ofFaces, picture, depthTexture);
 		} else {
-			drawFaster(colored, ofDepth, picture, depthTexture);
+			drawFaster(ways, picture, depthTexture);
 		}
 		visible.keep();
 		giveBack();
@@ -438,33 +449,52 @@ public final class FarTerrain {
 	}
 
 	/** Either at once, or first the depth and then the colors of what is in front. See docs/PROOF.md, lemma 10 */
-	private void drawFaster(Programs colored, Programs ofDepth, Picture picture, int depthTexture) {
+	private void drawFaster(Ways ways, Picture picture, int depthTexture) {
 		trial.look(picture.viewpoint.view());
 		boolean depthFirst = trial.second();
 		if (trial.wantsTime()) {
 			stopwatch.start(depthFirst);
 		}
 		if (depthFirst) {
-			findVisible(ofDepth, false, picture, depthTexture);
-			bindListed(colored.solid, SOLID, picture);
-			RenderSystem.depthMask(false);
-			VisibleQuads.draw(visible.next, SOLID);
-			if (colored.plants != null) {
-				bindListed(colored.plants, PLANTS, picture);
-				RenderSystem.depthMask(false);
-				VisibleQuads.draw(visible.next, PLANTS);
+			findVisible(ways.ofDepth, picture, depthTexture);
+			if (ways.ofPixels == null) {
+				drawColors(ways.ofFaces, picture);
+			} else {
+				colorPixels(ways.ofPixels, picture);
 			}
-			RenderSystem.depthMask(true);
 		} else {
-			findVisible(colored, true, picture, depthTexture);
+			findVisible(ways.ofFaces, picture, depthTexture);
 		}
 		stopwatch.stop();
 	}
 
-	/** Draws what the last picture found, then finds out what else can be seen and draws that. */
-	private void findVisible(Programs with, boolean hasColors, Picture picture, int depthTexture) {
+	private void drawColors(Programs with, Picture picture) {
 		bindListed(with.solid, SOLID, picture);
-		maskColors(hasColors);
+		RenderSystem.depthMask(false);
+		VisibleQuads.draw(visible.next, SOLID);
+		if (with.plants != null) {
+			bindListed(with.plants, PLANTS, picture);
+			RenderSystem.depthMask(false);
+			VisibleQuads.draw(visible.next, PLANTS);
+		}
+		RenderSystem.depthMask(true);
+	}
+
+	private void colorPixels(Programs with, Picture picture) {
+		RenderSystem.disableDepthTest();
+		bind(with.solid, picture.viewpoint, seam(picture));
+		GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
+		if (with.plants != null) {
+			bind(with.plants, picture.viewpoint, seam(picture)).set("damascium_Fine", fine(picture));
+			GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
+		}
+		RenderSystem.enableDepthTest();
+	}
+
+	/** Draws what the last picture found, then finds out what else can be seen and draws that. */
+	private void findVisible(Programs with, Picture picture, int depthTexture) {
+		bindListed(with.solid, SOLID, picture);
+		maskColors(with.hasColors);
 		VisibleQuads.draw(visible.last, SOLID);
 		visible.begin();
 		var depthTest = picture.isStill ? stillTest : this.depthTest;
@@ -475,11 +505,11 @@ public final class FarTerrain {
 		describe(pick, picture);
 		visible.pick(depthTest, picture.viewpoint);
 		bindListed(with.solid, SOLID, picture);
-		maskColors(hasColors);
+		maskColors(with.hasColors);
 		VisibleQuads.drawNew(visible.next, SOLID);
 		if (with.plants != null) {
 			bindListed(with.plants, PLANTS, picture);
-			maskColors(hasColors);
+			maskColors(with.hasColors);
 			VisibleQuads.draw(visible.next, PLANTS);
 		}
 		maskColors(true);

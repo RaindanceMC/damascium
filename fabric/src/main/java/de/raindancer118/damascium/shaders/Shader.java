@@ -5,9 +5,11 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
@@ -34,6 +36,8 @@ public final class Shader {
 	public final List<Uniform> images = new ArrayList<>();
 	/** Uniform and shader storage blocks, the type is "uniform" or "buffer". */
 	public final List<Uniform> blocks = new ArrayList<>();
+	/** Samplers of {@link #ofMarks} that only look the same as before if their textures have one size. */
+	public final Set<String> unsized = new HashSet<>();
 	/** Which outputs the fragment shader writes, {@link Program#drawBuffers} says what they mean. */
 	public final TreeSet<Integer> outputs = new TreeSet<>();
 	/** The fragment shader of {@link #depthOnly}, null if there is none. */
@@ -74,6 +78,39 @@ public final class Shader {
 		var depth = copy();
 		depth.sources.put(Stage.FRAGMENT, depthFragment);
 		return depth;
+	}
+
+	/**
+	 * Like {@link #depthOnly}, but also writes which face is in front, for {@link #ofMarks}.
+	 *
+	 * @param kind a bit for whoever needs to know which program has drawn it
+	 */
+	public Shader marking(int kind) {
+		var marking = depthOnly();
+		if (marking != null) {
+			PerPixel.mark(marking.sources, kind);
+		}
+		return marking;
+	}
+
+	/**
+	 * The same program for the whole screen. It colors all pixels in which {@link #marking} has found a face of that kind.
+	 *
+	 * @throws PackException if the pack does something that needs the faces themselves
+	 */
+	public Shader ofMarks(int kind) {
+		if (depthFragment == null || sources.size() > 2) {
+			throw new PackException("it does more than to color pixels");
+		}
+		var colors = PerPixel.of(this, kind);
+		var sources = Map.copyOf(colors.sources);
+		var all = copy();
+		all.sources.clear();
+		all.sources.putAll(sources);
+		all.unsized.addAll(colors.unsized);
+		all.add(new Uniform("usampler2D", "damascium_Marks", 1, ""));
+		all.add(new Uniform("sampler2D", "damascium_FarDepth", 1, ""));
+		return all;
 	}
 
 	/**

@@ -10,12 +10,16 @@ import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Glslang;
 import de.raindancer118.damascium.shaders.Haze;
+import de.raindancer118.damascium.shaders.OwnPackTest;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RealPackTest;
 import de.raindancer118.damascium.shaders.Shader;
 import de.raindancer118.damascium.shaders.Stage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -56,6 +60,20 @@ class DistantTerrainTest {
 		}
 	}
 
+	@Test
+	void theOwnPackColorsItPixelByPixel() throws Exception {
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
+		for (var saved : OwnPackTest.profiles()) {
+			try (var pack = OwnPackTest.open(saved, true)) {
+				for (var dimension : List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end")) {
+					var program = pack.dimension(dimension).program(ProgramId.DH_TERRAIN);
+					checkDepth(program.translate(DistantInputs.opaqueTerrain(corners(true)), AlphaTest.OFF));
+					checkDepth(program.translate(DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true))), AlphaTest.OFF));
+				}
+			}
+		}
+	}
+
 	/** The settings for haze and water do something with it. */
 	@Test
 	void aRealPackLetsThePlayerChangeItsLook() throws Exception {
@@ -80,6 +98,10 @@ class DistantTerrainTest {
 		check(depth);
 		assertEquals(vertex(colored), vertex(depth), "the corners land on the same bits");
 		assertTrue(vertex(depth).contains("invariant gl_Position;"));
+		check(colored.marking(1));
+		var pixels = colored.ofMarks(1);
+		assertNull(Glslang.check(folder, pixels));
+		assertEquals(Set.of(), pixels.unsized);
 	}
 
 	private void check(Shader shader) throws Exception {
