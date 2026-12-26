@@ -31,6 +31,9 @@ float mirrorSearch(vec3 from, vec3 direction, float dither, out vec2 uv, out flo
 	}
 	vec2 start = toScreen(from);
 	vec2 way = toScreen(direction) - start;
+	// A ray that leaves at the side, but not far, is bent back in. What stands there looks much like its neighbor, the sky does not
+	float beyond = max(abs(start.x + way.x - 0.5) - 0.485, 0.0);
+	way.x -= sign(way.x) * min(beyond, 0.15);
 	vec2 border = (step(vec2(0.0), way) - start) / way;
 	float end = min(min(border.x, border.y), 0.998);
 	float looks = clamp(4.0 * ceil(length(way * end * vec2(viewWidth, viewHeight)) / (4.0 * PIXELS)), 4.0, MOST);
@@ -67,8 +70,8 @@ float mirrorSearch(vec3 from, vec3 direction, float dither, out vec2 uv, out flo
 			float reached = -from.z / (1.0 - high);
 			// Unless it only passes behind something that stands closer
 			if (reached - there < 0.5 + 0.15 * reached) {
-				vec2 rest = min(uv, 1.0 - uv);
-				return smoothstep(0.0, 0.06, min(rest.x, rest.y));
+				vec2 rest = smoothstep(vec2(0.0), vec2(0.015, 0.06), min(uv, 1.0 - uv));
+				return rest.x * rest.y;
 			}
 		}
 	}
