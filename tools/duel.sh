@@ -87,7 +87,8 @@ main() {
 	esac
 	export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none
 	: > "$out/run.log"; ending "$out" "$PWD/$copy/$loader/build" 9>&- & local ending=$!
-	timeout -k 10 "${LIMIT:-1800}" gamescope --backend headless -W "${WIDTH:-1920}" -H "${HEIGHT:-1080}" -r 1000 -- \
+	# On the development laptop only one game at a time gets the GPU. Waiting must not use up the time limit
+	$(command -v gpu-slot) timeout -k 10 "${LIMIT:-1800}" gamescope --backend headless -W "${WIDTH:-1920}" -H "${HEIGHT:-1080}" -r 1000 -- \
 		"$copy/gradlew" -p "$copy/$loader" duel --no-daemon --console=plain "-Dduel.mod=$mod" "-Dduel.dir=$game" "-Dduel.out=$out" \
 		"-Dduel.spots=$PWD/tools/duel/scenes.spots" "-Dduel.steam=$PWD/tools/duel/steam.commands" "$@" 9>&- > "$out/run.log" 2>&1 || echo "exit $?"
 	kill $ending 2>/dev/null || true
