@@ -123,9 +123,19 @@ final class Distance {
 		return takesHorizonForNear() ? hazyReach(ownReach(), Settings.get().horizonHaze) : ownReach();
 	}
 
-	/** @return where the depth of the game has to end for this pack, in blocks, or 0 if it may be anywhere */
+	/** @return where the depth of the game has to end for this pack, in blocks */
 	float endOfDepth() {
-		return takesHorizonForNear() ? endOfDepth(ownReach()) : 0;
+		return endOfDepth(end(), takesHorizonForNear() ? ownReach() : 0);
+	}
+
+	/**
+	 * Some packs do not ask the projection, but know that Minecraft has four times the render distance there (Shrimple, Bliss).
+	 *
+	 * @param end what the pack knows as "far"
+	 * @param reach until where there is terrain with that depth
+	 */
+	static float endOfDepth(int end, int reach) {
+		return Math.max(4F * end, reach > 0 ? endOfDepth(reach) : 0);
 	}
 
 	/** Up to the corners. */

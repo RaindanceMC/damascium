@@ -49,7 +49,7 @@ final class JoinedDepth {
 		}
 		GlStateManager._viewport(0, 0, pipeline.width(), pipeline.height());
 		DepthSeam.get().join(framebuffers[0], pipeline.depth(), solid,
-				DepthSeam.Change.between(DistantInputs.NEAR, distance.far, DepthSeam.NEAR_OF_MINECRAFT, distance.far));
+				DepthSeam.Change.between(DistantInputs.NEAR, distance.far, DepthSeam.NEAR_OF_MINECRAFT, distance.endOfDepth()));
 		isThere = true;
 		tell();
 	}

@@ -37,8 +37,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
-	/** How many blocks behind the terrain things still have to be seen with a pack. */
-	private static final float BEHIND_TERRAIN = 1024;
 	@Shadow
 	@Final
 	Minecraft minecraft;
@@ -114,8 +112,9 @@ abstract class GameRendererMixin {
 
 	@Inject(method = "getDepthFar", at = @At("HEAD"), cancellable = true)
 	private void damascium$far(CallbackInfoReturnable<Float> result) {
-		if (Shading.isOn()) {
-			result.setReturnValue(Math.max(((GameRenderer) (Object) this).getRenderDistance() + BEHIND_TERRAIN, Shading.endOfDepth()));
+		float end = Shading.endOfDepth();
+		if (end > 0) {
+			result.setReturnValue(end);
 		}
 	}
 
