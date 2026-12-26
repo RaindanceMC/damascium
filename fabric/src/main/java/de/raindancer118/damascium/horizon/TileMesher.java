@@ -512,8 +512,10 @@ final class TileMesher {
 
 	/** @return how many places in a row look like the one at i */
 	private int alike(long[] faces, int i, int size) {
+		// Behind the last place of the tile, one more is the first place with the next look
+		int most = Math.min(size - i, tile.side - place(faces[i]));
 		int length = 1;
-		while (i + length < size && faces[i + length] >>> Edges.BITS == (faces[i] >>> Edges.BITS) + length
+		while (length < most && faces[i + length] >>> Edges.BITS == (faces[i] >>> Edges.BITS) + length
 				&& (place(faces[i]) + length) % longest != 0 && Edges.goOn(edges(faces[i + length - 1]), edges(faces[i + length]))) {
 			length++;
 		}

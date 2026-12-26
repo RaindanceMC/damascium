@@ -64,6 +64,44 @@ class TileMesherTest {
 		}
 	};
 
+	/** The same everywhere but for the block. */
+	private static final TileMesher.Looks PLAIN = new TileMesher.Looks() {
+		@Override
+		public int color(long run, int column, int side, int shade) {
+			return Run.look(run);
+		}
+
+		@Override
+		public boolean isSmooth() {
+			return false;
+		}
+
+		@Override
+		public int material(long run, int side) {
+			return 0;
+		}
+
+		@Override
+		public int texture(long run, int side) {
+			return 0;
+		}
+
+		@Override
+		public int sheets(long plant) {
+			return 0;
+		}
+
+		@Override
+		public int plantColor(long plant, int column) {
+			return 0;
+		}
+
+		@Override
+		public int plantTexture(long plant) {
+			return 0;
+		}
+	};
+
 	/** @return where a face begins and ends along x, y and z. It has no extent along one of them */
 	private static int[][] extent(PlainFace face) {
 		boolean isLevel = face.side() <= FarFaces.UP;
@@ -425,5 +463,25 @@ class TileMesherTest {
 				}
 			}
 		}
+	}
+
+	/** The numbers of two looks may follow each other like two places in a row do. */
+	@Test
+	void noFaceGoesOnInTheNextTile() {
+		int side = TileKey.SIDE;
+		var to = new Columns.Writer(side);
+		for (int column = 0; column < side * side; column++) {
+			// The look of the last place in the second row is known first, so the one of its first place gets the next number
+			int look = column < side || column % side == side - 1 ? 1 : 2;
+			to.add(Run.of(0, 2, look, 0, 0xF0, 0, false));
+			to.endColumn(0);
+		}
+		var mesher = new TileMesher(true, 0);
+		mesher.mesh(PLAIN, to.finish(), 1, new Columns[4], false);
+		for (var face : PlainFace.of(mesher.solid)) {
+			int[][] extent = extent(face);
+			assertTrue(extent[0][1] <= 2 * side && extent[2][1] <= 2 * side, face.toString());
+		}
+		assertEquals(side * side, spots(mesher.solid, 2).keySet().stream().filter(spot -> spot.side == FarFaces.UP).count());
 	}
 }
