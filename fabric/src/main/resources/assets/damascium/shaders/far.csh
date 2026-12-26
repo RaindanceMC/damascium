@@ -32,7 +32,7 @@ void main() {
 	if (layer == SHEETS) {
 		reach += 0.5 + farMostGrowth(origin + vec3(low), vec3(high - low));
 	}
-	if (sides == 0u || !inView(origin + vec3(low) - reach, origin + vec3(high) + reach) || !canBeSeen(origin, low, high, sides, layer)) {
+	if (sides == 0u || !inView(origin + vec3(low) - reach, origin + vec3(high) + reach) || !canBeSeen(origin, low, high, vec3(1.0), sides, layer)) {
 		return;
 	}
 	uint entry = atomicAdd(entries, 1u);

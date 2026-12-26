@@ -33,12 +33,12 @@ In one picture let `S` be the sections Distant Horizons lists, and `D` the bits 
 
 Let a face `q` of `S` be visible. If it is in `D`, step 1 draws it. If not, it is enough that steps 2 and 3 let it pass. Its box is that of its four corners, grown by 1/64 of a block, which is more than the push of 0.01 and its rounding. The box of its block
 holds the boxes of all entries in it. Both grow by how far our own faces reach over their edges (`horizon.md`, 4), and by what the pack may move a corner (`docs/PROOF.md`, lemma 8). The depth they are tested against is that of faces in `S`, all of which belong to the picture. So lemma 1 there says that neither is hidden, and
-lemma 41 that neither is turned away. The rest of a whole face and gaps have no picture, `pick.csh` leaves them out.
+lemmas 41 and 51 that neither is turned away. The rest of a whole face and gaps have no picture, `pick.csh` leaves them out.
 
 **Corollary: whole runs.** *`FarSight` only leaves out blocks that `far.csh` would leave out.*
 
 It knows the box `B` around up to 64 blocks in a row with the same sides, and grows it like the shader grows the box `b` of each block. Each part of that growth can only become larger from `b` to `B`: how far faces reach over their edges is at most 1/64 of the distance of the farthest corner, and so are the growth of plants and what the pack may move, which
-depend on the farthest corner as well. So the grown `B` holds the grown `b`. If all of `B` is on the far side of a plane of the picture, so is `b`. If the eye is behind all planes that a side can have in `B`, it is behind those in `b`, and the tilt that is allowed for grows with the distance, too. The processor rounds differently, so it asks for 0.07
+depend on the farthest corner as well. So the grown `B` holds the grown `b`. If all of `B` is on the far side of a plane of the picture, so is `b`. If the eye is behind all planes that a side can have in `B`, it is behind those in `b`, and the tilt and the rounding that are allowed for grow with the distance, too. The processor rounds differently, so it asks for 0.07
 and 0.01 of a block more than the shader, thousands of times what a float loses at that distance. `FarSightTest` asks both about random meshes. ∎
 
 *Packs with a geometry shader* for `dh_terrain` leave nothing out, as in lemma 8 there.

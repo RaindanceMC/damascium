@@ -15,6 +15,7 @@ final class SectionsInView {
 	private static final int RUNS = 4;
 	/** How far behind a side something still counts as facing the eye, in blocks. */
 	private static final float EDGE_ON = 0.001F;
+	private static final float GRAZING = 4E-5F;
 
 	/** A section that begins where the wind still moves something ends up to 48 blocks behind that. */
 	private static final float TURNS_UP_TO = Swaying.FARTHEST + 48;
@@ -112,11 +113,12 @@ final class SectionsInView {
 			if (!ViewFrustum.touches(planes, planes.length, lowX, lowY, lowZ, highX, highY, highZ)) {
 				continue;
 			}
-			int facing = facing(lowX, lowY, lowZ, highX, highY, highZ, eye, EDGE_ON, EDGE_ON, EDGE_ON);
 			float awayX = farther(lowX, highX);
 			float awayY = farther(lowY, highY);
 			float awayZ = farther(lowZ, highZ);
 			float farthest = square(awayX) + square(awayY) + square(awayZ);
+			float edge = EDGE_ON + GRAZING * farthest;
+			int facing = facing(lowX, lowY, lowZ, highX, highY, highZ, eye, edge, edge, edge);
 			var found = farthest < fogFreeDistance * fogFreeDistance ? clear : foggy;
 			found.add(id, facing);
 			if (isAnyTilted) {
@@ -124,9 +126,9 @@ final class SectionsInView {
 				awayY = Math.min(awayY + Math.abs(eye.y), TURNS_UP_TO);
 				awayZ = Math.min(awayZ + Math.abs(eye.z), TURNS_UP_TO);
 				for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-					float edgeX = EDGE_ON + tilts[layer] * (awayY + awayZ);
-					float edgeY = EDGE_ON + tilts[layer] * (awayX + awayZ);
-					float edgeZ = EDGE_ON + tilts[layer] * (awayX + awayY);
+					float edgeX = edge + tilts[layer] * (awayY + awayZ);
+					float edgeY = edge + tilts[layer] * (awayX + awayZ);
+					float edgeZ = edge + tilts[layer] * (awayX + awayY);
 					found.addTurned(layer, facing(lowX, lowY, lowZ, highX, highY, highZ, eye, edgeX, edgeY, edgeZ));
 				}
 			}

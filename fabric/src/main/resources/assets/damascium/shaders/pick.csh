@@ -58,7 +58,7 @@ bool canBeSeen(uint quad, uint block, uint layer) {
 			return false;
 		}
 	}
-	return !farIsNear(block, low, side) && canBeSeen(farOrigin(block), low, high, 1u << side, layer);
+	return !farIsNear(block, low, side) && canBeSeen(farOrigin(block), low, high, max(vec3(high - low), 1.0), 1u << side, layer);
 }
 #else
 bool canBeSeen(uint quad, uint block, uint layer) {

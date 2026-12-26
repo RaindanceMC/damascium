@@ -41,6 +41,7 @@ uniform vec3 Eye; // from the camera
 #endif
 const int PlaneCount = 6;
 const float EDGE_ON = 0.001;
+const float GRAZING = 4e-5; // for each block of distance times itself, the back of a face may be taken for its front. See docs/PROOF.md, lemma 51
 #endif
 #include "planes.glsl"
 #if defined(OPAQUE) && defined(LOOSE)
@@ -82,13 +83,15 @@ void handOn(int layer, uint first, uint quads) {
 }
 
 void handOnSides(uint slot, vec3 low, vec3 high) {
+	vec3 away = max(abs(low - Eye), abs(high - Eye));
+	float onEdge = EDGE_ON + GRAZING * dot(away, away);
 #ifdef LOOSE
 	// A section that begins within that reach may end up to 48 blocks behind it
-	vec3 away = min(max(abs(low - Eye), abs(high - Eye)), TiltReach + 48.0);
+	away = min(away, TiltReach + 48.0);
 #endif
 	uint first = sections[slot].base;
 	for (int layer = 0; layer < LAYERS; layer++) {
-		vec3 edge = vec3(EDGE_ON);
+		vec3 edge = vec3(onEdge);
 #ifdef LOOSE
 		edge += Tilt[layer] * (away.yzx + away.zxy);
 #endif

@@ -55,7 +55,7 @@ class FarSightTest {
 
 	/** What far.csh and canBeSeen in fartest.glsl ask before they look at the depth. */
 	private static boolean shaderShows(ByteBuffer blocks, int at, Vector3f origin, Viewpoint viewpoint, boolean areSheets, float loose,
-			float loosePerBlock, float tilt) {
+			float loosePerBlock, float tilt, float grazing) {
 		int first = blocks.getInt(at);
 		int second = blocks.getInt(at + 4);
 		int third = blocks.getInt(at + 8);
@@ -80,11 +80,12 @@ class FarSightTest {
 		var away = new Vector3f(Math.max(Math.abs(from.x - eye.x), Math.abs(to.x - eye.x)),
 				Math.max(Math.abs(from.y - eye.y), Math.abs(to.y - eye.y)), Math.max(Math.abs(from.z - eye.z), Math.abs(to.z - eye.z)));
 		int facing = 1 << 6;
-		float edge = 0.001F + tilt * (away.x + away.z);
+		float onEdge = 0.001F + 2 * grazing * away.lengthSquared();
+		float edge = onEdge + tilt * (away.x + away.z);
 		facing |= (eye.y - edge < to.y ? 1 : 0) | (eye.y + edge > from.y ? 2 : 0);
-		edge = 0.001F + tilt * (away.x + away.y);
+		edge = onEdge + tilt * (away.x + away.y);
 		facing |= (eye.z - edge < to.z ? 4 : 0) | (eye.z + edge > from.z ? 8 : 0);
-		edge = 0.001F + tilt * (away.y + away.z);
+		edge = onEdge + tilt * (away.y + away.z);
 		facing |= (eye.x - edge < to.x ? 16 : 0) | (eye.x + edge > from.x ? 32 : 0);
 		return areSheets || (sides & facing) != 0;
 	}
@@ -148,7 +149,8 @@ class FarSightTest {
 			float loose = isPack ? random.nextFloat() : 0;
 			float perBlock = isPack ? 0.003F * random.nextFloat() : 0;
 			float tilt = isPack ? random.nextFloat() * 0.2F : 0;
-			sight.look(viewpoint, perBlock, tilt, FINE);
+			float grazing = FarSight.grazing(1 / 256F, 540, viewpoint.projection().m11());
+			sight.look(viewpoint, perBlock, tilt, grazing, FINE);
 			// Half of them close to the camera
 			int reach = random.nextBoolean() ? 100 : 2000;
 			int x = (int) viewpoint.camera().x + random.nextInt(2 * reach) - reach;
@@ -164,7 +166,8 @@ class FarSightTest {
 				}
 				leftOut++;
 				for (int block = FarSight.begin(runs, run); block < end; block++) {
-					assertFalse(shaderShows(blocks, block * FarQuads.BLOCK_BYTES, origin, viewpoint, areSheets, loose, perBlock, tilt),
+					assertFalse(shaderShows(blocks, block * FarQuads.BLOCK_BYTES, origin, viewpoint, areSheets, loose, perBlock, tilt,
+							grazing),
 							"run " + run + " of mesh " + i);
 				}
 			}
@@ -175,7 +178,8 @@ class FarSightTest {
 	@Test
 	void mostOfTheLandIsNotLookedAt() {
 		var runs = FarSight.runs(mesh(64, 0));
-		sight.look(new Viewpoint(new Matrix4f(), new Matrix4f().perspective(1.2F, 16 / 9F, 0.05F, 5000), new Vec3(0, 120, 0)), 0, 0, FINE);
+		sight.look(new Viewpoint(new Matrix4f(), new Matrix4f().perspective(1.2F, 16 / 9F, 0.05F, 5000), new Vec3(0, 120, 0)), 0, 0,
+				FarSight.grazing(1 / 256F, 1080, 1.46F), FINE);
 		int shown = 0;
 		int all = 0;
 		for (int x = -20; x < 20; x++) {

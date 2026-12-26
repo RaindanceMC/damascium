@@ -7,6 +7,7 @@ uniform vec3 CameraOffset;
 uniform vec3 Eye; // from the camera
 uniform vec3 Tilt; // how far a shader pack may turn faces, only the first number counts here. See docs/PROOF.md, lemma 41
 
+uniform float Grazing; // how far the eye may be behind a face that is drawn all the same. See FarSight.grazing
 uniform float Fine; // see farGrowth
 uniform float Seam; // as damascium_Seam
 
@@ -49,7 +50,8 @@ bool farIsNear(uint block, uvec3 low, uint side) {
 	return bit >= 0 && farIsSet(places[first.corner.x + 1 + (bit >> 7)], uint(bit));
 }
 
-bool canBeSeen(vec3 origin, uvec3 low, uvec3 high, uint sides, uint layer) {
+// Least is the size that the faces in this box have at least
+bool canBeSeen(vec3 origin, uvec3 low, uvec3 high, vec3 least, uint sides, uint layer) {
 	vec3 from = origin + vec3(low) - PUSH;
 	vec3 size = vec3(high - low) + 2.0 * PUSH;
 	vec3 reach = farReach(from, size, sides);
@@ -63,7 +65,8 @@ bool canBeSeen(vec3 origin, uvec3 low, uvec3 high, uint sides, uint layer) {
 	size += 2.0 * more;
 	vec3 to = from + size;
 	vec3 away = max(abs(from - Eye), abs(to - Eye));
-	vec3 edge = EDGE_ON + Tilt.x * (away.yzx + away.zxy);
+	vec3 thin = 1.0 / least;
+	vec3 edge = EDGE_ON + Tilt.x * (away.yzx + away.zxy) + Grazing * dot(away, away) * (thin.yzx + thin.zxy);
 	bvec3 before = lessThan(Eye - edge, to); // the eye may see what looks down, north or west
 	bvec3 behind = greaterThan(Eye + edge, from); // up, south or east
 	uint facing = uint(before.y) | uint(behind.y) << 1 | uint(before.z) << 2 | uint(behind.z) << 3 | uint(before.x) << 4

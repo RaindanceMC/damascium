@@ -36,6 +36,7 @@ final class FarSight {
 	private Viewpoint viewpoint;
 	private float loosePerBlock;
 	private float tilt;
+	private float grazing;
 	private float fine;
 
 	// Of the mesh that is asked about
@@ -109,12 +110,14 @@ final class FarSight {
 	 *
 	 * @param loosePerBlock how much farther corners may move for each block that they are away
 	 * @param tilt how far faces may turn, see {@link FaceTilt#of(int)}
+	 * @param grazing see {@link #grazing(float, int, float)}
 	 * @param fine see farGrowth in far.glsl
 	 */
-	void look(Viewpoint viewpoint, float loosePerBlock, float tilt, float fine) {
+	void look(Viewpoint viewpoint, float loosePerBlock, float tilt, float grazing, float fine) {
 		this.viewpoint = viewpoint;
 		this.loosePerBlock = loosePerBlock;
 		this.tilt = tilt;
+		this.grazing = grazing;
 		this.fine = fine;
 		viewpoint.viewProjection(viewProjection);
 		for (int i = 0; i < planes.length; i++) {
@@ -122,6 +125,18 @@ final class FarSight {
 		}
 		viewProjection.getRow(3, away);
 		eye = CameraPrecision.eye(viewProjection);
+	}
+
+	/**
+	 * The graphics card may take the back of a face for its front if the eye is hardly behind it, because it rounds the corners. That is
+	 * less than this many blocks, times the square of the distance, times the sum of one by each side. See docs/PROOF.md, lemma 51.
+	 *
+	 * @param snap what corners are rounded to, in pixels
+	 * @param height of the picture, in pixels
+	 * @param scale the second number on the diagonal of the projection
+	 */
+	static float grazing(float snap, int height, float scale) {
+		return 1.25F * (float) Math.sqrt(2) * snap * 2 / (height * scale);
 	}
 
 	/**
@@ -184,9 +199,11 @@ final class FarSight {
 		float awayX = farther(lowX - eye.x, highX - eye.x);
 		float awayY = farther(lowY - eye.y, highY - eye.y);
 		float awayZ = farther(lowZ - eye.z, highZ - eye.z);
-		float edgeX = EDGE_ON + ROUNDING + tilt * (awayY + awayZ);
-		float edgeY = EDGE_ON + ROUNDING + tilt * (awayX + awayZ);
-		float edgeZ = EDGE_ON + ROUNDING + tilt * (awayX + awayY);
+		// Nobody knows here how large the faces are, but one block is the least
+		float edge = EDGE_ON + ROUNDING + 2 * grazing * (awayX * awayX + awayY * awayY + awayZ * awayZ);
+		float edgeX = edge + tilt * (awayY + awayZ);
+		float edgeY = edge + tilt * (awayX + awayZ);
+		float edgeZ = edge + tilt * (awayX + awayY);
 		return bit(FarFaces.DOWN, eye.y - edgeY < highY) | bit(FarFaces.UP, eye.y + edgeY > lowY)
 				| bit(FarFaces.NORTH, eye.z - edgeZ < highZ) | bit(FarFaces.SOUTH, eye.z + edgeZ > lowZ)
 				| bit(FarFaces.WEST, eye.x - edgeX < highX) | bit(FarFaces.EAST, eye.x + edgeX > lowX) | bit(FarQuads.WHOLE, true);

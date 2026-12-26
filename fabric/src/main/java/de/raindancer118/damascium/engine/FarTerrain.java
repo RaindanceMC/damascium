@@ -583,7 +583,7 @@ public final class FarTerrain {
 	 */
 	private int writeGroups(Picture picture, long to) {
 		float perBlock = picture.isStill ? 0 : feedback.movementPerDistance(picture.viewpoint.projection(), picture.width, picture.height);
-		sight.look(picture.viewpoint, perBlock, picture.isStill ? 0 : feedback.tilt.of(Layer.SOLID), fine(picture));
+		sight.look(picture.viewpoint, perBlock, picture.isStill ? 0 : feedback.tilt.of(Layer.SOLID), grazing(picture), fine(picture));
 		long at = to - GROUP_BYTES;
 		for (var mesh : listed) {
 			sight.enter(mesh.x, mesh.y, mesh.z, mesh.layer == PLANTS, picture.isStill ? 0 : feedback.movements[mesh.layer].allowed());
@@ -640,6 +640,7 @@ public final class FarTerrain {
 	 */
 	public void drawAll(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		drawAll(bindProgram, new Viewpoint(view, projection, camera), 0);
+		test.set("Grazing", grazing(picture));
 	}
 
 	/** Like {@link #drawAll}, but in a picture of that height all faces reach over their edges by a part of a pixel. */
@@ -649,6 +650,10 @@ public final class FarTerrain {
 
 	private void drawAll(IntSupplier bindProgram, Viewpoint viewpoint, float seam) {
 		writePlaces();
+	private static float grazing(Picture picture) {
+		return FarSight.grazing(DepthTest.SNAP, picture.height, picture.viewpoint.projection().m11());
+	}
+
 		if (listed.isEmpty()) {
 			return;
 		}

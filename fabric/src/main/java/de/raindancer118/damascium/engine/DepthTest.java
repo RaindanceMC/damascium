@@ -10,9 +10,10 @@ final class DepthTest {
 	private static final int PYRAMID_UNIT = 14;
 	private static final int DEPTH_UNIT = 15;
 
-	private final DepthPyramid pyramid = new DepthPyramid(DEPTH_UNIT, PYRAMID_UNIT);
 	/** What the card rounds corners to, in pixels. */
-	private final float snap = 1F / (1 << GL11C.glGetInteger(GL11C.GL_SUBPIXEL_BITS));
+	static final float SNAP = 1F / (1 << GL11C.glGetInteger(GL11C.GL_SUBPIXEL_BITS));
+
+	private final DepthPyramid pyramid = new DepthPyramid(DEPTH_UNIT, PYRAMID_UNIT);
 	/** Null without a shader pack, which may move the corners. */
 	private final CornerFeedback feedback;
 	private final boolean isWindy;
@@ -58,7 +59,7 @@ final class DepthTest {
 		program.set("ViewProjection", viewProjection);
 		program.set("Magnitude", precision.magnitude);
 		program.set("DepthOf", precision.depthOf[0], precision.depthOf[1]);
-		program.set("Snap", snap);
+		program.set("Snap", SNAP);
 		program.set("ScreenSize", (float) width, height);
 		program.set("Pyramid", PYRAMID_UNIT);
 		program.set("Levels", DepthPyramid.LEVELS);

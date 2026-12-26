@@ -142,7 +142,7 @@ The frame draws a set `L` (what the last frame found, without faces that were re
 `T \ L`, where `T` are those that pass. Which faces are in `L` does not matter:
 
 1. Every face of `F` is tested, or belongs to a section that is not in reach (Lemma 3), outside of the view or `HIDDEN` as a whole (Lemma 1 with the box of the
-   section), or faces away from the camera and covers no pixel. No entry gets lost: at most 4 runs of sides per layer face
+   section), or faces away from the camera and covers no pixel, not even rounded (Lemma 51). No entry gets lost: at most 4 runs of sides per layer face
    the camera, so there are at most `quads/32 + 2 * 4 * 3 * sections` blocks, and that is the size of the list.
 2. A face that is neither in `L` nor in `T` cannot win any pixel against what `L` left in the depth buffer. Drawing more only brings
    depth nearer, so it cannot win against the final depth either.
@@ -682,9 +682,7 @@ The count itself is checked by breaking the margins on purpose: with the depth m
 
 ## Limits
 
-- The card decides which side of a face it sees from corners it has rounded to its grid of 2^-b pixels (A2). Of a face seen so exactly from its edge that it is thinner than that, it may take the back for the front.
-  Minecraft shows a pixel of the wrong side then, now and again, where Damascium shows what `full(V)` has there.
-  It takes a camera in the very plane of the face, for example at x = 0.0 above a step. There one frame in six had such a pixel, somewhere in the picture.
+- Models have faces smaller than a block. If the eye is in the very plane in which a section begins, for example at x = 0.0 above a fence, such a face can lack a pixel that Minecraft shows of its back (lemma 51).
 - Mesa's software renderer draws triangles in pairs, and what it makes of a face seen exactly from its edge depends on which faces share the draw: of the same faces it filled 22 pixels in one draw and 33 one triangle
   at a time, where a graphics card had 38 both times. With the camera at x = z = 0 the count finds such a pixel in 17 of 1,004 frames that go without a test, so the startup test stands beside the grid.
 - With a shader pack that moves corners, and for terrain that Minecraft draws itself, Lemma 28 does not hold. There may be cracks between sections as in Minecraft.
@@ -814,7 +812,7 @@ plane, the eye then sees some of their fronts after all.
 `m (e - Q_0) / m_x <= e.x - Q_0.x + T (|e.y - Q_0.y| + |e.z - Q_0.z|)`.
 
 `Q_0` lies in the box of the section after it has grown as in lemma 8. With `low.x` where that begins, and `F_y`, `F_z` the farthest it is away from the eye along the other two axes, the right side is at most `e.x - low.x + T (F_y + F_z)`. So the side can go if `low.x >= e.x + T (F_y + F_z)`. The other five sides are the
-same with the axes and signs changed. With `T = 0` this is the rule without a pack.
+same with the axes and signs changed. With `T = 0` this is the rule without a pack, but for what rounding adds (lemma 51).
 
 *T is counted, too* (`FaceTilt`). While a pack draws, one of 8191 quads writes down where its corners were and where the pack put them, in every frame another one. That is a few hundred faces per second for each layer. Faces with
 a corner out of the plane, like the surface of lava that flows down, are on no side (`Quads.side`) and do not count. `T` is the largest that any of them had, and half as much again. If a face was turned around altogether, or as
@@ -860,3 +858,29 @@ little to draw that was 0.08 to 0.16 ms in each picture of 0.4 ms. So the game n
 - If the card cannot do that, or never writes anything, `FramePacing` stays out of it, in the second case after 0.2 s. `CornerFeedback` asks for its fence after 16 frames without a stamp. ∎
 
 `GpuClockTest` counts the places, `GpuCounterTest` the numbers.
+
+## Lemma 51: backs that are rounded into fronts
+
+A face that is seen from its edge is thinner than the grid of A2. Once its corners are rounded it may go around the other way, and the graphics card draws its back although nobody can see it. That is no mistake: its neighbours are rounded to the same corners, and together they have no gap.
+Whoever leaves out such a face lets one pixel show what is behind the ground.
+
+Let the eye be `h` behind the plane of a face with sides `a` and `b`, no corner farther away than `D`, `f` how many blocks a pixel covers at a distance of one, and `u` the grid of A2.
+
+*How far back.* Take the triangle at one corner, with the sides `a` and `b`, and let `w_0`, `w_1`, `w_2 <= D` be the distances of its corners along the view. On the screen twice its area is `a b h / (f^2 w_0 w_1 w_2)`, with the sign of a back. The image of a side of length `a` between
+the corners `0` and `1` is at most `a D / (f w_0 w_1)` long, because its ends and the eye span a triangle with twice the area `a D` or less. Rounding moves a corner by at most `u/2` along each axis, so one side by at most `u` against the other, and twice the area changes by at most
+
+`sqrt(2) u (a D / (f w_0 w_1) + b D / (f w_0 w_2)) + 2 u^2`.
+
+For a front that has to be more than the area. Times `f^2 w_0 w_1 w_2 / (a b)`, with every `w` at most `D`:
+
+`h <= sqrt(2) u f D^2 (1/a + 1/b) + 2 u^2 f^2 D^3 / (a b)`.
+
+The second part is less than a quarter of the first as long as `u f D < 1/3`, which holds up to 65,000 blocks at 1080 lines. So with `g = 1.25 sqrt(2) u f` (`FarSight.grazing`) a face may only be left out if
+
+`h > g D^2 (1/a + 1/b)`. ∎
+
+*Far terrain.* `pick.csh` knows `a` and `b`, `far.csh` and `FarSight` take one block for both, the least there is. At 1080 lines that is 0.07 blocks for a face of 4 by 4 at a distance of 128, and 19 at 2048.
+
+*Nearby* `cull.csh` and `SectionsInView` leave out whole sides of a section, with `4e-5 D^2` for faces of a block or more. That is enough for `f < 1/345`, from about 500 lines on. Smaller faces in models may still lose such a pixel if the eye is that close to the plane in which a section begins.
+
+`GrazingTest` rounds two million faces and finds fronts up to where the lemma allows them. The pixel count found it first: in flight, one pixel in about a hundred pictures.
