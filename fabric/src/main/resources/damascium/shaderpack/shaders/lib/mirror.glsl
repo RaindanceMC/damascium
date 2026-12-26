@@ -70,8 +70,7 @@ float mirrorSearch(vec3 from, vec3 direction, float dither, out vec2 uv, out flo
 			float reached = -from.z / (1.0 - high);
 			// Unless it only passes behind something that stands closer
 			if (reached - there < 0.5 + 0.15 * reached) {
-				vec2 rest = smoothstep(vec2(0.0), vec2(0.015, 0.06), min(uv, 1.0 - uv));
-				return rest.x * rest.y;
+				return smoothstep(0.0, 0.06, min(uv.y, 1.0 - uv.y));
 			}
 		}
 	}
