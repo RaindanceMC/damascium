@@ -8,7 +8,7 @@ it draws what the last picture has shown, tests everything else against the dept
 ## 1. Every byte that the pack reads
 
 `FarQuads` writes 20 bytes per face. A face is one of the *plain* ones if one corner, the size along two axes, the light, the material and two colors give back all four of its corners with every bit that `DistantInputs` reads: place, light, the small
-push to the side, color, material and side. For each side `FarQuads.CORNERS` says which corner lies where and how it is pushed.
+push to the side, color, material and side. For each side `FarQuads.CORNERS` says which corner lies where and how it is pushed. Only the translucent faces of our own far terrain are not pushed: neighbours would overlap by 0.02 of a block, and a pixel that falls into that gets the color of the water twice. Their corners are whole numbers of blocks from which the place of the camera is taken last, so two that share a corner get the same one to the last bit, and the graphics card leaves no gap and draws nothing twice between them.
 
 That is not assumed: `FarQuads.pack` works all four corners out again from what it is about to write and compares them with what came in. A face with any difference is stored *whole* instead, as four entries with 16 bytes of corner each. So whatever
 Distant Horizons builds comes out of the shader as it went in. `FarQuadsTest` packs random faces of both kinds, unpacks them like the shader does, and compares every byte. The last two bytes of a corner are for textures, which no pack can ask for. They only

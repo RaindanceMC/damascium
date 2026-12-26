@@ -138,8 +138,9 @@ void damascium_inputs() {
 	uvec3 place;
 	uint how = 0u;
 	if (side < FAR_WHOLE) {
-		// Blocks nearby have no push
-		how = damascium_corners[side] >> (corner * 8u) & (damascium_isCut ? 3u : 255u);
+		// Blocks nearby have no push, and water would be seen twice where two faces overlap
+		bool isPushed = !damascium_isCut && !(damascium_isTextured && damascium_color.a < 1.0);
+		how = damascium_corners[side] >> (corner * 8u) & (isPushed ? 255u : 3u);
 		uvec2 end = uvec2(how & 1u, how >> 1 & 1u);
 		uvec2 onFace = damascium_part.xy + end * damascium_part.zw;
 		place = farPlace(damascium_face.words[0], damascium_face.words[1]) + farSize(side, onFace.x, onFace.y);
