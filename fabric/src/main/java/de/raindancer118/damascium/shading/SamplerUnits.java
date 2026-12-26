@@ -27,22 +27,19 @@ final class SamplerUnits {
 	 */
 	Function<Shader, ToIntFunction<Shader.Uniform>> ofScreen(TextureStage stage, boolean[] written) {
 		return shader -> sampler -> {
-			int unit = ofScreen(sampler.name(), shader, stage, written);
+			int unit = ofScreen(sampler, shader, stage, written);
 			return unit == NONE ? TextureUnits.COLORS : unit;
 		};
 	}
 
-	private int ofScreen(String name, Shader shader, TextureStage stage, boolean[] written) {
-		int color = TextureUnits.color(name);
-		if (color >= 0 && written[color]) {
-			// Now it counts more than the texture that the pack has put in its place
-			return TextureUnits.COLORS + color;
-		}
-		int override = textures.override(stage, name);
+	private int ofScreen(Shader.Uniform sampler, Shader shader, TextureStage stage, boolean[] written) {
+		int color = TextureUnits.color(sampler.name());
+		// What was drawn counts more than a picture that the pack has put in its place, but it has no third dimension
+		int override = color >= 0 && written[color] && sampler.type().endsWith("sampler2D") ? NONE : textures.override(stage, sampler);
 		if (override >= 0) {
 			return override;
 		}
-		return color >= 0 ? TextureUnits.COLORS + color : ofAll(name, shader);
+		return color >= 0 ? TextureUnits.COLORS + color : ofAll(sampler.name(), shader);
 	}
 
 	/**
@@ -51,7 +48,7 @@ final class SamplerUnits {
 	 */
 	ToIntFunction<Shader.Uniform> ofWorld(Shader shader, boolean textured, boolean lit) {
 		return sampler -> {
-			int unit = ofWorld(sampler.name(), shader, lit);
+			int unit = ofWorld(sampler, shader, lit);
 			if (unit != NONE) {
 				return unit;
 			}
@@ -59,11 +56,12 @@ final class SamplerUnits {
 		};
 	}
 
-	private int ofWorld(String name, Shader shader, boolean lit) {
-		int override = textures.override(TextureStage.GBUFFERS, name);
+	private int ofWorld(Shader.Uniform sampler, Shader shader, boolean lit) {
+		int override = textures.override(TextureStage.GBUFFERS, sampler);
 		if (override >= 0) {
 			return override;
 		}
+		String name = sampler.name();
 		int color = TextureUnits.color(name);
 		if (color >= 0) {
 			return color < TextureUnits.WORLD_COLORS ? NONE : TextureUnits.COLORS + color;
@@ -116,8 +114,10 @@ final class SamplerUnits {
 	 * @param isPlain whether what is drawn has no texture of its own, nor maps of its surface
 	 */
 	boolean hasOneSize(String name, Shader shader, boolean isPlain) {
-		int unit = ofWorld(name, shader, true);
-		return isPlain && unit == NONE || hasOneSize(unit, directives, isPlain) || textures.hasOneSize(unit);
+		return shader.samplers.stream().filter(sampler -> sampler.name().equals(name)).anyMatch(sampler -> {
+			int unit = ofWorld(sampler, shader, true);
+			return isPlain && unit == NONE || hasOneSize(unit, directives, isPlain) || textures.hasOneSize(unit);
+		});
 	}
 
 	static boolean hasOneSize(int unit, Directives directives, boolean isPlain) {

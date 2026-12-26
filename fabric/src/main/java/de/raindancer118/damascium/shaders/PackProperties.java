@@ -78,8 +78,8 @@ public final class PackProperties {
 	/** For how many pictures in a row the pack is content with the same map of the shadows. */
 	public final int shadowPictures;
 	public final Map<Integer, Storage> storages = new TreeMap<>();
-	/** By stage, then by the name of the sampler that it replaces. */
-	public final Map<TextureStage, Map<String, TextureSource>> textures = new HashMap<>();
+	/** By stage, then by the name of the sampler whose place they take. */
+	public final Map<TextureStage, Map<String, List<TextureSource>>> textures = new HashMap<>();
 	/** Samplers of the pack's own, there for every program. */
 	public final Map<String, TextureSource> customTextures = new LinkedHashMap<>();
 	/** Or null for the one that has to be calculated. */
@@ -297,7 +297,23 @@ public final class PackProperties {
 		}
 		int sampler = name.indexOf('.');
 		var stage = known(TextureStage.of(name.substring(0, sampler)));
-		textures.computeIfAbsent(stage, any -> new HashMap<>()).put(name.substring(sampler + 1).split("\\.")[0], source(value));
+		textures.computeIfAbsent(stage, any -> new HashMap<>())
+				.computeIfAbsent(withNumber(name.substring(sampler + 1).split("\\.")[0]), any -> new ArrayList<>()).add(source(value));
+	}
+
+	/**
+	 * The texture that takes the place of a sampler in a stage, or null.
+	 * @param type like "sampler3D"
+	 */
+	public TextureSource texture(TextureStage stage, String sampler, String type) {
+		return textures.getOrDefault(stage, Map.of()).getOrDefault(withNumber(sampler), List.of()).stream()
+				.filter(source -> source.fits(type)).reduce(null, (earlier, later) -> later);
+	}
+
+	/** Color buffers have two names, a pack may use one here and the other in its shaders. */
+	private static String withNumber(String sampler) {
+		int old = OLD_COLORS.indexOf(sampler);
+		return old < 0 ? sampler : COLOR + old;
 	}
 
 	/** @throws IllegalArgumentException if there is nothing with the name that the pack wrote */

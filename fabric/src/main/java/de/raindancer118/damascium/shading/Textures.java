@@ -7,6 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.engine.VideoMemory;
 import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.PackProperties;
+import de.raindancer118.damascium.shaders.Shader;
 import de.raindancer118.damascium.shaders.ShaderPack;
 import de.raindancer118.damascium.shaders.TextureSource;
 import de.raindancer118.damascium.shaders.TextureStage;
@@ -65,8 +66,6 @@ final class Textures {
 	private final Map<TextureSource, Integer> unitsBySource = new HashMap<>();
 	/** The units of samplers that only this pack has. */
 	private final Map<String, Integer> samplers = new HashMap<>();
-	/** The units of textures that take the place of a sampler in a stage. */
-	private final Map<TextureStage, Map<String, Integer>> overrides = new HashMap<>();
 	private final List<Image> images = new ArrayList<>();
 	private final List<Storage> storages = new ArrayList<>();
 	/** The units of textures that have, or may have, smaller versions of themselves. */
@@ -91,12 +90,12 @@ final class Textures {
 		for (var entry : properties.customTextures.entrySet()) {
 			samplers.put(entry.getKey(), unit(entry.getValue()));
 		}
-		for (var stage : properties.textures.entrySet()) {
-			var names = new HashMap<String, Integer>();
-			for (var entry : stage.getValue().entrySet()) {
-				names.put(canonical(entry.getKey()), unit(entry.getValue()));
+		for (var stage : properties.textures.values()) {
+			for (var sources : stage.values()) {
+				for (var source : sources) {
+					unit(source);
+				}
 			}
-			overrides.put(stage.getKey(), names);
 		}
 		for (var image : properties.images) {
 			images.add(new Image(image, new int[1]));
@@ -105,12 +104,6 @@ final class Textures {
 			}
 		}
 		properties.storages.forEach((index, storage) -> storages.add(new Storage(index, storage, new int[1])));
-	}
-
-	/** Color buffers have two names, a pack may use one here and the other in its shaders. */
-	private static String canonical(String sampler) {
-		int color = TextureUnits.color(sampler);
-		return color < 0 ? sampler : "colortex" + color;
 	}
 
 	private int nextUnit() {
@@ -145,8 +138,9 @@ final class Textures {
 	}
 
 	/** The unit of a texture that takes the place of a sampler in a stage, or -1. */
-	int override(TextureStage stage, String sampler) {
-		return overrides.getOrDefault(stage, Map.of()).getOrDefault(canonical(sampler), -1);
+	int override(TextureStage stage, Shader.Uniform sampler) {
+		var source = pack.properties().texture(stage, sampler.name(), sampler.type());
+		return source == null ? -1 : unitsBySource.get(source);
 	}
 
 	/** The unit of a sampler that only this pack has, or -1. */

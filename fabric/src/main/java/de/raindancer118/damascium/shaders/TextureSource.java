@@ -18,6 +18,12 @@ public record TextureSource(String path, Raw raw) {
 		}
 	}
 
+	/** Whether a sampler of this type can read the texture. A pack may use one name for two textures and tell them apart by that. */
+	boolean fits(String sampler) {
+		String shape = raw == null ? "2D" : raw.target.equals("TEXTURE_RECTANGLE") ? "2DRect" : raw.target.substring("TEXTURE_".length());
+		return sampler.endsWith("sampler" + shape);
+	}
+
 	/** Whether the texture belongs to the game. */
 	public boolean fromGame() {
 		return path.indexOf(':') >= 0;

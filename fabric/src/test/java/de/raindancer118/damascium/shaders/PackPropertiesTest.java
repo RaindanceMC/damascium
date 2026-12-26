@@ -63,8 +63,8 @@ class PackPropertiesTest {
 				image.screen=none RGBA RGBA8 BYTE false true 0.5 1.0
 				""");
 		assertEquals(new TextureSource("/lib/textures/noise.png", null), properties.noise);
-		assertEquals("/textures/clouds.png", properties.textures.get(TextureStage.DEFERRED).get("colortex3").path());
-		assertTrue(properties.textures.get(TextureStage.GBUFFERS).get("gaux4").fromGame());
+		assertEquals("/textures/clouds.png", properties.texture(TextureStage.DEFERRED, "colortex3", "sampler2D").path());
+		assertTrue(properties.texture(TextureStage.GBUFFERS, "gaux4", "sampler2D").fromGame());
 		assertEquals(32 * 16 * 8 * 8, properties.customTextures.get("lut").raw().bytes());
 		var voxels = properties.images.getFirst();
 		assertEquals(TextureFormat.R16UI, voxels.format());
@@ -125,6 +125,25 @@ class PackPropertiesTest {
 		assertEquals(Map.of("", 3, "WATER", 1), properties.columns);
 		assertEquals(List.of("LOW", "HIGH"), List.copyOf(properties.profiles.keySet()));
 		assertEquals(List.of("SIZE", "WAVES"), properties.sliders);
+	}
+
+	/** Photon has clouds of three dimensions under the names of color buffers that the same programs read as well. */
+	@Test
+	void aTextureOnlyTakesThePlaceOfSamplersOfItsKind() {
+		var properties = read("""
+				texture.composite.colortex0=worley.dat TEXTURE_3D R8 4 4 4 RED UNSIGNED_BYTE
+				texture.deferred.colortex6=flat.png
+				texture.deferred.colortex6.1=worley.dat TEXTURE_3D R8 4 4 4 RED UNSIGNED_BYTE
+				texture.deferred.gaux4=numbers.dat TEXTURE_2D R8UI 4 4 RED_INTEGER UNSIGNED_BYTE
+				""");
+		assertNull(properties.texture(TextureStage.COMPOSITE, "colortex0", "sampler2D"));
+		assertEquals("/worley.dat", properties.texture(TextureStage.COMPOSITE, "colortex0", "sampler3D").path());
+		assertEquals("/worley.dat", properties.texture(TextureStage.COMPOSITE, "gcolor", "sampler3D").path());
+		assertNull(properties.texture(TextureStage.DEFERRED, "colortex0", "sampler3D"));
+		assertEquals("/flat.png", properties.texture(TextureStage.DEFERRED, "colortex6", "sampler2D").path());
+		assertEquals("/worley.dat", properties.texture(TextureStage.DEFERRED, "colortex6", "sampler3D").path());
+		assertEquals("/numbers.dat", properties.texture(TextureStage.DEFERRED, "colortex7", "usampler2D").path());
+		assertEquals(List.of(), warnings.all());
 	}
 
 	@Test
