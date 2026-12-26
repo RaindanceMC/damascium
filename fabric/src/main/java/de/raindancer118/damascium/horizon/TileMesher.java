@@ -312,15 +312,21 @@ final class TileMesher {
 			clearRow.clear();
 			int next = row + before;
 			boolean isEdge = next < 0 || next == tile.side;
+			// Blocks may begin there, and what is coarser does not end as high as they do
+			boolean isBorder = !isEdge && level > 0 && Math.max(row, next) % longest == 0;
+			int hidden = isEdge ? floor : SKY;
 			for (int place = 0; place < tile.side; place++) {
 				int column = isAlongX ? row * tile.side + place : place * tile.side + row;
+				if (isBorder && place % longest == 0) {
+					hidden = borderFloor(column, isAlongX ? before * tile.side : before, isAlongX ? 1 : tile.side);
+				}
 				var behind = isEdge ? neighbour : shape;
 				int behindColumn = isEdge ? atEdge(place, true) : isAlongX ? next * tile.side + place : place * tile.side + next;
 				if (behind == null || !behind.isKnown(behindColumn)) {
 					alone(column, isEdge ? floor : caves.lowestOpening(tile, column, level) - BELOW, place);
 				} else {
 					findFront(behind, behindColumn, next, place, isEdge);
-					between(column, behind, behindColumn, isEdge ? floor : SKY, place);
+					between(column, behind, behindColumn, hidden, place);
 				}
 			}
 			write(solidRow, solid, row);
@@ -363,7 +369,7 @@ final class TileMesher {
 	 * Adds what a column shows next to another one.
 	 *
 	 * @param hidden down to there it also shows its sides where the other one is solid, because the tile behind this edge may have another
-	 * level
+	 * level, or there may be blocks
 	 */
 	private void between(int column, Columns next, int neighbour, int hidden, int place) {
 		int above = SKY;
@@ -486,6 +492,21 @@ final class TileMesher {
 			if (neighbour != null) {
 				lowest = Math.min(lowest, caves.lowestOpening(neighbour, atEdge(place, true), level));
 			}
+		}
+		return Math.max(0, lowest - BELOW);
+	}
+
+	/**
+	 * Like {@link #edgeFloor} for the side of one chunk inside of the tile.
+	 *
+	 * @param column the first one along that side
+	 * @param before from there to the one in front of it
+	 * @param step from there to the next one
+	 */
+	private int borderFloor(int column, int before, int step) {
+		int lowest = SKY;
+		for (int own = column; own < column + longest * step; own += step) {
+			lowest = Math.min(lowest, Math.min(caves.lowestOpening(tile, own, level), caves.lowestOpening(tile, own + before, level)));
 		}
 		return Math.max(0, lowest - BELOW);
 	}

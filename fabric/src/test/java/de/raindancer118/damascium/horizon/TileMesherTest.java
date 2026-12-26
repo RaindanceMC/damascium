@@ -456,13 +456,67 @@ class TileMesherTest {
 			mesher.mesh(LOOKS, tile, level, new Columns[4], false);
 			var expected = spots(mesher.solid, 1 << level);
 			mesher.mesh(LOOKS, tile, level, new Columns[4], true);
-			assertEquals(expected, spots(mesher.solid, 1 << level));
+			var found = spots(mesher.solid, 1 << level);
+			// Coarse ones also have sides that only show next to blocks
+			found.keySet().removeIf(spot -> isHidden(tile, spot) && !expected.containsKey(spot));
+			assertEquals(expected, found);
 			for (var face : level <= 4 ? PlainFace.of(mesher.solid) : List.<PlainFace>of()) {
 				for (int[] ends : extent(face)) {
 					assertTrue(ends[0] == ends[1] || ends[0] >> 4 == ends[1] - 1 >> 4);
 				}
 			}
 		}
+	}
+
+	private static boolean isHidden(Columns tile, Spot spot) {
+		return isSolid(tile, spot, STEPS[spot.side], 0, 0);
+	}
+
+	/** Blocks may begin at the border of any chunk, and those of a coarse tile do not end where they do. */
+	@Test
+	void coarseTilesAreClosedWhereverBlocksMayBegin() {
+		var random = new Random(9);
+		for (int level = 0; level < 5; level++) {
+			int chunk = 16 >> level;
+			var tile = Cells.columns(random, SIDE, HEIGHT);
+			var mesher = new TileMesher(true, 0);
+			mesher.mesh(LOOKS, tile, level, new Columns[4], true);
+			var solid = spots(mesher.solid, 1 << level);
+			int hidden = 0;
+			for (int i = 0; i < 4 * SIDE * SIDE; i++) {
+				int side = 2 + i / (SIDE * SIDE);
+				int x = i % SIDE;
+				int z = i / SIDE % SIDE;
+				int nextX = x + STEPS[side][0];
+				int nextZ = z + STEPS[side][2];
+				boolean isInside = Math.min(nextX, nextZ) >= 0 && Math.max(nextX, nextZ) < SIDE;
+				if (!isInside || x / chunk == nextX / chunk && z / chunk == nextZ / chunk) {
+					continue;
+				}
+				int lowest = HEIGHT;
+				for (int place = 0; place < chunk; place++) {
+					int alongX = side < 4 ? x / chunk * chunk + place - x : 0;
+					int alongZ = side < 4 ? 0 : z / chunk * chunk + place - z;
+					lowest = Math.min(lowest, Math.min(lowestOpening(tile, x + alongX, z + alongZ),
+							lowestOpening(tile, nextX + alongX, nextZ + alongZ)));
+				}
+				for (int y = lowest; y < HEIGHT; y++) {
+					var spot = new Spot(side, x, y, z);
+					boolean isDrawn = solid.containsKey(spot);
+					hidden += isDrawn && isHidden(tile, spot) ? 1 : 0;
+					assertEquals(isSolid(tile, x, y, z) && (level > 0 || !isHidden(tile, spot)), isDrawn, spot::toString);
+				}
+			}
+			assertEquals(level > 0, hidden > 0);
+		}
+	}
+
+	private static int lowestOpening(Columns tile, int x, int z) {
+		int y = 0;
+		while (isSolid(tile, x, y, z)) {
+			y++;
+		}
+		return y;
 	}
 
 	/** The numbers of two looks may follow each other like two places in a row do. */
