@@ -10,12 +10,16 @@ import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Glslang;
 import de.raindancer118.damascium.shaders.Haze;
+import de.raindancer118.damascium.shaders.Macros;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RealPackTest;
 import de.raindancer118.damascium.shaders.Shader;
+import de.raindancer118.damascium.shaders.ShaderPack;
 import de.raindancer118.damascium.shaders.Stage;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -54,6 +58,28 @@ class DistantTerrainTest {
 				assertFalse(vertex(water).contains("damascium_list"));
 				assertFalse(vertex(water).contains("damascium_moved"), "nobody tests water, so it reports nothing");
 			}
+		}
+	}
+
+	/** A pack that only changes the finished picture. */
+	@Test
+	void aPackWithoutProgramsForBlocksGetsFarTerrainToo(@TempDir Path pack) throws Exception {
+		var shaders = Files.createDirectory(pack.resolve("shaders"));
+		Files.writeString(shaders.resolve("composite.fsh"), "#version 120\nvoid main() {}\n");
+		try (var opened = ShaderPack.open(pack, Map.of(), new Macros(Map.of()), Set.of())) {
+			var programs = opened.dimension("minecraft:overworld");
+			for (var layer : List.of(ProgramId.TERRAIN_SOLID, ProgramId.TERRAIN_CUTOUT)) {
+				var inputs = DistantInputs.nearby(Sources.lines(FarTerrain.inputs(true, layer == ProgramId.TERRAIN_CUTOUT)),
+						layer == ProgramId.TERRAIN_CUTOUT);
+				var opaque = programs.terrain(layer).translate(inputs, AlphaTest.OFF);
+				check(folder, opaque);
+				checkDepth(folder, opaque, Set.of("gtexture", "lightmap"));
+				assertFalse(Pipeline.doesMore(opaque));
+			}
+			check(folder, programs.terrain(ProgramId.WATER).translate(DistantInputs.waterNearby(corners(false), true),
+					AlphaTest.OFF));
+			check(folder, programs.terrain(ProgramId.SHADOW_CUTOUT).translate(DistantInputs.shadowNearby(corners(false), false),
+					AlphaTest.OFF));
 		}
 	}
 

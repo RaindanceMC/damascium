@@ -59,8 +59,9 @@ final class Terrain implements TerrainPasses {
 
 	Terrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
-		shadesItself = !pipeline.properties.flag("oldLighting", false);
-		occlusionInAlpha = pipeline.properties.flag("separateAo", false);
+		boolean isKnown = pipeline.dimension.knowsTerrain();
+		shadesItself = isKnown && !pipeline.properties.flag("oldLighting", false);
+		occlusionInAlpha = isKnown && pipeline.properties.flag("separateAo", false);
 		shadowCulling = pipeline.properties.shadowCulling();
 	}
 
@@ -147,12 +148,12 @@ final class Terrain implements TerrainPasses {
 	}
 
 	private ProgramVariant variant(ProgramId id, AlphaTest test, String text, boolean shadow) {
-		var program = pipeline.dimension.program(id);
+		var program = pipeline.dimension.terrain(id);
 		var inputs = Sources.terrain(text);
 		if (!shadow && id != ProgramId.WATER) {
 			inputs.depthFirst();
 		}
-		return program == null ? null : pipeline.draws.variant(program, inputs, test, List.of(), true, true, shadow, text);
+		return pipeline.draws.variant(program, inputs, test, List.of(), true, true, shadow, text);
 	}
 
 	@Override

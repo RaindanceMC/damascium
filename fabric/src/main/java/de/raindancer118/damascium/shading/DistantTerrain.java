@@ -117,17 +117,18 @@ final class DistantTerrain {
 	DistantTerrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
 		boolean isKnown = pipeline.dimension.program(ProgramId.DH_TERRAIN) != null;
-		areForNear = !pipeline.knowsDistant && Distance.isDrawn() && Distance.isOwn() && FarTerrain.isPossible()
-				&& pipeline.dimension.program(ProgramId.TERRAIN_SOLID) != null;
+		areForNear = !pipeline.knowsDistant && Distance.isDrawn() && Distance.isOwn() && FarTerrain.isPossible();
 		joined = areForNear ? new JoinedDepth(pipeline) : null;
 		plain = areForNear ? new PlainTexture() : null;
 		ring = areForNear ? null : new RingCheck();
 		if (areForNear) {
 			terrain = near(ProgramId.TERRAIN_SOLID, DistantInputs.nearby(corners(true, false), false));
 			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(corners(true, true), true));
-			var ofWater = pipeline.dimension.program(ProgramId.WATER);
-			water = part(ofWater, ofWater.name + FOR_FAR, DistantInputs.waterNearby(corners(false, false), isBlended(ofWater)), ATTRIBUTES,
-					OFFSET, () -> depths[1]);
+			var ofWater = pipeline.dimension.terrain(ProgramId.WATER);
+			water = part(ofWater, ofWater.name + FOR_FAR,
+					DistantInputs.waterNearby(corners(false, false), isBlended(ofWater)), ATTRIBUTES,
+					OFFSET,
+					() -> depths[1]);
 			boxes = null;
 			return;
 		}
@@ -262,9 +263,8 @@ final class DistantTerrain {
 	}
 
 	private Part shadowNearby(ProgramId id, boolean isWater) {
-		var program = pipeline.dimension.program(id);
-		return program == null ? null
-				: ofShadow(program, program.name + FOR_FAR, DistantInputs.shadowNearby(corners(false, false), isWater));
+		var program = pipeline.dimension.terrain(id);
+		return ofShadow(program, program.name + FOR_FAR, DistantInputs.shadowNearby(corners(false, false), isWater));
 	}
 
 	private Stream<Part> parts() {
@@ -287,7 +287,7 @@ final class DistantTerrain {
 
 	/** One for the terrain nearby. */
 	private Part near(ProgramId id, Inputs inputs) {
-		var program = pipeline.dimension.program(id);
+		var program = pipeline.dimension.terrain(id);
 		return part(program, program.name + FOR_FAR, inputs, ATTRIBUTES, OPAQUE, () -> depths[0]);
 	}
 

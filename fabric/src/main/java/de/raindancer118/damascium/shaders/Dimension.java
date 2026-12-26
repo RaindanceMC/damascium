@@ -8,6 +8,40 @@ import java.util.Map;
 
 /** Everything that a pack draws in one dimension, after the preprocessor. */
 public final class Dimension {
+	/** Terrain like Minecraft draws it. The light of its sides comes with the color, see {@link #knowsTerrain}. */
+	private static final String PLAIN_VERTEX = """
+			#version 120
+			varying vec2 at;
+			varying vec2 light;
+			varying vec3 place;
+			varying vec4 tint;
+			void main() {
+				gl_Position = ftransform();
+				at = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
+				light = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
+				place = gl_Vertex.xyz;
+				tint = gl_Color;
+			}
+			""";
+	private static final String PLAIN_FRAGMENT = """
+			#version 120
+			uniform sampler2D gtexture;
+			uniform sampler2D lightmap;
+			uniform int fogShape;
+			varying vec2 at;
+			varying vec2 light;
+			varying vec3 place;
+			varying vec4 tint;
+			/* DRAWBUFFERS:0 */
+			void main() {
+				vec4 color = texture2D(gtexture, at) * tint;
+				color.rgb *= texture2D(lightmap, light).rgb;
+				float away = fogShape == 1 ? max(length(place.xz), abs(place.y)) : length(place);
+				float fog = away < gl_Fog.end ? smoothstep(gl_Fog.start, gl_Fog.end, away) : 1.0;
+				gl_FragData[0] = vec4(mix(color.rgb, gl_Fog.color.rgb, fog * gl_Fog.color.a), color.a);
+			}
+			""";
+
 	/** One number of a {@link Pass}. The compute shaders run first, the program may be null. */
 	public record Step(int index, List<Compute> computes, Program program) {}
 
@@ -21,6 +55,9 @@ public final class Dimension {
 	private final Map<String, Preprocessor.Result> sources;
 	private final PackProperties properties;
 	private final Warnings warnings;
+	/** For packs without one for blocks, the same for the shadow map. Null until somebody asks. */
+	private Program plain;
+	private Program plainShadow;
 
 	/** @param sources by the names of their files, like "composite1.fsh" */
 	Dimension(String folder, Map<String, Preprocessor.Result> sources, PackProperties properties, Warnings warnings) {
@@ -69,6 +106,26 @@ public final class Dimension {
 		return id == null ? null : programs.get(id);
 	}
 
+	/**
+	 * Likewise for blocks of the world and their shadows, but never null: Minecraft does not draw them while there is a pack. Many packs
+	 * only change the finished picture and have nothing for blocks.
+	 */
+	public Program terrain(ProgramId id) {
+		var program = program(id);
+		if (program != null) {
+			return program;
+		}
+		if (id.isShadow()) {
+			return plainShadow = plainShadow == null ? plain(ProgramId.SHADOW) : plainShadow;
+		}
+		return plain = plain == null ? plain(ProgramId.TERRAIN) : plain;
+	}
+
+	/** Whether the pack draws blocks itself. Otherwise their sides have to be as dark as Minecraft makes them. */
+	public boolean knowsTerrain() {
+		return program(ProgramId.TERRAIN_SOLID) != null;
+	}
+
 	/** Only the numbers that exist, in their order. */
 	public List<Step> steps(Pass pass) {
 		return steps.get(pass);
@@ -83,6 +140,17 @@ public final class Dimension {
 			stages[stage.ordinal()] = stage == Stage.COMPUTE ? null : sources.get(name + stage.ending);
 		}
 		return new Program(name, stages, usualBlend, properties, warnings);
+	}
+
+	private Program plain(ProgramId id) {
+		var stages = new Preprocessor.Result[Stage.values().length];
+		stages[Stage.VERTEX.ordinal()] = plain("plain.vsh", PLAIN_VERTEX);
+		stages[Stage.FRAGMENT.ordinal()] = plain("plain.fsh", PLAIN_FRAGMENT);
+		return new Program(id.file, stages, id.blend(), properties, warnings);
+	}
+
+	private Preprocessor.Result plain(String name, String text) {
+		return Preprocessor.glsl(Unit.glsl(SourceFile.of(name, text), warnings), null, new Macros(), warnings);
 	}
 
 	/** @param letters whether "name_a" to "name_z" may follow */

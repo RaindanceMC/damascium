@@ -55,6 +55,30 @@ class ShaderPackTest {
 		}
 	}
 
+	/** Minecraft never draws terrain itself while there is a pack, so somebody has to. */
+	@Test
+	void packsWithoutProgramsForBlocksStillHaveTerrain() throws IOException {
+		write("composite.fsh", FRAGMENT);
+		try (var pack = open(Map.of())) {
+			var world = pack.dimension("minecraft:overworld");
+			assertFalse(world.knowsTerrain());
+			for (var id : List.of(ProgramId.TERRAIN_SOLID, ProgramId.TERRAIN_CUTOUT, ProgramId.WATER)) {
+				assertNull(world.program(id), "chests and cracks stay with Minecraft");
+				assertArrayEquals(new int[] {0}, world.terrain(id).drawBuffers);
+				assertNull(world.terrain(id).blend);
+			}
+			assertEquals(Blend.OFF, world.terrain(ProgramId.SHADOW_WATER).blend);
+			assertSame(world.terrain(ProgramId.TERRAIN_SOLID), world.terrain(ProgramId.WATER));
+		}
+		write("gbuffers_basic.fsh", FRAGMENT);
+		try (var pack = open(Map.of())) {
+			var world = pack.dimension("minecraft:overworld");
+			assertTrue(world.knowsTerrain());
+			assertEquals("gbuffers_basic", world.terrain(ProgramId.WATER).name);
+			assertEquals("shadow", world.terrain(ProgramId.SHADOW_CUTOUT).name);
+		}
+	}
+
 	@Test
 	void findsPassesInTheirOrder() throws IOException {
 		for (var name : List.of("composite", "composite2", "composite10", "composite100", "deferred99")) {

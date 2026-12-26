@@ -104,7 +104,7 @@ Names above heads and text displays come with `gbuffers_text`, and with `gbuffer
 damascium.plainWater = true
 ```
 
-A pack without `dh_terrain` draws it with `gbuffers_terrain`, `gbuffers_water` and `shadow`, as if the render distance were that large. `DISTANT_HORIZONS` is not defined for it. `far` is where distant land ends then, and `depthtex0` and `depthtex1` have it in them, so fog and reflections work as they do nearby. `mc_Entity` and the other attributes are those of the block, but the texture is one plain color and `gl_Color` has the rest. That does not work for packs that write into images or buffers of their own while they draw blocks. They get distant land without shaders. If only `shadow` does that, distant land throws no shadow.
+A pack without `dh_terrain` draws it with `gbuffers_terrain`, `gbuffers_water` and `shadow`, as if the render distance were that large. `DISTANT_HORIZONS` is not defined for it. `far` is where distant land ends then, and `depthtex0` and `depthtex1` have it in them, so fog and reflections work as they do nearby. `mc_Entity` and the other attributes are those of the block, but the texture is one plain color and `gl_Color` has the rest. A pack without any program for blocks, because it only changes the finished picture, gets them in `colortex0` as Minecraft draws them, near and far. All of that does not work for packs that write into images or buffers of their own while they draw blocks. They get distant land without shaders. If only `shadow` does that, distant land throws no shadow.
 
 ## Where the colors of our own sky come from
 
