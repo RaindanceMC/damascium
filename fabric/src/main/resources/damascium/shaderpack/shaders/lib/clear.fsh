@@ -200,7 +200,10 @@ vec4 water() {
 #endif
 	// The sun is a small spot, but on water a whole street
 	vec3 half_ = normalize(spot - towards);
-	float glint = pow(saturate(dot(up, half_)), 280.0) * 6.0 + pow(saturate(dot(up, half_)), 50.0) * 0.9;
+	// Whoever looks down on it sees each wave on its own, and the sun torn apart by them
+	float steep = smoothstep(0.35, 0.80, facing);
+	float near = saturate(dot(up, half_));
+	float glint = pow(near, mix(280.0, 1600.0, steep)) * 6.0 + pow(near, mix(50.0, 160.0, steep)) * mix(0.9, 0.5, steep);
 	vec3 shine = straight * reached * glint * (0.05 + mirror) * GLINT / 100.0 * (abs(normal.y) > 0.5 ? 1.0 : 0.10);
 	color = mix(color, above, mirror) + shine;
 #if WATER_TEXTURE > 0 && defined TERRAIN
