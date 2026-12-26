@@ -7,6 +7,7 @@ import de.raindancer118.damascium.engine.FarPainter;
 import de.raindancer118.damascium.engine.FarPainter.Layer;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.NearSections;
+import de.raindancer118.damascium.engine.VideoMemory;
 import de.raindancer118.damascium.horizon.TileTree.State;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.shading.TerrainPasses;
@@ -15,6 +16,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import net.minecraft.client.Minecraft;
@@ -33,12 +35,15 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The world beyond the render distance, as far as anybody has seen it. There is one for each world that the player enters. Only for the
  * render thread. See docs/proof/horizon.md.
  */
 public final class Horizon {
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final int CHUNK = ChunkScan.SIDE;
 	private static final int MOST_OF_MINECRAFT = 32 * CHUNK;
 	/** So long after a chunk has come, its light is usually there, too. */
@@ -101,6 +106,7 @@ public final class Horizon {
 	/** Nanoseconds from the last picture to this one. */
 	private long picture;
 	private long lastTidied;
+	private final Frugality frugality = new Frugality(System.nanoTime());
 	private int nearBlocks;
 	private final Surroundings surroundings = new Surroundings();
 	/** Whether the chunks that are {@link #isInside} are there. */
@@ -378,7 +384,12 @@ public final class Horizon {
 		}
 		if (now - lastTidied > TIDY_NANOS) {
 			lastTidied = now;
-			meshes.tidy(now, selectedAt, tile -> distance(tile) > reach + BEHIND_BLOCKS);
+			if (frugality.look(now, VideoMemory.left(), FarTerrain.get().bytes())) {
+				LOG.info("Distant land is {} times as coarse as in the settings now, for the sake of other programs on the graphics card",
+						String.format(Locale.ROOT, "%.1f", frugality.factor()));
+			}
+			boolean isFrugal = frugality.factor() > 1;
+			meshes.tidy(now, selectedAt, tile -> isFrugal || distance(tile) > reach + BEHIND_BLOCKS);
 		}
 	}
 
@@ -464,7 +475,7 @@ public final class Horizon {
 		double angle = Math.toRadians(minecraft.options.fov().get());
 		double pixels = minecraft.getMainRenderTarget().height / (2 * Math.tan(angle / 2));
 		// No cell may be larger than a chunk where some of them are near
-		return Math.max(TileTree.cellDistance(pixels, Settings.get().horizonError), nearBlocks / 32.0);
+		return Math.max(TileTree.cellDistance(pixels, Settings.get().horizonError * frugality.factor()), nearBlocks / 32.0);
 	}
 
 	private boolean staysInSections(long tile) {

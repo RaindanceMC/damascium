@@ -51,7 +51,7 @@ So the solid blocks lie inside the solid cells. The other way round, every point
 
 **Theorem 1.** *If tiles of level `L > 0` are only used beyond `sqrt(3) 2^L p / E` blocks, every edge of the picture is at most `E` pixels from where the blocks would put it, and no solid block is missing.* ∎
 
-That is the rule of `TileTree`. `E` is the setting for the quality. The levels do not add up: the error counts from the blocks, not from the level below.
+That is the rule of `TileTree`. `E` is the setting for the quality. If less than 256 MB of the graphics card are free, `Frugality` takes 1.5 times as much, up to four times in a row, and everything here holds with that `E`. The levels do not add up: the error counts from the blocks, not from the level below.
 
 *Why `E` is 3.* A pixel shows the mean of all that is behind it, but the graphics card only asks at its middle. Blocks smaller than a pixel turn into noise that way, so finer is not always better. Twelve pictures of four places, compared with the same ones with 16 samples per pixel and nothing but single blocks (root of the mean square, where the
 far land differs at all, 1080 lines):
