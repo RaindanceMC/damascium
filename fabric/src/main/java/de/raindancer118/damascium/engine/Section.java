@@ -25,6 +25,7 @@ final class Section {
 	int opaque;
 	/** Quads per opaque layer. */
 	final int[] layers = new int[Layer.OPAQUE];
+	boolean hasTripwire;
 	/** Looks different with filled leaves. */
 	boolean leaves;
 	boolean grass;

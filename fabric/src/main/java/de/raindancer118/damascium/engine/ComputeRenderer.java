@@ -98,6 +98,8 @@ final class ComputeRenderer extends TerrainRenderer {
 	boolean isDirect;
 	/** The last list may contain quads that are gone. */
 	private boolean isAnyGone;
+	/** Sections that have some. Most worlds need nothing of all that comes with the layer. */
+	private int withTripwire;
 	/** Some opaque layers still wait for {@link #drawDeferred}. */
 	private boolean hasDeferred;
 
@@ -246,6 +248,8 @@ final class ComputeRenderer extends TerrainRenderer {
 			section.layers[group / Quads.SIDES] += mesh.counts[group];
 		}
 		visible.listing.account(section.layers, 1);
+		section.hasTripwire = mesh.counts[Mesh.TRIPWIRE] > 0;
+		withTripwire += section.hasTripwire ? 1 : 0;
 		return true;
 	}
 
@@ -263,6 +267,8 @@ final class ComputeRenderer extends TerrainRenderer {
 		super.free(section);
 		visible.listing.account(section.layers, -1);
 		Arrays.fill(section.layers, 0);
+		withTripwire -= section.hasTripwire ? 1 : 0;
+		section.hasTripwire = false;
 	}
 
 	@Override
@@ -569,7 +575,7 @@ final class ComputeRenderer extends TerrainRenderer {
 
 	@Override
 	void drawTranslucent(RenderType type, int layer, Viewpoint viewpoint) {
-		if (translucent.length == 0) {
+		if (translucent.length == 0 || layer == Layer.TRIPWIRE && withTripwire == 0) {
 			return;
 		}
 		if (pack != null) {
