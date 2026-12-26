@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shaders;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -27,6 +28,12 @@ import org.junit.jupiter.api.io.TempDir;
 public class OwnPackTest {
 	private static final Path PACK = Path.of("src/main/resources/damascium/shaderpack");
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
+
+	private static final Set<ProgramId> BEFORE_THE_LIGHT = EnumSet.of(ProgramId.BASIC, ProgramId.LINE, ProgramId.TERRAIN,
+			ProgramId.TERRAIN_SOLID,
+			ProgramId.TERRAIN_CUTOUT, ProgramId.BLOCK, ProgramId.BLOCK_TRANSLUCENT, ProgramId.BEACON_BEAM,
+			ProgramId.ENTITIES, ProgramId.ENTITIES_TRANSLUCENT, ProgramId.LIGHTNING, ProgramId.ENTITIES_GLOWING, ProgramId.SPIDER_EYES,
+			ProgramId.HAND, ProgramId.DH_TERRAIN);
 
 	/** Most programs do not care about most options, and once is enough. */
 	private static final Set<Map<Stage, String>> CHECKED = new HashSet<>();
@@ -151,6 +158,22 @@ public class OwnPackTest {
 	}
 
 	/** An option that nobody can find is of no use, and one without a name looks like a mistake. */
+	/** The first picture is made of what lies in the buffers 0 and 1, and whatever draws elsewhere before that is lost. */
+	@Test
+	void everythingBeforeTheLightIsLit() throws IOException {
+		try (var pack = open(Map.of(), true)) {
+			for (var dimension : DIMENSIONS) {
+				for (var id : BEFORE_THE_LIGHT) {
+					assertArrayEquals(new int[] {0, 1}, pack.dimension(dimension).program(id).drawBuffers, dimension + " " + id);
+				}
+				for (var id : List.of(ProgramId.ARMOR_GLINT, ProgramId.DAMAGED_BLOCK)) {
+					assertArrayEquals(new int[] {0}, pack.dimension(dimension).program(id).drawBuffers,
+							id + " only changes the color of something");
+				}
+			}
+		}
+	}
+
 	@Test
 	void everyOptionHasAPlaceAndANameInBothLanguages() throws IOException {
 		try (var pack = open(Map.of(), true)) {

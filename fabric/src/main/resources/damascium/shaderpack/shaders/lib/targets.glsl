@@ -13,7 +13,8 @@ const int colortex9Format = R11F_G11F_B10F;   // northern lights and the sky of 
 const int colortex10Format = R11F_G11F_B10F;  // the picture with a quarter of its width and height
 const int colortex11Format = R11F_G11F_B10F;  // what glows around bright things
 */
-const bool colortex0Clear = false;
+// As bright as the sky, for whatever is see-through in front of it
+const vec4 colortex0ClearColor = vec4(0.6, 0.7019608, 0.8, 1.0);
 const bool colortex1Clear = false;
 const bool colortex2Clear = false;
 const bool colortex3Clear = false;

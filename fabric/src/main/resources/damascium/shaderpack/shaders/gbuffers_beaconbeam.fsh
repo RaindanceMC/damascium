@@ -1,3 +1,4 @@
 #version 330 compatibility
-#define SHINES
-#include "/lib/clear.fsh"
+#define WITHOUT_HOLES
+#define SCATTERED
+#include "/lib/solid.fsh"

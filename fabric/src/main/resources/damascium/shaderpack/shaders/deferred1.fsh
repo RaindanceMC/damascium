@@ -1,6 +1,7 @@
 #version 330 compatibility
 // Gives light to everything that is not see-through, and puts the sky behind it
 #include "/lib/common.glsl"
+#include "/lib/targets.glsl"
 
 uniform vec3 cameraPosition;
 uniform float frameTimeCounter;
@@ -120,6 +121,15 @@ vec3 lightLevel(vec3 world, vec2 levels) {
 #endif
 }
 #endif
+
+// The back of a name tag is see-through and leaves no depth, so the light only finds sky there. What it did to the empty buffer happens to the sky
+vec3 behindTags(vec3 sky, vec3 color) {
+	vec3 empty = colortex0ClearColor.rgb;
+	if (all(lessThan(abs(color - empty), vec3(0.003)))) {
+		return sky;
+	}
+	return sky * toLight(min(color / empty, 1.0)) + toLight(max(color, empty)) - toLight(empty);
+}
 
 void main() {
 	vec4 data = texelFetch(colortex1, ivec2(gl_FragCoord.xy), 0);
@@ -254,7 +264,8 @@ void main() {
 				gloss = glossOfMap(what.y, unpack2(data.w).x, paint);
 			}
 #endif
-			vec3 up = normal;
+			// With all of its relief, polished stone would mirror something else in each of its pixels
+			vec3 up = normalize(mix(unpackNormal(data.y), normal, 0.2));
 			if (puddle > 0.0) {
 				gloss = Gloss(mix(gloss.mirror, 0.03, puddle), mix(gloss.polish, 1.0, puddle), mix(gloss.tint, vec3(1.0), puddle));
 				up = mix(normal, unpackNormal(data.y), puddle);
@@ -349,6 +360,9 @@ void main() {
 		vec3 bands = rainbow(scene / away, sun) * bow * (seen == NOTHING ? 1.0 : 1.0 - exp(-square(away / 200.0)));
 		// Its colors would drown in the bright rim of the sky
 		picture = picture * (1.0 - 0.30 * saturate(bands.r + bands.g + bands.b)) + bands * sunLight() * 0.16;
+	}
+	if (seen == NOTHING) {
+		picture = behindTags(picture, texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb);
 	}
 	behindWater = seen != NOTHING && cameraPosition.y > CLOUD_LOW ? belowClouds : picture;
 }
