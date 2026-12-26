@@ -28,6 +28,7 @@
     "LinkedProgramAccessor",
     "MinecraftMixin",
     "MouseAccessor",
+    "NearEdgeMixin",
     "PackPainterMixin",
     "PipelineMixin",
     "PlayerAccessor",

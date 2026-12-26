@@ -282,7 +282,7 @@ public final class Proof {
 		int[] sections = ProofQuads.slots(gpu, isOpaque ? gpu.opaque : gpu.translucent);
 		long before = tally.missing;
 		// What is meant to end there is not missing. See docs/proof/horizon.md, theorem 3
-		gpu.pack.raiseEdge(viewpoint);
+		gpu.raiseEdge(isOpaque, viewpoint);
 		for (int layer = from; layer < to; layer++) {
 			int[] quads = ProofQuads.of(sections, layer);
 			tally.quads += quads.length;
@@ -313,6 +313,6 @@ public final class Proof {
 						(double) all.orderTies / Math.max(1, all.orderFrames))
 				+ String.format(" | the same picture twice: %d differ, in %d frames", all.flaws, all.flawedFrames)
 				+ (all.allowed.isEmpty() ? "" : " | " + all.equal + all.allowed) + ShadowProof.result() + SkyProof.result()
-				+ FarProof.result() + NOTES.take();
+				+ FarProof.result() + EdgeProof.result() + NOTES.take();
 	}
 }

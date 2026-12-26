@@ -2,10 +2,13 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.Arrays;
 import java.util.List;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL42C;
+import org.lwjgl.opengl.GL43C;
 import org.lwjgl.opengl.GL45C;
 
 /**
@@ -19,13 +22,32 @@ public final class NearEdge {
 	/** Moves the pattern to where it looks like a new one. After so many pictures it begins again. */
 	private static final float STEP = 5.588238F;
 	private static final int STEPS = 64;
+	/** As in slices.glsl. */
+	private static final int SLICES = 128;
+	private static final int SLICES_BINDING = 2;
+	private static final int SLICES_BYTES = 2 * SLICES * Integer.BYTES;
+	/** Two triangles for each. */
+	private static final int CORNERS = 6 * SLICES;
+	/** Steeper than any line of sight that shows a pixel. In the steps of slices.glsl */
+	private static final int STEEP = 1 << 28;
+
+	/** Whether the wall only stands where terrain may reach it. Only the benchmark turns it off. */
+	static boolean isNarrow = true;
 
 	private final Matrix4f toScreen = new Matrix4f();
 	private final Matrix4f fromScreen = new Matrix4f();
+	private Program find;
 	private Program wall;
 	private Program clear;
+	/** Between which slopes the wall stands in each direction. */
+	Buffer slices;
+	/** The same for no wall at all. */
+	private Buffer nowhere;
 	private int empty;
+	/** For the wall. */
 	private int framebuffer;
+	/** Only the depth. Nothing may be read while it could be drawn into, even if that is switched off. */
+	private int depthOnly;
 	/** Where the wall is still all there is. */
 	private int untouched;
 	private int width;
@@ -40,6 +62,10 @@ public final class NearEdge {
 
 	NearEdge() {}
 
+	private static Program findProgram() {
+		return Program.compute("edge");
+	}
+
 	private static Program wallProgram() {
 		return Program.draw("edge");
 	}
@@ -49,7 +75,7 @@ public final class NearEdge {
 	}
 
 	static List<Runnable> preparation() {
-		return List.of(NearEdge::wallProgram, NearEdge::clearProgram);
+		return List.of(NearEdge::findProgram, NearEdge::wallProgram, NearEdge::clearProgram);
 	}
 
 	/**
@@ -79,12 +105,17 @@ public final class NearEdge {
 		step = isShaken ? (step + 1) % STEPS : 0;
 	}
 
-	/** Before terrain nearby is drawn into this depth. */
-	void raise(int depthTexture, int width, int height, Viewpoint viewpoint) {
-		if (!isWanted) {
+	/**
+	 * Before terrain nearby is drawn into this depth.
+	 *
+	 * @param sections how many are drawn. What cull.csh reads about them is bound as it is for that
+	 */
+	void raise(int sections, int depthTexture, int width, int height, Viewpoint viewpoint) {
+		if (!isWanted || sections == 0) {
 			return;
 		}
 		fit(depthTexture, width, height);
+		findSlices(sections, viewpoint);
 		start();
 		RenderSystem.colorMask(false, false, false, false);
 		// What is there already may be nearer
@@ -97,7 +128,7 @@ public final class NearEdge {
 		wall.set("Range", (float) begin, (float) end);
 		wall.set("Sea", (float) (sea - viewpoint.camera().y));
 		wall.set("Turn", step * STEP);
-		drawEverywhere();
+		drawStrip();
 		stop();
 		isUp = true;
 	}
@@ -113,23 +144,50 @@ public final class NearEdge {
 		RenderSystem.depthMask(false);
 		RenderSystem.depthFunc(GL11C.GL_EQUAL);
 		wall.use();
-		drawEverywhere();
+		drawStrip();
+		draw(depthOnly);
 		RenderSystem.depthMask(true);
-		RenderSystem.colorMask(false, false, false, false);
 		RenderSystem.depthFunc(GL11C.GL_ALWAYS);
 		clear.use();
+		clear.set("ToScreen", toScreen);
 		clear.set("Untouched", UNIT);
 		BufferTexture.show(UNIT, GL11C.GL_TEXTURE_2D, untouched);
-		drawEverywhere();
+		drawStrip();
 		stop();
 	}
 
-	private static void drawEverywhere() {
-		GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
+	/** Works out where any of the sections may reach the wall. Everywhere else it would be in nobody's way. */
+	private void findSlices(int sections, Viewpoint viewpoint) {
+		if (!isNarrow) {
+			slices.write(slopes(-STEEP, STEEP));
+			return;
+		}
+		// Clearing would make NVIDIA's driver finish all it has first
+		nowhere.copyTo(slices, SLICES_BYTES);
+		find.use();
+		find.set("Total", sections);
+		viewpoint.setCamera(find, "CameraBlock", "CameraOffset");
+		find.set("Begin", (float) begin);
+		find.set("Sea", (float) (sea - viewpoint.camera().y));
+		slices.bindStorage(SLICES_BINDING);
+		GL43C.glDispatchCompute((sections + 63) / 64, 1, 1);
+		GL42C.glMemoryBarrier(GL43C.GL_SHADER_STORAGE_BARRIER_BIT | GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
+	}
+
+	private static int[] slopes(int lowest, int highest) {
+		int[] slopes = new int[2 * SLICES];
+		Arrays.fill(slopes, 0, SLICES, lowest);
+		Arrays.fill(slopes, SLICES, 2 * SLICES, highest);
+		return slopes;
+	}
+
+	private void drawStrip() {
+		slices.bindStorage(SLICES_BINDING);
+		GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, CORNERS);
 	}
 
 	private void start() {
-		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
+		draw(framebuffer);
 		GlStateManager._viewport(0, 0, width, height);
 		RenderSystem.enableDepthTest();
 		RenderSystem.depthMask(true);
@@ -137,6 +195,10 @@ public final class NearEdge {
 		RenderSystem.disableCull();
 		RenderSystem.disableBlend();
 		TerrainRenderer.bindVertexArray(empty);
+	}
+
+	private static void draw(int into) {
+		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, into);
 	}
 
 	private static void stop() {
@@ -149,10 +211,16 @@ public final class NearEdge {
 	/** Uses this depth from now on. */
 	private void fit(int depthTexture, int width, int height) {
 		if (framebuffer == 0) {
+			find = findProgram();
 			wall = wallProgram();
 			clear = clearProgram();
+			slices = new Buffer(SLICES_BYTES);
+			nowhere = new Buffer(SLICES_BYTES);
+			nowhere.write(slopes(Integer.MAX_VALUE, Integer.MIN_VALUE));
 			empty = GL45C.glCreateVertexArrays();
 			framebuffer = GL45C.glCreateFramebuffers();
+			depthOnly = GL45C.glCreateFramebuffers();
+			GL45C.glNamedFramebufferDrawBuffer(depthOnly, GL11C.GL_NONE);
 		}
 		if (this.width != width || this.height != height) {
 			this.width = width;
@@ -165,5 +233,6 @@ public final class NearEdge {
 		}
 		// Another one may have got the same number
 		GL45C.glNamedFramebufferTexture(framebuffer, GL30C.GL_DEPTH_ATTACHMENT, depthTexture, 0);
+		GL45C.glNamedFramebufferTexture(depthOnly, GL30C.GL_DEPTH_ATTACHMENT, depthTexture, 0);
 	}
 }

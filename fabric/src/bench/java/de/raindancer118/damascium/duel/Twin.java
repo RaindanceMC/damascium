@@ -54,6 +54,8 @@ public final class Twin {
 			case "moving" -> AnimatedTextures.on = on;
 			// With a real pack and Distant Horizons
 			case "covered" -> SkyProof.coverDistant(on);
+			// With a real pack and far terrain
+			case "edge" -> PlainPasses.narrowEdge(on);
 			case "outlines" -> Outlines.on = on;
 			default -> throw new IllegalArgumentException(WANTED);
 		}

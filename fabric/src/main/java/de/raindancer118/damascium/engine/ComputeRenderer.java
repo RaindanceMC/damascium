@@ -387,15 +387,13 @@ final class ComputeRenderer extends TerrainRenderer {
 			step = pack.startOpaque(viewpoint.view()) ? PackPainter.Step.DEPTH : PackPainter.Step.BOTH;
 		}
 		isChosen = false;
-		pack.raiseEdge(viewpoint);
 		if (!isDepthThere) {
-			findVisible(viewpoint);
+			findBeforeEdge(viewpoint);
 		}
 		if (step == PackPainter.Step.DEPTH) {
 			step = PackPainter.Step.COLOR;
 			drawKnown(visible.next, false, 0, Layer.OPAQUE, viewpoint);
 		}
-		pack.lowerEdge();
 		pack.stopOpaque();
 		visible.keep();
 		release();
@@ -412,11 +410,22 @@ final class ComputeRenderer extends TerrainRenderer {
 			return false;
 		}
 		step = PackPainter.Step.DEPTH;
-		pack.raiseEdge(viewpoint);
-		findVisible(viewpoint);
-		pack.lowerEdge();
+		findBeforeEdge(viewpoint);
 		release();
 		return true;
+	}
+
+	private void findBeforeEdge(Viewpoint viewpoint) {
+		raiseEdge(true, viewpoint);
+		findVisible(viewpoint);
+		pack.lowerEdge();
+	}
+
+	/** Before opaque or translucent terrain of the picture is drawn. */
+	void raiseEdge(boolean isOpaque, Viewpoint viewpoint) {
+		sections.bindStorage(0);
+		(isOpaque ? opaqueIds : translucentIds).bindStorage(1);
+		pack.raiseEdge((isOpaque ? opaque : translucent).length, viewpoint);
 	}
 
 	/** The picture turned out to be another one. */
@@ -601,7 +610,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	}
 
 	private void drawPackedTranslucent(int layer, Viewpoint viewpoint) {
-		pack.raiseEdge(viewpoint);
+		raiseEdge(false, viewpoint);
 		var program = pack.begin(layer, PackPainter.Step.BOTH, viewpoint);
 		if (program != null) {
 			bindForPack(program);

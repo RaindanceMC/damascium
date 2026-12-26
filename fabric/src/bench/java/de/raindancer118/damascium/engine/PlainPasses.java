@@ -99,6 +99,11 @@ public final class PlainPasses implements TerrainPasses {
 		this.everything = everything;
 	}
 
+	/** Whether the wall at the end of the terrain nearby only stands where something reaches it. */
+	public static void narrowEdge(boolean on) {
+		NearEdge.isNarrow = on;
+	}
+
 	public static void pairs(boolean on) {
 		QuadStore.pairing = on;
 		// Nothing else about the engine changes, so it would keep its meshes

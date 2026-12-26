@@ -291,7 +291,7 @@ loaded, and places above or below the world, count as reached.
 With shader packs the terrain may draw only its depth first, then the culling, then the colors of everything in the list of this frame (`ComputeRenderer.drawOpaque`, `PackPainter.Step`).
 
 - Both programs have the same vertex shader and are compiled with `invariant(all)`, so every corner lands on the same bits. The program for the depth is the one for the colors without its outputs: it throws away the same pixels.
-- So the depth buffer holds the nearest depth `d` of every pixel before any color is drawn. The second pass lets through what is not behind `d` and changes no depth. What passes has the depth `d` itself.
+- So the depth buffer holds the nearest depth `d` of every pixel before any color is drawn. The second pass only lets through what has the depth `d` itself, and changes no depth.
 - Whatever has the depth `d` somewhere is visible, so the list of this frame contains it (lemma 1 for this frame's culling, with the margin of lemma 8). Several faces with exactly the depth `d` are drawn in the same order as before, the
   last one wins (lemma 2). ∎
 

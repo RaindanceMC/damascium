@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11C;
 
 /** Prepares the programs of a shader pack to draw terrain with, and finds out which order of the draws is faster with them. */
 final class PackPainter {
@@ -67,6 +68,7 @@ final class PackPainter {
 			RenderSystem.colorMask(false, false, false, false);
 		} else if (step == Step.COLOR) {
 			RenderSystem.depthMask(false);
+			RenderSystem.depthFunc(GL11C.GL_EQUAL);
 		}
 		if (id == 0) {
 			return null;
@@ -84,6 +86,7 @@ final class PackPainter {
 	void end(int layer) {
 		RenderSystem.colorMask(true, true, true, true);
 		RenderSystem.depthMask(true);
+		RenderSystem.depthFunc(GL11C.GL_LEQUAL);
 		passes.end();
 		Layer.type(layer).clearRenderState();
 	}
@@ -105,10 +108,10 @@ final class PackPainter {
 		return depthFirst;
 	}
 
-	/** Before opaque or translucent terrain of the picture is drawn, until {@link #lowerEdge}. */
-	void raiseEdge(Viewpoint viewpoint) {
+	/** See {@link NearEdge#raise}, until {@link #lowerEdge}. */
+	void raiseEdge(int sections, Viewpoint viewpoint) {
 		if (passes.drawsHorizon()) {
-			FarTerrain.get().edge.raise(passes.depthTexture(), passes.width(), passes.height(), viewpoint);
+			FarTerrain.get().edge.raise(sections, passes.depthTexture(), passes.width(), passes.height(), viewpoint);
 		}
 	}
 
