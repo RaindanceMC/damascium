@@ -28,7 +28,7 @@ void main() {
 	uint sides = blocks[block].words[3] >> 24;
 	vec3 origin = farOrigin(block);
 	vec3 reach = PUSH + farReach(origin + vec3(low) - PUSH, vec3(high - low) + 2.0 * PUSH, sides);
-	reach += spare(origin + vec3(low) - reach, vec3(high - low) + 2.0 * reach, Loose[layer]);
+	reach += spare(origin + vec3(low) - reach, vec3(high - low) + 2.0 * reach, Loose[layer], false);
 	if (layer == SHEETS) {
 		reach += 0.5 + farMostGrowth(origin + vec3(low), vec3(high - low));
 	}

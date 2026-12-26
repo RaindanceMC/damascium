@@ -5,8 +5,12 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL31C;
 import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL42C;
+import org.lwjgl.opengl.GL43C;
 import org.lwjgl.opengl.GL44C;
 import org.lwjgl.opengl.GL45C;
 
@@ -18,12 +22,14 @@ import org.lwjgl.opengl.GL45C;
  */
 final class CornerFeedback {
 	/**
-	 * By layer how far the farthest corner moved in 1/1024 blocks and whether there was one, then whether one was too far from the light
-	 * for its map, and three gaps.
+	 * How the picture is shifted, see shift.glsl. Then by layer how far the farthest corner moved in 1/1024 blocks and whether there was
+	 * one, then whether one was too far from the light for its map, and three gaps.
 	 */
-	static final int HEAD_BYTES = 48;
-	private static final int SHOWN = 16;
-	private static final int CUT = 32;
+	static final int HEAD_BYTES = 64;
+	private static final int SHIFT_BYTES = 16;
+	private static final int MOVED = 16;
+	private static final int SHOWN = 32;
+	private static final int CUT = 48;
 	private static final int REPORT_BYTES = HEAD_BYTES + FaceTilt.BYTES;
 	/** From the quads that write in one frame to those of the next. */
 	private static final int TURN = 3079;
@@ -32,8 +38,16 @@ final class CornerFeedback {
 
 	/** Packs smooth edges by moving the picture by up to half a pixel per frame. */
 	private static final float MOVED_PIXELS = 2;
-	/** Left if the pack tells by how much, which leaves the rounding. */
+	/** Left if it is known by how much, which leaves the rounding. */
 	private static final float KNOWN_PIXELS = 0.125F;
+
+	/** Of the uniform block in depth.glsl. Some cards have no storage block left for it. */
+	private static final int PROBE_BINDING = 1;
+	/** The least and the most of a shift that nobody has found yet. */
+	private static final int[] NOTHING_FOUND = {1 << 30, 1 << 30, -1 << 30, -1 << 30};
+	/** How many blocks in front of the camera the probes are, and how far to the side for each of these. */
+	private static final float[] PROBES = {4, 40, 400};
+	private static final float ASIDE = 0.25F;
 
 	/** So many frames without a stamp, and the fence is asked after all. */
 	private static final int PATIENCE = 16;
@@ -50,7 +64,11 @@ final class CornerFeedback {
 	private boolean isCutOff;
 	private long lastCutOff;
 
+	private boolean reshapes;
+	private boolean isProbed;
+
 	private final Buffer reports = new Buffer(REPORT_BYTES);
+	private final Buffer nothing = new Buffer(SHIFT_BYTES);
 	private final int copy = GL45C.glCreateBuffers();
 	/** Of {@link #copy}. It stays mapped, because asking for a value would wait for everything that is queued. */
 	private final ByteBuffer answer;
@@ -62,6 +80,7 @@ final class CornerFeedback {
 
 	CornerFeedback() {
 		reports.clear();
+		nothing.write(NOTHING_FOUND);
 		int flags = GL44C.GL_MAP_READ_BIT | GL44C.GL_MAP_PERSISTENT_BIT | GL44C.GL_MAP_COHERENT_BIT;
 		GL45C.glNamedBufferStorage(copy, REPORT_BYTES, flags);
 		answer = GL45C.glMapNamedBufferRange(copy, 0, REPORT_BYTES, flags);
@@ -91,11 +110,45 @@ final class CornerFeedback {
 	void ask(Program program, int layer, Viewpoint viewpoint, int width, int height) {
 		int kind = Math.min(layer, LAYERS - 1);
 		program.set("damascium_Straight", withoutDepth(viewpoint.viewProjection(new Matrix4f())).invert());
-		program.set("damascium_Reported", movements[kind].reported(), movementPerDistance(viewpoint.projection(), width, height));
+		program.set("damascium_Reported", movements[kind].reported(), pixels(KNOWN_PIXELS, viewpoint.projection(), width, height),
+				movementPerDistance(viewpoint.projection(), width, height));
 		program.set("damascium_Layer", kind);
 		if (layer < Layer.OPAQUE) {
 			program.set("damascium_Turn", turn);
 		}
+	}
+
+	/** Before the first draw of a picture. Until there is a {@link #probe}, it may be shifted in any way. */
+	void beginPicture() {
+		isProbed = false;
+		GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
+		nothing.copyTo(reports, SHIFT_BYTES);
+	}
+
+	/**
+	 * Lets a program say by how much it shifts the whole picture, in time for everything that comes after this. Only once per picture, all
+	 * programs of a pack do it in the same way. The corners of the others find out if that is wrong.
+	 *
+	 * @param program is bound, with all that it reads
+	 */
+	void probe(Program program, Viewpoint viewpoint) {
+		if (isProbed || knowsShift || reshapes) {
+			return;
+		}
+		isProbed = true;
+		var toWorld = viewpoint.view().invert(new Matrix4f());
+		var probes = new Vector4f[PROBES.length];
+		for (int i = 0; i < probes.length; i++) {
+			probes[i] = toWorld.transform(new Vector4f(ASIDE * PROBES[i] * (i - 1), 0, -PROBES[i], 1));
+		}
+		program.set("damascium_Probes", probes);
+		program.set("damascium_Unmoved", viewpoint.viewProjection(new Matrix4f()));
+		program.set("damascium_Probing", 1);
+		GL11C.glEnable(GL30C.GL_RASTERIZER_DISCARD);
+		GL11C.glDrawArrays(GL11C.GL_POINTS, 0, probes.length);
+		GL11C.glDisable(GL30C.GL_RASTERIZER_DISCARD);
+		program.set("damascium_Probing", 0);
+		GL42C.glMemoryBarrier(GL43C.GL_SHADER_STORAGE_BARRIER_BIT | GL42C.GL_UNIFORM_BARRIER_BIT);
 	}
 
 	/** @return the matrix from a place to x, y and w of what it is multiplied to, and 1 */
@@ -110,6 +163,7 @@ final class CornerFeedback {
 	 * 8
 	 */
 	void restart(boolean reshapes) {
+		this.reshapes = reshapes;
 		for (var movement : movements) {
 			movement.restart(reshapes);
 		}
@@ -122,7 +176,9 @@ final class CornerFeedback {
 			allowed[layer] = movements[layer].allowed();
 		}
 		culling.set("Loose", allowed);
-		culling.set("LoosePerBlock", movementPerDistance(projection, width, height));
+		culling.set("LoosePerBlock", pixels(KNOWN_PIXELS, projection, width, height), movementPerDistance(projection, width, height));
+		culling.set("IsProbed", isProbed ? 1 : 0);
+		GL30C.glBindBufferRange(GL31C.GL_UNIFORM_BUFFER, PROBE_BINDING, reports.id(), 0, SHIFT_BYTES);
 		culling.set("TiltReach", Float.MAX_VALUE);
 		culling.set("Tilt", tilt.of(Layer.SOLID), tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
 	}
@@ -132,10 +188,13 @@ final class CornerFeedback {
 		knowsShift = known;
 	}
 
-	/** @return how large the pixels are that everything may be moved by, per block of distance */
+	/** @return how large the pixels are that everything may be moved by, per block of distance, if no {@link #probe} says more */
 	float movementPerDistance(Matrix4f projection, int width, int height) {
-		return (knowsShift ? KNOWN_PIXELS : MOVED_PIXELS)
-				* Math.max(2 / (Math.abs(projection.m00()) * width), 2 / (Math.abs(projection.m11()) * height));
+		return pixels(knowsShift ? KNOWN_PIXELS : MOVED_PIXELS, projection, width, height);
+	}
+
+	private static float pixels(float count, Matrix4f projection, int width, int height) {
+		return count * Math.max(2 / (Math.abs(projection.m00()) * width), 2 / (Math.abs(projection.m11()) * height));
 	}
 
 	/** Once per frame, after the draws. */
@@ -145,7 +204,8 @@ final class CornerFeedback {
 		if (fence == 0) {
 			GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
 			GL45C.glCopyNamedBufferSubData(reports.id(), copy, 0, 0, REPORT_BYTES);
-			reports.clear();
+			// The shift is still needed for what blends
+			reports.clear(SHIFT_BYTES, REPORT_BYTES - SHIFT_BYTES);
 			fence = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 			stamp = GpuClock.stamp();
 			unanswered = 0;
@@ -155,7 +215,7 @@ final class CornerFeedback {
 			GL32C.glDeleteSync(fence);
 			fence = 0;
 			for (int layer = 0; layer < LAYERS; layer++) {
-				movements[layer].take(answer.getInt(4 * layer) / 1024F, answer.getInt(SHOWN + 4 * layer) != 0);
+				movements[layer].take(answer.getInt(MOVED + 4 * layer) / 1024F, answer.getInt(SHOWN + 4 * layer) != 0);
 			}
 			read(answer.getInt(CUT) != 0, System.nanoTime());
 			tilt.read(answer.slice(HEAD_BYTES, FaceTilt.BYTES).order(ByteOrder.nativeOrder()));
@@ -186,6 +246,7 @@ final class CornerFeedback {
 			GL32C.glDeleteSync(fence);
 		}
 		reports.delete();
+		nothing.delete();
 		GL45C.glDeleteBuffers(copy);
 	}
 }

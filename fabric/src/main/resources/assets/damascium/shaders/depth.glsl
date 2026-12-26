@@ -32,13 +32,22 @@ float most4(vec4 four) {
 
 #ifdef LOOSE
 uniform vec4 Loose; // how many blocks a shader pack may move a corner, by layer
-uniform float LoosePerBlock; // and how many more for each block of distance
+uniform vec2 LoosePerBlock; // and how many more for each block of distance, if the shift of the picture is known and if it is not
+uniform bool IsProbed; // whether somebody has tried to find that out
+layout(std140, binding = 1) uniform Probe { ivec4 found; };
+#include "shift.glsl"
 
 // How much a box has to grow to still hold everything in it, if its corners move by that many blocks. See docs/PROOF.md, lemma 8
-float spare(vec3 low, vec3 size, float blocks) {
+float spare(vec3 low, vec3 size, float blocks, bool isShiftKnown) {
+	float perBlock = isShiftKnown ? LoosePerBlock.x : LoosePerBlock.y;
 	vec3 along = vec3(ViewProjection[0].w, ViewProjection[1].w, ViewProjection[2].w);
 	float farthest = dot(along, low) + ViewProjection[3].w + dot(max(along, vec3(0.0)), size);
-	return blocks + LoosePerBlock * 1.02 * (max(farthest, 0.0) + 2.0 * blocks);
+	return blocks + perBlock * 1.02 * (max(farthest, 0.0) + 2.0 * blocks);
+}
+
+// For what is compared with the picture as it is
+float spare(vec3 low, vec3 size, float blocks) {
+	return spare(low, size, blocks, IsProbed && damascium_isShift(found));
 }
 #endif
 
@@ -83,6 +92,13 @@ int look(vec3 low, vec3 size) {
 	if (error > 0.01 || DepthOf.y >= 0.0) {
 		return VISIBLE;
 	}
+#ifdef LOOSE
+	if (IsProbed) {
+		vec2 shift = damascium_shift(found);
+		least += shift;
+		most += shift;
+	}
+#endif
 	vec2 margin = 1.25 * error * ScreenSize + Snap;
 	least = (least * 0.5 + 0.5) * ScreenSize - margin;
 	most = (most * 0.5 + 0.5) * ScreenSize + margin;

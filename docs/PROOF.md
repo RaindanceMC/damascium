@@ -259,6 +259,16 @@ back for the next hundred answers. For the two or three frames until then, faces
 *Packs may say how far they shift the picture* (`damascium.shift`, two uniforms). Then `ViewProjection` here and in lemma 1 is that of the shifted picture, `T P V` with `T` the shift by `(x w, y w)`: what the pack does to `gl_Position`. The box is tested against exactly the pixels it will hit, and `p` only has to hold the
 rounding, for which an eighth of a pixel is plenty. The corners compare with the same matrix, so a pack that does something else is noticed and gets a larger `l`.
 
+*For all other packs the shift is found out.* Before the first draw of a picture, three corners that belong to nothing go through the pack's own program, 4, 40 and 400 blocks in front of the camera (`CornerFeedback.probe`). Each gives the difference `s`
+between its place on the screen and the one from `P V`. If they agree to 2^-14, a sixteenth of a pixel for 1920 columns, their middle is taken for the shift `(s w, t w)` of the whole picture, and otherwise there is none and `p` stays at two pixels, as for packs that bend the world. From then on
+
+- every corner takes `s w` away from what the pack made of it, and compares the rest with `p` = an eighth of a pixel. So it is `l + p w` at most from its place in the picture that nobody shifts, or reports, which is all that this lemma asks for;
+- the box, grown for that `p`, is projected with `P V` and moved by `s`. A corner at `c` on the screen without the shift is at `c + s` with it, so the moved box holds it. Adding `s` rounds once more, by less than 2^-22, and the quarter on top of the error in the margin of lemma 1 holds that many times over;
+- whoever is compared with the planes of `P V` instead (`inView`, `FarSight`) still grows for two pixels, as if nothing was known;
+- which side of a face one sees does not change: the shift is a linear map of `(x, y, w)` with the determinant 1.
+
+The probes only ever make `p` smaller, and the corners check them. A program that shifts by something else than the one that was asked has corners that are too far away from their place, and they report as before.
+
 *Packs with a geometry shader* for the terrain make their triangles after that, and nobody sees where. For them `l` is a million blocks and every face may be turned in any way (`TerrainPasses.reshapes`), so nothing is left out.
 
 Theorem 2 does not hold for packs, as leaves move while nothing changes. So no frame is repeated with them. Lemma 41 says which sides may still be left out. ∎

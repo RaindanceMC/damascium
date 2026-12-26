@@ -18,6 +18,7 @@ uniform ivec3 damascium_CameraBlock;
 uniform vec3 damascium_CameraOffset;
 #ifdef DAMASCIUM_LISTED
 uint damascium_quad;
+#include "probe.glsl"
 #endif
 
 vec3 iris_Position;
@@ -48,7 +49,7 @@ vec3 damascium_direction(vec3 any) {
 
 void damascium_inputs() {
 #ifdef DAMASCIUM_LISTED
-	uint quad = damascium_list[gl_VertexID >> 2];
+	uint quad = damascium_Probing ? 0u : damascium_list[gl_VertexID >> 2];
 	damascium_quad = quad;
 	damascium_gone = damascium_Changed && ((damascium_visible[quad >> 5] >> (quad & 31u)) & 1u) == 0u;
 #else
@@ -86,5 +87,12 @@ void damascium_inputs() {
 	uint mark = damascium_marks[quad];
 	mc_Entity = iris_blockOf(mark);
 	at_midBlock = iris_middleOf(mark, here);
+#ifdef DAMASCIUM_LISTED
+	if (damascium_Probing) {
+		damascium_from = damascium_Probes[gl_VertexID].xyz;
+		iris_Position = damascium_from;
+		mc_Entity = iris_blockOf(0u);
+	}
+#endif
 }
 #include "feedback.glsl"

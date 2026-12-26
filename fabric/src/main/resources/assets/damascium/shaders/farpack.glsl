@@ -8,6 +8,7 @@ layout(std430, binding = 11) readonly buffer DamasciumSections { FarPlace damasc
 #ifdef DAMASCIUM_LISTED
 layout(std430, binding = 12) readonly buffer DamasciumList { uint damascium_list[]; };
 uint damascium_quad;
+#include "probe.glsl"
 #endif
 uniform ivec3 damascium_CameraBlock;
 uniform vec3 damascium_CameraOffset;
@@ -57,7 +58,7 @@ vec3 damascium_overlap(vec3 from, uint side, uint along, uint across) {
 void damascium_inputs() {
 	uint corner = uint(gl_VertexID & 3);
 #ifdef DAMASCIUM_LISTED
-	uint entry = damascium_list[gl_VertexID >> 2];
+	uint entry = damascium_Probing ? 0u : damascium_list[gl_VertexID >> 2];
 	damascium_quad = entry;
 #else
 	uint entry = uint(gl_VertexID) >> 2;
@@ -130,6 +131,11 @@ void damascium_inputs() {
 	damascium_gone = damascium_gone || !farStays(lowest, size, growth, 0.0);
 	vec2 end = damascium_onFace / size;
 	damascium_from += growth * (vec3(farSize(side, 1u, 0u)) * (end.x - 0.5) + vec3(0.0, end.y, 0.0));
+#endif
+#ifdef DAMASCIUM_LISTED
+	if (damascium_Probing) {
+		damascium_from = damascium_Probes[gl_VertexID].xyz;
+	}
 #endif
 }
 

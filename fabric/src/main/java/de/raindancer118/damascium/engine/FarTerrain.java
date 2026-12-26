@@ -419,6 +419,9 @@ public final class FarTerrain {
 		}
 		var picture = new Picture(new Viewpoint(view, projection, camera, shift), width, height, isStill);
 		feedback.knowShift(shift != null);
+		if (!isStill) {
+			feedback.beginPicture();
+		}
 		if (ofDepth == null) {
 			findVisible(colored, true, picture, depthTexture);
 		} else {
@@ -494,6 +497,9 @@ public final class FarTerrain {
 			feedback.bind(FEEDBACK_BINDING);
 		}
 		visible.list.bindStorage(LIST_BINDING);
+		if (!picture.isStill) {
+			feedback.probe(program, picture.viewpoint);
+		}
 	}
 
 	/** @param seam by which angle faces reach over their edges */

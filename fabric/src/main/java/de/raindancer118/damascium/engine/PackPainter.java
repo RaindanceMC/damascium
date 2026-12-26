@@ -93,6 +93,7 @@ final class PackPainter {
 		if (passes.reshapes()) {
 			feedback.restart(true);
 		}
+		feedback.beginPicture();
 		trial.look(view);
 		boolean depthFirst = passes.hasDepth() && trial.second();
 		if (trial.wantsTime()) {

@@ -368,7 +368,8 @@ public final class Mood {
 			tilts[layer] = isWindy ? tilt(layer) : 0;
 		}
 		culling.set("Loose", allowed);
-		culling.set("LoosePerBlock", 0F);
+		culling.set("LoosePerBlock", 0F, 0F);
+		culling.set("IsProbed", 0);
 		culling.set("Tilt", tilts[Layer.SOLID], tilts[Layer.MIPPED], tilts[Layer.CUTOUT]);
 		culling.set("TiltReach", Swaying.FARTHEST);
 	}

@@ -228,14 +228,20 @@ void main() {
 #else
 #ifdef LOOSE
 #ifdef OPAQUE
-	float more = spare(low, high - low, max(Loose.x, max(Loose.y, Loose.z)));
+	float loose = max(Loose.x, max(Loose.y, Loose.z));
 #else
-	float more = spare(low, high - low, Loose.w);
+	float loose = Loose.w;
 #endif
+	// The planes are those of a picture that nobody shifts
+	float beside = spare(low, high - low, loose, false);
+	bool could = inView(low - beside, high + beside);
+	float more = spare(low, high - low, loose);
 	low -= more;
 	high += more;
-#endif
+	could = could && look(low, high - low) == VISIBLE;
+#else
 	bool could = inView(low, high) && look(low, high - low) == VISIBLE;
+#endif
 #ifdef OPAQUE
 	if (could) {
 		handOnSides(slot, low, high);

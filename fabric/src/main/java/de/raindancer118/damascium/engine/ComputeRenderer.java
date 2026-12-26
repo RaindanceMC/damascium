@@ -537,6 +537,7 @@ final class ComputeRenderer extends TerrainRenderer {
 				bindForPack(program);
 				visible.list.bindStorage(TerrainPasses.FIRST_STORAGE + 3);
 				found.visible.bindStorage(TerrainPasses.FIRST_STORAGE + 4);
+				pack.feedback.probe(program, viewpoint);
 				draw.accept(layer);
 			}
 			pack.end(layer);
