@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel;
 
+import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.effects.Effects;
 import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.shading.Shading;
@@ -57,6 +58,8 @@ public final class Studio {
 	// quit
 
 	static final String FOLDER = System.getProperty("duel.studio");
+	/** Settings after which the far landscape starts over, as in the screen for them. */
+	private static final Set<String> REOPENED = Set.of("horizon", "sketches", "explores");
 	private static final double PAUSE = 0.2;
 
 	/** Whether all players do. */
@@ -123,6 +126,9 @@ public final class Studio {
 			case "setting" -> Show.step(PAUSE, () -> {
 				Switches.set(parts[0], FarLooks.valueOf(parts[1]));
 				BlockLooks.update();
+				if (REOPENED.contains(parts[0])) {
+					Horizon.restart();
+				}
 			});
 			case "key" -> Show.step(PAUSE, () -> press(game, Integer.parseInt(parts[0])));
 			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
