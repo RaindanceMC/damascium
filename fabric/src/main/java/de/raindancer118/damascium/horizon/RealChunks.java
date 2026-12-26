@@ -25,6 +25,7 @@ final class RealChunks implements Explorer.Maker {
 
 	private final ServerLevel level;
 	private final ChunkBlocks.World world;
+	private final Backlog backlog = new Backlog();
 	/** Where the player was when all chunks around were there. */
 	private ChunkPos complete;
 
@@ -40,7 +41,8 @@ final class RealChunks implements Explorer.Maker {
 
 	@Override
 	public int mostAtOnce(ChunkPos player) {
-		if (level.getServer().getAverageTickTimeNanos() > BUSY_NANOS) {
+		boolean isFull = backlog.isFull(level.getServer().isPaused(), level.getChunkSource().getLoadedChunksCount());
+		if (isFull || level.getServer().getAverageTickTimeNanos() > BUSY_NANOS) {
 			return 0;
 		}
 		return isWaiting(player) ? FEW_AT_ONCE : MOST_AT_ONCE;
