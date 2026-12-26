@@ -145,9 +145,10 @@ final class DistantTerrain {
 		return FarTerrain.isPossible() ? Sources.lines(FarTerrain.inputs(areListed, arePlants)) : null;
 	}
 
-	private static Inputs water(Program program) {
+	private Inputs water(Program program) {
 		return !FarTerrain.isPossible() || program.reshapes() ? DistantInputs.terrain(corners(false, false))
-				: DistantInputs.water(corners(false, false), isBlended(program));
+				: DistantInputs.water(corners(false, false), isBlended(program),
+						pipeline.properties.hasPlainWater || program.standsInForTexture());
 	}
 
 	private static boolean isBlended(Program program) {

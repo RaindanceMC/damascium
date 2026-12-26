@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shaders;
 
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /** A vertex and a fragment shader of a pack, maybe with more in between, and how to draw with them. */
 public final class Program {
@@ -16,6 +17,9 @@ public final class Program {
 				gl_FrontColor = gl_Color;
 			}
 			""";
+
+	/** How the packs that come from Complementary put a gray in the place of a texture: vec4 colorP = vec4(vec3(0.85), glColor.a) */
+	private static final Pattern STAND_IN = Pattern.compile("vec4\\(vec3\\([\\d.]+\\),\\w+\\.a\\)");
 
 	/** Like its files without the ending, e.g. "gbuffers_water". */
 	public final String name;
@@ -58,6 +62,13 @@ public final class Program {
 	/** Whether triangles are made after the vertex shader, see {@link Shader#reshapes}. */
 	public boolean reshapes() {
 		return sources[Stage.GEOMETRY.ordinal()] != null;
+	}
+
+	/** Whether its fragment shader has a color of its own instead of the texture, so that the texture must not be in gl_Color as well. */
+	public boolean standsInForTexture() {
+		var text = new StringBuilder();
+		sources[Stage.FRAGMENT.ordinal()].tokens().forEach(token -> text.append(token.text()));
+		return STAND_IN.matcher(text).find();
 	}
 
 	/**

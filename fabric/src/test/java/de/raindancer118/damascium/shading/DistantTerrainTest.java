@@ -45,7 +45,7 @@ class DistantTerrainTest {
 				check(folder, colored);
 				checkDepth(folder, colored);
 				assertTrue(colored.depthOnly().sources.get(Stage.FRAGMENT).contains("discard"), "a hole hides nothing");
-				var water = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), true), AlphaTest.OFF);
+				var water = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), true, true), AlphaTest.OFF);
 				check(folder, water);
 				var shadow = programs.program(ProgramId.DH_SHADOW);
 				if (shadow != null) {
@@ -76,7 +76,8 @@ class DistantTerrainTest {
 				var colored = programs.program(ProgramId.TERRAIN_CUTOUT).translate(plants, AlphaTest.OFF);
 				check(folder, colored);
 				checkDepth(folder, colored, Set.of("tex", "shadowtex0"));
-				var water = programs.program(ProgramId.WATER).translate(DistantInputs.waterNearby(corners(false), true), AlphaTest.OFF);
+				var water = programs.program(ProgramId.WATER).translate(DistantInputs.waterNearby(corners(false), true),
+						AlphaTest.OFF);
 				check(folder, water);
 				assertFalse(Pipeline.doesMore(water));
 				for (var id : List.of(ProgramId.SHADOW_CUTOUT, ProgramId.SHADOW_WATER)) {
@@ -96,7 +97,7 @@ class DistantTerrainTest {
 		RealPackTest.needsThePack();
 		try (var pack = RealPackTest.open(RealPackTest.saved(), true)) {
 			var programs = pack.dimension("minecraft:overworld");
-			var water = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), true), AlphaTest.OFF);
+			var water = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), true, true), AlphaTest.OFF);
 			String fragment = water.sources.get(Stage.FRAGMENT);
 			assertTrue(fragment.contains("reflection.rgb,damascium_strengthened( fresnelM, damascium_place)"));
 			assertTrue(fragment.contains("iris_FragData0 = damascium_finished(iris_FragData0, damascium_place, damascium_isWater);"));
@@ -104,8 +105,11 @@ class DistantTerrainTest {
 			assertTrue(fragment.contains("lViewPos -(damascium_HazeStart < 0.0 ? 40.0: damascium_HazeStart)"));
 			assertTrue(fragment.contains("uniform float " + Haze.START));
 			assertTrue(vertex(water).contains("damascium_graded(iris_Extra.x == FAR_WATER ? farTint(iris_Color.rgb, damascium_texture)"));
-			var plain = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), false), AlphaTest.OFF);
+			var plain = programs.program(ProgramId.DH_WATER).translate(DistantInputs.water(corners(false), false, false), AlphaTest.OFF);
 			assertFalse(plain.sources.get(Stage.FRAGMENT).contains("damascium_finished"));
+			assertFalse(vertex(plain).contains("farTint(iris_Color"));
+			assertTrue(programs.program(ProgramId.DH_WATER).standsInForTexture());
+			assertFalse(programs.program(ProgramId.WATER).standsInForTexture());
 		}
 	}
 

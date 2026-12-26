@@ -50,11 +50,11 @@ public final class DistantInputs {
 			}
 			""";
 
-	private static final String COLOR_OF_WATER = """
-			vec4(damascium_graded(iris_Extra.x == FAR_WATER ? farTint(iris_Color.rgb, damascium_texture) : iris_Color.rgb, damascium_from), \
-			iris_Color.a)""";
+	private static final String COLOR_OF_WATER = "vec4(damascium_graded(iris_Color.rgb, damascium_from), iris_Color.a)";
+	private static final String COLOR_OF_PLAIN_WATER = COLOR_OF_WATER.replace("iris_Color.rgb",
+			"iris_Extra.x == FAR_WATER ? farTint(iris_Color.rgb, damascium_texture) : iris_Color.rgb");
 	/** Nearby its texture has the alpha. */
-	private static final String COLOR_OF_WATER_NEARBY = COLOR_OF_WATER.replace("iris_Color.a",
+	private static final String COLOR_OF_WATER_NEARBY = COLOR_OF_PLAIN_WATER.replace("iris_Color.a",
 			"iris_Extra.x == FAR_WATER ? 1.0 : iris_Color.a");
 	private static final String COLOR_OF_BLOCKS = "vec4(damascium_graded(iris_Color.rgb, damascium_from), 1.0)";
 
@@ -230,16 +230,17 @@ public final class DistantInputs {
 	}
 
 	/**
-	 * For dh_water, with everything about it that the player can change. Nearby, packs color water by the biome alone and leave out its
-	 * texture, so far away it must not be in there either, or both would meet in an edge.
+	 * For dh_water, with everything about it that the player can change.
 	 *
 	 * <p>Towards the horizon the water ends behind the last piece of its floor. Some packs take that for the sky (Sildur's Vibrant).
 	 *
 	 * @param corners see {@link #terrain}, never null
 	 * @param isBlended whether the first thing that the pack writes is a color that is laid over what is behind the water
+	 * @param isPlain whether gl_Color is only the color of the biome. Distant Horizons has the mean of the texture in there, but some packs
+	 * have something of their own for that. With both, water would get darker where the chunks end
 	 */
-	public static Inputs water(String corners, boolean isBlended) {
-		var inputs = terrain(LOOK_OF_WATER, corners).vertex("gl_Color", "vec4", COLOR_OF_WATER)
+	public static Inputs water(String corners, boolean isBlended, boolean isPlain) {
+		var inputs = terrain(LOOK_OF_WATER, corners).vertex("gl_Color", "vec4", isPlain ? COLOR_OF_PLAIN_WATER : COLOR_OF_WATER)
 				.blend("damascium_place", "vec3", "damascium_from")
 				.pass("damascium_isWater", "float", "iris_Extra.x == FAR_WATER ? 1.0 : 0.0")
 				.scaleReflections("damascium_strengthened(%s, damascium_place)").neverEmpty("dhDepthTex0");
@@ -263,7 +264,7 @@ public final class DistantInputs {
 
 	/** Likewise for {@link #water}, which is drawn with the projection of the game. The texture has the alpha of water nearby. */
 	public static Inputs waterNearby(String corners, boolean isBlended) {
-		var inputs = asBlocks(water(corners, isBlended)).declare(BEHIND_HAND)
+		var inputs = asBlocks(water(corners, isBlended, true)).declare(BEHIND_HAND)
 				.vertex("gl_Color", "vec4", COLOR_OF_WATER_NEARBY)
 				.leftOutIf("damascium_isHidden()");
 		// It has the waves that the pack makes nearby
