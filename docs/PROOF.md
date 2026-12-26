@@ -579,16 +579,20 @@ Every Mac and many older cards stop before OpenGL 4.3: no compute shaders, no st
 ## Lemma 30: memory that goes back
 
 The corners, boxes and marks of all quads each lie in one buffer that the driver fills page by page (`GL_ARB_sparse_buffer`). It grows by eight megabytes, or a 32nd if that is more, and once everything around the
-player is built, `Arena.enough` gives back what lies behind the last range in use, except for an eighth of such a step. Reading a page that is gone gives any value and does nothing else, so no such value may reach the picture.
+player is built, `Arena.enough` gives back what lies behind the last range in use, except for an eighth of such a step. If more than an eighth of the rest is empty as well, `Arena.vacate` gives back parts of 16,384 quads between the ranges until it is about a 16th. For four bytes that is one page, and a whole number of them for everything larger.
+The far terrain does the same after each picture that something is missing from. Its largest tiles stay for a long way, and what goes lies between them, so there the last meshes move to the gaps before them as well, a megabyte per picture
+(`FarTerrain.fillGaps`). Reading a page that is gone gives any value and does nothing else, so no such value may reach the picture.
 
-- *Only free quads go.* `enough` ends behind the last range in use, and `Arena` never hands out a range twice.
+- *Only free quads go.* `enough` ends behind the last range in use, `vacate` only takes parts that lie within a free range, and `Arena` never hands out a range twice.
+- *Whoever moves in has memory.* `QuadMemory.take` gets back every part that the new range touches before anybody writes to it. If the card is full by then, the range is free again and the section stays away, as in lemma 33.
 - *Free quads do not show.* Every draw and every test takes its quads from the ranges of sections that are stored now, with one exception: the list of the last frame. Freeing a section clears its bits in `visible`,
   which never shrinks, and the programs for a list with gone quads look at the bit. All four corners of such a quad then land on the same point, which covers no pixel, whatever a shader pack read for them before.
 - *Later commands do not reach back.* OpenGL runs commands in the order they were given, so a draw from before still finds the page.
-- *It does not swing.* Memory goes back only if more than a quarter of a step is free, and an eighth stays. So between going back and growing again there are always at least 16,384 new quads behind the last range, and placing a block
-  makes neither of the two happen. ∎
+- *It does not swing.* Behind the last range memory goes back only if more than a quarter of a step is free, and an eighth stays. So between going back and growing again there are always at least 16,384 new quads behind the last range, and placing a block
+  makes neither of the two happen. Between the ranges, a 16th of all quads has to come or go before there is anything to do again.
+- *Whoever moves shows the same.* The card copies the quads before the next picture, which only knows the new place. The old one is left like that of a mesh that goes (`docs/proof/far.md`, 3), and to the visibility test the mesh is new. It only ever moves towards the beginning, so this ends. ∎
 
-`ArenaTest` checks the bounds with random sizes, and the pixel count flies through a world where sections come and go.
+`ArenaTest` checks the bounds with random sizes. There a quarter of the meshes survives each jump, and without moving any of them the rest would keep 1.6 times the memory it needs instead of 1.13. The pixel count flies through a world where sections come and go.
 
 ## Lemma 31: one list is enough
 

@@ -2,11 +2,16 @@ package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 class ArenaTest {
@@ -164,5 +169,134 @@ class ArenaTest {
 			assertEquals(enough, arena.enough());
 			assertEquals(used, arena.take(step / 8 / Quads.BLOCK * Quads.BLOCK));
 		}
+	}
+
+	/** Somebody walks through the world: what is behind goes, what is ahead comes, and all of it has memory as long as it is there. */
+	@Test
+	void whatIsInUseHasMemoryAndLittleElseDoes() {
+		var random = new Random(26);
+		int unit = 1 << 12;
+		int part = 1 << 14;
+		var arena = Arena.of(0, true, 1 << 26);
+		var memory = new BitSet();
+		memory.set(0, arena.capacity() / unit);
+		var taken = new ArrayDeque<int[]>();
+		double sum = 0;
+		int checks = 0;
+		for (int turn = 0; turn < 20_000; turn++) {
+			int wanted = turn / 2000 % 2 == 0 ? 300 : 40;
+			while (taken.size() > wanted) {
+				var range = random.nextInt(4) == 0 ? taken.pollLast() : taken.poll();
+				arena.give(range[0], range[1]);
+			}
+			int length = unit * (1 + random.nextInt(random.nextInt(8) == 0 ? 100 : 12));
+			int start = arena.take(length);
+			if (start < 0) {
+				int before = arena.capacity();
+				arena.grow(Arena.grown(before, length, true, 1 << 26));
+				memory.set(before / unit, arena.capacity() / unit);
+				start = arena.take(length);
+			}
+			arena.settle(start, length, (from, count) -> memory.set(from / unit, (from + count) / unit));
+			taken.add(new int[] {start, length});
+			if (random.nextInt(3) == 0) {
+				int enough = arena.enough();
+				arena.shrink(enough);
+				int end = Math.ceilDiv(enough, unit);
+				memory.clear(end, Math.max(end, memory.length()));
+				arena.vacate((from, count) -> {
+					assertEquals(0, from % part);
+					assertEquals(0, count % part);
+					memory.clear(from / unit, (from + count) / unit);
+				});
+				sum += memory.cardinality() * (double) unit / arena.used();
+				checks++;
+				for (var range : taken) {
+					assertTrue(memory.nextClearBit(range[0] / unit) >= (range[0] + range[1]) / unit, "somebody lives there");
+				}
+			}
+		}
+		assertEquals(1.07, sum / checks, 0.02, "all memory per memory in use");
+	}
+
+	/** Whoever jumps far away keeps many of the largest tiles, and what goes lies between them. So those at the end move to the gaps. */
+	@Test
+	void afterAJumpLittleIsEmptyBetweenWhatStays() {
+		var random = new Random(27);
+		var arena = Arena.of(0, true, 1 << 26);
+		var taken = new TreeMap<Integer, Integer>();
+		for (int jump = 0; jump < 8; jump++) {
+			var old = Map.copyOf(taken).entrySet();
+			for (int i = 0; i < 1000; i++) {
+				int length = Quads.whole(1 + random.nextInt(i % 3 == 0 ? 25_000 : 6_000));
+				int start = arena.take(length);
+				if (start < 0) {
+					arena.grow(Arena.grown(arena.capacity(), length, true, 1 << 26));
+					start = arena.take(length);
+				}
+				arena.settle(start, length, (from, count) -> {});
+				assertNull(taken.put(start, length));
+			}
+			for (var range : old) {
+				if (random.nextInt(4) > 0) {
+					taken.remove(range.getKey());
+					arena.give(range.getKey(), range.getValue());
+				}
+			}
+			int moved = 0;
+			arena.shrink(arena.enough());
+			arena.vacate((from, count) -> {});
+			for (Map.Entry<Integer, Integer> last; (last = moving(arena, taken)) != null;) {
+				moved += last.getValue();
+				arena.give(last.getKey(), last.getValue());
+				arena.shrink(arena.enough());
+				arena.vacate((from, count) -> {});
+			}
+			assertTrue(arena.capacity() - arena.vacant() < 1.14 * arena.used(), "almost all memory is in use");
+			assertTrue(moved < 0.5 * arena.used(), "most stay where they are");
+		}
+	}
+
+	private static Map.Entry<Integer, Integer> moving(Arena arena, TreeMap<Integer, Integer> taken) {
+		if (arena.isSparse()) {
+			for (int from : taken.descendingKeySet()) {
+				int length = taken.get(from);
+				int start = arena.takeBefore(from, length);
+				if (start >= 0) {
+					taken.remove(from);
+					taken.put(start, length);
+					return Map.entry(from, length);
+				}
+			}
+		}
+		return null;
+	}
+
+	/** A bit stays empty, so that not everything that comes has to wait for memory. */
+	@Test
+	void emptyPartsInTheMiddleGoBackOnceThereAreMany() {
+		int step = 1 << 17;
+		var arena = new Arena(100 * step);
+		var gone = new ArrayList<String>();
+		Arena.Ranges note = (start, length) -> gone.add(start / (double) step + "+" + length / (double) step);
+		int first = arena.take(30 * step + 32);
+		arena.take(3 * step);
+		int second = arena.take(20 * step);
+		arena.take(47 * step - 32);
+		arena.vacate(note);
+		assertEquals(List.of(), gone);
+		arena.give(first, 3 * step);
+		arena.vacate(note);
+		assertEquals(List.of(), gone, "an eighth may be empty");
+		arena.give(second, 20 * step);
+		arena.vacate(note);
+		// 23 are empty and 77 in use, of which a 16th is more than four
+		assertEquals(List.of("33.125+18.125"), gone);
+		gone.clear();
+		arena.vacate(note);
+		assertEquals(List.of(), gone, "it is gone already");
+		assertEquals(second, arena.take(4 * step));
+		arena.settle(second, 4 * step, note);
+		assertEquals(List.of("33.125+4.0"), gone, "what begins before it touches a part more");
 	}
 }

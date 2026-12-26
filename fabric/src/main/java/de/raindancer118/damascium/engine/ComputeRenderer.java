@@ -35,6 +35,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	private static final int SECTION_BYTES = 76;
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
 	private static final int BOX_BYTES = 8;
+	private static final int MARK_BYTES = 4;
 	/** Storage buffers a pack's vertex shader reads, and one that it writes. */
 	private static final int PACK_BUFFERS = 6;
 	/** After that the list of a view gets no shorter. See docs/PROOF.md, theorem 2. */
@@ -113,12 +114,12 @@ final class ComputeRenderer extends TerrainRenderer {
 
 	ComputeRenderer(Grid grid, TerrainPasses passes) {
 		super(grid, Buffer.limit() / BOX_BYTES, GL45C.glCreateVertexArrays(), passes == null);
-		boxes = Buffer.large((long) arena.capacity() * BOX_BYTES, (long) capacityLimit * BOX_BYTES);
-		visible = new VisibleQuads(pickProgram(passes != null), arena.capacity(), capacityLimit);
+		boxes = memory.share(BOX_BYTES);
+		visible = new VisibleQuads(pickProgram(passes != null), memory.capacity(), capacityLimit);
 		pack = passes == null ? null : new PackPainter(passes);
 		depthTest = pack == null ? DepthTest.ofWind() : new DepthTest(pack.feedback);
 		shadows = pack == null ? null : new ShadowMapRenderer(this, pack);
-		marks = pack == null ? null : Buffer.large(4L * arena.capacity(), 4L * capacityLimit);
+		marks = pack == null ? null : memory.share(MARK_BYTES);
 		if (pack != null) {
 			fetchCulling(true);
 		} else {
@@ -212,22 +213,9 @@ final class ComputeRenderer extends TerrainRenderer {
 	}
 
 	@Override
-	void grow(long capacity) {
+	void grow(int capacity) {
 		super.grow(capacity);
-		boxes.ensure(capacity * BOX_BYTES, true);
-		if (marks != null) {
-			marks.ensure(4 * capacity, true);
-		}
 		visible.grow(capacity);
-	}
-
-	@Override
-	void shrink(long capacity) {
-		super.shrink(capacity);
-		boxes.shrink(capacity * BOX_BYTES);
-		if (marks != null) {
-			marks.shrink(4 * capacity);
-		}
 	}
 
 	@Override
@@ -240,7 +228,7 @@ final class ComputeRenderer extends TerrainRenderer {
 			boxes.write((long) section.base * BOX_BYTES, mesh.boxes);
 		}
 		if (marks != null) {
-			marks.write(4L * section.base, mesh.marks);
+			marks.write((long) section.base * MARK_BYTES, mesh.marks);
 		}
 		// Packs read the translucent ones the same way
 		writeOrigins(section, pack == null ? opaqueQuads : mesh.total);
@@ -275,7 +263,7 @@ final class ComputeRenderer extends TerrainRenderer {
 	void replace(int start, int[] quads, int[] newMarks) {
 		super.replace(start, quads, newMarks);
 		if (marks != null) {
-			write(marks, 4L * start, newMarks);
+			write(marks, (long) start * MARK_BYTES, newMarks);
 		}
 	}
 

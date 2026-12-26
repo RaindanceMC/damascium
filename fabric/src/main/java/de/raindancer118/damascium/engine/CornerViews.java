@@ -30,9 +30,9 @@ final class CornerViews {
 	private final BufferTexture texels = TEXELS ? new BufferTexture(GL30C.GL_RGBA32UI, 0) : null;
 
 	/** @param pages at most that many are ever needed, see {@link #pages} */
-	CornerViews(long quads, long most, int pages) {
+	CornerViews(Buffer buffer, int pages) {
+		this.buffer = buffer;
 		this.pages = pages;
-		buffer = Buffer.large(quads * Quads.BYTES, most * Quads.BYTES);
 	}
 
 	private static boolean areTexels() {

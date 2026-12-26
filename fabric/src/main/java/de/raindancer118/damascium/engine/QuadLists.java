@@ -16,6 +16,9 @@ final class QuadLists {
 	private static final int HEAD_BYTES = 7 * COUNTER_BYTES;
 	/** Sides facing the camera fall into at most this many separate runs per layer. */
 	private static final int RUNS = 4;
+	/** How many pictures in a row have to need less than half of the list before it gets shorter. */
+	static final int PATIENCE = 300;
+	private static final int ALL = Integer.MAX_VALUE;
 
 	/** Where each layer starts in the list, and from the last one on its end. */
 	final int[] starts = new int[4];
@@ -25,6 +28,10 @@ final class QuadLists {
 	int blocks;
 	private final int chunk;
 	private final int[] quads = new int[Layer.OPAQUE];
+	/** The list needs no more room than this. */
+	private final int[] room = new int[Layer.OPAQUE];
+	/** Pictures in a row that would have got along with half of it. */
+	private int roomy;
 	private int sections;
 	private boolean stale = true;
 
@@ -35,6 +42,7 @@ final class QuadLists {
 	/** @param chunk quads per draw, which tally.csh has to know as well */
 	QuadLists(int chunk) {
 		this.chunk = chunk;
+		Arrays.fill(room, ALL);
 	}
 
 	/** Where the draws of a layer start: first those for quads that were drawn before, then as many for new ones. */
@@ -58,6 +66,26 @@ final class QuadLists {
 		}
 	}
 
+	/** @param most quads per layer that the next picture could show. If nobody says that, there is room for all */
+	void expect(int[] most) {
+		boolean isShort = false;
+		boolean isLong = false;
+		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
+			isShort |= most[layer] > room[layer];
+			isLong |= withSpare(most[layer]) < Math.min(room[layer], quads[layer]) / 2;
+		}
+		roomy = isLong ? roomy + 1 : 0;
+		if (isShort || roomy == PATIENCE || room[0] == ALL) {
+			Arrays.setAll(room, layer -> withSpare(most[layer]));
+			roomy = 0;
+			stale = true;
+		}
+	}
+
+	private static int withSpare(int quads) {
+		return Quads.whole(quads + quads / 4);
+	}
+
 	int length() {
 		return starts[Layer.OPAQUE];
 	}
@@ -70,14 +98,17 @@ final class QuadLists {
 		stale = false;
 		int length = 0;
 		int most = 0;
+		int all = 0;
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
+			int count = Math.min(quads[layer], room[layer]);
 			starts[layer] = length;
-			length += quads[layer];
-			most = Math.max(most, quads[layer]);
+			length += count;
+			most = Math.max(most, count);
+			all += quads[layer];
 		}
 		Arrays.fill(starts, Layer.OPAQUE, starts.length, length);
 		// Every run of sides can start and end inside of a block
-		blocks = length / Quads.BLOCK + 2 * RUNS * Layer.OPAQUE * sections;
+		blocks = all / Quads.BLOCK + 2 * RUNS * Layer.OPAQUE * sections;
 		chunks = most / chunk + 1;
 		int[] frame = new int[(int) offset(Layer.OPAQUE, chunks) / 4];
 		frame[1] = 1;

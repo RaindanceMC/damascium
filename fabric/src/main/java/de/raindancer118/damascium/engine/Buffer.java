@@ -32,6 +32,8 @@ final class Buffer {
 	private long size;
 	/** Addresses to grow into, or 0. */
 	private long reserved;
+	/** Whether some of it may have no memory, see {@link #vacate}. */
+	private boolean hasHoles;
 
 	Buffer(long size) {
 		id = create(size, 0);
@@ -105,12 +107,36 @@ final class Buffer {
 	/** Gets or gives back memory for the addresses, so that it is enough for that many bytes. */
 	private void commit(long needed) {
 		long to = pages(needed);
-		// Drivers may leave out the variant without binding
-		bind(GL31C.GL_COPY_WRITE_BUFFER);
 		if (to != size) {
-			ARBSparseBuffer.glBufferPageCommitmentARB(GL31C.GL_COPY_WRITE_BUFFER, Math.min(size, to), Math.abs(to - size), to > size);
+			commit(Math.min(size, to), Math.max(size, to), to > size);
 		}
 		size = to;
+	}
+
+	private void commit(long from, long to, boolean isNeeded) {
+		// Drivers may leave out the variant without binding
+		bind(GL31C.GL_COPY_WRITE_BUFFER);
+		ARBSparseBuffer.glBufferPageCommitmentARB(GL31C.GL_COPY_WRITE_BUFFER, from, to - from, isNeeded);
+	}
+
+	/** Gives back the memory of a part, if it came page by page. Until {@link #occupy} nobody may expect anything there. */
+	void vacate(long offset, long length) {
+		if (reserved == 0) {
+			return;
+		}
+		long from = pages(offset);
+		long to = (offset + length) / PAGE * PAGE;
+		if (from < to) {
+			commit(from, to, false);
+			hasHoles = true;
+		}
+	}
+
+	/** Gets memory for a part that may have none. */
+	void occupy(long offset, long length) {
+		if (reserved > 0) {
+			commit(offset / PAGE * PAGE, Math.min(pages(offset + length), size), true);
+		}
 	}
 
 	boolean growsInPlace() {
@@ -213,6 +239,11 @@ final class Buffer {
 		}
 	}
 
+	/** Both parts must not touch each other. */
+	void copyWithin(long from, long to, long length) {
+		GL45C.glCopyNamedBufferSubData(id, id, from, to, length);
+	}
+
 	void bindStorage(int binding) {
 		GL30C.glBindBufferBase(GL43C.GL_SHADER_STORAGE_BUFFER, binding, id);
 	}
@@ -243,6 +274,10 @@ final class Buffer {
 	/** Instead of {@link #delete}, for somebody who probably needs the same again right away. Nobody else may write to it any more. */
 	void recycle() {
 		if (reserved > 0) {
+			if (hasHoles) {
+				occupy(0, size);
+				hasHoles = false;
+			}
 			RECYCLED.add(this);
 		} else {
 			delete();

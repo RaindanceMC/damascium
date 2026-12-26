@@ -8,8 +8,8 @@
  * <li>{@link de.raindancer118.damascium.engine.Landscape} hands those that changed to the
  * {@link de.raindancer118.damascium.engine.Workers}. Each of them copies the blocks into a {@link de.raindancer118.damascium.engine.Region}
  * and lets a {@link de.raindancer118.damascium.engine.Mesher} turn them into a {@link de.raindancer118.damascium.engine.Mesh}.
- * <li>{@link de.raindancer118.damascium.engine.TerrainRenderer} keeps the meshes of all sections in one buffer, whose ranges an
- * {@link de.raindancer118.damascium.engine.Arena} hands out.
+ * <li>{@link de.raindancer118.damascium.engine.TerrainRenderer} keeps the meshes of all sections in one buffer, whose ranges the
+ * {@link de.raindancer118.damascium.engine.QuadMemory} hands out.
  * <li>{@link de.raindancer118.damascium.engine.ComputeRenderer} lets compute shaders pick the quads that are in view and not hidden behind
  * others, and draws them with a handful of calls. {@link de.raindancer118.damascium.engine.LegacyRenderer} does without compute shaders,
  * for OpenGL 3.3 and Macs.

@@ -141,4 +141,64 @@ class QuadListsTest {
 		assertEquals(0, listing.length());
 		assertEquals(0, listing.blocks);
 	}
+
+	/** Whoever knows what could be in the picture gets away with a shorter list. */
+	@Test
+	void oneThatIsShorterStillHoldsTheWholePicture() {
+		var all = new int[Layer.OPAQUE];
+		Arrays.fill(all, 3_000_000);
+		listing.account(all, 1);
+		int[] frame = null;
+		for (int turn = 0; turn < 400; turn++) {
+			var most = random.ints(Layer.OPAQUE, 0, turn < 200 ? 200_000 : 20_000).toArray();
+			listing.expect(most);
+			var next = listing.renew();
+			frame = next == null ? frame : next;
+			if (turn % 10 == 0) {
+				var some = new int[Layer.OPAQUE];
+				Arrays.setAll(some, layer -> partOf(most[layer]));
+				var totals = new int[6];
+				var places = fill(some, random.nextDouble(), totals);
+				var draws = frame.clone();
+				tally(draws, totals);
+				assertArrayEquals(places, drawn(draws));
+			}
+			assertTrue(listing.length() <= 3 * 250_032);
+		}
+		listing.account(all, -1);
+		listing.renew();
+		assertEquals(0, listing.length());
+	}
+
+	private int partOf(int most) {
+		return random.nextInt(3) == 0 ? most : random.nextInt(most + 1);
+	}
+
+	/** Getting memory and giving it back takes time, so a quick look at the ground changes nothing. */
+	@Test
+	void aShorterListComesOnlyAfterAWhile() {
+		var all = new int[Layer.OPAQUE];
+		all[0] = 3_000_000;
+		listing.account(all, 1);
+		listing.expect(new int[] {800_000, 0, 0});
+		assertNotNull(listing.renew());
+		assertEquals(1_000_000, listing.length());
+		listing.expect(new int[] {1_000_000, 0, 0});
+		assertNull(listing.renew());
+		for (int picture = 1; picture < QuadLists.PATIENCE; picture++) {
+			listing.expect(new int[] {80_000, 0, 0});
+			assertNull(listing.renew());
+		}
+		listing.expect(new int[] {900_000, 0, 0});
+		for (int picture = 1; picture < QuadLists.PATIENCE; picture++) {
+			listing.expect(new int[] {80_000, 0, 0});
+			assertNull(listing.renew());
+		}
+		listing.expect(new int[] {80_000, 0, 0});
+		assertNotNull(listing.renew());
+		assertEquals(100_000, listing.length());
+		listing.expect(new int[] {100_032, 0, 0});
+		assertNotNull(listing.renew());
+		assertEquals(125_056, listing.length());
+	}
 }

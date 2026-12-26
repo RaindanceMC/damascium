@@ -15,16 +15,28 @@ class TileMeshesTest {
 	@Test
 	void keepsWhatIsDrawnForAPlayerWhoStandsStill() {
 		var entry = meshes.use(TILE, SECOND);
-		meshes.tidy(1000 * SECOND, SECOND);
+		meshes.tidy(1000 * SECOND, SECOND, tile -> false);
 		assertSame(entry, meshes.use(TILE, 1000 * SECOND));
 	}
 
 	@Test
 	void letsGoOfWhatNobodyHasAskedForInAWhile() {
 		var entry = meshes.use(TILE, SECOND);
-		meshes.tidy(10 * SECOND, 9 * SECOND);
+		meshes.tidy(10 * SECOND, 9 * SECOND, tile -> false);
 		assertSame(entry, meshes.use(TILE, SECOND));
-		meshes.tidy(100 * SECOND, 99 * SECOND);
+		meshes.tidy(100 * SECOND, 99 * SECOND, tile -> false);
 		assertNotSame(entry, meshes.use(TILE, 100 * SECOND));
+	}
+
+	/** After a jump the graphics card would have to hold two landscapes. */
+	@Test
+	void whatIsFarAwayGoesAtOnce() {
+		var entry = meshes.use(TILE, SECOND);
+		meshes.tidy(2 * SECOND, SECOND, tile -> true);
+		assertSame(entry, meshes.use(TILE, SECOND), "it is drawn");
+		meshes.tidy(3 * SECOND, 2 * SECOND, tile -> tile != TILE);
+		assertSame(entry, meshes.use(TILE, SECOND));
+		meshes.tidy(3 * SECOND, 2 * SECOND, tile -> tile == TILE);
+		assertNotSame(entry, meshes.use(TILE, 3 * SECOND));
 	}
 }

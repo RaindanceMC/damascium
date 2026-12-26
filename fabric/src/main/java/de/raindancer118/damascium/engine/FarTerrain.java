@@ -7,9 +7,11 @@ import de.raindancer118.damascium.shading.TerrainPasses;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -48,9 +50,9 @@ public final class FarTerrain {
 		/** See {@link FarSight#runs}. */
 		private int[] runs;
 		/** In the world, where its places are counted from. */
-		private int x;
-		private int y;
-		private int z;
+		int x;
+		int y;
+		int z;
 
 		private Mesh(int id, boolean areTextured, int layer) {
 			this.id = id;
@@ -63,6 +65,8 @@ public final class FarTerrain {
 			return count;
 		}
 	}
+
+	private record Place(int first, int count) {}
 
 	/** Faces in the form that the graphics card wants. Whoever has them has to {@link #free} them or give them to {@link #add}. */
 	public static final class Packed {
@@ -133,6 +137,8 @@ public final class FarTerrain {
 
 	/** So many of the meshes that come in plain bytes are packed at the same time. */
 	private static final int MOST_WAITING = 8;
+	/** About so many faces move from one picture to the next, a bit more than a megabyte. */
+	private static final int MOST_MOVED = 1 << 16;
 	/** One for each thread that has packed something at the same time as others. They take about a megabyte. */
 	private static final Queue<FarQuads> PACKERS = new ConcurrentLinkedQueue<>();
 	/** How large a block stays for plants, in pixels for each that an edge of far terrain may be off. See docs/proof/horizon.md, 5 */
@@ -144,12 +150,11 @@ public final class FarTerrain {
 	private static FarTerrain only;
 
 	private final int mostEntries = (int) Math.min(Buffer.limit() / FarQuads.BYTES, 1 << 26) / Quads.BLOCK * Quads.BLOCK;
-	private final Arena arena = Arena.of(0, Buffer.canGrow(), mostEntries);
-	private final Buffer entries = Buffer.large((long) arena.capacity() * FarQuads.BYTES, (long) mostEntries * FarQuads.BYTES);
-	private final Buffer blocks = Buffer.large((long) arena.capacity() / Quads.BLOCK * FarQuads.BLOCK_BYTES,
-			(long) mostEntries / Quads.BLOCK * FarQuads.BLOCK_BYTES);
+	private final QuadMemory memory = new QuadMemory(0, mostEntries, this::grow);
+	final Buffer entries = memory.share(FarQuads.BYTES);
+	private final Buffer blocks = Buffer.large(blockBytes(memory.capacity()), blockBytes(mostEntries));
 	private final Program pick = pickProgram();
-	final VisibleQuads visible = new VisibleQuads(pick, arena.capacity(), mostEntries);
+	final VisibleQuads visible = new VisibleQuads(pick, memory.capacity(), mostEntries);
 	private final Program cull = cullProgram();
 	private final CornerFeedback feedback = new CornerFeedback();
 	private final DepthTest depthTest = new DepthTest(feedback);
@@ -175,9 +180,10 @@ public final class FarTerrain {
 	/** What other threads are packing. */
 	private final ArrayDeque<Mesh> waiting = new ArrayDeque<>();
 	private final ArrayDeque<Integer> freeIds = new ArrayDeque<>();
-	/** Gone, but the next picture still starts with what the last one has seen of them. */
-	private final List<Mesh> leaving = new ArrayList<>();
-	private int stored;
+	/** What is on the graphics card, by where it begins. */
+	private final TreeMap<Integer, Mesh> stored = new TreeMap<>();
+	/** Nobody is there any more, but the next picture still starts with what the last one has seen there. */
+	private final List<Place> leaving = new ArrayList<>();
 	/** The first one is nobody's, see {@link #remove}. */
 	private int ids = 1;
 
@@ -185,6 +191,8 @@ public final class FarTerrain {
 
 	/** What is drawn next, in this order. */
 	final List<Mesh> listed = new ArrayList<>();
+	/** How many faces per layer the picture could show at all. */
+	private final int[] inSight = new int[Layer.OPAQUE];
 	/** Those of the packs, by their number. */
 	private final Map<Integer, Program> programs = new HashMap<>();
 	private final Vector4f[] planes = Stream.generate(Vector4f::new).limit(6).toArray(Vector4f[]::new);
@@ -292,11 +300,8 @@ public final class FarTerrain {
 			waiting.remove(mesh);
 		} else if (mesh.count > 0) {
 			visible.listing.account(mesh.layers, -1);
-			// In blocks of nobody faces are left out
-			blocks.clear((long) mesh.first / Quads.BLOCK * FarQuads.BLOCK_BYTES, (long) mesh.count / Quads.BLOCK * FarQuads.BLOCK_BYTES);
-			leaving.add(mesh);
-			stored--;
-			if (stored == 0) {
+			leave(mesh);
+			if (stored.isEmpty()) {
 				visible.forgetAll();
 				giveBack();
 			}
@@ -304,22 +309,45 @@ public final class FarTerrain {
 		freeIds.push(mesh.id);
 	}
 
+	private void leave(Mesh mesh) {
+		// In blocks of nobody faces are left out
+		blocks.clear(blockBytes(mesh.first), blockBytes(mesh.count));
+		leaving.add(new Place(mesh.first, mesh.count));
+		stored.remove(mesh.first);
+	}
+
+	private static long blockBytes(int faces) {
+		return (long) faces / Quads.BLOCK * FarQuads.BLOCK_BYTES;
+	}
+
 	/** Others may have the places of what is gone, once a picture was drawn without it. See docs/proof/far.md, 3 */
 	private void giveBack() {
 		if (leaving.isEmpty()) {
 			return;
 		}
-		leaving.forEach(mesh -> arena.give(mesh.first, mesh.count));
+		leaving.forEach(place -> memory.give(place.first, place.count));
 		leaving.clear();
-		shrink();
+		memory.tidy();
+		if (memory.hasGaps()) {
+			fillGaps();
+		}
 	}
 
-	/** Gives back memory once much of it is empty. */
-	private void shrink() {
-		int enough = entries.growsInPlace() ? arena.enough() : arena.capacity();
-		if (enough < arena.capacity()) {
-			arena.shrink(enough);
-			entries.shrink((long) enough * FarQuads.BYTES);
+	/** Moves a few of the last meshes into the gaps between the others. For the next picture they are new. */
+	private void fillGaps() {
+		int left = MOST_MOVED;
+		for (var mesh : List.copyOf(stored.descendingMap().values())) {
+			int to = memory.moveBack(mesh.first, mesh.count);
+			if (to >= 0) {
+				blocks.copyWithin(blockBytes(mesh.first), blockBytes(to), blockBytes(mesh.count));
+				leave(mesh);
+				mesh.first = to;
+				stored.put(to, mesh);
+				left -= mesh.count;
+				if (left <= 0) {
+					return;
+				}
+			}
 		}
 	}
 
@@ -353,11 +381,7 @@ public final class FarTerrain {
 		if (mesh.count == 0) {
 			return;
 		}
-		mesh.first = arena.take(mesh.count);
-		if (mesh.first < 0) {
-			grow(mesh.count);
-			mesh.first = arena.take(mesh.count);
-		}
+		mesh.first = memory.take(mesh.count);
 		if (mesh.first < 0) {
 			mesh.count = 0;
 			return;
@@ -365,17 +389,15 @@ public final class FarTerrain {
 		mesh.runs = faces.runs;
 		FarQuads.belongTo(mesh.id, faces.blocks);
 		entries.write((long) mesh.first * FarQuads.BYTES, faces.entries);
-		blocks.write((long) mesh.first / Quads.BLOCK * FarQuads.BLOCK_BYTES, faces.blocks);
+		blocks.write(blockBytes(mesh.first), faces.blocks);
 		mesh.layers[mesh.layer] = mesh.count;
 		visible.listing.account(mesh.layers, 1);
-		stored++;
+		stored.put(mesh.first, mesh);
 	}
 
-	private void grow(int count) {
-		arena.grow(Arena.grown(arena.capacity(), count, entries.growsInPlace(), mostEntries));
-		entries.ensure((long) arena.capacity() * FarQuads.BYTES, true);
-		blocks.ensure((long) arena.capacity() / Quads.BLOCK * FarQuads.BLOCK_BYTES, true);
-		visible.grow(arena.capacity());
+	private void grow(int capacity) {
+		blocks.ensure(blockBytes(capacity), true);
+		visible.grow(capacity);
 	}
 
 	/** From the next list on, faces of these sections are left out, because their blocks are drawn. See docs/proof/horizon.md, 3. */
@@ -496,10 +518,17 @@ public final class FarTerrain {
 		bindListed(with.solid, SOLID, picture);
 		maskColors(with.hasColors);
 		VisibleQuads.draw(visible.last, SOLID);
+		int most = listed.stream().mapToInt(mesh -> mesh.runs.length / FarSight.WORDS).sum() * GROUP_BYTES;
+		int offset = numbers.take(most, STORAGE_ALIGN);
+		int groups = writeGroups(picture, numbers.address(offset));
+		visible.listing.expect(inSight);
 		visible.begin();
 		var depthTest = picture.isStill ? stillTest : this.depthTest;
 		depthTest.look(depthTexture, picture.width, picture.height, picture.viewpoint);
-		cull(picture, depthTest);
+		if (groups > 0) {
+			GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 1, numbers.id(), offset, (long) groups * GROUP_BYTES);
+			cull(picture, depthTest, groups);
+		}
 		entries.bindStorage(0);
 		pick.use();
 		describe(pick, picture);
@@ -550,17 +579,10 @@ public final class FarTerrain {
 	}
 
 	/** Finds the blocks in which something could be visible. */
-	private void cull(Picture picture, DepthTest depthTest) {
+	private void cull(Picture picture, DepthTest depthTest, int groups) {
 		visible.bindWork();
 		blocks.bindStorage(7);
 		places.bindStorage(8);
-		int most = listed.stream().mapToInt(mesh -> mesh.runs.length / FarSight.WORDS).sum() * GROUP_BYTES;
-		int offset = numbers.take(most, STORAGE_ALIGN);
-		int groups = writeGroups(picture, numbers.address(offset));
-		if (groups == 0) {
-			return;
-		}
-		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 1, numbers.id(), offset, (long) groups * GROUP_BYTES);
 		cull.use();
 		cull.set("Total", groups);
 		cull.set("Region", visible.listing.blocks);
@@ -577,7 +599,7 @@ public final class FarTerrain {
 	}
 
 	/**
-	 * Writes the blocks of all runs that may be in the picture.
+	 * Writes the blocks of all runs that may be in the picture, and counts their faces in {@link #inSight}.
 	 *
 	 * @return how many groups go over them
 	 */
@@ -585,6 +607,7 @@ public final class FarTerrain {
 		float perBlock = picture.isStill ? 0 : feedback.movementPerDistance(picture.viewpoint.projection(), picture.width, picture.height);
 		sight.look(picture.viewpoint, perBlock, picture.isStill ? 0 : feedback.tilt.of(Layer.SOLID), grazing(picture), fine(picture));
 		long at = to - GROUP_BYTES;
+		Arrays.fill(inSight, 0);
 		for (var mesh : listed) {
 			sight.enter(mesh.x, mesh.y, mesh.z, mesh.layer == PLANTS, picture.isStill ? 0 : feedback.movements[mesh.layer].allowed());
 			int[] runs = mesh.runs;
@@ -607,6 +630,7 @@ public final class FarTerrain {
 					MemoryUtil.memPutInt(at, first + begin);
 				}
 				MemoryUtil.memPutInt(at + 4, end - begun);
+				inSight[mesh.layer] += (end - begin) * Quads.BLOCK;
 				before = end;
 			}
 		}
@@ -616,6 +640,7 @@ public final class FarTerrain {
 	/** Tells a test how the corners will be moved. Only faces with textures reach over their edges. */
 	private void describe(Program test, Picture picture) {
 		test.set("Fine", fine(picture));
+		test.set("Grazing", grazing(picture));
 		test.set("Seam", listed.stream().anyMatch(mesh -> mesh.areTextured) ? seam(picture) : 0);
 	}
 
@@ -623,6 +648,10 @@ public final class FarTerrain {
 	private static float fine(Picture picture) {
 		float pixels = picture.height * picture.viewpoint.projection().m11() / 2;
 		return pixels / (PLANT_PIXELS * Settings.get().horizonError);
+	}
+
+	private static float grazing(Picture picture) {
+		return FarSight.grazing(DepthTest.SNAP, picture.height, picture.viewpoint.projection().m11());
 	}
 
 	private static float seam(Picture picture) {
@@ -640,7 +669,6 @@ public final class FarTerrain {
 	 */
 	public void drawAll(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		drawAll(bindProgram, new Viewpoint(view, projection, camera), 0);
-		test.set("Grazing", grazing(picture));
 	}
 
 	/** Like {@link #drawAll}, but in a picture of that height all faces reach over their edges by a part of a pixel. */
@@ -650,10 +678,6 @@ public final class FarTerrain {
 
 	private void drawAll(IntSupplier bindProgram, Viewpoint viewpoint, float seam) {
 		writePlaces();
-	private static float grazing(Picture picture) {
-		return FarSight.grazing(DepthTest.SNAP, picture.height, picture.viewpoint.projection().m11());
-	}
-
 		if (listed.isEmpty()) {
 			return;
 		}
@@ -675,6 +699,12 @@ public final class FarTerrain {
 		GL30C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, numbers.id());
 		VisibleQuads.drawIndirect(offset, draws);
 		TerrainRenderer.release();
+	}
+
+	/** @return how much memory the faces and what belongs to them take */
+	public long bytes() {
+		return Stream.concat(Stream.of(entries, blocks, textures, places), visible.buffers()).mapToLong(Buffer::size).sum()
+				- memory.emptyBytes();
 	}
 
 	/** @param reshapes whether the pack that comes makes triangles of its own behind the corners */

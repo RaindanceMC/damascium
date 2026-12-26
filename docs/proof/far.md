@@ -41,6 +41,9 @@ It knows the box `B` around up to 64 blocks in a row with the same sides, and gr
 depend on the farthest corner as well. So the grown `B` holds the grown `b`. If all of `B` is on the far side of a plane of the picture, so is `b`. If the eye is behind all planes that a side can have in `B`, it is behind those in `b`, and the tilt and the rounding that are allowed for grow with the distance, too. The processor rounds differently, so it asks for 0.07
 and 0.01 of a block more than the shader, thousands of times what a float loses at that distance. `FarSightTest` asks both about random meshes. ∎
 
+*The list has room for the picture.* Step 3 only lists entries of the blocks that `FarSight` has left, and goes over each of them once. So of a layer there are at most 32 times as many as it has blocks there. `FarTerrain.writeGroups` counts them before the list begins, and `QuadLists.expect` makes it longer than that by a
+quarter, or keeps it as it is if that is enough. Most of a landscape is not in view, so this list is a third as long as one for all faces. ∎
+
 *Packs with a geometry shader* for `dh_terrain` leave nothing out, as in lemma 8 there.
 
 *Memory of sections that are gone.* `D` only names places in the buffer. When a section goes, `FarTerrain.remove` gives its blocks to section 0, which nobody lists, so step 1 leaves them out. Another one may only move in there after the next picture. That one goes over `S`, which the section no longer belongs to, so what it finds does not name these places

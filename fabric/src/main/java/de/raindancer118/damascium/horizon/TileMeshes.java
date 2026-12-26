@@ -4,6 +4,7 @@ import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.horizon.TileTree.State;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Objects;
+import java.util.function.LongPredicate;
 import java.util.stream.Stream;
 
 /** Which tiles are on the graphics card, and which are on their way there. Only for the render thread. */
@@ -119,12 +120,17 @@ final class TileMeshes {
 		entries.values().forEach(entry -> entry.isOutdated = true);
 	}
 
-	/** @param selected when somebody has last asked for everything that is drawn. Those stay, however long ago that was */
-	void tidy(long now, long selected) {
-		var all = entries.values().iterator();
+	/**
+	 * @param selected when somebody has last asked for everything that is drawn. Those stay, however long ago that was
+	 * @param isFarAway whether nobody will ask for a tile again soon
+	 */
+	void tidy(long now, long selected, LongPredicate isFarAway) {
+		var all = entries.long2ObjectEntrySet().fastIterator();
 		while (all.hasNext()) {
-			var entry = all.next();
-			if (!entry.isOnItsWay && entry.lastUsed < selected && now - entry.lastUsed > PATIENCE_NANOS) {
+			var next = all.next();
+			var entry = next.getValue();
+			if (!entry.isOnItsWay && entry.lastUsed < selected
+					&& (now - entry.lastUsed > PATIENCE_NANOS || isFarAway.test(next.getLongKey()))) {
 				remove(entry);
 				all.remove();
 			}

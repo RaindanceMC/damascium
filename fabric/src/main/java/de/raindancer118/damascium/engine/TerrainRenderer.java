@@ -55,8 +55,7 @@ abstract class TerrainRenderer {
 	final int capacityLimit;
 	/** See {@link CornerViews#pages(int)}. */
 	final int pages;
-	/** Who has which part of {@link #corners}. */
-	final Arena arena;
+	final QuadMemory memory;
 	final CornerViews corners;
 	/** Where in the world each block of quads belongs. */
 	final Buffer origins;
@@ -116,9 +115,9 @@ abstract class TerrainRenderer {
 		pages = drawsInView ? CornerViews.pages(grid.distance) : 1;
 		capacityLimit = capacityLimit(Math.min(reachable, CornerViews.most(pages)));
 		makeRoom(capacityLimit);
-		arena = Arena.of(lastDensity * slots, Buffer.canGrow(), capacityLimit);
-		corners = new CornerViews(arena.capacity(), capacityLimit, pages);
-		origins = new Buffer((long) arena.capacity() / Quads.BLOCK * ORIGIN_BYTES);
+		memory = new QuadMemory(lastDensity * slots, capacityLimit, this::grow);
+		corners = new CornerViews(memory.share(Quads.BYTES), pages);
+		origins = new Buffer((long) memory.capacity() / Quads.BLOCK * ORIGIN_BYTES);
 		if (drawsInView) {
 			fetchPrograms();
 		}
@@ -184,12 +183,9 @@ abstract class TerrainRenderer {
 	 */
 	boolean store(Section section, Mesh mesh) {
 		int count = Quads.whole(mesh.total);
-		int start = arena.take(count);
+		int start = memory.take(count);
 		if (start < 0) {
-			start = growAndTake(count);
-			if (start < 0) {
-				return false;
-			}
+			return false;
 		}
 		if (mesh.total > indexedQuads) {
 			writeIndices(Math.max(mesh.total, 2 * indexedQuads));
@@ -201,33 +197,15 @@ abstract class TerrainRenderer {
 		return true;
 	}
 
-	/** @return -1 if there is no room left */
-	private int growAndTake(int count) {
-		if (!VideoMemory.hasRoom(bytes())) {
-			return -1;
-		}
-		arena.grow(Arena.grown(arena.capacity(), count, corners.buffer.growsInPlace(), capacityLimit));
-		grow(arena.capacity());
+	/** There is room for more quads now, and maybe elsewhere. */
+	void grow(int capacity) {
+		origins.ensure((long) capacity / Quads.BLOCK * ORIGIN_BYTES, true);
 		attachBuffers();
-		return arena.take(count);
-	}
-
-	/** The arena got larger, what belongs to its quads has to follow. */
-	void grow(long capacity) {
-		corners.buffer.ensure(capacity * Quads.BYTES, true);
-		origins.ensure(capacity / Quads.BLOCK * ORIGIN_BYTES, true);
 	}
 
 	/** Everything is built. Gives back the memory that turned out not to be needed. */
 	final void becameIdle() {
-		if (corners.buffer.growsInPlace()) {
-			arena.shrink(arena.enough());
-			shrink(arena.capacity());
-		}
-	}
-
-	void shrink(long capacity) {
-		corners.buffer.shrink(capacity * Quads.BYTES);
+		memory.tidy();
 	}
 
 	/** Writes where the first quads of a section belong. */
@@ -286,7 +264,7 @@ abstract class TerrainRenderer {
 		if (drawTable != null) {
 			drawTable.forget(section.id);
 		}
-		arena.give(section.base, Quads.whole(section.total));
+		memory.give(section.base, Quads.whole(section.total));
 		isChanged |= isInView(section);
 	}
 
@@ -482,11 +460,11 @@ abstract class TerrainRenderer {
 	}
 
 	final int quads() {
-		return arena.used();
+		return memory.used();
 	}
 
 	final long bytes() {
-		return buffers().mapToLong(Buffer::size).sum();
+		return buffers().mapToLong(Buffer::size).sum() - memory.emptyBytes();
 	}
 
 	/** @return all buffers that belong to the terrain */
@@ -495,7 +473,7 @@ abstract class TerrainRenderer {
 	}
 
 	void delete() {
-		rememberDensity((float) arena.used() / slots);
+		rememberDensity((float) memory.used() / slots);
 		buffers().forEach(Buffer::recycle);
 		corners.delete();
 		GL30C.glDeleteVertexArrays(vertexArray);

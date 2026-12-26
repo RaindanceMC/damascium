@@ -62,6 +62,8 @@ public final class Horizon {
 	/** Nobody flies so far until these are replaced. */
 	private static final int STAND_IN_BLOCKS = 256;
 	private static final long TIDY_NANOS = 1_000_000_000L;
+	/** What is so far beyond the end does not wait for the player to turn back. */
+	private static final int BEHIND_BLOCKS = 256;
 	private static final long LAST_WAIT_MILLIS = 10_000;
 
 	/** Distant Horizons draws the same land. */
@@ -376,7 +378,7 @@ public final class Horizon {
 		}
 		if (now - lastTidied > TIDY_NANOS) {
 			lastTidied = now;
-			meshes.tidy(now, selectedAt);
+			meshes.tidy(now, selectedAt, tile -> distance(tile) > reach + BEHIND_BLOCKS);
 		}
 	}
 
@@ -616,7 +618,8 @@ public final class Horizon {
 	/** @return a part of a line for the debug screen */
 	public String statistics() {
 		int faces = drawn.stream().mapToInt(TileMeshes.Entry::faces).sum();
-		return String.format("horizon %d tiles, %,d faces%s%s", drawn.size(), faces, tree.isCovered() ? "" : ", with gaps",
+		return String.format("horizon %d tiles, %,d faces, %d MB%s%s", drawn.size(), faces, FarTerrain.get().bytes() >> 20,
+				tree.isCovered() ? "" : ", with gaps",
 				isComplete() ? "" : ", more to come");
 	}
 
