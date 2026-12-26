@@ -69,6 +69,16 @@ class ExplorerTest {
 		return steps;
 	}
 
+	/** Gentle means gentle to the processor as well, not only to the graphics card. */
+	@Test
+	void gentleExploresLittleAtOnce() {
+		int most = RealChunks.mostAtOnce(1, false);
+		assertTrue(RealChunks.mostAtOnce(0, false) * 4 <= most);
+		assertEquals(RealChunks.mostAtOnce(0, false), RealChunks.mostAtOnce(0, true));
+		assertTrue(RealChunks.mostAtOnce(1, true) < most);
+		assertEquals(most, RealChunks.mostAtOnce(2, false));
+	}
+
 	@Test
 	void makesEverythingInReachOnce() {
 		exploreAll(PLAYER);

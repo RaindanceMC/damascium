@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.horizon;
 
+import de.raindancer118.damascium.Settings;
 import java.util.Comparator;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -20,7 +21,7 @@ final class RealChunks implements Explorer.Maker {
 	private static final TicketType<ChunkPos> TICKET = TicketType.create("damascium_horizon", Comparator.comparingLong(ChunkPos::toLong));
 	/** With fewer of them, threads have nothing to do while others wait for the chunks around their own. */
 	private static final int MOST_AT_ONCE = 128;
-	/** While the player waits for chunks, which come from the same threads. */
+	/** While the player waits for chunks, which come from the same threads, and for whoever wants the computer to stay calm. */
 	private static final int FEW_AT_ONCE = 16;
 
 	private final ServerLevel level;
@@ -45,7 +46,11 @@ final class RealChunks implements Explorer.Maker {
 		if (isFull || level.getServer().getAverageTickTimeNanos() > BUSY_NANOS) {
 			return 0;
 		}
-		return isWaiting(player) ? FEW_AT_ONCE : MOST_AT_ONCE;
+		return mostAtOnce(Settings.get().horizonPace, isWaiting(player));
+	}
+
+	static int mostAtOnce(int pace, boolean isWaiting) {
+		return pace == 0 || isWaiting ? FEW_AT_ONCE : MOST_AT_ONCE;
 	}
 
 	private boolean isWaiting(ChunkPos player) {
