@@ -32,7 +32,8 @@ public class OwnPackTest {
 	private static final Set<ProgramId> BEFORE_THE_LIGHT = EnumSet.of(ProgramId.BASIC, ProgramId.LINE, ProgramId.TERRAIN,
 			ProgramId.TERRAIN_SOLID,
 			ProgramId.TERRAIN_CUTOUT, ProgramId.BLOCK, ProgramId.BLOCK_TRANSLUCENT, ProgramId.BEACON_BEAM,
-			ProgramId.ENTITIES, ProgramId.ENTITIES_TRANSLUCENT, ProgramId.LIGHTNING, ProgramId.ENTITIES_GLOWING, ProgramId.SPIDER_EYES,
+			ProgramId.ENTITIES, ProgramId.ENTITIES_TRANSLUCENT, ProgramId.TEXT, ProgramId.TEXT_SEE_THROUGH, ProgramId.LIGHTNING,
+			ProgramId.ENTITIES_GLOWING, ProgramId.SPIDER_EYES,
 			ProgramId.HAND, ProgramId.DH_TERRAIN);
 
 	/** Most programs do not care about most options, and once is enough. */

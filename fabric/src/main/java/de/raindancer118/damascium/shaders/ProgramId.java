@@ -27,6 +27,9 @@ public enum ProgramId {
 	ITEM("gbuffers_item", TEXTURED_LIT),
 	ENTITIES("gbuffers_entities", TEXTURED_LIT),
 	ENTITIES_TRANSLUCENT("gbuffers_entities_translucent", ENTITIES),
+	/** This one and the next only exist here, see docs/PACKS.md. */
+	TEXT("gbuffers_text", ENTITIES_TRANSLUCENT),
+	TEXT_SEE_THROUGH("gbuffers_text_see_through", TEXT),
 	LIGHTNING("gbuffers_lightning", ENTITIES),
 	PARTICLES("gbuffers_particles", TEXTURED_LIT),
 	PARTICLES_TRANSLUCENT("gbuffers_particles_translucent", PARTICLES),

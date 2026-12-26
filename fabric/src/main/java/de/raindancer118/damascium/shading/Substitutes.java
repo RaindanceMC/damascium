@@ -154,10 +154,11 @@ final class Substitutes {
 			case "rendertype_entity_alpha" -> choice(ProgramId.ENTITIES, AlphaTest.VERTEX);
 			case "rendertype_energy_swirl" -> choice(ProgramId.ENTITIES, AlphaTest.CUTOUT).glowing();
 			case "rendertype_item_entity_translucent_cull", "rendertype_entity_translucent_cull", "rendertype_entity_translucent",
-					"rendertype_entity_no_outline", "rendertype_breeze_wind", "rendertype_text", "rendertype_text_see_through",
-					"rendertype_text_intensity", "rendertype_text_intensity_see_through", "position_color_tex_lightmap",
-					"rendertype_text_background", "rendertype_text_background_see_through" ->
+					"rendertype_entity_no_outline", "rendertype_breeze_wind", "position_color_tex_lightmap" ->
 				choice(ProgramId.ENTITIES_TRANSLUCENT, AlphaTest.CUTOUT);
+			case "rendertype_text", "rendertype_text_intensity", "rendertype_text_background" -> choice(ProgramId.TEXT, AlphaTest.CUTOUT);
+			case "rendertype_text_see_through", "rendertype_text_intensity_see_through", "rendertype_text_background_see_through" ->
+				choice(ProgramId.TEXT_SEE_THROUGH, AlphaTest.CUTOUT);
 			case "rendertype_eyes" -> choice(ProgramId.SPIDER_EYES, AlphaTest.VISIBLE).glowing();
 			case "rendertype_entity_translucent_emissive" -> choice(ProgramId.SPIDER_EYES, AlphaTest.CUTOUT).glowing();
 			case "rendertype_beacon_beam" -> choice(ProgramId.BEACON_BEAM, AlphaTest.OFF).glowing();

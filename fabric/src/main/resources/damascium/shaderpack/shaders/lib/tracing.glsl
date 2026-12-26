@@ -97,7 +97,7 @@ void main() {
 	vec3 view;
 	int seen = seenAt((vec2(full) + 0.5) / vec2(size), depthtex0, material == HAND ? 8.0 : 1.0, view);
 	vec3 scene = toScene(view);
-	if (seen != NEAR || material == UNLIT || insideVolume(scene) <= 0.0) {
+	if (seen != NEAR || material >= UNLIT || insideVolume(scene) <= 0.0) {
 #if PART == 0
 		imageStore(raysNow, pixel, vec4(0.0));
 #endif

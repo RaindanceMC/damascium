@@ -102,7 +102,6 @@ final class Sources {
 				.vertex("at_tangent", "vec4", hasCorners ? "iris_tangent(" + normal + ")" : "vec4(1, 0, 0, 1)")
 				.vertex("at_midBlock", "vec4",
 						isTerrain ? "iris_Marked == 0 ? vec4(0) : iris_middleOf(iris_mark(), iris_Position)" : "vec4(0)")
-				.vertex("damascium_isText", "float", text ? "1.0" : "0.0")
 				.everywhere("gl_ModelViewMatrix", "mat4", "iris_ModelViewMat")
 				.everywhere("gl_NormalMatrix", "mat3", "iris_NormalMat")
 				.everywhere("gl_TextureMatrix[0]", "mat4", "iris_TextureMat")

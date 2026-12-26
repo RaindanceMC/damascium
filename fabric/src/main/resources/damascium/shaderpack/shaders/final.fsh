@@ -82,14 +82,13 @@ vec3 throughDark(vec3 light, float away) {
 	return light * square(saturate((blind - away) / (0.75 * blind)) * saturate((dark - away) / (0.25 * dark)));
 }
 
-// From light to what a screen can show. Straight in the middle, bright parts slowly turn white
+// From light to what a screen can show. Straight in the middle, bright parts slowly turn white. lib/common.glsl has the way back
 vec3 developed(vec3 light) {
 	// Eyes see no colors in the dark, and what is left of them turns blue
 	float dim = exp(-luminance(light) * 90.0) * NIGHT_VISION / 100.0;
 	light = mix(light, luminance(light) * vec3(0.60, 0.92, 1.80), 0.35 * dim);
 	light *= vec3(RED, GREEN, BLUE) / 100.0 * BRIGHTNESS / 100.0;
 	float before = luminance(light);
-	const float WHITE = 6.5;
 	vec3 each = light * (1.0 + light / (WHITE * WHITE)) / (1.0 + light);
 	float together = before * (1.0 + before / (WHITE * WHITE)) / (1.0 + before);
 	// Color by color it loses its tone, all at once it stays too strong

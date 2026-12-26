@@ -1,6 +1,7 @@
 // Writes down what is there, see lib/solid.vsh
 // WITHOUT_HOLES  the texture covers all of it
 // MAPPED  resource packs may say more about it, see lib/maps.glsl
+// KEEPS_LIGHT  what lies behind stays in its light and only gets another color. Leaves a 0 where it was, for the sky
 // SCATTERED  see-through, but it has to be there before anything gets its light. So only some of its pixels are drawn, others each time
 #include "/lib/common.glsl"
 #include "/lib/targets.glsl"
@@ -67,7 +68,11 @@ void main() {
 #else
 	color.a *= tint.a;
 #endif
+#ifdef KEEPS_LIGHT
+	data = vec4(0.0);
+#else
 	data = vec4(pack2(place.zw), surface, 1.0);
+#endif
 #ifdef MAPPED
 	vec3 slope;
 	float smooth_;

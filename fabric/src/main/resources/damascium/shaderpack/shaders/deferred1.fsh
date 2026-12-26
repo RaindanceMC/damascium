@@ -160,6 +160,9 @@ void main() {
 		}
 		if (material == UNLIT) {
 			picture = paint * 1.4;
+		} else if (material == WRITTEN) {
+			// Pure white would glow
+			picture = undeveloped(paint * 0.9);
 		} else {
 			vec3 normal = unpackNormal(data.y);
 			vec2 levels = unpack2(data.x);
@@ -359,8 +362,8 @@ void main() {
 		// Its colors would drown in the bright rim of the sky
 		picture = picture * (1.0 - 0.30 * saturate(bands.r + bands.g + bands.b)) + bands * sunLight() * 0.16;
 	}
-	// Names leave their material even without a depth. If that is from a picture before, the first buffer is empty and nothing changes
-	if (seen == NOTHING && material == CREATURE) {
+	// If the 0 is from a picture before, the first buffer is empty and nothing changes
+	if (seen == NOTHING && data.w == 0.0) {
 		picture = behindTags(picture, texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb);
 	}
 	behindWater = seen != NOTHING && cameraPosition.y > CLOUD_LOW ? belowClouds : picture;

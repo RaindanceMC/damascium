@@ -1,7 +1,7 @@
 // Corners of everything that is not see-through. deferred1.fsh gives it light
 // TERRAIN  blocks of the world, they have a material and may wave
 // MATERIAL  what it is otherwise
-// FLOATS  it may be a name above a head
+// TEXT  names above heads, and what else people write into the air
 // MAPPED  resource packs may say more about it, see lib/maps.glsl
 #include "/lib/common.glsl"
 #if RESOURCE_MAPS == 0
@@ -21,8 +21,8 @@ in vec2 mc_Entity;
 in vec2 mc_midTexCoord;
 #endif
 
-#if defined FLOATS && defined IS_DAMASCIUM
-in float damascium_isText;
+#ifdef TEXT
+uniform sampler2D gameLight;
 #endif
 
 out vec4 tint;
@@ -43,10 +43,6 @@ void main() {
 	place.zw = saturate((gl_TextureMatrix[1] * gl_MultiTexCoord1).xy * (16.0 / 15.0) - 0.5 / 15.0);
 	tint = gl_Color;
 	vec3 normal = normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * gl_Normal));
-#if defined FLOATS && defined IS_DAMASCIUM
-	// A name turns towards whoever reads it. If it was lit like a wall, it would be hard to read with the sun behind it
-	normal = damascium_isText > 0.5 ? vec3(0.0, 1.0, 0.0) : normal;
-#endif
 #ifdef TERRAIN
 	int material = materialOf(mc_Entity.x);
 	if (material >= PLANT && material <= HANGING) {
@@ -68,6 +64,14 @@ void main() {
 #endif
 #else
 	int material = MATERIAL;
+#ifdef TEXT
+	// It has to be as easy to read as without a pack, in the rain and with the sun behind it
+	normal = vec3(0.0, 1.0, 0.0);
+	if (tint.a > 0.9) {
+		material = WRITTEN;
+		tint.rgb *= textureLod(gameLight, (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy, 0.0).rgb;
+	}
+#endif
 #endif
 #ifdef MAPPED
 	along = vec4(normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz)), at_tangent.w);

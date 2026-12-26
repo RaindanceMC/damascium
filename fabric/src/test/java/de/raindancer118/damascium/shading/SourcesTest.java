@@ -92,25 +92,9 @@ class SourcesTest {
 		}
 	}
 
-	@Test
-	void packsCanTellTextFromCreatures() throws Exception {
-		var pack = VERTEX.replace("varying", "attribute float damascium_isText; varying").replace("gl_Normal",
-				"gl_Normal * damascium_isText");
-		var format = DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP;
-		for (var text : List.of(true, false)) {
-			var inputs = Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, text, false);
-			var source = translate(pack, inputs).sources.get(Stage.VERTEX);
-			assertTrue(source.contains("float damascium_isText = " + (text ? "1.0;" : "0.0;")), source);
-		}
-	}
-
 	private Shader translate(Inputs inputs) throws Exception {
-		return translate(VERTEX, inputs);
-	}
-
-	private Shader translate(String vertex, Inputs inputs) throws Exception {
 		var shaders = Files.createDirectories(folder.resolve("pack/shaders"));
-		Files.writeString(shaders.resolve("gbuffers_terrain.vsh"), vertex);
+		Files.writeString(shaders.resolve("gbuffers_terrain.vsh"), VERTEX);
 		Files.writeString(shaders.resolve("gbuffers_terrain.fsh"), FRAGMENT);
 		try (var pack = ShaderPack.open(folder.resolve("pack"), Map.of(), new Macros(Map.of("MC_VERSION", "12101")), Set.of())) {
 			var shader = pack.dimension("minecraft:overworld").program(ProgramId.TERRAIN_SOLID).translate(inputs, AlphaTest.OFF);

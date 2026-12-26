@@ -25,6 +25,16 @@ float luminance(vec3 color) { return dot(color, vec3(0.2126, 0.7152, 0.0722)); }
 
 // Between the numbers of a texture and amounts of light
 vec3 toLight(vec3 color) { return pow(color, vec3(2.2)); }
+
+// So much light is white on the screen, see developed in final.fsh
+const float WHITE = 6.5;
+
+// How much light it takes until the screen shows as much as if nobody had developed it
+vec3 undeveloped(vec3 light) {
+	const float SQUARE = WHITE * WHITE;
+	vec3 less = 1.0 - light;
+	return 0.5 * SQUARE * (sqrt(less * less + 4.0 / SQUARE * light) - less);
+}
 vec3 toColor(vec3 light) { return pow(max(light, 0.0), vec3(1.0 / 2.2)); }
 
 // Two numbers from 0 to 1 in one of 16 bits
