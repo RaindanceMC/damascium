@@ -18,6 +18,7 @@ final class FarLooks {
 			"horizonWarmth:-100", "horizonWarmth:100", "horizonReflections:0", "horizonReflections:200", "horizonClearness:0",
 			"horizonClearness:200", "horizonWaves:100", "horizonWaves:200", "horizonPlants:0", "horizonTextures:false",
 			"horizonShadows:false",
+			"mixesBorder:false",
 			"shadesHorizon:false");
 	private static final List<String> PLACES = List.of("coast 0 0 25 -45 10", "hills 1300 1000 25 135 8");
 	private static final double SECONDS = 0.6;
@@ -128,5 +129,6 @@ final class FarLooks {
 		Prices.compare("horizonClearness", false, value -> own.horizonClearness = value, 0, 200, 100);
 		Prices.compare("horizonWaves", false, value -> own.horizonWaves = value, 100, 200, 0);
 		Prices.compare("horizonShadows", false, value -> own.horizonShadows = value, false, true);
+		Prices.compare("mixesBorder", false, value -> own.mixesBorder = value, false, true);
 	}
 }

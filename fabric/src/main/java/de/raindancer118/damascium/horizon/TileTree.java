@@ -27,6 +27,8 @@ final class TileTree {
 	private final Tiles tiles;
 	/** What to draw. */
 	final LongArrayList drawn = new LongArrayList();
+	/** Where there is nothing to draw. */
+	final LongArrayList empty = new LongArrayList();
 	/** What should be there to draw it instead of something coarser or nothing. */
 	final LongArrayList wanted = new LongArrayList();
 	/** What would hide most of what is missing for now. */
@@ -65,6 +67,7 @@ final class TileTree {
 		this.reach = reach;
 		cell = cellDistance;
 		drawn.clear();
+		empty.clear();
 		wanted.clear();
 		standIns.clear();
 		var free = replacedBefore;
@@ -110,6 +113,9 @@ final class TileTree {
 			return visitStandIn(tile);
 		}
 		var state = tiles.state(tile);
+		if (state == State.NOTHING) {
+			empty.add(tile);
+		}
 		if (state == State.NOTHING || state == State.HIDDEN) {
 			return true;
 		}

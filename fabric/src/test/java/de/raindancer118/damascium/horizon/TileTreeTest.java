@@ -56,6 +56,9 @@ class TileTreeTest {
 			for (long tile : tree.wanted) {
 				assertEquals(State.MISSING, states.get(tile));
 			}
+			for (long tile : tree.empty) {
+				assertEquals(State.NOTHING, states.get(tile));
+			}
 			for (int i = 0; i < 500; i++) {
 				double angle = random.nextDouble(2 * Math.PI);
 				double distance = random.nextDouble(REACH);

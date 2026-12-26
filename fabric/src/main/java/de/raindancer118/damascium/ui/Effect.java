@@ -115,7 +115,7 @@ record Effect(int quality, int load) {
 					"movingWater", "movingLava", "movingFire", "movingPortals", "movingSculk", "movingBlocks", "movingPistons",
 					"breakingBlocks", "brokenBlocks", "gustyRain", "roofDrops", "fineSplashes", "waterCrowns", "boatWaves", "waterfallMist",
 					"pollen", "moths", "fireSparks", "caveDust", "lavaBubbles", "driftingSand", "oreGlints", "mobPieces", "swingingDoors",
-					"swayingLanterns", "flatItems" ->
+					"swayingLanterns", "flatItems", "mixesBorder" ->
 				1;
 			case "sky", "sun", "moon", "paintings", "beaconBeams", "enchantingBooks" -> 2;
 			case "rain", "armorStands", "entityShadows", "anyParticles" -> 3;

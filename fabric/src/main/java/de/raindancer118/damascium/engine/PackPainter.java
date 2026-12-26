@@ -94,12 +94,28 @@ final class PackPainter {
 			feedback.restart(true);
 		}
 		feedback.beginPicture();
+		if (passes.drawsHorizon()) {
+			FarTerrain.get().edge.beginPicture(passes.shift() != null || feedback.isShaken());
+		}
 		trial.look(view);
 		boolean depthFirst = passes.hasDepth() && trial.second();
 		if (trial.wantsTime()) {
 			stopwatch.start(depthFirst);
 		}
 		return depthFirst;
+	}
+
+	/** Before opaque or translucent terrain of the picture is drawn, until {@link #lowerEdge}. */
+	void raiseEdge(Viewpoint viewpoint) {
+		if (passes.drawsHorizon()) {
+			FarTerrain.get().edge.raise(passes.depthTexture(), passes.width(), passes.height(), viewpoint);
+		}
+	}
+
+	void lowerEdge() {
+		if (passes.drawsHorizon()) {
+			FarTerrain.get().edge.lower();
+		}
 	}
 
 	void stopOpaque() {

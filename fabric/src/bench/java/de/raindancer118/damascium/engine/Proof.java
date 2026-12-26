@@ -281,6 +281,8 @@ public final class Proof {
 				tilt.of(Layer.MIPPED), tilt.of(Layer.CUTOUT));
 		int[] sections = ProofQuads.slots(gpu, isOpaque ? gpu.opaque : gpu.translucent);
 		long before = tally.missing;
+		// What is meant to end there is not missing. See docs/proof/horizon.md, theorem 3
+		gpu.pack.raiseEdge(viewpoint);
 		for (int layer = from; layer < to; layer++) {
 			int[] quads = ProofQuads.of(sections, layer);
 			tally.quads += quads.length;
@@ -293,6 +295,7 @@ public final class Proof {
 						nearer.missing(), layer, sections.length, viewpoint.camera(), towards, String.join("", nearer.which()));
 			}
 		}
+		gpu.pack.lowerEdge();
 		tally.badFrames += tally.missing > before ? 1 : 0;
 		width = gpu.pack.passes.width();
 		height = gpu.pack.passes.height();

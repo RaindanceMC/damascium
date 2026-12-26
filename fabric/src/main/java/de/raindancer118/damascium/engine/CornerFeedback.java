@@ -45,6 +45,8 @@ final class CornerFeedback {
 	private static final int PROBE_BINDING = 1;
 	/** The least and the most of a shift that nobody has found yet. */
 	private static final int[] NOTHING_FOUND = {1 << 30, 1 << 30, -1 << 30, -1 << 30};
+	/** Everything up to that may come from rounding. As in shift.glsl. */
+	private static final int LEAST_SHIFT = 4096;
 	/** How many blocks in front of the camera the probes are, and how far to the side for each of these. */
 	private static final float[] PROBES = {4, 40, 400};
 	private static final float ASIDE = 0.25F;
@@ -66,6 +68,7 @@ final class CornerFeedback {
 
 	private boolean reshapes;
 	private boolean isProbed;
+	private boolean isShaken;
 
 	private final Buffer reports = new Buffer(REPORT_BYTES);
 	private final Buffer nothing = new Buffer(SHIFT_BYTES);
@@ -164,6 +167,7 @@ final class CornerFeedback {
 	 */
 	void restart(boolean reshapes) {
 		this.reshapes = reshapes;
+		isShaken = false;
 		for (var movement : movements) {
 			movement.restart(reshapes);
 		}
@@ -214,12 +218,23 @@ final class CornerFeedback {
 		if (GpuClock.isKnown(stamp) || ++unanswered > PATIENCE && isSignaled()) {
 			GL32C.glDeleteSync(fence);
 			fence = 0;
+			isShaken |= isShift(answer.getInt(0)) || isShift(answer.getInt(4));
 			for (int layer = 0; layer < LAYERS; layer++) {
 				movements[layer].take(answer.getInt(MOVED + 4 * layer) / 1024F, answer.getInt(SHOWN + 4 * layer) != 0);
 			}
 			read(answer.getInt(CUT) != 0, System.nanoTime());
 			tilt.read(answer.slice(HEAD_BYTES, FaceTilt.BYTES).order(ByteOrder.nativeOrder()));
 		}
+	}
+
+	/** @param found along one axis, as in shift.glsl */
+	private static boolean isShift(int found) {
+		return Math.abs(found) > LEAST_SHIFT && found < NOTHING_FOUND[0];
+	}
+
+	/** @return whether the pack has shifted a picture yet, which it does to add up several of them */
+	boolean isShaken() {
+		return isShaken;
 	}
 
 	private boolean isSignaled() {

@@ -52,6 +52,7 @@ class EffectTest {
 		}
 		rises("horizonTextures", false, true);
 		rises("horizonShadows", false, true);
+		rises("mixesBorder", false, true);
 		rises("explores", false, true);
 		rises("shadesHorizon", false, true);
 		rises("shaderResolution", 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100);

@@ -169,6 +169,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 			var light = new ArrayList<Option<?>>();
 			if (isOwn) {
 				light.add(own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on));
+				light.add(own("mixesBorder", () -> settings.mixesBorder, on -> settings.mixesBorder = on));
 			}
 			light.add(own("horizonShadows", () -> settings.horizonShadows, on -> settings.horizonShadows = on));
 			light.add(own("horizonReflections", 0, 200, 5, Pages::percentOrOff, () -> settings.horizonReflections,

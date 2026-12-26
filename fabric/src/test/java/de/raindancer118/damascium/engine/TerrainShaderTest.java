@@ -77,6 +77,14 @@ class TerrainShaderTest {
 	}
 
 	@ParameterizedTest
+	@ValueSource(strings = {"seam,BEGIN", "seam,END", "edge,RAISE", "edge,CLEAR"})
+	void whatChangesTheDepthCompiles(String part, @TempDir Path folder) throws IOException, InterruptedException {
+		assumeTrue(Files.exists(Glslang.PATH));
+		var name = part.split(",");
+		assertNull(Glslang.check(folder, Map.of("vert", text(name[0] + ".vsh", name[1]), "frag", text(name[0] + ".fsh", name[1]))));
+	}
+
+	@ParameterizedTest
 	@ValueSource(strings = {"NEW", "OLD"})
 	void theSkyCompiles(String define, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));

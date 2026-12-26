@@ -173,6 +173,21 @@ final class Columns {
 		return biomes[column] != UNKNOWN;
 	}
 
+	/**
+	 * @param cells how many of them there are along each axis
+	 * @return one bit for each, x first, that says whether all of its columns are known
+	 */
+	int knownCells(int cells) {
+		int known = (1 << cells * cells) - 1;
+		int size = side / cells;
+		for (int column = 0; column < side * side; column++) {
+			if (!isKnown(column)) {
+				known &= ~(1 << column / side / size * cells + column % side / size);
+			}
+		}
+		return known;
+	}
+
 	/** @return how many runs all columns have together, with plants */
 	int size() {
 		return runs.length + (plants == null ? 0 : plants.size());

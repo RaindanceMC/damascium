@@ -108,6 +108,9 @@ public final class Horizon {
 	private int nearVersion = -1;
 	private ChunkPos nearFor;
 	private boolean nearForPack;
+	private final SharedRing ring = new SharedRing();
+	private ChunkPos ringFor;
+	private boolean isRingCovered;
 	/** What is drawn, near ones first, and where each one is. */
 	private final List<TileMeshes.Entry> drawn = new ArrayList<>();
 	private final LongArrayList drawnTiles = new LongArrayList();
@@ -345,6 +348,7 @@ public final class Horizon {
 		keeper.close();
 		builder.close();
 		meshes.clear();
+		FarTerrain.get().edge.remove();
 	}
 
 	// What is drawn
@@ -363,7 +367,9 @@ public final class Horizon {
 			selectedCell = cell;
 			selectedAt = now;
 			select(camera);
+			ringFor = null;
 		}
+		shareRing(engine, camera);
 		ask();
 		if (remote != null) {
 			remote.ask(lookedAt, now);
@@ -410,11 +416,39 @@ public final class Horizon {
 		} else if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || !nearForPack) {
 			// Packs let both kinds of terrain run into each other, or shift their picture by a part of a pixel. So something has to be
 			// behind the last chunks
-			near = engine.ready().within(place.x, place.z, chunks / 2);
+			near = engine.ready().within(place.x, place.z, SharedRing.nearOnly(chunks));
 		}
 		nearVersion = engine.readyVersion();
 		nearFor = place;
 		nearForPack = hasPack;
+	}
+
+	/** Mixes both kinds of terrain at the border, if both are there. Only packs make them look different. */
+	private void shareRing(Engine engine, Vec3 camera) {
+		if (!nearForPack || !isForPack() || !Settings.get().mixesBorder) {
+			ring.move(false, Long.MAX_VALUE);
+			FarTerrain.get().edge.remove();
+			return;
+		}
+		if (!nearFor.equals(ringFor)) {
+			ringFor = nearFor;
+			ring.ask(nearFor.x, nearFor.z, nearBlocks / CHUNK);
+			tellRing(tree.drawn);
+			tellRing(tree.empty);
+			isRingCovered = ring.isCovered();
+		}
+		ring.move(isRingCovered, picture);
+		if (ring.isShown()) {
+			FarTerrain.get().edge.move(ring.begin(), ring.end(), level.getLevelData().getHorizonHeight(level) - 1 / 9.0);
+		} else {
+			FarTerrain.get().edge.remove();
+		}
+	}
+
+	private void tellRing(LongArrayList tiles) {
+		for (int i = 0; i < tiles.size(); i++) {
+			ring.tell(tiles.getLong(i), meshes.use(tiles.getLong(i), now).known);
+		}
 	}
 
 	/** Whether a shader pack draws it. */

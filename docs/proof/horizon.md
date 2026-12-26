@@ -179,8 +179,23 @@ This needs no order between both, because faces of far terrain only stand in sec
 
 *Shader packs* get far terrain the way Distant Horizons hands it over, with the depth of its own that they expect, so whatever a pack does with that works here too (`DistantTerrain`). Two things are different then.
 
-- Many packs shake the picture by a part of a pixel each frame. A face may miss a pixel at the border that the blocks do not have either. So the sections at the border are drawn by both, nearby on top.
+- Many packs shake the picture by a part of a pixel each frame. A face may miss a pixel at the border that the blocks do not have either. So the sections of the outer half of the render distance are drawn by both, nearby on top.
 - If the pack does not know far terrain, or the player does not want it shaded, it is drawn after everything of the pack, as without one. It then looks like Minecraft next to blocks that look like the pack, so there is a border to see. The pack gets told that the world ends at the render distance, and lets it fade out there.
+
+*The border with a shader pack.* Packs have one program for water nearby and another one for far water, and few make both look the same. Complementary fades one into the other, but only while it adds up several pictures, which its lower profiles do not. Then the chunks end in steps, with Iris and Distant Horizons just as here. `NearEdge` takes care of that without touching any shader of the pack.
+
+Let `b` be the render distance in blocks and `w = b / 8`, but at least 6 and at most 32. Every pixel `p` gets a distance `R(p)` between `b - 3w/2` and `b - w/2`. How far along it is comes from a pattern in which the pixels next to each other differ as much as they can. Before terrain nearby is drawn, `edge.fsh` writes the depth at which the line of sight through `p` leaves the cylinder with the radius `R(p)` around the camera: a wall. Then the terrain is drawn as always, and afterwards the wall is taken away wherever it is still to be seen.
+
+**Theorem 3.** *If far terrain is there in the whole ring, then a pixel shows terrain nearby if and only if what it shows lies closer than `R(p)`, counted along the ground. No pixel shows where the chunks end.*
+
+A line of sight only gets further away from the camera, counted along the ground. So whatever lies before the wall on it lies within `R(p)`, and whatever lies behind it does not. The depth test lets through the first and nothing of the second, for ground and water alike. A chunk that is not drawn is at least `b` away: Minecraft draws all with `max(|x| - 1, 0)² + max(|z| - 1, 0)² < (b / 16)²`, counted in chunks from the player's, and that root times 16 is the gap between both chunks. Since `R(p) < b`, every pixel ends before the chunks do.
+
+The wall is found again by drawing it a second time with the test for the same depth. The same program with the same numbers gives the same depth, so no pixel of the wall is missed. A pixel of terrain is taken for the wall if both have the same depth by chance: about one in a thousand of the ring with 8 chunks, one in a hundred with 32. It then shows the color of the blocks with the depth of far terrain, which is the same place. ∎
+
+- Ground below water belongs to that water, although it lies further away. If it ended for itself, there would be water nearby above far ground, and packs color water by how deep it is. So there is no wall where the line of sight reaches the sea before it gets to `R(p)`.
+- Far terrain is not always there: the player may have come to a new place just now. `SharedRing` keeps a list of the chunks that are drawn and may reach into the ring, and crosses out what the tiles know. While one is left, the ring moves out of the chunks within a quarter of a second, and comes back once all are there.
+- Tiles that are left out because the chunks are there (section 3) lie three chunks within the render distance, which is `48 >= 3w/2` blocks. Sections that only the blocks draw are at most half the render distance away.
+- If the pack adds up several pictures, the pattern is another one each time and the ring becomes smooth.
 
 ## 7. Where chunks come from
 

@@ -56,6 +56,22 @@ class TileDataTest {
 	}
 
 	@Test
+	void aTileTellsWhichChunksItKnows() {
+		var data = data(Long.MAX_VALUE);
+		put(data, 1, 2, chunk());
+		put(data, 3, 0, chunk());
+		data.settle();
+		assertEquals(1 << 2 * 4 + 1 | 1 << 3, data.get(TileKey.of(0, 0, 0)).knownCells(4));
+		// Four chunks belong to each cell of the next level
+		assertEquals(0, data.get(TileKey.of(1, 0, 0)).knownCells(4));
+		for (int i = 0; i < 4; i++) {
+			put(data, 4 + i % 2, 6 + i / 2, chunk());
+		}
+		data.settle();
+		assertEquals(1 << 3 * 4 + 2, data.get(TileKey.of(1, 0, 0)).knownCells(4));
+	}
+
+	@Test
 	void manyAtOnceAreTheSameAsOneAfterTheOther() {
 		var together = data(Long.MAX_VALUE);
 		var alone = data(Long.MAX_VALUE);

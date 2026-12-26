@@ -387,6 +387,7 @@ final class ComputeRenderer extends TerrainRenderer {
 			step = pack.startOpaque(viewpoint.view()) ? PackPainter.Step.DEPTH : PackPainter.Step.BOTH;
 		}
 		isChosen = false;
+		pack.raiseEdge(viewpoint);
 		if (!isDepthThere) {
 			findVisible(viewpoint);
 		}
@@ -394,6 +395,7 @@ final class ComputeRenderer extends TerrainRenderer {
 			step = PackPainter.Step.COLOR;
 			drawKnown(visible.next, false, 0, Layer.OPAQUE, viewpoint);
 		}
+		pack.lowerEdge();
 		pack.stopOpaque();
 		visible.keep();
 		release();
@@ -410,7 +412,9 @@ final class ComputeRenderer extends TerrainRenderer {
 			return false;
 		}
 		step = PackPainter.Step.DEPTH;
+		pack.raiseEdge(viewpoint);
 		findVisible(viewpoint);
+		pack.lowerEdge();
 		release();
 		return true;
 	}
@@ -597,12 +601,14 @@ final class ComputeRenderer extends TerrainRenderer {
 	}
 
 	private void drawPackedTranslucent(int layer, Viewpoint viewpoint) {
+		pack.raiseEdge(viewpoint);
 		var program = pack.begin(layer, PackPainter.Step.BOTH, viewpoint);
 		if (program != null) {
 			bindForPack(program);
 			drawVisibleTranslucent(layer);
 		}
 		pack.end(layer);
+		pack.lowerEdge();
 		release();
 	}
 

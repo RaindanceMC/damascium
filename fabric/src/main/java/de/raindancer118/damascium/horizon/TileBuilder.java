@@ -16,15 +16,16 @@ final class TileBuilder {
 	/**
 	 * The faces of a tile, ready for the graphics card. Whoever gets one has to {@link #free} what it does not give away.
 	 *
+	 * @param known see {@link Columns#knownCells}
 	 * @param solid null if there are none, and so for the others
 	 */
-	record Built(long tile, FarTerrain.Packed solid, FarTerrain.Packed clear, FarTerrain.Packed plants) {
+	record Built(long tile, int known, FarTerrain.Packed solid, FarTerrain.Packed clear, FarTerrain.Packed plants) {
 		static Built nothing(long tile) {
-			return new Built(tile, null, null, null);
+			return new Built(tile, 0, null, null, null);
 		}
 
-		private static Built of(long tile, TileMesher from) {
-			return new Built(tile, packed(from.solid), packed(from.clear), packed(from.plants));
+		private static Built of(long tile, Columns columns, TileMesher from) {
+			return new Built(tile, columns.knownCells(SharedRing.CELLS), packed(from.solid), packed(from.clear), packed(from.plants));
 		}
 
 		private static FarTerrain.Packed packed(FarFaces faces) {
@@ -129,7 +130,7 @@ final class TileBuilder {
 				var looks = substances.new Looks();
 				looks.open(tile, columns, neighbours, blendRadius);
 				mesher.mesh(looks, columns, TileKey.level(tile), neighbours, staysInSections);
-				built = Built.of(tile, mesher);
+				built = Built.of(tile, columns, mesher);
 			} finally {
 				meshers.add(mesher);
 				finish(built);

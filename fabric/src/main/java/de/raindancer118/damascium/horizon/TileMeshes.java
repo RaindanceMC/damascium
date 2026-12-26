@@ -14,6 +14,8 @@ final class TileMeshes {
 		FarTerrain.Mesh solid;
 		FarTerrain.Mesh clear;
 		FarTerrain.Mesh plants;
+		/** See {@link SharedRing#tell}. */
+		int known;
 		private boolean isOnItsWay;
 		/** The world has changed since. What is there gets drawn until the new one comes. */
 		private boolean isOutdated = true;
@@ -78,6 +80,7 @@ final class TileMeshes {
 		entry.solid = add(built.solid(), false);
 		entry.clear = add(built.clear(), false);
 		entry.plants = add(built.plants(), true);
+		entry.known = built.known();
 		entry.state = entry.solid == null && entry.clear == null ? State.NOTHING : State.READY;
 	}
 

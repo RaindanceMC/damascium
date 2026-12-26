@@ -144,6 +144,8 @@ public final class FarTerrain {
 	/** Without a shader pack nobody moves the corners. */
 	private final DepthTest stillTest = new DepthTest(null);
 	private final FarSight sight = new FarSight();
+	/** Where the terrain nearby makes room for this one, with a shader pack. */
+	public final NearEdge edge = new NearEdge();
 	/** Whether the depth comes first. */
 	private final Trial trial = new Trial();
 	private final GpuStopwatch stopwatch = new GpuStopwatch(trial::took);
@@ -199,7 +201,7 @@ public final class FarTerrain {
 
 	/** @return in small steps what compiles the programs, see {@link ProgramPreparation} */
 	static List<Runnable> preparation() {
-		return List.of(FarTerrain::pickProgram, FarTerrain::cullProgram);
+		return Stream.concat(Stream.of(FarTerrain::pickProgram, FarTerrain::cullProgram), NearEdge.preparation().stream()).toList();
 	}
 
 	private static Program pickProgram() {

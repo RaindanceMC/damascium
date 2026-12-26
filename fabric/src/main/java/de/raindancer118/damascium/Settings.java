@@ -190,6 +190,8 @@ public final class Settings {
 	public int horizonWaveSpeed = 100;
 	/** Whether it throws shadows with a shader pack that can do that. */
 	public boolean horizonShadows = true;
+	/** Whether blocks and far terrain are mixed at the border between them with a shader pack. */
+	public boolean mixesBorder = true;
 	/** How much of it is made at the same time: 0 little, 1 some, 2 much. */
 	public int horizonPace = 1;
 	/** For servers: sends players with Damascium what is beyond their render distance. */
