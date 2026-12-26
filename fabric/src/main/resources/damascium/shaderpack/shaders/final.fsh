@@ -61,21 +61,25 @@ vec3 alongEdges(vec2 at, vec2 size, vec3 light) {
 }
 #endif
 
-vec3 aroundEye(vec3 light, float away, vec3 direction) {
-	if (isEyeInWater == 1) {
-		float open = float(eyeBrightnessSmooth.y) / 240.0;
-		// Brighter where the light comes from
-		float towards = 0.35 + 0.95 * square(direction.y * 0.5 + 0.5) * 2.0;
-		vec3 water = WATER_COLOR * (sunLight() * 0.4 + skyLight() * 0.9) * (0.10 + 0.90 * open) + vec3(0.0004, 0.0012, 0.0016);
-		vec3 left = exp(-WATER_LOST * vec3(0.20, 0.17, 0.155) * (100.0 / DIVING_CLARITY) * away);
-		light = light * left + water * 1.5 * towards * (1.0 - left);
-	} else if (isEyeInWater == 2) {
+vec3 throughWater(vec3 light, float away, vec3 direction) {
+	float open = float(eyeBrightnessSmooth.y) / 240.0;
+	// Brighter where the light comes from
+	float towards = 0.35 + 0.95 * square(direction.y * 0.5 + 0.5) * 2.0;
+	vec3 water = WATER_COLOR * (sunLight() * 0.4 + skyLight() * 0.9) * (0.10 + 0.90 * open) + vec3(0.0004, 0.0012, 0.0016);
+	vec3 left = exp(-WATER_LOST * vec3(0.20, 0.17, 0.155) * (100.0 / DIVING_CLARITY) * away);
+	return light * left + water * 1.5 * towards * (1.0 - left);
+}
+
+// Lava, snow, and eyes that hardly see. Whoever is blind sees 5 blocks far in Minecraft, and 15 in darkness. Nobody may see more here
+vec3 throughDark(vec3 light, float away) {
+	if (isEyeInWater == 2) {
 		light = mix(vec3(1.3, 0.24, 0.02), light, exp(-away * 1.6));
 	} else if (isEyeInWater == 3) {
 		light = mix(skyLight() * 0.8, light, exp(-away * 1.2));
 	}
-	float dark = max(blindness, darknessFactor);
-	return dark > 0.0 ? light * mix(1.0, exp(-away * 0.35), dark) : light;
+	float blind = 5.0 / max(blindness, 1e-3);
+	float dark = 15.0 / max(darknessFactor, 1e-3);
+	return light * square(saturate((blind - away) / (0.75 * blind)) * saturate((dark - away) / (0.25 * dark)));
 }
 
 // From light to what a screen can show. Straight in the middle, bright parts slowly turn white
@@ -149,10 +153,14 @@ void main() {
 #endif
 	}
 #endif
-	if (isEyeInWater > 0 || blindness > 0.0 || darknessFactor > 0.0) {
-		vec3 view;
-		int seen = seenAt(uv, depthtex0, 1.0, view);
-		light = aroundEye(light, seen == NOTHING ? 400.0 : length(view), normalize(toScene(view)));
+	bool isDark = isEyeInWater > 1 || blindness > 0.0 || darknessFactor > 0.0;
+	vec3 view = vec3(0.0);
+	float away = 0.0;
+	if (isEyeInWater == 1 || isDark) {
+		away = seenAt(uv, depthtex0, 1.0, view) == NOTHING ? 400.0 : length(view);
+	}
+	if (isEyeInWater == 1) {
+		light = throughWater(light, away, normalize(toScene(view)));
 	}
 #if LIGHT_SHAFTS > 0 || NETHER_STORM > 0 || LIGHT_FOG > 0
 	light += textureLod(colortex5, uv, 0.0).rgb;
@@ -163,6 +171,8 @@ void main() {
 #if LENS_FLARE > 0
 	light += isEyeInWater == 0 ? flare(uv) : vec3(0.0);
 #endif
+	// Last, or the glow of what cannot be seen would tell where it is
+	light = isDark ? throughDark(light, away) : light;
 #if ADAPTATION > 0
 	light *= 1.0 + 0.9 * ADAPTATION / 100.0 * (1.0 - max(float(eyeBrightnessSmooth.x), float(eyeBrightnessSmooth.y)) / 240.0);
 #endif

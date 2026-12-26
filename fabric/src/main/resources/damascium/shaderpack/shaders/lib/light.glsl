@@ -40,6 +40,15 @@ vec3 lightAround(vec3 normal, vec2 levels, float occlusion, vec3 fromSky, vec3 f
 	return max(all, vec3(brightestDark() * (0.95 + 0.20 * normal.y) * mix(1.0, occlusion, 0.6)));
 }
 
+uniform float darknessLightFactor;
+
+// The darkness of a warden comes in waves, which take the same from every light. Those that are weak go out
+float leftInDark(vec2 levels) {
+	vec2 bright = levels / (4.0 - 3.0 * levels);
+	float usual = max(bright.x * 1.5, bright.y);
+	return darknessLightFactor > 0.0 ? pow(saturate(usual - darknessLightFactor) / max(saturate(usual), 1e-3), 2.2) : 1.0;
+}
+
 // How much of the sun a surface catches if nothing is in the way
 float facingSun(vec3 normal, vec3 light, int material) {
 	float facing = dot(normal, light);

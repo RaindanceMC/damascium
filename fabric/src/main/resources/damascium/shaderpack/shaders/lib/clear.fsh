@@ -141,7 +141,7 @@ vec4 water() {
 #if LIGHTNING > 0
 	lit += isStruck() ? boltLight(scene, vec3(0.0, 1.0, 0.0), open) : vec3(0.0);
 #endif
-	lit = max(lit, vec3(brightestDark()));
+	lit = max(lit, vec3(brightestDark())) * leftInDark(place.zw);
 	vec3 color;
 	if (isBelow) {
 		// Straight up there is a window to the sky, whose rim the waves tear apart. Flat looks only see the water again
@@ -314,7 +314,7 @@ void main() {
 #if LIGHTNING > 0
 	arrives += isStruck() ? boltLight(scene, normal, hasSkylight ? openSky(place.w) : 1.0) : vec3(0.0);
 #endif
-	vec3 result = paint * arrives;
+	vec3 result = paint * arrives * leftInDark(place.zw);
 #endif
 #if RAY_MIRRORS > 0 && defined TERRAIN
 	if (material == GLASS || material == ICE) {

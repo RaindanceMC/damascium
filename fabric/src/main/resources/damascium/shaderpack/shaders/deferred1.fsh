@@ -12,8 +12,6 @@ uniform sampler2D colortex4;
 uniform vec3 shadowLightPosition;
 uniform vec3 sunPosition;
 uniform float rainStrength;
-uniform float blindness;
-uniform float darknessFactor;
 uniform int frameCounter;
 uniform int isEyeInWater;
 uniform int heldBlockLightValue;
@@ -241,6 +239,7 @@ void main() {
 				arrives += boltLight(scene, normal, hasSkylight ? openSky(levels.y) : 1.0) * color.a;
 			}
 #endif
+			arrives *= leftInDark(levels);
 			picture = paint * arrives;
 #if LIGHT_LEVELS > 0
 			if (seen == NEAR && normal.y > 0.9 && material < HAND && !isPlant && away < 40.0) {
