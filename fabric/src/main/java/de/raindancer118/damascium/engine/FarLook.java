@@ -52,27 +52,25 @@ public final class FarLook {
 	}
 
 	/**
-	 * @param hasPack whether a shader pack draws the water
 	 * @param size 0 to 2, from small to large
 	 * @param seconds for how long they have moved
 	 * @param to gets where the camera is in the waves of this size, how many of their steps a block is, and how strong they are
 	 */
-	static void wave(Settings settings, boolean hasPack, int size, double cameraX, double cameraZ, double seconds, float[] to) {
+	static void wave(Settings settings, int size, double cameraX, double cameraZ, double seconds, float[] to) {
 		double steps = 1 / (BLOCKS_PER_STEP[size] * share(settings.horizonWaveSize));
 		double way = seconds * BLOCKS_PER_SECOND[size];
 		to[0] = place((cameraX - way * DIRECTIONS[size][0]) * steps);
 		to[1] = place((cameraZ - way * DIRECTIONS[size][1]) * steps);
 		to[2] = (float) steps;
-		int nearby = hasPack ? 100 : 0;
-		to[3] = STRENGTHS[size] * share(settings.horizonWaves == Settings.LIKE_NEARBY ? nearby : settings.horizonWaves);
+		to[3] = STRENGTHS[size] * share(settings.horizonWaves);
 	}
 
-	/** As {@link #wave(Settings, boolean, int, double, double, double, float[])}, for this moment. */
-	public static void wave(Settings settings, boolean hasPack, int size, Vec3 camera, float[] to) {
+	/** As {@link #wave(Settings, int, double, double, double, float[])}, for this moment. */
+	public static void wave(Settings settings, int size, Vec3 camera, float[] to) {
 		if (size == 0) {
 			move(settings);
 		}
-		wave(settings, hasPack, size, camera.x, camera.z, moved, to);
+		wave(settings, size, camera.x, camera.z, moved, to);
 	}
 
 	private static float place(double steps) {

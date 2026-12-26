@@ -184,8 +184,8 @@ public final class Settings {
 	public int horizonWarmth = 0;
 	public int horizonClearness = 100;
 	public int horizonReflections = 100;
-	/** Or {@link #LIKE_NEARBY}. */
-	public int horizonWaves = LIKE_NEARBY;
+	/** Added to those that a shader pack makes itself. */
+	public int horizonWaves = 0;
 	public int horizonWaveSize = 100;
 	public int horizonWaveSpeed = 100;
 	/** Whether it throws shadows with a shader pack that can do that. */
@@ -272,8 +272,6 @@ public final class Settings {
 	public static final int ALL_PLANTS = 72;
 	/** Where the render distance ends, whatever it is. */
 	public static final int BEHIND_CHUNKS = -1;
-	/** Water has waves everywhere or nowhere: shader packs make some nearby, Minecraft does not. */
-	public static final int LIKE_NEARBY = -1;
 
 	private final Path file;
 
@@ -298,7 +296,7 @@ public final class Settings {
 		horizonWarmth = Math.clamp(horizonWarmth, -100, 100);
 		horizonClearness = Math.clamp(horizonClearness, 0, 200);
 		horizonReflections = Math.clamp(horizonReflections, 0, 200);
-		horizonWaves = Math.clamp(horizonWaves, LIKE_NEARBY, 200);
+		horizonWaves = Math.clamp(horizonWaves, 0, 200);
 		horizonWaveSize = Math.clamp(horizonWaveSize, 50, 300);
 		horizonWaveSpeed = Math.clamp(horizonWaveSpeed, 0, 300);
 		horizonPace = Math.clamp(horizonPace, 0, 2);

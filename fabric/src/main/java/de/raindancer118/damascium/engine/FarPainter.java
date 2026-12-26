@@ -225,7 +225,7 @@ public final class FarPainter {
 			FarLook.water(settings, numbers);
 			program.set("damascium_Water", numbers[0], numbers[1]);
 			for (int size = 0; size < FarLook.WAVES; size++) {
-				FarLook.wave(settings, false, size, camera, numbers);
+				FarLook.wave(settings, size, camera, numbers);
 				program.set("damascium_Wave" + size, numbers);
 			}
 		}

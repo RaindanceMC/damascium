@@ -258,9 +258,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	private static List<Option<?>> farWater(Settings settings) {
 		return List.of(
 				own("horizonClearness", 0, 200, 5, n -> n + " %", () -> settings.horizonClearness, n -> settings.horizonClearness = n),
-				own("horizonWaves", -5, 200, 5, n -> n < 0 ? Words.of("value.likeNearby") : percentOrOff(n),
-						() -> settings.horizonWaves < 0 ? -5 : settings.horizonWaves,
-						n -> settings.horizonWaves = n < 0 ? Settings.LIKE_NEARBY : n),
+				own("horizonWaves", 0, 200, 5, n -> n == 0 ? Words.of("value.likeNearby") : n + " %", () -> settings.horizonWaves,
+						n -> settings.horizonWaves = n),
 				own("horizonWaveSize", 50, 300, 10, n -> n + " %", () -> settings.horizonWaveSize, n -> settings.horizonWaveSize = n),
 				own("horizonWaveSpeed", 0, 300, 10, n -> n + " %", () -> settings.horizonWaveSpeed, n -> settings.horizonWaveSpeed = n));
 	}

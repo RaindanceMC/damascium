@@ -32,7 +32,7 @@ class FarLookTest {
 		FarLook.water(settings, numbers);
 		assertEquals(1, numbers[0]);
 		assertEquals(1, numbers[1]);
-		FarLook.wave(settings, false, 0, 12, 34, 56, numbers);
+		FarLook.wave(settings, 0, 12, 34, 56, numbers);
 		assertEquals(0, numbers[3]);
 		assertEquals(1, FarLook.hazeReach(settings));
 	}
@@ -103,8 +103,8 @@ class FarLookTest {
 		for (int size = 0; size < FarLook.WAVES; size++) {
 			var here = new float[4];
 			var there = new float[4];
-			FarLook.wave(settings, false, size, 29_999_000.25, -17, 1000, here);
-			FarLook.wave(settings, false, size, 29_999_100.25, -17, 1000, there);
+			FarLook.wave(settings, size, 29_999_000.25, -17, 1000, here);
+			FarLook.wave(settings, size, 29_999_100.25, -17, 1000, there);
 			assertEquals((here[0] + 100.0 * here[2]) % PERIOD, there[0], 1e-3);
 			assertEquals(here[1], there[1]);
 			assertTrue(here[0] >= 0 && here[0] < PERIOD && here[1] >= 0 && here[1] < PERIOD);
@@ -114,22 +114,20 @@ class FarLookTest {
 	@Test
 	void wavesMove() {
 		settings.horizonWaves = 100;
-		FarLook.wave(settings, false, 1, 0, 0, 10, numbers);
+		FarLook.wave(settings, 1, 0, 0, 10, numbers);
 		// 18 blocks along (0.28, 0.96), in steps of 13
 		assertEquals(PERIOD - 18 * 0.28 / 13, numbers[0], 1e-3);
 		assertEquals(PERIOD - 18 * 0.96 / 13, numbers[1], 1e-3);
 	}
 
+	/** Shader packs make waves far away as they do nearby, and Minecraft makes none. */
 	@Test
-	void waterFarAwayHasWavesIfItHasSomeNearby() {
-		FarLook.wave(settings, false, 0, 0, 0, 0, numbers);
+	void atFirstNothingIsAddedToTheWavesOfTheWater() {
+		FarLook.wave(settings, 0, 0, 0, 0, numbers);
 		assertEquals(0, numbers[3]);
-		FarLook.wave(settings, true, 0, 0, 0, 0, numbers);
-		float usual = numbers[3];
-		assertTrue(usual > 0);
 		settings.horizonWaves = 100;
-		FarLook.wave(settings, false, 0, 0, 0, 0, numbers);
-		assertEquals(usual, numbers[3]);
+		FarLook.wave(settings, 0, 0, 0, 0, numbers);
+		assertTrue(numbers[3] > 0);
 	}
 
 	/** Like damascium_height. */
@@ -164,7 +162,7 @@ class FarLookTest {
 		settings.horizonWaves = 200;
 		double darkest = 0;
 		for (int size = 0; size < FarLook.WAVES; size++) {
-			FarLook.wave(settings, false, size, 0, 0, 0, numbers);
+			FarLook.wave(settings, size, 0, 0, 0, numbers);
 			darkest += numbers[3] * 1.5 * Math.sqrt(2);
 		}
 		assertTrue(darkest < 1, "at most " + darkest);

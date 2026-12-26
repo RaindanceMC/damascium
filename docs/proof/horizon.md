@@ -224,7 +224,7 @@ A server has no textures, so `BlockShapes` decides from the shapes alone what is
 
 Haze, colors, light, water and waves of far terrain have settings (`FarLook`, `look.glsl`). Two rules hold for all of them.
 
-*At 100 % nothing changes, except for haze.* A color goes through `damascium_graded` untouched if all three numbers are neutral, that is a comparison and no rounding. Clearness and reflections are products with 1. Waves are left out at 0 %. At first they are what the water nearby has: none without a shader pack, 100 % with one.
+*At 100 % nothing changes, except for haze.* A color goes through `damascium_graded` untouched if all three numbers are neutral, that is a comparison and no rounding. Clearness and reflections are products with 1. Waves are left out at 0 %, and that is where they start: Minecraft has none nearby, and shader packs make their own far away as well.
 
 *There is no edge where the chunks end.* Let `e` be the render distance in blocks and `d` how far away a place is, measured flat. Then a setting counts for `s = smoothstep(e, e + 128, d)`, so the picture is a mix `(1 - s) before + s after`. At `d = e` that is the picture before, and since `smoothstep` has no slope there, not even the change begins with an edge. Blocks nearby always look as they did. The waves of a shader pack begin at once, because the water nearby has some as well.
 

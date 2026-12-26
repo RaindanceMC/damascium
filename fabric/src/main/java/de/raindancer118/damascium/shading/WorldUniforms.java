@@ -250,7 +250,7 @@ final class WorldUniforms {
 		table.floats("damascium_Water", 2, to -> FarLook.water(settings, to));
 		for (int i = 0; i < FarLook.WAVES; i++) {
 			int size = i;
-			table.floats("damascium_Wave" + size, 4, to -> FarLook.wave(settings, true, size, camera, to));
+			table.floats("damascium_Wave" + size, 4, to -> FarLook.wave(settings, size, camera, to));
 		}
 		for (int i = 0; i < Rings.MATRICES; i++) {
 			int number = i;
