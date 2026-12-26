@@ -165,6 +165,18 @@ class PerPixelTest {
 		assertFalse(merged.contains(" damascium_vwave = sin(time);\n\tdamascium_v"), "nobody changes that");
 	}
 
+	/** Handing it to a function that changes something else does not make a constant a variable. */
+	@Test
+	void constantsStayConstant() throws Exception {
+		var shader = shader(VERTEX.replace("void iris_main() {", """
+				const float sides[2] = float[2](1.0, 2.0);
+				void add(float more, inout vec3 to) { to += more; }
+				void iris_main() {
+					add(sides[gl_VertexID & 1], place);"""), FRAGMENT);
+		check(shader);
+		check(PerPixel.of(shader, 0));
+	}
+
 	@Test
 	void whatDependsOnTheSquareOfPixelsIsRefused() {
 		for (var asked : Set.of("dFdx(light.x * 2.0)", "fwidth(brightness)", "dFdy(kind)", "texture(noisetex, light).x * gl_FrontFacing",

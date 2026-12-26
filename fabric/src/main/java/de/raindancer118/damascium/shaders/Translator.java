@@ -45,6 +45,8 @@ final class Translator {
 	private static final String BACK_COLORS = "vec4 iris_BackColor; vec4 iris_BackSecondaryColor; vec4 iris_ClipVertex;";
 	/** Color and depth textures, whose content is another one after the depth was drawn. */
 	private static final Pattern DRAWN_TO = Pattern.compile("(color|depth)tex\\d+|gcolor|gdepth(tex)?|gnormal|composite|gaux[1-4]");
+	/** Uniforms that Iris knows even if the pack forgets to declare them. */
+	private static final List<String> OF_OBJECTS = List.of("entityId", "blockEntityId", "currentRenderedItemId");
 	/** The last number before 1. */
 	private static final String LAST_DEPTH = "0.99999994";
 
@@ -104,6 +106,11 @@ final class Translator {
 			declare(item, false);
 		}
 		declarations.beginPack();
+		for (var name : OF_OBJECTS) {
+			if (pack.stream().noneMatch(item -> name.equals(item.name()))) {
+				declareVariable(Item.variable("uniform", "int", name, ""), true);
+			}
+		}
 		for (var item : stage == Stage.FRAGMENT ? OutputLocations.assign(pack) : pack) {
 			declare(item, true);
 		}

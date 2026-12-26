@@ -231,8 +231,9 @@ final class PerPixel {
 		var resets = new StringBuilder();
 		for (var item : items) {
 			renamed(item).print(out);
-			boolean isGlobal = item.kind() == Item.Kind.VARIABLE && !item.rest().isEmpty() && !item.storage().equals("uniform");
-			if (isGlobal && changed.contains(item.name())) {
+			boolean mayChange = item.kind() == Item.Kind.VARIABLE && !item.rest().isEmpty() && !item.storage().equals("uniform")
+					&& !item.has("const");
+			if (mayChange && changed.contains(item.name())) {
 				resets.append(assignment(renamed(item)));
 			}
 		}

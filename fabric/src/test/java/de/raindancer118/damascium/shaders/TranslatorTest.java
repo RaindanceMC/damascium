@@ -207,6 +207,19 @@ class TranslatorTest {
 				.contains("int blockEntityId = iris_Entity.y;"));
 	}
 
+	/** Shrimple forgets one of them for the hand, and Iris knows them anyway. */
+	@Test
+	void theNumbersOfAnObjectWorkWithoutADeclaration() throws Exception {
+		String main = "varying vec4 color; void main() { gl_FragColor = color * currentRenderedItemId * blockEntityId; }";
+		var shader = translate(VERTEX, "uniform int blockEntityId; " + main);
+		assertTrue(flat(shader.sources.get(Stage.VERTEX)).contains("iris_pass4_currentRenderedItemId = iris_Entity.z;"),
+				shader.sources.toString());
+		shader = translate(Inputs.game(EnumSet.of(Inputs.Attribute.COLOR)), AlphaTest.OFF,
+				Map.of(Stage.VERTEX, VERTEX, Stage.FRAGMENT, main));
+		assertTrue(flat(shader.sources.get(Stage.FRAGMENT)).contains("uniform int currentRenderedItemId;"), shader.sources.toString());
+		assertFalse(fragment("void main() { gl_FragColor = vec4(1); }").contains("entityId"));
+	}
+
 	@Test
 	void theAlphaTestComesLast() throws Exception {
 		String fragment = "void main() { gl_FragData[0] = vec4(0.5); if (gl_FragCoord.x > 3.0) return; }";
