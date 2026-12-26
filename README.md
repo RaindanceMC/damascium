@@ -78,6 +78,32 @@ With a shader pack (Complementary Reimagined, 8 chunks):
 
 Each number is the better of two passes, and for building chunks the average of four places. Where there is a dash, nobody has measured. With Distant Horizons, all of the far terrain was there before anybody was measured.
 
+### Distant land
+
+8 chunks around the player and 128 chunks of distant land behind them, on another card: an RTX 2000 Ada with 16 GB, at 1920 × 1080. The others have Distant Horizons 3.4.1 with its own settings for that. All land was there before anybody was measured.
+
+| | Sodium and Distant Horizons | 17 mods and Distant Horizons | Damascium |
+| --- | ---: | ---: | ---: |
+| Standing in the jungle | 4.97 ms | 4.88 ms | **1.25 ms** |
+| Looking around in the jungle | 5.28 ms | 5.20 ms | **1.43 ms** |
+| At the coast | 3.68 ms | 3.61 ms | **1.72 ms** |
+| Looking around at a cliff | 3.41 ms | 3.32 ms | **1.94 ms** |
+| On the ground below the trees | 4.93 ms | 4.87 ms | **0.88 ms** |
+| Flying over the jungle | 4.99 ms | 4.99 ms | **2.10 ms** |
+| The slowest 1 % of frames while flying | 5.90 ms | 6.04 ms | **3.75 ms** |
+
+With Complementary Reimagined, the others with Iris:
+
+| | Sodium and Distant Horizons | 17 mods and Distant Horizons | Damascium |
+| --- | ---: | ---: | ---: |
+| Standing in the jungle | 10.1 ms | 12.0 ms | **7.94 ms** |
+| Looking around in the jungle | 10.4 ms | 12.7 ms | **8.03 ms** |
+| At the coast | 10.2 ms | 11.2 ms | **9.54 ms** |
+| Looking around at a cliff | 11.8 ms | 12.5 ms | **10.9 ms** |
+| On the ground below the trees | 10.4 ms | 12.1 ms | **7.26 ms** |
+| Flying over the jungle | 9.92 ms | 11.8 ms | **8.75 ms** |
+| The slowest 1 % of frames while flying | 11.1 ms | 13.6 ms | **10.8 ms** |
+
 ### Minecraft 26.4.1
 
 [Honeydusk](https://github.com/exocutor/honeydusk) draws waving plants, soft shadows and reflections in water without a shader pack. It only exists for the newest versions of Minecraft, so this is a race of its own: Honeydusk 1.2.0 as it comes, and once more with all of its effects turned off.
@@ -124,7 +150,7 @@ If a pack is too slow, lower *Shader resolution* below the list of packs. At 65 
 
 It is made for speed. On a hill with 128 chunks of distant land, a frame takes 8 ms on the Quadro T1000 at 1920 × 1080, and 25 ms with Complementary Reimagined. The profile *Fast* at a shader resolution of 65 % takes 5 ms, and puts together a sharp picture out of several.
 
-Nearly everything about it can be set, from the height of the waves to how often there are northern lights: 182 settings, with the important ones in front. Two profiles go the other way. *Rays* follows the light through the blocks around you, from the sun, from lamps and in mirrors. The last one is called *I bought the whole GPU, I'm gonna use the whole GPU*, and means it. The T1000 needs 0.4 s for one frame of it.
+Nearly everything about it can be set, from the height of the waves to how often there are northern lights: 183 settings, with the important ones in front. Two profiles go the other way. *Rays* follows the light through the blocks around you, from the sun, from lamps and in mirrors. The last one is called *I bought the whole GPU, I'm gonna use the whole GPU*, and means it. The T1000 needs 0.4 s for one frame of it.
 
 Its water does not show the lines of the texture at first. *Water texture* brings them back.
 
