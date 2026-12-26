@@ -104,6 +104,10 @@ What is off can take a bit longer than what is on: the drops of `gustyRain` are 
 
 Grass up to a few chunks only instead of everywhere saved 1.4 % at that place, so it always has one bar.
 
+## Shapes of blocks
+
+`tools/duel.sh prices damascium -Dduel.show=true -Dduel.prices=looks` stands in the jungle, 8 chunks, 1080p, this time on an RTX 2000 Ada. *Bushy leaves* take 0.41 → 0.61 ms there, and hardly any place has more leaves. Crops, petals, wool and redstone signs only cost something where such blocks are, and in the jungle there are none: their times did not move.
+
 ## The times
 
 | Setting | Value | Picture in ms | More | Bars |
