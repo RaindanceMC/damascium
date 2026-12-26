@@ -10,8 +10,10 @@ final class TileTree {
 		READY,
 		/** There is nothing to draw, because nobody knows anything about it. */
 		NOTHING,
-		/** The blocks themselves are there. */
+		/** The blocks themselves are there, and nothing else is needed. */
 		HIDDEN,
+		/** Not there yet, but the blocks themselves are, so nothing coarser has to stand in for it. */
+		SHOWN,
 		/** Not there yet. */
 		MISSING
 	}
@@ -138,7 +140,7 @@ final class TileTree {
 		}
 		wanted.add(tile);
 		// Whoever came from there still has the finer ones
-		return level > 0 && replace(tile);
+		return level > 0 && replace(tile) || state == State.SHOWN;
 	}
 
 	/** @return whether even the next finer level is too coarse at this distance */
@@ -196,7 +198,7 @@ final class TileTree {
 		for (int i = 0; i < 4; i++) {
 			long finer = TileKey.child(tile, i);
 			var state = tiles.state(finer);
-			if (state == State.MISSING) {
+			if (state == State.MISSING || state == State.SHOWN) {
 				drawn.size(before);
 				return false;
 			}

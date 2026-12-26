@@ -144,6 +144,26 @@ class TileTreeTest {
 		assertTrue(tree.standIns.isEmpty());
 	}
 
+	/** Whoever climbs high enough needs the tiles below as well, but sees the blocks until they are there. */
+	@Test
+	void nothingCoarseStandsInForBlocksThatAreThere() {
+		double near = 200;
+		var tree = new TileTree(tile -> {
+			int size = TileKey.blocks(TileKey.level(tile));
+			boolean isNear = Math.hypot(farther(TileKey.x(tile), size), farther(TileKey.z(tile), size)) < near;
+			return isNear ? State.SHOWN : State.READY;
+		});
+		tree.select(0, 0, REACH, CELL);
+		assertTrue(tree.isCovered());
+		assertTrue(tree.standIns.isEmpty());
+		assertFalse(tree.wanted.isEmpty());
+		tree.drawn.forEach(tile -> assertTrue(TileKey.level(tile) == 0 || TileKey.distance(tile, 0, 0) >= CELL, "coarse"));
+	}
+
+	private static double farther(int place, int size) {
+		return Math.max(Math.abs((double) place * size), Math.abs((place + 1.0) * size));
+	}
+
 	@Test
 	void theFinerOnesStayUntilTheCoarseOneIsThere() {
 		long coarse = TileKey.at(1, 1000, 0);

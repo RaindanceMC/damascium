@@ -111,6 +111,8 @@ public final class Horizon {
 	private final Surroundings surroundings = new Surroundings();
 	/** Tiles that end nearer than so many blocks are left out, because the chunks there are drawn. 0 if some of those are missing. */
 	private double insideBlocks;
+	/** The chunks are drawn up to there as well, but some packs let far terrain shine through. */
+	private double shownBlocks;
 	/** What is drawn from its blocks. Less with a shader pack, and that is found again for another chunk or another version. */
 	private NearSections near = NearSections.NONE;
 	private int nearVersion = -1;
@@ -425,9 +427,11 @@ public final class Horizon {
 		}
 		boolean areHere = surroundings.areHere(now, place, Math.max(1, chunks - READY_BLOCKS / CHUNK),
 				level.getChunkSource()::hasChunk);
+		double shown = areHere ? nearBlocks - READY_BLOCKS : 0;
 		double inside = areHere ? insideBlocks(camera, chunks) : 0;
-		if (inside != insideBlocks) {
+		if (inside != insideBlocks || shown != shownBlocks) {
 			insideBlocks = inside;
+			shownBlocks = shown;
 			selectedFor = null;
 		}
 		int height = SectionPos.blockToSectionCoord(camera.y);
@@ -512,19 +516,19 @@ public final class Horizon {
 
 	private State state(long tile) {
 		var entry = meshes.use(tile, now);
-		if (isInside(tile)) {
+		if (isWithin(tile, insideBlocks)) {
 			return State.HIDDEN;
 		}
 		lookedAt.add(tile);
 		if (entry.hasToLookAgain()) {
 			emptyTiles.add(tile);
 		}
-		return entry.state;
+		return entry.state == State.MISSING && isWithin(tile, shownBlocks) ? State.SHOWN : entry.state;
 	}
 
 	/** @return whether all of it is so near that no chunk of it will go soon, and that they are there */
-	private boolean isInside(long tile) {
-		if (insideBlocks <= 0) {
+	private boolean isWithin(long tile, double blocks) {
+		if (blocks <= 0) {
 			return false;
 		}
 		int size = TileKey.blocks(TileKey.level(tile));
@@ -532,7 +536,7 @@ public final class Horizon {
 				Math.abs((TileKey.x(tile) + 1.0) * size - selectedFor.x));
 		double z = Math.max(Math.abs((double) TileKey.z(tile) * size - selectedFor.z),
 				Math.abs((TileKey.z(tile) + 1.0) * size - selectedFor.z));
-		return Math.sqrt(x * x + z * z) < insideBlocks;
+		return Math.sqrt(x * x + z * z) < blocks;
 	}
 
 	private void select(Vec3 camera) {
