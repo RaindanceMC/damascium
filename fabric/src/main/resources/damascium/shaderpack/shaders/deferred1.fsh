@@ -125,9 +125,6 @@ vec3 lightLevel(vec3 world, vec2 levels) {
 // The back of a name tag is see-through and leaves no depth, so the light only finds sky there. What it did to the empty buffer happens to the sky
 vec3 behindTags(vec3 sky, vec3 color) {
 	vec3 empty = colortex0ClearColor.rgb;
-	if (all(lessThan(abs(color - empty), vec3(0.003)))) {
-		return sky;
-	}
 	return sky * toLight(min(color / empty, 1.0)) + toLight(max(color, empty)) - toLight(empty);
 }
 
@@ -264,8 +261,7 @@ void main() {
 				gloss = glossOfMap(what.y, unpack2(data.w).x, paint);
 			}
 #endif
-			// With all of its relief, polished stone would mirror something else in each of its pixels
-			vec3 up = normalize(mix(unpackNormal(data.y), normal, 0.2));
+			vec3 up = normal;
 			if (puddle > 0.0) {
 				gloss = Gloss(mix(gloss.mirror, 0.03, puddle), mix(gloss.polish, 1.0, puddle), mix(gloss.tint, vec3(1.0), puddle));
 				up = mix(normal, unpackNormal(data.y), puddle);
@@ -275,6 +271,8 @@ void main() {
 				up = normalize(up);
 			}
 			if (gloss.polish > 0.0) {
+				// With all of its relief, polished stone would mirror something else in each of its pixels
+				up = puddle > 0.0 ? up : normalize(mix(unpackNormal(data.y), normal, 0.2));
 				vec3 towards = scene / away;
 				float flat_ = square(square(1.0 - saturate(-dot(towards, up))));
 				float mirror = min(gloss.mirror + (1.0 - gloss.mirror) * flat_ * gloss.polish, 1.0);
@@ -361,7 +359,8 @@ void main() {
 		// Its colors would drown in the bright rim of the sky
 		picture = picture * (1.0 - 0.30 * saturate(bands.r + bands.g + bands.b)) + bands * sunLight() * 0.16;
 	}
-	if (seen == NOTHING) {
+	// Names leave their material even without a depth. If that is from a picture before, the first buffer is empty and nothing changes
+	if (seen == NOTHING && material == CREATURE) {
 		picture = behindTags(picture, texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb);
 	}
 	behindWater = seen != NOTHING && cameraPosition.y > CLOUD_LOW ? belowClouds : picture;
