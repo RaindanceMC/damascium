@@ -199,7 +199,7 @@ final class ProofQuads {
 	}
 
 	/** @return those that are in front, found by halving the range for as long as there is one in it */
-	private static IntStream narrow(int[] quads, boolean areListed) {
+	static IntStream narrow(int[] quads, boolean areListed) {
 		if (countPixels(quads, areListed) == 0) {
 			return IntStream.empty();
 		}

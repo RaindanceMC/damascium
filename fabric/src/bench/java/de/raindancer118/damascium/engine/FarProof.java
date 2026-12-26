@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.FloatBuffer;
+import java.util.function.IntSupplier;
 import java.util.stream.IntStream;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -64,12 +65,19 @@ public final class FarProof {
 			draw(plants);
 		}
 		GL11C.glReadPixels(0, 0, width, height, GL11C.GL_RGBA, GL11C.GL_FLOAT, faces);
-		TerrainRenderer.release();
 		read(depthTexture, full);
+		if (IntStream.range(0, width * height).anyMatch(i -> full.get(i) < real.get(i))) {
+			GL45C.glTextureSubImage2D(depthTexture, 0, 0, 0, width, height, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, real);
+			nameMissing(terrain, with.solid(), FarTerrain.SOLID, solid, picture);
+			nameMissing(terrain, with.plants(), FarTerrain.PLANTS, plants, picture);
+			GL45C.glTextureSubImage2D(depthTexture, 0, 0, 0, width, height, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, full);
+		}
+		TerrainRenderer.release();
 		for (int i = 0; i < width * height; i++) {
 			if (full.get(i) < real.get(i) && missing++ < SHOWN) {
-				System.out.printf("DUEL far terrain is missing at %d, %d of picture %d: depth %a, but %a without a test and %a before%n",
-						i % width, i / width, frames, real.get(i), full.get(i), before.get(i));
+				System.out.printf("DUEL far terrain is missing at %d, %d of picture %d, seen from %.5f %.5f %.5f: "
+						+ "depth %a, but %a without a test and %a before%n", i % width, i / width, frames, camera.x, camera.y, camera.z,
+						real.get(i), full.get(i), before.get(i));
 			}
 			extra += full.get(i) > real.get(i) ? 1 : 0;
 			covered += full.get(i) < before.get(i) ? 1 : 0;
@@ -88,6 +96,34 @@ public final class FarProof {
 		frames++;
 		all += solid.length + plants.length;
 		drawn += CullingNumbers.quads(terrain.visible.last);
+	}
+
+	/** Says which faces are in front of the picture that is there. */
+	private static void nameMissing(FarTerrain terrain, IntSupplier program, int layer, int[] faces, FarTerrain.Picture picture) {
+		if (faces.length == 0) {
+			return;
+		}
+		if (layer == FarTerrain.SOLID) {
+			RenderSystem.enableCull();
+		}
+		terrain.bindListed(program, layer, picture);
+		RenderSystem.enableDepthTest();
+		RenderSystem.depthMask(false);
+		RenderSystem.colorMask(false, false, false, false);
+		RenderSystem.depthFunc(GL11C.GL_LESS);
+		int[] found = ProofQuads.narrow(faces, true).limit(SHOWN).toArray();
+		RenderSystem.depthFunc(GL11C.GL_LEQUAL);
+		RenderSystem.colorMask(true, true, true, true);
+		RenderSystem.depthMask(true);
+		var camera = picture.viewpoint().camera();
+		for (int face : found) {
+			var mesh = terrain.listed.stream().filter(one -> face >= one.first && face < one.first + one.count).findFirst().orElseThrow();
+			int[] words = new int[FarQuads.BYTES / 4];
+			GL45C.glGetNamedBufferSubData(terrain.entries.id(), (long) face * FarQuads.BYTES, words);
+			System.out.printf("DUEL the missing face has side %d, from the camera %.5f %.5f %.5f, size %d %d, layer %d%n", words[2] >>> 29,
+					mesh.x + (words[0] & 0xFFFF) - camera.x, mesh.y + (words[0] >>> 16) - camera.y, mesh.z + (words[1] & 0xFFFF) - camera.z,
+					words[1] >>> 16, words[2] & 0xFFFF, layer);
+		}
 	}
 
 	private static int[] entries(FarTerrain terrain, int layer) {
