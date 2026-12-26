@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.horizon;
 
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.concurrent.TimeUnit;
@@ -15,17 +15,34 @@ import net.minecraft.world.level.biome.Biome;
 final class RemoteTiles {
 	/** At a time, so that what is near later on does not have to wait for long. */
 	private static final int MOST_ON_THEIR_WAY = 2 * TileMessage.Question.MOST;
-	/** Until somebody looks whether a tile is still the same. */
+	/**
+	 * Until somebody looks whether a tile is still the same: at first soon, since a server that has just been asked for the first time only
+	 * begins to read its world. Each time there is nothing new it takes twice as long, up to the last one.
+	 */
+	private static final long FIRST_PATIENCE_NANOS = TimeUnit.SECONDS.toNanos(1);
 	private static final long PATIENCE_NANOS = TimeUnit.MINUTES.toNanos(1);
+	/** Until then the first one has grown to the last. */
+	private static final int MOST_STEPS = 6;
 	/** An answer that takes longer does not come any more. */
 	private static final long LOST_NANOS = TimeUnit.SECONDS.toNanos(20);
+
+	private static final class Asked {
+		long time;
+		boolean isAnswered;
+		/** How often in a row there was nothing new. */
+		int steps;
+
+		boolean isDue(long now) {
+			return now - time > (isAnswered ? Math.min(FIRST_PATIENCE_NANOS << steps, PATIENCE_NANOS) : PATIENCE_NANOS);
+		}
+	}
 
 	private final Consumer<TileMessage.Question> server;
 	private final ResourceLocation world;
 	private final Registry<Biome> biomes;
 	private final TileKeeper keeper;
-	/** When somebody has asked for a tile last. */
-	private final Long2LongOpenHashMap asked = new Long2LongOpenHashMap();
+	/** All tiles that somebody has ever asked for. Only for whoever holds its lock. */
+	private final Long2ObjectOpenHashMap<Asked> asked = new Long2ObjectOpenHashMap<>();
 	/** What goes into the next question. */
 	private final LongArrayList question = new LongArrayList();
 	/** Which version of each tile is here. Only for the thread of the keeper, and so is the next one. */
@@ -71,10 +88,18 @@ final class RemoteTiles {
 		}
 		int most = Math.min(TileMessage.Question.MOST, MOST_ON_THEIR_WAY - onTheirWay.get());
 		question.clear();
-		for (int end = Math.min(tiles.size(), next + 8 * TileMessage.Question.MOST); next < end && question.size() < most; next++) {
-			long tile = tiles.getLong(next);
-			if (!asked.containsKey(tile) || now - asked.get(tile) > PATIENCE_NANOS) {
-				asked.put(tile, now);
+		synchronized (asked) {
+			for (int end = Math.min(tiles.size(), next + 8 * TileMessage.Question.MOST); next < end && question.size() < most; next++) {
+				long tile = tiles.getLong(next);
+				var last = asked.get(tile);
+				if (last == null) {
+					last = new Asked();
+					asked.put(tile, last);
+				} else if (!last.isDue(now)) {
+					continue;
+				}
+				last.time = now;
+				last.isAnswered = false;
 				question.add(tile);
 			}
 		}
@@ -110,6 +135,13 @@ final class RemoteTiles {
 		}
 		hasAnswered = true;
 		onTheirWay.updateAndGet(count -> Math.max(0, count - 1));
+		synchronized (asked) {
+			var last = asked.get(answer.tile());
+			if (last != null) {
+				last.isAnswered = true;
+				last.steps = answer.columns() == null ? Math.min(last.steps + 1, MOST_STEPS) : 0;
+			}
+		}
 		keeper.now(data -> {
 			if (awaited.remove(answer.tile()) && answer.columns() != null) {
 				data.replace(answer.tile(), answer.columns().columns(biomes));

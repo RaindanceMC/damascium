@@ -14,6 +14,7 @@ final class Joined {
 	private static final String ADDRESS = System.getProperty("duel.join", "");
 	static final boolean IS_WANTED = !ADDRESS.isEmpty();
 	private static final int SETTLE_SECONDS = Integer.getInteger("duel.settle", 20);
+	private static final int REPORT_SECONDS = 5;
 
 	private Joined() {}
 
@@ -24,18 +25,23 @@ final class Joined {
 	}
 
 	static void plan() {
-		Steps.add(() -> {
-			WorldClock.start();
-			Steps.pause(SETTLE_SECONDS);
-		});
+		Steps.add(WorldClock::start);
+		for (int second = 0; second < SETTLE_SECONDS; second += REPORT_SECONDS) {
+			Steps.add(() -> Steps.pause(REPORT_SECONDS));
+			Steps.add(Joined::report);
+		}
 		Steps.add(WorldClock::awaitHorizon);
 		Steps.add(() -> {
-			var game = Minecraft.getInstance();
-			System.out.printf("DUEL joined %s after %.1f s: %s%n", game.getConnection().serverBrand(), WorldClock.sinceStart(),
-					game.levelRenderer.getSectionStatistics());
-			game.options.hideGui = true;
+			report();
+			Minecraft.getInstance().options.hideGui = true;
 		});
 		Steps.add(() -> Steps.pause(1));
 		Steps.add(() -> Output.screenshot("joined"));
+	}
+
+	private static void report() {
+		var game = Minecraft.getInstance();
+		System.out.printf("DUEL joined %s after %.1f s: %d chunks, %s%n", game.getConnection().serverBrand(), WorldClock.sinceStart(),
+				game.level.getChunkSource().getLoadedChunksCount(), game.levelRenderer.getSectionStatistics());
 	}
 }

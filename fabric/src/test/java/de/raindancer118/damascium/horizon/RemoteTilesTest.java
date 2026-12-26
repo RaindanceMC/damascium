@@ -141,4 +141,51 @@ class RemoteTilesTest {
 		assertTrue(questions.isEmpty());
 		assertNotNull(ask(70 * SECOND, TILE));
 	}
+
+	private boolean isAskedFor(long now) {
+		remote.ask(LongArrayList.of(TILE), now);
+		now(data -> null);
+		return questions.poll() != null;
+	}
+
+	/** Right after somebody has come, the server only begins to read its world. */
+	@Test
+	void asksSoonForWhatNobodyKnew() {
+		var nothing = new Answer(WORLD, TILE, 0, null);
+		assertTrue(isAskedFor(10 * SECOND));
+		remote.take(nothing);
+		assertFalse(isAskedFor(11 * SECOND));
+		assertTrue(isAskedFor(13 * SECOND));
+		remote.take(nothing);
+		assertFalse(isAskedFor(16 * SECOND));
+		assertTrue(isAskedFor(18 * SECOND));
+	}
+
+	/** While the server reads its world, a coarse tile grows for a while. */
+	@Test
+	void asksSoonForWhatHasJustChanged() {
+		assertTrue(isAskedFor(10 * SECOND));
+		var answer = answer(tile());
+		remote.take(answer);
+		assertTrue(isAskedFor(13 * SECOND));
+		long now = 13 * SECOND;
+		for (int wait = 2; wait < 60; wait *= 2) {
+			remote.take(new Answer(WORLD, TILE, answer.version(), null));
+			assertFalse(isAskedFor(now + (wait - 1) * SECOND));
+			now += (wait + 1) * SECOND;
+			assertTrue(isAskedFor(now));
+		}
+		remote.take(answer(tile()));
+		assertTrue(isAskedFor(now + 3 * SECOND));
+	}
+
+	@Test
+	void neverWaitsLongerThanAMinute() {
+		long now = SECOND;
+		for (int i = 0; i < 100; i++) {
+			assertTrue(isAskedFor(now));
+			remote.take(new Answer(WORLD, TILE, 0, null));
+			now += 61 * SECOND;
+		}
+	}
 }
