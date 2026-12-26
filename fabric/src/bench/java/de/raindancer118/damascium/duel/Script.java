@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import net.minecraft.client.Minecraft;
 
 /** Pictures of any fighter: -Dduel.script=file with lines like "command time set noon", "wait 3" and "shot name". */
 final class Script {
@@ -11,7 +12,11 @@ final class Script {
 
 	private Script() {}
 
-	static void plan() {
+	static void plan(Minecraft game) {
+		Steps.add(() -> {
+			game.options.renderDistance().set(Integer.getInteger("duel.rd", 8));
+			game.options.broadcastOptions();
+		});
 		try {
 			for (var line : Files.readAllLines(Path.of(FILE))) {
 				var words = line.strip().split(" ", 2);

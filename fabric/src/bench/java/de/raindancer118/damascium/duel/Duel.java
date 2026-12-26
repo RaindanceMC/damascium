@@ -230,7 +230,7 @@ public final class Duel {
 	private static void plan(Minecraft game) {
 		Steps.add(() -> quieten(game));
 		if (Script.FILE != null) {
-			Script.plan();
+			Script.plan(game);
 			planEnd(game);
 			return;
 		}
