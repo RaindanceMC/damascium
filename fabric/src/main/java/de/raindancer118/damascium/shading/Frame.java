@@ -358,9 +358,10 @@ public final class Frame {
 		return pipeline != null && pipeline.properties.flag("rain.depth", false);
 	}
 
-	/** Whether the pack wants no drops on the ground. */
+	/** Whether the pack wants no drops on the ground. They fall between two pictures. */
 	public static boolean hidesDrops() {
-		return pipeline != null && !pipeline.properties.weatherParticles();
+		var pack = Shading.pipeline();
+		return pack != null && !pack.properties.weatherParticles();
 	}
 
 	/** How long the world is already being drawn, starts again every hour. */

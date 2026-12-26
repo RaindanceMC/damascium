@@ -20,6 +20,7 @@ final class DistantDraws {
 	/** Draws what is listed in {@link FarTerrain}. */
 	static void draw(DistantTerrain distant, DistantTerrain.Part part, boolean isOpaque) {
 		RenderSystem.enableDepthTest();
+		RenderSystem.depthMask(true);
 		RenderSystem.depthFunc(GL_LEQUAL);
 		if (isOpaque) {
 			RenderSystem.disableBlend();
