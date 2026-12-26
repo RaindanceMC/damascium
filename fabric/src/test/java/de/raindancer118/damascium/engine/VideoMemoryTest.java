@@ -27,6 +27,13 @@ class VideoMemoryTest {
 	void trustsCardsWithoutMemoryOfTheirOwn() {
 		assertTrue(VideoMemory.hasRoom(3 * GIGABYTE / 2, GIGABYTE / 2, 0));
 		assertTrue(VideoMemory.hasRoom(3 * GIGABYTE, GIGABYTE, 0));
+		assertEquals(Long.MAX_VALUE, VideoMemory.left(GIGABYTE / 2, 0));
+	}
+
+	@Test
+	void onlyKnowsWhatIsLeftOnCardsWithMemoryOfTheirOwn() {
+		assertEquals(GIGABYTE / 8, VideoMemory.left(4 * GIGABYTE, GIGABYTE / 8));
+		assertEquals(Long.MAX_VALUE, VideoMemory.left(0, GIGABYTE / 8));
 	}
 
 	@Test

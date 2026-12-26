@@ -13,6 +13,7 @@ import org.lwjgl.opengl.NVXGPUMemoryInfo;
 public final class VideoMemory {
 	/** With so few chunks no card should be full. */
 	static final int ENOUGH = 8;
+	private static final int MOST_ERRORS = 16;
 	private static final long KILOBYTE = 1024;
 	private static final long GIGABYTE = 1L << 30;
 
@@ -25,6 +26,7 @@ public final class VideoMemory {
 				: 0;
 	}
 
+	/** @return in bytes. If nobody knows, there is always enough */
 	private static long free() {
 		if (GL.getCapabilities().GL_NVX_gpu_memory_info) {
 			return KILOBYTE * GL11C.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX);
@@ -35,6 +37,30 @@ public final class VideoMemory {
 			return KILOBYTE * kilobytes[0];
 		}
 		return Long.MAX_VALUE;
+	}
+
+	/** @return how much all programs together have left of the card, in bytes. If nobody knows, there is always enough */
+	public static long left() {
+		return left(all(), free());
+	}
+
+	/** Cards inside of a processor only tell about the part that is set aside for them, and that is always full. */
+	static long left(long all, long free) {
+		return all <= GIGABYTE ? Long.MAX_VALUE : free;
+	}
+
+	/** @return whether something before this needed more memory than there is. The driver has to catch up first, so this is slow */
+	static boolean ranOut() {
+		boolean ranOut = false;
+		// Without a limit this would never end once the driver is gone
+		for (int i = 0; i < MOST_ERRORS; i++) {
+			int error = GL11C.glGetError();
+			if (error == GL11C.GL_NO_ERROR) {
+				break;
+			}
+			ranOut |= error == GL11C.GL_OUT_OF_MEMORY;
+		}
+		return ranOut;
 	}
 
 	/** Whether so many bytes leave half of the card for the rest of the game. Nobody can wait for pictures that do not fit. */
@@ -56,9 +82,9 @@ public final class VideoMemory {
 	}
 
 	/**
-	 * Up to half of the card nobody asks, other programs make room if they have to. Beyond that a 16th stays free for pictures and shadows.
-	 * With a gigabyte or less it is a card inside of a processor, which also takes ordinary memory and only tells about the part set aside
-	 * for it.
+	 * Up to half of the card nobody asks. If other programs have the rest, {@link Buffer} goes on in the memory of the computer. Beyond
+	 * that a 16th stays free for pictures and shadows. With a gigabyte or less it is a card inside of a processor, which also takes
+	 * ordinary memory and only tells about the part set aside for it.
 	 */
 	static boolean hasRoom(long used, long all, long free) {
 		return all > 0 && (all <= GIGABYTE || used < all / 2) || free > Math.max(all / 16, GIGABYTE / 4);

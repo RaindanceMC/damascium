@@ -21,7 +21,7 @@ final class QuadMemory {
 	/**
 	 * @param wanted how many quads there will probably be
 	 * @param most how many there can ever be
-	 * @param afterGrowing gets the new capacity. Whatever else there is for each quad has to follow
+	 * @param afterGrowing gets the capacity after the buffers have changed. Whatever else there is for each quad has to follow
 	 */
 	QuadMemory(float wanted, int most, IntConsumer afterGrowing) {
 		this.most = most;
@@ -49,10 +49,19 @@ final class QuadMemory {
 				arena.give(first, quads);
 				return -1;
 			}
-			arena.settle(first, quads, (from, count) -> shares
-					.forEach(share -> share.buffer.occupy((long) from * share.bytes, (long) count * share.bytes)));
+			arena.settle(first, quads, this::occupy);
 		}
 		return first;
+	}
+
+	private void occupy(int first, int quads) {
+		boolean isElsewhere = false;
+		for (var share : shares) {
+			isElsewhere |= share.buffer.occupy((long) first * share.bytes, (long) quads * share.bytes);
+		}
+		if (isElsewhere) {
+			afterGrowing.accept(arena.capacity());
+		}
 	}
 
 	void give(int first, int quads) {
@@ -79,8 +88,11 @@ final class QuadMemory {
 
 	private void grow(int quads) {
 		if (VideoMemory.hasRoom(bytes())) {
-			arena.grow(Arena.grown(arena.capacity(), quads, growsInPlace(), most));
-			shares.forEach(share -> share.buffer.ensure((long) arena.capacity() * share.bytes, true));
+			int capacity = Arena.grown(arena.capacity(), quads, growsInPlace(), most);
+			shares.forEach(share -> share.buffer.ensure((long) capacity * share.bytes, true));
+			if (shares.stream().allMatch(share -> share.buffer.size() >= (long) capacity * share.bytes)) {
+				arena.grow(capacity);
+			}
 			afterGrowing.accept(arena.capacity());
 		}
 	}

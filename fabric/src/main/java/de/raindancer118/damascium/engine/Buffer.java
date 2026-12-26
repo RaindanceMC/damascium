@@ -43,7 +43,7 @@ final class Buffer {
 	private Buffer(long reserved, long size) {
 		id = create(reserved, ARBSparseBuffer.GL_SPARSE_STORAGE_BIT_ARB);
 		this.reserved = reserved;
-		commit(size);
+		ensure(size, false);
 	}
 
 	/** How much of a buffer shaders can see. */
@@ -86,8 +86,10 @@ final class Buffer {
 			if (recycled.reserved == reserved) {
 				RECYCLED.remove(recycled);
 				// A little more will be needed soon enough
-				if (recycled.size < size || recycled.size > size + size / 4) {
-					recycled.commit(size);
+				if (recycled.size > size + size / 4) {
+					recycled.shrink(size);
+				} else {
+					recycled.ensure(size, false);
 				}
 				return recycled;
 			}
@@ -104,19 +106,28 @@ final class Buffer {
 		return PAGE == 0 ? size : (size + PAGE - 1) / PAGE * PAGE;
 	}
 
-	/** Gets or gives back memory for the addresses, so that it is enough for that many bytes. */
-	private void commit(long needed) {
+	/**
+	 * Gets or gives back memory for the addresses, so that it is enough for that many bytes.
+	 * @return false if the card is full
+	 */
+	private boolean commit(long needed) {
 		long to = pages(needed);
-		if (to != size) {
-			commit(Math.min(size, to), Math.max(size, to), to > size);
+		if (to != size && !commit(Math.min(size, to), Math.max(size, to), to > size)) {
+			return false;
 		}
 		size = to;
+		return true;
 	}
 
-	private void commit(long from, long to, boolean isNeeded) {
+	/**
+	 * Pages are always on the card. If other programs have filled it, the driver refuses to give any, and drawing from addresses without
+	 * them can crash it.
+	 */
+	private boolean commit(long from, long to, boolean isNeeded) {
 		// Drivers may leave out the variant without binding
 		bind(GL31C.GL_COPY_WRITE_BUFFER);
 		ARBSparseBuffer.glBufferPageCommitmentARB(GL31C.GL_COPY_WRITE_BUFFER, from, to - from, isNeeded);
+		return !isNeeded || !VideoMemory.ranOut();
 	}
 
 	/** Gives back the memory of a part, if it came page by page. Until {@link #occupy} nobody may expect anything there. */
@@ -132,11 +143,12 @@ final class Buffer {
 		}
 	}
 
-	/** Gets memory for a part that may have none. */
-	void occupy(long offset, long length) {
-		if (reserved > 0) {
-			commit(offset / PAGE * PAGE, Math.min(pages(offset + length), size), true);
-		}
+	/**
+	 * Gets memory for a part that may have none.
+	 * @return whether the buffer is a new one now, which has to be bound again
+	 */
+	boolean occupy(long offset, long length) {
+		return reserved > 0 && !commit(offset / PAGE * PAGE, Math.min(pages(offset + length), size), true) && replace(size, true);
 	}
 
 	boolean growsInPlace() {
@@ -164,20 +176,31 @@ final class Buffer {
 		if (needed <= size) {
 			return false;
 		}
-		if (reserved > 0 && pages(needed) <= reserved) {
-			commit(needed);
+		if (reserved > 0 && pages(needed) <= reserved && commit(needed)) {
 			return false;
 		}
-		reserved = 0;
+		return replace(growsInPlace() ? needed : Math.max(needed, size + size / 2), keep);
+	}
+
+	/**
+	 * Goes on with an ordinary buffer. The driver may put that into the memory of the computer, which is slower but works.
+	 * @return false if there is no room for that either, then everything stays as it is
+	 */
+	private boolean replace(long bigger, boolean keep) {
 		// Only whole numbers can be cleared, and half of a size need not end with one
-		long bigger = Math.max(needed, size + size / 2) + 15 & -16;
+		bigger = bigger + 15 & -16;
 		int next = create(bigger, 0);
+		if (VideoMemory.ranOut()) {
+			GL15C.glDeleteBuffers(next);
+			return false;
+		}
 		if (keep) {
 			copy(id, next, size);
 		}
 		GL15C.glDeleteBuffers(id);
 		id = next;
 		size = bigger;
+		reserved = 0;
 		return true;
 	}
 
@@ -273,11 +296,8 @@ final class Buffer {
 
 	/** Instead of {@link #delete}, for somebody who probably needs the same again right away. Nobody else may write to it any more. */
 	void recycle() {
-		if (reserved > 0) {
-			if (hasHoles) {
-				occupy(0, size);
-				hasHoles = false;
-			}
+		if (reserved > 0 && (!hasHoles || commit(0, size, true))) {
+			hasHoles = false;
 			RECYCLED.add(this);
 		} else {
 			delete();
