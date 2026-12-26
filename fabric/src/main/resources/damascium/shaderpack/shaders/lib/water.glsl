@@ -75,7 +75,7 @@ vec3 ringsAt(vec2 at, float wide) {
 		float behind = front - away;
 		// Short waves in front, longer ones after them
 		float phase = behind * 13.0 / (1.0 + 0.35 * ring.z);
-		float strength = smoothstep(-0.10, 0.12, behind) * exp(-square(behind / (0.45 + 0.32 * ring.z))) * exp(-0.45 * ring.z) / (1.0 + 0.22 * away);
+		float strength = smoothstep(-0.10, 0.12, behind) * exp(-square(behind / (0.75 + 0.45 * ring.z))) * exp(-0.38 * ring.z) / (1.0 + 0.22 * away);
 		rings += vec3(way / max(away, 0.05) * cos(phase) * smoothstep(0.02, 0.10, away), sin(phase)) * strength * ring.w;
 	}
 	return rings * 0.85 * smoothstep(0.30, 0.06, wide) * RINGS / 100.0;
