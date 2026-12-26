@@ -227,7 +227,8 @@ public final class FarTerrain {
 
 	/** @return in small steps what compiles the programs, see {@link ProgramPreparation} */
 	static List<Runnable> preparation() {
-		return Stream.concat(Stream.of(FarTerrain::pickProgram, FarTerrain::cullProgram), NearEdge.preparation().stream()).toList();
+		return Stream.concat(Stream.of(FarTerrain::pickProgram, FarTerrain::cullProgram, RingCheck::program),
+				NearEdge.preparation().stream()).toList();
 	}
 
 	private static Program pickProgram() {

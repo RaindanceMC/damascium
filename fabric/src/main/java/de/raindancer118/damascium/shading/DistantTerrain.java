@@ -8,6 +8,7 @@ import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.FarLight;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.FarTextures;
+import de.raindancer118.damascium.engine.RingCheck;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Blend;
 import de.raindancer118.damascium.shaders.Directives;
@@ -105,6 +106,8 @@ final class DistantTerrain {
 	/** This and the next one are null if the pack has programs for far terrain. */
 	private final JoinedDepth joined;
 	private final PlainTexture plain;
+	/** Null if the pack does not know that there is far terrain, then it cannot leave out any. */
+	private final RingCheck ring;
 	/** Holds nothing but the depth that is drawn into. */
 	private int clearing;
 	/** Whether anything was drawn into the depth since it was cleared. */
@@ -118,6 +121,7 @@ final class DistantTerrain {
 				&& pipeline.dimension.program(ProgramId.TERRAIN_SOLID) != null;
 		joined = areForNear ? new JoinedDepth(pipeline) : null;
 		plain = areForNear ? new PlainTexture() : null;
+		ring = areForNear ? null : new RingCheck();
 		if (areForNear) {
 			terrain = near(ProgramId.TERRAIN_SOLID, DistantInputs.nearby(corners(true, false), false));
 			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(corners(true, true), true));
@@ -367,6 +371,21 @@ final class DistantTerrain {
 		}
 	}
 
+	/** Once the whole world is there. */
+	void lookAtRing() {
+		// From below the water, packs often show nothing of what is far away
+		if (ring != null && !Frame.isInFluid()) {
+			var world = pipeline.world;
+			ring.look(pipeline.depth(), world.projection, depths[0], world.distance.projection, world.view, world.camera().y,
+					pipeline.width(), pipeline.height());
+		}
+	}
+
+	/** @return as {@link TerrainPasses#fillsRing} */
+	boolean fillsRing(double begin, double end, double sea) {
+		return ring == null || ring.isFilled(begin, end, sea);
+	}
+
 	/** @return as {@link TerrainPasses#depthBehind} */
 	int depthBehind() {
 		return areForNear ? joined.texture() : 0;
@@ -437,9 +456,13 @@ final class DistantTerrain {
 		restoresBlending = part.variant.use(pipeline);
 		if (part.uniforms == OPAQUE) {
 			pipeline.units.bind(TextureUnits.NEAR_DEPTH, pipeline.depth());
-			glProgramUniform1i(part.id(), part.location(IS_NEAR_DRAWN), pipeline.skyBehindTerrain.coversDistant() ? 1 : 0);
+			glProgramUniform1i(part.id(), part.location(IS_NEAR_DRAWN), leavesOutHidden() ? 1 : 0);
 		}
 		isDirty |= !isShadow();
+	}
+
+	private boolean leavesOutHidden() {
+		return pipeline.skyBehindTerrain.coversDistant() && (ring == null || !ring.wantsHidden());
 	}
 
 	/** While the shadow is drawn, Distant Horizons only comes when it is called. */
@@ -508,6 +531,9 @@ final class DistantTerrain {
 		}
 		glDeleteTextures(depths);
 		glDeleteFramebuffers(clearing);
+		if (ring != null) {
+			ring.delete();
+		}
 		if (areForNear) {
 			joined.delete();
 			plain.delete();

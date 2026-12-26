@@ -1,18 +1,14 @@
 package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL31C;
-import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL42C;
 import org.lwjgl.opengl.GL43C;
-import org.lwjgl.opengl.GL44C;
-import org.lwjgl.opengl.GL45C;
 
 /**
  * What the programs of a shader pack do to the corners of the terrain, as told by the corners themselves. They may move them: leaves in the
@@ -51,9 +47,6 @@ final class CornerFeedback {
 	private static final float[] PROBES = {4, 40, 400};
 	private static final float ASIDE = 0.25F;
 
-	/** So many frames without a stamp, and the fence is asked after all. */
-	private static final int PATIENCE = 16;
-
 	/** The same for all that are blended. */
 	private static final int LAYERS = 4;
 
@@ -72,24 +65,11 @@ final class CornerFeedback {
 
 	private final Buffer reports = new Buffer(REPORT_BYTES);
 	private final Buffer nothing = new Buffer(SHIFT_BYTES);
-	private final int copy = GL45C.glCreateBuffers();
-	/** Of {@link #copy}. It stays mapped, because asking for a value would wait for everything that is queued. */
-	private final ByteBuffer answer;
-	/** Signals that the copy is there, 0 without one on its way. */
-	private long fence;
-	/** Behind the fence. Asking for that one instead makes the thread of the driver finish first. */
-	private long stamp;
-	private int unanswered;
+	private final ReadBack answers = new ReadBack(REPORT_BYTES);
 
 	CornerFeedback() {
 		reports.clear();
 		nothing.write(NOTHING_FOUND);
-		int flags = GL44C.GL_MAP_READ_BIT | GL44C.GL_MAP_PERSISTENT_BIT | GL44C.GL_MAP_COHERENT_BIT;
-		GL45C.glNamedBufferStorage(copy, REPORT_BYTES, flags);
-		answer = GL45C.glMapNamedBufferRange(copy, 0, REPORT_BYTES, flags);
-		if (answer == null) {
-			throw new IllegalStateException("The graphics card shares no memory");
-		}
 	}
 
 	/** Lets the next draws report to the storage buffer with this number. */
@@ -205,19 +185,14 @@ final class CornerFeedback {
 	void update() {
 		RenderSystem.assertOnRenderThread();
 		turn = (turn + TURN) % FaceTilt.SPACING;
-		if (fence == 0) {
-			GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
-			GL45C.glCopyNamedBufferSubData(reports.id(), copy, 0, 0, REPORT_BYTES);
+		if (!answers.isAsked()) {
+			answers.ask(reports);
 			// The shift is still needed for what blends
 			reports.clear(SHIFT_BYTES, REPORT_BYTES - SHIFT_BYTES);
-			fence = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-			stamp = GpuClock.stamp();
-			unanswered = 0;
 			return;
 		}
-		if (GpuClock.isKnown(stamp) || ++unanswered > PATIENCE && isSignaled()) {
-			GL32C.glDeleteSync(fence);
-			fence = 0;
+		var answer = answers.take();
+		if (answer != null) {
 			isShaken |= isShift(answer.getInt(0)) || isShift(answer.getInt(4));
 			for (int layer = 0; layer < LAYERS; layer++) {
 				movements[layer].take(answer.getInt(MOVED + 4 * layer) / 1024F, answer.getInt(SHOWN + 4 * layer) != 0);
@@ -237,11 +212,6 @@ final class CornerFeedback {
 		return isShaken;
 	}
 
-	private boolean isSignaled() {
-		int state = GL32C.glClientWaitSync(fence, 0, 0);
-		return state == GL32C.GL_ALREADY_SIGNALED || state == GL32C.GL_CONDITION_SATISFIED;
-	}
-
 	private void read(boolean isAnyCutOff, long now) {
 		if (isAnyCutOff) {
 			isCutOff = true;
@@ -257,11 +227,8 @@ final class CornerFeedback {
 	}
 
 	void delete() {
-		if (fence != 0) {
-			GL32C.glDeleteSync(fence);
-		}
 		reports.delete();
 		nothing.delete();
-		GL45C.glDeleteBuffers(copy);
+		answers.delete();
 	}
 }

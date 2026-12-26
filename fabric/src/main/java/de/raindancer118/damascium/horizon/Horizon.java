@@ -468,9 +468,11 @@ public final class Horizon {
 			tellRing(tree.empty);
 			isRingCovered = ring.isCovered();
 		}
-		ring.move(isRingCovered, picture);
+		double surface = level.getLevelData().getHorizonHeight(level) - 1 / 9.0;
+		ring.move(isRingCovered && TerrainPasses.current()
+				.fillsRing(SharedRing.firstEnd(nearBlocks), SharedRing.lastEnd(nearBlocks), surface), picture);
 		if (ring.isShown()) {
-			FarTerrain.get().edge.move(ring.begin(), ring.end(), level.getLevelData().getHorizonHeight(level) - 1 / 9.0);
+			FarTerrain.get().edge.move(ring.begin(), ring.end(), surface);
 		} else {
 			FarTerrain.get().edge.remove();
 		}

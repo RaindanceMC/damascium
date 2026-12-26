@@ -178,6 +178,7 @@ public final class Frame {
 			return;
 		}
 		run(pack -> {
+			pack.distant.lookAtRing();
 			HandPass.draw(false, partialTick, camera, pack.world.projection);
 			pack.end();
 			pack.replay.forget();

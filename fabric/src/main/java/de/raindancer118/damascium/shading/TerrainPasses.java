@@ -97,6 +97,16 @@ public interface TerrainPasses {
 		return false;
 	}
 
+	/**
+	 * Before each picture in which the terrain nearby could end between two distances, counted in blocks along the ground.
+	 *
+	 * @param sea how high the surface of all oceans is
+	 * @return whether the pack is known to draw far terrain wherever that happens
+	 */
+	default boolean fillsRing(double begin, double end, double sea) {
+		return true;
+	}
+
 	/** @return a texture with the depth of what is beyond the render distance, 0 where that is hidden. Or 0 if the pack has it elsewhere */
 	default int depthBehind() {
 		return 0;

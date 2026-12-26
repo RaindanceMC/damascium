@@ -266,6 +266,11 @@ final class Terrain implements TerrainPasses {
 	}
 
 	@Override
+	public boolean fillsRing(double begin, double end, double sea) {
+		return pipeline.distant.fillsRing(begin, end, sea);
+	}
+
+	@Override
 	public int depthBehind() {
 		return pipeline.distant.depthBehind();
 	}

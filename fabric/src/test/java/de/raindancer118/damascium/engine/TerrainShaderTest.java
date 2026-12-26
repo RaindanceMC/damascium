@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import de.raindancer118.damascium.shaders.Glslang;
@@ -20,6 +21,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class TerrainShaderTest {
+	/** What OpenGL promises for the size of a work group. */
+	private static final int MOST_TOGETHER = 1024;
+
 	private static String text(String file, String... defines) {
 		return "#version " + (List.of(defines).contains("OLD") ? 330 : 430) + " core\n" + ShaderTexts.whole(file, defines);
 	}
@@ -48,11 +52,16 @@ class TerrainShaderTest {
 	@ValueSource(
 			strings = {"pyramid", "pyramid,CONTINUED", "cull,OPAQUE", "cull,BLENDED", "cull,OPAQUE,LOOSE", "cull,BLENDED,LOOSE",
 				"cull,SHADOW,COUNTED", "cull,SHADOW,UNCOUNTED", "pick", "pick,LOOSE", "tally", "far,LOOSE",
-				"pick,LOOSE,FAR", "moving"})
+				"pick,LOOSE,FAR", "moving", "ringcheck"})
 	void everyStepOfAFrameCompiles(String program, @TempDir Path folder) throws IOException, InterruptedException {
 		assumeTrue(Files.exists(Glslang.PATH));
 		var names = program.split(",");
-		assertNull(Glslang.check(folder, Map.of("comp", text(names[0] + ".csh", Arrays.copyOfRange(names, 1, names.length)))));
+		var text = text(names[0] + ".csh", Arrays.copyOfRange(names, 1, names.length));
+		assertNull(Glslang.check(folder, Map.of("comp", text)));
+		// glslang lets it pass, NVIDIA does not
+		int together = Pattern.compile("local_size_[xyz] = (\\d+)").matcher(text).results()
+				.mapToInt(size -> Integer.parseInt(size.group(1))).reduce(1, Math::multiplyExact);
+		assertTrue(together <= MOST_TOGETHER, together + " at once");
 	}
 
 	@ParameterizedTest
