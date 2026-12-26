@@ -299,4 +299,20 @@ class ArenaTest {
 		arena.settle(second, 4 * step, note);
 		assertEquals(List.of("33.125+4.0"), gone, "what begins before it touches a part more");
 	}
+
+	/** The driver stops for a moment to get memory. */
+	@Test
+	void whatComesGoesWhereThereIsMemory() {
+		int step = 1 << 17;
+		var arena = new Arena(100 * step);
+		int first = arena.take(20 * step);
+		arena.take(step);
+		int second = arena.take(30 * step);
+		arena.take(49 * step);
+		arena.give(first, 20 * step);
+		arena.vacate((start, length) -> {});
+		arena.give(second, 30 * step);
+		assertEquals(second, arena.take(18 * step), "the first one is shorter, but has hardly any");
+		assertEquals(first, arena.take(18 * step), "better than nothing");
+	}
 }

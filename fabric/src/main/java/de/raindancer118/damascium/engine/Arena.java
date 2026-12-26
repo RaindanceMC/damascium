@@ -141,8 +141,12 @@ final class Arena {
 		}
 	}
 
-	/** @return the start of the range, or -1 if no free range is long enough */
+	/** @return the start of the range, with all of its memory if there is one like that, or -1 if no free range is long enough */
 	int take(int length) {
+		int full = takeBefore(capacity, length);
+		if (full >= 0) {
+			return full;
+		}
 		var fit = byLength.ceiling(new Free(length, -1));
 		return fit == null ? -1 : take(fit, length);
 	}

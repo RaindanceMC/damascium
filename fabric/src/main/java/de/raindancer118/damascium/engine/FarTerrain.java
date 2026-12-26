@@ -137,6 +137,7 @@ public final class FarTerrain {
 
 	/** So many of the meshes that come in plain bytes are packed at the same time. */
 	private static final int MOST_WAITING = 8;
+	private static final long CALM_NANOS = 1_000_000_000L;
 	/** About so many faces move from one picture to the next, a bit more than a megabyte. */
 	private static final int MOST_MOVED = 1 << 16;
 	/** One for each thread that has packed something at the same time as others. They take about a megabyte. */
@@ -184,6 +185,8 @@ public final class FarTerrain {
 	private final TreeMap<Integer, Mesh> stored = new TreeMap<>();
 	/** Nobody is there any more, but the next picture still starts with what the last one has seen there. */
 	private final List<Place> leaving = new ArrayList<>();
+	private boolean isTidy = true;
+	private long lastStored;
 	/** The first one is nobody's, see {@link #remove}. */
 	private int ids = 1;
 
@@ -304,6 +307,7 @@ public final class FarTerrain {
 			if (stored.isEmpty()) {
 				visible.forgetAll();
 				giveBack();
+				memory.tidy();
 			}
 		}
 		freeIds.push(mesh.id);
@@ -327,9 +331,17 @@ public final class FarTerrain {
 		}
 		leaving.forEach(place -> memory.give(place.first, place.count));
 		leaving.clear();
-		memory.tidy();
-		if (memory.hasGaps()) {
-			fillGaps();
+		isTidy = false;
+	}
+
+	/** Gives back the memory that nobody needs once nothing has come for a while. The driver takes milliseconds for that. */
+	private void tidy() {
+		if (!isTidy && System.nanoTime() - lastStored > CALM_NANOS) {
+			memory.tidy();
+			isTidy = true;
+			if (memory.hasGaps()) {
+				fillGaps();
+			}
 		}
 	}
 
@@ -393,6 +405,7 @@ public final class FarTerrain {
 		mesh.layers[mesh.layer] = mesh.count;
 		visible.listing.account(mesh.layers, 1);
 		stored.put(mesh.first, mesh);
+		lastStored = System.nanoTime();
 	}
 
 	private void grow(int capacity) {
@@ -464,6 +477,7 @@ public final class FarTerrain {
 		}
 		visible.keep();
 		giveBack();
+		tidy();
 		if (!isStill) {
 			feedback.update();
 		}
