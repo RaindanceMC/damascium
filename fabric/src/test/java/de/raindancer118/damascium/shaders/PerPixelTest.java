@@ -220,4 +220,25 @@ class PerPixelTest {
 		assertEquals(Set.of("noisetex"), merged.ofMarks(0).unsized);
 		assertEquals(Set.of(), shader(VERTEX, FRAGMENT).ofMarks(0).unsized);
 	}
+
+	/** BSL reads its shadows like that. */
+	@Test
+	void texturesMayBeHandedToFunctions() throws Exception {
+		var shader = shader(VERTEX, FRAGMENT.replace("void iris_main() {", """
+				uniform sampler2D shadowtex0, shadowtex1;
+				float read(sampler2D map, vec2 place) { return texture(map, place).x; }
+				float read(vec2 place, float more, sampler2D map) { return read(map, place * more); }
+				void iris_main() {""").replace("vec4(brightness", "vec4(read(shadowtex0, vec2(0, 1)) + read(vec2(0.5), 2.0, shadowtex1)"));
+		assertEquals(Set.of("shadowtex0", "shadowtex1"), shader.ofMarks(0).unsized);
+		check(shader.ofMarks(0));
+	}
+
+	@Test
+	void texturesThatCouldBeAnyAreRefused() {
+		var shader = shader(VERTEX, FRAGMENT.replace("void iris_main() {", """
+				uniform sampler2D maps[2];
+				float read(sampler2D map, vec2 place) { return texture(map, place).x; }
+				void iris_main() {""").replace("vec4(brightness", "vec4(read(maps[1], vec2(0, 1))"));
+		assertThrows(PackException.class, () -> shader.ofMarks(0));
+	}
 }

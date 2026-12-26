@@ -47,7 +47,7 @@ public class RealPackTest {
 	}
 
 	/** More packs to check can stand in SHADER_PACKS, with ":" between them. */
-	private static List<Path> packs() {
+	public static List<Path> packs() {
 		String more = System.getenv("SHADER_PACKS");
 		var packs = new ArrayList<>(List.of(PACK));
 		if (more != null) {
@@ -60,7 +60,7 @@ public class RealPackTest {
 		return open(PACK, saved, distantHorizons);
 	}
 
-	private static ShaderPack open(Path path, Map<String, String> saved, boolean distantHorizons) throws IOException {
+	public static ShaderPack open(Path path, Map<String, String> saved, boolean distantHorizons) throws IOException {
 		return ShaderPack.open(path, saved, macros(distantHorizons), EnumSet.allOf(Feature.class));
 	}
 

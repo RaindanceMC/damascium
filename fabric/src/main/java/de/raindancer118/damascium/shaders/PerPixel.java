@@ -48,8 +48,6 @@ final class PerPixel {
 	/** They look at the pixels around, and those may belong to another face. */
 	private static final Set<String> NEIGHBOURS = Set.of("dFdx", "dFdy", "fwidth", "dFdxFine", "dFdyFine", "fwidthFine", "dFdxCoarse",
 			"dFdyCoarse", "fwidthCoarse", "interpolateAtCentroid", "interpolateAtSample", "interpolateAtOffset", "textureQueryLod");
-	/** They do so as well, to choose between the sizes of a texture. */
-	private static final Set<String> UNSIZED = Set.of("texture", "textureOffset", "textureProj", "textureProjOffset");
 	private static final Set<String> CHANGES = Set.of("=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>=", "++", "--");
 	private static final Set<String> BLENDINGS = Set.of("noperspective", "sample");
 
@@ -213,8 +211,10 @@ final class PerPixel {
 
 	/** @return code that gives all variables their first value again that change */
 	private String writeCorners(List<Item> items) {
+		var textures = new UnsizedTextures(items, merged.unsized);
 		for (var item : items) {
 			check(item, ofCorner);
+			textures.addOf(item);
 			if (item.storage().equals("uniform")) {
 				uniforms.put(item.name(), item);
 			} else if (item.kind() == Item.Kind.BLOCK && item.name() == null) {
@@ -367,8 +367,11 @@ final class PerPixel {
 		}
 		spread(ofPixel, items);
 		var late = new StringBuilder();
+		// They look at the pixels around as well, to choose between the sizes of a texture
+		var textures = new UnsizedTextures(items, merged.unsized);
 		for (var item : items) {
 			check(item, Set.of("gl_FragCoord"));
+			textures.addOf(item);
 			boolean isInput = item.kind() == Item.Kind.VARIABLE && item.storage().equals("in");
 			refuse(item.kind() == Item.Kind.OTHER || item.isBuiltIn(), item);
 			refuse(item.kind() == Item.Kind.BLOCK && (item.storage().equals("in") || item.storage().equals("out")), item);
@@ -530,34 +533,14 @@ final class PerPixel {
 	}
 
 	/** @param known names of GLSL that have a meaning here */
-	private void check(Item item, Set<String> known) {
+	private static void check(Item item, Set<String> known) {
 		var code = item.rest();
 		for (int i = 0; i < code.size(); i++) {
 			String name = code.get(i).text();
-			if (!isGlobal(code, i)) {
-				continue;
-			}
-			if (NEIGHBOURS.contains(name) || name.startsWith("gl_") && !name.startsWith("gl_Max") && !known.contains(name)) {
+			boolean isStrange = NEIGHBOURS.contains(name) || name.startsWith("gl_") && !name.startsWith("gl_Max") && !known.contains(name);
+			if (isStrange && isGlobal(code, i)) {
 				throw new PackException("it asks for " + name);
 			}
-			if (UNSIZED.contains(name) && i + 3 < code.size() && code.get(i + 1).is("(")) {
-				var texture = code.get(i + 2);
-				if (!code.get(i + 3).is(",") || !isSampler(texture.text())) {
-					throw new PackException("it calls " + name + " with something unknown");
-				}
-				merged.unsized.add(texture.text());
-			}
 		}
-	}
-
-	private boolean isSampler(String name) {
-		for (var source : List.of(vertex, fragment)) {
-			for (var item : source.items) {
-				if (name.equals(item.name()) && item.kind() == Item.Kind.VARIABLE && item.storage().equals("uniform")) {
-					return true;
-				}
-			}
-		}
-		return false;
 	}
 }

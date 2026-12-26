@@ -11,6 +11,7 @@ import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Glslang;
 import de.raindancer118.damascium.shaders.Haze;
 import de.raindancer118.damascium.shaders.Macros;
+import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RealPackTest;
 import de.raindancer118.damascium.shaders.Shader;
@@ -21,6 +22,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -119,6 +121,45 @@ class DistantTerrainTest {
 				}
 			}
 		}
+	}
+
+	/** Says for each of them why it cannot be colored pixel by pixel, which is only slower. */
+	@Test
+	void otherPacksDrawItToo() throws Exception {
+		var packs = RealPackTest.packs();
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH) && packs.size() > 1);
+		for (var path : packs.subList(1, packs.size())) {
+			try (var pack = RealPackTest.open(path, Map.of(), true)) {
+				boolean isKnown = pack.knowsDistant();
+				var programs = pack.dimension("minecraft:overworld");
+				var solid = isKnown ? programs.program(ProgramId.DH_TERRAIN) : programs.terrain(ProgramId.TERRAIN_SOLID);
+				var opaque = solid.translate(
+						isKnown ? DistantInputs.opaqueTerrain(corners(true)) : DistantInputs.nearby(corners(true), false),
+						AlphaTest.OFF);
+				check(folder, opaque);
+				if (opaque.depthOnly() != null) {
+					check(folder, opaque.depthOnly());
+				}
+				System.out.println(path.getParent().getFileName() + ": " + pixelByPixel(opaque));
+				var liquid = isKnown ? programs.program(ProgramId.DH_WATER) : programs.terrain(ProgramId.WATER);
+				if (liquid != null) {
+					var inputs = isKnown ? DistantInputs.water(corners(false), true, liquid.standsInForTexture())
+							: DistantInputs.waterNearby(sharedCorners(), true);
+					check(folder, liquid.translate(inputs, AlphaTest.OFF));
+				}
+			}
+		}
+	}
+
+	private String pixelByPixel(Shader opaque) throws Exception {
+		Shader pixels;
+		try {
+			pixels = opaque.ofMarks(0);
+		} catch (PackException tooMuch) {
+			return "face by face, " + tooMuch.getMessage();
+		}
+		assertNull(Glslang.check(folder, pixels));
+		return "pixel by pixel, leaves the size open of " + pixels.unsized;
 	}
 
 	/** The settings for haze and water do something with it. */
