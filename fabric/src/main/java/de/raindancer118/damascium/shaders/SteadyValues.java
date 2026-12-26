@@ -212,7 +212,11 @@ final class SteadyValues {
 					&& bring(new Item(Item.Kind.VARIABLE, List.of(), type, name, set(definition.value)));
 		}
 		var items = corners.get(name);
-		if (items == null || isEverWritten(name)) {
+		if (items == null) {
+			return false;
+		}
+		var storage = items.getFirst().storage();
+		if (isEverWritten(name, storage.equals("uniform") || storage.equals("const"))) {
 			return false;
 		}
 		for (var item : items) {
@@ -223,12 +227,20 @@ final class SteadyValues {
 		return true;
 	}
 
-	/** Also true for one that some function has itself under the same name. */
-	private boolean isEverWritten(String name) {
+	/**
+	 * Also true for one that some function has itself under the same name.
+	 *
+	 * @param isFixed whether GLSL allows nobody to write to it, so that "mat3(name)" can only read it
+	 */
+	private boolean isEverWritten(String name, boolean isFixed) {
 		for (var code : functions) {
 			for (int i = 1; i < code.size(); i++) {
-				if (isVariable(code, i, name) && (WRITES.contains(code.get(behindParts(code, i)).text()) || code.get(i - 1).is("++")
-						|| code.get(i - 1).is("--") || hasOutParameters && isWholeArgument(code, i, behindParts(code, i)))) {
+				if (!isVariable(code, i, name)) {
+					continue;
+				}
+				int behind = behindParts(code, i);
+				boolean isGivenAway = isFixed ? isType(code.get(i - 1).text()) : hasOutParameters && isWholeArgument(code, i, behind);
+				if (isGivenAway || WRITES.contains(code.get(behind).text()) || code.get(i - 1).is("++") || code.get(i - 1).is("--")) {
 					return true;
 				}
 			}

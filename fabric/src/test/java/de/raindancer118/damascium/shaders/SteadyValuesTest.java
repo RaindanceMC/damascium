@@ -66,6 +66,16 @@ class SteadyValuesTest {
 		assertFalse(corners.contains("uniform mat4 gbufferModelView;") && !corners.contains("value ="), corners);
 	}
 
+	/** With parameters that write, a name alone in brackets could be one of those. A uniform never is. */
+	@Test
+	void aUniformStaysWhatItIs() throws Exception {
+		String change = "void change(inout vec3 it) { it += 1.0; } ";
+		value(change, "vec3 other = mat3(gbufferModelView) * vec3(1.0); change(other); value = mat3(gbufferModelView)[1];");
+		assertMoved("mat3(gbufferModelView)[1]");
+		value(change, "vec3 timeAngle = vec3(1.0); change(timeAngle); value = timeAngle;");
+		assertStays();
+	}
+
 	@Test
 	void functionsAndConstantsComeAlong() throws Exception {
 		value("const float TILT = 0.5; const vec2 TILTED = vec2(cos(TILT), -sin(TILT)); float day = timeAngle * 2.0; float turned(float a) "
