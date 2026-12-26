@@ -226,7 +226,7 @@ class ArenaTest {
 		var arena = Arena.of(0, true, 1 << 26);
 		var taken = new TreeMap<Integer, Integer>();
 		for (int jump = 0; jump < 8; jump++) {
-			var old = Map.copyOf(taken).entrySet();
+			var old = new TreeMap<>(taken).entrySet();
 			for (int i = 0; i < 1000; i++) {
 				int length = Quads.whole(1 + random.nextInt(i % 3 == 0 ? 25_000 : 6_000));
 				int start = arena.take(length);
