@@ -80,6 +80,10 @@ Each number is the better of two passes, and for building chunks the average of 
 
 ### Distant land
 
+<img src="docs/marke/readme/distant.webp" width="100%" alt="The same place with 8 chunks. On the left the world ends in fog behind a few trees, on the right it goes on with a lake, rivers, a savanna, a village of red roofs and the sea at the horizon.">
+
+Both halves are the same view with a render distance of 8 chunks, on the right with *Distant land*.
+
 8 chunks around the player and 128 chunks of distant land behind them, on another card: an RTX 2000 Ada with 16 GB, at 1920 × 1080. The others have Distant Horizons 3.4.1 with its own settings for that. All land was there before anybody was measured.
 
 | | Sodium and Distant Horizons | 17 mods and Distant Horizons | Damascium |
@@ -146,6 +150,13 @@ If a pack is too slow, lower *Shader resolution* below the list of packs. At 65 
 
 ### The one that comes with it
 
+<img src="docs/marke/readme/own.webp" width="100%" alt="Sunrise over a bay with the shader pack of Damascium: golden haze between the hills, block clouds lit from below, and the first light on the waves.">
+
+<p>
+  <img src="docs/marke/readme/own-water.webp" width="49.5%" alt="A shore at noon. Light dances on the sand below the clear, blue-green water, and foam lies along the edge.">
+  <img src="docs/marke/readme/own-night.webp" width="49.5%" alt="The same shore at night, below stars and wide green and violet northern lights.">
+</p>
+
 *Damascium* is in the list without a download. It has soft, warm light, a sky whose colors were measured at fifteen times of the day, block clouds that throw shadows, waves that roll like a real sea and break into foam, northern lights, morning mist, puddles that dry after the rain and a rainbow above them. Lamps shine in their own colors. It reads the normal and specular maps of resource packs, and distant land belongs to it like everything nearby.
 
 It is made for speed. On a hill with 128 chunks of distant land, a frame takes 8 ms on the Quadro T1000 at 1920 × 1080, and 25 ms with Complementary Reimagined. The profile *Fast* at a shader resolution of 65 % takes 5 ms, and puts together a sharp picture out of several.
@@ -162,7 +173,7 @@ Whoever makes shader packs can use what it is built on, [docs/PACKS.md](docs/PAC
 
 <img src="docs/marke/readme/settings.webp" width="100%" alt="The settings on the left, a window made of Minecraft's glass on the right. Behind it a hut by a river, animals, mountains and clouds. Next to the mouse, bars show how good a value looks and what it costs.">
 
-A render distance of up to 128 chunks works in your own worlds and on servers that have Damascium too. If it does not fit onto the graphics card, Damascium shows less of the world and says so in the log.
+A render distance of up to 128 chunks works in your own worlds and on servers that have Damascium too. If it does not fit onto the graphics card, Damascium shows less of the world and says so in the log. If other programs have filled the card, distant land gets coarser until there is room again.
 
 *Distant land* goes on from there, up to 1024 chunks away: everything you have seen, and in your own worlds everything that is stored, in a simpler form the farther it is away. It is off at first. No edge is more than a few pixels from where it belongs, [and that is proven](docs/proof/horizon.md). Shader packs made for Distant Horizons draw it as well. In your own worlds, places where nobody has been are there within seconds as a sketch, with their real heights, waters and biomes. *Unexplored land* also has the world make them. Those are real chunks, so the world takes more room on the disk, about 400 MB for 128 chunks in all directions.
 
