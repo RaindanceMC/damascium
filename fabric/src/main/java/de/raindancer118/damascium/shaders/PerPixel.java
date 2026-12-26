@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Turns a program that draws faces of far terrain into one that colors pixels. It finds the number of the face in front in a texture and
@@ -38,6 +39,12 @@ final class PerPixel {
 			""");
 	/** The value that {@link #SLOPES} are of. */
 	private static final String SLOPING = "damascium_placeOnFace";
+	/** The slopes of what comes right from the corners, by what a pack asks for them with. The triangle says them. */
+	private static final Map<String, String> SLOPES_OF = Map.of("dFdx", "damascium_rightOf_", "dFdxFine", "damascium_rightOf_",
+			"dFdxCoarse",
+			"damascium_rightOf_", "dFdy", "damascium_aboveOf_", "dFdyFine", "damascium_aboveOf_", "dFdyCoarse", "damascium_aboveOf_",
+			"fwidth",
+			"damascium_widthOf_", "fwidthFine", "damascium_widthOf_", "fwidthCoarse", "damascium_widthOf_");
 	/** They look at the pixels around, and those may belong to another face. */
 	private static final Set<String> NEIGHBOURS = Set.of("dFdx", "dFdy", "fwidth", "dFdxFine", "dFdyFine", "fwidthFine", "dFdxCoarse",
 			"dFdyCoarse", "fwidthCoarse", "interpolateAtCentroid", "interpolateAtSample", "interpolateAtOffset", "textureQueryLod");
@@ -99,6 +106,8 @@ final class PerPixel {
 	private final Map<String, Item> uniforms = new HashMap<>();
 	/** What the vertex shader hands on. */
 	private final Map<String, Item> outputs = new LinkedHashMap<>();
+	/** What the fragment shader gets, and the pack asks for the {@link #SLOPES_OF}. */
+	private final Set<String> sloping = new LinkedHashSet<>();
 	/** All names that get {@link #OF_CORNER} in front. */
 	private final Set<String> ofCorner = new HashSet<>(Set.of("gl_Position", "gl_VertexID"));
 
@@ -344,9 +353,17 @@ final class PerPixel {
 
 	/** @return code that sets the variables that GLSL would have set before main() */
 	private String writePixels(List<Item> inputs) {
-		var items = fragment.items.stream().map(item -> SLOPES.getOrDefault(item.name(), item)).toList();
+		var numbers = inputs.stream().filter(input -> input.typeName().matches("float|vec[234]") && !input.has("flat")).map(Item::name)
+				.collect(Collectors.toSet());
+		var items = fragment.items.stream().map(item -> withoutSlopes(SLOPES.getOrDefault(item.name(), item), numbers)).toList();
 		var ofPixel = new HashSet<>(Set.of("gl_FragCoord"));
 		inputs.forEach(input -> ofPixel.add(input.name()));
+		for (var input : inputs) {
+			for (var slope : sloping.contains(input.name()) ? Set.copyOf(SLOPES_OF.values()) : Set.<String>of()) {
+				ofPixel.add(slope + input.name());
+				out.append('\n').append(input.typeName()).append(' ').append(slope).append(input.name()).append(';');
+			}
+		}
 		spread(ofPixel, items);
 		var late = new StringBuilder();
 		for (var item : items) {
@@ -369,6 +386,45 @@ final class PerPixel {
 			}
 		}
 		return late.toString();
+	}
+
+	/** @param known names of what the triangle knows the slope of */
+	private Item withoutSlopes(Item item, Set<String> known) {
+		if (item.kind() != Item.Kind.FUNCTION && item.kind() != Item.Kind.VARIABLE) {
+			return item;
+		}
+		var code = new ArrayList<>(item.rest());
+		for (int i = 0; i + 3 < code.size(); i++) {
+			String slope = SLOPES_OF.get(code.get(i).text());
+			if (slope == null || !code.get(i + 1).is("(")) {
+				continue;
+			}
+			var of = code.get(i + 2);
+			int end = Item.close(code, i + 1);
+			boolean isWhole = end == i + 3 || end == i + 5 && code.get(i + 3).is(".");
+			if (isWhole && known.contains(of.text()) && !declares(item.rest(), of.text())) {
+				sloping.add(of.text());
+				code.set(i + 2, of.named(slope + of.text()));
+				code.remove(i);
+			}
+		}
+		return new Item(item.kind(), item.qualifiers(), item.type(), item.name(), code);
+	}
+
+	/** Whether a function has a variable of its own with this name. Rather once too often. */
+	private static boolean declares(List<Token> code, String name) {
+		int depth = 0;
+		for (int i = 0; i < code.size(); i++) {
+			var token = code.get(i);
+			depth += token.is("(") ? 1 : token.is(")") ? -1 : 0;
+			if (token.is(name) && i > 0) {
+				var before = code.get(i - 1);
+				if (before.isName() && !before.is("return") || before.is("]") || before.is(",") && depth == 0) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static List<Token> sizes(List<Token> rest) {
@@ -431,20 +487,32 @@ final class PerPixel {
 			String name = input.name();
 			String value = input.has("flat") ? "damascium_third." + name : blended(name, "damascium_here");
 			out.append(name).append(" = ").append(value).append(";\n");
-			if (name.endsWith(SLOPING) && !input.has("flat")) {
-				out.append(
-						"""
-								vec2 damascium_way = 1.0 - 2.0 * mod(floor(gl_FragCoord.xy), 2.0);
-								vec3 damascium_aside = damascium_weights(damascium_first, damascium_second, damascium_third, vec2(damascium_way.x, 0.0));
-								vec3 damascium_above = damascium_weights(damascium_first, damascium_second, damascium_third, vec2(0.0, damascium_way.y));
-								""");
-				out.append("damascium_toRight = damascium_way.x * (").append(blended(name, "damascium_aside")).append(" - ").append(name)
-						.append(");\n");
-				out.append("damascium_toUp = damascium_way.y * (").append(blended(name, "damascium_above")).append(" - ").append(name)
-						.append(");\n");
-			}
 		}
+		writeSlopes(inputs);
 		out.append(late.stripLeading()).append("\ndamascium_shade();\n}\n");
+	}
+
+	private void writeSlopes(List<Item> inputs) {
+		var ofFace = inputs.stream().filter(input -> input.name().endsWith(SLOPING) && !input.has("flat")).map(Item::name).findAny();
+		if (ofFace.isEmpty() && sloping.isEmpty()) {
+			return;
+		}
+		out.append("""
+				vec2 damascium_way = 1.0 - 2.0 * mod(floor(gl_FragCoord.xy), 2.0);
+				vec3 damascium_aside = damascium_weights(damascium_first, damascium_second, damascium_third, vec2(damascium_way.x, 0.0));
+				vec3 damascium_above = damascium_weights(damascium_first, damascium_second, damascium_third, vec2(0.0, damascium_way.y));
+				""");
+		ofFace.ifPresent(name -> writeSlope(name, "damascium_toRight", "damascium_toUp"));
+		for (var name : sloping) {
+			writeSlope(name, "damascium_rightOf_" + name, "damascium_aboveOf_" + name);
+			out.append("damascium_widthOf_NAME = abs(damascium_rightOf_NAME) + abs(damascium_aboveOf_NAME);\n".replace("NAME", name));
+		}
+	}
+
+	private void writeSlope(String name, String right, String up) {
+		out.append(right).append(" = damascium_way.x * (").append(blended(name, "damascium_aside")).append(" - ").append(name)
+				.append(");\n");
+		out.append(up).append(" = damascium_way.y * (").append(blended(name, "damascium_above")).append(" - ").append(name).append(");\n");
 	}
 
 	private static String blended(String name, String weights) {

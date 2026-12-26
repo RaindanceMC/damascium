@@ -167,13 +167,38 @@ class PerPixelTest {
 
 	@Test
 	void whatDependsOnTheSquareOfPixelsIsRefused() {
-		for (var asked : Set.of("dFdx(light.x)", "fwidth(light.x)", "texture(noisetex, light).x * gl_FrontFacing", "float(gl_PrimitiveID)",
+		for (var asked : Set.of("dFdx(light.x * 2.0)", "fwidth(brightness)", "dFdy(kind)", "texture(noisetex, light).x * gl_FrontFacing",
+				"float(gl_PrimitiveID)",
 				"interpolateAtCentroid(light).x", "textureQueryLod(noisetex, light).x")) {
 			String changed = FRAGMENT.replace("vec4(brightness", "vec4(" + asked);
 			assertThrows(PackException.class, () -> fragment(VERTEX, changed), asked);
 		}
 		assertThrows(PackException.class, () -> fragment(VERTEX.replace("out vec2 light", "noperspective out vec2 light"), FRAGMENT));
 		assertThrows(PackException.class, () -> fragment(VERTEX.replace("damascium_listed", "other"), FRAGMENT), "corners from elsewhere");
+	}
+
+	/** But the triangle itself says how fast something changes that comes right from its corners. */
+	@Test
+	void slopesOfWhatComesFromTheCornersAreKnown() throws Exception {
+		var shader = shader(VERTEX, FRAGMENT.replace("vec4(brightness", "vec4(dFdx(light).y + fwidth(light.x) * dFdy( light.yx ).x"));
+		check(shader.ofMarks(0));
+		String merged = shader.ofMarks(0).sources.get(Stage.FRAGMENT);
+		assertTrue(merged.contains("vec4((damascium_rightOf_light).y +(damascium_widthOf_light.x) *( damascium_aboveOf_light.yx ).x"),
+				merged);
+		assertTrue(merged.indexOf("damascium_rightOf_light = ") > merged.indexOf("\nlight = "), merged);
+		assertFalse(fragment(VERTEX, FRAGMENT).contains("Of_light"), "only for those who ask");
+	}
+
+	/** A variable of the same name in a function is another one. */
+	@Test
+	void slopesOfOtherVariablesAreRefused() {
+		for (var other : Set.of("float f(vec2 light) { return dFdx(light.x); }",
+				"float f() { vec2 light = vec2(1.0); return dFdx(light.x); }",
+				"float f() { float a = 1.0, light = 2.0; return dFdx(light); }", "float f() { float a, light; return dFdx(light); }",
+				"float f() { vec2[2] light; return dFdx(light); }")) {
+			String changed = FRAGMENT.replace("void iris_main() {", other + "\nvoid iris_main() {");
+			assertThrows(PackException.class, () -> fragment(VERTEX, changed), other);
+		}
 	}
 
 	/** Whoever draws has to know whether these have smaller sizes. */
