@@ -291,7 +291,7 @@
   "info.horizonClearness": "0 % hides the ground below, more shows it better.",
   "info.shadesHorizon": "Off shows it as Minecraft would. You can see where the shaders end then.",
   "info.mixesBorder": "Only with a shader pack. Mixes blocks and distant terrain at the edge of the render distance.",
-  "info.horizonShadows": "Only with a shader pack that has them.",
+  "info.horizonShadows": "Only with a shader pack.",
   "info.horizonPace": "Fast can stutter while you fly.",
   "info.sketches": "Shows the rough shape at once. Real chunks replace it as soon as they are there.",
   "info.explores": "Your world grows by about 8 KB for each chunk.",

@@ -296,4 +296,22 @@ Rounded down that is the block. The pack may still move its corners. If it moves
 
 Water is not drawn per pixel, so its surface ends after 4 blocks (`TileMesher`), where the same error is 0.13 blocks. Programs that `PerPixel` refuses get whole faces as well.
 
-*What is not the same as with a larger render distance.* Far terrain throws no shadow. If the programs of a pack write into images or buffers of their own, or make their own triangles, nobody knows what they would do with far faces. Then it is drawn after the pack as in section 6.
+*The shadows.* Far terrain goes into the map of shadows with the programs of the pack as well (`DistantInputs.shadowNearby`). That matters most where it is not seen: many packs darken the bottom of the sea by the water above it in that map, and without far water it was in bright sunlight right behind the last chunk. There the graphics card blends between the corners of whole faces, so by Lemma 8 they are off by up to `e` blocks to the side, and would lie in front of themselves.
+
+**Lemma 9.** *Let `c` be the cosine of the angle between a face and the light. Moved away from the light by `e sqrt(1 - c^2) / c`, no part of it is in front of where it belongs.* One block to the side on the map, the face is at most `sqrt(1 - c^2) / c` blocks nearer to the light. So a place that is off by `e` shows a part of the face that is at most that much nearer. ∎
+
+How large is `e`? Packs bend the map with `p / (q |p| + r)` or something close to it. Here `p` is a place on the map, `|p|` goes from 0 to 1 over the `R` blocks that it reaches, and `q + r` is about 1. Take a line that goes away from the middle by `c` and across by `s` for each step, with `c^2 + s^2 = 1`, and let `h = 1 / (q |p| + r)`. The second derivative is `-(2 c^2 q r h^3 + s^2 q h^2)` away from the middle and `-2 c s q h^2` across. But the map itself gets narrower: a step away from the middle is `r h^2` long there, one across is `h`. Divided by that, and with `k = r h`, the error grows with
+
+    q / r * (2 c^2 k + s^2)    away from the middle,    q / r * 2 c s k    across.
+
+Both together are at most `q (1 + k) / r`: with `y = c^2` the squares add up to `1 + (4 k^2 + 4 k - 2) y + (1 - 4 k) y^2` times `(q / r)^2`, and for `y` and `k` from 0 to 1 that is never more than `(1 + k)^2`. The part across is why this does not get small far from the middle. Let `D` be the diagonal of the face and `d` how far a corner is from the middle. No part of the face is nearer to it than `d - D`. With `q = 1` and `m = R / 10` for `r R`, less than packs have, Lemma 8 gives
+
+    e = D^2 / (8 m) * (1 + m / (m + max(d - D, 0))),
+
+and never more than `D`, as nothing on the face is further away from its corners. Of 120,000 random faces on six such maps none was in front of itself after that. For a single block `e` is a few hundredths of a block, for a face of 16 blocks it is 5 to 10. Its shadow begins that much later, and only where the ground it falls on is behind the render distance. Faces that the light just grazes, with `c < 0.1`, count as if `c` were 0.1. They get next to no light anyway.
+
+Most packs limit how far away something with a shadow may be (`shadowDistanceRenderMul`), as their maps are bent the most at the edge. That counts for whole sections, nearby in `cull.csh` and here in the vertex shader. With `dh_shadow` there is no limit, as those packs ask for all of it.
+
+*Packs that do know it* get the near plane of far terrain as `dhNearPlane`. Some take the depth for that of the game anyway and multiply the distance by 256 to make up for it, as if it began at `256 n = 12.8` blocks. So it does begin there as long as nothing gets lost (`Distance.ownNear`). Let `w` and `v` be the tangents of half the field of view, sideways and upwards. What is `t` blocks away is at least `t / sqrt(1 + w^2 + v^2)` blocks in front of the camera, and that is least in a corner of the picture. If all sections up to the `s`-th one around that of the camera are drawn from their blocks, no far face is less than `16 s` blocks away. So `s` is `12.8 sqrt(1 + w^2 + v^2) / 16`, rounded up. If one of them is missing, the depth begins at `m`.
+
+*What is not the same as with a larger render distance.* Plants far away throw no shadow. If the programs of a pack write into images or buffers of their own, or make their own triangles, nobody knows what they would do with far faces. Then it is drawn after the pack as in section 6.

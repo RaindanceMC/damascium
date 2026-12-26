@@ -19,7 +19,7 @@ final class FarSight {
 	 * below say with which block it begins.
 	 */
 	static final int WORDS = 4;
-	private static final int SIDES = 24;
+	static final int SIDES = 24;
 
 	/** As in fartest.glsl. */
 	private static final float PUSH = 1 / 64F;

@@ -5,6 +5,7 @@ import static org.lwjgl.opengl.GL45C.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.engine.FarLight;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.FarTextures;
 import de.raindancer118.damascium.shaders.AlphaTest;
@@ -97,6 +98,8 @@ final class DistantTerrain {
 	final Part boxes;
 	/** Null if far terrain throws no shadow. */
 	Part shadow;
+	/** Null if the one above draws water as well. */
+	private Part shadowOfWater;
 	/** With water and without, the first one is drawn into. With programs for the terrain nearby the second one is {@link #joined}. */
 	private final int[] depths = new int[2];
 	/** This and the next one are null if the pack has programs for far terrain. */
@@ -125,12 +128,12 @@ final class DistantTerrain {
 			return;
 		}
 		boolean draws = Distance.isDrawn() && isKnown;
-		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true, false)), ATTRIBUTES, OPAQUE, false)
+		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true, false)), ATTRIBUTES, OPAQUE)
 				: null;
 		boolean hasPlants = draws && Distance.isOwn() && !pipeline.dimension.program(ProgramId.DH_TERRAIN).reshapes();
-		plants = hasPlants ? part(ProgramId.DH_TERRAIN, DistantInputs.plants(corners(true, true)), ATTRIBUTES, OPAQUE, false) : null;
-		water = draws ? part(ProgramId.DH_WATER, water(pipeline.dimension.program(ProgramId.DH_WATER)), ATTRIBUTES, OFFSET, false) : null;
-		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP, false) : null;
+		plants = hasPlants ? part(ProgramId.DH_TERRAIN, DistantInputs.plants(corners(true, true)), ATTRIBUTES, OPAQUE) : null;
+		water = draws ? part(ProgramId.DH_WATER, water(pipeline.dimension.program(ProgramId.DH_WATER)), ATTRIBUTES, OFFSET) : null;
+		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP) : null;
 	}
 
 	/** @return null if Distant Horizons draws by itself */
@@ -153,6 +156,11 @@ final class DistantTerrain {
 	void start() {
 		var distance = pipeline.world.distance;
 		distance.isKnownToPack = terrain != null && !areForNear;
+		if (areForNear && Stream.of(shadow, shadowOfWater).anyMatch(part -> part != null && Pipeline.doesMore(shader(part)))) {
+			// Often it collects the blocks around the player for light of its own, which is none of our business
+			shadow = null;
+			shadowOfWater = null;
+		}
 		distance.isTakenForNear = areForNear && parts().noneMatch(part -> Pipeline.doesMore(shader(part)));
 		if (areForNear && !distance.isTakenForNear) {
 			LOG.info("This shader pack does more with blocks than to draw them, so it does not get far terrain");
@@ -239,14 +247,23 @@ final class DistantTerrain {
 	}
 
 	void prepareShadow() {
-		if (terrain != null && pipeline.dimension.program(ProgramId.DH_SHADOW) != null
-				&& pipeline.properties.flag("dhShadow.enabled", true)) {
-			shadow = part(ProgramId.DH_SHADOW, DistantInputs.terrain(corners(false, false)), ATTRIBUTES, OFFSET, true);
+		var ofDistant = pipeline.dimension.program(ProgramId.DH_SHADOW);
+		if (areForNear) {
+			shadow = shadowNearby(ProgramId.SHADOW_CUTOUT, false);
+			shadowOfWater = shadowNearby(ProgramId.SHADOW_WATER, true);
+		} else if (terrain != null && ofDistant != null && pipeline.properties.flag("dhShadow.enabled", true)) {
+			shadow = ofShadow(ofDistant, ofDistant.name, DistantInputs.shadow(corners(false, false)));
 		}
 	}
 
+	private Part shadowNearby(ProgramId id, boolean isWater) {
+		var program = pipeline.dimension.program(id);
+		return program == null ? null
+				: ofShadow(program, program.name + FOR_FAR, DistantInputs.shadowNearby(corners(false, false), isWater));
+	}
+
 	private Stream<Part> parts() {
-		return Stream.of(terrain, plants, water, boxes, shadow).filter(Objects::nonNull);
+		return Stream.of(terrain, plants, water, boxes, shadow, shadowOfWater).filter(Objects::nonNull);
 	}
 
 	Stream<ProgramVariant> variants() {
@@ -260,7 +277,7 @@ final class DistantTerrain {
 
 	/** @param translucent whether the deferred programs are done */
 	void reportTo(BufferLeftovers leftovers, boolean translucent) {
-		parts().forEach(part -> Draws.report(pipeline, leftovers, part.variant, part == shadow, translucent));
+		parts().forEach(part -> Draws.report(pipeline, leftovers, part.variant, part == shadow || part == shadowOfWater, translucent));
 	}
 
 	/** One for the terrain nearby. */
@@ -269,13 +286,14 @@ final class DistantTerrain {
 		return part(program, program.name + FOR_FAR, inputs, ATTRIBUTES, OPAQUE, () -> depths[0]);
 	}
 
-	private Part part(ProgramId id, Inputs inputs, List<String> attributes, List<String> uniforms, boolean isShadow) {
+	private Part part(ProgramId id, Inputs inputs, List<String> attributes, List<String> uniforms) {
 		var program = pipeline.dimension.program(id);
-		if (isShadow) {
-			var surface = pipeline.shadowSurface(program);
-			return new Part(new ProgramVariant(program, handle(program, program.name, inputs, attributes), surface, surface), uniforms);
-		}
 		return part(program, program.name, inputs, attributes, uniforms, () -> depths[0]);
+	}
+
+	private Part ofShadow(Program program, String name, Inputs inputs) {
+		var surface = pipeline.shadowSurface(program);
+		return new Part(new ProgramVariant(program, handle(program, name, inputs, ATTRIBUTES), surface, surface), OFFSET);
 	}
 
 	private Part part(Program program, String name, Inputs inputs, List<String> attributes, List<String> uniforms, IntSupplier depth) {
@@ -377,7 +395,7 @@ final class DistantTerrain {
 	/** The program that draws right now, null for none. */
 	Part part(boolean translucent) {
 		if (isShadow()) {
-			return shadow;
+			return translucent && shadowOfWater != null ? shadowOfWater : shadow;
 		}
 		return translucent ? water : terrain;
 	}
@@ -396,7 +414,9 @@ final class DistantTerrain {
 	/** Binds everything but the vertices. */
 	void use(Part part) {
 		var world = pipeline.world;
-		world.draw.reset(!areForNear ? RenderStage.NONE : part == water ? RenderStage.TERRAIN_TRANSLUCENT : RenderStage.TERRAIN_SOLID);
+		world.draw.reset(!areForNear ? RenderStage.NONE
+				: part == water || part == shadowOfWater ? RenderStage.TERRAIN_TRANSLUCENT
+						: RenderStage.TERRAIN_SOLID);
 		world.draw.view = isShadow() ? world.shadowView : world.view;
 		world.draw.projection = isShadow() ? world.shadowProjection : projection(part);
 		Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
@@ -429,6 +449,14 @@ final class DistantTerrain {
 		}
 	}
 
+	/**
+	 * How far away anything that throws a shadow may be. Packs that know far terrain have it in their shadows because there is no limit.
+	 */
+	float shadowReach() {
+		float reach = pipeline.terrain.shadowReach();
+		return areForNear && reach >= 0 ? reach : FarLight.ENDLESS;
+	}
+
 	boolean hasShadow() {
 		return shadow != null;
 	}
@@ -437,9 +465,9 @@ final class DistantTerrain {
 		if (shadow == null || !Settings.get().horizonShadows) {
 			return;
 		}
-		if (Distance.isOwn()) {
+		if (pipeline.world.distance.drawsHorizon()) {
 			DistantDraws.drawHorizon(this, !translucent);
-		} else {
+		} else if (!Distance.isOwn()) {
 			DistantHorizons.drawShadow(translucent);
 		}
 	}

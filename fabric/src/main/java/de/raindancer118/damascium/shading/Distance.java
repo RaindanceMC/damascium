@@ -173,4 +173,9 @@ final class Distance {
 	private static Matrix4f lookBetween(float near, float far, Matrix4f projection) {
 		return projection.m22((far + near) / (near - far)).m32(2 * far * near / (near - far));
 	}
+
+	/** @return a projection that shows what is nearby and all far terrain */
+	Matrix4f everything(Matrix4f game) {
+		return lookBetween(DepthSeam.NEAR_OF_MINECRAFT, far, new Matrix4f(game));
+	}
 }

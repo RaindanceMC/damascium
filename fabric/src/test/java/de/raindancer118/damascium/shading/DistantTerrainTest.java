@@ -49,7 +49,7 @@ class DistantTerrainTest {
 				check(folder, water);
 				var shadow = programs.program(ProgramId.DH_SHADOW);
 				if (shadow != null) {
-					check(folder, shadow.translate(DistantInputs.terrain(corners(false)), AlphaTest.OFF));
+					check(folder, shadow.translate(DistantInputs.shadow(corners(false)), AlphaTest.OFF));
 				}
 				assertFalse(vertex(water).contains("damascium_list"));
 				assertFalse(vertex(water).contains("damascium_moved"), "nobody tests water, so it reports nothing");
@@ -79,6 +79,13 @@ class DistantTerrainTest {
 				var water = programs.program(ProgramId.WATER).translate(DistantInputs.waterNearby(corners(false), true), AlphaTest.OFF);
 				check(folder, water);
 				assertFalse(Pipeline.doesMore(water));
+				for (var id : List.of(ProgramId.SHADOW_CUTOUT, ProgramId.SHADOW_WATER)) {
+					boolean isWater = id == ProgramId.SHADOW_WATER;
+					var shadow = programs.program(id);
+					if (shadow != null) {
+						check(folder, shadow.translate(DistantInputs.shadowNearby(corners(false), isWater), AlphaTest.OFF));
+					}
+				}
 			}
 		}
 	}

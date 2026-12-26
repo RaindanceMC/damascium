@@ -6,6 +6,7 @@ import static org.lwjgl.opengl.GL11C.GL_ONE_MINUS_SRC_ALPHA;
 import static org.lwjgl.opengl.GL11C.GL_SRC_ALPHA;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import de.raindancer118.damascium.engine.FarLight;
 import de.raindancer118.damascium.engine.FarPainter.Layer;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.horizon.Horizon;
@@ -39,10 +40,18 @@ final class DistantDraws {
 			terrain.drawVisible(ways, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
 					pipeline.height(), false, pipeline.shift());
 		} else if (distant.isShadow()) {
-			terrain.drawAll(bind, world.shadowView, world.shadowProjection, world.camera());
+			terrain.drawForLight(bind, world.shadowView, world.shadowProjection, world.camera(), light(distant));
 		} else {
 			terrain.drawAll(bind, world.view, distant.projection(part), world.camera());
 		}
+	}
+
+	private static FarLight light(DistantTerrain distant) {
+		var world = distant.pipeline.world;
+		var passes = distant.pipeline.terrain;
+		boolean isAnyShadowInView = !passes.everyShadow() && passes.closeReach() == 0;
+		return new FarLight(world.shadowView, LightView.map(world.shadowProjection, world.shadowView),
+				isAnyShadowInView ? world.distance.everything(world.projection).mul(world.view) : null, distant.shadowReach());
 	}
 
 	/** @return projection times view for the water, with what the pack does after that if it is known */

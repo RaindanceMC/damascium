@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.batch.RingBuffer;
 import de.raindancer118.damascium.shading.TerrainPasses;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -162,6 +163,8 @@ public final class FarTerrain {
 	/** Without a shader pack nobody moves the corners. */
 	private final DepthTest stillTest = new DepthTest(null);
 	private final FarSight sight = new FarSight();
+	/** What is drawn next without a look at the depth: the first face and how many, one after the other. */
+	private final IntArrayList ranges = new IntArrayList();
 	/** Where the terrain nearby makes room for this one, with a shader pack. */
 	public final NearEdge edge = new NearEdge();
 	/** Whether the depth comes first. */
@@ -678,11 +681,49 @@ public final class FarTerrain {
 	}
 
 	/**
-	 * Draws the listed meshes as they are, for what blends and for the light.
+	 * Draws the listed meshes as they are, for what blends.
 	 * @param bindProgram like those of {@link Programs}
 	 */
 	public void drawAll(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		drawAll(bindProgram, new Viewpoint(view, projection, camera), 0);
+	}
+
+	/** Draws them into a map of shadows, those that matter for it. */
+	public void drawForLight(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, FarLight light) {
+		ranges.clear();
+		for (var mesh : listed) {
+			float x = (float) (mesh.x - camera.x);
+			float y = (float) (mesh.y - camera.y);
+			float z = (float) (mesh.z - camera.z);
+			int[] runs = mesh.runs;
+			// The first one is all of them
+			if (isNear(mesh, 0)) {
+				continue;
+			}
+			for (int run = FarSight.WORDS; run < runs.length; run += FarSight.WORDS) {
+				if (light.hits(runs, run, x, y, z) && !isNear(mesh, run)) {
+					int next = run + FarSight.WORDS;
+					int begin = Quads.BLOCK * FarSight.begin(runs, run);
+					int end = next == runs.length ? mesh.count : Quads.BLOCK * FarSight.begin(runs, next);
+					addRange(mesh.first + begin, end - begin);
+				}
+			}
+		}
+		writePlaces();
+		if (!ranges.isEmpty()) {
+			bind(bindProgram, new Viewpoint(view, projection, camera), 0).set("damascium_Reach", light.reach);
+			drawRanges();
+		}
+	}
+
+	/** Whether the blocks themselves are drawn wherever a run has faces, so that the shader would leave out all of them. */
+	private boolean isNear(Mesh mesh, int run) {
+		int first = mesh.runs[run];
+		int second = mesh.runs[run + 1];
+		int third = mesh.runs[run + 2];
+		// Some sides belong to the block before their corner
+		return near.containsAll(mesh.x + (first & 0xFFFF) - 1 >> 4, mesh.y + (first >>> 16) - 1 >> 4, mesh.z + (second & 0xFFFF) - 1 >> 4,
+				mesh.x + (second >>> 16) >> 4, mesh.y + (third & 0xFFFF) >> 4, mesh.z + (third >>> 16) >> 4);
 	}
 
 	/** Like {@link #drawAll}, but in a picture of that height all faces reach over their edges by a part of a pixel. */
@@ -691,25 +732,40 @@ public final class FarTerrain {
 	}
 
 	private void drawAll(IntSupplier bindProgram, Viewpoint viewpoint, float seam) {
+		ranges.clear();
+		listed.forEach(mesh -> addRange(mesh.first, mesh.count));
 		writePlaces();
-		if (listed.isEmpty()) {
+		if (!ranges.isEmpty()) {
+			bind(bindProgram, viewpoint, seam);
+			drawRanges();
+		}
+	}
+
+	/** One command draws as much as possible, but the indices only reach that far. */
+	private void addRange(int first, int count) {
+		int last = ranges.size() - 1;
+		if (last > 0 && ranges.getInt(last - 1) + ranges.getInt(last) == first && ranges.getInt(last) + count <= QuadLists.CHUNK) {
+			ranges.set(last, ranges.getInt(last) + count);
 			return;
 		}
-		int draws = listed.stream().mapToInt(mesh -> (mesh.count + QuadLists.CHUNK - 1) / QuadLists.CHUNK).sum();
+		for (int at = 0; at < count; at += QuadLists.CHUNK) {
+			ranges.add(first + at);
+			ranges.add(Math.min(QuadLists.CHUNK, count - at));
+		}
+	}
+
+	private void drawRanges() {
+		int draws = ranges.size() / 2;
 		int offset = numbers.take(draws * COMMAND_BYTES, 4);
 		long at = numbers.address(offset);
-		for (var mesh : listed) {
-			int end = mesh.first + mesh.count;
-			for (int first = mesh.first; first < end; first += QuadLists.CHUNK) {
-				MemoryUtil.memPutInt(at, 6 * Math.min(QuadLists.CHUNK, end - first));
-				MemoryUtil.memPutInt(at + 4, 1);
-				MemoryUtil.memPutInt(at + 8, 0);
-				MemoryUtil.memPutInt(at + 12, 4 * first);
-				MemoryUtil.memPutInt(at + 16, 0);
-				at += COMMAND_BYTES;
-			}
+		for (int i = 0; i < ranges.size(); i += 2) {
+			MemoryUtil.memPutInt(at, 6 * ranges.getInt(i + 1));
+			MemoryUtil.memPutInt(at + 4, 1);
+			MemoryUtil.memPutInt(at + 8, 0);
+			MemoryUtil.memPutInt(at + 12, 4 * ranges.getInt(i));
+			MemoryUtil.memPutInt(at + 16, 0);
+			at += COMMAND_BYTES;
 		}
-		bind(bindProgram, viewpoint, seam);
 		GL30C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, numbers.id());
 		VisibleQuads.drawIndirect(offset, draws);
 		TerrainRenderer.release();

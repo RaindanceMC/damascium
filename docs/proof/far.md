@@ -54,6 +54,8 @@ depth in a pixel, the later one wins, and which one that is can depend on the wa
 
 *The depth stays exact.* Packs read the depth of the far terrain where the near one covers it, too, for shadows that reach from there into the picture. So the depth of the near terrain never decides here what is left out.
 
+*For the light.* A map of shadows is drawn from far away, and nothing is there before that could hide anything. `FarLight` leaves out the runs beside the map, and those with nothing but sides that are turned away from the light. It comes from one direction, so one number says that for every face of a side at once. The graphics card would leave out the same faces, but only after it has worked out their corners. The same goes for runs in sections that are all drawn from their blocks (`NearSections.containsAll`), where the shader finds that out for each corner. And as nearby, only what is in the picture or between that and the light can throw a shadow into it, by lemma 6 of [PROOF.md](../PROOF.md). The boxes are 16 blocks larger there on each side, more than a shadow is off on the map ([horizon.md](horizon.md), 10).
+
 ## 4. The same corners in both steps
 
 All draws use the same program and the same arithmetic: whole blocks are subtracted as integers, then come two sums of floats, declared `precise`. So a face has the same depth in every pixel, no matter in which step it is drawn (`docs/PROOF.md`, lemma 28).

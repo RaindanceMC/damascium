@@ -53,6 +53,10 @@ public final class DistantInputs {
 	private static final String COLOR_OF_WATER = """
 			vec4(damascium_graded(iris_Extra.x == FAR_WATER ? farTint(iris_Color.rgb, damascium_texture) : iris_Color.rgb, damascium_from), \
 			iris_Color.a)""";
+	/** Nearby its texture has the alpha. */
+	private static final String COLOR_OF_WATER_NEARBY = COLOR_OF_WATER.replace("iris_Color.a",
+			"iris_Extra.x == FAR_WATER ? 1.0 : iris_Color.a");
+	private static final String COLOR_OF_BLOCKS = "vec4(damascium_graded(iris_Color.rgb, damascium_from), 1.0)";
 
 	/** What the functions of FarLook do to the water of a pack. Not every pack asks for the material, so that has to be handed on. */
 	private static final String LOOK_OF_WATER = """
@@ -114,6 +118,28 @@ public final class DistantInputs {
 				damascium_isCut = true;
 				uint second = damascium_corners[side] >> 8;
 				return dot(abs(place - block - vec2(second & 1u, second >> 1 & 1u)), vec2(1.0)) < 1.0 ? 0 : 2;
+			}
+			""";
+
+	/**
+	 * Large faces are off by a part of their size on a map of shadows that a pack has bent. This moves them away from the light until they
+	 * do not shade themselves. See docs/proof/horizon.md, 10.
+	 */
+	private static final String BEHIND_ITSELF = """
+			uniform float damascium_Reach;
+			vec4 damascium_behindItself() {
+				// Sections nearby are not on the map either if they are further away than the pack wants, see isWithin in cull.csh
+				ivec3 lowest = damascium_section.corner + ivec3(farPlace(damascium_face.words[0], damascium_face.words[1]));
+				vec3 section = vec3(farSection(lowest, damascium_side) * 16 - damascium_CameraBlock) - damascium_CameraOffset;
+				damascium_gone = damascium_gone || any(greaterThan(abs(section + 8.0), vec3(damascium_Reach + 9.125)));
+				vec3 toLight = vec3(iris_ModelViewMat[0].z, iris_ModelViewMat[1].z, iris_ModelViewMat[2].z);
+				float diagonal = length(vec3(farSize(iris_Extra.y, damascium_part.z, damascium_part.w)));
+				float fromMiddle = length((iris_ModelViewMat * vec4(damascium_from, 1.0)).xy);
+				float middle = 0.1 / iris_ProjMat[0].x;
+				float off = diagonal * diagonal * 0.125 / middle * (1.0 + middle / (middle + max(fromMiddle - diagonal, 0.0)));
+				float facing = clamp(abs(dot(iris_sides[iris_Extra.y], toLight)), 0.1, 1.0);
+				float behind = damascium_side < 6u ? min(off, diagonal) * sqrt(1.0 - facing * facing) / facing : 0.0;
+				return vec4(damascium_from - toLight * behind, 1.0);
 			}
 			""";
 
@@ -185,13 +211,22 @@ public final class DistantInputs {
 	}
 
 	/**
-	 * For dh_water and dh_shadow.
+	 * For dh_water.
 	 *
 	 * @param corners null for vertices of Distant Horizons, vec3 iris_ModelOffset is where their section stands then, seen from the camera.
 	 * Or a text with the functions of FarTerrain.inputs, which find the same without any attribute, and those of FarLook.
 	 */
 	public static Inputs terrain(String corners) {
 		return terrain("", corners);
+	}
+
+	/**
+	 * For dh_shadow.
+	 *
+	 * @param corners see {@link #terrain}
+	 */
+	public static Inputs shadow(String corners) {
+		return corners == null ? terrain(null) : terrain(BEHIND_ITSELF, corners).vertex("gl_Vertex", "vec4", "damascium_behindItself()");
 	}
 
 	/**
@@ -217,7 +252,7 @@ public final class DistantInputs {
 	public static Inputs nearby(String corners, boolean arePlants) {
 		var inputs = arePlants ? plants(corners) : opaqueTerrain(corners).declare(BLOCK_OF_FACE).forPixels("damascium_takeBlock");
 		// Its depth is not that of the game, and whoever works out a place from that must not notice
-		return asBlocks(inputs).vertex("gl_Color", "vec4", "vec4(damascium_graded(iris_Color.rgb, damascium_from), 1.0)")
+		return asBlocks(inputs).vertex("gl_Color", "vec4", COLOR_OF_BLOCKS)
 				.everywhere("gl_ProjectionMatrixInverse", "mat4", "iris_ProjMatInverse")
 				.everywhere("gbufferProjection", "mat4", "iris_ProjMat")
 				.everywhere("gbufferProjectionInverse", "mat4", "iris_ProjMatInverse")
@@ -227,11 +262,17 @@ public final class DistantInputs {
 	/** Likewise for {@link #water}, which is drawn with the projection of the game. The texture has the alpha of water nearby. */
 	public static Inputs waterNearby(String corners, boolean isBlended) {
 		var inputs = asBlocks(water(corners, isBlended)).declare(BEHIND_HAND)
-				.vertex("gl_Color", "vec4", COLOR_OF_WATER.replace("iris_Color.a", "iris_Extra.x == FAR_WATER ? 1.0 : iris_Color.a"))
+				.vertex("gl_Color", "vec4", COLOR_OF_WATER_NEARBY)
 				.leftOutIf("damascium_isHidden()");
 		// It has the waves that the pack makes nearby
 		return isBlended ? inputs.finish("vec4(%1$s.rgb, damascium_isWater == 0.0 ? %1$s.a : damascium_cleared(%1$s.a, damascium_place))")
 				: inputs;
+	}
+
+	/** Likewise for the programs that draw the terrain nearby into the map of shadows. */
+	public static Inputs shadowNearby(String corners, boolean isWater) {
+		return asBlocks(shadow(corners))
+				.vertex("gl_Color", "vec4", isWater ? COLOR_OF_WATER_NEARBY : COLOR_OF_BLOCKS);
 	}
 
 	private static Inputs asBlocks(Inputs inputs) {

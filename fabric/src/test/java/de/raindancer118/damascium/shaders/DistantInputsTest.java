@@ -49,6 +49,7 @@ class DistantInputsTest {
 			FarEntry damascium_face = FarEntry(uint[5](0u, 0u, 0u, 0u, 0u)); FarPlace damascium_section = FarPlace(ivec3(0), 1u);
 			uniform ivec3 damascium_CameraBlock; uniform vec3 damascium_CameraOffset; uint damascium_corners[6] = uint[6](0u, 0u, 0u, 0u, 0u, 0u);
 			uvec3 farPlace(uint first, uint second) { return uvec3(first, second, 0u); }
+			ivec3 farSection(ivec3 corner, uint side) { return corner >> 4; } bool damascium_gone = false;
 			void damascium_inputs() {} void damascium_outputs() {}
 			vec4 iris_vertex() { return vec4(damascium_from, 1); }
 			vec3 damascium_graded(vec3 color, vec3 from) { return color; }
@@ -216,6 +217,22 @@ class DistantInputsTest {
 		assertTrue(fragment.contains("if (damascium_isHidden()) discard;"), fragment);
 		assertTrue(fragment.contains("damascium_cleared("), fragment);
 		assertFalse(fragment.contains("damascium_waves"), fragment);
+	}
+
+	/** On the map of shadows faces are off by a part of their size, and must not shade themselves. */
+	@Test
+	void programsForBlocksDrawFarShadows() throws Exception {
+		for (boolean isWater : new boolean[] {false, true}) {
+			var shader = nearby(ProgramId.SHADOW, DistantInputs.shadowNearby(CORNERS, isWater));
+			assertNull(Glslang.check(folder, shader));
+			String vertex = shader.sources.get(Stage.VERTEX);
+			assertTrue(vertex.contains("vec4 mc_Entity = damascium_blockOfFace();"), vertex);
+			assertTrue(vertex.contains("damascium_behindItself()"), vertex);
+			assertEquals(isWater, vertex.contains("farTint(iris_Color.rgb"), vertex);
+			String fragment = shader.sources.get(Stage.FRAGMENT);
+			assertFalse(fragment.contains("discard"), fragment);
+			assertTrue(fragment.contains("uniform float near;"), "its depth is the one of the pack");
+		}
 	}
 
 	@Test
