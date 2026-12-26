@@ -55,7 +55,7 @@ final class DistantTerrain {
 			return variant.handle().linked.id;
 		}
 
-		/** @param uniform its place in the list of {@link #OFFSET}, {@link #OPAQUE} or {@link #GROUP} */
+		/** @param uniform its place in the list of {@link #OFFSET}, {@link #OPAQUE}, {@link #SHARED} or {@link #GROUP} */
 		int location(int uniform) {
 			if (locations == null) {
 				locations = uniforms.stream().mapToInt(name -> glGetUniformLocation(id(), name)).toArray();
@@ -71,6 +71,8 @@ final class DistantTerrain {
 	private static final List<String> OFFSET = List.of("iris_ModelOffset");
 	private static final List<String> OPAQUE = List.of("iris_ModelOffset", "iris_IsNearDrawn");
 	private static final int IS_NEAR_DRAWN = 1;
+	private static final List<String> SHARED = List.of("iris_ModelOffset", "damascium_Ring");
+	private static final int RING = 1;
 	/** Behind the names of programs that are for something else as well. */
 	private static final String FOR_FAR = " for far terrain";
 	/** In the order of {@link DistantHorizons}. */
@@ -126,8 +128,8 @@ final class DistantTerrain {
 			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(corners(true, true), true));
 			var ofWater = pipeline.dimension.terrain(ProgramId.WATER);
 			water = part(ofWater, ofWater.name + FOR_FAR,
-					DistantInputs.waterNearby(corners(false, false), isBlended(ofWater)), ATTRIBUTES,
-					OFFSET,
+					DistantInputs.waterNearby(Sources.lines(FarTerrain.sharedInputs()), isBlended(ofWater)), ATTRIBUTES,
+					SHARED,
 					() -> depths[1]);
 			boxes = null;
 			return;
@@ -402,6 +404,11 @@ final class DistantTerrain {
 		return pipeline.terrain.isShadow;
 	}
 
+	/** Whether this one leaves out by itself what NearEdge leaves to the blocks. */
+	static boolean isShared(Part part) {
+		return part.uniforms == SHARED;
+	}
+
 	/** Whether this pass is drawn at all. */
 	boolean isDrawn() {
 		return Frame.isDrawing() && (isShadow() ? shadow : terrain) != null;
@@ -455,6 +462,9 @@ final class DistantTerrain {
 			}
 		}
 		restoresBlending = part.variant.use(pipeline);
+		if (part.uniforms == SHARED) {
+			glProgramUniform4fv(part.id(), part.location(RING), FarTerrain.get().edge.describe(world.camera().y));
+		}
 		if (part.uniforms == OPAQUE) {
 			pipeline.units.bind(TextureUnits.NEAR_DEPTH, pipeline.depth());
 			glProgramUniform1i(part.id(), part.location(IS_NEAR_DRAWN), leavesOutHidden() ? 1 : 0);

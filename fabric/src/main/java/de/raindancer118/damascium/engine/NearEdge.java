@@ -104,6 +104,17 @@ public final class NearEdge {
 	}
 
 	/**
+	 * What farpack.glsl has to know so that far terrain is exactly where there is none nearby.
+	 *
+	 * @param cameraY how high the camera is
+	 * @return where the first and where the last pixels end, how high the sea lies above the camera, and how the pattern is moved. All 0 if
+	 * there is no wall in this picture
+	 */
+	public float[] describe(double cameraY) {
+		return isWanted ? new float[] {(float) begin, (float) end, (float) (sea - cameraY), step * STEP} : NOWHERE;
+	}
+
+	/**
 	 * Once per picture.
 	 * @param isShaken whether the pack adds up several pictures, so that the pattern should be another one each time
 	 */

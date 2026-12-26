@@ -2,6 +2,7 @@
 #include "far.glsl"
 #include "edges.glsl"
 // PLANTS  the faces are sheets with holes
+// SHARED  what the blocks draw as well is only left out where they are in front of the ring of docs/proof/horizon.md, 6
 layout(std430, binding = 9) readonly buffer DamasciumEntries { FarEntry damascium_entries[]; };
 layout(std430, binding = 10) readonly buffer DamasciumBlocks { FarBlock damascium_blocks[]; };
 layout(std430, binding = 11) readonly buffer DamasciumSections { FarPlace damascium_sections[]; };
@@ -19,6 +20,10 @@ uniform vec3 damascium_CameraOffset;
 uniform bool damascium_IsTextured;
 #ifdef PLANTS
 uniform float damascium_Fine; // see farGrowth
+#endif
+#ifdef SHARED
+uniform vec4 damascium_Ring; // where its first and its last pixels are, how high the sea lies above the camera, and its turn. Or all 0
+bool damascium_isShared;
 #endif
 uniform float damascium_Seam; // by which angle faces reach over their edges
 
@@ -62,6 +67,17 @@ bool damascium_isNear(ivec3 corner, uint side) {
 	return bit >= 0 && farIsSet(damascium_sections[first.corner.x + 1 + (bit >> 7)], uint(bit));
 }
 
+// Whether the blocks are all there is to see
+bool damascium_isReplaced(ivec3 corner, uint side) {
+	bool isNear = damascium_isNear(corner, side);
+#ifdef SHARED
+	damascium_isShared = isNear;
+	return isNear && damascium_Ring.y == 0.0;
+#else
+	return isNear;
+#endif
+}
+
 // Large faces and small ones beside them share an edge, but no corners. See docs/proof/horizon.md, 4
 vec3 damascium_overlap(vec3 from, uint side, uint along, uint across) {
 	vec3 plane = vec3(farSize(side, 1u, 1u));
@@ -97,8 +113,13 @@ void damascium_readFace() {
 		return;
 	}
 	ivec3 lowest = damascium_section.corner + ivec3(farPlace(damascium_face.words[0], second));
-	damascium_gone = damascium_gone || damascium_isNear(lowest, side);
+	damascium_gone = damascium_gone || damascium_isReplaced(lowest, side);
 	uvec2 size = uvec2(second >> 16, third & 0xFFFFu);
+#ifdef SHARED
+	vec3 first = vec3(lowest - damascium_CameraBlock) - damascium_CameraOffset;
+	vec3 last = first + vec3(farSize(side, size.x, size.y));
+	damascium_gone = damascium_gone || damascium_isShared && length(max(abs(first.xz), abs(last.xz))) < damascium_Ring.x;
+#endif
 	damascium_part = uvec4(0u, 0u, size);
 	iris_Extra = uvec4(third >> 24 & 31u, side, 0u, 0u);
 #ifdef CLEAR
@@ -153,7 +174,7 @@ void damascium_inputs() {
 	} else {
 		FarEntry own = damascium_entries[damascium_quad + (side == FAR_WHOLE ? corner : 0u)];
 		place = farPlace(own.words[0], own.words[1]);
-		damascium_gone = damascium_gone || damascium_isNear(damascium_section.corner + ivec3(place), side);
+		damascium_gone = damascium_gone || damascium_isReplaced(damascium_section.corner + ivec3(place), side);
 		iris_Place = uvec4(place, own.words[1] >> 16);
 		iris_Color = unpackUnorm4x8(own.words[3]);
 		uint fifth = own.words[4];

@@ -32,6 +32,10 @@ class DistantTerrainTest {
 		return Sources.lines(FarTerrain.inputs(areListed, false));
 	}
 
+	private static String sharedCorners() {
+		return Sources.lines(FarTerrain.sharedInputs());
+	}
+
 	/** Nothing comes from an attribute, the corners are in storage buffers. */
 	@Test
 	void aRealPackFindsTheCornersOfFarTerrain() throws Exception {
@@ -76,7 +80,7 @@ class DistantTerrainTest {
 				checkDepth(folder, opaque, Set.of("gtexture", "lightmap"));
 				assertFalse(Pipeline.doesMore(opaque));
 			}
-			check(folder, programs.terrain(ProgramId.WATER).translate(DistantInputs.waterNearby(corners(false), true),
+			check(folder, programs.terrain(ProgramId.WATER).translate(DistantInputs.waterNearby(sharedCorners(), true),
 					AlphaTest.OFF));
 			check(folder, programs.terrain(ProgramId.SHADOW_CUTOUT).translate(DistantInputs.shadowNearby(corners(false), false),
 					AlphaTest.OFF));
@@ -102,7 +106,7 @@ class DistantTerrainTest {
 				var colored = programs.program(ProgramId.TERRAIN_CUTOUT).translate(plants, AlphaTest.OFF);
 				check(folder, colored);
 				checkDepth(folder, colored, Set.of("tex", "shadowtex0"));
-				var water = programs.program(ProgramId.WATER).translate(DistantInputs.waterNearby(corners(false), true),
+				var water = programs.program(ProgramId.WATER).translate(DistantInputs.waterNearby(sharedCorners(), true),
 						AlphaTest.OFF);
 				check(folder, water);
 				assertFalse(Pipeline.doesMore(water));

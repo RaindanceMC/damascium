@@ -66,6 +66,8 @@ class DistantInputsTest {
 			float damascium_cleared(float alpha, vec3 from) { return alpha; }
 			float damascium_strengthened(float part, vec3 from) { return part; }
 			float damascium_waves(vec3 from, float pixel, float share) { return 1.0; }
+			uniform vec4 damascium_Ring; bool damascium_isShared = true;
+			float ringEnd(vec2 pixel, vec2 range, float turn) { return range.x; }
 			""";
 
 	@TempDir
@@ -214,7 +216,8 @@ class DistantInputsTest {
 		String fragment = shader.sources.get(Stage.FRAGMENT);
 		assertTrue(fragment.contains("uniform mat4 gbufferProjectionInverse;"), fragment);
 		assertTrue(fragment.contains("uniform float near;"), fragment);
-		assertTrue(fragment.contains("if (damascium_isHidden()) discard;"), fragment);
+		assertTrue(fragment.contains("if (damascium_isHidden() || damascium_isBeforeRing(damascium_shared, damascium_place)) discard;"),
+				fragment);
 		assertTrue(fragment.contains("damascium_cleared("), fragment);
 		assertFalse(fragment.contains("damascium_waves"), fragment);
 	}

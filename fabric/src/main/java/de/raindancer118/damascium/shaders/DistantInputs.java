@@ -149,6 +149,17 @@ public final class DistantInputs {
 			bool damascium_isHidden() { return texelFetch(iris_NearDepth, ivec2(gl_FragCoord.xy), 0).r < gl_FragCoord.z - 1e-6; }
 			""";
 
+	/** Whether the wall of NearEdge lets the blocks through at this place. */
+	private static final String BEFORE_RING = """
+			bool damascium_isBeforeRing(float isShared, vec3 from) {
+				float away = length(from.xz);
+				float end = ringEnd(gl_FragCoord.xy, damascium_Ring.xy, damascium_Ring.w);
+				// There is no wall if the line of sight reaches the sea before
+				bool isBelowSea = damascium_Ring.z < 0.0 && from.y * end < damascium_Ring.z * away;
+				return isShared != 0.0 && (away < end || isBelowSea);
+			}
+			""";
+
 	/**
 	 * Packs know one color for a face, the mean of its texture and of what takes light from its corners. This is how both are spread, and
 	 * what a plant looks like. {@link PerPixel} knows two of the functions by their names.
@@ -262,11 +273,17 @@ public final class DistantInputs {
 				.everywhere("near", "float", NEAR + ".0");
 	}
 
-	/** Likewise for {@link #water}, which is drawn with the projection of the game. The texture has the alpha of water nearby. */
+	/**
+	 * Likewise for {@link #water}, which is drawn with the projection of the game. The texture has the alpha of water nearby. Both blend,
+	 * so no pixel may have both.
+	 *
+	 * @param corners as {@link #terrain}, but from FarTerrain.sharedInputs
+	 */
 	public static Inputs waterNearby(String corners, boolean isBlended) {
-		var inputs = asBlocks(water(corners, isBlended, true)).declare(BEHIND_HAND)
+		var inputs = asBlocks(water(corners, isBlended, true)).declare(BEHIND_HAND + BEFORE_RING)
 				.vertex("gl_Color", "vec4", COLOR_OF_WATER_NEARBY)
-				.leftOutIf("damascium_isHidden()");
+				.pass("damascium_shared", "float", "damascium_isShared ? 1.0 : 0.0")
+				.leftOutIf("damascium_isHidden() || damascium_isBeforeRing(damascium_shared, damascium_place)");
 		// It has the waves that the pack makes nearby
 		return isBlended ? inputs.finish("vec4(%1$s.rgb, damascium_isWater == 0.0 ? %1$s.a : damascium_cleared(%1$s.a, damascium_place))")
 				: inputs;

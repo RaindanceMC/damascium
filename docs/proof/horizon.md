@@ -275,13 +275,14 @@ Many packs have no programs for far terrain. They get it as if the render distan
 
 The order stays the same, and sky stays sky.
 
-**Theorem 4.** *Before a pack looks at its depth, that says for each pixel how far away is what the pixel shows. Far water is drawn exactly where nothing nearby hides it.*
+**Theorem 4.** *Before a pack looks at its depth, that says for each pixel how far away is what the pixel shows. Far water is drawn exactly where nothing nearby hides it, and no pixel has both that and the same water nearby.*
 
 1. Solid far faces go into their own depth `D`, then everything solid nearby into the depth `N` of the pack and over the colors. So a pixel shows something nearby if `N < 1`, else far terrain if `D < 1`, else the sky.
 2. `seam.fsh` (`JOIN`) writes a third depth `J`: 0 if `N < 1`, else `D` converted. Where that is neither 0 nor 1 it goes into `N`, which was 1 there. Now `N` is right for all three kinds of pixels.
 3. Far water is drawn against `J`, with the projection of the game, because packs compare its depth with the one behind it. Nothing passes the test against 0. What passes is in front of far terrain, and is written into `N` as well.
 4. The hand comes between 2 and 3 and is only in `N`. So each pixel of far water leaves itself out if `N` is nearer.
-5. Then comes water nearby. The wall of section 6 goes into `N` once more. Where it is taken away again there is not the sky behind it, but `J`. ∎
+5. Then comes water nearby. The wall of section 6 goes into `N` once more. Where it is taken away again there is not the sky behind it, but `J`.
+6. Both kinds of water blend, so where they were in the same place it would be twice as strong. Nothing in the depth tells that: the ground behind water nearby may be far terrain already. But a pixel shows water nearby if and only if the section of it is drawn from its blocks and the wall lets it through, so if it lies closer than `R(p)`, or the line of sight reaches the sea before that and there is no wall. Faces of far water know the first (section 3), and their pixels work out the same `R(p)` as the wall (`ring.glsl`) and leave themselves out. While there is no ring, all of the face is left out. ∎
 
 *The corners.* Many packs work something out at the corners of a face and let the graphics card blend it in between. One of these things is the place in the map of shadows, which most packs bend so that there is more room for what is near. The blocks nearby are small enough for that, but a far face may be 16 blocks long.
 

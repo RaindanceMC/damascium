@@ -115,6 +115,8 @@ public final class Horizon {
 	private double shownBlocks;
 	/** What is drawn from its blocks. Less with a shader pack, and that is found again for another chunk or another version. */
 	private NearSections near = NearSections.NONE;
+	/** All that is drawn from its blocks. */
+	private NearSections ready = NearSections.NONE;
 	private int nearVersion = -1;
 	private ChunkPos nearFor;
 	private int nearHeight;
@@ -436,12 +438,13 @@ public final class Horizon {
 		}
 		int height = SectionPos.blockToSectionCoord(camera.y);
 		boolean hasPack = TerrainPasses.current() != null;
+		ready = engine.ready();
 		if (!hasPack) {
-			near = engine.ready();
+			near = ready;
 		} else if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || height != nearHeight || !nearForPack) {
 			// Packs let both kinds of terrain run into each other, or shift their picture by a part of a pixel. So something has to be
 			// behind the last chunks. High above the ground some let even the chunks below the player go
-			near = engine.ready().within(place.x, height, place.z, SharedRing.nearOnly(chunks));
+			near = ready.within(place.x, height, place.z, SharedRing.nearOnly(chunks));
 		}
 		nearVersion = engine.readyVersion();
 		nearFor = place;
@@ -585,14 +588,14 @@ public final class Horizon {
 		if (!drawn.isEmpty()) {
 			// Up to the corners of the last tiles
 			float far = (float) Math.sqrt(2) * (reach + TileKey.blocks(TileTree.root(reach, selectedCell)));
-			painter().draw((terrain, layer, frustum) -> list(terrain, layer, frustum, camera), view, projection, camera, far);
+			painter().draw((terrain, layer, frustum) -> list(terrain, layer, frustum, camera, near), view, projection, camera, far);
 		}
 	}
 
 	/** After the water nearby. */
 	public void drawBorder(Matrix4f view, Matrix4f projection, Vec3 camera) {
 		if (!drawn.isEmpty()) {
-			painter().drawBorder((terrain, layer, frustum) -> list(terrain, layer, frustum, camera), view, projection, camera);
+			painter().drawBorder((terrain, layer, frustum) -> list(terrain, layer, frustum, camera, near), view, projection, camera);
 		}
 	}
 
@@ -600,10 +603,11 @@ public final class Horizon {
 	 * Lists what a shader pack draws next.
 	 *
 	 * @param frustum counted from the camera, or null for everything
+	 * @param isShared whether the program finds out by itself which pixels show the blocks. Otherwise some faces are where these are, too
 	 * @return whether that is anything
 	 */
-	public boolean listForPack(Layer layer, FrustumIntersection frustum, Vec3 camera) {
-		list(FarTerrain.get(), layer, frustum, camera);
+	public boolean listForPack(Layer layer, FrustumIntersection frustum, Vec3 camera, boolean isShared) {
+		list(FarTerrain.get(), layer, frustum, camera, isShared ? ready : near);
 		return !drawn.isEmpty();
 	}
 
@@ -614,7 +618,7 @@ public final class Horizon {
 	}
 
 	/** Solid ones begin nearby, clear ones far away because they blend. */
-	private void list(FarTerrain terrain, Layer layer, FrustumIntersection frustum, Vec3 camera) {
+	private void list(FarTerrain terrain, Layer layer, FrustumIntersection frustum, Vec3 camera, NearSections near) {
 		int plants = Settings.get().horizonPlants;
 		double plantsEnd = plants == Settings.ALL_PLANTS ? Double.POSITIVE_INFINITY : plants * CHUNK;
 		terrain.leaveOut(near);

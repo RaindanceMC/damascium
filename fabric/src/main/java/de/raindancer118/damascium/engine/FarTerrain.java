@@ -250,6 +250,14 @@ public final class FarTerrain {
 				+ ShaderTexts.whole("pattern.glsl") + ShaderTexts.whole("look.glsl");
 	}
 
+	/**
+	 * For all faces whose blocks may be drawn in some pixels and not in others. It declares damascium_isShared, whether that is so,
+	 * damascium_Ring (see {@link NearEdge#describe}) and ringEnd().
+	 */
+	public static String sharedInputs() {
+		return "#define SHARED\n" + inputs(false, false) + ShaderTexts.whole("ring.glsl");
+	}
+
 	/** On any thread but the one that draws, a large mesh would hold up a picture for milliseconds. */
 	public static Packed pack(FarFaces faces) {
 		return pack(packer -> packer.pack(faces));

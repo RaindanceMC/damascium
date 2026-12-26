@@ -18,6 +18,7 @@ void main() {
 #endif
 }
 #else
+#include "ring.glsl"
 uniform mat4 ToScreen; // from the camera
 uniform mat4 FromScreen;
 uniform vec2 ScreenSize;
@@ -32,16 +33,11 @@ vec3 placeOf(vec2 screen, float depth) {
 	return place.xyz / place.w;
 }
 
-// From 0 to 1, as different as possible between neighbors: the interleaved gradient noise of Jorge Jimenez
-float shareOf(vec2 pixel) {
-	return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
-}
-
 void main() {
 	vec2 screen = gl_FragCoord.xy / ScreenSize * 2.0 - 1.0;
 	vec3 from = placeOf(screen, -1.0);
 	vec3 way = placeOf(screen, 1.0) - from;
-	float end = mix(Range.x, Range.y, shareOf(gl_FragCoord.xy + Turn));
+	float end = ringEnd(gl_FragCoord.xy, Range, Turn);
 	// The line of sight leaves the cylinder of that radius around the camera
 	float a = dot(way.xz, way.xz);
 	float b = dot(from.xz, way.xz);
