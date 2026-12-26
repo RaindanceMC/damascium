@@ -1,13 +1,11 @@
-package de.raindancer118.damascium.mixin;
+package de.raindancer118.damascium.platform;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -26,7 +24,7 @@ import org.objectweb.asm.tree.MethodNode;
  * start.
  */
 class TargetsTest {
-	private static final Path RESOURCES = Path.of("../fabric/src/main/resources");
+	private static final Pattern CONFIG = Pattern.compile("(?m)^config = \"(.+)\"");
 	private static final Pattern MEMBER = Pattern.compile("L([^;]+);([^:(]+):?(.*)");
 
 	private final List<String> missing = new ArrayList<>();
@@ -34,8 +32,8 @@ class TargetsTest {
 
 	@Test
 	void everyPlaceExistsOnNeoForge() throws IOException {
-		for (var config : json("fabric.mod.json").getAsJsonArray("mixins")) {
-			var mixins = json(config.getAsString());
+		for (var config : CONFIG.matcher(text("META-INF/neoforge.mods.toml")).results().toList()) {
+			var mixins = JsonParser.parseString(text(config.group(1))).getAsJsonObject();
 			var home = mixins.get("package").getAsString().replace('.', '/') + "/";
 			for (var side : List.of("mixins", "client")) {
 				if (mixins.has(side)) {
@@ -55,7 +53,12 @@ class TargetsTest {
 				continue;
 			}
 			for (var type : values(annotation, "value")) {
-				check(mixin, read(((Type) type).getInternalName()));
+				var target = read(((Type) type).getInternalName());
+				if (target == null) {
+					missing.add(((Type) type).getInternalName());
+				} else {
+					check(mixin, target);
+				}
 			}
 			for (var name : values(annotation, "targets")) {
 				var target = read(((String) name).replace('.', '/'));
@@ -138,12 +141,14 @@ class TargetsTest {
 		return List.of();
 	}
 
-	private static JsonObject json(String name) throws IOException {
-		return JsonParser.parseString(Files.readString(RESOURCES.resolve(name))).getAsJsonObject();
+	private static String text(String name) throws IOException {
+		try (var in = TargetsTest.class.getResourceAsStream("/" + name)) {
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
 	}
 
 	private static ClassNode read(String name) throws IOException {
-		try (var in = TargetsTest.class.getResourceAsStream("/" + name + ".class")) {
+		try (var in = TargetsTest.class.getClassLoader().getResourceAsStream(name + ".class")) {
 			if (in == null) {
 				return null;
 			}

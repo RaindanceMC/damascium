@@ -178,7 +178,10 @@ class PlanetTest {
 			Files.createDirectories(LIST.getParent());
 			Files.write(LIST, lines);
 		}
-		var expected = Files.readAllLines(LIST);
+		List<String> expected;
+		try (var list = PlanetTest.class.getResourceAsStream("/ground/" + LIST.getFileName())) {
+			expected = new String(list.readAllBytes(), StandardCharsets.UTF_8).lines().toList();
+		}
 		assertTrue(expected.size() > 800);
 		for (int i = 0; i < expected.size(); i++) {
 			assertEquals(expected.get(i), lines.get(i));

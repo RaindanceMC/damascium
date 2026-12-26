@@ -62,7 +62,7 @@ jobs:
             fabric/build/playtest/*.png
             fabric/build/playtest/game/crash-reports
 
-  # The same sources, most of their tests ran for Fabric
+  # The same sources, and their tests once more with the Minecraft of NeoForge
   neoforge:
     runs-on: ubuntu-latest
     steps:
