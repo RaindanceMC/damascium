@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.shading;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.engine.DepthSeam;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.shaders.DistantInputs;
@@ -80,6 +81,21 @@ final class Distance {
 		return true;
 	}
 
+	/**
+	 * Some packs do not ask where the depth of Distant Horizons begins, but take it for that of the game times 256 (Sildur's Vibrant). Then
+	 * their fog is only right if it begins at 12.8 blocks, which is possible as long as nothing of it is that near.
+	 */
+	private float ownNear(Matrix4f game) {
+		if (isTakenForNear || Horizon.current() == null) {
+			return DistantInputs.NEAR;
+		}
+		float usual = 256 * DepthSeam.NEAR_OF_MINECRAFT;
+		// In a corner of the picture everything is that much further away than it is in front
+		double corner = Math.sqrt(1 + 1 / (game.m00() * game.m00()) + 1 / (game.m11() * game.m11()));
+		var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+		return Horizon.current().leavesOut(camera, (int) Math.ceil(usual * corner / 16)) ? usual : DistantInputs.NEAR;
+	}
+
 	/** Whether the pack draws what {@link Horizon} has. */
 	boolean drawsHorizon() {
 		return (isKnownToPack || isTakenForNear) && isOwn();
@@ -134,7 +150,7 @@ final class Distance {
 	/** At the start of each picture. */
 	void begin(float partialTick, Matrix4f game) {
 		if (isDrawn() && isOwn()) {
-			lookFar(DistantInputs.NEAR, ownReach(), game);
+			lookFar(ownNear(game), ownReach(), game);
 		} else if (isDrawn()) {
 			lookFar(DistantHorizons.near(partialTick), DistantHorizons.chunks() * 16, game);
 		} else {
@@ -151,6 +167,10 @@ final class Distance {
 		this.reach = reach;
 		far = endOfDepth(reach);
 		previousProjection.set(projection);
-		projection.set(game).m22((far + near) / (near - far)).m32(2 * far * near / (near - far));
+		lookBetween(near, far, projection.set(game));
+	}
+
+	private static Matrix4f lookBetween(float near, float far, Matrix4f projection) {
+		return projection.m22((far + near) / (near - far)).m32(2 * far * near / (near - far));
 	}
 }
