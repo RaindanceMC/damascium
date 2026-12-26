@@ -47,6 +47,8 @@ final class TileMesher {
 	private static final int SKY = Descent.SKY;
 	/** How far the sides at an edge go below the lowest opening there, in cells. */
 	private static final int BELOW = 2;
+	/** How long the surface of water may be, in blocks. See docs/proof/horizon.md, 10 */
+	private static final int WATER = 4;
 	/** What shader packs take plants for: grass. */
 	private static final int PLANT = 13;
 
@@ -122,6 +124,8 @@ final class TileMesher {
 		// One block is less than a pixel wide where there are other levels
 		hasEdges = level == 0 && looks.isSmooth();
 		longest = staysInSections ? Math.max(1, ChunkScan.SIDE >> level) : SKY;
+		openSolid.longest = longest;
+		openClear.longest = level == 0 ? WATER : longest;
 		numbers.clear();
 		known.clear();
 		solid.clear();
@@ -147,6 +151,8 @@ final class TileMesher {
 	/** Rectangles that may go on in the next row. */
 	private final class Open {
 		private final FarFaces to;
+		/** As in {@link TileMesher#longest}. */
+		private int longest;
 		private long[] keys = new long[64];
 		private int[] lengths = new int[64];
 		private int[] starts = new int[64];
@@ -178,7 +184,7 @@ final class TileMesher {
 				close(old++, z);
 			}
 			for (int i = 0; i < size;) {
-				int length = alike(all, i, size);
+				int length = alike(all, i, size, longest);
 				long key = all[i] & ~Edges.ALL;
 				int around = edges(all, i, length);
 				while (old < count && keys[old] < key) {
@@ -523,7 +529,7 @@ final class TileMesher {
 		int size = faces.size();
 		Arrays.sort(all, 0, size);
 		for (int i = 0; i < size;) {
-			int length = alike(all, i, size);
+			int length = alike(all, i, size, longest);
 			add(to, all[i], place(all[i]), low(all[i]), row, length, high(all[i]) - low(all[i]), edges(all, i, length));
 			i += length;
 		}
@@ -532,7 +538,7 @@ final class TileMesher {
 	// Faces as numbers
 
 	/** @return how many places in a row look like the one at i */
-	private int alike(long[] faces, int i, int size) {
+	private int alike(long[] faces, int i, int size, int longest) {
 		// Behind the last place of the tile, one more is the first place with the next look
 		int most = Math.min(size - i, tile.side - place(faces[i]));
 		int length = 1;

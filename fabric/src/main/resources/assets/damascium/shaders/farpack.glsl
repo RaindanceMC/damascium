@@ -34,6 +34,7 @@ vec3 damascium_from;
 precise vec3 damascium_low;
 precise vec3 damascium_high;
 #endif
+uvec2 damascium_end; // at which ends of the face the corner is
 vec2 damascium_onFace; // in blocks
 uvec2 damascium_pattern; // for pattern.glsl
 uint damascium_texture;
@@ -43,6 +44,8 @@ bool damascium_gone;
 FarEntry damascium_face;
 FarPlace damascium_section;
 uint damascium_side;
+uvec4 damascium_part; // which blocks of the face are drawn: the first one along both axes, and how many
+bool damascium_isCut; // see DistantInputs.nearby
 bool damascium_isTextured;
 vec4 damascium_color;
 #ifdef PLANTS
@@ -89,12 +92,14 @@ void damascium_readFace() {
 	damascium_onFace = vec2(0.0);
 	damascium_pattern = uvec2(0u);
 	damascium_texture = 0u;
+	damascium_isCut = false;
 	if (side >= FAR_WHOLE) {
 		return;
 	}
 	ivec3 lowest = damascium_section.corner + ivec3(farPlace(damascium_face.words[0], second));
 	damascium_gone = damascium_gone || damascium_isNear(lowest, side);
 	uvec2 size = uvec2(second >> 16, third & 0xFFFFu);
+	damascium_part = uvec4(0u, 0u, size);
 	iris_Extra = uvec4(third >> 24 & 31u, side, 0u, 0u);
 #ifdef CLEAR
 	ivec3 begin = lowest - damascium_CameraBlock;
@@ -133,14 +138,16 @@ void damascium_inputs() {
 	uvec3 place;
 	uint how = 0u;
 	if (side < FAR_WHOLE) {
-		uvec2 size = uvec2(damascium_face.words[1] >> 16, damascium_face.words[2] & 0xFFFFu);
-		how = damascium_corners[side] >> (corner * 8u);
+		// Blocks nearby have no push
+		how = damascium_corners[side] >> (corner * 8u) & (damascium_isCut ? 3u : 255u);
 		uvec2 end = uvec2(how & 1u, how >> 1 & 1u);
-		place = farPlace(damascium_face.words[0], damascium_face.words[1]) + farSize(side, end.x * size.x, end.y * size.y);
+		uvec2 onFace = damascium_part.xy + end * damascium_part.zw;
+		place = farPlace(damascium_face.words[0], damascium_face.words[1]) + farSize(side, onFace.x, onFace.y);
+		damascium_end = end;
 		iris_Place = uvec4(place, (damascium_face.words[2] >> 16 & 0xFFu) | (how >> 2 & 0x3Fu) << 8);
 		iris_Color = !damascium_isTextured && side > 1u && end.y != 0u ? unpackUnorm4x8(damascium_face.words[4]) : damascium_color;
 		if (damascium_isTextured) {
-			damascium_onFace = vec2(end) * vec2(size);
+			damascium_onFace = vec2(onFace);
 		}
 	} else {
 		FarEntry own = damascium_entries[damascium_quad + (side == FAR_WHOLE ? corner : 0u)];
@@ -156,7 +163,7 @@ void damascium_inputs() {
 	if (damascium_isTextured && side == FAR_UP && iris_Extra.x == FAR_WATER) {
 		position.y -= FAR_ABOVE_WATER;
 	}
-	if (damascium_Seam > 0.0 && damascium_isTextured && side < FAR_WHOLE) {
+	if (damascium_Seam > 0.0 && damascium_isTextured && side < FAR_WHOLE && !damascium_isCut) {
 		position += damascium_overlap(position, side, how & 1u, how >> 1 & 1u);
 	}
 	damascium_from = position;

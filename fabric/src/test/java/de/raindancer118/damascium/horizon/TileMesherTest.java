@@ -468,6 +468,26 @@ class TileMesherTest {
 		}
 	}
 
+	/** Packs calculate at the corners of water where it is in their map of shadows. */
+	@Test
+	void surfacesOfWaterAreSmall() {
+		var to = new Columns.Writer(SIDE);
+		for (int column = 0; column < SIDE * SIDE; column++) {
+			to.add(Run.of(2, 5, Cells.WATER, 3, 0xF0, 0, true));
+			to.add(Run.of(0, 2, 1, 5, 0, 0, false));
+			to.endColumn(column);
+		}
+		var tile = to.finish();
+		var mesher = new TileMesher(true, 0);
+		for (int level = 0; level < 3; level++) {
+			mesher.mesh(PLAIN, tile, level, new Columns[4], true);
+			long tops = PlainFace.of(mesher.clear).stream().filter(face -> face.side() == FarFaces.UP).count();
+			assertEquals(level == 0 ? 16 : level == 1 ? 4 : 16, tops, "level " + level);
+			assertEquals(level == 0 ? 1 : level == 1 ? 4 : 16,
+					PlainFace.of(mesher.solid).stream().filter(face -> face.side() == FarFaces.UP).count());
+		}
+	}
+
 	private static boolean isHidden(Columns tile, Spot spot) {
 		return isSolid(tile, spot, STEPS[spot.side], 0, 0);
 	}

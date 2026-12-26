@@ -116,8 +116,8 @@ final class DistantTerrain {
 		joined = areForNear ? new JoinedDepth(pipeline) : null;
 		plain = areForNear ? new PlainTexture() : null;
 		if (areForNear) {
-			terrain = near(ProgramId.TERRAIN_SOLID, DistantInputs.nearby(DistantInputs.opaqueTerrain(corners(true, false))));
-			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(DistantInputs.plants(corners(true, true))));
+			terrain = near(ProgramId.TERRAIN_SOLID, DistantInputs.nearby(corners(true, false), false));
+			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(corners(true, true), true));
 			var ofWater = pipeline.dimension.program(ProgramId.WATER);
 			water = part(ofWater, ofWater.name + FOR_FAR, DistantInputs.waterNearby(corners(false, false), isBlended(ofWater)), ATTRIBUTES,
 					OFFSET, () -> depths[1]);

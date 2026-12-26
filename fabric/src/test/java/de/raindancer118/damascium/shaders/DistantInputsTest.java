@@ -44,6 +44,11 @@ class DistantInputsTest {
 	private static final String CORNERS = """
 			uvec4 iris_Place = uvec4(gl_VertexID); vec4 iris_Color = vec4(1); uvec4 iris_Extra = uvec4(0);
 			vec3 damascium_from = vec3(0); vec2 damascium_onFace = vec2(0); uvec2 damascium_pattern = uvec2(1);
+			uvec2 damascium_end = uvec2(0); uvec4 damascium_part = uvec4(1); bool damascium_isCut = false; uint damascium_side = 1u;
+			struct FarEntry { uint words[5]; }; struct FarPlace { ivec3 corner; uint isListed; };
+			FarEntry damascium_face = FarEntry(uint[5](0u, 0u, 0u, 0u, 0u)); FarPlace damascium_section = FarPlace(ivec3(0), 1u);
+			uniform ivec3 damascium_CameraBlock; uniform vec3 damascium_CameraOffset; uint damascium_corners[6] = uint[6](0u, 0u, 0u, 0u, 0u, 0u);
+			uvec3 farPlace(uint first, uint second) { return uvec3(first, second, 0u); }
 			void damascium_inputs() {} void damascium_outputs() {}
 			vec4 iris_vertex() { return vec4(damascium_from, 1); }
 			vec3 damascium_graded(vec3 color, vec3 from) { return color; }
@@ -180,10 +185,11 @@ class DistantInputsTest {
 	/** Its depth begins further away than that of the game, so whatever looks at it has to know. */
 	@Test
 	void programsForBlocksDrawFarTerrain() throws Exception {
-		var shader = nearby(ProgramId.TERRAIN, DistantInputs.nearby(DistantInputs.opaqueTerrain(CORNERS)));
+		var shader = nearby(ProgramId.TERRAIN, DistantInputs.nearby(CORNERS, false));
 		assertNull(Glslang.check(folder, shader));
 		String vertex = shader.sources.get(Stage.VERTEX);
 		assertTrue(vertex.contains("vec4 mc_Entity = damascium_blockOfFace();"), vertex);
+		assertTrue(vertex.contains("int damascium_takeBlock("), "PerPixel needs it");
 		assertFalse(vertex.contains("in vec"), vertex);
 		String fragment = shader.sources.get(Stage.FRAGMENT);
 		assertTrue(fragment.contains("mat4 gbufferProjectionInverse = iris_ProjMatInverse;"), fragment);
@@ -194,7 +200,7 @@ class DistantInputsTest {
 
 	@Test
 	void programsForBlocksDrawPlantsFarAway() throws Exception {
-		var shader = nearby(ProgramId.TERRAIN, DistantInputs.nearby(DistantInputs.plants(CORNERS)));
+		var shader = nearby(ProgramId.TERRAIN, DistantInputs.nearby(CORNERS, true));
 		assertNull(Glslang.check(folder, shader));
 		assertTrue(shader.sources.get(Stage.FRAGMENT).contains(").a < 0.1) discard;"));
 	}

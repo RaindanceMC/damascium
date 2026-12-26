@@ -280,4 +280,18 @@ The order stays the same, and sky stays sky.
 4. The hand comes between 2 and 3 and is only in `N`. So each pixel of far water leaves itself out if `N` is nearer.
 5. Then comes water nearby. The wall of section 6 goes into `N` once more. Where it is taken away again there is not the sky behind it, but `J`. ∎
 
+*The corners.* Many packs work something out at the corners of a face and let the graphics card blend it in between. One of these things is the place in the map of shadows, which most packs bend so that there is more room for what is near. The blocks nearby are small enough for that, but a far face may be 16 blocks long.
+
+**Lemma 8.** *If the second derivative of `v` along a line of length `L` is at most `K`, blending between the ends is off by at most `K L^2 / 8`.* That is the error of linear interpolation. So a face of 16 blocks is off by up to 256 times as much as one block. ∎
+
+For a pack that bends its shadows with `x / (0.99 |x| + 0.15)`, that is up to 1.9 blocks right behind a render distance of 8 chunks, and 0.008 for a single block. This would hardly matter if there was nothing to compare with. But the chunks that are loaded are a square, only the circle in it is drawn (section 3), and all of them throw shadows. In the corners of the square blocks and far terrain stand in the same place, and with an error of 1.9 blocks a face lies in its own shadow.
+
+So `PerPixel` does not take the corners of the face, but those of the one block of it that the pixel shows (`damascium_takeBlock`). Let `o` be the lowest corner of the face, `a` and `b` one block along its two axes, all three in clip space, and `p` the middle of the pixel. With `e(q) = q.xy - p q.w` as in step 3 of [far.md](far.md), 5, the pixel shows `o + s a + t b` if `e(o) + s e(a) + t e(b) = 0`, so
+
+    s = (e(b) x e(o)) / (e(a) x e(b)),    t = (e(o) x e(a)) / (e(a) x e(b)).
+
+Rounded down that is the block. The pack may still move its corners. If it moves the picture by a part of a pixel, for smoother edges, the pixel may lie a bit outside of the block, and the values go on in a straight line up to a quarter of a block. If the pixel is 2 pixels away from there, the pack has bent the world itself, and it gets the whole face after all.
+
+Water is not drawn per pixel, so its surface ends after 4 blocks (`TileMesher`), where the same error is 0.13 blocks. Programs that `PerPixel` refuses get whole faces as well.
+
 *What is not the same as with a larger render distance.* Far terrain throws no shadow. If the programs of a pack write into images or buffers of their own, or make their own triangles, nobody knows what they would do with far faces. Then it is drawn after the pack as in section 6.

@@ -30,6 +30,8 @@ final class PerPixel {
 			""");
 	/** Finds what all corners have in common, instead of damascium_findFace() for each of them. */
 	private static final String FACE = "damascium_readFace";
+	/** Leaves only the block of the face that the pixel shows. Not every program has it. */
+	private static final String BLOCK_OF_FACE = "damascium_takeBlock";
 	private static final Map<String, Item> SLOPES = byName("""
 			vec2 damascium_right(vec2 onFace) { return damascium_toRight; }
 			vec2 damascium_up(vec2 onFace) { return damascium_toUp; }
@@ -52,17 +54,42 @@ final class PerPixel {
 			vec4 damascium_pixel;
 			vec2 damascium_toRight;
 			vec2 damascium_toUp;""";
-	/** How much each corner counts so many pixels beside this one. */
+	/** Where the picture is so many pixels beside this one, and how much each corner counts there. */
 	private static final String WEIGHTS = """
 
+			vec2 damascium_seen(vec2 aside) { return (gl_FragCoord.xy + aside) * 2.0 / vec2(textureSize(damascium_Marks, 0)) - 1.0; }
 			vec3 damascium_weights(DamasciumCorner first, DamasciumCorner second, DamasciumCorner third, vec2 aside) {
-			vec2 place = (gl_FragCoord.xy + aside) * 2.0 / vec2(textureSize(damascium_Marks, 0)) - 1.0;
+			vec2 place = damascium_seen(aside);
 			vec2 a = first.position.xy - place * first.position.w;
 			vec2 b = second.position.xy - place * second.position.w;
 			vec2 c = third.position.xy - place * third.position.w;
 			vec3 weights = vec3(b.x * c.y - b.y * c.x, c.x * a.y - c.y * a.x, a.x * b.y - a.y * b.x);
 			return weights / (weights.x + weights.y + weights.z);
 			}""";
+	private static final String TRIANGLE = """
+			damascium_first = damascium_corner(damascium_begin);
+			damascium_second = damascium_corner(damascium_begin + 1);
+			damascium_third = damascium_corner(damascium_begin + 2 & 3);
+			damascium_here = max(damascium_weights(damascium_first, damascium_second, damascium_third, vec2(0.0)), OUTSIDE);
+			damascium_here /= damascium_here.x + damascium_here.y + damascium_here.z;
+			""";
+	/**
+	 * The pack may move the picture by less than a pixel, then this one may lie a bit outside of its block. But if the pack bends the whole
+	 * world, the block is another one, and only the whole face is right.
+	 */
+	private static final String BLOCK = """
+			damascium_begin = CUT(damascium_seen(vec2(0.0)));
+			for (float damascium_outside = 0.25;; damascium_outside = 0.0) {
+			TRIANGLE
+			vec4 damascium_shown = damascium_here.x * damascium_first.position + damascium_here.y * damascium_second.position
+			+ damascium_here.z * damascium_third.position;
+			vec2 damascium_away = (damascium_shown.xy / damascium_shown.w - damascium_seen(vec2(0.0))) * vec2(textureSize(damascium_Marks, 0));
+			if (damascium_outside == 0.0 || dot(damascium_away, damascium_away) < 16.0) break;
+			FACE();
+			damascium_begin = int(damascium_mark & 2u);
+			}
+			"""
+			.replace("TRIANGLE\n", TRIANGLE.replace("OUTSIDE", "-damascium_outside")).replace("CUT", named(BLOCK_OF_FACE));
 
 	private final Shader merged = new Shader();
 	private final Source vertex;
@@ -165,6 +192,7 @@ final class PerPixel {
 		}
 		declarations.need("main");
 		declarations.need(FACE);
+		declarations.need(BLOCK_OF_FACE);
 		for (var index = declarations.nextUnread(); index != null; index = declarations.nextUnread()) {
 			var item = declarations.get(index);
 			for (var part : List.of(item.type(), item.rest())) {
@@ -390,15 +418,15 @@ final class PerPixel {
 								damascium_picked = damascium_mark >> 2;
 						FACE();
 								int damascium_begin = int(damascium_mark & 2u);
-								DamasciumCorner damascium_first = damascium_corner(damascium_begin);
-								DamasciumCorner damascium_second = damascium_corner(damascium_begin + 1);
-								DamasciumCorner damascium_third = damascium_corner(damascium_begin + 2 & 3);
-								vec3 damascium_here = max(damascium_weights(damascium_first, damascium_second, damascium_third, vec2(0.0)), 0.0);
-								damascium_here /= damascium_here.x + damascium_here.y + damascium_here.z;
+								DamasciumCorner damascium_first, damascium_second, damascium_third;
+								vec3 damascium_here;
+								TRIANGLE
 								damascium_pixel = vec4(gl_FragCoord.xy, texelFetch(damascium_FarDepth, ivec2(gl_FragCoord.xy), 0).r, 1.0 / dot(damascium_here,
 								vec3(damascium_first.position.w, damascium_second.position.w, damascium_third.position.w)));
 								"""
-						.replace("KIND", String.valueOf(kind)).replace("FACE", named(FACE)));
+						.replace("KIND", String.valueOf(kind))
+						.replace("TRIANGLE\n", ofCorner.contains(BLOCK_OF_FACE) ? BLOCK : TRIANGLE.replace("OUTSIDE", "0.0"))
+						.replace("FACE", named(FACE)));
 		for (var input : inputs) {
 			String name = input.name();
 			String value = input.has("flat") ? "damascium_third." + name : blended(name, "damascium_here");

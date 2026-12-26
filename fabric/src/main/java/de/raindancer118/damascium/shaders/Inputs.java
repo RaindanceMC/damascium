@@ -63,6 +63,8 @@ public final class Inputs {
 	final Set<String> kept = new HashSet<>();
 	/** See {@link #main(String)}, null if the main() of the pack just runs once. */
 	Token[] main;
+	/** See {@link #forPixels(String)}. */
+	final Set<String> forPixels = new HashSet<>();
 	/** See {@link #depthFirst()}. */
 	boolean depthFirst;
 	/** See {@link #manyCorners()}. */
@@ -94,6 +96,12 @@ public final class Inputs {
 	/** @param more GLSL like that for the constructor, for what is said later on */
 	Inputs declare(String more) {
 		declarations.addAll(Item.parse(List.of(Lexer.tokens(more)), "the declarations of the inputs"));
+		return this;
+	}
+
+	/** @param function of the declarations that only {@link PerPixel} calls, so it stays in the vertex shader */
+	Inputs forPixels(String function) {
+		forPixels.add(function);
 		return this;
 	}
 

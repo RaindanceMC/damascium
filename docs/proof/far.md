@@ -76,6 +76,8 @@ With *depth first* it is known which face is in front before any color is needed
 5. *The same steps to the side.* Only the texture on a face asks how fast something changes. OpenGL takes the difference to the neighbour in the square of 2×2 pixels, as if the triangle went on there. `PerPixel` puts the middle of that pixel into step 3.
 6. *The same program.* The rest of the fragment shader is taken over as it is. Pixels that it throws away are not in the picture, because the program for the depth has thrown them away as well.
 
+For a pack that only knows blocks nearby, step 2 takes the corners of one block of the face instead of those of all of it, see [horizon.md](horizon.md), 10.
+
 A pack could still do something that depends on the square of pixels, on the triangle, or on what else is drawn. `PerPixel` refuses programs that ask for `dFdx` and the like, for anything of `gl_` that is not named here, or that store something, and those that let the graphics card pick how blurred a texture is, unless that texture has only one size. The same goes for a program with more than the eight storage buffers that every fragment shader may have. They are drawn as before. ∎
 
 `PerPixelTest` has programs of all these kinds, and the compiler of Khronos reads what becomes of real packs. `-Dduel.proof=true` with a pack compares the colors as well.

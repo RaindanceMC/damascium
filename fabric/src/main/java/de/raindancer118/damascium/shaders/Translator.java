@@ -317,6 +317,9 @@ final class Translator {
 			throw new PackException("There is no main() in " + place);
 		}
 		declarations.need("main");
+		if (stage == Stage.VERTEX) {
+			inputs.forPixels.forEach(declarations::need);
+		}
 		declarations.needUnnamed();
 		rewriter.rewriteNeeded();
 		convertOutputs();

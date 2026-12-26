@@ -74,7 +74,7 @@ public final class DistantInputs {
 			uniform mat4 iris_ProjMatInverse;
 			vec2 damascium_middleOfTexture() { return vec2(iris_Extra.x == FAR_WATER ? 0.75 : 0.25, 0.5); }
 			vec2 damascium_onTexture() {
-				return damascium_middleOfTexture() + farWay(iris_Extra.y) * (sign(damascium_onFace) - 0.5) * vec2(0.2, 0.4);
+				return damascium_middleOfTexture() + farWay(iris_Extra.y) * (vec2(damascium_end) - 0.5) * vec2(0.2, 0.4);
 			}
 			vec4 damascium_tangentOfFace() {
 				vec3 right = vec3(farSize(iris_Extra.y, 1u, 0u)) * farWay(iris_Extra.y).x;
@@ -83,9 +83,37 @@ public final class DistantInputs {
 			}
 			vec4 damascium_blockOfFace() { return vec4(farTextures[damascium_texture].block.xy, 0.0, 1.0); }
 			vec4 damascium_middleOfBlock() {
-				vec2 inwards = 0.5 - sign(damascium_onFace);
+				vec2 inwards = 0.5 - vec2(damascium_end);
 				vec3 way = vec3(farSize(iris_Extra.y, 1u, 0u)) * inwards.x + vec3(farSize(iris_Extra.y, 0u, 1u)) * inwards.y;
 				return vec4((way - 0.5 * iris_sides[iris_Extra.y]) * 64.0, farTextures[damascium_texture].block.z);
+			}
+			""";
+
+	/**
+	 * For {@link PerPixel}: leaves only the block of the face that is seen at a place of the picture, from -1 to 1, and returns the first
+	 * corner of the triangle that is seen there. See docs/proof/horizon.md, 10.
+	 */
+	private static final String BLOCK_OF_FACE = """
+			float damascium_area(vec2 first, vec2 second) {
+				return first.x * second.y - first.y * second.x;
+			}
+
+			int damascium_takeBlock(vec2 seen) {
+				uint side = damascium_side;
+				uvec3 lowest = farPlace(damascium_face.words[0], damascium_face.words[1]);
+				mat4 toPicture = iris_ProjMat * iris_ModelViewMat;
+				vec4 begin = toPicture * vec4(vec3(damascium_section.corner - damascium_CameraBlock + ivec3(lowest)) - damascium_CameraOffset, 1.0);
+				vec4 along = toPicture * vec4(farSize(side, 1u, 0u), 0.0);
+				vec4 across = toPicture * vec4(farSize(side, 0u, 1u), 0.0);
+				vec2 from = begin.xy - seen * begin.w;
+				vec2 right = along.xy - seen * along.w;
+				vec2 up = across.xy - seen * across.w;
+				vec2 place = vec2(damascium_area(up, from), damascium_area(from, right)) / damascium_area(right, up);
+				vec2 block = max(vec2(0.0), min(vec2(damascium_part.zw) - 1.0, floor(place)));
+				damascium_part = uvec4(block, 1u, 1u);
+				damascium_isCut = true;
+				uint second = damascium_corners[side] >> 8;
+				return dot(abs(place - block - vec2(second & 1u, second >> 1 & 1u)), vec2(1.0)) < 1.0 ? 0 : 2;
 			}
 			""";
 
@@ -184,9 +212,10 @@ public final class DistantInputs {
 	/**
 	 * For packs without any program for far terrain: those for the terrain nearby draw it as well.
 	 *
-	 * @param inputs {@link #opaqueTerrain} or {@link #plants}, not from vertices of Distant Horizons
+	 * @param corners see {@link #terrain}, never null
 	 */
-	public static Inputs nearby(Inputs inputs) {
+	public static Inputs nearby(String corners, boolean arePlants) {
+		var inputs = arePlants ? plants(corners) : opaqueTerrain(corners).declare(BLOCK_OF_FACE).forPixels("damascium_takeBlock");
 		// Its depth is not that of the game, and whoever works out a place from that must not notice
 		return asBlocks(inputs).vertex("gl_Color", "vec4", "vec4(damascium_graded(iris_Color.rgb, damascium_from), 1.0)")
 				.everywhere("gl_ProjectionMatrixInverse", "mat4", "iris_ProjMatInverse")

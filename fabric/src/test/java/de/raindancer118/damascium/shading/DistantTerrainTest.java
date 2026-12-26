@@ -65,13 +65,14 @@ class DistantTerrainTest {
 			for (var dimension : List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end")) {
 				var programs = pack.dimension(dimension);
 				var opaque = programs.program(ProgramId.TERRAIN_SOLID)
-						.translate(DistantInputs.nearby(DistantInputs.opaqueTerrain(corners(true))), AlphaTest.OFF);
+						.translate(DistantInputs.nearby(corners(true), false), AlphaTest.OFF);
 				check(folder, opaque);
 				checkDepth(folder, opaque, Set.of("tex", "shadowtex0"));
 				assertTrue(vertex(opaque).contains("= damascium_blockOfFace();"));
 				assertFalse(Pipeline.doesMore(opaque), "only what the pack does itself counts");
 				assertTrue(opaque.sources.get(Stage.FRAGMENT).contains("damascium_patterned("));
-				var plants = DistantInputs.nearby(DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true))));
+				assertTrue(opaque.ofMarks(0).sources.get(Stage.FRAGMENT).contains("= damascium_vdamascium_takeBlock("));
+				var plants = DistantInputs.nearby(Sources.lines(FarTerrain.inputs(true, true)), true);
 				var colored = programs.program(ProgramId.TERRAIN_CUTOUT).translate(plants, AlphaTest.OFF);
 				check(folder, colored);
 				checkDepth(folder, colored, Set.of("tex", "shadowtex0"));

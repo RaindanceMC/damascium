@@ -145,6 +145,18 @@ class PerPixelTest {
 		assertTrue(merged.contains("void damascium_vdamascium_findFace() {}"), merged);
 	}
 
+	/** Packs that only think of blocks nearby calculate at the corners what is not the same all over a large face. */
+	@Test
+	void theFaceIsCutIntoBlocks() throws Exception {
+		String cut = "uint first; int damascium_takeBlock(vec2 seen) { first = uint(seen.x); return seen.y > 0.0 ? 2 : 0; }\n";
+		var shader = shader(VERTEX.replace("void iris_main() {", cut + "void iris_main() {\n\tplace.x += float(first);"), FRAGMENT);
+		check(shader.ofMarks(0));
+		String merged = shader.ofMarks(0).sources.get(Stage.FRAGMENT);
+		assertTrue(merged.contains("damascium_begin = damascium_vdamascium_takeBlock(damascium_seen(vec2(0.0)));"), merged);
+		assertTrue(merged.indexOf("damascium_vdamascium_readFace();") < merged.indexOf("= damascium_vdamascium_takeBlock("), merged);
+		assertFalse(fragment(VERTEX, FRAGMENT).contains("damascium_outside"), "not without a reason");
+	}
+
 	/** One corner must not see what another has left. */
 	@Test
 	void everyCornerBeginsAnew() {
