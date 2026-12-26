@@ -90,6 +90,14 @@ uniform mat4 damasciumRings1;
 
 Each column stands for something that has just fallen in, a seed as well as a horse: how far away that was along x and z from the camera, how many seconds ago, and how hard, from 0.4 to 1.5. If the last number is 0, there is nothing. There are eight at most, each for six seconds. Whoever is invisible is left out, so that no pack gives anybody away.
 
+## Names and signs
+
+```glsl
+in float damascium_isText;
+```
+
+Letters and the area behind them come with the same programs as creatures (`gbuffers_entities_translucent`) and blocks (`gbuffers_block_translucent`). For text this is 1, for everything else 0. Their normal is that of the sign they stand on, or points to the camera for a name above a head.
+
 ## Distant land
 
 *Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws.
