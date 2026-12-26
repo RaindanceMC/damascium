@@ -164,7 +164,10 @@ the farthest depth there and passes the test, no matter whether it was in `L`. S
 *Sections that got their first faces* are listed at once if they touch the view (`ViewFrustum.touches`, with the planes of this very frame and a box half a section larger on each side, farther than any
 face reaches). Those outside may wait: until they are listed nothing of them is drawn, and nothing would be seen. `Engine.draw` asks again for every new view before anything is drawn.
 
-Enforced by `isTested` and `isChanged` in `ComputeRenderer`: `isChanged` is set by `list`, by `store`, `free` and `show` for sections in view, and by `SpriteContentsMixin` when an animated texture with holes
+`T` may hold more than that: in the first picture of a new view the test only knows what `L` hides, and whatever is hidden by faces that were not in `L` passes. After a jump that is nearly everything. So the same view is tested a second time (`ENOUGH_TESTS`). Then `L` is `T`, all of its faces have left their depth,
+and only what is in front of that stays.
+
+Enforced by `tests` and `isChanged` in `ComputeRenderer`: `isChanged` is set by `list`, by `store`, `free` and `show` for sections in view, and by `SpriteContentsMixin` when an animated texture with holes
 gets its next picture. Light and colours are read anew in every frame and do not decide what is nearest.
 
 ## Lemma 4: body parts get the vertices Minecraft would have written
@@ -360,7 +363,7 @@ every section in reach that a line of sight can meet (Lemma 25) and whose box is
 - So every visible face is drawn, with Lemma 25 for the sections left out. Nothing outside of `F` is, and the depth test does the rest: the same is nearest as in `full(V)`.
 - Faces on top of each other have the same side, so they are in the same run. Runs are drawn in ascending order (Lemma 2).
 - What the last tested frame found stays as it is meanwhile. Removed faces lose their bits as always, and which faces are in `L` does not matter to the next tested frame (Theorem 1).
-  Only a tested frame may be repeated (`isTested` in `ComputeRenderer`), so Theorem 2 stays true. ∎
+  Only a tested frame may be repeated (`tests` in `ComputeRenderer`), so Theorem 2 stays true. ∎
 
 All of this is about Minecraft's own picture. Somebody who lets the level be drawn into another one, for a panorama or a mirror, gets every section in view this way at once (`DrawTarget`): the depth and the last tested frame
 belong to the main picture and say nothing about any other.

@@ -37,6 +37,8 @@ final class ComputeRenderer extends TerrainRenderer {
 	private static final int BOX_BYTES = 8;
 	/** Storage buffers a pack's vertex shader reads, and one that it writes. */
 	private static final int PACK_BUFFERS = 6;
+	/** After that the list of a view gets no shorter. See docs/PROOF.md, theorem 2. */
+	static final int ENOUGH_TESTS = 2;
 	/** The defines for {@link #listPrograms(boolean, boolean)}, in its order. */
 	private static final List<String[]> LIST_USES = List.of(new String[] {"LISTED"}, new String[] {"LISTED", "CHANGED"},
 			new String[] {"LISTED", "CLEAR"}, new String[] {"LISTED", "CHANGED", "CLEAR"});
@@ -85,8 +87,11 @@ final class ComputeRenderer extends TerrainRenderer {
 
 	// The frame at hand
 
-	/** The last list holds all that is visible in the last view. */
-	boolean isTested;
+	/**
+	 * So often in a row the last view was tested. The list holds all that is visible in it from the first time on, but what was hidden only
+	 * by something new is left out from the second time on.
+	 */
+	int tests;
 	/** The frame draws just what the last list says. */
 	boolean isRepeated;
 	/** The frame draws everything in view, hidden or not. */
@@ -341,7 +346,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		// The pyramid and what the last tested frame found belong to Minecraft's main target
 		boolean isMain = DrawTarget.isMain();
 		boolean isSame = isSameView && !isChanged && isMain && !Mood.now().isMoving();
-		isRepeated = isSame && isTested;
+		isRepeated = isSame && tests >= ENOUGH_TESTS;
 		if (isRepeated) {
 			drawKnown(visible.last, false, 0, FIRST_DEFERRED, viewpoint);
 			release();
@@ -349,7 +354,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		}
 		trial.look(viewpoint.view());
 		isDirect = !isMain || !isSame && trial.second();
-		isTested = !isDirect;
+		tests = isDirect ? 0 : isSame ? tests + 1 : 1;
 		if (!isSame && isMain) {
 			startTrial();
 		}

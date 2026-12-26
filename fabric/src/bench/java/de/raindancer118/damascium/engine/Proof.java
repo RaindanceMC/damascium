@@ -114,7 +114,7 @@ public final class Proof {
 		var gpu = (ComputeRenderer) renderer;
 		gpu.isSameView = true;
 		gpu.isChanged = false;
-		gpu.isTested = true;
+		gpu.tests = ComputeRenderer.ENOUGH_TESTS;
 	}
 
 	public static void begin(Object renderer) {
