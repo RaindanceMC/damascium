@@ -22,9 +22,12 @@ public final class EdgeProof {
 	 * other
 	 */
 	private static final float CLOSE = 0.1F;
+	/** The depth of the game has 24 bits, what was there before has more. */
+	private static final float STEP = 2F / (1 << 24);
 	private static final int SHOWN = 12;
 
 	private static FloatBuffer depth = MemoryUtil.memAllocFloat(1);
+	private static FloatBuffer before = MemoryUtil.memAllocFloat(1);
 	private static int sections;
 	private static int texture;
 	private static float sea;
@@ -42,11 +45,16 @@ public final class EdgeProof {
 		EdgeProof.sea = (float) (sea - ((Viewpoint) viewpoint).camera().y);
 	}
 
-	/** After the wall has been taken away. */
-	public static void lowered(Object edge, Matrix4f fromScreen, int width, int height, double begin, double end, float turn) {
-		depth = MemoryUtil.memRealloc(depth, width * height).clear();
+	/**
+	 * After the wall has been taken away.
+	 * @param behind the depth of what was there before, or 0 for nothing
+	 */
+	public static void lowered(Object edge, int behind, Matrix4f fromScreen, int width, int height, double begin, double end, float turn) {
 		GL42C.glMemoryBarrier(GL42C.GL_ALL_BARRIER_BITS);
-		GL45C.glGetTextureImage(texture, 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);
+		depth = read(texture, depth, width * height);
+		if (behind != 0) {
+			before = read(behind, before, width * height);
+		}
 		int[] slopes = new int[2 * SLICES];
 		GL45C.glGetNamedBufferSubData(((NearEdge) edge).slices.id(), 0, slopes);
 		looks++;
@@ -55,7 +63,7 @@ public final class EdgeProof {
 		var place = new Vector3f();
 		for (int i = 0; i < width * height; i++) {
 			float deep = depth.get(i);
-			if (deep >= 1) {
+			if (deep >= 1 || behind != 0 && Math.abs(deep - before.get(i)) < STEP) {
 				continue;
 			}
 			fromScreen.transformProject((i % width + 0.5F) / width * 2 - 1, (i / width + 0.5F) / height * 2 - 1, deep * 2 - 1, place);
@@ -86,6 +94,12 @@ public final class EdgeProof {
 				}
 			}
 		}
+	}
+
+	private static FloatBuffer read(int texture, FloatBuffer old, int pixels) {
+		var depth = MemoryUtil.memRealloc(old, pixels).clear();
+		GL45C.glGetTextureImage(texture, 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);
+		return depth;
 	}
 
 	/** As in edge.fsh. */

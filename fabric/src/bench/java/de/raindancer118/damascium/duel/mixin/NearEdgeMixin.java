@@ -62,9 +62,9 @@ abstract class NearEdgeMixin {
 	}
 
 	@Inject(method = "lower", at = @At("RETURN"))
-	private void duel$lowered(CallbackInfo ci) {
+	private void duel$lowered(int behind, CallbackInfo ci) {
 		if (duel$PROOF && duel$wasUp) {
-			EdgeProof.lowered(this, fromScreen, width, height, begin, end, step * STEP);
+			EdgeProof.lowered(this, behind, fromScreen, width, height, begin, end, step * STEP);
 		}
 	}
 }
