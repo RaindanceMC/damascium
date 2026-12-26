@@ -47,8 +47,11 @@ public final class Rings {
 		next = 0;
 	}
 
-	/** Whoever is invisible must not be given away. */
+	/** Whoever is invisible must not be given away. In an own world the server asks too, from its thread. */
 	public static void fallsIn(Entity entity) {
+		if (!entity.level().isClientSide) {
+			return;
+		}
 		var level = level();
 		var camera = Minecraft.getInstance().getCameraEntity();
 		if (entity.level() != level || camera == null || entity.isInvisible() || entity.isSpectator()
