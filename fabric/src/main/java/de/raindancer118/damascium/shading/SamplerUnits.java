@@ -117,12 +117,19 @@ final class SamplerUnits {
 	 */
 	boolean hasOneSize(String name, Shader shader, boolean isPlain) {
 		int unit = ofWorld(name, shader, true);
+		return isPlain && unit == NONE || hasOneSize(unit, directives, isPlain) || textures.hasOneSize(unit);
+	}
+
+	static boolean hasOneSize(int unit, Directives directives, boolean isPlain) {
+		if (unit >= TextureUnits.SHADOW_COLORS && unit < TextureUnits.NOISE) {
+			return !directives.shadowColors[unit - TextureUnits.SHADOW_COLORS].mipmap;
+		}
 		if (unit >= TextureUnits.SHADOW_DEPTHS && unit < TextureUnits.SHADOW_COLORS) {
 			return !directives.shadowDepths[(unit - TextureUnits.SHADOW_DEPTHS) % 2].mipmap;
 		}
-		return isPlain && (unit == NONE || unit == TextureUnits.NORMALS || unit == TextureUnits.SPECULAR)
+		return isPlain && (unit == TextureUnits.NORMALS || unit == TextureUnits.SPECULAR) || unit == TextureUnits.LIGHT
 				|| unit >= TextureUnits.DEPTHS && unit < TextureUnits.SHADOW_DEPTHS || unit == TextureUnits.CENTER_DEPTH
-				|| unit >= TextureUnits.DISTANT_DEPTHS && unit <= TextureUnits.NEAR_DEPTH || textures.hasOneSize(unit);
+				|| unit >= TextureUnits.DISTANT_DEPTHS && unit <= TextureUnits.NEAR_DEPTH;
 	}
 
 	/** The number of a color buffer of the shadow, -1 if the name means something else. */
