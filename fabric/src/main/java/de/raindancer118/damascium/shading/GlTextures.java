@@ -35,4 +35,12 @@ final class GlTextures {
 	static void copy(int from, int to, int width, int height) {
 		glCopyImageSubData(from, GL_TEXTURE_2D, 0, 0, 0, 0, to, GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
 	}
+
+	/**
+	 * Gives a color to a single pixel. An upload would read far beyond it if Minecraft has left other steps behind.
+	 * @param color red is in the lowest bits
+	 */
+	static void paint(int texture, int x, int color) {
+		glClearTexSubImage(texture, 0, x, 0, 0, 1, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, new int[] {color});
+	}
 }

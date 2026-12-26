@@ -201,7 +201,7 @@ final class Textures {
 		uploads.add(new Upload(unit, () -> {
 			int texture = own(texture(GL_TEXTURE_2D, false, false));
 			glTextureStorage2D(texture, 1, GL_RGBA8, 1, 1);
-			glTextureSubImage2D(texture, 0, 0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, new int[] {color});
+			GlTextures.paint(texture, 0, color);
 			return texture;
 		}, () -> {}));
 	}

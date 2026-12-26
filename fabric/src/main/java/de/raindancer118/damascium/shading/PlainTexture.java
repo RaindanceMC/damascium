@@ -20,19 +20,15 @@ final class PlainTexture {
 			texture = glCreateTextures(GL_TEXTURE_2D);
 			glTextureStorage2D(texture, 1, GL_RGBA8, 2, 1);
 			GlTextures.setSampling(texture, GL_NEAREST);
-			write(0, WHITE);
-			write(1, water);
+			GlTextures.paint(texture, 0, WHITE);
+			GlTextures.paint(texture, 1, water);
 		}
 		var mean = FarTextures.mean(WATER);
 		if (mean != null && water != abgr(mean)) {
 			water = abgr(mean);
-			write(1, water);
+			GlTextures.paint(texture, 1, water);
 		}
 		return texture;
-	}
-
-	private void write(int texel, int color) {
-		glTextureSubImage2D(texture, 0, texel, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, new int[] {color});
 	}
 
 	private static int abgr(float[] color) {
