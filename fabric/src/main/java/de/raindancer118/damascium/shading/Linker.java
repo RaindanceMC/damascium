@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shading;
 
 import static org.lwjgl.opengl.GL43C.*;
 
+import de.raindancer118.damascium.shaders.Numbers;
 import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.Shader;
 import de.raindancer118.damascium.shaders.Stage;
@@ -47,6 +48,8 @@ final class Linker {
 		GL_FRAGMENT_SHADER, GL_COMPUTE_SHADER};
 	/** How the drivers begin a message about a line of the source. */
 	private static final Pattern LINE = Pattern.compile("^\\d+[(:](\\d+)", Pattern.MULTILINE);
+	/** What NVIDIA says about the numbers that {@link Numbers} is for. */
+	private static final String AMBIGUOUS = "ambiguous overloaded function";
 	private static final long UNUSED_MILLIS = 30L * 24 * 60 * 60 * 1000;
 	private static final int LONGEST_LOG = 2000;
 	/** A file has the format of the driver in front of the program. */
@@ -84,12 +87,15 @@ final class Linker {
 	final class Begun {
 		private final Job job;
 		private final Path file;
+		/** What the driver gets to see. */
+		private Map<Stage, String> sources;
 		/** Null for one that came from the disk. */
 		private int[] shaders;
 		int program;
 
 		private Begun(Job job) {
 			this.job = job;
+			sources = job.shader.sources;
 			var name = file(job);
 			file = folder.resolve(name);
 			var early = guessed.remove(name);
@@ -100,8 +106,15 @@ final class Linker {
 		}
 
 		private void compile() {
-			shaders = Linker.compile(job);
+			shaders = Linker.compile(sources);
 			program = attach(job, shaders);
+		}
+
+		/** Tries it once more with numbers that every driver understands. */
+		private void compileAgain() {
+			delete();
+			sources = Numbers.withEndings(sources);
+			compile();
 		}
 
 		/** Whether {@link #finish} gets along without waiting for the driver, which not every driver can tell. */
@@ -112,15 +125,18 @@ final class Linker {
 		/**
 		 * Waits for the program and keeps it on disk.
 		 *
-		 * @return false if the driver did not take the one from the disk any more and compiles it now
+		 * @return false if the driver did not take it like this and compiles it now in another way
 		 */
 		boolean finish() {
 			if (shaders != null) {
-				try {
-					check(job, program, shaders);
-				} catch (PackException refused) {
+				String error = error();
+				if (error != null && error.contains(AMBIGUOUS) && sources == job.shader.sources) {
+					compileAgain();
+					return false;
+				}
+				if (error != null) {
 					delete();
-					throw refused;
+					throw new PackException("The driver does not take " + job.name + "\n" + error);
 				}
 				save(program, file);
 				deleteShaders();
@@ -134,6 +150,26 @@ final class Linker {
 			glDeleteProgram(program);
 			compile();
 			return false;
+		}
+
+		/** @return what the driver has against it, or null */
+		private String error() {
+			if (glGetProgrami(program, GL_LINK_STATUS) == GL_TRUE) {
+				for (int shader : shaders) {
+					glDetachShader(program, shader);
+				}
+				return null;
+			}
+			var why = new StringBuilder();
+			var stages = List.copyOf(sources.keySet());
+			for (int i = 0; i < shaders.length; i++) {
+				if (glGetShaderi(shaders[i], GL_COMPILE_STATUS) != GL_TRUE) {
+					String log = glGetShaderInfoLog(shaders[i], LONGEST_LOG).trim();
+					why.append(stages.get(i).name().toLowerCase(Locale.ROOT)).append(" shader:\n").append(log)
+							.append(line(log, sources.get(stages.get(i))));
+				}
+			}
+			return why.isEmpty() ? glGetProgramInfoLog(program, LONGEST_LOG).trim() : why.toString();
 		}
 
 		void delete() {
@@ -199,8 +235,8 @@ final class Linker {
 		return key(job) + ".bin";
 	}
 
-	private static int[] compile(Job job) {
-		return job.shader.sources.entrySet().stream().mapToInt(entry -> {
+	private static int[] compile(Map<Stage, String> sources) {
+		return sources.entrySet().stream().mapToInt(entry -> {
 			int shader = glCreateShader(STAGES[entry.getKey().ordinal()]);
 			glShaderSource(shader, entry.getValue());
 			glCompileShader(shader);
@@ -223,26 +259,6 @@ final class Linker {
 		}
 		glLinkProgram(program);
 		return program;
-	}
-
-	private static void check(Job job, int program, int[] shaders) {
-		if (glGetProgrami(program, GL_LINK_STATUS) == GL_TRUE) {
-			for (int shader : shaders) {
-				glDetachShader(program, shader);
-			}
-			return;
-		}
-		var why = new StringBuilder();
-		var stages = List.copyOf(job.shader.sources.keySet());
-		for (int i = 0; i < shaders.length; i++) {
-			if (glGetShaderi(shaders[i], GL_COMPILE_STATUS) != GL_TRUE) {
-				String log = glGetShaderInfoLog(shaders[i], LONGEST_LOG).trim();
-				why.append(stages.get(i).name().toLowerCase(Locale.ROOT)).append(" shader:\n").append(log)
-						.append(line(log, job.shader.sources.get(stages.get(i))));
-			}
-		}
-		throw new PackException(
-				"The driver does not take " + job.name + "\n" + (why.isEmpty() ? glGetProgramInfoLog(program, LONGEST_LOG).trim() : why));
 	}
 
 	/** The line that the first error is about. */
