@@ -36,6 +36,7 @@ public final class Studio {
 	// cape on: for all players, or off
 	// key 296: pressed once, by the number GLFW has for it
 	// renew: the pictures everything is drawn into
+	// size 1280 720: of the window
 	// wait 2
 	// shot name
 	// film name 12 0.05 say hello: so many pictures, so long after each other, of what a command does
@@ -130,6 +131,8 @@ public final class Studio {
 				game.getMainRenderTarget().resize(window.getWidth(), window.getHeight(), false);
 				game.gameRenderer.resize(window.getWidth(), window.getHeight());
 			});
+			case "size" ->
+				Show.step(1, () -> game.getWindow().setWindowed(Integer.parseInt(parts[0]), Integer.parseInt(parts[1])));
 			case "cape" -> Show.step(PAUSE, () -> wearsCape = rest.equals("on"));
 			case "gui" -> Show.step(PAUSE, () -> game.options.hideGui = !rest.equals("on"));
 			case "wait" -> Show.step(Double.parseDouble(rest), () -> {});
