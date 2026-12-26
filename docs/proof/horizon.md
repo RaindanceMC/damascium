@@ -53,6 +53,16 @@ So the solid blocks lie inside the solid cells. The other way round, every point
 
 That is the rule of `TileTree`. `E` is the setting for the quality. The levels do not add up: the error counts from the blocks, not from the level below.
 
+*Why `E` is 3.* A pixel shows the mean of all that is behind it, but the graphics card only asks at its middle. Blocks smaller than a pixel turn into noise that way, so finer is not always better. Twelve pictures of four places, compared with the same ones with 16 samples per pixel and nothing but single blocks (root of the mean square, where the
+far land differs at all, 1080 lines):
+
+| `E` | 1 | 2 | 3 | 4 | 5 | 6 | 8 |
+|---|---|---|---|---|---|---|---|
+| hills | 8.93 | 8.50 | **8.49** | 9.09 | 9.57 | 11.33 | 12.88 |
+| sea | 10.30 | 9.94 | **9.51** | 10.21 | 12.16 | 12.47 | 14.68 |
+| forest | 15.55 | **15.10** | 15.29 | 15.73 | 17.69 | 20.53 | 24.51 |
+| from above | 6.01 | 5.94 | **5.60** | 6.09 | 6.74 | 7.48 | 8.32 |
+
 ## 3. Every place is drawn once
 
 `TileTree` starts with the coarsest tiles in reach. It takes the four finer ones instead of a tile if that is too coarse where it comes closest, and if all four are there. So the tiles that are drawn are the leaves of a tree: no two overlap, and together they are what the coarsest ones cover.
