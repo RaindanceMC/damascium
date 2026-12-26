@@ -26,7 +26,7 @@ it is a permutation (`FarQuadsTest`). For opaque faces the order only decides wh
 In one picture let `S` be the sections Distant Horizons lists, and `D` the bits of the entries that the last picture found.
 
 1. Every entry of `D` that lies in a section of `S` is drawn. `farpack.glsl` asks `FarPlace.isListed` for that, so nothing of a section shows up that has made way for a finer one.
-2. `far.csh` goes over all blocks of 32 entries of `S`. A block goes on unless its box is out of view, hidden or turned away.
+2. `far.csh` goes over the blocks of 32 entries of `S`. A block goes on unless its box is out of view, hidden or turned away. `FarSight` has left out those of which it is certain that they would not go on.
 3. `pick.csh` does the same with each entry of these blocks. What could be seen gets its bit for the next picture. If it is not in `D`, it is drawn now.
 
 **Theorem.** *Every face of `S` that is visible in any pixel is drawn, and nothing is drawn that is not in `S`.*
@@ -34,6 +34,12 @@ In one picture let `S` be the sections Distant Horizons lists, and `D` the bits 
 Let a face `q` of `S` be visible. If it is in `D`, step 1 draws it. If not, it is enough that steps 2 and 3 let it pass. Its box is that of its four corners, grown by 1/64 of a block, which is more than the push of 0.01 and its rounding. The box of its block
 holds the boxes of all entries in it. Both grow by how far our own faces reach over their edges (`horizon.md`, 4), and by what the pack may move a corner (`docs/PROOF.md`, lemma 8). The depth they are tested against is that of faces in `S`, all of which belong to the picture. So lemma 1 there says that neither is hidden, and
 lemma 41 that neither is turned away. The rest of a whole face and gaps have no picture, `pick.csh` leaves them out.
+
+**Corollary: whole runs.** *`FarSight` only leaves out blocks that `far.csh` would leave out.*
+
+It knows the box `B` around up to 64 blocks in a row with the same sides, and grows it like the shader grows the box `b` of each block. Each part of that growth can only become larger from `b` to `B`: how far faces reach over their edges is at most 1/64 of the distance of the farthest corner, and so are the growth of plants and what the pack may move, which
+depend on the farthest corner as well. So the grown `B` holds the grown `b`. If all of `B` is on the far side of a plane of the picture, so is `b`. If the eye is behind all planes that a side can have in `B`, it is behind those in `b`, and the tilt that is allowed for grows with the distance, too. The processor rounds differently, so it asks for 0.07
+and 0.01 of a block more than the shader, thousands of times what a float loses at that distance. `FarSightTest` asks both about random meshes. ∎
 
 *Packs with a geometry shader* for `dh_terrain` leave nothing out, as in lemma 8 there.
 

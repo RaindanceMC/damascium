@@ -133,7 +133,7 @@ final class CornerFeedback {
 	}
 
 	/** @return how large the pixels are that everything may be moved by, per block of distance */
-	private float movementPerDistance(Matrix4f projection, int width, int height) {
+	float movementPerDistance(Matrix4f projection, int width, int height) {
 		return (knowsShift ? KNOWN_PIXELS : MOVED_PIXELS)
 				* Math.max(2 / (Math.abs(projection.m00()) * width), 2 / (Math.abs(projection.m11()) * height));
 	}

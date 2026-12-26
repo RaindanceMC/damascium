@@ -44,6 +44,12 @@ public final class FarTerrain {
 		private CompletableFuture<Packed> packing;
 		int first;
 		int count;
+		/** See {@link FarSight#runs}. */
+		private int[] runs;
+		/** In the world, where its places are counted from. */
+		private int x;
+		private int y;
+		private int z;
 
 		private Mesh(int id, boolean areTextured, int layer) {
 			this.id = id;
@@ -61,10 +67,12 @@ public final class FarTerrain {
 	public static final class Packed {
 		private final ByteBuffer entries;
 		private final ByteBuffer blocks;
+		private final int[] runs;
 
 		private Packed(FarQuads from) {
 			entries = copy(from.entries());
 			blocks = copy(from.blocks());
+			runs = FarSight.runs(from.blocks());
 		}
 
 		private static ByteBuffer copy(ByteBuffer from) {
@@ -94,9 +102,8 @@ public final class FarTerrain {
 	/** Where a picture is seen from, its size, and whether no pack moves anything in it. */
 	record Picture(Viewpoint viewpoint, int width, int height, boolean isStill) {}
 
-	/** Blocks that a group of far.csh goes over. */
-	private static final int RUN = 64;
-	private static final int RUN_BYTES = 8;
+	/** What far.csh reads for each group: the first block and how many. */
+	private static final int GROUP_BYTES = 8;
 	/** At least what every driver allows as the start of a storage buffer. */
 	private static final int STORAGE_ALIGN = 256;
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
@@ -136,6 +143,7 @@ public final class FarTerrain {
 	private final DepthTest depthTest = new DepthTest(feedback);
 	/** Without a shader pack nobody moves the corners. */
 	private final DepthTest stillTest = new DepthTest(null);
+	private final FarSight sight = new FarSight();
 	/** Whether the depth comes first. */
 	private final Trial trial = new Trial();
 	private final GpuStopwatch stopwatch = new GpuStopwatch(trial::took);
@@ -340,6 +348,7 @@ public final class FarTerrain {
 			mesh.count = 0;
 			return;
 		}
+		mesh.runs = faces.runs;
 		FarQuads.belongTo(mesh.id, faces.blocks);
 		entries.write((long) mesh.first * FarQuads.BYTES, faces.entries);
 		blocks.write((long) mesh.first / Quads.BLOCK * FarQuads.BLOCK_BYTES, faces.blocks);
@@ -377,6 +386,9 @@ public final class FarTerrain {
 			store(mesh);
 		}
 		if (mesh.count > 0) {
+			mesh.x = x;
+			mesh.y = y;
+			mesh.z = z;
 			listed.add(mesh);
 			newPlaces.putInt(mesh.id * PLACE_BYTES, x).putInt(mesh.id * PLACE_BYTES + 4, y).putInt(mesh.id * PLACE_BYTES + 8, z)
 					.putInt(mesh.id * PLACE_BYTES + 12, mesh.areTextured ? LISTED | TEXTURED : LISTED);
@@ -501,24 +513,18 @@ public final class FarTerrain {
 
 	/** Finds the blocks in which something could be visible. */
 	private void cull(Picture picture, DepthTest depthTest) {
-		int runs = listed.stream().mapToInt(mesh -> (mesh.count / Quads.BLOCK + RUN - 1) / RUN).sum();
-		int bytes = runs * RUN_BYTES;
-		int offset = numbers.take(bytes, STORAGE_ALIGN);
-		long at = numbers.address(offset);
-		for (var mesh : listed) {
-			int end = (mesh.first + mesh.count) / Quads.BLOCK;
-			for (int block = mesh.first / Quads.BLOCK; block < end; block += RUN) {
-				MemoryUtil.memPutInt(at, mesh.layer << LAYER_BIT | block);
-				MemoryUtil.memPutInt(at + 4, Math.min(RUN, end - block));
-				at += RUN_BYTES;
-			}
-		}
-		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 1, numbers.id(), offset, bytes);
 		visible.bindWork();
 		blocks.bindStorage(7);
 		places.bindStorage(8);
+		int most = listed.stream().mapToInt(mesh -> mesh.runs.length / FarSight.WORDS).sum() * GROUP_BYTES;
+		int offset = numbers.take(most, STORAGE_ALIGN);
+		int groups = writeGroups(picture, numbers.address(offset));
+		if (groups == 0) {
+			return;
+		}
+		GL30C.glBindBufferRange(GL43C.GL_SHADER_STORAGE_BUFFER, 1, numbers.id(), offset, (long) groups * GROUP_BYTES);
 		cull.use();
-		cull.set("Total", runs);
+		cull.set("Total", groups);
 		cull.set("Region", visible.listing.blocks);
 		describe(cull, picture);
 		var viewProjection = picture.viewpoint.viewProjection(new Matrix4f());
@@ -529,7 +535,44 @@ public final class FarTerrain {
 		depthTest.describe(cull, picture.viewpoint);
 		// As ROW in frame.glsl
 		int row = 1 << 15;
-		GL43C.glDispatchCompute(Math.min(runs, row), (runs + row - 1) / row, 1);
+		GL43C.glDispatchCompute(Math.min(groups, row), (groups + row - 1) / row, 1);
+	}
+
+	/**
+	 * Writes the blocks of all runs that may be in the picture.
+	 *
+	 * @return how many groups go over them
+	 */
+	private int writeGroups(Picture picture, long to) {
+		float perBlock = picture.isStill ? 0 : feedback.movementPerDistance(picture.viewpoint.projection(), picture.width, picture.height);
+		sight.look(picture.viewpoint, perBlock, picture.isStill ? 0 : feedback.tilt.of(Layer.SOLID), fine(picture));
+		long at = to - GROUP_BYTES;
+		for (var mesh : listed) {
+			sight.enter(mesh.x, mesh.y, mesh.z, mesh.layer == PLANTS, picture.isStill ? 0 : feedback.movements[mesh.layer].allowed());
+			int[] runs = mesh.runs;
+			if (!sight.mayShow(runs, 0)) {
+				continue;
+			}
+			int first = mesh.layer << LAYER_BIT | mesh.first / Quads.BLOCK;
+			int begun = 0;
+			int before = -1;
+			for (int run = FarSight.WORDS; run < runs.length; run += FarSight.WORDS) {
+				if (!sight.mayShow(runs, run)) {
+					continue;
+				}
+				int next = run + FarSight.WORDS;
+				int begin = FarSight.begin(runs, run);
+				int end = next == runs.length ? mesh.count / Quads.BLOCK : FarSight.begin(runs, next);
+				if (begin != before || end - begun > FarSight.RUN) {
+					at += GROUP_BYTES;
+					begun = begin;
+					MemoryUtil.memPutInt(at, first + begin);
+				}
+				MemoryUtil.memPutInt(at + 4, end - begun);
+				before = end;
+			}
+		}
+		return (int) ((at - to) / GROUP_BYTES) + 1;
 	}
 
 	/** Tells a test how the corners will be moved. Only faces with textures reach over their edges. */
