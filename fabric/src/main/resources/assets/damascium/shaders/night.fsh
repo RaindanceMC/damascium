@@ -20,7 +20,7 @@ float random(float number) {
 // The mipmap whose noise has no details any more
 const float SOFT = 4.0;
 
-// Curtains of light that hang in the sky, made of square columns. Heights and distances are counted in heights of their lower edge
+// Curtains of light that hang in the sky, made of columns. Heights and distances are counted in heights of their lower edge
 vec3 aurora(vec3 direction, float dither) {
 	const float COLUMNS = 7.5;
 	const float TOP = 1.4;
@@ -33,7 +33,9 @@ vec3 aurora(vec3 direction, float dither) {
 		// Close steps at the lower edge, which is the sharpest
 		float part = (float(i) + dither) / float(PLACES);
 		float above = TOP * part * part;
-		vec2 column = (floor(way * (1.0 + above) * COLUMNS) + 0.5) / COLUMNS;
+		// One flows into the next, or the edges of all columns to the north would be one line up to the zenith
+		vec2 place = way * (1.0 + above) * COLUMNS;
+		vec2 column = (floor(place) + smoothstep(0.0, 1.0, fract(place))) / COLUMNS;
 		// A curtain hangs where wide, soft noise crosses its middle
 		vec2 fold = textureLod(Smoke, column * 0.030 + tonight + Seconds * vec2(0.0005, 0.0003), SOFT).rg - 0.5;
 		float field = textureLod(Smoke, column * 0.032 + fold * 0.13 + tonight.yx + Seconds * vec2(0.0004, -0.0003), SOFT).b - 0.5;
