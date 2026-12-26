@@ -53,8 +53,7 @@ final class Sources {
 						return iris_Marked == 0 ? 0u : iris_word(0, 7) >> 24 | iris_word(1, 7) >> 24 << 8 | iris_word(2, 7) >> 24 << 16 | iris_word(3, 7) >> 24 << 24;
 					}
 					""";
-	/** The elements of the formats of text and of terrain. */
-	private static final List<String> TEXT = List.of("Position", "Color", "UV0", "UV2");
+	/** The elements of the format of terrain. */
 	private static final List<String> BLOCK = List.of("Position", "Color", "UV0", "UV2", "Normal");
 
 	private Sources() {}
@@ -69,9 +68,10 @@ final class Sources {
 	 *
 	 * @param elements the names of what a vertex consists of
 	 * @param words how many 32 bit words that takes
+	 * @param text whether it is text or the area behind it
 	 * @param bright whether the light of the place does not count
 	 */
-	static Inputs game(List<String> elements, int words, boolean bright) {
+	static Inputs game(List<String> elements, int words, boolean text, boolean bright) {
 		boolean isColored = elements.contains("Color");
 		boolean isTextured = elements.contains("UV0");
 		boolean hasOverlay = elements.contains("UV1");
@@ -79,9 +79,10 @@ final class Sources {
 		// asks for tangents is drawn with these
 		boolean hasCorners = isTextured && elements.getFirst().equals("Position");
 		boolean isTerrain = elements.equals(BLOCK);
-		String normal = normal(elements);
+		// Text is lit like the side of a block that it stands on
+		String normal = elements.contains("Normal") ? "iris_Normal" : text ? "iris_face()" : "vec3(0, 1, 0)";
 		var declarations = new StringBuilder(GAME);
-		if (hasCorners) {
+		if (hasCorners || text) {
 			declarations.append(CORNERS.formatted(VERTICES, words, wordOfTexture(elements)));
 		}
 		if (isTerrain) {
@@ -110,14 +111,6 @@ final class Sources {
 			inputs.pass(AlphaTest.VERTEX_ALPHA, "float", "iris_Color.a");
 		}
 		return inputs;
-	}
-
-	private static String normal(List<String> elements) {
-		if (elements.contains("Normal")) {
-			return "iris_Normal";
-		}
-		// Text is lit like the side of a block that it stands on
-		return elements.equals(TEXT) ? "iris_face()" : "vec3(0, 1, 0)";
 	}
 
 	/** @return how many words of a vertex come before its texture coordinates: the position, and the color if it is not behind them */

@@ -20,6 +20,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -74,11 +75,21 @@ class SourcesTest {
 	@Test
 	void aPackGetsMinecraftsTerrain() throws Exception {
 		var format = DefaultVertexFormat.BLOCK;
-		var shader = translate(Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, false));
+		var shader = translate(Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, false, false));
 		assertTrue(shader.sources.get(Stage.VERTEX).contains("iris_blockOf(iris_mark())"), shader.sources.get(Stage.VERTEX));
 		var entity = DefaultVertexFormat.NEW_ENTITY;
-		assertFalse(translate(Sources.game(entity.getElementAttributeNames(), entity.getVertexSize() / 4, false)).sources.get(Stage.VERTEX)
+		assertFalse(translate(Sources.game(entity.getElementAttributeNames(), entity.getVertexSize() / 4, false, false)).sources
+				.get(Stage.VERTEX)
 				.contains("iris_mark"));
+	}
+
+	/** Or the letters of a sign would be darker than what they stand on. */
+	@Test
+	void textAndItsBackgroundFaceTheSameWay() throws Exception {
+		for (var format : List.of(DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP)) {
+			var shader = translate(Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, true, false));
+			assertTrue(shader.sources.get(Stage.VERTEX).contains("iris_face()"), shader.sources.get(Stage.VERTEX));
+		}
 	}
 
 	private Shader translate(Inputs inputs) throws Exception {

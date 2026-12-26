@@ -114,9 +114,10 @@ final class Draws {
 		var elements = format.getElementAttributeNames();
 		boolean line = shader.getName().equals("rendertype_lines");
 		boolean textured = elements.contains("UV0");
-		var inputs = line ? Inputs.lines() : Sources.game(elements, format.getVertexSize() / 4, choice.bright());
+		boolean text = shader.getName().startsWith("rendertype_text");
+		var inputs = line ? Inputs.lines() : Sources.game(elements, format.getVertexSize() / 4, text, choice.bright());
 		return variant(program, inputs, choice.test(), Sources.attributes(elements), textured, choice.bright() || elements.contains("UV2"),
-				shadow, elements + " " + line + " " + choice.bright());
+				shadow, elements + " " + line + " " + text + " " + choice.bright());
 	}
 
 	/** From now on there are no new programs. Shaders of other mods that nobody could foresee stay as they are. */
