@@ -13,6 +13,7 @@
     "shading.ElytraLayerMixin",
     "shading.EntityMixin",
     "shading.EntityRenderDispatcherMixin",
+    "shading.EntityRendererMixin",
     "shading.FlywheelMixin",
     "shading.FontSetMixin",
     "shading.GameRendererMixin",

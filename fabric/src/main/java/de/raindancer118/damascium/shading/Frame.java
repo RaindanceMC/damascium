@@ -266,6 +266,18 @@ public final class Frame {
 		return before;
 	}
 
+	/**
+	 * For the name above an entity.
+	 * @return what {@link #restore} needs
+	 */
+	public static int nameTag() {
+		int owner = VertexMarks.entity;
+		if (pipeline != null) {
+			VertexMarks.entity(pipeline.packIds.nameTag(owner));
+		}
+		return owner;
+	}
+
 	public static void restore(int entity) {
 		if (pipeline != null) {
 			VertexMarks.entity(entity);

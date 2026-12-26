@@ -150,4 +150,9 @@ public final class PackIds {
 	int entity(String name) {
 		return ids.entities.getOrDefault(name, UNKNOWN);
 	}
+
+	/** @param owner the number of whom the name belongs to, for packs that do not tell names apart */
+	int nameTag(int owner) {
+		return ids.entities.getOrDefault("minecraft:name_tag", owner);
+	}
 }

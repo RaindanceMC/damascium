@@ -68,6 +68,14 @@ class PackIdsTest {
 		assertFalse(names.isSameForBlocks(names("block.7=stone dirt")));
 	}
 
+	/** Complementary draws names brighter than what they belong to. */
+	@Test
+	void nameTagsAreTheirOwnThing() throws ReflectiveOperationException {
+		int player = 16;
+		assertEquals(112, ids(null, "entity.16=player\nentity.112=name_tag").nameTag(player));
+		assertEquals(player, ids(null, "entity.16=player").nameTag(player));
+	}
+
 	private static void tag(Block block) {
 		BuiltInRegistries.BLOCK.bindTags(Map.of(SHINY, List.of(BuiltInRegistries.BLOCK.wrapAsHolder(block))));
 	}
@@ -77,8 +85,12 @@ class PackIdsTest {
 	}
 
 	private static PackIds names(String blocks) throws ReflectiveOperationException {
-		var ids = Ids.class.getDeclaredConstructor(String.class, String.class, String.class, Warnings.class);
-		ids.setAccessible(true);
-		return new PackIds(ids.newInstance(blocks, null, null, null));
+		return ids(blocks, null);
+	}
+
+	private static PackIds ids(String blocks, String entities) throws ReflectiveOperationException {
+		var constructor = Ids.class.getDeclaredConstructor(String.class, String.class, String.class, Warnings.class);
+		constructor.setAccessible(true);
+		return new PackIds(constructor.newInstance(blocks, null, entities, null));
 	}
 }
