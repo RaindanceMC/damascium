@@ -10,21 +10,27 @@ import de.raindancer118.damascium.helpers.Crosshair;
 import de.raindancer118.damascium.helpers.HeartRim;
 import de.raindancer118.damascium.helpers.Readouts;
 import de.raindancer118.damascium.ui.Corner;
+import de.raindancer118.damascium.ui.SettingsScreen;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The vignette can be switched off, the crosshair can be another one, and more can be shown than Minecraft does: {@link Corner},
- * {@link HeartRim} and {@link Readouts}.
+ * {@link HeartRim} and {@link Readouts}. The settings leave out what would only stand in the way.
  */
 @Mixin(Gui.class)
 abstract class GuiMixin {
+	@Shadow
+	private void renderCameraOverlays(GuiGraphics graphics, DeltaTracker delta) {}
+
 	/** The red warning of the world border stays. */
 	@WrapWithCondition(
 			method = "renderVignette",
@@ -56,9 +62,18 @@ abstract class GuiMixin {
 		return below + Crosshair.moreRoom();
 	}
 
-	@Inject(method = "render", at = @At("HEAD"))
-	private void damascium$rim(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
-		HeartRim.draw(graphics);
+	/** Hotbar, chat and whatever other mods show would stick out from under the settings in pieces. */
+	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
+	private void damascium$clearTheWindow(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+		if (Minecraft.getInstance().screen instanceof SettingsScreen) {
+			RenderSystem.enableDepthTest();
+			renderCameraOverlays(graphics, delta);
+			RenderSystem.disableDepthTest();
+			Corner.draw(graphics);
+			ci.cancel();
+		} else {
+			HeartRim.draw(graphics);
+		}
 	}
 
 	@Inject(method = "render", at = @At("RETURN"))
