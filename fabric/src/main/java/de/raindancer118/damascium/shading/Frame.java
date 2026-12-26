@@ -353,6 +353,11 @@ public final class Frame {
 		return pack != null && !pack.properties.flag(overlay, true);
 	}
 
+	/** Whether the beams of beacons leave all of their depth behind, see {@link DeepBeam}. */
+	static boolean hasDeepBeams() {
+		return pipeline != null && pipeline.properties.flag("beacon.beam.depth", false);
+	}
+
 	/** Whether rain and snow leave their depth behind, which Minecraft only does with its best graphics. */
 	public static boolean hasDeepRain() {
 		return pipeline != null && pipeline.properties.flag("rain.depth", false);
