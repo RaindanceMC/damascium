@@ -1,16 +1,32 @@
 package de.raindancer118.damascium.ground;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.ConstantInt;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.LevelSimulatedReader;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+import net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.BlobFoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
+import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
+import net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer;
 import org.junit.jupiter.api.Test;
 
 class GuessedTreesTest {
@@ -60,6 +76,33 @@ class GuessedTreesTest {
 				assertTrue(shape.top(0, 1, 0) > shape.top(0, 2, 0), "narrow at the top");
 			}
 		}
+	}
+
+	/** What NeoForge does to every trunk of Minecraft. */
+	@Test
+	void aTrunkMayAskTheGroundBelow() {
+		var kind = kindOf(world -> assertTrue(((LevelReader) world).getBlockState(BlockPos.ZERO).isAir()));
+		assertTrue(kind.shapes().getFirst().height() > 4);
+	}
+
+	@Test
+	void aTreeThatNeedsARealWorldIsLeftOut() {
+		assertNull(kindOf(world -> ((ServerLevelAccessor) world).getLevel()));
+	}
+
+	/** An oak that asks this before it grows. */
+	private static GuessedTrees.Kind kindOf(Consumer<LevelSimulatedReader> question) {
+		var trunk = new StraightTrunkPlacer(5, 0, 0) {
+			@Override
+			public List<FoliagePlacer.FoliageAttachment> placeTrunk(LevelSimulatedReader world, BiConsumer<BlockPos, BlockState> logs,
+					RandomSource random, int height, BlockPos pos, TreeConfiguration tree) {
+				question.accept(world);
+				return super.placeTrunk(world, logs, random, height, pos, tree);
+			}
+		};
+		return new GuessedTrees().kindOf(new TreeConfiguration.TreeConfigurationBuilder(BlockStateProvider.simple(Blocks.OAK_LOG), trunk,
+				BlockStateProvider.simple(Blocks.OAK_LEAVES), new BlobFoliagePlacer(ConstantInt.of(2), ConstantInt.of(0), 3),
+				new TwoLayersFeatureSize(1, 0, 1)).build());
 	}
 
 	/** None of them needs a world. */

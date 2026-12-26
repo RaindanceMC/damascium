@@ -6,19 +6,12 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.LevelSimulatedReader;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.configurations.RandomBooleanFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.RandomFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.SimpleRandomFeatureConfiguration;
@@ -28,8 +21,8 @@ import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.RarityFilter;
 import net.minecraft.world.level.levelgen.placement.RepeatingPlacement;
-import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Which trees grow in a biome, how many, and what they look like. For that it lets a few of each kind grow where there is nothing else, so
@@ -44,6 +37,7 @@ public final class GuessedTrees {
 	 */
 	public record Kind(BlockState log, BlockState leaves, float perChunk, List<TreeShape> shapes) {}
 
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final int SHAPES = 4;
 	/** For the mean of what is different in each chunk. */
 	private static final int CHUNKS = 256;
@@ -62,13 +56,21 @@ public final class GuessedTrees {
 		}
 		var kinds = new ArrayList<Kind>();
 		trees.forEach((tree, perChunk) -> {
-			var kind = perChunk < LEAST ? null : known.computeIfAbsent(tree, GuessedTrees::grow);
+			var kind = perChunk < LEAST ? null : kindOf(tree);
 			if (kind != null) {
 				kinds.add(new Kind(kind.log, kind.leaves, perChunk, kind.shapes));
 			}
 		});
 		kinds.sort(Comparator.comparing(kind -> -kind.perChunk));
 		return kinds;
+	}
+
+	/** @return null if there is nothing to see of it */
+	Kind kindOf(TreeConfiguration tree) {
+		if (!known.containsKey(tree)) {
+			known.put(tree, growSafely(tree));
+		}
+		return known.get(tree);
 	}
 
 	/** @param share how many times per chunk somebody tries to place it */
@@ -116,6 +118,16 @@ public final class GuessedTrees {
 		return tries;
 	}
 
+	/** Trees of other mods may want more of a world than there is. Then only they are missing, and not all land. */
+	private static Kind growSafely(TreeConfiguration tree) {
+		try {
+			return grow(tree);
+		} catch (RuntimeException failure) {
+			LOG.warn("Far away, trees with {} are left out because they do not grow", tree.trunkPlacer.getClass().getName(), failure);
+			return null;
+		}
+	}
+
 	/** @return null if nothing green comes out */
 	private static Kind grow(TreeConfiguration tree) {
 		var random = RandomSource.create(SEED);
@@ -151,30 +163,5 @@ public final class GuessedTrees {
 						trunk, tree)
 				.forEach(end -> tree.foliagePlacer.createFoliage(Nowhere.INSTANCE, leaves, random, tree, height, end, crown, radius));
 		return shape.build();
-	}
-
-	/** A world with nothing in it. */
-	private enum Nowhere implements LevelSimulatedReader {
-		INSTANCE;
-
-		@Override
-		public boolean isStateAtPosition(BlockPos pos, Predicate<BlockState> wanted) {
-			return wanted.test(Blocks.AIR.defaultBlockState());
-		}
-
-		@Override
-		public boolean isFluidAtPosition(BlockPos pos, Predicate<FluidState> wanted) {
-			return wanted.test(Fluids.EMPTY.defaultFluidState());
-		}
-
-		@Override
-		public <T extends BlockEntity> Optional<T> getBlockEntity(BlockPos pos, BlockEntityType<T> type) {
-			return Optional.empty();
-		}
-
-		@Override
-		public BlockPos getHeightmapPos(Heightmap.Types type, BlockPos pos) {
-			return pos;
-		}
 	}
 }
