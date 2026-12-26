@@ -233,6 +233,8 @@ public final class DistantInputs {
 	 * For dh_water, with everything about it that the player can change. Nearby, packs color water by the biome alone and leave out its
 	 * texture, so far away it must not be in there either, or both would meet in an edge.
 	 *
+	 * <p>Towards the horizon the water ends behind the last piece of its floor. Some packs take that for the sky (Sildur's Vibrant).
+	 *
 	 * @param corners see {@link #terrain}, never null
 	 * @param isBlended whether the first thing that the pack writes is a color that is laid over what is behind the water
 	 */
@@ -240,7 +242,7 @@ public final class DistantInputs {
 		var inputs = terrain(LOOK_OF_WATER, corners).vertex("gl_Color", "vec4", COLOR_OF_WATER)
 				.blend("damascium_place", "vec3", "damascium_from")
 				.pass("damascium_isWater", "float", "iris_Extra.x == FAR_WATER ? 1.0 : 0.0")
-				.scaleReflections("damascium_strengthened(%s, damascium_place)");
+				.scaleReflections("damascium_strengthened(%s, damascium_place)").neverEmpty("dhDepthTex0");
 		return isBlended ? inputs.finish("damascium_finished(%s, damascium_place, damascium_isWater)") : inputs;
 	}
 

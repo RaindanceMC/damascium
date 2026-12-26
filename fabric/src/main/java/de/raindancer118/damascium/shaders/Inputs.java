@@ -79,6 +79,8 @@ public final class Inputs {
 	String tinted;
 	/** See {@link #scaleReflections}, null if they are right as they are. */
 	String reflected;
+	/** See {@link #neverEmpty}, null if there may be nothing in any depth. */
+	String neverEmpty;
 	/** See {@link #leaveOut}, null if the pack does nothing that has to be left out. */
 	Token[] unwanted;
 	/** Instead of this for programs that widen lines themselves, or null. */
@@ -158,6 +160,12 @@ public final class Inputs {
 	/** @param part GLSL for how much of a color a reflection covers, with %s for what the pack wants. That is a float or a vec3 */
 	public Inputs scaleReflections(String part) {
 		reflected = part;
+		return this;
+	}
+
+	/** @param depth a sampler that says "very far away" to the fragment shader where there is nothing at all */
+	public Inputs neverEmpty(String depth) {
+		neverEmpty = depth;
 		return this;
 	}
 

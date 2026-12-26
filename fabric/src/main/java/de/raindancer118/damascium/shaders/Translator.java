@@ -45,6 +45,8 @@ final class Translator {
 	private static final String BACK_COLORS = "vec4 iris_BackColor; vec4 iris_BackSecondaryColor; vec4 iris_ClipVertex;";
 	/** Color and depth textures, whose content is another one after the depth was drawn. */
 	private static final Pattern DRAWN_TO = Pattern.compile("(color|depth)tex\\d+|gcolor|gdepth(tex)?|gnormal|composite|gaux[1-4]");
+	/** The last number before 1. */
+	private static final String LAST_DEPTH = "0.99999994";
 
 	private final Stage stage;
 	private final String place;
@@ -71,6 +73,7 @@ final class Translator {
 
 	private static List<Token> changed(List<Token> code, Inputs inputs) {
 		var changed = inputs.unwanted == null ? code : Statements.without(code, inputs.unwanted);
+		changed = inputs.neverEmpty == null ? changed : Lookups.atMost(changed, inputs.neverEmpty, LAST_DEPTH);
 		return inputs.reflected == null ? changed : Reflections.scaled(changed, inputs.reflected);
 	}
 
