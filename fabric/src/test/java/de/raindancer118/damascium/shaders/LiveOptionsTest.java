@@ -26,7 +26,7 @@ class LiveOptionsTest {
 	}
 
 	private ShaderPack open(Map<String, String> saved) throws IOException {
-		return ShaderPack.open(folder, saved, new Macros(Map.of("MC_VERSION", "12101")), Set.of(), Set.of("WAVES", "FOAM"));
+		return ShaderPack.open(folder, saved, new Macros(Map.of("MC_VERSION", "12101")), Set.of(), Set.of("WAVES", "FOAM"), false);
 	}
 
 	/** What the driver gets for the only program. */

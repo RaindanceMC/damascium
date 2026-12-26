@@ -57,6 +57,31 @@ class DistantTerrainTest {
 		}
 	}
 
+	/** As if the pack had no others. */
+	@Test
+	void aRealPackDrawsItWithItsProgramsForBlocks() throws Exception {
+		RealPackTest.needsThePack();
+		try (var pack = RealPackTest.open(RealPackTest.saved(), true)) {
+			for (var dimension : List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end")) {
+				var programs = pack.dimension(dimension);
+				var opaque = programs.program(ProgramId.TERRAIN_SOLID)
+						.translate(DistantInputs.nearby(DistantInputs.opaqueTerrain(corners(true))), AlphaTest.OFF);
+				check(folder, opaque);
+				checkDepth(folder, opaque, Set.of("tex", "shadowtex0"));
+				assertTrue(vertex(opaque).contains("= damascium_blockOfFace();"));
+				assertFalse(Pipeline.doesMore(opaque), "only what the pack does itself counts");
+				assertTrue(opaque.sources.get(Stage.FRAGMENT).contains("damascium_patterned("));
+				var plants = DistantInputs.nearby(DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true))));
+				var colored = programs.program(ProgramId.TERRAIN_CUTOUT).translate(plants, AlphaTest.OFF);
+				check(folder, colored);
+				checkDepth(folder, colored, Set.of("tex", "shadowtex0"));
+				var water = programs.program(ProgramId.WATER).translate(DistantInputs.waterNearby(corners(false), true), AlphaTest.OFF);
+				check(folder, water);
+				assertFalse(Pipeline.doesMore(water));
+			}
+		}
+	}
+
 	/** The settings for haze and water do something with it. */
 	@Test
 	void aRealPackLetsThePlayerChangeItsLook() throws Exception {
@@ -77,6 +102,11 @@ class DistantTerrainTest {
 	}
 
 	static void checkDepth(Path folder, Shader colored) throws Exception {
+		checkDepth(folder, colored, Set.of());
+	}
+
+	/** @param unsized the only textures of which the pack may leave the size to the graphics card */
+	private static void checkDepth(Path folder, Shader colored, Set<String> unsized) throws Exception {
 		var depth = colored.depthOnly();
 		check(folder, depth);
 		assertEquals(vertex(colored), vertex(depth), "the corners land on the same bits");
@@ -84,7 +114,7 @@ class DistantTerrainTest {
 		check(folder, colored.marking(1));
 		var pixels = colored.ofMarks(1);
 		assertNull(Glslang.check(folder, pixels));
-		assertEquals(Set.of(), pixels.unsized);
+		assertTrue(unsized.containsAll(pixels.unsized), () -> pixels.unsized.toString());
 	}
 
 	private static void check(Path folder, Shader shader) throws Exception {

@@ -281,7 +281,7 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 		var sides = new SideColor[SIDES];
 		Arrays.fill(sides, SideColor.NONE.with(mean, 1, true));
 		var textures = new int[SIDES];
-		Arrays.fill(textures, part.number(mean));
+		Arrays.fill(textures, part.number(state, mean));
 		return tinted(blends ? Substance.CLEAR : Substance.SOLID, state, Block.getId(state), sides, textures, 0);
 	}
 
@@ -304,12 +304,12 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 		}
 		var kind = tinted(substance, state, id, sides, textures, tintIndex);
 		return substance == Substance.NOTHING && state.getRenderShape() == RenderShape.MODEL
-				? kind.withPlant(plant(kind, quads(state, model), layer))
+				? kind.withPlant(plant(kind, state, quads(state, model), layer))
 				: kind;
 	}
 
 	/** @return null if no quad stands upright, is about as large as a block and has the same light from all sides, as plants have */
-	private static Plant plant(Kind kind, List<BakedQuad> quads, RenderType layer) {
+	private static Plant plant(Kind kind, BlockState state, List<BakedQuad> quads, RenderType layer) {
 		int sheets = 0;
 		float largest = 0;
 		var color = SideColor.NONE;
@@ -327,7 +327,7 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 				largest = area;
 				var mean = part.mean(layer);
 				color = SideColor.NONE.with(mean, 1, quad.isTinted());
-				texture = part.number(mean);
+				texture = part.number(state, mean);
 			}
 		}
 		return texture == 0 ? null : new Plant(kind.look, sheets, texture, color, kind.tint, kind.fixedTint);
@@ -402,7 +402,7 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 			float area = normal(quad.getVertices()).length();
 			sides[facing] = sides[facing].with(mean, area, quad.isTinted());
 			if (textures[facing] == 0 && area > ALL && part.isAll()) {
-				textures[facing] = part.number(mean);
+				textures[facing] = part.number(state, mean);
 			}
 			tint = quad.isTinted() && tint == NO_TINT ? quad.getTintIndex() : tint;
 		}
@@ -482,8 +482,8 @@ final class Substances implements ChunkScan.Meaning, TileTint.Source {
 		}
 
 		/** @return see {@link FarTextures} */
-		int number(TextureMean mean) {
-			return FarTextures.number(sprite, TextureMean.number(mean.red()) / 255F, TextureMean.number(mean.green()) / 255F,
+		int number(BlockState state, TextureMean mean) {
+			return FarTextures.number(sprite, state, TextureMean.number(mean.red()) / 255F, TextureMean.number(mean.green()) / 255F,
 					TextureMean.number(mean.blue()) / 255F, mean.coverage());
 		}
 	}

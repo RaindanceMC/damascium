@@ -2,15 +2,17 @@
 // make its edges. For fragment shaders that know where on the face they are and what farpack.glsl calls its pattern: its size along both
 // axes, and then its texture, what stands around it and its side. Needs edges.glsl
 
-// As in FarTextures: where it is in the atlas, and what makes it 1 on average
-struct FarTexture { vec4 area; vec4 perMean; };
-layout(std430, binding = 13) readonly buffer FarTextures { FarTexture farTextures[]; };
+// As in FarTextures: where it is in the atlas, what makes it 1 on average, and what a shader pack knows about its block
+struct FarTexture { vec4 area; vec4 perMean; vec4 block; };
+layout(std430, binding = 13) readonly buffer DamasciumTextures { FarTexture farTextures[]; };
 
-// In the atlas. Textures lie the way they do on whole blocks
+// Which way the texture of a side goes along both axes, as it does on whole blocks
+vec2 farWay(uint side) {
+	return vec2(side == 2u || side == 5u ? -1.0 : 1.0, side == 1u ? 1.0 : -1.0);
+}
+
 vec2 farOnAtlas(vec2 onFace, uvec2 pattern, vec4 area) {
-	uint side = pattern.y >> 24;
-	vec2 way = vec2(side == 2u || side == 5u ? -1.0 : 1.0, side == 1u ? 1.0 : -1.0);
-	return area.xy + min(fract(onFace * way), 0.9999) * area.zw;
+	return area.xy + min(fract(onFace * farWay(pattern.y >> 24)), 0.9999) * area.zw;
 }
 
 // Right and up is by how much the place differs in the next pixels. Holes have the mean as well, and so has a face without a texture

@@ -182,7 +182,7 @@ This needs no order between both, because faces of far terrain only stand in sec
 *Shader packs* get far terrain the way Distant Horizons hands it over, with the depth of its own that they expect, so whatever a pack does with that works here too (`DistantTerrain`). Two things are different then.
 
 - Many packs shake the picture by a part of a pixel each frame. A face may miss a pixel at the border that the blocks do not have either. So the sections of the outer half of the render distance are drawn by both, nearby on top.
-- If the pack does not know far terrain, or the player does not want it shaded, it is drawn after everything of the pack, as without one. It then looks like Minecraft next to blocks that look like the pack, so there is a border to see. The pack gets told that the world ends at the render distance, and lets it fade out there.
+- If the player does not want it shaded, it is drawn after everything of the pack, as without one. It then looks like Minecraft next to blocks that look like the pack, so there is a border to see. Packs that do not know far terrain draw it all the same, see section 10.
 
 *The border with a shader pack.* Packs have one program for water nearby and another one for far water, and few make both look the same. Complementary fades one into the other, but only while it adds up several pictures, which its lower profiles do not. Then the chunks end in steps, with Iris and Distant Horizons just as here. `NearEdge` takes care of that without touching any shader of the pack.
 
@@ -234,7 +234,7 @@ A shader pack has a haze of its own for near and far together, which 100 % leave
 
 *Reflections.* Shader packs put them over the color of the water with `color = mix(color, reflection, part)`. `Reflections` looks for exactly that: the color that is written is the first of the two, and only the second one has something with "reflect" in its name. The part is then multiplied, and never becomes more than 1 if it was not before.
 
-**Theorem 3.** *Waves make far water neither brighter nor darker on average.*
+**Theorem 5.** *Waves make far water neither brighter nor darker on average.*
 
 Each of the three sizes of waves is a landscape of random heights `n(x, z)` that repeats after 256 steps in both directions, smooth in between. A place is brightened by `1 + k n'`, with `n'` the slope along the way the waves move. Over a whole period the slope adds up to `n(256) - n(0) = 0` along each line in that direction, for lines along `x` and `z`, and so for every sum of both. Therefore the mean of `1 + k n'` is 1. That stays true when the waves move, since this only shifts the place, and when they fade out far away, since this only makes `k` smaller. `k n'` stays above -1 for every strength that can be set, so nothing is cut off. ∎
 
@@ -259,3 +259,25 @@ One place takes 41 µs, one chunk 65 ms. With a place for each chunk, and one fo
 - Without a generator of Minecraft's kind (flat worlds, the End, generators of mods), without a sky, and in worlds of somebody else nothing is guessed. If the functions of a mod fail, a line in the log says so and the land stays empty as before.
 
 *Is that an advantage over others?* Only a world on this computer has a generator to ask, so on a server nobody sees anything that the server has not sent.
+
+## 10. Shader packs that do not know far terrain
+
+Many packs have no programs for far terrain. They get it as if the render distance were that large: it is drawn with their programs for the terrain nearby (`DistantInputs.nearby`), into the same buffers. The fog of Minecraft, the end of its picture and the uniform `far` move behind the last tile. A pack without `dh_terrain` does not see `DISTANT_HORIZONS` either (`ShaderPack.knowsDistant`): its other programs would look for a second depth and count what is in there once more.
+
+*The names of a pack.* `mc_Entity` is the number that the pack gives to the block a face has its texture from (`FarTextures`). If several blocks share a texture, it is the one that is called the same, or else the first one that Minecraft knows. A face may be 64 blocks wide, so there is no place in the atlas that it could have. It gets a plain texture instead and the mean of the real one as its color, and `pattern.glsl` spreads that over its pixels as in section 5. Only water has a texture of one color, its mean, because some packs look at that and some do not. Tangents, middles of blocks and light follow from the side, the corner and the tile.
+
+*The depth.* A pack has one depth for everything, and gets from there to the place of a pixel with the projection of the game. That begins at `n = 0.05`, so close that 32 bits cannot tell apart what lies 5 blocks behind each other 2,000 blocks away. So solid faces have a depth of their own that begins at `m = 4`, as in section 6, and their programs get a projection to match. Both end at the same `f`.
+
+**Lemma 7.** *If a place has the depth `d` there, it is `1 - a (1 - d)` in the game, with `a = n (f - m) / (m (f - n))`.* So far in front of the camera as `r`, a projection from `n` to `f` gives `f (r - n) / (r (f - n))`. The rest up to 1 is `n (f - r) / (r (f - n))`. Divided by the same for `m`, neither `r` nor anything else but `a` is left. ∎
+
+The order stays the same, and sky stays sky.
+
+**Theorem 4.** *Before a pack looks at its depth, that says for each pixel how far away is what the pixel shows. Far water is drawn exactly where nothing nearby hides it.*
+
+1. Solid far faces go into their own depth `D`, then everything solid nearby into the depth `N` of the pack and over the colors. So a pixel shows something nearby if `N < 1`, else far terrain if `D < 1`, else the sky.
+2. `seam.fsh` (`JOIN`) writes a third depth `J`: 0 if `N < 1`, else `D` converted. Where that is neither 0 nor 1 it goes into `N`, which was 1 there. Now `N` is right for all three kinds of pixels.
+3. Far water is drawn against `J`, with the projection of the game, because packs compare its depth with the one behind it. Nothing passes the test against 0. What passes is in front of far terrain, and is written into `N` as well.
+4. The hand comes between 2 and 3 and is only in `N`. So each pixel of far water leaves itself out if `N` is nearer.
+5. Then comes water nearby. The wall of section 6 goes into `N` once more. Where it is taken away again there is not the sky behind it, but `J`. ∎
+
+*What is not the same as with a larger render distance.* Far terrain throws no shadow. If the programs of a pack write into images or buffers of their own, or make their own triangles, nobody knows what they would do with far faces. Then it is drawn after the pack as in section 6.

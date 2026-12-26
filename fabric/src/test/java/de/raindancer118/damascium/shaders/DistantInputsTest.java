@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class DistantInputsTest {
+	private static final Macros MACROS = StandardMacros.of("1.21.1", "1.8.8", "LINUX", "4.6.0", "4.60", "NVIDIA Corporation", "RTX",
+			List.of());
 	private static final String VERTEX = """
 			#version 130
 			flat out int material; out vec2 light; out vec4 color; out vec3 normal;
@@ -49,6 +51,15 @@ class DistantInputsTest {
 			float farShade(vec2 onFace, vec2 pixel, uvec2 pattern) { return 0.1 * onFace.x; }
 			vec3 farPattern(sampler2D atlas, vec2 onFace, vec2 right, vec2 up, uvec2 pattern) { return texture(atlas, onFace).rgb; }
 			vec4 farBlade(sampler2D atlas, vec2 onFace, uvec2 pattern) { return texture(atlas, onFace); }
+			struct FarTexture { vec4 area; vec4 perMean; vec4 block; };
+			layout(std430, binding = 13) readonly buffer DamasciumTextures { FarTexture farTextures[]; };
+			const uint FAR_WATER = 12u; uint damascium_texture = 1u;
+			vec2 farWay(uint side) { return vec2(1.0); }
+			uvec3 farSize(uint side, uint along, uint across) { return uvec3(along, 0u, across); }
+			vec3 farTint(vec3 color, uint number) { return color; }
+			float damascium_cleared(float alpha, vec3 from) { return alpha; }
+			float damascium_strengthened(float part, vec3 from) { return part; }
+			float damascium_waves(vec3 from, float pixel, float share) { return 1.0; }
 			""";
 
 	@TempDir
@@ -67,8 +78,7 @@ class DistantInputsTest {
 		var shaders = Files.createDirectories(folder.resolve("shaders"));
 		Files.writeString(shaders.resolve(id.file + ".vsh"), VERTEX);
 		Files.writeString(shaders.resolve(id.file + ".fsh"), fragment);
-		var macros = StandardMacros.of("1.21.1", "1.8.8", "LINUX", "4.6.0", "4.60", "NVIDIA Corporation", "RTX", List.of());
-		try (var pack = ShaderPack.open(folder, Map.of(), macros, Set.of())) {
+		try (var pack = ShaderPack.open(folder, Map.of(), MACROS, Set.of())) {
 			return pack.dimension("minecraft:overworld").program(id).translate(inputs, AlphaTest.OFF);
 		}
 	}
@@ -122,6 +132,84 @@ class DistantInputsTest {
 		String fragment = shader.sources.get(Stage.FRAGMENT);
 		assertTrue(fragment.contains(").a < 0.1) discard; if (iris_isBehindNear()) { iris_main();"), fragment);
 		assertTrue(shader.sources.get(Stage.VERTEX).contains("int dhMaterialId = 1;"), shader.sources.get(Stage.VERTEX));
+	}
+
+	/** What packs ask for that only think of blocks nearby. */
+	private static final String VERTEX_NEARBY = """
+			#version 120
+			attribute vec4 mc_Entity; attribute vec2 mc_midTexCoord; attribute vec4 at_tangent; attribute vec3 at_midBlock;
+			varying vec2 texcoord; varying vec2 light; varying vec4 color; varying vec3 normal; varying float block; varying vec4 tangent;
+			uniform mat4 gbufferModelViewInverse; uniform vec3 cameraPosition; uniform vec3 chunkOffset;
+			void main() {
+				vec4 place = gbufferModelViewInverse * gl_ModelViewMatrix * gl_Vertex;
+				if (mc_Entity.x == 10001.0 && gl_MultiTexCoord0.t < mc_midTexCoord.t) place.x += 0.1 * at_midBlock.y;
+				gl_Position = gl_ProjectionMatrix * gl_ModelViewMatrix * place;
+				texcoord = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy + sign(gl_MultiTexCoord0.xy - mc_midTexCoord) * 0.001;
+				light = (gl_TextureMatrix[1] * gl_MultiTexCoord1).xy;
+				color = gl_Color;
+				normal = normalize(gl_NormalMatrix * gl_Normal);
+				block = mc_Entity.x;
+				tangent = at_tangent;
+			}
+			""";
+	private static final String FRAGMENT_NEARBY = """
+			#version 120
+			varying vec2 texcoord; varying vec2 light; varying vec4 color; varying vec3 normal; varying float block; varying vec4 tangent;
+			uniform sampler2D texture; uniform sampler2D lightmap; uniform sampler2D normals; uniform sampler2D depthtex1;
+			uniform mat4 gbufferProjectionInverse; uniform float near; uniform float far; uniform vec4 entityColor; uniform float viewWidth;
+			void main() {
+				vec4 view = gbufferProjectionInverse * vec4(gl_FragCoord.xyz * 2.0 - 1.0, 1.0);
+				vec4 albedo = texture2D(texture, texcoord) * color;
+				albedo.rgb = mix(albedo.rgb, entityColor.rgb, entityColor.a) * texture2D(lightmap, light).rgb;
+				float edge = near / (far - gl_FragCoord.z) + view.z / view.w + texture2D(normals, texcoord).x;
+			/* DRAWBUFFERS:02 */
+				gl_FragData[0] = albedo;
+				gl_FragData[1] = vec4(normal * tangent.w, edge + block);
+			}
+			""";
+
+	private Shader nearby(ProgramId id, Inputs inputs) throws Exception {
+		var shaders = Files.createDirectories(folder.resolve("shaders"));
+		Files.writeString(shaders.resolve(id.file + ".vsh"), VERTEX_NEARBY);
+		Files.writeString(shaders.resolve(id.file + ".fsh"), FRAGMENT_NEARBY);
+		try (var pack = ShaderPack.open(folder, Map.of(), MACROS, Set.of())) {
+			return pack.dimension("minecraft:overworld").program(id).translate(inputs, AlphaTest.OFF);
+		}
+	}
+
+	/** Its depth begins further away than that of the game, so whatever looks at it has to know. */
+	@Test
+	void programsForBlocksDrawFarTerrain() throws Exception {
+		var shader = nearby(ProgramId.TERRAIN, DistantInputs.nearby(DistantInputs.opaqueTerrain(CORNERS)));
+		assertNull(Glslang.check(folder, shader));
+		String vertex = shader.sources.get(Stage.VERTEX);
+		assertTrue(vertex.contains("vec4 mc_Entity = damascium_blockOfFace();"), vertex);
+		assertFalse(vertex.contains("in vec"), vertex);
+		String fragment = shader.sources.get(Stage.FRAGMENT);
+		assertTrue(fragment.contains("mat4 gbufferProjectionInverse = iris_ProjMatInverse;"), fragment);
+		assertTrue(fragment.contains("float near = 4.0;"), fragment);
+		assertTrue(fragment.contains("damascium_times(color, damascium_patterned("), fragment);
+		assertNull(Glslang.check(folder, shader.depthOnly()));
+	}
+
+	@Test
+	void programsForBlocksDrawPlantsFarAway() throws Exception {
+		var shader = nearby(ProgramId.TERRAIN, DistantInputs.nearby(DistantInputs.plants(CORNERS)));
+		assertNull(Glslang.check(folder, shader));
+		assertTrue(shader.sources.get(Stage.FRAGMENT).contains(").a < 0.1) discard;"));
+	}
+
+	/** Water is compared with what is behind it, so it needs the depth of the game. */
+	@Test
+	void programsForBlocksDrawFarWater() throws Exception {
+		var shader = nearby(ProgramId.WATER, DistantInputs.waterNearby(CORNERS, true));
+		assertNull(Glslang.check(folder, shader));
+		String fragment = shader.sources.get(Stage.FRAGMENT);
+		assertTrue(fragment.contains("uniform mat4 gbufferProjectionInverse;"), fragment);
+		assertTrue(fragment.contains("uniform float near;"), fragment);
+		assertTrue(fragment.contains("if (damascium_isHidden()) discard;"), fragment);
+		assertTrue(fragment.contains("damascium_cleared("), fragment);
+		assertFalse(fragment.contains("damascium_waves"), fragment);
 	}
 
 	@Test

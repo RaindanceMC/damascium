@@ -28,6 +28,7 @@ final class DrawUniforms {
 	/** Whether the vertices come from {@link Sections}. */
 	boolean isMarked;
 	private final Matrix3f normals = new Matrix3f();
+	private final Matrix4f unprojection = new Matrix4f();
 
 	/** Nothing of the world is known about what is drawn next, but its stage. */
 	void reset(RenderStage stage) {
@@ -44,6 +45,7 @@ final class DrawUniforms {
 		table.integerPerDraw("currentRenderedItemId", () -> item);
 		table.matrixPerDraw("iris_ModelViewMat", () -> view);
 		table.matrixPerDraw("iris_ProjMat", () -> projection);
+		table.matrixPerDraw("iris_ProjMatInverse", () -> projection.invert(unprojection));
 		table.matrixPerDraw("iris_TextureMat", RenderSystem::getTextureMatrix);
 		table.floatsPerDraw("iris_NormalMat", 9, to -> view.normal(normals).get(to));
 		table.floatsPerDraw("iris_ColorModulator", 4, to -> System.arraycopy(RenderSystem.getShaderColor(), 0, to, 0, 4));

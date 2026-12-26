@@ -142,7 +142,7 @@ public class OwnPackTest {
 		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
 		var numbers = new TreeSet<String>();
 		var live = new TreeSet<String>();
-		try (var pack = ShaderPack.open(PACK, Map.of(), RealPackTest.macros(true), EnumSet.allOf(Feature.class), forPlayers())) {
+		try (var pack = ShaderPack.open(PACK, Map.of(), RealPackTest.macros(true), EnumSet.allOf(Feature.class), forPlayers(), false)) {
 			forPlayers().stream().map(pack.options()::get)
 					.filter(option -> !option.toggle() && !option.constant() && option.values().size() > 5).map(Option::name)
 					.forEach(numbers::add);

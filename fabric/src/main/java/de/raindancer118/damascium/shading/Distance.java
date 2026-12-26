@@ -3,6 +3,7 @@ package de.raindancer118.damascium.shading;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.platform.Platform;
+import de.raindancer118.damascium.shaders.DistantInputs;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.slf4j.Logger;
@@ -19,8 +20,6 @@ final class Distance {
 	private static final float NOTHING = 0.01F;
 	/** How much further the terrain may go than Distant Horizons says. */
 	private static final int MARGIN_BLOCKS = 512;
-	/** Where our own far terrain begins, in blocks. */
-	private static final float OWN_NEAR = 4;
 	/** Null until somebody asks. */
 	private static Boolean isUsable;
 	/** Whether the far terrain is left out after an error, until the pack is loaded again. */
@@ -32,6 +31,8 @@ final class Distance {
 	int reach;
 	/** Whether the pack has programs for far terrain. */
 	boolean isKnownToPack;
+	/** Whether it has none, but draws it with those for the terrain nearby. See docs/proof/horizon.md, 10 */
+	boolean isTakenForNear;
 	final Matrix4f projection = new Matrix4f();
 	final Matrix4f previousProjection = new Matrix4f();
 
@@ -81,13 +82,39 @@ final class Distance {
 
 	/** Whether the pack draws what {@link Horizon} has. */
 	boolean drawsHorizon() {
-		return isKnownToPack && isOwn();
+		return (isKnownToPack || isTakenForNear) && isOwn();
 	}
 
-	/** @return where the picture of the pack ends, in blocks. Its fog has to be behind everything that somebody else draws there */
+	/** Whether the pack does so without knowing, so that everything has to look as if the render distance were larger. */
+	boolean takesHorizonForNear() {
+		return isTakenForNear && isOwn() && Horizon.current() != null;
+	}
+
+	private static int nearby() {
+		return Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
+	}
+
+	/** Until where there is anything if we draw far terrain ourselves, in blocks. */
+	private static int ownReach() {
+		return Math.max(Horizon.reach(), nearby());
+	}
+
+	/** @return where the picture of the pack ends, in blocks. Its fog has to be behind everything that it does not know about */
 	int end() {
-		int nearby = Minecraft.getInstance().options.getEffectiveRenderDistance() * 16;
-		return Horizon.current() == null || drawsHorizon() ? nearby : Math.max(nearby, Horizon.reach());
+		if (Horizon.current() == null || isKnownToPack && isOwn()) {
+			return nearby();
+		}
+		return takesHorizonForNear() ? hazyReach(ownReach(), Settings.get().horizonHaze) : ownReach();
+	}
+
+	/** @return where the depth of the game has to end for this pack, in blocks, or 0 if it may be anywhere */
+	float endOfDepth() {
+		return takesHorizonForNear() ? endOfDepth(ownReach()) : 0;
+	}
+
+	/** Up to the corners. */
+	private static float endOfDepth(int reach) {
+		return (float) ((reach + MARGIN_BLOCKS) * Math.sqrt(2));
 	}
 
 	/**
@@ -97,13 +124,17 @@ final class Distance {
 	 * @return in blocks
 	 */
 	int hazyReach(int haze) {
-		return haze >= 100 || !isDrawn() ? reach : reach * 100 / Math.max(haze, 10);
+		return isDrawn() ? hazyReach(reach, haze) : reach;
+	}
+
+	private static int hazyReach(int reach, int haze) {
+		return haze >= 100 ? reach : reach * 100 / Math.max(haze, 10);
 	}
 
 	/** At the start of each picture. */
 	void begin(float partialTick, Matrix4f game) {
 		if (isDrawn() && isOwn()) {
-			lookFar(OWN_NEAR, Math.max(Horizon.reach(), Minecraft.getInstance().options.getEffectiveRenderDistance() * 16), game);
+			lookFar(DistantInputs.NEAR, ownReach(), game);
 		} else if (isDrawn()) {
 			lookFar(DistantHorizons.near(partialTick), DistantHorizons.chunks() * 16, game);
 		} else {
@@ -118,8 +149,7 @@ final class Distance {
 	void lookFar(float near, int reach, Matrix4f game) {
 		this.near = near;
 		this.reach = reach;
-		// Up to the corners
-		far = (float) ((reach + MARGIN_BLOCKS) * Math.sqrt(2));
+		far = endOfDepth(reach);
 		previousProjection.set(projection);
 		projection.set(game).m22((far + near) / (near - far)).m32(2 * far * near / (near - far));
 	}

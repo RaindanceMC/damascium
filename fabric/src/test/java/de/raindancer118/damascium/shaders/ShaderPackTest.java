@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shaders;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -100,6 +101,35 @@ class ShaderPackTest {
 			assertEquals("/", pack.folder("minecraft:overworld"));
 			assertEquals("/", pack.folder("minecraft:the_end"));
 		}
+	}
+
+	/** One without programs for it takes it for terrain nearby, so whatever else it does with the distance would come on top. */
+	@Test
+	void onlyPacksThatKnowTheDistanceHearOfIt() throws IOException {
+		write("world0/composite.fsh", FRAGMENT);
+		try (var pack = openWithDistance(true)) {
+			assertFalse(pack.knowsDistant());
+			assertFalse(isTold(pack));
+		}
+		// Somebody else draws it
+		try (var pack = openWithDistance(false)) {
+			assertTrue(isTold(pack));
+		}
+		write("world1/dh_terrain.fsh", FRAGMENT);
+		try (var pack = openWithDistance(true)) {
+			assertTrue(pack.knowsDistant());
+			assertTrue(isTold(pack));
+		}
+	}
+
+	private ShaderPack openWithDistance(boolean isHidden) throws IOException {
+		write("world0/composite1.fsh", "#version 120\nvoid main() {\n#ifdef DISTANT_HORIZONS\ngl_FragColor.r = 0.125;\n#endif\n}\n");
+		return ShaderPack.open(folder, Map.of(), new Macros(Map.of(ShaderPack.DISTANT, "")), Set.of(), Set.of(), isHidden);
+	}
+
+	private static boolean isTold(ShaderPack pack) {
+		var program = pack.dimension("minecraft:overworld").steps(Pass.COMPOSITE).getLast().program();
+		return program.translate(Inputs.screen(), AlphaTest.OFF).sources.get(Stage.FRAGMENT).contains("0.125");
 	}
 
 	/** The renderer asks for the folder in every frame. */

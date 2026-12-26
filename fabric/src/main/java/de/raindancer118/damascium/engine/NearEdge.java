@@ -18,6 +18,7 @@ import org.lwjgl.opengl.GL45C;
 public final class NearEdge {
 	/** Beyond the texture units Minecraft keeps track of, and used by nobody at the same time. */
 	private static final int UNIT = 15;
+	private static final int BEHIND_UNIT = 14;
 	private static final float[] NOWHERE = {0, 0, 0, 0};
 	/** Moves the pattern to where it looks like a new one. After so many pictures it begins again. */
 	private static final float STEP = 5.588238F;
@@ -39,6 +40,7 @@ public final class NearEdge {
 	private Program find;
 	private Program wall;
 	private Program clear;
+	private Program uncover;
 	/** Between which slopes the wall stands in each direction. */
 	Buffer slices;
 	/** The same for no wall at all. */
@@ -74,8 +76,12 @@ public final class NearEdge {
 		return Program.draw("edge", "CLEAR");
 	}
 
+	private static Program uncoverProgram() {
+		return Program.draw("edge", "CLEAR", "BEHIND");
+	}
+
 	static List<Runnable> preparation() {
-		return List.of(NearEdge::findProgram, NearEdge::wallProgram, NearEdge::clearProgram);
+		return List.of(NearEdge::findProgram, NearEdge::wallProgram, NearEdge::clearProgram, NearEdge::uncoverProgram);
 	}
 
 	/**
@@ -133,8 +139,11 @@ public final class NearEdge {
 		isUp = true;
 	}
 
-	/** After that. Where the wall is still to be seen, there is nothing again. */
-	void lower() {
+	/**
+	 * After that. Where the wall is still to be seen, there is again what was there before.
+	 * @param behind a texture that has its depth, or 0 for nothing. In there, 0 is nothing as well
+	 */
+	void lower(int behind) {
 		if (!isUp) {
 			return;
 		}
@@ -148,10 +157,15 @@ public final class NearEdge {
 		draw(depthOnly);
 		RenderSystem.depthMask(true);
 		RenderSystem.depthFunc(GL11C.GL_ALWAYS);
-		clear.use();
-		clear.set("ToScreen", toScreen);
-		clear.set("Untouched", UNIT);
+		var program = behind == 0 ? clear : uncover;
+		program.use();
+		program.set("ToScreen", toScreen);
+		program.set("Untouched", UNIT);
 		BufferTexture.show(UNIT, GL11C.GL_TEXTURE_2D, untouched);
+		if (behind != 0) {
+			program.set("Behind", BEHIND_UNIT);
+			BufferTexture.show(BEHIND_UNIT, GL11C.GL_TEXTURE_2D, behind);
+		}
 		drawStrip();
 		stop();
 	}
@@ -214,6 +228,7 @@ public final class NearEdge {
 			find = findProgram();
 			wall = wallProgram();
 			clear = clearProgram();
+			uncover = uncoverProgram();
 			slices = new Buffer(SLICES_BYTES);
 			nowhere = new Buffer(SLICES_BYTES);
 			nowhere.write(slopes(Integer.MAX_VALUE, Integer.MIN_VALUE));

@@ -194,9 +194,9 @@ public final class Horizon {
 		return Math.min(reach(), MOST_OF_MINECRAFT);
 	}
 
-	/** @return whether the picture that is drawn right now goes on where the chunks end */
+	/** @return whether the picture that is drawn right now goes on where the chunks end, and nobody but us knows */
 	public static boolean isInPlaceOfChunks() {
-		return current != null && !isForPack() && DrawTarget.isMain();
+		return current != null && (!isForPack() || TerrainPasses.current().takesHorizonForNear()) && DrawTarget.isMain();
 	}
 
 	/** The world of the player is another one now, or null. */

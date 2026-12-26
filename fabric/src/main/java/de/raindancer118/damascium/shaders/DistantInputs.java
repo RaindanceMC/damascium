@@ -12,6 +12,8 @@ import java.util.List;
 public final class DistantInputs {
 	/** The attributes of {@link #terrain} by their number: place and light, color, material and side. */
 	public static final List<String> TERRAIN = List.of("iris_Place", "iris_Color", "iris_Extra");
+	/** Where the depth of solid far terrain begins, in blocks. */
+	public static final int NEAR = 4;
 	/** The attributes of {@link #boxes} by their number, all but the first count per box. */
 	public static final List<String> BOXES = List.of("iris_Corner", "iris_Color", "iris_Scale", "iris_Chunk", "iris_InChunk",
 			"iris_Material");
@@ -62,6 +64,35 @@ public final class DistantInputs {
 			vec3 damascium_strengthened(vec3 part, vec3 from) {
 				return vec3(damascium_strengthened(part.x, from), damascium_strengthened(part.y, from), damascium_strengthened(part.z, from));
 			}
+			""";
+
+	/**
+	 * What a face would say about itself if it were a block nearby. Its texture has only two colors, one for water and one for the rest,
+	 * and each corner looks at another place of its color. See docs/proof/horizon.md, 10.
+	 */
+	private static final String AS_BLOCKS = """
+			uniform mat4 iris_ProjMatInverse;
+			vec2 damascium_middleOfTexture() { return vec2(iris_Extra.x == FAR_WATER ? 0.75 : 0.25, 0.5); }
+			vec2 damascium_onTexture() {
+				return damascium_middleOfTexture() + farWay(iris_Extra.y) * (sign(damascium_onFace) - 0.5) * vec2(0.2, 0.4);
+			}
+			vec4 damascium_tangentOfFace() {
+				vec3 right = vec3(farSize(iris_Extra.y, 1u, 0u)) * farWay(iris_Extra.y).x;
+				vec3 down = vec3(farSize(iris_Extra.y, 0u, 1u)) * farWay(iris_Extra.y).y;
+				return vec4(right, dot(down, cross(right, iris_sides[iris_Extra.y])) < 0.0 ? -1.0 : 1.0);
+			}
+			vec4 damascium_blockOfFace() { return vec4(farTextures[damascium_texture].block.xy, 0.0, 1.0); }
+			vec4 damascium_middleOfBlock() {
+				vec2 inwards = 0.5 - sign(damascium_onFace);
+				vec3 way = vec3(farSize(iris_Extra.y, 1u, 0u)) * inwards.x + vec3(farSize(iris_Extra.y, 0u, 1u)) * inwards.y;
+				return vec4((way - 0.5 * iris_sides[iris_Extra.y]) * 64.0, farTextures[damascium_texture].block.z);
+			}
+			""";
+
+	/** The hand is drawn between solid far terrain and its water, but is not in the depth that the water is drawn into. */
+	private static final String BEHIND_HAND = """
+			uniform sampler2D iris_NearDepth;
+			bool damascium_isHidden() { return texelFetch(iris_NearDepth, ivec2(gl_FragCoord.xy), 0).r < gl_FragCoord.z - 1e-6; }
 			""";
 
 	/**
@@ -148,6 +179,44 @@ public final class DistantInputs {
 				.pass("damascium_isWater", "float", "iris_Extra.x == FAR_WATER ? 1.0 : 0.0")
 				.scaleReflections("damascium_strengthened(%s, damascium_place)");
 		return isBlended ? inputs.finish("damascium_finished(%s, damascium_place, damascium_isWater)") : inputs;
+	}
+
+	/**
+	 * For packs without any program for far terrain: those for the terrain nearby draw it as well.
+	 *
+	 * @param inputs {@link #opaqueTerrain} or {@link #plants}, not from vertices of Distant Horizons
+	 */
+	public static Inputs nearby(Inputs inputs) {
+		// Its depth is not that of the game, and whoever works out a place from that must not notice
+		return asBlocks(inputs).vertex("gl_Color", "vec4", "vec4(damascium_graded(iris_Color.rgb, damascium_from), 1.0)")
+				.everywhere("gl_ProjectionMatrixInverse", "mat4", "iris_ProjMatInverse")
+				.everywhere("gbufferProjection", "mat4", "iris_ProjMat")
+				.everywhere("gbufferProjectionInverse", "mat4", "iris_ProjMatInverse")
+				.everywhere("near", "float", NEAR + ".0");
+	}
+
+	/** Likewise for {@link #water}, which is drawn with the projection of the game. The texture has the alpha of water nearby. */
+	public static Inputs waterNearby(String corners, boolean isBlended) {
+		var inputs = asBlocks(water(corners, isBlended)).declare(BEHIND_HAND)
+				.vertex("gl_Color", "vec4", COLOR_OF_WATER.replace("iris_Color.a", "iris_Extra.x == FAR_WATER ? 1.0 : iris_Color.a"))
+				.leftOutIf("damascium_isHidden()");
+		// It has the waves that the pack makes nearby
+		return isBlended ? inputs.finish("vec4(%1$s.rgb, damascium_isWater == 0.0 ? %1$s.a : damascium_cleared(%1$s.a, damascium_place))")
+				: inputs;
+	}
+
+	private static Inputs asBlocks(Inputs inputs) {
+		inputs.unwanted = null;
+		return inputs.declare(AS_BLOCKS)
+				.vertex("gl_MultiTexCoord0", "vec2", "damascium_onTexture()")
+				.vertex("gl_MultiTexCoord1", "ivec2", "ivec2(iris_Place.w >> 4 & 15u, iris_Place.w & 15u) * 16")
+				.vertex("mc_Entity", "vec4", "damascium_blockOfFace()")
+				.vertex("mc_midTexCoord", "vec4", "vec4(damascium_middleOfTexture(), 0.0, 1.0)")
+				.vertex("at_tangent", "vec4", "damascium_tangentOfFace()")
+				.vertex("at_midBlock", "vec4", "damascium_middleOfBlock()")
+				.everywhere("gl_TextureMatrix[1]", "mat4", Inputs.LIGHT_MATRIX)
+				.everywhere("gl_TextureMatrix[2]", "mat4", Inputs.LIGHT_MATRIX)
+				.pass("entityColor", "vec4", "vec4(0)");
 	}
 
 	private static Inputs terrain(String declarations, String corners) {

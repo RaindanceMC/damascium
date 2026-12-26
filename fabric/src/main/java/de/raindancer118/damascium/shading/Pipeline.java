@@ -60,6 +60,8 @@ final class Pipeline {
 	final HorizonBox horizon = new HorizonBox();
 	final SkyBehindTerrain skyBehindTerrain;
 	final boolean usesShadow;
+	/** As {@link ShaderPack#knowsDistant}. */
+	final boolean knowsDistant;
 	/** "before", "mixed" or "after" the deferred programs. */
 	final String particles;
 	/** Which textures of the color buffers the world is drawn into, before and after the deferred programs. */
@@ -134,6 +136,7 @@ final class Pipeline {
 		properties = pack.properties();
 		knowsColorSpaces = properties.flag("supportsColorCorrection", false);
 		packIds = new PackIds(pack.ids());
+		knowsDistant = pack.knowsDistant();
 		particles = particles();
 		world = new WorldUniforms(directives, packIds, properties.flag("oldHandLight", true), properties.shadowPictures);
 		new CustomUniforms(properties.customs, world).addTo(world.values);
@@ -148,7 +151,7 @@ final class Pipeline {
 		readingShadow = new boolean[shadowColors.count()];
 		addImages();
 		voxels = VoxelVolume.of(properties, textures, packIds);
-		samplerUnits = new SamplerUnits(textures, shadowColors.count());
+		samplerUnits = new SamplerUnits(textures, directives);
 		programs = new PipelinePrograms(world.values, images);
 
 		var sides = new boolean[colors.count()];

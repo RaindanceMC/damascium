@@ -117,7 +117,7 @@ final class PackPainter {
 
 	void lowerEdge() {
 		if (passes.drawsHorizon()) {
-			FarTerrain.get().edge.lower();
+			FarTerrain.get().edge.lower(passes.depthBehind());
 		}
 	}
 

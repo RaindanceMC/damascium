@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shading;
 
+import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.Shader;
 import de.raindancer118.damascium.shaders.TextureStage;
 import java.util.function.Function;
@@ -10,12 +11,14 @@ final class SamplerUnits {
 	private static final int NONE = -1;
 
 	private final Textures textures;
+	private final Directives directives;
+	/** How many color buffers the shadow has. */
 	private final int shadowColors;
 
-	/** @param shadowColors how many color buffers the shadow has */
-	SamplerUnits(Textures textures, int shadowColors) {
+	SamplerUnits(Textures textures, Directives directives) {
 		this.textures = textures;
-		this.shadowColors = shadowColors;
+		this.directives = directives;
+		shadowColors = directives.shadowColors.length;
 	}
 
 	/**
@@ -108,10 +111,17 @@ final class SamplerUnits {
 		return shader.samplers.stream().anyMatch(sampler -> sampler.name().equals(name));
 	}
 
-	/** Whether there are surely no smaller versions of the texture behind a sampler. */
-	boolean hasOneSize(String name, Shader shader) {
+	/**
+	 * Whether there are surely no smaller versions of the texture behind a sampler.
+	 * @param isPlain whether what is drawn has no texture of its own, nor maps of its surface
+	 */
+	boolean hasOneSize(String name, Shader shader, boolean isPlain) {
 		int unit = ofWorld(name, shader, true);
-		return unit >= TextureUnits.DEPTHS && unit < TextureUnits.SHADOW_DEPTHS || unit == TextureUnits.CENTER_DEPTH
+		if (unit >= TextureUnits.SHADOW_DEPTHS && unit < TextureUnits.SHADOW_COLORS) {
+			return !directives.shadowDepths[(unit - TextureUnits.SHADOW_DEPTHS) % 2].mipmap;
+		}
+		return isPlain && (unit == NONE || unit == TextureUnits.NORMALS || unit == TextureUnits.SPECULAR)
+				|| unit >= TextureUnits.DEPTHS && unit < TextureUnits.SHADOW_DEPTHS || unit == TextureUnits.CENTER_DEPTH
 				|| unit >= TextureUnits.DISTANT_DEPTHS && unit <= TextureUnits.NEAR_DEPTH || textures.hasOneSize(unit);
 	}
 

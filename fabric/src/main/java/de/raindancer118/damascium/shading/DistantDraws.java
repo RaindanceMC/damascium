@@ -41,14 +41,13 @@ final class DistantDraws {
 		} else if (distant.isShadow()) {
 			terrain.drawAll(bind, world.shadowView, world.shadowProjection, world.camera());
 		} else {
-			terrain.drawAll(bind, world.view, world.distance.projection, world.camera());
+			terrain.drawAll(bind, world.view, distant.projection(part), world.camera());
 		}
 	}
 
-	/** @return projection times view, with what the pack does after that if it is known */
+	/** @return projection times view for the water, with what the pack does after that if it is known */
 	private static Matrix4f seen(Pipeline pipeline) {
-		var world = pipeline.world;
-		var matrix = new Matrix4f(world.distance.projection).mul(world.view);
+		var matrix = new Matrix4f(pipeline.distant.projection(pipeline.distant.water)).mul(pipeline.world.view);
 		var shift = pipeline.shift();
 		return shift == null ? matrix : matrix.translateLocal(shift.x, shift.y, 0);
 	}

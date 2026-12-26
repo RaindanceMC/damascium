@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shaders;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -87,7 +88,13 @@ public final class Inputs {
 	 */
 	public Inputs(int version, String declarations) {
 		this.version = version;
-		this.declarations = Item.parse(List.of(Lexer.tokens(declarations)), "the declarations of the inputs");
+		this.declarations = new ArrayList<>(Item.parse(List.of(Lexer.tokens(declarations)), "the declarations of the inputs"));
+	}
+
+	/** @param more GLSL like that for the constructor, for what is said later on */
+	Inputs declare(String more) {
+		declarations.addAll(Item.parse(List.of(Lexer.tokens(more)), "the declarations of the inputs"));
+		return this;
 	}
 
 	/** For attributes, they only exist in the vertex shader: gl_Vertex, gl_Color, mc_Entity, at_tangent and so on. */

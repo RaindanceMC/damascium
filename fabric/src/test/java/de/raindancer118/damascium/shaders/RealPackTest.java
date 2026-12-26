@@ -181,7 +181,7 @@ public class RealPackTest {
 				options = pack.menu().screens.values().stream().flatMap(screen -> screen.entries().stream())
 						.filter(entry -> entry.kind() == Menu.Kind.OPTION).map(Menu.Entry::name).collect(Collectors.toSet());
 			}
-			try (var pack = ShaderPack.open(path, Map.of(), macros(false), EnumSet.allOf(Feature.class), options)) {
+			try (var pack = ShaderPack.open(path, Map.of(), macros(false), EnumSet.allOf(Feature.class), options, false)) {
 				for (var dimension : DIMENSIONS) {
 					for (var entry : translate(pack.dimension(dimension), pulled(), false).entrySet()) {
 						String error = Glslang.check(folder, entry.getValue());

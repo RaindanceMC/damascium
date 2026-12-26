@@ -139,6 +139,11 @@ final class Textures {
 		return unit;
 	}
 
+	/** For things without a texture, after somebody had put another one there. */
+	void bindWhite() {
+		units.bind(TextureUnits.WHITE, fixed.get(TextureUnits.WHITE));
+	}
+
 	/** The unit of a texture that takes the place of a sampler in a stage, or -1. */
 	int override(TextureStage stage, String sampler) {
 		return overrides.getOrDefault(stage, Map.of()).getOrDefault(canonical(sampler), -1);

@@ -42,10 +42,6 @@ public final class FarPainter {
 
 	/** Beyond that, 32 bits are enough for a depth of any tile. */
 	private static final float NEAR = 4;
-	/** Where Minecraft's picture begins. */
-	private static final float NEAR_OF_MINECRAFT = 0.05F;
-	/** Beyond the texture units Minecraft keeps track of, and used by nobody at the same time. */
-	private static final int DEPTH_UNIT = 15;
 	private static final float[] FARTHEST = {1};
 	/** In steps of the depth, which may be off by two where it went from one picture to the other. */
 	private static final int BEHIND = 4;
@@ -58,9 +54,6 @@ public final class FarPainter {
 	private Program solid;
 	private Program plants;
 	private Program clear;
-	private final Program begin = Program.draw("seam", "BEGIN");
-	private final Program end = Program.draw("seam");
-	private final int empty = GL45C.glCreateVertexArrays();
 	/** The layers of Minecraft change how their texture is looked at, this one always takes the smaller copies. */
 	private final int sampler = GL45C.glCreateSamplers();
 	private final float[] numbers = new float[4];
@@ -94,7 +87,7 @@ public final class FarPainter {
 		int mood = Mood.expected(Settings.get());
 		return List.of(() -> program(mood, Mood.CLOUDED, "DAMASCIUM_LISTED"),
 				() -> program(mood, Mood.CLOUDED, "DAMASCIUM_LISTED", "PLANTS"),
-				() -> program(mood, Mood.CLOUDED | Mood.MIRROR, "CLEAR"), () -> Program.draw("seam", "BEGIN"), () -> Program.draw("seam"));
+				() -> program(mood, Mood.CLOUDED | Mood.MIRROR, "CLEAR"));
 	}
 
 	public static boolean isPossible() {
@@ -114,11 +107,11 @@ public final class FarPainter {
 		if (mood != Mood.now().parts()) {
 			fetchPrograms();
 		}
-		var change = change(Minecraft.getInstance().gameRenderer.getDepthFar(), reach);
-		var viewpoint = new Viewpoint(view, stretched(projection, change), camera);
+		float end = Minecraft.getInstance().gameRenderer.getDepthFar();
+		var viewpoint = new Viewpoint(view, stretched(projection, change(end, reach)), camera);
 		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
 		GL30C.glClearBufferfv(GL11C.GL_DEPTH, 0, FARTHEST);
-		passDepth(begin, Minecraft.getInstance().getMainRenderTarget().getDepthTextureId(), change);
+		DepthSeam.get().hideBehind(Minecraft.getInstance().getMainRenderTarget().getDepthTextureId());
 		start();
 		RenderSystem.disableBlend();
 		// The graphics card finds out by itself which solid faces are in the picture
@@ -134,7 +127,7 @@ public final class FarPainter {
 		RenderSystem.disableBlend();
 		stop();
 		Minecraft.getInstance().getMainRenderTarget().bindWrite(false);
-		passDepth(end, depth, change);
+		DepthSeam.get().tell(depth, DepthSeam.Change.between(NEAR, reach, DepthSeam.NEAR_OF_MINECRAFT, end));
 	}
 
 	/** After the water nearby is drawn, closes the gaps between that and what {@link #draw} has drawn. See docs/proof/horizon.md, 4. */
@@ -202,8 +195,9 @@ public final class FarPainter {
 	 * @return how much of the third row and how much of the last one
 	 */
 	static Vector2f change(float far, float reach) {
-		float scale = (far + NEAR_OF_MINECRAFT) / (NEAR_OF_MINECRAFT - far);
-		float shift = 2 * far * NEAR_OF_MINECRAFT / (NEAR_OF_MINECRAFT - far);
+		float near = DepthSeam.NEAR_OF_MINECRAFT;
+		float scale = (far + near) / (near - far);
+		float shift = 2 * far * near / (near - far);
 		float newScale = (reach + NEAR) / (NEAR - reach);
 		float newShift = 2 * reach * NEAR / (NEAR - reach);
 		float part = newShift / shift;
@@ -214,25 +208,6 @@ public final class FarPainter {
 		var third = projection.getRow(2, new Vector4f()).mul(change.x);
 		var last = projection.getRow(3, new Vector4f()).mul(change.y);
 		return new Matrix4f(projection).setRow(2, third.add(last));
-	}
-
-	private void passDepth(Program program, int from, Vector2f change) {
-		RenderSystem.enableDepthTest();
-		RenderSystem.depthFunc(GL11C.GL_ALWAYS);
-		RenderSystem.depthMask(true);
-		RenderSystem.colorMask(false, false, false, false);
-		RenderSystem.disableCull();
-		program.use();
-		program.set("Depth", DEPTH_UNIT);
-		// Back from what the graphics card has made of it, 0 to 1
-		program.set("Change", 0.5F / change.x, 0.5F - 0.5F * change.y / change.x);
-		BufferTexture.show(DEPTH_UNIT, GL11C.GL_TEXTURE_2D, from);
-		TerrainRenderer.bindVertexArray(empty);
-		GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
-		TerrainRenderer.release();
-		RenderSystem.colorMask(true, true, true, true);
-		RenderSystem.depthFunc(GL11C.GL_LEQUAL);
-		RenderSystem.enableCull();
 	}
 
 	private void setLook(Program program, Vec3 camera) {

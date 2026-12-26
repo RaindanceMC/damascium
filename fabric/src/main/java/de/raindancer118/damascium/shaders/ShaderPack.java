@@ -36,6 +36,8 @@ public final class ShaderPack implements AutoCloseable {
 			.compile("(begin|shadowcomp|prepare|deferred|composite)([1-9]\\d?)?(\\.(vsh|tcs|tes|gsh|fsh)|(_[a-z])?\\.csh)"
 					+ "|setup([1-9]\\d?)?\\.csh|(shadow|final)(_[a-z])?\\.csh");
 	private static final String DIMENSION = "dimension.";
+	/** A pack sees this macro while there is terrain beyond the render distance, no matter who draws it. */
+	public static final String DISTANT = "DISTANT_HORIZONS";
 	/** COLOR_SPACE_ macros by their value. */
 	private static final List<String> COLOR_SPACES = List.of("SRGB", "DCI_P3", "DISPLAY_P3", "REC2020", "ADOBE_RGB");
 	/** The files of every {@link ProgramId}. */
@@ -79,12 +81,15 @@ public final class ShaderPack implements AutoCloseable {
 	private final Ids ids;
 	private volatile boolean closed;
 
-	private ShaderPack(PackSource source, Map<String, String> saved, Macros standard, Set<Feature> usable, Set<String> live)
-			throws IOException {
+	private ShaderPack(PackSource source, Map<String, String> saved, Macros standard, Set<Feature> usable, Set<String> live,
+			boolean hidesDistant) throws IOException {
 		this.source = source;
 		this.standard = standard;
 		findDimensions();
 		findPrograms();
+		if (hidesDistant && !knowsDistant()) {
+			standard.remove(DISTANT);
+		}
 		options = new Options(files.values(), saved, warnings);
 		properties = readProperties(usable);
 
@@ -111,12 +116,13 @@ public final class ShaderPack implements AutoCloseable {
 	 * @param standard the macros of {@link StandardMacros} and whatever else is known about the game
 	 * @param usable what the driver and the renderer can do
 	 * @param live options that {@link #change} should be able to change, where that works
+	 * @param hidesDistant whether a pack that does not {@link #knowsDistant} should not see {@link #DISTANT} either
 	 */
-	public static ShaderPack open(Path path, Map<String, String> saved, Macros standard, Set<Feature> usable, Set<String> live)
-			throws IOException {
+	public static ShaderPack open(Path path, Map<String, String> saved, Macros standard, Set<Feature> usable, Set<String> live,
+			boolean hidesDistant) throws IOException {
 		var source = PackSource.open(path);
 		try {
-			return new ShaderPack(source, saved, standard, usable, live);
+			return new ShaderPack(source, saved, standard, usable, live, hidesDistant);
 		} catch (IOException | RuntimeException failed) {
 			source.close();
 			throw failed;
@@ -124,7 +130,7 @@ public final class ShaderPack implements AutoCloseable {
 	}
 
 	public static ShaderPack open(Path path, Map<String, String> saved, Macros standard, Set<Feature> usable) throws IOException {
-		return open(path, saved, standard, usable, Set.of());
+		return open(path, saved, standard, usable, Set.of(), false);
 	}
 
 	/** Reads the changed options that Iris and OptiFine keep in a .txt next to the pack. */
@@ -226,6 +232,11 @@ public final class ShaderPack implements AutoCloseable {
 			return folder;
 		}
 		return folders.getOrDefault("*", "/");
+	}
+
+	/** Whether the pack has programs for terrain beyond the render distance, in any dimension. */
+	public boolean knowsDistant() {
+		return programs.values().stream().flatMap(List::stream).anyMatch(name -> name.startsWith(ProgramId.DH_TERRAIN.file + "."));
 	}
 
 	/** Reads all programs of a dimension. */

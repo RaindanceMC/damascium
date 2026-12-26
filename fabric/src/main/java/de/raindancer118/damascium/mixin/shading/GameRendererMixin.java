@@ -115,7 +115,7 @@ abstract class GameRendererMixin {
 	@Inject(method = "getDepthFar", at = @At("HEAD"), cancellable = true)
 	private void damascium$far(CallbackInfoReturnable<Float> result) {
 		if (Shading.isOn()) {
-			result.setReturnValue(((GameRenderer) (Object) this).getRenderDistance() + BEHIND_TERRAIN);
+			result.setReturnValue(Math.max(((GameRenderer) (Object) this).getRenderDistance() + BEHIND_TERRAIN, Shading.endOfDepth()));
 		}
 	}
 

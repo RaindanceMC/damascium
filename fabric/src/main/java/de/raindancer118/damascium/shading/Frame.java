@@ -141,7 +141,12 @@ public final class Frame {
 			return;
 		}
 		if (pipeline.world.distance.drawsHorizon()) {
-			run(pack -> DistantDraws.drawHorizon(pack.distant, isOpaque));
+			run(pack -> {
+				DistantDraws.drawHorizon(pack.distant, isOpaque);
+				if (!isOpaque) {
+					pack.distant.afterWater();
+				}
+			});
 		} else if (isOpaque) {
 			fogOfTerrain = Fog.now();
 		}
@@ -160,6 +165,7 @@ public final class Frame {
 			return;
 		}
 		run(pack -> {
+			pack.distant.beforeHand();
 			pack.beforeHand();
 			HandPass.draw(true, partialTick, camera, pack.world.projection);
 			pack.beforeTranslucent();

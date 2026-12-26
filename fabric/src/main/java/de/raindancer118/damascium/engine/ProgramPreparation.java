@@ -30,6 +30,7 @@ final class ProgramPreparation {
 			steps.addAll(ComputeRenderer.preparation(hasPack, pages));
 			if (Horizon.isOn() || hasPack && Platform.isLoaded("distanthorizons") && FarTerrain.isPossible()) {
 				steps.addAll(FarTerrain.preparation());
+				steps.addAll(DepthSeam.preparation());
 			}
 			if (Horizon.isOn() && !hasPack) {
 				steps.addAll(FarPainter.preparation());

@@ -156,14 +156,16 @@ public final class Shading {
 		surfaceFormat = SurfaceMaps.format();
 		surfaceFormat.ifPresent(format -> StandardMacros.addSurfaces(macros, format));
 		if (Distance.isDrawn()) {
-			macros.define("DISTANT_HORIZONS", "");
+			macros.define(ShaderPack.DISTANT, "");
 		}
+		boolean hidesDistant = Distance.isOwn();
 		// Other threads need the answer, also without any far terrain, but only this one can ask the graphics card
 		FarTerrain.isPossible();
 
 		// Neither the terrain nor the rest hands out patches
 		var usable = EnumSet.complementOf(EnumSet.of(Feature.TESSELLATION_SHADERS));
-		return () -> ShaderPack.open(PackConfig.place(name), ShaderPack.settings(PackConfig.options(name)), macros, usable, live);
+		return () -> ShaderPack.open(PackConfig.place(name), ShaderPack.settings(PackConfig.options(name)), macros, usable, live,
+				hidesDistant);
 	}
 
 	/** Changes options of a pack and keeps the others. The picture follows as fast as it can. */
@@ -338,6 +340,11 @@ public final class Shading {
 		return pipeline;
 	}
 
+	/** @return how far away the depth of the picture has to end at least, in blocks */
+	public static float endOfDepth() {
+		return pipeline == null ? 0 : pipeline.world.distance.endOfDepth();
+	}
+
 	/** Whether the picture is not yet what the player chose, but another pack, none, or one with other options. */
 	public static boolean isBehind() {
 		return upcoming != null && !isSpare || isOptionMissing || isReplacing();
@@ -426,6 +433,7 @@ public final class Shading {
 			if (pipeline.voxels != null) {
 				pipeline.voxels.forget();
 			}
+			pipeline.distant.nameBlocks();
 			// The numbers are in the meshes
 			rebuildTerrain();
 		}

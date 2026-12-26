@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.FarTerrain;
+import de.raindancer118.damascium.engine.FarTextures;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Blend;
 import de.raindancer118.damascium.shaders.Directives;
@@ -24,11 +25,13 @@ import java.util.function.IntSupplier;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.InventoryMenu;
+import org.joml.Matrix4f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The programs and the depth that a pack has for the terrain of Distant Horizons. {@link DistantHorizons} draws with them.
+ * The programs and the depth that a pack has for the terrain of Distant Horizons. {@link DistantHorizons} draws with them. Packs that have
+ * none draw our own far terrain with those for the terrain nearby, see docs/proof/horizon.md, 10.
  *
  * <p>Which program draws what, into which textures and when the depth is copied is the way of Iris (DHCompatInternal, IrisLodRenderProgram,
  * LodRendererEvents, LGPL-3.0, https://github.com/IrisShaders/Iris).
@@ -66,6 +69,8 @@ final class DistantTerrain {
 	private static final List<String> OFFSET = List.of("iris_ModelOffset");
 	private static final List<String> OPAQUE = List.of("iris_ModelOffset", "iris_IsNearDrawn");
 	private static final int IS_NEAR_DRAWN = 1;
+	/** Behind the names of programs that are for something else as well. */
+	private static final String FOR_FAR = " for far terrain";
 	/** In the order of {@link DistantHorizons}. */
 	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk",
 			"iris_BoxLight");
@@ -74,7 +79,9 @@ final class DistantTerrain {
 	private static final List<String> ATTRIBUTES = FarTerrain.isPossible() ? List.of() : DistantInputs.TERRAIN;
 
 	final Pipeline pipeline;
-	/** All of these are null if the pack does not know Distant Horizons, nothing of it is visible then. */
+	/** Whether the programs are those for the terrain nearby, because the pack has no others. */
+	private final boolean areForNear;
+	/** All of these are null if nothing of it is visible with the pack. */
 	final Part terrain;
 	/** Null as well if the pack makes other faces out of what it gets, or if they come from Distant Horizons, which has no plants. */
 	final Part plants;
@@ -90,8 +97,11 @@ final class DistantTerrain {
 	final Part boxes;
 	/** Null if far terrain throws no shadow. */
 	Part shadow;
-	/** With water and without, the first one is drawn into. */
+	/** With water and without, the first one is drawn into. With programs for the terrain nearby the second one is {@link #joined}. */
 	private final int[] depths = new int[2];
+	/** This and the next one are null if the pack has programs for far terrain. */
+	private final JoinedDepth joined;
+	private final PlainTexture plain;
 	/** Holds nothing but the depth that is drawn into. */
 	private int clearing;
 	/** Whether anything was drawn into the depth since it was cleared. */
@@ -100,7 +110,21 @@ final class DistantTerrain {
 
 	DistantTerrain(Pipeline pipeline) {
 		this.pipeline = pipeline;
-		boolean draws = Distance.isDrawn() && pipeline.dimension.program(ProgramId.DH_TERRAIN) != null;
+		boolean isKnown = pipeline.dimension.program(ProgramId.DH_TERRAIN) != null;
+		areForNear = !pipeline.knowsDistant && Distance.isDrawn() && Distance.isOwn() && FarTerrain.isPossible()
+				&& pipeline.dimension.program(ProgramId.TERRAIN_SOLID) != null;
+		joined = areForNear ? new JoinedDepth(pipeline) : null;
+		plain = areForNear ? new PlainTexture() : null;
+		if (areForNear) {
+			terrain = near(ProgramId.TERRAIN_SOLID, DistantInputs.nearby(DistantInputs.opaqueTerrain(corners(true, false))));
+			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(DistantInputs.plants(corners(true, true))));
+			var ofWater = pipeline.dimension.program(ProgramId.WATER);
+			water = part(ofWater, ofWater.name + FOR_FAR, DistantInputs.waterNearby(corners(false, false), isBlended(ofWater)), ATTRIBUTES,
+					OFFSET, () -> depths[1]);
+			boxes = null;
+			return;
+		}
+		boolean draws = Distance.isDrawn() && isKnown;
 		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true, false)), ATTRIBUTES, OPAQUE, false)
 				: null;
 		boolean hasPlants = draws && Distance.isOwn() && !pipeline.dimension.program(ProgramId.DH_TERRAIN).reshapes();
@@ -115,22 +139,37 @@ final class DistantTerrain {
 	}
 
 	private static Inputs water(Program program) {
-		if (!FarTerrain.isPossible() || program.reshapes()) {
-			return DistantInputs.terrain(corners(false, false));
-		}
+		return !FarTerrain.isPossible() || program.reshapes() ? DistantInputs.terrain(corners(false, false))
+				: DistantInputs.water(corners(false, false), isBlended(program));
+	}
+
+	private static boolean isBlended(Program program) {
 		var ofFirst = program.drawBuffers.length == 0 ? program.blend
 				: program.bufferBlends.getOrDefault(program.drawBuffers[0], program.blend);
-		return DistantInputs.water(corners(false, false), !Blend.OFF.equals(ofFirst));
+		return !Blend.OFF.equals(ofFirst);
 	}
 
 	/** From now on, whoever has far terrain draws it with these programs. */
 	void start() {
-		pipeline.world.distance.isKnownToPack = terrain != null;
+		var distance = pipeline.world.distance;
+		distance.isKnownToPack = terrain != null && !areForNear;
+		distance.isTakenForNear = areForNear && parts().noneMatch(part -> Pipeline.doesMore(shader(part)));
+		if (areForNear && !distance.isTakenForNear) {
+			LOG.info("This shader pack does more with blocks than to draw them, so it does not get far terrain");
+		}
+		nameBlocks();
 		if (terrain != null && FarTerrain.isPossible()) {
 			FarTerrain.get().restart(terrain.variant.handle().shader.reshapes());
 		}
 		if (!Distance.isOwn()) {
 			DistantHorizons.start(this);
+		}
+	}
+
+	/** Once the pack has other numbers for its blocks. */
+	void nameBlocks() {
+		if (areForNear) {
+			FarTextures.name(pipeline.packIds::block);
 		}
 	}
 
@@ -165,7 +204,7 @@ final class DistantTerrain {
 			throw new PackException("it reads more buffers than every graphics card allows for a pixel");
 		}
 		for (var sampler : pixels.unsized) {
-			if (!pipeline.samplerUnits.hasOneSize(sampler, pixels)) {
+			if (!pipeline.samplerUnits.hasOneSize(sampler, pixels, areForNear)) {
 				throw new PackException("it leaves the size of " + sampler + " to the graphics card");
 			}
 		}
@@ -224,17 +263,30 @@ final class DistantTerrain {
 		parts().forEach(part -> Draws.report(pipeline, leftovers, part.variant, part == shadow, translucent));
 	}
 
+	/** One for the terrain nearby. */
+	private Part near(ProgramId id, Inputs inputs) {
+		var program = pipeline.dimension.program(id);
+		return part(program, program.name + FOR_FAR, inputs, ATTRIBUTES, OPAQUE, () -> depths[0]);
+	}
+
 	private Part part(ProgramId id, Inputs inputs, List<String> attributes, List<String> uniforms, boolean isShadow) {
 		var program = pipeline.dimension.program(id);
-		var handle = pipeline.programs.add(program.name, () -> program.translate(inputs, AlphaTest.OFF), attributes,
-				shader -> pipeline.samplerUnits.ofWorld(shader, false, true));
 		if (isShadow) {
 			var surface = pipeline.shadowSurface(program);
-			return new Part(new ProgramVariant(program, handle, surface, surface), uniforms);
+			return new Part(new ProgramVariant(program, handle(program, program.name, inputs, attributes), surface, surface), uniforms);
 		}
-		IntSupplier depth = () -> depths[0];
-		return new Part(new ProgramVariant(program, handle, pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, depth),
+		return part(program, program.name, inputs, attributes, uniforms, () -> depths[0]);
+	}
+
+	private Part part(Program program, String name, Inputs inputs, List<String> attributes, List<String> uniforms, IntSupplier depth) {
+		return new Part(new ProgramVariant(program, handle(program, name, inputs, attributes),
+				pipeline.colors.surface(program.drawBuffers, pipeline.sidesBefore, depth),
 				pipeline.colors.surface(program.drawBuffers, pipeline.sidesAfter, depth)), uniforms);
+	}
+
+	private PipelinePrograms.Handle handle(Program program, String name, Inputs inputs, List<String> attributes) {
+		return pipeline.programs.add(name, () -> program.translate(inputs, AlphaTest.OFF), attributes,
+				shader -> pipeline.samplerUnits.ofWorld(shader, false, true));
 	}
 
 	/** Before the framebuffers are made. */
@@ -249,6 +301,9 @@ final class DistantTerrain {
 			clearing = glCreateFramebuffers();
 		}
 		glNamedFramebufferTexture(clearing, GL_DEPTH_ATTACHMENT, depths[0], 0);
+		if (areForNear) {
+			joined.resize(depths[1]);
+		}
 		if (marks != null) {
 			marks.create(width, height);
 		}
@@ -257,11 +312,16 @@ final class DistantTerrain {
 
 	/** At the start of each picture. */
 	void begin() {
+		if (areForNear) {
+			joined.begin();
+		}
 		if (isDirty) {
 			// NVIDIA only skips what is hidden, before its shader runs, if the depth was cleared as part of a framebuffer
 			RenderSystem.depthMask(true);
 			glClearNamedFramebufferfv(clearing, GL_DEPTH, 0, FARTHEST);
-			glClearTexImage(depths[1], 0, GL_DEPTH_COMPONENT, GL_FLOAT, FARTHEST);
+			if (!areForNear) {
+				glClearTexImage(depths[1], 0, GL_DEPTH_COMPONENT, GL_FLOAT, FARTHEST);
+			}
 			if (marks != null) {
 				marks.clear(false, null);
 			}
@@ -275,8 +335,27 @@ final class DistantTerrain {
 		}
 	}
 
+	/** Once everything solid is there but the hand. */
+	void beforeHand() {
+		if (areForNear) {
+			joined.join(depths[0]);
+		}
+	}
+
+	/** Once far water is there, before that nearby. */
+	void afterWater() {
+		if (areForNear) {
+			joined.joinWater();
+		}
+	}
+
+	/** @return as {@link TerrainPasses#depthBehind} */
+	int depthBehind() {
+		return areForNear ? joined.texture() : 0;
+	}
+
 	void beforeTranslucent() {
-		if (isDirty) {
+		if (isDirty && !areForNear) {
 			GlTextures.copy(depths[0], depths[1], pipeline.width(), pipeline.height());
 		}
 	}
@@ -309,18 +388,32 @@ final class DistantTerrain {
 		return wish == null ? !"off".equals(pipeline.properties.clouds()) : !wish.trim().equals("off");
 	}
 
+	/** Packs compare the depth of water with the one behind it, so both have to be of the same kind. */
+	Matrix4f projection(Part part) {
+		return areForNear && part == water ? pipeline.world.projection : pipeline.world.distance.projection;
+	}
+
 	/** Binds everything but the vertices. */
 	void use(Part part) {
 		var world = pipeline.world;
-		world.draw.reset(RenderStage.NONE);
+		world.draw.reset(!areForNear ? RenderStage.NONE : part == water ? RenderStage.TERRAIN_TRANSLUCENT : RenderStage.TERRAIN_SOLID);
 		world.draw.view = isShadow() ? world.shadowView : world.view;
-		world.draw.projection = isShadow() ? world.shadowProjection : world.distance.projection;
+		world.draw.projection = isShadow() ? world.shadowProjection : projection(part);
 		Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();
 		pipeline.textures.bindStorages();
 		BufferUploader.invalidate();
 		restoreBlending();
 		ScreenQuad.forgetBinding();
 		RenderSystem.setShaderTexture(TextureUnits.ALBEDO, InventoryMenu.BLOCK_ATLAS);
+		if (areForNear) {
+			// No texture has the number 0, so it has no maps either
+			pipeline.bindSurfaceMaps(0);
+			pipeline.units.bind(TextureUnits.WHITE, plain.texture());
+			if (part == water) {
+				pipeline.units.bind(TextureUnits.NEAR_DEPTH, pipeline.depth());
+				joined.waterFollows();
+			}
+		}
 		restoresBlending = part.variant.use(pipeline);
 		if (part.uniforms == OPAQUE) {
 			pipeline.units.bind(TextureUnits.NEAR_DEPTH, pipeline.depth());
@@ -367,6 +460,9 @@ final class DistantTerrain {
 	/** Leaves everything as Minecraft expects it. */
 	void end() {
 		restoreBlending();
+		if (areForNear) {
+			pipeline.textures.bindWhite();
+		}
 		glBindVertexArray(0);
 		glUseProgram(0);
 		RenderSystem.enableCull();
@@ -384,6 +480,10 @@ final class DistantTerrain {
 		}
 		glDeleteTextures(depths);
 		glDeleteFramebuffers(clearing);
+		if (areForNear) {
+			joined.delete();
+			plain.delete();
+		}
 		if (marks != null) {
 			marks.delete();
 		}

@@ -92,6 +92,16 @@ public interface TerrainPasses {
 		return false;
 	}
 
+	/** Whether it does so without knowing, so that everything has to look as if the render distance were larger. */
+	default boolean takesHorizonForNear() {
+		return false;
+	}
+
+	/** @return a texture with the depth of what is beyond the render distance, 0 where that is hidden. Or 0 if the pack has it elsewhere */
+	default int depthBehind() {
+		return 0;
+	}
+
 	/** Whether the pack may put triangles of the picture where no corner tells, so that nothing is known to be hidden. */
 	default boolean reshapes() {
 		return false;
