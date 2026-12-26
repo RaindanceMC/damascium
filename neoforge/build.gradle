@@ -16,7 +16,7 @@ def shared = file('../fabric/src')
 def fabricOnly = { element -> element.file.toPath().startsWith(shared.toPath()) && (element.path.contains('/platform') || element.name == 'Loader.java') }
 def notHere = [
 	// These need something of Fabric, or look into files that are the same for both
-	'Others', 'Server', 'ColumnCache', 'Widener', 'ForeignMixins', 'Mixins', 'NewerCalls', 'VertexPulling', 'BenchMixins', 'Docs', 'OwnPack', 'Effect', 'Pages', 'Words',
+	'Others', 'Server', 'ColumnCache', 'Widener', 'ForeignMixins', 'Mixins', 'NewerCalls', 'VertexPulling', 'BenchMixins', 'Docs', 'OwnPack', 'OwnPackDistance', 'Effect', 'Pages', 'Words',
 	// And these a client. In tests NeoForge plays a server, without the mixins of the client and the sprites of its fluids
 	'BackToFront', 'Batching', 'ItemFrames', 'StaticBlockEntities', 'SectionCopies', 'HiddenLiquids', 'LiquidSurface', 'ChatLines', 'EntityReplay', 'PackIds',
 ].collect { "${it}Test.java".toString() }
