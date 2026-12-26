@@ -9,6 +9,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.material.FogType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -40,6 +41,19 @@ abstract class FogRendererMixin {
 		if (end != Details.NO_FOG) {
 			RenderSystem.setShaderFogStart(start);
 			RenderSystem.setShaderFogEnd(end);
+		}
+	}
+
+	/**
+	 * Packs that know of far terrain expect no other fog in clear air. Minecraft's would end with the chunks and hide what is behind them.
+	 */
+	@Inject(method = "setupFog", at = @At("RETURN"))
+	private static void damascium$leaveToPack(Camera camera, FogRenderer.FogMode mode, float distance, boolean isThick, float partialTick,
+			CallbackInfo ci) {
+		if (mode == FogRenderer.FogMode.FOG_TERRAIN && !isThick && camera.getFluidInCamera() == FogType.NONE && Horizon.isInFogOfPack()
+				&& RenderSystem.getShaderFogEnd() == distance) {
+			RenderSystem.setShaderFogStart(Details.NO_FOG);
+			RenderSystem.setShaderFogEnd(2 * Details.NO_FOG);
 		}
 	}
 

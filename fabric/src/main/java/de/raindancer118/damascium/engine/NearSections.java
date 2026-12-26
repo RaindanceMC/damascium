@@ -61,13 +61,36 @@ public final class NearSections {
 		return isInside && (bits[bit(cellX, cellY, cellZ) >> 6] >>> bit(cellX, cellY, cellZ) & 1) != 0;
 	}
 
-	/** @return only those in chunks that are not further away from this one */
-	public NearSections within(int chunkX, int chunkZ, int chunks) {
+	/** Whether it has every section from the first one to the last one, along each axis. */
+	boolean containsAll(int lowX, int lowY, int lowZ, int highX, int highY, int highZ) {
+		for (int cellZ = lowZ; cellZ <= highZ; cellZ++) {
+			for (int cellX = lowX; cellX <= highX; cellX++) {
+				for (int cellY = lowY; cellY <= highY; cellY++) {
+					if (!contains(cellX, cellY, cellZ)) {
+						return false;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
+	/** Whether there is nothing but blocks nearby around this section, up to so many others in each direction. */
+	public boolean surrounds(int x, int y, int z, int reach) {
+		int top = this.y + height - 1;
+		return containsAll(x - reach, Math.clamp(y - reach, this.y, Math.max(top, this.y)), z - reach, x + reach,
+				Math.clamp(y + reach, this.y, Math.max(top, this.y)), z + reach);
+	}
+
+	/** @return only those that are not further away from this section, neither over the ground nor upwards or downwards */
+	public NearSections within(int sectionX, int sectionY, int sectionZ, int reach) {
 		var some = new NearSections(x, y, z, side, height);
+		int lowest = Math.max(0, sectionY - reach - y);
+		int highest = Math.min(height - 1, sectionY + reach - y);
 		for (int cell = 0; cell < side * side; cell++) {
-			int awayX = x + cell % side - chunkX;
-			int awayZ = z + cell / side - chunkZ;
-			for (int i = 0; awayX * awayX + awayZ * awayZ <= chunks * chunks && i < height; i++) {
+			int awayX = x + cell % side - sectionX;
+			int awayZ = z + cell / side - sectionZ;
+			for (int i = lowest; awayX * awayX + awayZ * awayZ <= reach * reach && i <= highest; i++) {
 				int bit = cell * height + i;
 				some.bits[bit >> 6] |= bits[bit >> 6] & 1L << bit;
 			}

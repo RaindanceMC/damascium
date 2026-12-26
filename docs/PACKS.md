@@ -96,7 +96,7 @@ Names above heads and text displays come with `gbuffers_text`, and with `gbuffer
 
 ## Distant land
 
-*Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws.
+*Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws. In clear air `fogStart` and `fogEnd` are out of sight then, as with Distant Horizons: the fog is up to the pack.
 
 A pack without `dh_terrain` draws it with `gbuffers_terrain` and `gbuffers_water`, as if the render distance were that large. `DISTANT_HORIZONS` is not defined for it. `far` is where distant land ends then, and `depthtex0` and `depthtex1` have it in them, so fog and reflections work as they do nearby. `mc_Entity` and the other attributes are those of the block, but the texture is one plain color and `gl_Color` has the rest. That does not work for packs that write into images or buffers of their own while they draw blocks. They get distant land without shaders.
 

@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.ByteBuffer;
@@ -33,13 +34,45 @@ class NearSectionsTest {
 	}
 
 	@Test
+	void aBoxIsInItIfAllOfItsSectionsAre() {
+		int found = 0;
+		for (int i = 0; i < 5000; i++) {
+			int x = random.nextInt(8) - 5;
+			int y = random.nextInt(10) - 6;
+			int z = random.nextInt(8) + 6;
+			int size = random.nextInt(2);
+			boolean areAll = isExpected(x, y, z) && isExpected(x + size, y, z) && isExpected(x, y + size, z)
+					&& isExpected(x + size, y + size, z) && isExpected(x, y, z + 1) && isExpected(x + size, y, z + 1)
+					&& isExpected(x, y + size, z + 1) && isExpected(x + size, y + size, z + 1);
+			assertEquals(areAll, near.containsAll(x, y, z, x + size, y + size, z + 1));
+			found += areAll ? 1 : 0;
+		}
+		assertTrue(found > 100, "only " + found);
+	}
+
+	@Test
+	void surroundsAPlaceWithoutLookingBeyondTheWorld() {
+		var all = new NearSections(-3, -4, 8, SIDE, HEIGHT);
+		for (int i = 0; i < expected.length; i++) {
+			all.add(i % SIDE - 3, i / SIDE / SIDE - 4, i / SIDE % SIDE + 8);
+		}
+		assertTrue(all.surrounds(-1, 0, 10, 2));
+		assertFalse(all.surrounds(0, 0, 10, 2), "one row is missing");
+		assertTrue(all.surrounds(-1, 9, 10, 2), "there is nothing above the world");
+		assertTrue(all.surrounds(-1, -9, 10, 2));
+		assertFalse(near.surrounds(-1, 0, 10, 2));
+		assertFalse(NearSections.NONE.surrounds(0, 0, 0, 1));
+	}
+
+	@Test
 	void hasWhatWasAddedAndNothingOutside() {
 		for (int i = 0; i < 20 * 20 * 20; i++) {
 			int x = i % 20 - 10;
 			int y = i / 20 % 20 - 10;
 			int z = i / 400;
 			assertEquals(isExpected(x, y, z), near.contains(x, y, z));
-			assertEquals(isExpected(x, y, z) && (x + 1) * (x + 1) + (z - 10) * (z - 10) <= 4, near.within(-1, 10, 2).contains(x, y, z));
+			boolean isClose = (x + 1) * (x + 1) + (z - 10) * (z - 10) <= 4 && Math.abs(y - 1) <= 2;
+			assertEquals(isExpected(x, y, z) && isClose, near.within(-1, 1, 10, 2).contains(x, y, z));
 		}
 	}
 

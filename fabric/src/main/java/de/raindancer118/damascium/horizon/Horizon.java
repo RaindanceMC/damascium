@@ -109,12 +109,13 @@ public final class Horizon {
 	private final Frugality frugality = new Frugality(System.nanoTime());
 	private int nearBlocks;
 	private final Surroundings surroundings = new Surroundings();
-	/** Whether the chunks that are {@link #isInside} are there. */
-	private boolean hidesInside;
+	/** Tiles that end nearer than so many blocks are left out, because the chunks there are drawn. 0 if some of those are missing. */
+	private double insideBlocks;
 	/** What is drawn from its blocks. Less with a shader pack, and that is found again for another chunk or another version. */
 	private NearSections near = NearSections.NONE;
 	private int nearVersion = -1;
 	private ChunkPos nearFor;
+	private int nearHeight;
 	private boolean nearForPack;
 	private final SharedRing ring = new SharedRing();
 	private ChunkPos ringFor;
@@ -197,6 +198,11 @@ public final class Horizon {
 	/** @return whether the picture that is drawn right now goes on where the chunks end, and nobody but us knows */
 	public static boolean isInPlaceOfChunks() {
 		return current != null && (!isForPack() || TerrainPasses.current().takesHorizonForNear()) && DrawTarget.isMain();
+	}
+
+	/** @return whether the picture that is drawn right now is that of a shader pack that has fog of its own for far terrain */
+	public static boolean isInFogOfPack() {
+		return current != null && isKnownToPack() && DrawTarget.isMain();
 	}
 
 	/** The world of the player is another one now, or null. */
@@ -419,21 +425,33 @@ public final class Horizon {
 		}
 		boolean areHere = surroundings.areHere(now, place, Math.max(1, chunks - READY_BLOCKS / CHUNK),
 				level.getChunkSource()::hasChunk);
-		if (areHere != hidesInside) {
-			hidesInside = areHere;
+		double inside = areHere ? insideBlocks(camera, chunks) : 0;
+		if (inside != insideBlocks) {
+			insideBlocks = inside;
 			selectedFor = null;
 		}
+		int height = SectionPos.blockToSectionCoord(camera.y);
 		boolean hasPack = TerrainPasses.current() != null;
 		if (!hasPack) {
 			near = engine.ready();
-		} else if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || !nearForPack) {
+		} else if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || height != nearHeight || !nearForPack) {
 			// Packs let both kinds of terrain run into each other, or shift their picture by a part of a pixel. So something has to be
-			// behind the last chunks
-			near = engine.ready().within(place.x, place.z, SharedRing.nearOnly(chunks));
+			// behind the last chunks. High above the ground some let even the chunks below the player go
+			near = engine.ready().within(place.x, height, place.z, SharedRing.nearOnly(chunks));
 		}
 		nearVersion = engine.readyVersion();
 		nearFor = place;
+		nearHeight = height;
 		nearForPack = hasPack;
+	}
+
+	/** Less if a pack may let both kinds of terrain run into each other, and nothing from high above the ground. */
+	private double insideBlocks(Vec3 camera, int chunks) {
+		if (!isKnownToPack()) {
+			return nearBlocks - READY_BLOCKS;
+		}
+		int reach = SharedRing.nearOnly(chunks) * CHUNK;
+		return Math.abs(camera.y - level.getSeaLevel()) <= reach ? reach : 0;
 	}
 
 	/** Mixes both kinds of terrain at the border, if both are there. Only packs make them look different. */
@@ -469,6 +487,11 @@ public final class Horizon {
 		return TerrainPasses.current() != null && TerrainPasses.current().drawsHorizon();
 	}
 
+	/** Whether it does so with programs that are only for that. */
+	private static boolean isKnownToPack() {
+		return isForPack() && !TerrainPasses.current().takesHorizonForNear();
+	}
+
 	/** @return beyond how many blocks a cell may be two blocks wide, half of it */
 	private double cellDistance() {
 		var minecraft = Minecraft.getInstance();
@@ -499,7 +522,7 @@ public final class Horizon {
 
 	/** @return whether all of it is so near that no chunk of it will go soon, and that they are there */
 	private boolean isInside(long tile) {
-		if (!hidesInside) {
+		if (insideBlocks <= 0) {
 			return false;
 		}
 		int size = TileKey.blocks(TileKey.level(tile));
@@ -507,7 +530,7 @@ public final class Horizon {
 				Math.abs((TileKey.x(tile) + 1.0) * size - selectedFor.x));
 		double z = Math.max(Math.abs((double) TileKey.z(tile) * size - selectedFor.z),
 				Math.abs((TileKey.z(tile) + 1.0) * size - selectedFor.z));
-		return Math.sqrt(x * x + z * z) < nearBlocks - READY_BLOCKS;
+		return Math.sqrt(x * x + z * z) < insideBlocks;
 	}
 
 	private void select(Vec3 camera) {
@@ -576,6 +599,12 @@ public final class Horizon {
 	public boolean listForPack(Layer layer, FrustumIntersection frustum, Vec3 camera) {
 		list(FarTerrain.get(), layer, frustum, camera);
 		return !drawn.isEmpty();
+	}
+
+	/** Whether nothing of it is less than so many sections away from this place, because the blocks themselves are drawn there. */
+	public boolean leavesOut(Vec3 place, int sections) {
+		return near.surrounds(SectionPos.blockToSectionCoord(place.x), SectionPos.blockToSectionCoord(place.y),
+				SectionPos.blockToSectionCoord(place.z), sections);
 	}
 
 	/** Solid ones begin nearby, clear ones far away because they blend. */
