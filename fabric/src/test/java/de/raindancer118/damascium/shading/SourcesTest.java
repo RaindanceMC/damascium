@@ -16,11 +16,13 @@ import de.raindancer118.damascium.shaders.Shader;
 import de.raindancer118.damascium.shaders.ShaderPack;
 import de.raindancer118.damascium.shaders.Stage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -40,6 +42,7 @@ class SourcesTest {
 			""";
 	private static final String FRAGMENT = "#version 120\nvarying vec4 all;\nvoid main() { gl_FragData[0] = all; }\n";
 	private static final Pattern MACRO = Pattern.compile("\\bDAMASCIUM_\\w+");
+	private static final Pattern INCLUDE = Pattern.compile("#include \"(.+)\"");
 
 	@TempDir
 	Path folder;
@@ -51,15 +54,19 @@ class SourcesTest {
 		for (var word : kind.split(" ")) {
 			text.append(word.isEmpty() ? "" : "#define DAMASCIUM_" + word + "\n");
 		}
-		text.append(read("pack.glsl").replace("#include \"feedback.glsl\"", read("feedback.glsl")));
+		text.append(read("pack.glsl"));
 		for (var source : translate(Sources.terrain(text.toString()).depthFirst()).sources.values()) {
 			assertEquals(0, MACRO.matcher(source).results().count(), source);
 		}
 	}
 
-	private static String read(String file) throws IOException {
+	/** @return the text with all others that it includes */
+	private static String read(String file) {
 		try (var stream = SourcesTest.class.getResourceAsStream("/assets/damascium/shaders/" + file)) {
-			return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+			return INCLUDE.matcher(new String(stream.readAllBytes(), StandardCharsets.UTF_8))
+					.replaceAll(found -> Matcher.quoteReplacement(read(found.group(1))));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
 		}
 	}
 
