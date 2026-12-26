@@ -10,11 +10,14 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,16 +26,31 @@ import org.junit.jupiter.api.io.TempDir;
 
 class WorldImportTest {
 	private static final ChunkPos PLAYER = new ChunkPos(40, 5);
+	private static final int LONG_AGO = 1_000_000;
 
 	@TempDir
 	Path folder;
-	private final Set<ChunkPos> asked = new HashSet<>();
+	private final Set<ChunkPos> asked = new LinkedHashSet<>();
 	private final Set<ChunkPos> damaged = new HashSet<>();
+	/** When these were written, all others long ago. */
+	private final Map<ChunkPos, Integer> written = new HashMap<>();
 	private int open;
 
 	private final WorldImport.Source source = (x, z) -> {
 		open++;
 		return new WorldImport.Region() {
+			@Override
+			public int[] times() {
+				var times = new int[RegionReader.SIDE * RegionReader.SIDE];
+				Arrays.fill(times, LONG_AGO);
+				written.forEach((pos, time) -> {
+					if (pos.getRegionX() == x && pos.getRegionZ() == z) {
+						times[pos.getRegionLocalZ() * RegionReader.SIDE + pos.getRegionLocalX()] = time;
+					}
+				});
+				return times;
+			}
+
 			@Override
 			public Optional<CompoundTag> read(ChunkPos pos) throws IOException {
 				assertEquals(new ChunkPos(x, z), new ChunkPos(pos.getRegionX(), pos.getRegionZ()));
@@ -66,17 +84,17 @@ class WorldImportTest {
 	}
 
 	private WorldImport start() {
-		return new WorldImport(folder.resolve("region"), folder.resolve("horizon/imported.txt"), source, WorldImportTest::read);
+		return new WorldImport(folder.resolve("region"), folder.resolve("horizon/imported"), source, WorldImportTest::read);
 	}
 
 	private static Scanned scanned(Supply.Found chunk) {
 		return new Scanned(chunk.pos(), null);
 	}
 
-	private List<ChunkPos> takeAll(WorldImport world, Predicate<ChunkPos> isKnown) {
+	private List<ChunkPos> takeAll(WorldImport world) {
 		var found = new ArrayList<ChunkPos>();
 		while (!world.isDone()) {
-			for (var chunk : world.next(PLAYER, isKnown)) {
+			for (var chunk : world.next(PLAYER, pos -> false)) {
 				try {
 					chunk.read(WorldImportTest::scanned).ifPresent(any -> found.add(any.pos()));
 				} catch (UncheckedIOException leftOut) {
@@ -91,7 +109,7 @@ class WorldImportTest {
 
 	@Test
 	void findsEveryChunkOnceAndNearOnesFirst() {
-		var found = takeAll(start(), pos -> false);
+		var found = takeAll(start());
 		assertEquals(3 * 512, found.size());
 		assertEquals(found.size(), new HashSet<>(found).size());
 		assertEquals(3 * 1024, asked.size());
@@ -102,12 +120,9 @@ class WorldImportTest {
 	/** So nobody has to come back to a tile. */
 	@Test
 	void chunksComeInSquares() {
-		var world = start();
-		var known = new ArrayList<ChunkPos>();
-		while (!world.isDone()) {
-			world.next(PLAYER, pos -> !known.add(pos));
-		}
-		assertEquals(3 * 1024, new HashSet<>(known).size());
+		takeAll(start());
+		var known = List.copyOf(asked);
+		assertEquals(3 * 1024, known.size());
 		for (int size = 2; size <= 32; size *= 2) {
 			for (int i = 0; i < known.size(); i++) {
 				var first = known.get(i / (size * size) * size * size);
@@ -119,34 +134,77 @@ class WorldImportTest {
 
 	@Test
 	void looksThroughEachFileOnlyOnce() {
-		takeAll(start(), pos -> false);
+		takeAll(start());
 		asked.clear();
-		assertTrue(start().isDone());
+		assertTrue(takeAll(start()).isEmpty());
 		assertTrue(asked.isEmpty());
 	}
 
+	/** Whoever has played for a while without distant land has built something meanwhile. */
 	@Test
-	void leavesOutWhatIsKnown() {
-		takeAll(start(), pos -> pos.getRegionX() == 0);
-		assertTrue(asked.stream().noneMatch(pos -> pos.getRegionX() == 0));
+	void comesBackForWhatHasChanged() {
+		var changed = new ChunkPos(34, 6);
+		takeAll(start());
+		asked.clear();
+		written.put(changed, LONG_AGO + 60);
+		assertEquals(List.of(changed), takeAll(start()));
+		assertEquals(Set.of(changed), asked);
+		assertTrue(takeAll(start()).isEmpty());
+	}
+
+	/** Then the world is older than what is known of it. */
+	@Test
+	void comesBackAfterABackup() {
+		var restored = new ChunkPos(-90, 70);
+		written.put(restored, LONG_AGO + 60);
+		takeAll(start());
+		written.clear();
+		assertEquals(List.of(restored), takeAll(start()));
+	}
+
+	/** The times are in seconds, and within the same one the game may write a chunk again. */
+	@Test
+	void comesBackForWhatWasWrittenJustNow() {
+		var latest = new ChunkPos(4, 4);
+		written.put(latest, (int) (System.currentTimeMillis() / 1000));
+		takeAll(start());
+		assertEquals(List.of(latest), takeAll(start()));
+	}
+
+	/** Some tools do not care about times. */
+	@Test
+	void readsFilesWithoutTimes() {
+		var pos = new ChunkPos(0, 0);
+		written.put(pos, 0);
+		assertTrue(takeAll(start()).contains(pos));
+		assertTrue(takeAll(start()).isEmpty());
+	}
+
+	@Test
+	void damagedTimesMeanEverythingAgain() throws IOException {
+		int all = takeAll(start()).size();
+		try (var files = Files.list(folder.resolve("horizon/imported"))) {
+			for (var file : files.toList()) {
+				Files.write(file, new byte[100]);
+			}
+		}
+		assertEquals(all, takeAll(start()).size());
+		assertTrue(takeAll(start()).isEmpty());
 	}
 
 	@Test
 	void comesBackForWhatCouldNotBeRead() {
 		var bad = new ChunkPos(2, 2);
 		damaged.add(bad);
-		assertFalse(takeAll(start(), pos -> false).contains(bad));
+		assertFalse(takeAll(start()).contains(bad));
 		damaged.clear();
-		asked.clear();
-		assertTrue(takeAll(start(), pos -> false).contains(bad));
-		assertTrue(asked.stream().allMatch(pos -> pos.getRegionX() == 0 && pos.getRegionZ() == 0));
+		assertEquals(List.of(bad), takeAll(start()));
 	}
 
 	/** Its blocks may need textures that are not there yet. */
 	@Test
 	void comesBackForWhatNobodyCouldUse() {
 		var world = start();
-		var used = new HashSet<ChunkPos>();
 		while (!world.isDone()) {
 			for (var chunk : world.next(PLAYER, pos -> false)) {
 				try {
@@ -155,14 +213,14 @@ class WorldImportTest {
 							throw new IllegalStateException("no textures");
 						}
 						return scanned(found);
-					}).ifPresent(any -> used.add(any.pos()));
+					});
 				} catch (IllegalStateException tooEarly) {
 					assertEquals("no textures", tooEarly.getMessage());
 				}
 			}
 		}
 		world.stored();
-		assertEquals(List.of(new ChunkPos(2, 2)), takeAll(start(), used::contains));
+		assertEquals(List.of(new ChunkPos(2, 2)), takeAll(start()));
 	}
 
 	/** Otherwise a crash could leave holes for ever. */
@@ -170,11 +228,11 @@ class WorldImportTest {
 	void nothingIsDoneBeforeItIsStored() {
 		var world = start();
 		while (!world.isDone()) {
-			world.next(PLAYER, pos -> false);
+			world.next(PLAYER, pos -> false).forEach(chunk -> chunk.read(WorldImportTest::scanned));
 		}
-		assertFalse(start().isDone());
+		assertEquals(3 * 512, takeAll(start()).size());
 		world.stored();
-		assertTrue(start().isDone());
+		assertTrue(takeAll(start()).isEmpty());
 	}
 
 	@Test
@@ -185,7 +243,7 @@ class WorldImportTest {
 		world.close();
 		assertEquals(0, open);
 		world.stored();
-		assertFalse(start().isDone());
+		assertEquals(3 * 512, takeAll(start()).size());
 	}
 
 	/** Several parts of the world are on their way at the same time. */
@@ -206,6 +264,6 @@ class WorldImportTest {
 
 	@Test
 	void aWorldWithoutFilesHasNothing() {
-		assertTrue(new WorldImport(folder.resolve("nowhere"), folder.resolve("list.txt"), source, WorldImportTest::read).isDone());
+		assertTrue(new WorldImport(folder.resolve("nowhere"), folder.resolve("times"), source, WorldImportTest::read).isDone());
 	}
 }

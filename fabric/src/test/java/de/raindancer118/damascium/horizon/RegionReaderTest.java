@@ -80,9 +80,24 @@ class RegionReaderTest {
 	}
 
 	@Test
+	void knowsWhenChunksWereWritten() throws IOException {
+		long before = System.currentTimeMillis() / 1000;
+		write(RegionFileVersion.VERSION_DEFLATE);
+		long after = System.currentTimeMillis() / 1000;
+		try (var file = new RegionReader(folder, -1, 1)) {
+			var times = file.times();
+			assertEquals(1024, times.length);
+			assertTrue(times[1 * 32 + 31] >= before && times[1 * 32 + 31] <= after);
+			assertTrue(times[31 * 32] >= before && times[31 * 32] <= after);
+			assertEquals(2, Arrays.stream(times).filter(time -> time != 0).count());
+		}
+	}
+
+	@Test
 	void anEmptyFileHasNoChunks() throws IOException {
 		Files.createFile(folder.resolve("r.0.0.mca"));
 		try (var file = new RegionReader(folder, 0, 0)) {
+			assertTrue(Arrays.stream(file.times()).allMatch(time -> time == 0));
 			assertTrue(file.open(new ChunkPos(3, 3)).isEmpty());
 		}
 	}

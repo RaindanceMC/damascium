@@ -5,6 +5,7 @@ import de.raindancer118.damascium.horizon.TileData.Scanned;
 import it.unimi.dsi.fastutil.longs.LongConsumer;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,6 +66,8 @@ final class TileKeeper {
 	private final ConcurrentLinkedQueue<ChunkScan> scans = new ConcurrentLinkedQueue<>();
 	/** From the disk, in the same order as they were found. Only for the thread of this keeper. */
 	private final ArrayDeque<CompletableFuture<List<Scanned>>> coming = new ArrayDeque<>();
+	/** Chunks that came from the game while those on the disk are read, which may be older. Only for the thread of this keeper. */
+	private final LongOpenHashSet loaded = new LongOpenHashSet();
 	private final CountDownLatch end = new CountDownLatch(1);
 	private volatile ChunkScan.Meaning meaning;
 	private volatile ChunkPos player;
@@ -135,7 +138,11 @@ final class TileKeeper {
 	}
 
 	void scan(ChunkBlocks chunk) {
-		add(false, LongList.of(), () -> data.put(List.of(scanned(new Supply.Found(chunk.pos(), chunk)))));
+		scan(new Supply.Found(chunk.pos(), chunk));
+	}
+
+	void scan(Supply.Found chunk) {
+		add(false, LongList.of(), () -> takeLoaded(List.of(scanned(chunk))));
 	}
 
 	/** The same for many, which may get lost if this closes meanwhile. */
@@ -145,8 +152,20 @@ final class TileKeeper {
 					if (failure != null) {
 						throw new CompletionException(failure);
 					}
-					data.put(found);
+					takeLoaded(found);
 				}));
+	}
+
+	private void takeLoaded(List<Scanned> chunks) {
+		if (isReading()) {
+			chunks.forEach(chunk -> loaded.add(chunk.pos().toLong()));
+		}
+		data.put(chunks);
+	}
+
+	/** Whether anything from the disk is still to come. */
+	private boolean isReading() {
+		return stored != null && !(stored.isDone() && coming.isEmpty());
 	}
 
 	/**
@@ -193,6 +212,7 @@ final class TileKeeper {
 		while (!coming.isEmpty() && (chunks.isEmpty() || coming.peek().isDone())) {
 			chunks.addAll(coming.remove().join());
 		}
+		chunks.removeIf(chunk -> loaded.contains(chunk.pos().toLong()));
 		data.put(chunks);
 	}
 
@@ -309,8 +329,12 @@ final class TileKeeper {
 		if (task != null || isClosing) {
 			return task;
 		}
-		if (stored != null && !(stored.isDone() && coming.isEmpty())) {
+		if (isReading()) {
 			return this::takeStored;
+		}
+		if (!loaded.isEmpty()) {
+			loaded.clear();
+			loaded.trim();
 		}
 		var exploring = explorer == null ? Explorer.Progress.DONE : explorer.advance(player, pos -> data.isKnown(pos.x, pos.z), this::scan);
 		if (exploring != Explorer.Progress.DONE) {

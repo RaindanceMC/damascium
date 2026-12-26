@@ -37,6 +37,15 @@ final class RegionReader implements AutoCloseable {
 		file = FileChannel.open(folder.resolve("r." + x + "." + z + ".mca"));
 	}
 
+	/** @return for each chunk the second in which it was written, line after line. 0 where there is none */
+	int[] times() throws IOException {
+		var times = new int[SIDE * SIDE];
+		if (file.size() >= 2 * SECTOR) {
+			read(SECTOR, SECTOR).asIntBuffer().get(times);
+		}
+		return times;
+	}
+
 	/** @return what is stored of a chunk, empty if there is none */
 	Optional<DataInputStream> open(ChunkPos pos) throws IOException {
 		long entry = Integer.BYTES * (long) (pos.getRegionLocalZ() * SIDE + pos.getRegionLocalX());

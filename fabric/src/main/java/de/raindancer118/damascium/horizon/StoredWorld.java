@@ -38,6 +38,11 @@ final class StoredWorld {
 	/** Reads one file of chunks. */
 	private record Region(RegionReader file, DataFixer fixer) implements WorldImport.Region {
 		@Override
+		public int[] times() throws IOException {
+			return file.times();
+		}
+
+		@Override
 		public Optional<CompoundTag> read(ChunkPos pos) throws IOException {
 			CompoundTag chunk;
 			try (var from = file.open(pos).orElse(null)) {
@@ -91,14 +96,14 @@ final class StoredWorld {
 		return root.resolve(OUTSIDE.matcher(name).replaceAll("_"));
 	}
 
-	/** @param folder where to remember which files are done, for this format of tiles */
+	/** @param folder where to remember what has been read, for this format of tiles */
 	static Supply of(ServerLevel level, Path folder, ChunkBlocks.World world) {
 		var files = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
-		return of(files, folder.resolve("imported-" + TileStore.FORMAT + ".txt"), level.getServer().getFixerUpper(), world);
+		return of(files, folder.resolve("imported-" + TileStore.FORMAT), level.getServer().getFixerUpper(), world);
 	}
 
-	static WorldImport of(Path files, Path list, DataFixer fixer, ChunkBlocks.World world) {
-		return new WorldImport(files, list, (x, z) -> new Region(new RegionReader(files, x, z), fixer),
+	static WorldImport of(Path files, Path memory, DataFixer fixer, ChunkBlocks.World world) {
+		return new WorldImport(files, memory, (x, z) -> new Region(new RegionReader(files, x, z), fixer),
 				chunk -> ChunkBlocks.of(chunk, world).map(found -> new Supply.Found(found.pos(), found)));
 	}
 }

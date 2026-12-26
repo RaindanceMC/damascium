@@ -9,11 +9,13 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
@@ -140,6 +142,87 @@ class TileKeeperTest {
 		before.countDown();
 		assertTrue(isOver(keeper));
 		assertEquals(201, reads.get(), 10);
+	}
+
+	/** The game stores a chunk long after it has changed, so what is on the disk may be older than what the player sees. */
+	@Test
+	void whatIsLoadedIsNewerThanTheDisk() throws InterruptedException {
+		var pos = new ChunkPos(5, 5);
+		var isLoaded = new CountDownLatch(1);
+		var isTaken = new CountDownLatch(1);
+		var world = new Supply() {
+			int asked;
+
+			@Override
+			public boolean isDone() {
+				return asked == 2;
+			}
+
+			/** First any other chunk, then the same one, which takes until the loaded one is there. */
+			@Override
+			public List<Chunk> next(ChunkPos player, Predicate<ChunkPos> isKnown) {
+				boolean isFirst = asked++ == 0;
+				return List.of(scanner -> {
+					await(isFirst ? isLoaded : isTaken);
+					return Optional.of(scanner.apply(new Supply.Found(isFirst ? new ChunkPos(60, 60) : pos, rock(3))));
+				});
+			}
+		};
+		var keeper = keeper(disk, world, null);
+		var loaded = rock(9);
+		keeper.scan(new Supply.Found(pos, new ChunkScan.Blocks() {
+			@Override
+			public int height() {
+				isTaken.countDown();
+				return loaded.height();
+			}
+
+			@Override
+			public int state(int x, int y, int z) {
+				return loaded.state(x, y, z);
+			}
+
+			@Override
+			public int light(int x, int y, int z) {
+				return loaded.light(x, y, z);
+			}
+
+			@Override
+			public int biome(int x, int y, int z) {
+				return loaded.biome(x, y, z);
+			}
+
+			@Override
+			public boolean isSky(int section) {
+				return loaded.isSky(section);
+			}
+		}));
+		isLoaded.countDown();
+		assertTrue(isOver(keeper));
+
+		var expected = new Disk();
+		var plain = keeper(expected, null, null);
+		plain.scan(new Supply.Found(pos, rock(9)));
+		assertTrue(isOver(plain));
+		long tile = TileKey.at(0, pos.getMinBlockX(), pos.getMinBlockZ());
+		assertEquals(expected.tiles.get(tile), disk.tiles.get(tile));
+	}
+
+	/** @return rock up to this height */
+	private static Cells rock(int height) {
+		var cells = new Cells(ChunkScan.SIDE, 16);
+		for (int i = 0; i < ChunkScan.SIDE * ChunkScan.SIDE * height; i++) {
+			cells.set(i % ChunkScan.SIDE, i / (ChunkScan.SIDE * ChunkScan.SIDE), i / ChunkScan.SIDE % ChunkScan.SIDE, 1);
+		}
+		return cells;
+	}
+
+	private static void await(CountDownLatch latch) {
+		try {
+			assertTrue(latch.await(10, TimeUnit.SECONDS));
+		} catch (InterruptedException stop) {
+			throw new IllegalStateException(stop);
+		}
 	}
 
 	@Test
