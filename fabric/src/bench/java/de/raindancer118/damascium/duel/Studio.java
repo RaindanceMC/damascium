@@ -19,6 +19,7 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.core.BlockPos;
 
 /**
  * Stays open and does what a file asks for, to work on a shader pack without starting the game each time: tools/duel.sh studio damascium
@@ -168,6 +169,10 @@ public final class Studio {
 				var key = key(game.options, parts[0]);
 				Show.step(0, () -> key.setDown(parts[1].equals("on")));
 			}
+			case "crack" -> Show.step(0, () -> {
+				var pos = new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+				game.level.destroyBlockProgress(pos.hashCode(), pos, Integer.parseInt(parts[3]));
+			});
 			case "film" -> {
 				var film = rest.split(" ", 4);
 				if (film.length > 3) {
