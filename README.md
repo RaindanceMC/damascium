@@ -138,7 +138,7 @@ The Damascium for 26.4.1 that was measured here is not finished, so there is not
 
 <img src="docs/marke/readme/shaders.webp" width="100%" alt="Early morning by the sea with the shader pack Complementary Reimagined: low sun behind clouds, mist over the water, long shadows of trees on the grass.">
 
-Put them into the folder `shaderpacks`, as with Iris, or drop them onto the open settings. *Video Settings → Shader packs* chooses one and opens its settings, which can be saved to a file and loaded again. A pack chosen in Iris before stays chosen, and its settings are kept. Most sliders of a pack show at once: 216 of the 305 settings of Complementary Reimagined follow the mouse within a few frames, the others take a second.
+Put them into the folder `shaderpacks`, as with Iris, or drop them onto the open settings. *Video Settings → Shader packs* chooses one and opens its settings, which can be saved to a file and loaded again. A pack chosen in Iris before stays chosen, and its settings are kept. [23 packs were tried](docs/COMPATIBILITY.md#shader-packs). Most sliders of a pack show at once: 216 of the 305 settings of Complementary Reimagined follow the mouse within a few frames, the others take a second.
 
 The graphics driver has to compile the shaders of a pack once. Damascium has it done while the game starts and while you are in the main menu, seven seconds for Complementary Reimagined, and keeps the result for the next starts until there is a new driver. *Prepare more packs* does the same for packs that are not chosen. Switching to a prepared pack in a world then takes half a second. Iris needs 1.5 to 1.8 seconds for it.
 

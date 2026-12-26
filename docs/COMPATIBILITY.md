@@ -16,6 +16,41 @@ Several mods were in the game at once, about ten each. A mod that only does some
 | Better Block Entities 1.3.5, Chloride 2.0.3, Cull Less Leaves 1.4.2, Shadowy Path Blocks 4.1.0, Iris Flywheel Compat 2.0.5 | are parts of Sodium or Iris and do not start without them | equal chests, signs and banners are drawn at once anyway, and *Holes in leaves* in the settings fills the leaves far away, which hides what is inside of trees. There is nothing for soft shadows on paths yet |
 | Particle Rain 4.0.5 together with Particle Core 0.3.3 | crash each other as soon as it rains, in code that is not ours. Each of them alone runs | take one of them |
 
+## Shader packs
+
+Tested on 26 December 2026 with Minecraft 1.21.1, each pack as it comes from Modrinth, with 8 chunks and 128 chunks of distant land behind them. There are pictures of each from the shore in the morning, from 120 blocks above the sea, and at sunset.
+
+- **As with Iris** means that they were compared with pictures of Iris and Distant Horizons from the same places. Distant Horizons showed 256 chunks there, so its haze begins further away.
+- **As blocks** means that the pack knows nothing about distant land. Damascium draws it with the programs that the pack has for blocks, so it gets the same light, haze and shadows.
+
+| Pack | Version | Result |
+|---|---|---|
+| AstraLex | 93.0 | as blocks |
+| Bliss | 2.1.2 | as with Iris |
+| BSL | 10.1.10 | as with Iris |
+| Complementary Reimagined | r5.10.1 | as with Iris |
+| Complementary Unbound | r5.10.1 | as with Iris |
+| Hysteria | 1.2.1 | as with Iris |
+| I Like Vanilla | 1.5.0b | as with Iris, and the clouds of Minecraft stay, which Distant Horizons takes away |
+| Insanity | 1.650 | as blocks |
+| Kappa | 5.3 | as blocks |
+| MakeUp Ultra Fast | 9.6b | as with Iris |
+| Mellow | 3.5.1 | as with Iris, also the light ring in the water where the chunks end |
+| Miniature | 2.19 | as blocks. Its thick haze hides most of it, as the pack wants |
+| Noble | 1.9.9 | as with Iris, once two calls are taken out of the pack that Iris for 1.21.1 does not know (`dh_hasTexture`, `dh_sampleTexture`). Without that Iris does not load it, Damascium does |
+| Nostalgia | 5.1 | as blocks |
+| Photon | 1.4 | as with Iris |
+| Potato | 1.0d | as blocks |
+| Rethinking Voxels | r0.1-beta9 | as with Iris |
+| Shrimple | 0.12 | as with Iris, also the fine line in the water where the chunks end |
+| Sildur's Vibrant | 2.03 | as blocks |
+| Solas | 3.10 | as with Iris. From high above, the end of the chunks shows a little more in the water |
+| Spooklementary | 2.0.4 | as with Iris |
+| Super Duper Vanilla | 1.3.9.h2 | as with Iris |
+| Vanilla Plus | 3.3 | as blocks |
+
+Where a pack does not draw distant land up to the last chunk, there is no soft border between the two. That is so with I Like Vanilla, Mellow, Noble, Rethinking Voxels and Solas.
+
 ## NoRisk Client
 
 It puts its own Sodium into every profile, so the game stops at the start. In the launcher, open the profile, go to *NoRisk Mods*, choose *NoRisk Production* and switch Sodium off. WaveyCapes, ImmediatelyFast, FerriteCore and Lithium can go too, Damascium does what they do. The pack *NRC Standalone* comes without Sodium.
