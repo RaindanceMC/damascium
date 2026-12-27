@@ -36,8 +36,10 @@ float mistAt(vec3 scene, float away, vec3 sun) {
 	const float HIGH = 9.0;
 	float from = (cameraPosition.y - 64.0) / HIGH;
 	float rise = scene.y / HIGH;
-	float along = abs(rise) < 0.01 ? 1.0 : (1.0 - exp(-rise)) / rise;
-	return 1.0 - exp(-min(exp(-from) * along, 4.0) * away * 0.0018 * early * MORNING_MIST / 100.0);
+	// Each end for itself, high above the ground one of them alone is more than a number can hold
+	float here = exp(min(-from, 80.0));
+	float along = abs(rise) < 0.01 ? here : (here - exp(min(-from - rise, 80.0))) / rise;
+	return 1.0 - exp(-min(along, 4.0) * away * 0.0018 * early * MORNING_MIST / 100.0);
 }
 
 vec3 hazy(vec3 light, vec3 scene, vec3 sun, float rain) {
