@@ -1,0 +1,249 @@
+accessWidener v2 official
+accessible class net/minecraft/client/gui/font/providers/UnihexProvider$Glyph
+accessible class net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState
+accessible class net/minecraft/server/level/ChunkMap$TrackedEntity
+accessible field net/minecraft/world/level/biome/BiomeManager biomeZoomSeed J
+accessible class net/minecraft/world/level/biome/Climate$DistanceMetric
+accessible class net/minecraft/world/level/biome/Climate$RTree
+accessible class net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache
+accessible class net/minecraft/world/level/chunk/PalettedContainer$Data
+accessible method net/minecraft/world/level/chunk/PalettedContainer$Data <init> (Lnet/minecraft/world/level/chunk/Configuration;Lnet/minecraft/util/BitStorage;Lnet/minecraft/world/level/chunk/Palette;)V
+accessible field com/mojang/blaze3d/systems/GpuDevice backend Lcom/mojang/blaze3d/systems/GpuDeviceBackend;
+accessible field net/minecraft/client/renderer/block/dispatch/SingleVariant model Lnet/minecraft/client/renderer/block/dispatch/BlockStateModelPart;
+accessible field net/minecraft/client/renderer/block/dispatch/WeightedVariants list Lnet/minecraft/util/random/WeightedList;
+accessible field net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel shared Lnet/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState;
+accessible field net/minecraft/core/Cursor3D depth I
+accessible field net/minecraft/core/Cursor3D height I
+accessible field net/minecraft/core/Cursor3D originX I
+accessible field net/minecraft/core/Cursor3D originY I
+accessible field net/minecraft/core/Cursor3D originZ I
+accessible field net/minecraft/core/Cursor3D width I
+accessible field net/minecraft/core/Cursor3D x I
+accessible field net/minecraft/core/Cursor3D y I
+accessible field net/minecraft/core/Cursor3D z I
+accessible field net/minecraft/util/ClassInstanceMultiMap allInstances Ljava/util/List;
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase isViewBlocking Lnet/minecraft/world/level/block/state/BlockBehaviour$StatePredicate;
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase cache Lnet/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache;
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache faceSturdy [Z
+accessible method net/minecraft/world/level/chunk/PalettedContainer <init> (Lnet/minecraft/world/level/chunk/Strategy;Lnet/minecraft/world/level/chunk/Configuration;Lnet/minecraft/util/BitStorage;Lnet/minecraft/world/level/chunk/Palette;)V
+accessible field net/minecraft/world/level/chunk/PalettedContainer data Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
+accessible method net/minecraft/world/level/chunk/PalettedContainer createOrReuseData (Lnet/minecraft/world/level/chunk/PalettedContainer$Data;I)Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
+accessible field net/minecraft/world/level/chunk/SingleValuePalette value Ljava/lang/Object;
+accessible field net/minecraft/server/level/ThreadedLevelLightEngine consecutiveExecutor Lnet/minecraft/util/thread/ConsecutiveExecutor;
+accessible field net/minecraft/world/level/entity/EntitySectionStorage sections Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;
+accessible field net/minecraft/world/level/entity/LevelEntityGetterAdapter sectionStorage Lnet/minecraft/world/level/entity/EntitySectionStorage;
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape storage Ljava/util/BitSet;
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape xMax I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape xMin I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape yMax I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape yMin I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape zMax I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape zMin I
+accessible field net/minecraft/world/phys/shapes/SliceShape axis Lnet/minecraft/core/Direction$Axis;
+accessible field net/minecraft/world/phys/shapes/SliceShape delegate Lnet/minecraft/world/phys/shapes/VoxelShape;
+accessible field net/minecraft/world/phys/shapes/SubShape startX I
+accessible field net/minecraft/world/phys/shapes/SubShape startY I
+accessible field net/minecraft/world/phys/shapes/SubShape startZ I
+accessible field net/minecraft/world/phys/shapes/VoxelShape shape Lnet/minecraft/world/phys/shapes/DiscreteVoxelShape;
+accessible method net/minecraft/client/gui/font/providers/UnihexProvider readFromStream (Ljava/io/InputStream;Lnet/minecraft/client/gui/font/providers/UnihexProvider$ReaderOutput;)V
+accessible method net/minecraft/client/gui/font/providers/UnihexProvider$Glyph <init> (Lnet/minecraft/client/gui/font/providers/UnihexProvider$LineData;II)V
+accessible method net/minecraft/util/datafix/DataFixers addFixers (Lcom/mojang/datafixers/DataFixerBuilder;Lnet/minecraft/util/filefix/FileFixerUpper$Builder;)V
+accessible method net/minecraft/world/level/chunk/storage/SectionStorage getOrLoad (J)Ljava/util/Optional;
+mutable field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache collisionShape Lnet/minecraft/world/phys/shapes/VoxelShape;
+accessible field net/minecraft/world/level/levelgen/LegacyRandomSource seed Ljava/util/concurrent/atomic/AtomicLong;
+accessible method net/minecraft/world/level/biome/Climate$ParameterPoint fitness (Lnet/minecraft/world/level/biome/Climate$TargetPoint;)J
+accessible class net/minecraft/server/level/ChunkMap$DistanceManager
+accessible field net/minecraft/server/level/ChunkMap serverViewDistance I
+accessible field net/minecraft/server/level/ChunkTaskDispatcher dispatcher Lnet/minecraft/util/thread/PriorityConsecutiveExecutor;
+accessible field net/minecraft/server/level/ChunkTaskDispatcher queue Lnet/minecraft/server/level/ChunkTaskPriorityQueue;
+mutable field net/minecraft/server/level/ChunkTaskDispatcher queue Lnet/minecraft/server/level/ChunkTaskPriorityQueue;
+accessible method net/minecraft/server/level/ChunkTrackingView$Positioned squareIntersects (Lnet/minecraft/server/level/ChunkTrackingView$Positioned;)Z
+accessible class net/minecraft/server/level/DistanceManager$FixedPlayerDistanceChunkTracker
+accessible class net/minecraft/server/level/DistanceManager$PlayerTicketTracker
+accessible method net/minecraft/server/level/DistanceManager$PlayerTicketTracker <init> (Lnet/minecraft/server/level/DistanceManager;I)V
+accessible field net/minecraft/server/level/DistanceManager PLAYER_TICKET_LEVEL I
+accessible field net/minecraft/server/level/DistanceManager mainThreadExecutor Ljava/util/concurrent/Executor;
+accessible field net/minecraft/server/level/DistanceManager playersPerChunk Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;
+accessible field net/minecraft/server/level/DistanceManager ticketDispatcher Lnet/minecraft/server/level/ThrottlingChunkTaskDispatcher;
+accessible field net/minecraft/server/level/DistanceManager ticketStorage Lnet/minecraft/world/level/TicketStorage;
+accessible field net/minecraft/server/level/DistanceManager ticketsToRelease Lit/unimi/dsi/fastutil/longs/LongSet;
+accessible class net/minecraft/world/attribute/EnvironmentAttributeSystem$ValueSampler
+accessible field net/minecraft/world/attribute/EnvironmentAttributeSystem attributeSamplers Ljava/util/Map;
+accessible field net/minecraft/world/attribute/EnvironmentAttributeSystem$ValueSampler baseValue Ljava/lang/Object;
+accessible field net/minecraft/world/attribute/EnvironmentAttributeSystem$ValueSampler layers Ljava/util/List;
+accessible class net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+accessible class net/minecraft/client/ClientClockManager$ClockInstance
+accessible field net/minecraft/client/ClientClockManager$ClockInstance totalTicks J
+accessible method net/minecraft/client/ClientClockManager getInstance (Lnet/minecraft/core/Holder;)Lnet/minecraft/client/ClientClockManager$ClockInstance;
+accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor scissorStack Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
+accessible field net/minecraft/client/model/geom/ModelPart children Ljava/util/Map;
+accessible field net/minecraft/client/model/geom/ModelPart cubes Ljava/util/List;
+accessible field net/minecraft/client/renderer/GameRenderer lightmapRenderStateExtractor Lnet/minecraft/client/renderer/LightmapRenderStateExtractor;
+accessible field net/minecraft/client/renderer/texture/SpriteContents byMipLevel [Lcom/mojang/blaze3d/platform/NativeImage;
+accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerBlit (Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/blaze3d/textures/GpuTextureView;Lcom/mojang/blaze3d/textures/GpuSampler;IIIIFFFFI)V
+mutable field net/minecraft/client/model/geom/ModelPart$Cube polygons [Lnet/minecraft/client/model/geom/ModelPart$Polygon;
+accessible field net/minecraft/client/multiplayer/ClientLevel connection Lnet/minecraft/client/multiplayer/ClientPacketListener;
+accessible class net/minecraft/client/renderer/CloudRenderer$TextureData
+accessible field net/minecraft/client/renderer/CloudRenderer texture Lnet/minecraft/client/renderer/CloudRenderer$TextureData;
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Marker
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Marker$Type
+accessible method net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel <init> (Lnet/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState;Lnet/minecraft/world/level/block/state/BlockState;)V
+accessible field net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState selectors Ljava/util/List;
+accessible field net/minecraft/client/renderer/block/BlockStateModelSet modelByState Ljava/util/Map;
+mutable field net/minecraft/client/renderer/block/BlockStateModelSet modelByState Ljava/util/Map;
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$Context
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$SurfaceRule
+accessible method net/minecraft/world/level/levelgen/SurfaceRules$Context <init> (Lnet/minecraft/world/level/levelgen/SurfaceSystem;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/NoiseChunk;Ljava/util/function/Function;Lnet/minecraft/world/level/levelgen/WorldGenerationContext;Ljava/util/Set;)V
+accessible method net/minecraft/world/level/levelgen/SurfaceRules$Context updateXZ (II)V
+accessible method net/minecraft/world/level/levelgen/SurfaceRules$Context updateY (IIII)V
+accessible method net/minecraft/world/level/levelgen/SurfaceRules$Context getMinSurfaceLevel ()I
+accessible class net/minecraft/world/level/biome/Biome$ClimateSettings
+accessible field net/minecraft/world/level/biome/Biome climateSettings Lnet/minecraft/world/level/biome/Biome$ClimateSettings;
+accessible class com/mojang/blaze3d/opengl/GlCommandEncoder
+accessible class com/mojang/blaze3d/opengl/GlDevice
+accessible class com/mojang/blaze3d/opengl/GlRenderPass
+accessible class com/mojang/blaze3d/opengl/GlRenderPass$TextureViewAndSampler
+accessible class com/mojang/blaze3d/opengl/GlStateManager$BlendState
+accessible class com/mojang/blaze3d/opengl/GlStateManager$BooleanState
+accessible class com/mojang/blaze3d/opengl/GlStateManager$CullState
+accessible class com/mojang/blaze3d/opengl/GlStateManager$DepthState
+accessible field com/mojang/blaze3d/opengl/GlCommandEncoder lastPipeline Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+accessible field com/mojang/blaze3d/opengl/GlCommandEncoder lastProgram Lcom/mojang/blaze3d/opengl/GlProgram;
+accessible field com/mojang/blaze3d/opengl/GlCommandEncoder lastVertexArray Lcom/mojang/blaze3d/opengl/VertexArrayCache$VertexArray;
+accessible field com/mojang/blaze3d/opengl/GlRenderPass indexBuffer Lcom/mojang/blaze3d/buffers/GpuBuffer;
+accessible field com/mojang/blaze3d/opengl/GlRenderPass samplers Ljava/util/HashMap;
+accessible field com/mojang/blaze3d/opengl/GlRenderPass uniforms Ljava/util/HashMap;
+accessible field com/mojang/blaze3d/opengl/GlRenderPass vertexBuffers [Lcom/mojang/blaze3d/buffers/GpuBufferSlice;
+accessible field com/mojang/blaze3d/opengl/GlStateManager$BooleanState enabled Z
+accessible field com/mojang/blaze3d/opengl/GlStateManager BLEND [Lcom/mojang/blaze3d/opengl/GlStateManager$BlendState;
+accessible field com/mojang/blaze3d/opengl/GlStateManager COLOR_MASK [I
+accessible field com/mojang/blaze3d/opengl/GlStateManager CULL Lcom/mojang/blaze3d/opengl/GlStateManager$CullState;
+accessible field com/mojang/blaze3d/opengl/GlStateManager DEPTH Lcom/mojang/blaze3d/opengl/GlStateManager$DepthState;
+accessible field net/minecraft/client/renderer/blockentity/state/BlockEntityRenderState blockState Lnet/minecraft/world/level/block/state/BlockState;
+accessible field net/minecraft/client/renderer/ItemInHandRenderer mainHandItem Lnet/minecraft/world/item/ItemStack;
+accessible field net/minecraft/client/renderer/ItemInHandRenderer offHandItem Lnet/minecraft/world/item/ItemStack;
+accessible field net/minecraft/client/renderer/texture/AbstractTexture texture Lcom/mojang/blaze3d/textures/GpuTexture;
+accessible field net/minecraft/client/renderer/texture/TextureAtlas texturesByName Ljava/util/Map;
+accessible field net/minecraft/client/renderer/texture/TextureManager byPath Ljava/util/Map;
+accessible method net/minecraft/client/renderer/GameRenderer bobHurt (Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+accessible method net/minecraft/client/renderer/GameRenderer bobView (Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher stagedVertexBuffer Lnet/minecraft/client/renderer/StagedVertexBuffer;
+mutable field net/minecraft/client/renderer/feature/FeatureRenderDispatcher stagedVertexBuffer Lnet/minecraft/client/renderer/StagedVertexBuffer;
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Ap2
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Clamp
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Constant
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Mapped
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Mapped$Type
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$MulOrAdd
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$MulOrAdd$Type
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Noise
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$RangeChoice
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$TwoArgumentSimpleFunction
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$Cache2D
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$CacheOnce
+accessible field net/minecraft/world/level/levelgen/NoiseChunk blender Lnet/minecraft/world/level/levelgen/blending/Blender;
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellX I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellY I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk inCellZ I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk interpolationCounter J
+accessible field net/minecraft/world/level/levelgen/NoiseChunk interpolators Ljava/util/List;
+accessible method net/minecraft/world/level/levelgen/NoiseChunk cellWidth ()I
+accessible method net/minecraft/world/level/levelgen/NoiseChunk cellHeight ()I
+accessible method net/minecraft/world/level/levelgen/NoiseChunk getInterpolatedState ()Lnet/minecraft/world/level/block/state/BlockState;
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell values [D
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$NoiseInterpolator slice0 [[D
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$NoiseInterpolator slice1 [[D
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer aquiferLocationCache [J
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer barrierNoise Lnet/minecraft/world/level/levelgen/DensityFunction;
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer positionalRandomFactory Lnet/minecraft/world/level/levelgen/PositionalRandomFactory;
+accessible method net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer getIndex (III)I
+accessible method net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer getAquiferStatus (I)Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;
+accessible field net/minecraft/world/level/chunk/LevelChunkSection nonEmptyBlockCount S
+accessible method net/minecraft/world/level/biome/MultiNoiseBiomeSource parameters ()Lnet/minecraft/world/level/biome/Climate$ParameterList;
+accessible field net/minecraft/world/level/biome/Climate$RTree root Lnet/minecraft/world/level/biome/Climate$RTree$Node;
+accessible field net/minecraft/world/level/biome/Climate$RTree lastResult Ljava/lang/ThreadLocal;
+accessible class net/minecraft/world/level/biome/Climate$RTree$Node
+accessible field net/minecraft/world/level/biome/Climate$RTree$Node parameterSpace [Lnet/minecraft/world/level/biome/Climate$Parameter;
+accessible method net/minecraft/world/level/biome/Climate$RTree$Node distance ([J)J
+accessible method net/minecraft/world/level/biome/Climate$RTree$Node search ([JLnet/minecraft/world/level/biome/Climate$RTree$Leaf;Lnet/minecraft/world/level/biome/Climate$DistanceMetric;)Lnet/minecraft/world/level/biome/Climate$RTree$Leaf;
+accessible method net/minecraft/world/level/biome/Climate$RTree$Leaf search ([JLnet/minecraft/world/level/biome/Climate$RTree$Leaf;Lnet/minecraft/world/level/biome/Climate$DistanceMetric;)Lnet/minecraft/world/level/biome/Climate$RTree$Leaf;
+accessible method net/minecraft/world/level/biome/Climate$RTree$SubTree search ([JLnet/minecraft/world/level/biome/Climate$RTree$Leaf;Lnet/minecraft/world/level/biome/Climate$DistanceMetric;)Lnet/minecraft/world/level/biome/Climate$RTree$Leaf;
+accessible class net/minecraft/world/level/biome/Climate$RTree$Leaf
+accessible field net/minecraft/world/level/biome/Climate$RTree$Leaf value Ljava/lang/Object;
+accessible class net/minecraft/world/level/biome/Climate$RTree$SubTree
+accessible field net/minecraft/world/level/biome/Climate$RTree$SubTree children [Lnet/minecraft/world/level/biome/Climate$RTree$Node;
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$ShiftedNoise
+accessible class net/minecraft/world/level/levelgen/NoiseChunk$FlatCache
+accessible field net/minecraft/world/level/chunk/ChunkAccess noiseChunk Lnet/minecraft/world/level/levelgen/NoiseChunk;
+accessible field net/minecraft/world/level/levelgen/blending/Blender HEIGHT_BLENDING_RANGE_CHUNKS I
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$StateRule
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$BiomeConditionSource
+accessible method net/minecraft/world/level/levelgen/SurfaceRules$BiomeConditionSource canNeverMatch (Ljava/util/Set;)Z
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$BlockRuleSource
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$SequenceRuleSource
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$TestRuleSource
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$Bandlands
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$NotConditionSource
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$AbovePreliminarySurface
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$VerticalGradientConditionSource
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$YConditionSource
+accessible field net/minecraft/world/level/levelgen/SurfaceSystem defaultBlock Lnet/minecraft/world/level/block/state/BlockState;
+accessible method net/minecraft/world/level/levelgen/SurfaceSystem erodedBadlandsExtension (Lnet/minecraft/world/level/chunk/BlockColumn;IIILnet/minecraft/world/level/LevelHeightAccessor;)V
+accessible method net/minecraft/world/level/levelgen/SurfaceSystem frozenOceanExtension (ILnet/minecraft/world/level/biome/Biome;Lnet/minecraft/world/level/chunk/BlockColumn;Lnet/minecraft/core/BlockPos$MutableBlockPos;III)V
+accessible field net/minecraft/world/level/biome/BiomeManager noiseBiomeSource Lnet/minecraft/world/level/biome/BiomeManager$NoiseBiomeSource;
+accessible field net/minecraft/world/level/levelgen/synth/ImprovedNoise p [B
+accessible field net/minecraft/world/level/levelgen/synth/SimplexNoise GRADIENT [[I
+accessible field net/minecraft/world/level/levelgen/synth/PerlinNoise noiseLevels [Lnet/minecraft/world/level/levelgen/synth/ImprovedNoise;
+accessible field net/minecraft/world/level/levelgen/synth/PerlinNoise amplitudes Lit/unimi/dsi/fastutil/doubles/DoubleList;
+accessible field net/minecraft/world/level/levelgen/synth/PerlinNoise lowestFreqValueFactor D
+accessible field net/minecraft/world/level/levelgen/synth/PerlinNoise lowestFreqInputFactor D
+accessible field net/minecraft/world/level/levelgen/synth/NormalNoise first Lnet/minecraft/world/level/levelgen/synth/PerlinNoise;
+accessible field net/minecraft/world/level/levelgen/synth/NormalNoise second Lnet/minecraft/world/level/levelgen/synth/PerlinNoise;
+accessible field net/minecraft/world/level/levelgen/synth/NormalNoise valueFactor D
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise minLimitNoise Lnet/minecraft/world/level/levelgen/synth/PerlinNoise;
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise maxLimitNoise Lnet/minecraft/world/level/levelgen/synth/PerlinNoise;
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise mainNoise Lnet/minecraft/world/level/levelgen/synth/PerlinNoise;
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise xzMultiplier D
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise yMultiplier D
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise xzFactor D
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise yFactor D
+accessible field net/minecraft/world/level/levelgen/synth/BlendedNoise smearScaleMultiplier D
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$ShiftA
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$ShiftB
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Shift
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$EndIslandDensityFunction
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$BlendAlpha
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$BlendOffset
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$YClampedGradient
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Spline
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Spline$Coordinate
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$Spline$Point
+accessible field net/minecraft/world/level/levelgen/NoiseChunk firstNoiseX I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk firstNoiseZ I
+accessible field net/minecraft/world/level/levelgen/NoiseChunk noiseSizeXZ I
+accessible method net/minecraft/world/level/levelgen/NoiseChunk$NoiseInterpolator <init> (Lnet/minecraft/world/level/levelgen/NoiseChunk;Lnet/minecraft/world/level/levelgen/DensityFunction;)V
+accessible method net/minecraft/world/level/levelgen/NoiseChunk$FlatCache <init> (Lnet/minecraft/world/level/levelgen/NoiseChunk;Lnet/minecraft/world/level/levelgen/DensityFunction;Z)V
+accessible method net/minecraft/world/level/levelgen/NoiseChunk$CacheOnce <init> (Lnet/minecraft/world/level/levelgen/NoiseChunk;Lnet/minecraft/world/level/levelgen/DensityFunction;)V
+accessible method net/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell <init> (Lnet/minecraft/world/level/levelgen/NoiseChunk;Lnet/minecraft/world/level/levelgen/DensityFunction;)V
+accessible method net/minecraft/world/level/levelgen/NoiseChunk$Cache2D <init> (Lnet/minecraft/world/level/levelgen/DensityFunction;)V
+accessible field net/minecraft/world/level/levelgen/NoiseChunk cellCaches Ljava/util/List;
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$Ap2 <init> (Lnet/minecraft/world/level/levelgen/DensityFunctions$TwoArgumentSimpleFunction$Type;Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;DD)V
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$MulOrAdd <init> (Lnet/minecraft/world/level/levelgen/DensityFunctions$MulOrAdd$Type;Lnet/minecraft/world/level/levelgen/DensityFunction;DDD)V
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$Mapped <init> (Lnet/minecraft/world/level/levelgen/DensityFunctions$Mapped$Type;Lnet/minecraft/world/level/levelgen/DensityFunction;DD)V
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$Clamp <init> (Lnet/minecraft/world/level/levelgen/DensityFunction;DD)V
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$RangeChoice <init> (Lnet/minecraft/world/level/levelgen/DensityFunction;DDLnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;)V
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$ShiftedNoise <init> (Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;DDLnet/minecraft/world/level/levelgen/DensityFunction$NoiseHolder;)V
+accessible field net/minecraft/world/level/levelgen/Beardifier pieces Ljava/util/List;
+accessible field net/minecraft/world/level/levelgen/Beardifier junctions Ljava/util/List;
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer skipSamplingAboveY I
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$FindTopSurface
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$FindTopSurface <init> (Lnet/minecraft/world/level/levelgen/DensityFunction;Lnet/minecraft/world/level/levelgen/DensityFunction;II)V
+accessible field net/minecraft/world/level/levelgen/NoiseChunk beardifier Lnet/minecraft/world/level/levelgen/DensityFunctions$BeardifierOrMarker;
+accessible field net/minecraft/world/level/levelgen/Aquifer$NoiseBasedAquifer aquiferCache [Lnet/minecraft/world/level/levelgen/Aquifer$FluidStatus;
+accessible field net/minecraft/world/level/levelgen/NoiseChunk$FlatCache values [D
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$Noise <init> (Lnet/minecraft/world/level/levelgen/DensityFunction$NoiseHolder;DD)V
+accessible class net/minecraft/world/level/levelgen/DensityFunctions$IntervalSelect
+accessible method net/minecraft/world/level/levelgen/DensityFunctions$IntervalSelect <init> (Lnet/minecraft/world/level/levelgen/DensityFunction;Lit/unimi/dsi/fastutil/doubles/DoubleList;Ljava/util/List;)V
