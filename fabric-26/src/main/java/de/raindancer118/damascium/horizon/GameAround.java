@@ -23,6 +23,8 @@ public final class GameAround {
 
 	/** The last world that a server has told the place for new players of. */
 	private static WeakReference<ClientLevel> named = new WeakReference<>(null);
+	/** Whether there was no memory for the land around this world. */
+	private static boolean isOutOfRoom;
 
 	private GameAround() {}
 
@@ -31,6 +33,15 @@ public final class GameAround {
 		boolean isNew = !named.refersTo(level);
 		named = new WeakReference<>(level);
 		if (isNew && Horizon.current() == null && Horizon.isOn()) {
+			Horizon.restart();
+		}
+	}
+
+	/** All terrain is built again. Something else may draw it from now on, like after the player took off a resource pack. */
+	public static void looksChanged() {
+		if (Horizon.current() != null) {
+			Horizon.current().looksChanged();
+		} else if (!isOutOfRoom && Horizon.isOn()) {
 			Horizon.restart();
 		}
 	}
@@ -55,7 +66,8 @@ public final class GameAround {
 
 	/** Whether the graphics card has memory for anything far away. */
 	static boolean haveRoom() {
-		return FarTerrain.open();
+		isOutOfRoom = !FarTerrain.open();
+		return !isOutOfRoom;
 	}
 
 	/** @return how bright this side of a block is in full light */
@@ -74,7 +86,9 @@ public final class GameAround {
 	}
 
 	/** The player goes to another world. */
-	static void change() {}
+	static void change() {
+		isOutOfRoom = false;
+	}
 
 	/** The game ends. */
 	static void finish(long mostMillis) {}
@@ -102,6 +116,7 @@ public final class GameAround {
 		} catch (RuntimeException failure) {
 			FarTerrain.get().startOver(failure);
 			Horizon.enter(null);
+			isOutOfRoom = true;
 			return null;
 		}
 	}

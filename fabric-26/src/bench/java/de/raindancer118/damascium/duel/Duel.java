@@ -127,7 +127,7 @@ public final class Duel {
 			return;
 		}
 		if (!opened) {
-			if (Here.screen(game) != null && ++idleFrames > 60) {
+			if (Here.screen(game) != null && ++idleFrames > 60 && OwnTerrain.isOn(game)) {
 				opened = true;
 				System.out.println("DUEL start " + Costs.sinceLaunch());
 				openedAt = System.nanoTime();
@@ -293,6 +293,7 @@ public final class Duel {
 					"kill @e[type=!player]")) {
 				command(line);
 			}
+			OwnTerrain.takeOff(game);
 			seconds(2);
 		});
 		if (SWITCHES) {

@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.mixin.horizon;
 
 import com.llamalad7.mixinextras.sugar.Local;
+import de.raindancer118.damascium.horizon.GameAround;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.preview.Preview;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,8 +24,8 @@ abstract class LevelExtractorMixin {
 
 	@Inject(method = "allChanged", at = @At("HEAD"))
 	private void damascium$looksChanged(CallbackInfo ci) {
-		if (!Preview.isDrawing() && Horizon.current() != null) {
-			Horizon.current().looksChanged();
+		if (!Preview.isDrawing()) {
+			GameAround.looksChanged();
 		}
 	}
 

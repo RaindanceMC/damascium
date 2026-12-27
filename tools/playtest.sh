@@ -41,9 +41,11 @@ proof() {
 start -Dduel.proof=true
 proof
 if [[ $loader = *-26 ]]; then
-	# Once more with land beyond the render distance, which has a list and a test of its own
+	# Once more with land beyond the render distance, which has a list and a test of its own. Until the world is there, a resource pack
+	# has Minecraft draw the terrain, and the land has to come after that
 	out=$all/far; mkdir -p "$out"; echo 'horizon=32' > "$game/config/damascium.properties"
-	SPOTS=far start -Dduel.proof=true
+	SPOTS=far start -Dduel.proof=true -Dduel.ownterrain=true
+	grep -aq 'resource pack, terrain drawn by Minecraft' "$out/run.log" || fail "the resource pack changed nothing"
 	proof
 	grep -aq ' far away ' "$out/run.log" || fail "there was no land far away"
 	echo "startup test passed"; exit
