@@ -392,7 +392,11 @@ final class TileMesher {
 				boolean isLast = i + 1 == next.end(neighbour);
 				inWater(column, run, isLast ? lightOfVoid : Run.light(next.run(i + 1)), place);
 			} else {
-				show(column, Math.max(hidden, Run.bottom(run)), Run.top(run), light, false, false, place);
+				int top = Run.top(run);
+				while (i + 1 < next.end(neighbour) && Run.isSolidBelow(run, next.run(i + 1))) {
+					run = next.run(++i);
+				}
+				closeCracks(column, Math.max(hidden, Run.bottom(run)), top, light, place);
 			}
 			above = Run.bottom(run);
 			last = run;
@@ -446,6 +450,33 @@ final class TileMesher {
 				stand(Run.isClear(run) ? clearRow : solidRow, low, high, light, look, place, isDarkened && hasEdges);
 			}
 		}
+	}
+
+	/**
+	 * Adds the solid cells between two heights, which one only sees by a pixel or two. One look is enough for all that touch each other.
+	 */
+	private void closeCracks(int column, int from, int to, int light, int place) {
+		if (from >= to) {
+			return;
+		}
+		own.lower(to - 1);
+		int look = 0;
+		int high = 0;
+		int low = 0;
+		for (int i = own.next(); i < own.end() && Run.top(own.run(i)) > from; i++) {
+			long run = own.run(i);
+			if (Run.isClear(run)) {
+				continue;
+			}
+			int top = Math.min(to, Run.top(run));
+			if (top < low || high == 0) {
+				stand(solidRow, low, high, light, look, place, false);
+				high = top;
+				look = look(run, column, level == 0 ? 0 : Run.shade(run), 0);
+			}
+			low = Math.max(from, Run.bottom(run));
+		}
+		stand(solidRow, low, high, light, look, place, false);
 	}
 
 	/** @param hasEdges whether it also has to end where one of the columns in front of its neighbours does */

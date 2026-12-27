@@ -113,6 +113,11 @@ final class Run {
 		return above == 0 || isClear(above) || bottom(above) > top(run);
 	}
 
+	/** @return whether both are solid and nothing lies in between */
+	static boolean isSolidBelow(long upper, long lower) {
+		return bottom(upper) == top(lower) && !isClear(upper) && !isClear(lower);
+	}
+
 	/** @return the same with only one cell, at this height */
 	static long at(long run, int bottom) {
 		return run & ~(MOST_HEIGHT | (long) MOST_HEIGHT << TOP) | bottom | (long) (bottom + 1) << TOP;

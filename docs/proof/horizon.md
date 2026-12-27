@@ -103,6 +103,8 @@ Take a ray that comes from outside, passes the edge and meets no side. Then it p
 
 Blocks may also begin in the middle of a tile, at the border of any chunk (section 3). Cells of one block end where the blocks do, so nothing changes for them. Larger ones do not, and where such a cell is higher than the blocks before it, the way below its top was open. So in tiles that stay in their sections, the borders of chunks between larger cells count as edges, each with the lowest top along its 16 blocks (`TileMesher.borderFloor`).
 
+What is drawn only for that is seen through a gap that is a cell or two high, if at all. The proof needs it to be there, not to look like anything in particular. So solid cells on top of each other become one side there, with the look of the uppermost (`TileMesher.closeCracks`), and a meadow ends in grass instead of a thin line of dirt. In the finest tiles that is every eighth face.
+
 The same goes for the parts of a stand-in. It may meet tiles there that are two levels finer. Their ground can be lower than two of its cells, and then there is a gap below its side until that part is replaced.
 
 *Faces of different sizes.* Beside one large face may lie many small ones, whose corners are somewhere on its edge. The graphics card rounds every corner to `1/256` of a pixel in both directions. So the edge of the large face is off by at most `sqrt(2) / 512` pixels,

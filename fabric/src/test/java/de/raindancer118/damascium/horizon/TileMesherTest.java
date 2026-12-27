@@ -585,6 +585,39 @@ class TileMesherTest {
 		return y;
 	}
 
+	/** What can only be seen through a crack looks like the block on top, so all of it is one face. */
+	@Test
+	void whatClosesCracksHasOneLook() {
+		int hole = 11;
+		var lower = layered(10, hole, 6);
+		var mesher = new TileMesher(true, 0);
+		mesher.mesh(PLAIN, layered(10, hole, 10), 0, new Columns[] {lower, lower, lower, lower}, TileMesher.UNLIMITED);
+		var solid = spots(mesher.solid, 1);
+		int[] looks = {1, 1, 1, 2, 2, 3};
+		for (int place : new int[] {5, hole}) {
+			assertNull(solid.get(new Spot(FarFaces.SOUTH, place, 3, SIDE - 1)));
+			for (int y = 4; y < 10; y++) {
+				var look = solid.get(new Spot(FarFaces.SOUTH, place, y, SIDE - 1));
+				assertEquals(place == hole ? looks[y - 4] : 3, look.color, place + " at " + y);
+			}
+		}
+		// Left and right of the hole and what is seen in there: grass, dirt and two pieces of stone
+		assertEquals(2 + 4, PlainFace.of(mesher.solid).stream().filter(face -> face.side() == FarFaces.SOUTH).count());
+	}
+
+	/** @return stone, two cells of dirt and one of grass, with one column of another height */
+	private static Columns layered(int height, int hole, int heightThere) {
+		var to = new Columns.Writer(SIDE);
+		for (int column = 0; column < SIDE * SIDE; column++) {
+			int top = column == hole ? heightThere : height;
+			to.add(Run.of(top - 1, top, 3, 0, 0xF0, 0, false));
+			to.add(Run.of(top - 3, top - 1, 2, 0, 0xF0, 0, false));
+			to.add(Run.of(0, top - 3, 1, 0, 0xF0, 0, false));
+			to.endColumn(0);
+		}
+		return to.finish();
+	}
+
 	/** The numbers of two looks may follow each other like two places in a row do. */
 	@Test
 	void noFaceGoesOnInTheNextTile() {
