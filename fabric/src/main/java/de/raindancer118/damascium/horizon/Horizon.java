@@ -275,12 +275,19 @@ public final class Horizon {
 		if (real != null) {
 			return StoredWorld.folder(real);
 		}
-		var minecraft = Minecraft.getInstance();
-		var data = minecraft.getCurrentServer();
-		var name = data == null ? "server" : data.ip.replaceAll("[^A-Za-z0-9._-]", "_");
 		// Behind one address there may be several worlds with the same dimensions
-		var folder = minecraft.gameDirectory.toPath().resolve("damascium/horizon").resolve(name + "-" + GameAround.world(level));
+		var folder = Minecraft.getInstance().gameDirectory.toPath().resolve("damascium/horizon")
+				.resolve(address(level) + "-" + GameAround.world(level));
 		return StoredWorld.folder(folder, level);
+	}
+
+	/**
+	 * Minecraft only knows its current server once there is a player, and that comes after the first world.
+	 * @return that of the server, as it can be in the name of a file
+	 */
+	static String address(ClientLevel level) {
+		var server = level.connection.getServerData();
+		return server == null ? "server" : server.ip.replaceAll("[^A-Za-z0-9._-]", "_");
 	}
 
 	/** @return the world itself if it is on this computer, or null */
