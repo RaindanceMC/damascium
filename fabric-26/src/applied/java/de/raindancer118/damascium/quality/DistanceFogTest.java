@@ -1,0 +1,109 @@
+package de.raindancer118.damascium.quality;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import de.raindancer118.damascium.Details;
+import de.raindancer118.damascium.Settings;
+import net.minecraft.client.renderer.fog.FogData;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+class DistanceFogTest {
+	private final Settings settings = Settings.get();
+
+	@AfterEach
+	void defaults() {
+		settings.fog = true;
+		settings.fogStart = 100;
+	}
+
+	/** @return start and end of the fog around the player, and of the one at the end of the view */
+	private float[] fog(float start, float end) {
+		var fog = new FogData();
+		fog.environmentalStart = start;
+		fog.environmentalEnd = end;
+		fog.renderDistanceStart = 230.4F;
+		fog.renderDistanceEnd = 256;
+		DistanceFog.change(fog, settings);
+		return new float[] {fog.environmentalStart, fog.environmentalEnd, fog.renderDistanceStart, fog.renderDistanceEnd};
+	}
+
+	@Test
+	void nothingHappensAtFirst() {
+		assertArrayEquals(new float[] {0, 1024, 230.4F, 256}, fog(0, 1024));
+	}
+
+	@Test
+	void itCanBeginEarlier() {
+		settings.fogStart = 50;
+		assertArrayEquals(new float[] {0, 1024, 115.2F, 256}, fog(0, 1024));
+	}
+
+	/** With 128 chunks the haze of the overworld would hide everything behind the 64th. */
+	@Test
+	void hazeGrowsWithTheView() {
+		for (int chunks : new int[] {33, 64, 128}) {
+			for (float end : new float[] {1024, 768}) {
+				var fog = new FogData();
+				fog.environmentalStart = -160;
+				fog.environmentalEnd = end;
+				fog.renderDistanceEnd = 16 * chunks;
+				DistanceFog.change(fog, settings);
+				assertEquals((512 + 160) / (end + 160),
+						(16 * chunks - fog.environmentalStart) / (fog.environmentalEnd - fog.environmentalStart),
+						1E-5F);
+			}
+			var nether = new FogData();
+			nether.environmentalStart = 10;
+			nether.environmentalEnd = 96;
+			nether.renderDistanceEnd = 16 * chunks;
+			DistanceFog.change(nether, settings);
+			assertEquals(10, nether.environmentalStart);
+			assertEquals(96, nether.environmentalEnd);
+		}
+	}
+
+	private float[] fogWithLand(float end) {
+		var fog = new FogData();
+		fog.environmentalStart = 0;
+		fog.environmentalEnd = end;
+		fog.renderDistanceStart = 960;
+		fog.renderDistanceEnd = 1024;
+		DistanceFog.changeWithLand(fog, settings, 256);
+		return new float[] {fog.environmentalStart, fog.environmentalEnd, fog.renderDistanceStart, fog.renderDistanceEnd};
+	}
+
+	@Test
+	void withLandTheHazeBeginsBehindTheChunks() {
+		// 256 + (1024 - 256) * 1.2
+		assertArrayEquals(new float[] {256, 1177.6F, 960, 1024}, fogWithLand(1024), 1E-3F);
+		assertArrayEquals(new float[] {192, 883.2F, 960, 1024}, fogWithLand(768), 1E-3F);
+	}
+
+	@Test
+	void withLandWhatHidesSomethingStays() {
+		assertArrayEquals(new float[] {0, 96, 960, 1024}, fogWithLand(96));
+		settings.fog = false;
+		assertArrayEquals(new float[] {Details.NO_FOG, Details.NO_FOG, Details.NO_FOG, Details.NO_FOG}, fogWithLand(1024));
+	}
+
+	@Test
+	void whatHidesSomethingStays() {
+		settings.fog = false;
+		// Rain moves the end of the haze from 1024 to 768
+		for (float end : new float[] {1024, 768}) {
+			for (float at : fog(0, end)) {
+				assertTrue(at > 100_000);
+			}
+		}
+		// The Nether, a boss, water, blindness
+		for (float end : new float[] {96, 40, 5}) {
+			var fog = fog(2, end);
+			assertEquals(2, fog[0]);
+			assertEquals(end, fog[1]);
+			assertTrue(fog[2] > 100_000);
+		}
+	}
+}
