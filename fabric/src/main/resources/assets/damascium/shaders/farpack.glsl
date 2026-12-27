@@ -2,6 +2,7 @@
 #include "far.glsl"
 #include "edges.glsl"
 // PLANTS  the faces are sheets with holes
+// CUT     near the blocks, each instance is another part of a face. See docs/proof/horizon.md, 10
 // SHARED  what the blocks draw as well is only left out where they are in front of the ring of docs/proof/horizon.md, 6
 layout(std430, binding = 9) readonly buffer DamasciumEntries { FarEntry damascium_entries[]; };
 layout(std430, binding = 10) readonly buffer DamasciumBlocks { FarBlock damascium_blocks[]; };
@@ -24,6 +25,9 @@ uniform float damascium_Fine; // see farGrowth
 #ifdef SHARED
 uniform vec4 damascium_Ring; // where its first and its last pixels are, how high the sea lies above the camera, and its turn. Or all 0
 bool damascium_isShared;
+#endif
+#ifdef CUT
+uniform float damascium_CutEnd; // how many blocks away along each axis
 #endif
 uniform float damascium_Seam; // by which angle faces reach over their edges
 
@@ -88,6 +92,27 @@ vec3 damascium_overlap(vec3 from, uint side, uint along, uint across) {
 	return outwards * min(more, away * FAR_MOST_OVERLAP);
 }
 
+#ifdef CUT
+// As FarTerrain.parts expects it: 4 times 4 parts, which end where a multiple of 4 blocks does
+void damascium_cut(uvec3 inTile, uint side, uvec2 size, vec3 first) {
+	vec3 last = first + vec3(farSize(side, size.x, size.y));
+	vec3 away = max(first, -last);
+	uvec3 along = farSize(side, 1u, 0u) * (inTile & 15u);
+	uvec3 across = farSize(side, 0u, 1u) * (inTile & 15u);
+	uvec2 begin = uvec2(along.x + along.y + along.z, across.x + across.y + across.z);
+	uvec2 end = begin + size;
+	if (max(away.x, away.z) >= damascium_CutEnd || max(end.x, end.y) > 16u) {
+		damascium_gone = damascium_gone || gl_InstanceID != 0;
+		return;
+	}
+	uvec2 square = uvec2(gl_InstanceID & 3, gl_InstanceID >> 2) * 4u;
+	uvec2 from = max(square, begin);
+	uvec2 to = min(square + 4u, end);
+	damascium_gone = damascium_gone || any(greaterThanEqual(from, to));
+	damascium_part = uvec4(from - begin, to - from);
+}
+#endif
+
 void damascium_readFace() {
 #ifdef DAMASCIUM_LISTED
 	damascium_quad = damascium_Probing ? 0u : damascium_listed();
@@ -110,6 +135,9 @@ void damascium_readFace() {
 	damascium_texture = 0u;
 	damascium_isCut = false;
 	if (side >= FAR_WHOLE) {
+#ifdef CUT
+		damascium_gone = damascium_gone || gl_InstanceID != 0;
+#endif
 		return;
 	}
 	ivec3 inTile = ivec3(farPlace(damascium_face.words[0], second));
@@ -122,6 +150,9 @@ void damascium_readFace() {
 	damascium_gone = damascium_gone || damascium_isShared && length(max(abs(first.xz), abs(last.xz))) < damascium_Ring.x;
 #endif
 	damascium_part = uvec4(0u, 0u, size);
+#ifdef CUT
+	damascium_cut(uvec3(inTile), side, size, vec3(lowest - damascium_CameraBlock) - damascium_CameraOffset);
+#endif
 	iris_Extra = uvec4(third >> 24 & 31u, side, 0u, 0u);
 #ifdef CLEAR
 	ivec3 begin = lowest - damascium_CameraBlock;

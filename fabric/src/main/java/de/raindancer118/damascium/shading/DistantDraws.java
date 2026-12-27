@@ -11,6 +11,8 @@ import de.raindancer118.damascium.engine.FarPainter.Layer;
 import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.horizon.Horizon;
 import java.util.function.IntSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.SectionPos;
 import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 
@@ -33,6 +35,7 @@ final class DistantDraws {
 		var world = pipeline.world;
 		var bind = binding(distant, part);
 		var terrain = FarTerrain.get();
+		float cutEnd = distant.isCut(part) ? cutEnd() : 0;
 		if (part == distant.terrain) {
 			var ways = new FarTerrain.Ways(programs(distant, part, distant.plants, true),
 					programs(distant, distant.terrainDepth, distant.plantsDepth, distant.terrainPixels != null),
@@ -40,10 +43,16 @@ final class DistantDraws {
 			terrain.drawVisible(ways, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
 					pipeline.height(), false, pipeline.shift());
 		} else if (distant.isShadow()) {
-			terrain.drawForLight(bind, world.shadowView, world.shadowProjection, world.camera(), light(distant));
+			terrain.drawForLight(bind, world.shadowView, world.shadowProjection, world.camera(), light(distant),
+					cutEnd);
 		} else {
-			terrain.drawAll(bind, world.view, distant.projection(part), world.camera());
+			terrain.drawAll(bind, world.view, distant.projection(part), world.camera(), cutEnd);
 		}
+	}
+
+	/** Only where loaded chunks throw shadows, the player can compare them with those on far water. See docs/proof/horizon.md, 10 */
+	private static float cutEnd() {
+		return (Minecraft.getInstance().options.getEffectiveRenderDistance() + 2) * SectionPos.SECTION_SIZE;
 	}
 
 	private static FarLight light(DistantTerrain distant) {

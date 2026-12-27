@@ -306,7 +306,13 @@ So `PerPixel` does not take the corners of the face, but those of the one block 
 
 Rounded down that is the block. The pack may still move its corners. If it moves the picture by a part of a pixel, for smoother edges, the pixel may lie a bit outside of the block, and the values go on in a straight line up to a quarter of a block. If the pixel is 2 pixels away from there, the pack has bent the world itself, and it gets the whole face after all.
 
-Water is not drawn per pixel, so its surface ends after 4 blocks (`TileMesher`), where the same error is 0.13 blocks. Programs that `PerPixel` refuses get whole faces as well.
+Water is not drawn per pixel. Shorter faces would do, and with 4 blocks the same error is 0.13 blocks. But the sea is seen from the side, there 4 blocks are less than a pixel high, and every edge costs twice, because the graphics card works on squares of 2 x 2 pixels. So the faces stay as large as any other, and only a program for blocks nearby cuts them while it draws (`damascium_cut`, `FarTerrain.cutInputs`).
+
+**Lemma 10.** *The parts of a face cover it, and no two of them overlap.* `TileMesher` lets no face go over a multiple of 16 blocks of its tile where blocks may be near. So with the place of its lowest corner modulo 16, a face covers a rectangle `[b, e)` with `0 <= b < e <= 16` along both axes. Instance `4 j + i` draws `[max(4i, b), min(4i + 4, e))` along the first axis, likewise with `j` along the second, and nothing if one of them is empty. The squares of 4 x 4 blocks cover the 16 x 16 without overlapping, so their parts inside of the face do that with the face. Any other face, longer ones as well, is drawn whole by instance 0 and not at all by the rest. ∎
+
+It is only done up to `(n + 2) * 16` blocks along each axis for a render distance of `n` chunks, because beyond the chunks that are loaded there is nothing to compare with. `FarTerrain.parts` asks for 16 instances if any of the tile is nearer than that, and no face of a tile is nearer than the tile. The shadow of the water is cut like the water itself, so both are off by the same.
+
+Programs that `PerPixel` refuses get whole faces of solid terrain as well.
 
 *The shadows.* Far terrain goes into the map of shadows with the programs of the pack as well (`DistantInputs.shadowNearby`). That matters most where it is not seen: many packs darken the bottom of the sea by the water above it in that map, and without far water it was in bright sunlight right behind the last chunk. There the graphics card blends between the corners of whole faces, so by Lemma 8 they are off by up to `e` blocks to the side, and would lie in front of themselves.
 

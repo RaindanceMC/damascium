@@ -272,7 +272,8 @@ final class DistantTerrain {
 
 	private Part shadowNearby(ProgramId id, boolean isWater) {
 		var program = pipeline.dimension.terrain(id);
-		return ofShadow(program, program.name + FOR_FAR, DistantInputs.shadowNearby(corners(false, false), isWater));
+		var corners = isWater ? Sources.lines(FarTerrain.cutInputs()) : corners(false, false);
+		return ofShadow(program, program.name + FOR_FAR, DistantInputs.shadowNearby(corners, isWater));
 	}
 
 	private Stream<Part> parts() {
@@ -413,6 +414,11 @@ final class DistantTerrain {
 	/** Whether this one leaves out by itself what NearEdge leaves to the blocks. */
 	static boolean isShared(Part part) {
 		return part.uniforms == SHARED;
+	}
+
+	/** Whether it is made of {@link FarTerrain#cutInputs}. */
+	boolean isCut(Part part) {
+		return areForNear && (part == water || part == shadowOfWater);
 	}
 
 	/** Whether this pass is drawn at all. */

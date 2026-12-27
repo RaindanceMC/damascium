@@ -57,14 +57,14 @@ abstract class FarTerrainMixin {
 		GpuTimer.beginPass("far cull");
 	}
 
-	@Inject(method = "drawAll(Ljava/util/function/IntSupplier;Lde/raindancer118/damascium/engine/Viewpoint;F)V", at = @At("HEAD"))
+	@Inject(method = "drawAll(Ljava/util/function/IntSupplier;Lde/raindancer118/damascium/engine/Viewpoint;FF)V", at = @At("HEAD"))
 	private void duel$all(CallbackInfo ci) {
 		GpuTimer.beginPass("far water");
 	}
 
 	@Inject(
 			method = {"drawFaster", "findVisible", "cull",
-				"drawAll(Ljava/util/function/IntSupplier;Lde/raindancer118/damascium/engine/Viewpoint;F)V"},
+				"drawAll(Ljava/util/function/IntSupplier;Lde/raindancer118/damascium/engine/Viewpoint;FF)V"},
 			at = @At("RETURN"))
 	private void duel$done(CallbackInfo ci) {
 		GpuTimer.endPass();

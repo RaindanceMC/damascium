@@ -483,9 +483,9 @@ class TileMesherTest {
 		}
 	}
 
-	/** Packs calculate at the corners of water where it is in their map of shadows. */
+	/** Every edge on the sea costs time, most of them are less than a pixel apart. */
 	@Test
-	void surfacesOfWaterAreSmall() {
+	void surfacesOfWaterAreAsLargeAsAnyOther() {
 		var to = new Columns.Writer(SIDE);
 		for (int column = 0; column < SIDE * SIDE; column++) {
 			to.add(Run.of(2, 5, Cells.WATER, 3, 0xF0, 0, true));
@@ -496,11 +496,13 @@ class TileMesherTest {
 		var mesher = new TileMesher(true, 0);
 		for (int level = 0; level < 3; level++) {
 			mesher.mesh(PLAIN, tile, level, new Columns[4], TileMesher.inSections(level));
-			long tops = PlainFace.of(mesher.clear).stream().filter(face -> face.side() == FarFaces.UP).count();
-			assertEquals(level == 0 ? 16 : level == 1 ? 4 : 16, tops, "level " + level);
-			assertEquals(level == 0 ? 1 : level == 1 ? 4 : 16,
-					PlainFace.of(mesher.solid).stream().filter(face -> face.side() == FarFaces.UP).count());
+			assertEquals(1 << 2 * level, tops(mesher.clear), "level " + level);
+			assertEquals(1 << 2 * level, tops(mesher.solid), "level " + level);
 		}
+	}
+
+	private static long tops(FarFaces faces) {
+		return PlainFace.of(faces).stream().filter(face -> face.side() == FarFaces.UP).count();
 	}
 
 	private static boolean isHidden(Columns tile, Spot spot) {

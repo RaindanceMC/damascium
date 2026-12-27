@@ -127,6 +127,8 @@ public final class FarTerrain {
 	/** At least what every driver allows as the start of a storage buffer. */
 	private static final int STORAGE_ALIGN = 256;
 	private static final int COMMAND_BYTES = QuadLists.COMMAND_BYTES;
+	/** A face in a section has up to four times four of them. */
+	private static final int PARTS = 16;
 	/** Where a program finds which faces to draw. */
 	static final int LIST_BINDING = TerrainPasses.FIRST_STORAGE + 3;
 	/** The layers in {@link #visible}, as in fartest.glsl. */
@@ -166,7 +168,8 @@ public final class FarTerrain {
 	/** Without a shader pack nobody moves the corners. */
 	private final DepthTest stillTest = new DepthTest(null);
 	private final FarSight sight = new FarSight();
-	/** What is drawn next without a look at the depth: the first face and how many, one after the other. */
+	/** What is drawn next without a look at the depth: the first face, how many, and how often. */
+	private static final int RANGE = 3;
 	private final IntArrayList ranges = new IntArrayList();
 	/** Where the terrain nearby makes room for this one, with a shader pack. */
 	public final NearEdge edge = new NearEdge();
@@ -261,7 +264,12 @@ public final class FarTerrain {
 	 * damascium_Ring (see {@link NearEdge#describe}) and ringEnd().
 	 */
 	public static String sharedInputs() {
-		return "#define SHARED\n" + inputs(false, false) + ShaderTexts.whole("ring.glsl");
+		return "#define SHARED\n" + cutInputs() + ShaderTexts.whole("ring.glsl");
+	}
+
+	/** For large faces that blend, with a pack that expects single blocks. They are drawn in parts where the player could tell. */
+	public static String cutInputs() {
+		return "#define CUT\n" + inputs(false, false);
 	}
 
 	/** On any thread but the one that draws, a large mesh would hold up a picture for milliseconds. */
@@ -726,14 +734,20 @@ public final class FarTerrain {
 
 	/**
 	 * Draws the listed meshes as they are, for what blends.
+	 *
+	 * @param cutEnd up to how many blocks away {@link #cutInputs} draws faces in parts, 0 for any other program
 	 * @param bindProgram like those of {@link Programs}
 	 */
-	public void drawAll(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera) {
-		drawAll(bindProgram, new Viewpoint(view, projection, camera), 0);
+	public void drawAll(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, float cutEnd) {
+		drawAll(bindProgram, new Viewpoint(view, projection, camera), 0, cutEnd);
 	}
 
-	/** Draws them into a map of shadows, those that matter for it. */
-	public void drawForLight(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, FarLight light) {
+	/**
+	 * Draws them into a map of shadows, those that matter for it.
+	 *
+	 * @param cutEnd as in {@link #drawAll}, because a shadow has to be off by as much as what it falls on
+	 */
+	public void drawForLight(IntSupplier bindProgram, Matrix4f view, Matrix4f projection, Vec3 camera, FarLight light, float cutEnd) {
 		ranges.clear();
 		for (var mesh : listed) {
 			float x = (float) (mesh.x - camera.x);
@@ -744,18 +758,21 @@ public final class FarTerrain {
 			if (isNear(mesh, 0)) {
 				continue;
 			}
+			int parts = parts(mesh, camera, cutEnd);
 			for (int run = FarSight.WORDS; run < runs.length; run += FarSight.WORDS) {
 				if (light.hits(runs, run, x, y, z) && !isNear(mesh, run)) {
 					int next = run + FarSight.WORDS;
 					int begin = Quads.BLOCK * FarSight.begin(runs, run);
 					int end = next == runs.length ? mesh.count : Quads.BLOCK * FarSight.begin(runs, next);
-					addRange(mesh.first + begin, end - begin);
+					addRange(mesh.first + begin, end - begin, parts);
 				}
 			}
 		}
 		writePlaces();
 		if (!ranges.isEmpty()) {
-			bind(bindProgram, new Viewpoint(view, projection, camera), 0).set("damascium_Reach", light.reach);
+			var program = bind(bindProgram, new Viewpoint(view, projection, camera), 0);
+			program.set("damascium_Reach", light.reach);
+			program.set("damascium_CutEnd", cutEnd);
 			drawRanges();
 		}
 	}
@@ -772,39 +789,53 @@ public final class FarTerrain {
 
 	/** Like {@link #drawAll}, but in a picture of that height all faces reach over their edges by a part of a pixel. */
 	void drawWider(IntSupplier bindProgram, Viewpoint viewpoint, int height, float overlap) {
-		drawAll(bindProgram, viewpoint, seam(viewpoint, height, overlap));
+		drawAll(bindProgram, viewpoint, seam(viewpoint, height, overlap), 0);
 	}
 
-	private void drawAll(IntSupplier bindProgram, Viewpoint viewpoint, float seam) {
+	private void drawAll(IntSupplier bindProgram, Viewpoint viewpoint, float seam, float cutEnd) {
 		ranges.clear();
-		listed.forEach(mesh -> addRange(mesh.first, mesh.count));
+		listed.forEach(mesh -> addRange(mesh.first, mesh.count, parts(mesh, viewpoint.camera(), cutEnd)));
 		writePlaces();
 		if (!ranges.isEmpty()) {
-			bind(bindProgram, viewpoint, seam);
+			bind(bindProgram, viewpoint, seam).set("damascium_CutEnd", cutEnd);
 			drawRanges();
 		}
 	}
 
+	/** @return how often to draw each face of a mesh, so that damascium_cut in farpack.glsl can take another part of it each time */
+	private static int parts(Mesh mesh, Vec3 camera, float cutEnd) {
+		if (cutEnd == 0) {
+			return 1;
+		}
+		int[] all = mesh.runs;
+		double x = Math.max(mesh.x + (all[0] & 0xFFFF) - camera.x, camera.x - mesh.x - (all[1] >>> 16));
+		double z = Math.max(mesh.z + (all[1] & 0xFFFF) - camera.z, camera.z - mesh.z - (all[2] >>> 16));
+		// The shader rounds
+		return Math.max(x, z) < cutEnd + 1 ? PARTS : 1;
+	}
+
 	/** One command draws as much as possible, but the indices only reach that far. */
-	private void addRange(int first, int count) {
-		int last = ranges.size() - 1;
-		if (last > 0 && ranges.getInt(last - 1) + ranges.getInt(last) == first && ranges.getInt(last) + count <= QuadLists.CHUNK) {
-			ranges.set(last, ranges.getInt(last) + count);
+	private void addRange(int first, int count, int parts) {
+		int last = ranges.size() - RANGE;
+		if (last >= 0 && ranges.getInt(last) + ranges.getInt(last + 1) == first && ranges.getInt(last + 1) + count <= QuadLists.CHUNK
+				&& ranges.getInt(last + 2) == parts) {
+			ranges.set(last + 1, ranges.getInt(last + 1) + count);
 			return;
 		}
 		for (int at = 0; at < count; at += QuadLists.CHUNK) {
 			ranges.add(first + at);
 			ranges.add(Math.min(QuadLists.CHUNK, count - at));
+			ranges.add(parts);
 		}
 	}
 
 	private void drawRanges() {
-		int draws = ranges.size() / 2;
+		int draws = ranges.size() / RANGE;
 		int offset = numbers.take(draws * COMMAND_BYTES, 4);
 		long at = numbers.address(offset);
-		for (int i = 0; i < ranges.size(); i += 2) {
+		for (int i = 0; i < ranges.size(); i += RANGE) {
 			MemoryUtil.memPutInt(at, 6 * ranges.getInt(i + 1));
-			MemoryUtil.memPutInt(at + 4, 1);
+			MemoryUtil.memPutInt(at + 4, ranges.getInt(i + 2));
 			MemoryUtil.memPutInt(at + 8, 0);
 			MemoryUtil.memPutInt(at + 12, 4 * ranges.getInt(i));
 			MemoryUtil.memPutInt(at + 16, 0);
