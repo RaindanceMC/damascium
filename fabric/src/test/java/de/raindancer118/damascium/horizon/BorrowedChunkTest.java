@@ -85,8 +85,9 @@ class BorrowedChunkTest {
 		assertEquals(Block.getId(Blocks.SANDSTONE.defaultBlockState()), chunk.state(5, -BOTTOM + 1, 9));
 		assertEquals(0, chunk.state(5, -BOTTOM + 2, 9));
 		assertEquals(0, chunk.state(9, -BOTTOM, 5), "x and z changed places");
-		assertEquals(3, chunk.light(5, 0, 9));
-		assertEquals(7 << 4 | 1, chunk.light(5, -BOTTOM, 9));
+		assertEquals(3, chunk.light(5, -BOTTOM, 9), "above the stone");
+		assertEquals(7 << 4 | 1, chunk.light(5, -BOTTOM + 2, 9), "above the sandstone");
+		assertEquals(OPEN_SKY, chunk.light(5, -BOTTOM + 20, 9), "nothing in the way of the sky");
 		assertEquals(OPEN_SKY, chunk.light(5, HEIGHT - 1, 9), "nobody said anything about it");
 	}
 
@@ -99,6 +100,30 @@ class BorrowedChunkTest {
 		var chunk = BorrowedChunk.of(columns, world()).orElseThrow();
 
 		assertEquals(DESERT, chunk.biome(3, 0, 12));
+	}
+
+	/** Each piece comes with the light right above it, so that of the sea does not say how dark its floor is. */
+	@Test
+	void waterGetsDarkerWithEachBlock() {
+		var chunk = BorrowedChunk.of(everywhere(point(Blocks.AIR.defaultBlockState(), plains, 10, 60, 15, 0),
+				point(Blocks.WATER.defaultBlockState(), plains, 0, 10, 15, 0),
+				point(Blocks.SAND.defaultBlockState(), plains, BOTTOM, 0, 5, 2)), world()).orElseThrow();
+
+		assertEquals(OPEN_SKY, chunk.light(4, -BOTTOM + 10, 4), "above the sea");
+		assertEquals(14 << 4, chunk.light(4, -BOTTOM + 9, 4), "at its surface");
+		assertEquals(11 << 4, chunk.light(4, -BOTTOM + 6, 4) & 0xF0);
+		assertEquals(5 << 4 | 2, chunk.light(4, -BOTTOM, 4), "at the floor");
+	}
+
+	/** What is right above the air under a rock is the rock, where it is dark. */
+	@Test
+	void knowsTheLightUnderARock() {
+		var stone = Blocks.STONE.defaultBlockState();
+		var chunk = BorrowedChunk.of(everywhere(point(stone, plains, 5, 20, 15, 0),
+				point(Blocks.AIR.defaultBlockState(), plains, 0, 5, 0, 0), point(stone, plains, BOTTOM, 0, 12, 6)), world()).orElseThrow();
+
+		assertEquals(12 << 4 | 6, chunk.light(8, -BOTTOM, 8));
+		assertEquals(11 << 4 | 5, chunk.light(8, -BOTTOM + 1, 8));
 	}
 
 	/** A server may have another height than the world that was stored. */
