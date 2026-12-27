@@ -51,6 +51,7 @@ dependencies {
 	// Its list of mods opens the settings
 	modCompileOnly("maven.modrinth:modmenu:${project.modmenu_version}") { transitive = false }
 	duelMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	testImplementation "maven.modrinth:distanthorizonsapi:${project.distanthorizons_api_version}"
 	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	// Applies the mixins in tests too
@@ -101,6 +102,8 @@ tasks.register('duel', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	programArgs.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
 	// The game opens the world itself, as a launcher can ask for
 	if (Boolean.getBoolean('duel.quick')) programArgs.addAll '--quickPlaySingleplayer', 'duel'
+	// Like --quickPlayMultiplayer 127.0.0.1:25599
+	programArgs.addAll((System.getProperty('duel.args') ?: '').tokenize())
 }
 
 test {

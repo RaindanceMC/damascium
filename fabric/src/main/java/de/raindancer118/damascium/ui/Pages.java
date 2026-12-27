@@ -11,15 +11,12 @@ import de.raindancer118.damascium.batch.StaticBlockEntities;
 import de.raindancer118.damascium.effects.Effects;
 import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.engine.Engine;
-import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.ReplacedShaders;
 import de.raindancer118.damascium.helpers.ChatLines;
 import de.raindancer118.damascium.helpers.Crosshair;
 import de.raindancer118.damascium.horizon.Horizon;
-import de.raindancer118.damascium.horizon.Takeover;
 import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.models.PackModels;
-import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.shading.Shading;
 import java.util.ArrayList;
@@ -55,15 +52,6 @@ import net.minecraft.resources.ResourceLocation;
 record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, boolean isAdvanced) {
 	/** Minecraft keeps the entity distance as a factor, the slider goes in quarters of it. */
 	private static final int ENTITY_DISTANCE_PARTS = 4;
-	/** In chunks, 0 for off. */
-	private static final int[] HORIZONS = {0, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, Settings.FARTHEST_HORIZON};
-	/** Edges are off by one pixel there. */
-	private static final int FINEST_HORIZON = 8;
-	private static final int PLANTS_STEP_CHUNKS = 8;
-	/** In chunks, from very close to very far. */
-	private static final int[] HAZE_STARTS = {Settings.BEHIND_CHUNKS, 0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384,
-		512,
-		768};
 	private static final int BEACON_STEP_BLOCKS = 16;
 	/** The end of the slider, for no limit. */
 	private static final int MAX_BEACON_BLOCKS = 528;
@@ -99,9 +87,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		var settings = Settings.get();
 		var pages = new ArrayList<Pages>();
 		pages.add(distance(game.options));
-		if (hasLand()) {
-			pages.add(land(settings));
-		}
+		LandPages.everyday(settings).ifPresent(pages::add);
 		pages.add(quality(settings, game));
 		if (PackFolder.packs != null) {
 			pages.add(PackPages.everyday(settings, PackFolder.packs, openPackSettings));
@@ -118,9 +104,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		var game = Minecraft.getInstance();
 		var settings = Settings.get();
 		var pages = new ArrayList<Pages>();
-		if (hasLand() && (Horizon.isPossible() || FarTerrain.isPossible())) {
-			pages.add(moreLand(settings));
-		}
+		LandPages.advanced(settings).ifPresent(pages::add);
 		pages.add(moreQuality(settings, game));
 		pages.add(details(settings, game));
 		pages.add(motion(settings));
@@ -135,7 +119,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	}
 
 	private static Pages distance(Options options) {
-		return new Pages(Words.of("page.distance"), Icon.WORLD, List.of(
+		return new Pages(Words.of("page.distance"), Shading.lacksDistance() ? Words.of("note.packHorizon") : "", Icon.WORLD, List.of(
 				List.of(
 						renderDistance(options.renderDistance()),
 						Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
@@ -145,120 +129,6 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 								n -> options.entityDistanceScaling().set(n / (double) ENTITY_DISTANCE_PARTS))),
 				List.of(
 						Option.pick("clouds", options.cloudStatus(), value -> {}, CloudStatus.OFF, CloudStatus.FAST, CloudStatus.FANCY))));
-	}
-
-	/** Whether anything is to be seen beyond the render distance, whoever draws it. */
-	private static boolean hasLand() {
-		return Horizon.isPossible() || Platform.isLoaded("distanthorizons") && Takeover.isPossible();
-	}
-
-	/** The world beyond the render distance, whoever has it. */
-	private static Pages land(Settings settings) {
-		boolean isOwn = Horizon.isPossible();
-		var groups = new ArrayList<List<Option<?>>>();
-		groups.add(isOwn ? horizon(settings) : List.of(takeover()));
-		if (FarTerrain.isPossible()) {
-			groups.add(List.of(
-					own("horizonHaze", 0, 500, 10, Pages::percentOrOff, () -> settings.horizonHaze, n -> settings.horizonHaze = n),
-					own("horizonHazeStart", 0, HAZE_STARTS.length - 1, 1, Pages::hazeStart,
-							() -> stepOf(HAZE_STARTS, settings.horizonHazeStart),
-							n -> settings.horizonHazeStart = HAZE_STARTS[n])));
-			var light = new ArrayList<Option<?>>();
-			if (isOwn) {
-				light.add(own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on));
-				light.add(own("mixesBorder", () -> settings.mixesBorder, on -> settings.mixesBorder = on));
-			}
-			light.add(own("horizonShadows", () -> settings.horizonShadows, on -> settings.horizonShadows = on));
-			light.add(own("horizonReflections", 0, 200, 5, Pages::percentOrOff, () -> settings.horizonReflections,
-					n -> settings.horizonReflections = n));
-			groups.add(light);
-		}
-		return new Pages(Words.of("page.land"), Icon.LAND, groups);
-	}
-
-	private static Pages moreLand(Settings settings) {
-		var groups = new ArrayList<List<Option<?>>>();
-		if (Horizon.isPossible()) {
-			groups.add(detailOfLand(settings));
-		}
-		if (FarTerrain.isPossible()) {
-			groups.add(colorOfLand(settings));
-			groups.add(farWater(settings));
-		}
-		return new Pages(Words.of("page.land"), Icon.LAND, groups);
-	}
-
-	private static Option<?> takeover() {
-		return new Option.Toggle(Words.of("option.takeover"), About.of("takeover"),
-				() -> Takeover.count() == 0 ? "" : Words.of("unit.chunks", Takeover.count()), Takeover::isRunning, on -> {
-					if (on) {
-						Takeover.start();
-					} else {
-						Takeover.stop();
-					}
-				});
-	}
-
-	private static List<Option<?>> horizon(Settings settings) {
-		return List.of(
-				own("horizon", 0, HORIZONS.length - 1, 1, n -> n == 0 ? Words.of("value.off") : Words.of("unit.chunks", HORIZONS[n]),
-						() -> stepOf(HORIZONS, settings.horizon), n -> {
-							settings.horizon = HORIZONS[n];
-							Horizon.restart();
-						}),
-				own("sketches", () -> settings.sketches, on -> {
-					settings.sketches = on;
-					Horizon.restart();
-				}),
-				own("explores", () -> settings.explores, on -> {
-					settings.explores = on;
-					Horizon.restart();
-				}));
-	}
-
-	private static List<Option<?>> detailOfLand(Settings settings) {
-		return List.of(
-				own("horizonDetail", 1, FINEST_HORIZON, 1, n -> Integer.toString(n), () -> FINEST_HORIZON + 1 - settings.horizonError,
-						n -> settings.horizonError = FINEST_HORIZON + 1 - n),
-				own("horizonPlants", 0, Settings.ALL_PLANTS, PLANTS_STEP_CHUNKS,
-						n -> n == Settings.ALL_PLANTS ? Words.of("value.everywhere")
-								: n == 0 ? Words.of("value.nowhere")
-										: Words.of("unit.chunks", n),
-						() -> settings.horizonPlants, n -> settings.horizonPlants = n),
-				own("horizonTextures", () -> settings.horizonTextures, on -> settings.horizonTextures = on),
-				own("horizonPace", 0, 2, 1, oneOf("value.gentle", "value.normal", "value.fast"), () -> settings.horizonPace,
-						n -> settings.horizonPace = n));
-	}
-
-	private static String hazeStart(int step) {
-		int chunks = HAZE_STARTS[step];
-		if (chunks == Settings.BEHIND_CHUNKS) {
-			return Words.of("value.behindChunks");
-		}
-		return chunks == 0 ? Words.of("value.atYou") : Words.of("unit.chunks", chunks);
-	}
-
-	/** @return the last step that is not farther away, since any number may stand in the file */
-	private static int stepOf(int[] steps, int chunks) {
-		int step = Arrays.binarySearch(steps, chunks);
-		return step < 0 ? -step - 2 : step;
-	}
-
-	private static List<Option<?>> colorOfLand(Settings settings) {
-		return List.of(
-				own("horizonColor", 0, 200, 5, n -> n + " %", () -> settings.horizonColor, n -> settings.horizonColor = n),
-				own("horizonBrightness", 50, 150, 5, n -> n + " %", () -> settings.horizonBrightness, n -> settings.horizonBrightness = n),
-				own("horizonWarmth", -100, 100, 10, n -> n > 0 ? "+" + n + " %" : n + " %", () -> settings.horizonWarmth,
-						n -> settings.horizonWarmth = n));
-	}
-
-	private static List<Option<?>> farWater(Settings settings) {
-		return List.of(
-				own("horizonClearness", 0, 200, 5, n -> n + " %", () -> settings.horizonClearness, n -> settings.horizonClearness = n),
-				own("horizonWaves", 0, 200, 5, n -> n == 0 ? Words.of("value.likeNearby") : n + " %", () -> settings.horizonWaves,
-						n -> settings.horizonWaves = n),
-				own("horizonWaveSize", 50, 300, 10, n -> n + " %", () -> settings.horizonWaveSize, n -> settings.horizonWaveSize = n),
-				own("horizonWaveSpeed", 0, 300, 10, n -> n + " %", () -> settings.horizonWaveSpeed, n -> settings.horizonWaveSpeed = n));
 	}
 
 	/** The slider counts the steps of {@link Distance}, not chunks. */
@@ -750,7 +620,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	}
 
 	/** @return the label for values that count from 0 */
-	private static Function<Integer, String> oneOf(String... keys) {
+	static Function<Integer, String> oneOf(String... keys) {
 		return n -> Words.of(keys[n]);
 	}
 
@@ -758,7 +628,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		return number == 0 ? Words.of("value.automatic") : Integer.toString(number);
 	}
 
-	private static String percentOrOff(int percent) {
+	static String percentOrOff(int percent) {
 		return percent == 0 ? Words.of("value.off") : percent + " %";
 	}
 

@@ -16,7 +16,6 @@ import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.Pipelines;
 import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.looks.BlockLooks;
-import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
 import java.util.Arrays;
 import de.raindancer118.damascium.shading.Shading;
@@ -94,9 +93,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		if (PackFolder.packs != null) {
 			pages.add(2, PackPages.everyday(settings, PackFolder.packs, openPackSettings));
 		}
-		if (Horizon.isPossible()) {
-			pages.add(1, LandPages.everyday(settings));
-		}
+		LandPages.everyday(settings).ifPresent(page -> pages.add(1, page));
 		return pages;
 	}
 
@@ -110,15 +107,12 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		if (PackFolder.packs != null) {
 			pages.add(3, PackPages.advanced(settings, PackFolder.packs, openPrepared));
 		}
-		if (Horizon.isPossible()) {
-			pages.add(0, LandPages.advanced(settings));
-		}
+		LandPages.advanced(settings).ifPresent(page -> pages.add(0, page));
 		return pages;
 	}
 
 	private static Pages distance(Options options) {
-		var note = whoIsMissing(Shading.isOn(), Platform.isLoaded("distanthorizons"));
-		return new Pages(Words.of("page.distance"), note.isEmpty() ? "" : Words.of(note), Icon.WORLD, List.of(
+		return new Pages(Words.of("page.distance"), Shading.lacksDistance() ? Words.of("note.packHorizon") : "", Icon.WORLD, List.of(
 				List.of(
 						renderDistance(options.renderDistance()),
 						Option.range("simulationDistance", options.simulationDistance(), 5, 32, 1, true, n -> Words.of("unit.chunks", n)),
@@ -614,11 +608,6 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	/** @return the name of a note if somebody else draws the terrain than the player may think, or nothing */
 	static String whoDraws(boolean hasPack, boolean isReplaced) {
 		return hasPack ? "note.packTerrain" : isReplaced ? "note.replaced" : "";
-	}
-
-	/** @return the name of a note if a pack leaves out what another mod draws, or nothing */
-	static String whoIsMissing(boolean hasPack, boolean hasDistantHorizons) {
-		return hasPack && hasDistantHorizons ? "note.packHorizon" : "";
 	}
 
 	/** An option that only Damascium has. */

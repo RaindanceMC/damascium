@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import de.raindancer118.damascium.Settings;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -24,10 +26,22 @@ class PagesTest {
 	void everyOptionIsOnOnePage() throws IOException {
 		var seen = new HashSet<String>();
 		var option = Pattern.compile("(?:own|action|likeGraphics|Option\\.\\w+|About\\.of)\\(\"([a-zA-Z]+)\"");
-		for (var match : option.matcher(Files.readString(UI.resolve("Pages.java"))).results().toList()) {
+		var pages = Files.readString(UI.resolve("Pages.java")) + Files.readString(UI.resolve("LandPages.java"));
+		for (var match : option.matcher(pages).results().toList()) {
 			assertTrue(seen.add(match.group(1)), match.group(1));
 		}
 		assertTrue(seen.size() > 90, "only " + seen.size());
+	}
+
+	/** They change the picture, so there has to be a way to them. */
+	@Test
+	void everySettingOfDistantLandHasAnOption() throws IOException {
+		var page = Files.readString(UI.resolve("LandPages.java"));
+		// This one only belongs to servers
+		var missing = Stream.of(Settings.class.getFields()).map(Field::getName)
+				.filter(name -> name.matches("horizon.*|.*Horizon|.*Border") && !name.equals("sendsHorizon"))
+				.filter(name -> !page.contains("settings." + name)).toList();
+		assertEquals(java.util.List.of(), missing);
 	}
 
 	@Test

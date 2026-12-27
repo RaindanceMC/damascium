@@ -16,12 +16,11 @@ One jar for each version and loader:
 
 ## What differs for players
 
-All of them have the terrain engine, shader packs and the one that comes with the mod, distant land, the atmosphere, the living world, mobs from resource packs, the extras and the same settings. This is not the same everywhere:
+All of them have the terrain engine, shader packs and the one that comes with the mod, distant land, land of Distant Horizons with and without a pack, the atmosphere, the living world, mobs from resource packs, the extras and the same settings. This is not the same everywhere:
 
 | | 1.21, 1.21.1 | 1.21.11 to 26.4.1 |
 |---|---|---|
-| Distant Horizons | works with and without a shader pack | works without one. With a pack it stays hidden, and the page *Distance* says so. The distant land of Damascium works with both |
-| What Distant Horizons has stored of a server | becomes distant land of Damascium | stays with Distant Horizons |
+| Distant Horizons with a shader pack | everything it draws | its land and water. Its own clouds and the beams of distant beacons are missing |
 | Several worlds behind the address of one server | each has distant land of its own | the same. Since 26.4 servers no longer tell them apart, so there two of them share it if they have the same dimensions, heights and place for new players |
 | Create | works, on NeoForge | has no version for them |
 | Shader packs | OpenGL 4.5 | the same. From 26.2 on Minecraft prefers Vulkan. Damascium takes OpenGL while a pack is on, unless you chose Vulkan yourself |

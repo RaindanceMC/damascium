@@ -88,10 +88,17 @@ public final class GameAround {
 	/** The player goes to another world. */
 	static void change() {
 		isOutOfRoom = false;
+		if (ARE_SHADOWED) {
+			Takeover.stop();
+		}
 	}
 
 	/** The game ends. */
-	static void finish(long mostMillis) {}
+	static void finish(long mostMillis) {
+		if (ARE_SHADOWED) {
+			Takeover.finish(mostMillis);
+		}
+	}
 
 	/**
 	 * Before the terrain nearby is drawn.

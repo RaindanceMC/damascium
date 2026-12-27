@@ -2,8 +2,13 @@ package de.raindancer118.damascium.ui;
 
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.horizon.Horizon;
+import de.raindancer118.damascium.horizon.Takeover;
+import de.raindancer118.damascium.platform.Platform;
+import de.raindancer118.damascium.shading.Shading;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /** The settings for the world beyond the render distance. */
 final class LandPages {
@@ -19,26 +24,73 @@ final class LandPages {
 
 	private LandPages() {}
 
-	static Pages everyday(Settings settings) {
-		return new Pages(Words.of("page.land"), "", Icon.LAND, List.of(horizon(settings), List.of(
-				Pages.own("horizonHaze", 0, 500, 10, Pages::percentOrOff, () -> settings.horizonHaze, n -> settings.horizonHaze = n),
-				Pages.own("horizonHazeStart", 0, HAZE_STARTS.length - 1, 1, LandPages::hazeStart,
-						() -> stepOf(HAZE_STARTS, settings.horizonHazeStart), n -> settings.horizonHazeStart = HAZE_STARTS[n])),
-				light(settings)));
+	/** Distant Horizons takes the place of our own land. Then there are only settings for what a shader pack makes of it. */
+	private static boolean isDrawnByUs() {
+		return Horizon.isPossible() || Platform.isLoaded("distanthorizons") && Shading.isOn();
+	}
+
+	private static boolean isAnyToTakeOver() {
+		return Platform.isLoaded("distanthorizons") && Takeover.isPossible();
+	}
+
+	/** @return empty if there is nothing to set */
+	static Optional<Pages> everyday(Settings settings) {
+		var groups = new ArrayList<List<Option<?>>>();
+		if (Horizon.isPossible()) {
+			groups.add(horizon(settings));
+		} else if (isAnyToTakeOver()) {
+			groups.add(List.of(takeover()));
+		}
+		if (isDrawnByUs()) {
+			groups.add(List.of(
+					Pages.own("horizonHaze", 0, 500, 10, Pages::percentOrOff, () -> settings.horizonHaze, n -> settings.horizonHaze = n),
+					Pages.own("horizonHazeStart", 0, HAZE_STARTS.length - 1, 1, LandPages::hazeStart,
+							() -> stepOf(HAZE_STARTS, settings.horizonHazeStart),
+							n -> settings.horizonHazeStart = HAZE_STARTS[n])));
+			groups.add(light(settings));
+		}
+		return page(groups);
+	}
+
+	/** @return empty if there is nothing to set */
+	static Optional<Pages> advanced(Settings settings) {
+		var groups = new ArrayList<List<Option<?>>>();
+		if (Horizon.isPossible()) {
+			groups.add(detailOfLand(settings));
+		}
+		if (isDrawnByUs()) {
+			groups.add(colorOfLand(settings));
+			groups.add(farWater(settings));
+		}
+		return page(groups);
+	}
+
+	private static Optional<Pages> page(List<List<Option<?>>> groups) {
+		return groups.isEmpty() ? Optional.empty() : Optional.of(new Pages(Words.of("page.land"), "", Icon.LAND, groups));
 	}
 
 	/** What shader packs do with it. */
 	private static List<Option<?>> light(Settings settings) {
-		return List.of(
-				Pages.own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on),
-				Pages.own("mixesBorder", () -> settings.mixesBorder, on -> settings.mixesBorder = on),
-				Pages.own("horizonShadows", () -> settings.horizonShadows, on -> settings.horizonShadows = on),
-				Pages.own("horizonReflections", 0, 200, 5, Pages::percentOrOff, () -> settings.horizonReflections,
-						n -> settings.horizonReflections = n));
+		var options = new ArrayList<Option<?>>();
+		if (Horizon.isPossible()) {
+			options.add(Pages.own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on));
+			options.add(Pages.own("mixesBorder", () -> settings.mixesBorder, on -> settings.mixesBorder = on));
+		}
+		options.add(Pages.own("horizonShadows", () -> settings.horizonShadows, on -> settings.horizonShadows = on));
+		options.add(Pages.own("horizonReflections", 0, 200, 5, Pages::percentOrOff, () -> settings.horizonReflections,
+				n -> settings.horizonReflections = n));
+		return options;
 	}
 
-	static Pages advanced(Settings settings) {
-		return new Pages(Words.of("page.land"), "", Icon.LAND, List.of(detailOfLand(settings), colorOfLand(settings), farWater(settings)));
+	private static Option<?> takeover() {
+		return new Option.Toggle(Words.of("option.takeover"), About.of("takeover"),
+				() -> Takeover.count() == 0 ? "" : Words.of("unit.chunks", Takeover.count()), Takeover::isRunning, on -> {
+					if (on) {
+						Takeover.start();
+					} else {
+						Takeover.stop();
+					}
+				});
 	}
 
 	private static List<Option<?>> horizon(Settings settings) {
