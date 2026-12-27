@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.horizon;
 
 import com.seibel.distanthorizons.api.DhApi;
+import com.seibel.distanthorizons.api.interfaces.data.IDhApiTerrainDataCache;
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +39,7 @@ public final class Takeover implements Supply {
 	private volatile int lastRing;
 	private volatile boolean isDone;
 
-	private Takeover(IDhApiLevelWrapper level, BorrowedChunk.World world, ChunkPos player) {
+	Takeover(IDhApiLevelWrapper level, BorrowedChunk.World world, ChunkPos player) {
 		this.level = level;
 		this.world = world;
 		rings = new Rings(Math.floorDiv(player.x, CHUNKS), Math.floorDiv(player.z, CHUNKS), FARTHEST);
@@ -54,9 +55,9 @@ public final class Takeover implements Supply {
 		return current != null && !current.isDone;
 	}
 
-	/** @return how many chunks there are so far, or 0 */
+	/** @return how many chunks there are so far, or -1 if nobody has asked for them */
 	public static int count() {
-		return current == null ? 0 : current.found.get();
+		return current == null ? -1 : current.found.get();
 	}
 
 	public static void start() {
@@ -120,20 +121,22 @@ public final class Takeover implements Supply {
 				isDone = true;
 				break;
 			}
+			// Theirs are as large as our tiles, so each has to be loaded only once. Without a cache they refuse
+			var cache = DhApi.Delayed.terrainRepo.createSoftCache();
 			for (int i = 0; i < CHUNKS * CHUNKS; i++) {
 				var pos = new ChunkPos(TileKey.x(tile) * CHUNKS + i % CHUNKS, TileKey.z(tile) * CHUNKS + i / CHUNKS);
 				if (isKnown.test(pos)) {
 					lastRing = ring;
 				} else {
-					chunks.add(scanner -> read(pos, ring).map(scanner));
+					chunks.add(scanner -> read(pos, ring, cache).map(scanner));
 				}
 			}
 		}
 		return chunks;
 	}
 
-	private Optional<Found> read(ChunkPos pos, int ring) {
-		var chunk = DhApi.Delayed.terrainRepo.getAllTerrainDataAtChunkPos(level, pos.x, pos.z, null);
+	private Optional<Found> read(ChunkPos pos, int ring, IDhApiTerrainDataCache cache) {
+		var chunk = DhApi.Delayed.terrainRepo.getAllTerrainDataAtChunkPos(level, pos.x, pos.z, cache);
 		if (!chunk.success || chunk.payload == null) {
 			return Optional.empty();
 		}

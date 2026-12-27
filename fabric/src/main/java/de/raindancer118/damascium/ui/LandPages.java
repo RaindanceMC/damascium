@@ -84,7 +84,7 @@ final class LandPages {
 
 	private static Option<?> takeover() {
 		return new Option.Toggle(Words.of("option.takeover"), About.of("takeover"),
-				() -> Takeover.count() == 0 ? "" : Words.of("unit.chunks", Takeover.count()), Takeover::isRunning, on -> {
+				() -> Takeover.count() < 0 ? "" : Words.of("unit.chunks", Takeover.count()), Takeover::isRunning, on -> {
 					if (on) {
 						Takeover.start();
 					} else {

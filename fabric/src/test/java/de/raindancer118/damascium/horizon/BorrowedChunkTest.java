@@ -8,6 +8,7 @@ import com.seibel.distanthorizons.api.interfaces.block.IDhApiBlockStateWrapper;
 import com.seibel.distanthorizons.api.objects.data.DhApiTerrainDataPoint;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.function.BiFunction;
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -38,13 +39,18 @@ class BorrowedChunkTest {
 	}
 
 	/** Theirs hand out what they wrap, and know whether it is air. */
-	private static <T> T wrap(Class<T> type, Object inside, boolean isAir) {
-		return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (proxy, method, arguments) -> switch (method
-				.getName()) {
+	static <T> T wrap(Class<T> type, Object inside, boolean isAir) {
+		return answer(type, (method, arguments) -> switch (method) {
 			case "getWrappedMcObject" -> inside;
 			case "isAir" -> isAir;
-			default -> throw new UnsupportedOperationException(method.getName());
-		}));
+			default -> throw new UnsupportedOperationException(method);
+		});
+	}
+
+	/** @param answers takes the name of a method and what it is called with */
+	static <T> T answer(Class<T> type, BiFunction<String, Object[], Object> answers) {
+		return type.cast(Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type},
+				(proxy, method, arguments) -> answers.apply(method.getName(), arguments)));
 	}
 
 	private static DhApiTerrainDataPoint point(BlockState state, IDhApiBiomeWrapper biome, int from, int to, int sky, int block) {

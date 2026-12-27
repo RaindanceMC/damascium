@@ -82,7 +82,7 @@ assertEquals(2, COMPLAINTS.size(), COMPLAINTS::toString);	COMPLAINTS.removeIf(co
 .x, CHUNKS)	.x(), CHUNKS)
 .z, CHUNKS)	.z(), CHUNKS)
 isKnown(pos.x, pos.z)	isKnown(pos.x(), pos.z())
-(level, pos.x, pos.z, null)	(level, pos.x(), pos.z(), null)
+(level, pos.x, pos.z, cache)	(level, pos.x(), pos.z(), cache)
 ("c." + pos.x + "." + pos.z + ".mcc")	("c." + pos.x() + "." + pos.z() + ".mcc")
 * SIDE - place.x, (z + 0.5) * SIDE - place.z)	* SIDE - place.x(), (z + 0.5) * SIDE - place.z())
 to.writeResourceLocation(	to.writeIdentifier(
