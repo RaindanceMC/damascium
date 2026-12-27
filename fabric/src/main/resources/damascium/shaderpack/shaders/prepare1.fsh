@@ -87,7 +87,7 @@ void main() {
 	}
 	vec3 direction = vec3(disc * 2.0, 1.0 - out_).xzy / (1.0 + out_);
 	if (!hasSkylight) {
-		light = vec4(endNebula(direction) * END_NEBULA / 100.0, 0.12);
+		light = vec4(END_NEBULA > 0 ? endNebula(direction) * END_NEBULA / 100.0 : vec3(0.0), 0.12);
 		return;
 	}
 	vec3 color = vec3(0.0);
