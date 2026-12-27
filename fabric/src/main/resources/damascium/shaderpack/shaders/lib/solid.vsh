@@ -3,6 +3,7 @@
 // MATERIAL  what it is otherwise
 // TEXT  names above heads, and what else people write into the air
 // MAPPED  resource packs may say more about it, see lib/maps.glsl
+// ROUNDED  the light goes by the normals of all corners. Capes are cloth, see damascium.smoothNormals
 #include "/lib/common.glsl"
 #if RESOURCE_MAPS == 0
 #undef MAPPED
@@ -28,6 +29,9 @@ uniform sampler2D gameLight;
 out vec4 tint;
 out vec4 place; // in the texture, and the light
 flat out vec2 surface; // normal, and material with smoothness
+#ifdef ROUNDED
+out vec3 rounded;
+#endif
 #ifdef MAPPED
 in vec4 at_tangent;
 flat out vec4 along; // where u grows in the world, and whether v goes the other way round
@@ -81,6 +85,9 @@ void main() {
 	sprite = vec4(mc_midTexCoord, abs(gl_MultiTexCoord0.xy - mc_midTexCoord));
 	fromEye = mat3(gbufferModelViewInverse) * view.xyz;
 #endif
+#endif
+#ifdef ROUNDED
+	rounded = normal;
 #endif
 	surface = vec2(packNormal(normal), pack2(vec2(float(max(material, 0)) / 255.0, 0.0)));
 	gl_Position = gl_ProjectionMatrix * view;

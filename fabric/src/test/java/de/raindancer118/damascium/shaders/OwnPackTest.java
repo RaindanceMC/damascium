@@ -204,6 +204,20 @@ public class OwnPackTest {
 		assertTrue(found >= 3 * DIMENSIONS.size(), found + " looks at the last picture");
 	}
 
+	/** Capes only get a normal for every corner because this pack says that it blends them. */
+	@Test
+	void foldsOfCapesAreSoft() throws IOException {
+		try (var pack = open(Map.of(), true)) {
+			assertTrue(pack.properties().hasSmoothNormals);
+			for (var dimension : DIMENSIONS) {
+				var shader = pack.dimension(dimension).program(ProgramId.ENTITIES).translate(RealPackTest.pulled(), AlphaTest.OFF);
+				var fragment = shader.sources.get(Stage.FRAGMENT);
+				assertTrue(fragment.contains("rounded"), dimension);
+				assertFalse(fragment.contains("flat in vec3"), dimension);
+			}
+		}
+	}
+
 	/** An option that nobody can find is of no use, and one without a name looks like a mistake. */
 	@Test
 	void everyOptionHasAPlaceAndANameInBothLanguages() throws IOException {

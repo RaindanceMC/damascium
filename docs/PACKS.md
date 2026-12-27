@@ -94,6 +94,14 @@ Each column stands for something that has just fallen in, a seed as well as a ho
 
 Names above heads and text displays come with `gbuffers_text`, and with `gbuffers_text_see_through` where they show through walls. That second one draws first, without a depth: a dark area and faint letters. A pack that gives light afterwards can leave the light of the wall as it is and only change the color. Without them it is `gbuffers_entities_translucent` for both. The letters on signs belong to `gbuffers_block_translucent`.
 
+## Capes
+
+With *Capes bend like cloth* a cape has folds. Every corner of one of its faces gets the same normal, because many packs take that of one corner for a whole triangle. A pack whose `gbuffers_entities` blends the normal between the corners, without `flat`, can ask for one per corner. The folds are soft then:
+
+```properties
+damascium.smoothNormals = true
+```
+
 ## Distant land
 
 *Distant land* of Damascium is drawn with the programs that a pack has for Distant Horizons: `dh_terrain`, `dh_water` and `dh_shadow`, with the same uniforms and materials. A pack does not need to know who draws. In clear air `fogStart` and `fogEnd` are out of sight then, as with Distant Horizons: the fog is up to the pack.

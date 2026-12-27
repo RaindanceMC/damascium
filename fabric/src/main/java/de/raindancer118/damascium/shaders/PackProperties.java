@@ -57,6 +57,7 @@ public final class PackProperties {
 	private static final String SHIFT = "damascium.shift";
 	private static final String SHADOW_PICTURES = "damascium.shadowPictures";
 	private static final String PLAIN_WATER = "damascium.plainWater";
+	private static final String SMOOTH_NORMALS = "damascium.smoothNormals";
 	private static final int MOST_IMAGES = 16;
 	private static final int LAST_STORAGE = 8;
 
@@ -80,6 +81,8 @@ public final class PackProperties {
 	public final int shadowPictures;
 	/** Whether dh_water gets the color of the biome alone, without the texture of water in it. */
 	public final boolean hasPlainWater;
+	/** Whether gbuffers_entities blends the normals of the corners across a face. */
+	public final boolean hasSmoothNormals;
 	public final Map<Integer, Storage> storages = new TreeMap<>();
 	/** By stage, then by the name of the sampler whose place they take. */
 	public final Map<TextureStage, Map<String, List<TextureSource>>> textures = new HashMap<>();
@@ -119,6 +122,7 @@ public final class PackProperties {
 		shift = words(values.get(SHIFT));
 		shadowPictures = number(SHADOW_PICTURES, 1);
 		hasPlainWater = flag(PLAIN_WATER, false);
+		hasSmoothNormals = flag(SMOOTH_NORMALS, false);
 		values.forEach((key, value) -> {
 			try {
 				entry(key, value.trim());

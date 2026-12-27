@@ -340,6 +340,11 @@ public final class Shading {
 		return pipeline;
 	}
 
+	/** Whether the light on a face goes by the normals of all its corners. Many packs take that of one corner for a whole triangle. */
+	public static boolean roundsFaces() {
+		return pipeline == null || pipeline.properties.hasSmoothNormals;
+	}
+
 	/** @return how far away the depth of the picture has to end, in blocks, or 0 if that is up to Minecraft */
 	public static float endOfDepth() {
 		return pipeline == null ? 0 : pipeline.world.distance.endOfDepth();

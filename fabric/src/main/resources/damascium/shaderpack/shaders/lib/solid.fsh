@@ -1,6 +1,7 @@
 // Writes down what is there, see lib/solid.vsh
 // WITHOUT_HOLES  the texture covers all of it
 // MAPPED  resource packs may say more about it, see lib/maps.glsl
+// ROUNDED  the normal is blended between the corners
 // KEEPS_LIGHT  what lies behind stays in its light and only gets another color. Leaves a 0 where it was, for the sky
 // SCATTERED  see-through, but it has to be there before anything gets its light. So only some of its pixels are drawn, others each time
 #include "/lib/common.glsl"
@@ -22,6 +23,9 @@ uniform int frameCounter;
 in vec4 tint;
 in vec4 place;
 flat in vec2 surface;
+#ifdef ROUNDED
+in vec3 rounded;
+#endif
 #ifdef MAPPED
 #include "/lib/maps.glsl"
 #endif
@@ -37,7 +41,11 @@ void main() {
 	vec2 uv = place.xy;
 #ifdef MAPPED
 	mat2 change = mat2(dFdx(uv), dFdy(uv));
+#ifdef ROUNDED
+	vec3 normal = normalize(rounded);
+#else
 	vec3 normal = unpackNormal(surface.x);
+#endif
 	vec3 other = cross(along.xyz, normal) * along.w;
 #if defined TERRAIN && PARALLAX > 0
 	uv = below(uv, normal, along.xyz, other, change);
@@ -72,6 +80,9 @@ void main() {
 	data = vec4(0.0);
 #else
 	data = vec4(pack2(place.zw), surface, 1.0);
+#ifdef ROUNDED
+	data.y = packNormal(normalize(rounded));
+#endif
 #endif
 #ifdef MAPPED
 	vec3 slope;
