@@ -45,7 +45,7 @@ class DistantInputsTest {
 			uvec4 iris_Place = uvec4(gl_VertexID); vec4 iris_Color = vec4(1); uvec4 iris_Extra = uvec4(0);
 			vec3 damascium_from = vec3(0); vec2 damascium_onFace = vec2(0); uvec2 damascium_pattern = uvec2(1);
 			uvec2 damascium_end = uvec2(0); uvec4 damascium_part = uvec4(1); bool damascium_isCut = false; uint damascium_side = 1u;
-			struct FarEntry { uint words[5]; }; struct FarPlace { ivec3 corner; uint isListed; };
+			struct FarEntry { uint words[5]; }; struct FarPlace { ivec3 corner; uint about; };
 			FarEntry damascium_face = FarEntry(uint[5](0u, 0u, 0u, 0u, 0u)); FarPlace damascium_section = FarPlace(ivec3(0), 1u);
 			uniform ivec3 damascium_CameraBlock; uniform vec3 damascium_CameraOffset; uint damascium_corners[6] = uint[6](0u, 0u, 0u, 0u, 0u, 0u);
 			uvec3 farPlace(uint first, uint second) { return uvec3(first, second, 0u); }

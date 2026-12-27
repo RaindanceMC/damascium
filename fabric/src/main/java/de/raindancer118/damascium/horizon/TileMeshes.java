@@ -17,6 +17,8 @@ final class TileMeshes {
 		FarTerrain.Mesh plants;
 		/** See {@link SharedRing#tell}. */
 		int known;
+		/** See {@link TileTree.Tiles#isInParts}. */
+		boolean isInParts;
 		private boolean isOnItsWay;
 		/** The world has changed since. What is there gets drawn until the new one comes. */
 		private boolean isOutdated = true;
@@ -57,6 +59,12 @@ final class TileMeshes {
 		return onTheirWay;
 	}
 
+	/** Somebody should build it once more, in another way. */
+	void askAgain(long tile) {
+		var entry = entries.get(tile);
+		entry.isOutdated |= !entry.isOnItsWay;
+	}
+
 	/** @return whether somebody should build it now. From then on it counts as on its way */
 	boolean ask(long tile) {
 		var entry = entries.get(tile);
@@ -82,6 +90,7 @@ final class TileMeshes {
 		entry.clear = add(built.clear(), false);
 		entry.plants = add(built.plants(), true);
 		entry.known = built.known();
+		entry.isInParts = built.longest() <= TileKey.SIDE / Parts.ALONG;
 		entry.state = entry.solid == null && entry.clear == null ? State.NOTHING : State.READY;
 	}
 

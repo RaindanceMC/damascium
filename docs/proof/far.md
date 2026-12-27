@@ -25,7 +25,7 @@ it is a permutation (`FarQuadsTest`). For opaque faces the order only decides wh
 
 In one picture let `S` be the sections Distant Horizons lists, and `D` the bits of the entries that the last picture found.
 
-1. Every entry of `D` that lies in a section of `S` is drawn. `farpack.glsl` asks `FarPlace.isListed` for that, so nothing of a section shows up that has made way for a finer one.
+1. Every entry of `D` that lies in a section of `S` is drawn. `farpack.glsl` asks `FAR_LISTED` in `FarPlace.about` for that, so nothing of a section shows up that has made way for a finer one.
 2. `far.csh` goes over the blocks of 32 entries of `S`. A block goes on unless its box is out of view, hidden or turned away. `FarSight` has left out those of which it is certain that they would not go on.
 3. `pick.csh` does the same with each entry of these blocks. What could be seen gets its bit for the next picture. If it is not in `D`, it is drawn now.
 

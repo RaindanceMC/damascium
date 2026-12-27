@@ -99,7 +99,11 @@ final class DistantDraws {
 		var frustum = distant.isShadow() ? LightView.map(world.shadowProjection, world.shadowView)
 				: isOpaque ? null : new FrustumIntersection(seen(distant.pipeline), false);
 		var layer = !isOpaque ? Layer.CLEAR : part == distant.terrain && distant.plants != null ? Layer.OPAQUE : Layer.SOLID;
-		if (Horizon.current().listForPack(layer, frustum, world.camera(), DistantTerrain.isShared(part))) {
+		var horizon = Horizon.current();
+		boolean isAnything = distant.isShadow()
+				? horizon.listForShadow(layer, frustum, world.camera(), distant.pipeline.terrain.shadowReach())
+				: horizon.listForPack(layer, frustum, world.camera(), DistantTerrain.isShared(part));
+		if (isAnything) {
 			draw(distant, part, isOpaque);
 			distant.end();
 		}

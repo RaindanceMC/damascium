@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.horizon.TileTree.State;
+import it.unimi.dsi.fastutil.longs.LongList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /** The theorem is in docs/proof/horizon.md, 3. */
@@ -17,10 +19,29 @@ class TileTreeTest {
 
 	private final Random random = new Random(7);
 	private final Map<Long, State> states = new HashMap<>();
+	private boolean isInParts = true;
+
+	private TileTree treeOf(ToStates tiles) {
+		return new TileTree(new TileTree.Tiles() {
+			@Override
+			public State state(long tile) {
+				return tiles.state(tile);
+			}
+
+			@Override
+			public boolean isInParts(long tile) {
+				return isInParts;
+			}
+		});
+	}
+
+	private interface ToStates {
+		State state(long tile);
+	}
 
 	@Test
 	void everyPlaceIsDrawnOnceAndFineEnough() {
-		var tree = new TileTree(tile -> State.READY);
+		var tree = treeOf(tile -> State.READY);
 		for (int round = 0; round < 20; round++) {
 			double x = random.nextDouble(-1E5, 1E5);
 			double z = random.nextDouble(-1E5, 1E5);
@@ -44,9 +65,10 @@ class TileTreeTest {
 	@Test
 	void nothingIsDrawnTwiceHoweverMuchIsMissing() {
 		for (int round = 0; round < 60; round++) {
+			isInParts = round % 3 > 0;
 			states.clear();
 			double missing = random.nextDouble();
-			var tree = new TileTree(tile -> states.computeIfAbsent(tile, any -> randomState(missing)));
+			var tree = treeOf(tile -> states.computeIfAbsent(tile, any -> randomState(missing)));
 			double x = random.nextDouble(-1E5, 1E5);
 			double z = random.nextDouble(-1E5, 1E5);
 			tree.select(x, z, REACH, CELL);
@@ -105,7 +127,7 @@ class TileTreeTest {
 
 	@Test
 	void fewCoarseTilesCoverEverythingAtFirst() {
-		var tree = new TileTree(tile -> states.getOrDefault(tile, State.MISSING));
+		var tree = treeOf(tile -> states.getOrDefault(tile, State.MISSING));
 		tree.select(0, 0, REACH, CELL);
 		assertTrue(tree.standIns.size() * 8 < tree.wanted.size(), tree.standIns.size() + " for " + tree.wanted.size());
 		tree.standIns.forEach(tile -> states.put(tile, State.READY));
@@ -120,7 +142,7 @@ class TileTreeTest {
 
 	@Test
 	void nothingGetsCoarserAgain() {
-		var tree = new TileTree(tile -> states.getOrDefault(tile, State.MISSING));
+		var tree = treeOf(tile -> states.getOrDefault(tile, State.MISSING));
 		tree.select(0, 0, REACH, CELL);
 		var wanted = tree.wanted.toLongArray();
 		tree.standIns.forEach(tile -> states.put(tile, State.READY));
@@ -140,15 +162,50 @@ class TileTreeTest {
 		// Something new comes into reach
 		states.put(wanted[last], State.MISSING);
 		tree.select(0, 0, REACH, CELL);
-		assertEquals(last, tree.drawn.size());
+		assertEquals(wanted.length, tree.drawn.size());
+		assertTrue(tree.drawn.containsAll(LongList.of(wanted).subList(0, last)), "the others stay");
 		assertTrue(tree.standIns.isEmpty());
+	}
+
+	/** What finer tiles are there for is never coarse, however much is missing beside them. */
+	@Test
+	void whatIsThereIsDrawn() {
+		int fine = 0;
+		for (int round = 0; round < 30; round++) {
+			states.clear();
+			double missing = random.nextDouble();
+			var tree = treeOf(tile -> states.computeIfAbsent(tile, any -> random.nextDouble() < missing ? State.MISSING : State.READY));
+			tree.select(0, 0, REACH, CELL);
+			for (int i = 0; i < 2000; i++) {
+				double angle = random.nextDouble(2 * Math.PI);
+				double distance = random.nextDouble(REACH);
+				double x = distance * Math.cos(angle);
+				double z = distance * Math.sin(angle);
+				int level = TileTree.root(REACH, CELL);
+				while (level > 0 && TileKey.distance(tileAt(level, x, z), 0, 0) < CELL * (1 << level)) {
+					level--;
+				}
+				long best = tileAt(level, x, z);
+				// Something even coarser that is still there from before leaves out larger parts
+				boolean isAnyCoarser = IntStream.rangeClosed(level + 3, TileTree.root(REACH, CELL))
+						.anyMatch(coarser -> states.get(tileAt(coarser, x, z)) == State.READY);
+				boolean hasUsualStandIn = states.get(tileAt(level + 2, x, z)) != State.MISSING;
+				if (states.get(best) == State.READY && hasUsualStandIn && !isAnyCoarser) {
+					fine++;
+					// Four that are missing one of them may still be a single one
+					boolean isDrawn = tree.drawn.contains(best) || tree.drawn.contains(TileKey.parent(best));
+					assertTrue(isDrawn && owners(tree, x, z) == 1, "level " + level);
+				}
+			}
+		}
+		assertTrue(fine > 1000, fine + " places");
 	}
 
 	/** Whoever climbs high enough needs the tiles below as well, but sees the blocks until they are there. */
 	@Test
 	void nothingCoarseStandsInForBlocksThatAreThere() {
 		double near = 200;
-		var tree = new TileTree(tile -> {
+		var tree = treeOf(tile -> {
 			int size = TileKey.blocks(TileKey.level(tile));
 			boolean isNear = Math.hypot(farther(TileKey.x(tile), size), farther(TileKey.z(tile), size)) < near;
 			return isNear ? State.SHOWN : State.READY;
@@ -160,6 +217,44 @@ class TileTreeTest {
 		tree.drawn.forEach(tile -> assertTrue(TileKey.level(tile) == 0 || TileKey.distance(tile, 0, 0) >= CELL, "coarse"));
 	}
 
+	/** The first tile beyond the blocks is still on its way. */
+	@Test
+	void nothingCoarseLiesOnBlocksIfSomethingBesideThemIsMissing() {
+		double near = 200;
+		var tree = treeOf(tile -> {
+			int size = TileKey.blocks(TileKey.level(tile));
+			boolean isNear = Math.hypot(farther(TileKey.x(tile), size), farther(TileKey.z(tile), size)) < near;
+			return isNear ? State.SHOWN : TileKey.level(tile) < 2 ? State.MISSING : State.READY;
+		});
+		tree.select(0, 0, REACH, CELL);
+		assertTrue(tree.isCovered());
+		assertEquals(0, owners(tree, 30, 30));
+		assertEquals(0, owners(tree, 120, -120));
+		assertEquals(1, owners(tree, 200, 200));
+		isInParts = false;
+		tree.select(0, 0, REACH, CELL);
+		assertEquals(1, owners(tree, 30, 30), "better coarse than a hole beside the blocks");
+	}
+
+	@Test
+	void partsAreThoseOfTilesTwoLevelsFiner() {
+		long tile = TileKey.of(5, -3, 2);
+		for (int child = 0; child < 4; child++) {
+			long finer = TileKey.child(tile, child);
+			assertEquals(Parts.ALL, Parts.ofParent(0, Parts.ALL) | Parts.ofParent(1, Parts.ALL) | Parts.ofParent(2, Parts.ALL)
+					| Parts.ofParent(3, Parts.ALL));
+			assertEquals(4, Integer.bitCount(Parts.ofParent(child, Parts.ALL)));
+			assertTrue((Parts.ofParent(child, Parts.ALL) >> Parts.of(tile, finer) & 1) != 0);
+			for (int i = 0; i < 4; i++) {
+				long finest = TileKey.child(finer, i);
+				assertEquals(1 << Parts.of(tile, finest),
+						Parts.ofParent(child, Parts.ofParent(i, Parts.ALL) | 1 << Parts.of(finer, finest)));
+				assertEquals(Parts.of(tile, finest), Parts.of(tile, TileKey.child(TileKey.child(finest, 3), 3)));
+				assertEquals(0, Parts.ofParent(child, Parts.ofParent(i, Parts.ALL) & ~(1 << Parts.of(finer, finest))));
+			}
+		}
+	}
+
 	private static double farther(int place, int size) {
 		return Math.max(Math.abs((double) place * size), Math.abs((place + 1.0) * size));
 	}
@@ -167,7 +262,7 @@ class TileTreeTest {
 	@Test
 	void theFinerOnesStayUntilTheCoarseOneIsThere() {
 		long coarse = TileKey.at(1, 1000, 0);
-		var tree = new TileTree(tile -> tile == coarse ? State.MISSING : State.READY);
+		var tree = treeOf(tile -> tile == coarse ? State.MISSING : State.READY);
 		tree.select(0, 0, REACH, CELL);
 		assertEquals(1, tree.wanted.size());
 		assertEquals(coarse, tree.wanted.getLong(0));
@@ -179,7 +274,8 @@ class TileTreeTest {
 	private static int owners(TileTree tree, double x, double z) {
 		int owners = 0;
 		for (long tile : tree.drawn) {
-			owners += tileAt(TileKey.level(tile), x, z) == tile ? 1 : 0;
+			boolean isThere = tileAt(TileKey.level(tile), x, z) == tile;
+			owners += isThere && (tree.finer(tile) >> Parts.of(tile, tileAt(0, x, z)) & 1) == 0 ? 1 : 0;
 		}
 		return owners;
 	}

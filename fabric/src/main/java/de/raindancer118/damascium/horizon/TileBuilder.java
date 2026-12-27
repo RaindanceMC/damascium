@@ -16,16 +16,18 @@ final class TileBuilder {
 	/**
 	 * The faces of a tile, ready for the graphics card. Whoever gets one has to {@link #free} what it does not give away.
 	 *
+	 * @param longest see {@link TileMesher#mesh}
 	 * @param known see {@link Columns#knownCells}
 	 * @param solid null if there are none, and so for the others
 	 */
-	record Built(long tile, int known, FarTerrain.Packed solid, FarTerrain.Packed clear, FarTerrain.Packed plants) {
+	record Built(long tile, int longest, int known, FarTerrain.Packed solid, FarTerrain.Packed clear, FarTerrain.Packed plants) {
 		static Built nothing(long tile) {
-			return new Built(tile, 0, null, null, null);
+			return new Built(tile, 1, 0, null, null, null);
 		}
 
-		private static Built of(long tile, Columns columns, TileMesher from) {
-			return new Built(tile, columns.knownCells(SharedRing.CELLS), packed(from.solid), packed(from.clear), packed(from.plants));
+		private static Built of(long tile, int longest, Columns columns, TileMesher from) {
+			return new Built(tile, longest, columns.knownCells(SharedRing.CELLS), packed(from.solid), packed(from.clear),
+					packed(from.plants));
 		}
 
 		private static FarTerrain.Packed packed(FarFaces faces) {
@@ -68,12 +70,16 @@ final class TileBuilder {
 		this.substances = substances;
 	}
 
-	/** Somebody gets the faces with {@link #next}. */
-	void build(long tile, boolean staysInSections, int blendRadius) {
+	/**
+	 * Somebody gets the faces with {@link #next}.
+	 *
+	 * @param longest see {@link TileMesher#mesh}
+	 */
+	void build(long tile, int longest, int blendRadius) {
 		keeper.now(data -> {
 			boolean isOnItsWay = false;
 			try {
-				isOnItsWay = start(data, tile, staysInSections, blendRadius);
+				isOnItsWay = start(data, tile, longest, blendRadius);
 			} finally {
 				if (!isOnItsWay) {
 					finish(Built.nothing(tile));
@@ -105,13 +111,13 @@ final class TileBuilder {
 	}
 
 	/** @return whether there is something to find */
-	private boolean start(TileData data, long tile, boolean staysInSections, int blendRadius) {
+	private boolean start(TileData data, long tile, int longest, int blendRadius) {
 		var known = data.get(tile);
 		var knownNeighbours = Arrays.stream(neighbours(tile)).mapToObj(data::get).toArray(Columns[]::new);
 		if (needsSketch(known) || Arrays.stream(knownNeighbours).anyMatch(this::needsSketch)) {
 			var missing = sketch.prepare(withNeighbours(tile));
 			if (missing != null) {
-				missing.thenRun(() -> build(tile, staysInSections, blendRadius));
+				missing.thenRun(() -> build(tile, longest, blendRadius));
 				return true;
 			}
 		}
@@ -129,8 +135,8 @@ final class TileBuilder {
 				Arrays.setAll(neighbours, i -> filled(next[i], knownNeighbours[i], substances));
 				var looks = substances.new Looks();
 				looks.open(tile, columns, neighbours, blendRadius);
-				mesher.mesh(looks, columns, TileKey.level(tile), neighbours, staysInSections);
-				built = Built.of(tile, columns, mesher);
+				mesher.mesh(looks, columns, TileKey.level(tile), neighbours, longest);
+				built = Built.of(tile, longest, columns, mesher);
 			} finally {
 				meshers.add(mesher);
 				finish(built);

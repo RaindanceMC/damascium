@@ -98,6 +98,9 @@ public final class FarTerrain {
 	private static final int LISTED = 1;
 	/** Together with {@link #LISTED}, if its faces have a texture instead of a second color. */
 	private static final int TEXTURED = 2;
+	/** From this bit on, how large its parts are, as an exponent of 2. After that follows one bit for each part that others draw. */
+	private static final int PART_SIZE = 8;
+	private static final int FINER = 16;
 	/**
 	 * What {@link #drawVisible} draws with. Each of these binds a program with all it needs but the corners, and returns its number.
 	 *
@@ -442,6 +445,15 @@ public final class FarTerrain {
 
 	/** @param x of the corner that all places in the mesh are counted from, in the world */
 	public void list(Mesh mesh, int x, int y, int z) {
+		list(mesh, x, y, z, 0, 1);
+	}
+
+	/**
+	 * @param finer what to leave out because others are drawn there: of a square of 4 by 4 parts that begins at the corner, one bit for
+	 * each, along x first. No face may go from one part into the next
+	 * @param part how many blocks each of them is long, a power of 2
+	 */
+	public void list(Mesh mesh, int x, int y, int z, int finer, int part) {
 		if (mesh.packing != null) {
 			waiting.remove(mesh);
 			store(mesh);
@@ -452,7 +464,8 @@ public final class FarTerrain {
 			mesh.z = z;
 			listed.add(mesh);
 			newPlaces.putInt(mesh.id * PLACE_BYTES, x).putInt(mesh.id * PLACE_BYTES + 4, y).putInt(mesh.id * PLACE_BYTES + 8, z)
-					.putInt(mesh.id * PLACE_BYTES + 12, mesh.areTextured ? LISTED | TEXTURED : LISTED);
+					.putInt(mesh.id * PLACE_BYTES + 12, (mesh.areTextured ? LISTED | TEXTURED : LISTED)
+							| Integer.numberOfTrailingZeros(part) << PART_SIZE | finer << FINER);
 		}
 	}
 

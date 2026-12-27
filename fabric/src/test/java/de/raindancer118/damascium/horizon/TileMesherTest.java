@@ -210,7 +210,7 @@ class TileMesherTest {
 			int level = random.nextInt(4);
 			var tile = Cells.columns(random, SIDE, HEIGHT);
 			var mesher = new TileMesher(true, 0);
-			mesher.mesh(LOOKS, tile, level, new Columns[4], false);
+			mesher.mesh(LOOKS, tile, level, new Columns[4], TileMesher.UNLIMITED);
 			var solid = spots(mesher.solid, 1 << level);
 			var clear = spots(mesher.clear, 1 << level);
 			for (int i = 0; i < SIDE * SIDE * HEIGHT * 6; i++) {
@@ -227,7 +227,7 @@ class TileMesherTest {
 		for (int round = 0; round < 40; round++) {
 			var tile = Cells.grown(Cells.columns(random, SIDE, HEIGHT), random, HEIGHT);
 			var mesher = new TileMesher(true, 0);
-			mesher.mesh(LOOKS, tile, 0, new Columns[4], random.nextBoolean());
+			mesher.mesh(LOOKS, tile, 0, new Columns[4], random.nextBoolean() ? TileMesher.UNLIMITED : TileMesher.inSections(0));
 			var plants = spots(mesher.plants, 1);
 			for (int i = 0; i < SIDE * SIDE * HEIGHT; i++) {
 				int x = i % SIDE;
@@ -243,7 +243,7 @@ class TileMesherTest {
 				}
 			}
 			assertTrue(plants.isEmpty());
-			mesher.mesh(LOOKS, tile, 1, new Columns[4], false);
+			mesher.mesh(LOOKS, tile, 1, new Columns[4], TileMesher.UNLIMITED);
 			assertEquals(0, mesher.plants.count(), "coarser ones have none");
 		}
 	}
@@ -335,10 +335,10 @@ class TileMesherTest {
 		for (int round = 0; round < 20; round++) {
 			var all = Cells.columns(random, 3 * SIDE, HEIGHT);
 			var mesher = new TileMesher(true, 0);
-			mesher.mesh(LOOKS, all, 0, new Columns[4], false);
+			mesher.mesh(LOOKS, all, 0, new Columns[4], TileMesher.UNLIMITED);
 			var expected = spots(mesher.solid, 1);
 			var neighbours = new Columns[] {part(all, 1, 0), part(all, 1, 2), part(all, 0, 1), part(all, 2, 1)};
-			mesher.mesh(LOOKS, part(all, 1, 1), 0, neighbours, false);
+			mesher.mesh(LOOKS, part(all, 1, 1), 0, neighbours, TileMesher.UNLIMITED);
 			var found = spots(mesher.solid, 1);
 			expected.forEach((spot, look) -> {
 				var own = new Spot(spot.side, spot.x - SIDE, spot.y, spot.z - SIDE);
@@ -374,7 +374,7 @@ class TileMesherTest {
 				neighbours[i] = Cells.columns(random, SIDE, HEIGHT);
 			}
 			var mesher = new TileMesher(true, 0);
-			mesher.mesh(LOOKS, tile, 0, neighbours, false);
+			mesher.mesh(LOOKS, tile, 0, neighbours, TileMesher.UNLIMITED);
 			var solid = spots(mesher.solid, 1);
 			var clear = spots(mesher.clear, 1);
 			for (int side = 2; side < 6; side++) {
@@ -436,7 +436,7 @@ class TileMesherTest {
 			to.add(Run.of(0, 2, 1, 5, 0, 0, false));
 			to.endColumn(0);
 			var mesher = new TileMesher(true, 0);
-			mesher.mesh(LOOKS, to.finish(), level, new Columns[4], false);
+			mesher.mesh(LOOKS, to.finish(), level, new Columns[4], TileMesher.UNLIMITED);
 			int[] heights = new int[2];
 			for (int kind = 0; kind < 2; kind++) {
 				var faces = kind == 0 ? mesher.solid : mesher.clear;
@@ -448,14 +448,29 @@ class TileMesherTest {
 	}
 
 	@Test
+	void facesEndWithTheirPartIfTheyHaveTo() {
+		var random = new Random(8);
+		for (int level = 2; level < 8; level++) {
+			var mesher = new TileMesher(true, 0);
+			mesher.mesh(LOOKS, Cells.columns(random, TileKey.SIDE, HEIGHT), level, new Columns[4], TileKey.SIDE / Parts.ALONG);
+			int shift = 4 + level;
+			for (var face : PlainFace.of(mesher.solid)) {
+				for (int[] ends : extent(face)) {
+					assertTrue(ends[0] == ends[1] || ends[0] >> shift == ends[1] - 1 >> shift, face.toString());
+				}
+			}
+		}
+	}
+
+	@Test
 	void facesEndWithTheirSectionIfTheyHaveTo() {
 		var random = new Random(6);
 		for (int level = 0; level < 6; level++) {
 			var tile = Cells.columns(random, SIDE, HEIGHT);
 			var mesher = new TileMesher(true, 0);
-			mesher.mesh(LOOKS, tile, level, new Columns[4], false);
+			mesher.mesh(LOOKS, tile, level, new Columns[4], TileMesher.UNLIMITED);
 			var expected = spots(mesher.solid, 1 << level);
-			mesher.mesh(LOOKS, tile, level, new Columns[4], true);
+			mesher.mesh(LOOKS, tile, level, new Columns[4], TileMesher.inSections(level));
 			var found = spots(mesher.solid, 1 << level);
 			// Coarse ones also have sides that only show next to blocks
 			found.keySet().removeIf(spot -> isHidden(tile, spot) && !expected.containsKey(spot));
@@ -480,7 +495,7 @@ class TileMesherTest {
 		var tile = to.finish();
 		var mesher = new TileMesher(true, 0);
 		for (int level = 0; level < 3; level++) {
-			mesher.mesh(PLAIN, tile, level, new Columns[4], true);
+			mesher.mesh(PLAIN, tile, level, new Columns[4], TileMesher.inSections(level));
 			long tops = PlainFace.of(mesher.clear).stream().filter(face -> face.side() == FarFaces.UP).count();
 			assertEquals(level == 0 ? 16 : level == 1 ? 4 : 16, tops, "level " + level);
 			assertEquals(level == 0 ? 1 : level == 1 ? 4 : 16,
@@ -492,15 +507,17 @@ class TileMesherTest {
 		return isSolid(tile, spot, STEPS[spot.side], 0, 0);
 	}
 
-	/** Blocks may begin at the border of any chunk, and those of a coarse tile do not end where they do. */
+	/** Blocks may begin at the border of any chunk, and cells of a coarse tile do not end where they do. */
 	@Test
-	void coarseTilesAreClosedWhereverBlocksMayBegin() {
+	void coarseTilesAreClosedWhereverSomethingElseMayBegin() {
 		var random = new Random(9);
-		for (int level = 0; level < 5; level++) {
-			int chunk = 16 >> level;
+		for (int round = 0; round < 8; round++) {
+			// The last ones only end where a finer tile may begin
+			int level = round < 5 ? round : round - 2;
+			int chunk = round < 5 ? TileMesher.inSections(level) : SIDE / 2;
 			var tile = Cells.columns(random, SIDE, HEIGHT);
 			var mesher = new TileMesher(true, 0);
-			mesher.mesh(LOOKS, tile, level, new Columns[4], true);
+			mesher.mesh(LOOKS, tile, level, new Columns[4], chunk);
 			var solid = spots(mesher.solid, 1 << level);
 			int hidden = 0;
 			for (int i = 0; i < 4 * SIDE * SIDE; i++) {
@@ -551,7 +568,7 @@ class TileMesherTest {
 			to.endColumn(0);
 		}
 		var mesher = new TileMesher(true, 0);
-		mesher.mesh(PLAIN, to.finish(), 1, new Columns[4], false);
+		mesher.mesh(PLAIN, to.finish(), 1, new Columns[4], TileMesher.UNLIMITED);
 		for (var face : PlainFace.of(mesher.solid)) {
 			int[][] extent = extent(face);
 			assertTrue(extent[0][1] <= 2 * side && extent[2][1] <= 2 * side, face.toString());

@@ -39,14 +39,17 @@ vec3 farReach(vec3 from, vec3 size, uint sides) {
 	return min(reach, away * FAR_MOST_OVERLAP) * vec3(greaterThan(steepest, vec3(0.0)));
 }
 
-// Whether the blocks themselves are drawn. See docs/proof/horizon.md, 3
-bool farIsNear(uint block, uvec3 low, uint side) {
+// Whether the blocks themselves are drawn, or finer tiles. See docs/proof/horizon.md, 3
+bool farIsReplaced(uint block, uvec3 low, uint side) {
+	FarPlace place = places[blocks[block].words[3] & 0xFFFFFFu];
+	if (farIsFiner(place, ivec3(low), side)) {
+		return true;
+	}
 	FarPlace first = places[0];
 	if (first.corner.y == 0) {
 		return false;
 	}
-	ivec3 corner = places[blocks[block].words[3] & 0xFFFFFFu].corner + ivec3(low);
-	int bit = farBit(farSection(corner, side), first, places[first.corner.x]);
+	int bit = farBit(farSection(place.corner + ivec3(low), side), first, places[first.corner.x]);
 	return bit >= 0 && farIsSet(places[first.corner.x + 1 + (bit >> 7)], uint(bit));
 }
 

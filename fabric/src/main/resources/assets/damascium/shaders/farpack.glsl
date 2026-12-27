@@ -100,10 +100,10 @@ void damascium_readFace() {
 	uint third = damascium_face.words[2];
 	uint side = farSide(third);
 	damascium_side = side;
-	damascium_isTextured = damascium_section.isListed == 3u;
+	damascium_isTextured = (damascium_section.about & FAR_TEXTURED) != 0u;
 	damascium_gone = side == FAR_REST;
 #ifdef DAMASCIUM_LISTED
-	damascium_gone = damascium_gone || damascium_section.isListed == 0u;
+	damascium_gone = damascium_gone || (damascium_section.about & FAR_LISTED) == 0u;
 #endif
 	damascium_onFace = vec2(0.0);
 	damascium_pattern = uvec2(0u);
@@ -112,8 +112,9 @@ void damascium_readFace() {
 	if (side >= FAR_WHOLE) {
 		return;
 	}
-	ivec3 lowest = damascium_section.corner + ivec3(farPlace(damascium_face.words[0], second));
-	damascium_gone = damascium_gone || damascium_isReplaced(lowest, side);
+	ivec3 inTile = ivec3(farPlace(damascium_face.words[0], second));
+	ivec3 lowest = damascium_section.corner + inTile;
+	damascium_gone = damascium_gone || farIsFiner(damascium_section, inTile, side) || damascium_isReplaced(lowest, side);
 	uvec2 size = uvec2(second >> 16, third & 0xFFFFu);
 #ifdef SHARED
 	vec3 first = vec3(lowest - damascium_CameraBlock) - damascium_CameraOffset;

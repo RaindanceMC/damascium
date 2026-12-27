@@ -1,7 +1,7 @@
 package de.raindancer118.damascium.horizon;
 
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 
 /** Decides which tiles are drawn: fine ones nearby, coarse ones far away, and never two in the same place. See docs/proof/horizon.md, 3. */
 final class TileTree {
@@ -20,10 +20,15 @@ final class TileTree {
 
 	interface Tiles {
 		State state(long tile);
+
+		/**
+		 * Whether no face of this one, which is ready, goes from one of its {@link Parts} into the next. Asked about those that stand in.
+		 */
+		boolean isInParts(long tile);
 	}
 
 	private static final double DIAGONAL = Math.sqrt(3);
-	/** A tile that is so many levels coarser stands in for 16 others until all of them are there. */
+	/** A tile that is so many levels coarser stands in for 16 others, for each of them until it is there. */
 	private static final int COARSER = 2;
 
 	private final Tiles tiles;
@@ -35,9 +40,8 @@ final class TileTree {
 	final LongArrayList wanted = new LongArrayList();
 	/** What would hide most of what is missing for now. */
 	final LongArrayList standIns = new LongArrayList();
-	/** Stand-ins that nobody needs any more. Where something new comes into reach, the others stay as fine as they are. */
-	private LongOpenHashSet replaced = new LongOpenHashSet();
-	private LongOpenHashSet replacedBefore = new LongOpenHashSet();
+	/** Which {@link Parts} of a stand-in are left to finer tiles. */
+	private final Long2IntOpenHashMap finer = new Long2IntOpenHashMap();
 	private boolean isCovered;
 	private double x;
 	private double z;
@@ -72,16 +76,13 @@ final class TileTree {
 		empty.clear();
 		wanted.clear();
 		standIns.clear();
-		var free = replacedBefore;
-		replacedBefore = replaced;
-		replaced = free;
-		replaced.clear();
+		finer.clear();
 		isCovered = true;
 		int level = root(reach, cellDistance);
 		int size = TileKey.blocks(level);
 		for (int tileZ = (int) Math.floor((z - reach) / size); tileZ <= Math.floor((z + reach) / size); tileZ++) {
 			for (int tileX = (int) Math.floor((x - reach) / size); tileX <= Math.floor((x + reach) / size); tileX++) {
-				isCovered &= visit(TileKey.of(level, tileX, tileZ));
+				isCovered &= visit(TileKey.of(level, tileX, tileZ)) == Parts.ALL;
 			}
 		}
 	}
@@ -89,6 +90,16 @@ final class TileTree {
 	/** @return whether something is drawn wherever there is anything, however coarse it is */
 	boolean isCovered() {
 		return isCovered;
+	}
+
+	/** @return the {@link Parts} of a tile in {@link #drawn} that others are drawn in */
+	int finer(long tile) {
+		return finer.get(tile);
+	}
+
+	/** @return whether this tile is too coarse for where it is, and even one of the next finer level would be */
+	boolean onlyStandsIn(long tile) {
+		return onlyStandsIn(TileKey.level(tile), TileKey.distance(tile, x, z));
 	}
 
 	/** @return the coarsest level that is good enough anywhere in reach */
@@ -105,11 +116,11 @@ final class TileTree {
 		return Math.min(TileKey.HIGHEST_LEVEL, coarsest(reach, cellDistance) + COARSER);
 	}
 
-	/** @return whether nothing is missing there any more */
-	private boolean visit(long tile) {
+	/** @return the {@link Parts} of it where nothing is missing any more */
+	private int visit(long tile) {
 		double distance = TileKey.distance(tile, x, z);
 		if (distance > reach) {
-			return true;
+			return Parts.ALL;
 		}
 		if (onlyStandsIn(TileKey.level(tile), distance)) {
 			return visitStandIn(tile);
@@ -119,28 +130,26 @@ final class TileTree {
 			empty.add(tile);
 		}
 		if (state == State.NOTHING || state == State.HIDDEN) {
-			return true;
+			return Parts.ALL;
 		}
 		int level = TileKey.level(tile);
 		if (level > 0 && distance < cell * (1 << level)) {
 			int before = drawn.size();
-			if (visitFiner(tile)) {
-				return true;
-			}
-			if (state == State.READY) {
+			int covered = visitFiner(tile);
+			if (covered != Parts.ALL && state == State.READY) {
 				drawn.size(before);
 				drawn.add(tile);
-				return true;
+				return Parts.ALL;
 			}
-			return false;
+			return covered;
 		}
 		if (state == State.READY) {
 			drawn.add(tile);
-			return true;
+			return Parts.ALL;
 		}
 		wanted.add(tile);
 		// Whoever came from there still has the finer ones
-		return level > 0 && replace(tile) || state == State.SHOWN;
+		return level > 0 && replace(tile) || state == State.SHOWN ? Parts.ALL : 0;
 	}
 
 	/** @return whether even the next finer level is too coarse at this distance */
@@ -148,29 +157,39 @@ final class TileTree {
 		return level >= COARSER && distance < cell * (1 << level - 1);
 	}
 
-	private boolean visitStandIn(long tile) {
-		boolean isReplaced = replacedBefore.contains(tile);
-		var state = isReplaced ? State.NOTHING : tiles.state(tile);
-		if (state == State.HIDDEN) {
-			return true;
-		}
+	/** Nobody asks for its state as long as it is not needed, so after a while it is forgotten. */
+	private int visitStandIn(long tile) {
 		int before = drawn.size();
 		int others = standIns.size();
-		boolean isComplete = visitFiner(tile);
-		if (isComplete || isReplaced) {
-			replaced.add(tile);
-			return isComplete;
+		int covered = visitFiner(tile);
+		if (covered == Parts.ALL) {
+			return Parts.ALL;
 		}
+		var state = tiles.state(tile);
 		if (state == State.READY) {
-			drawn.size(before);
+			int left = tiles.isInParts(tile) ? covered : 0;
+			leaveOnly(left, tile, before);
 			drawn.add(tile);
+			finer.put(tile, left);
 			standIns.size(others);
-			return true;
+			return Parts.ALL;
 		}
 		if (state == State.MISSING && isFinestStandIn(tile)) {
 			standIns.add(tile);
 		}
-		return false;
+		return covered;
+	}
+
+	/** Of what is drawn since then, keeps only what lies in these parts of a tile. */
+	private void leaveOnly(int parts, long tile, int since) {
+		int kept = since;
+		for (int i = since; i < drawn.size(); i++) {
+			long other = drawn.getLong(i);
+			if ((parts >> Parts.of(tile, other) & 1) != 0) {
+				drawn.set(kept++, other);
+			}
+		}
+		drawn.size(kept);
 	}
 
 	private boolean isFinestStandIn(long tile) {
@@ -184,12 +203,12 @@ final class TileTree {
 		return false;
 	}
 
-	private boolean visitFiner(long tile) {
-		boolean isComplete = true;
+	private int visitFiner(long tile) {
+		int covered = 0;
 		for (int i = 0; i < 4; i++) {
-			isComplete &= visit(TileKey.child(tile, i));
+			covered |= Parts.ofParent(i, visit(TileKey.child(tile, i)));
 		}
-		return isComplete;
+		return covered;
 	}
 
 	/** Draws the four finer ones, if they are all there. */

@@ -2,7 +2,10 @@
 struct FarEntry { uint words[5]; }; // x and y, z and the size along the first axis, the size along the second, light, material and side, two colors
 struct FarBlock { uint words[4]; }; // the box around its faces, the section, and from bit 24 on one bit for each side in it
 // Of a section. The first one is nobody's, see farBit
-struct FarPlace { ivec3 corner; uint isListed; }; // 1 if it is, 3 if its faces have a texture instead of a second color
+struct FarPlace { ivec3 corner; uint about; };
+
+const uint FAR_LISTED = 1u; // in about
+const uint FAR_TEXTURED = 2u; // faces have a texture instead of a second color
 
 const uint FAR_UP = 1u;
 const uint FAR_WHOLE = 6u; // no side, but the first of four entries that hold a corner each
@@ -19,10 +22,20 @@ uvec3 farPlace(uint first, uint second) {
 	return uvec3(first & 0xFFFFu, first >> 16, second & 0xFFFFu);
 }
 
-// In which section of the world the blocks behind a face are, if its lowest corner is there. Those that look up, south or east stand at the
-// end of theirs
+// A block behind a face whose lowest corner is there. Those that look up, south or east stand at the end of theirs
+ivec3 farBehind(ivec3 corner, uint side) {
+	return corner - ivec3(side == 5u, side == FAR_UP, side == 3u);
+}
+
+// In which section of the world that is
 ivec3 farSection(ivec3 corner, uint side) {
-	return corner - ivec3(side == 5u, side == FAR_UP, side == 3u) >> 4;
+	return farBehind(corner, side) >> 4;
+}
+
+// Whether finer tiles are drawn there, see FarTerrain.list. The corner is in blocks from that of the place
+bool farIsFiner(FarPlace place, ivec3 corner, uint side) {
+	uvec2 part = uvec2(farBehind(corner, side).xz >> int(place.about >> 8 & 31u));
+	return (place.about >> 16 >> (part.y * 4u + part.x & 15u) & 1u) != 0u;
 }
 
 // The table of near sections is a box, with a bit for each of them: first upwards, then along x and z. Its size is in the first place,
@@ -37,7 +50,7 @@ int farBit(ivec3 section, FarPlace first, FarPlace corner) {
 // Of 128 that are stored like a place
 bool farIsSet(FarPlace bits, uint bit) {
 	uint word = bit >> 5 & 3u;
-	uint found = word == 3u ? bits.isListed : uint(bits.corner[word]);
+	uint found = word == 3u ? bits.about : uint(bits.corner[word]);
 	return (found >> (bit & 31u) & 1u) != 0u;
 }
 

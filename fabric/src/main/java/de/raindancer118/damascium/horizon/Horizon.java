@@ -62,6 +62,8 @@ public final class Horizon {
 	private static final double STEP = 8;
 	/** How far into the render distance tiles are kept ready, for chunks that go. */
 	private static final int READY_BLOCKS = 3 * CHUNK;
+	/** So far somebody with rockets climbs in a second. */
+	private static final int CLIMB_BLOCKS = 32;
 	/** If more tiles are missing, coarse ones come first. */
 	private static final int MANY = 64;
 	/** Nobody flies so far until these are replaced. */
@@ -93,7 +95,17 @@ public final class Horizon {
 	/** Tiles that are not the same any more. */
 	private final ConcurrentLinkedQueue<Long> changed = new ConcurrentLinkedQueue<>();
 	private final TileMeshes meshes;
-	private final TileTree tree = new TileTree(this::state);
+	private final TileTree tree = new TileTree(new TileTree.Tiles() {
+		@Override
+		public State state(long tile) {
+			return Horizon.this.state(tile);
+		}
+
+		@Override
+		public boolean isInParts(long tile) {
+			return Horizon.this.isInParts(tile);
+		}
+	});
 
 	private final Arrivals fresh = new Arrivals(LIGHT_NANOS);
 	/** Chunks in which something has changed since somebody has looked through them. */
@@ -117,6 +129,9 @@ public final class Horizon {
 	private NearSections near = NearSections.NONE;
 	/** All that is drawn from its blocks. */
 	private NearSections ready = NearSections.NONE;
+	/** All that throws a shadow from its blocks, or null until somebody asks for that. */
+	private NearSections shadowing;
+	private float shadowReach;
 	private int nearVersion = -1;
 	private ChunkPos nearFor;
 	private int nearHeight;
@@ -129,6 +144,8 @@ public final class Horizon {
 	private final LongArrayList drawnTiles = new LongArrayList();
 	/** Where nothing was to see until something has changed there. */
 	private final LongArrayList emptyTiles = new LongArrayList();
+	/** Those that stand in for finer ones, but were built for a place further away. */
+	private final LongArrayList undivided = new LongArrayList();
 	/** All tiles that made a difference, the coarse ones first. */
 	private final LongArrayList lookedAt = new LongArrayList();
 	/** Whether any of these tiles may still have to be built. */
@@ -429,7 +446,7 @@ public final class Horizon {
 		}
 		boolean areHere = surroundings.areHere(now, place, Math.max(1, chunks - READY_BLOCKS / CHUNK),
 				level.getChunkSource()::hasChunk);
-		double shown = areHere ? nearBlocks - READY_BLOCKS : 0;
+		double shown = areHere ? shownBlocks(camera) : 0;
 		double inside = areHere ? insideBlocks(camera, chunks) : 0;
 		if (inside != insideBlocks || shown != shownBlocks) {
 			insideBlocks = inside;
@@ -438,6 +455,9 @@ public final class Horizon {
 		}
 		int height = SectionPos.blockToSectionCoord(camera.y);
 		boolean hasPack = TerrainPasses.current() != null;
+		if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || height != nearHeight) {
+			shadowing = null;
+		}
 		ready = engine.ready();
 		if (!hasPack) {
 			near = ready;
@@ -458,7 +478,15 @@ public final class Horizon {
 			return nearBlocks - READY_BLOCKS;
 		}
 		int reach = SharedRing.nearOnly(chunks) * CHUNK;
-		return Math.abs(camera.y - level.getSeaLevel()) <= reach ? reach : 0;
+		// Whoever climbs any higher needs the tiles below, and they take a moment
+		return Math.abs(camera.y - level.getSeaLevel()) <= reach - CLIMB_BLOCKS ? reach : 0;
+	}
+
+	/** Packs that know distant land end the blocks at the render distance in every direction, so also below the player. */
+	private double shownBlocks(Vec3 camera) {
+		// In steps, because the tiles are selected again for each of them
+		double below = isKnownToPack() ? CHUNK * Math.ceil(Math.abs(camera.y - level.getSeaLevel()) / CHUNK) : 0;
+		return Math.sqrt(Math.max(0, (double) nearBlocks * nearBlocks - below * below)) - READY_BLOCKS;
 	}
 
 	/** Mixes both kinds of terrain at the border, if both are there. Only packs make them look different. */
@@ -487,7 +515,11 @@ public final class Horizon {
 
 	private void tellRing(LongArrayList tiles) {
 		for (int i = 0; i < tiles.size(); i++) {
-			ring.tell(tiles.getLong(i), meshes.use(tiles.getLong(i), now).known);
+			long tile = tiles.getLong(i);
+			// The blocks themselves look better than what stands in for something
+			if (!tree.onlyStandsIn(tile)) {
+				ring.tell(tile, meshes.use(tile, now).known);
+			}
 		}
 	}
 
@@ -510,11 +542,24 @@ public final class Horizon {
 		return Math.max(TileTree.cellDistance(pixels, Settings.get().horizonError * frugality.factor()), nearBlocks / 32.0);
 	}
 
-	private boolean staysInSections(long tile) {
+	/** @return after how many cells its faces end, see {@link TileMesher#mesh} */
+	private int longest(long tile) {
 		int level = TileKey.level(tile);
 		double end = selectedCell * (1 << level);
 		// One that stands in for finer ones is nearer than it should be, and the player may still come closer
-		return level == 0 || end < nearBlocks + CHUNK || distance(tile) < Math.min(end, nearBlocks + STAND_IN_BLOCKS);
+		if (level == 0 || end < nearBlocks + CHUNK || distance(tile) < Math.min(end, nearBlocks + STAND_IN_BLOCKS)) {
+			return TileMesher.inSections(level);
+		}
+		return tree.onlyStandsIn(tile) ? TileKey.SIDE / Parts.ALONG : TileMesher.UNLIMITED;
+	}
+
+	private boolean isInParts(long tile) {
+		boolean isInParts = meshes.use(tile, now).isInParts;
+		if (!isInParts) {
+			undivided.add(tile);
+			meshes.askAgain(tile);
+		}
+		return isInParts;
 	}
 
 	private State state(long tile) {
@@ -545,7 +590,9 @@ public final class Horizon {
 	private void select(Vec3 camera) {
 		emptyTiles.clear();
 		lookedAt.clear();
+		undivided.clear();
 		tree.select(camera.x, camera.z, reach, selectedCell);
+		lookedAt.sort((first, second) -> Integer.compare(TileKey.level(second), TileKey.level(first)));
 		drawnTiles.clear();
 		drawnTiles.addAll(tree.drawn);
 		drawnTiles.unstableSort((first, second) -> Double.compare(distance(first), distance(second)));
@@ -565,7 +612,7 @@ public final class Horizon {
 		// After a few steps the finer ones are there before anybody misses them
 		boolean isMuchMissing = tree.wanted.size() > MANY;
 		isAnyMissing = isAnyMissing
-				&& !((!isMuchMissing || ask(tree.standIns)) && ask(tree.wanted) && ask(emptyTiles) && ask(drawnTiles));
+				&& !(ask(undivided) && (!isMuchMissing || ask(tree.standIns)) && ask(tree.wanted) && ask(emptyTiles) && ask(drawnTiles));
 	}
 
 	/** @return whether somebody takes care of all of them now */
@@ -577,7 +624,7 @@ public final class Horizon {
 			}
 			long tile = tiles.getLong(i);
 			if (meshes.ask(tile)) {
-				builder.build(tile, staysInSections(tile), blend);
+				builder.build(tile, longest(tile), blend);
 			}
 		}
 		return true;
@@ -608,6 +655,22 @@ public final class Horizon {
 	 */
 	public boolean listForPack(Layer layer, FrustumIntersection frustum, Vec3 camera, boolean isShared) {
 		list(FarTerrain.get(), layer, frustum, camera, isShared ? ready : near);
+		return !drawn.isEmpty();
+	}
+
+	/**
+	 * Likewise for the map of shadows. The blocks throw their own ones there, no matter whether the pack shows them.
+	 *
+	 * @param reach how many blocks away they still do, less than 0 for all of them
+	 */
+	public boolean listForShadow(Layer layer, FrustumIntersection frustum, Vec3 camera, float reach) {
+		if (shadowing == null || shadowReach != reach) {
+			shadowReach = reach;
+			// A section that ends within reach on each side. The camera may be anywhere in its own one
+			int sections = (int) Math.floor(reach / CHUNK) - 1;
+			shadowing = reach < 0 ? ready : ready.within(nearFor.x, nearHeight, nearFor.z, sections);
+		}
+		list(FarTerrain.get(), layer, frustum, camera, shadowing);
 		return !drawn.isEmpty();
 	}
 
@@ -652,7 +715,8 @@ public final class Horizon {
 	private void list(FarTerrain terrain, FarTerrain.Mesh mesh, long tile) {
 		if (mesh != null) {
 			int size = TileKey.blocks(TileKey.level(tile));
-			terrain.list(mesh, TileKey.x(tile) * size, level.getMinBuildHeight(), TileKey.z(tile) * size);
+			terrain.list(mesh, TileKey.x(tile) * size, level.getMinBuildHeight(), TileKey.z(tile) * size, tree.finer(tile),
+					size / Parts.ALONG);
 		}
 	}
 

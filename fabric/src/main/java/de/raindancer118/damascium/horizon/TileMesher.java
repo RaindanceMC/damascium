@@ -47,6 +47,8 @@ final class TileMesher {
 	private static final int SKY = Descent.SKY;
 	/** How far the sides at an edge go below the lowest opening there, in cells. */
 	private static final int BELOW = 2;
+	/** For {@link #mesh}, if faces may be as long as the tile. */
+	static final int UNLIMITED = SKY;
 	/** How long the surface of water may be, in blocks. See docs/proof/horizon.md, 10 */
 	private static final int WATER = 4;
 	/** What shader packs take plants for: grass. */
@@ -94,7 +96,7 @@ final class TileMesher {
 	private int level;
 	private int scale;
 	private boolean hasEdges;
-	/** Where faces end in any case, at each multiple of this. */
+	/** Where faces end in any case, at each multiple of so many cells. */
 	private int longest;
 	private int side;
 
@@ -108,13 +110,19 @@ final class TileMesher {
 		numbers.defaultReturnValue(-1);
 	}
 
+	/** @return how many cells of this level a section has along each axis */
+	static int inSections(int level) {
+		return Math.max(1, ChunkScan.SIDE >> level);
+	}
+
 	/**
 	 * Leaves the faces in {@link #solid}, {@link #clear} and {@link #plants}, with places in blocks from the lowest corner of the tile.
 	 *
 	 * @param neighbours the tiles of the same level in the north, south, west and east, null for one that nobody knows
-	 * @param staysInSections whether no face may go from one section into the next, because some of them may be near
+	 * @param longest no face goes over a multiple of so many cells, because something else may be drawn beyond it: {@link #inSections},
+	 * those of one of the {@link Parts}, or {@link #UNLIMITED}
 	 */
-	void mesh(Looks looks, Columns tile, int level, Columns[] neighbours, boolean staysInSections) {
+	void mesh(Looks looks, Columns tile, int level, Columns[] neighbours, int longest) {
 		this.looks = looks;
 		this.tile = caves.close(tile, level);
 		shape = this.tile.shape();
@@ -123,7 +131,7 @@ final class TileMesher {
 		scale = 1 << level;
 		// One block is less than a pixel wide where there are other levels
 		hasEdges = level == 0 && looks.isSmooth();
-		longest = staysInSections ? Math.max(1, ChunkScan.SIDE >> level) : SKY;
+		this.longest = longest;
 		openSolid.longest = longest;
 		openClear.longest = level == 0 ? WATER : longest;
 		numbers.clear();
@@ -318,7 +326,7 @@ final class TileMesher {
 			clearRow.clear();
 			int next = row + before;
 			boolean isEdge = next < 0 || next == tile.side;
-			// Blocks may begin there, and what is coarser does not end as high as they do
+			// Blocks or a finer tile may begin there, and what is coarser does not end as high as they do
 			boolean isBorder = !isEdge && level > 0 && Math.max(row, next) % longest == 0;
 			int hidden = isEdge ? floor : SKY;
 			for (int place = 0; place < tile.side; place++) {
@@ -503,7 +511,7 @@ final class TileMesher {
 	}
 
 	/**
-	 * Like {@link #edgeFloor} for the side of one chunk inside of the tile.
+	 * Like {@link #edgeFloor} inside of the tile, for the side of a chunk or of one of the {@link Parts}.
 	 *
 	 * @param column the first one along that side
 	 * @param before from there to the one in front of it
