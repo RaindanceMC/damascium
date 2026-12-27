@@ -1,9 +1,9 @@
 package de.raindancer118.damascium.shading;
 
-import com.seibel.distanthorizons.api.interfaces.render.IDhApiRenderableBoxGroup;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiGenericRenderer;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiMetaRenderer;
+import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiGenericObjectVertexBufferContainer;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiTerrainBufferContainer;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.IDhApiTerrainContainerUniformBufferWrapper;
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
@@ -11,9 +11,10 @@ import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhAp
 /** Distant Horizons without anything that reaches the screen past the pack. */
 final class SilentDefinition extends DistantDefinition {
 	private static final Nothing NOTHING = new Nothing();
+	private static final DistantBoxes BOXES = new DistantBoxes();
 
 	/** Has no textures of its own, because everything ends up in those of the pack. */
-	private static final class Nothing implements IDhApiMetaRenderer, IDhApiGenericRenderer, IDhApiTerrainContainerUniformBufferWrapper {
+	private static final class Nothing implements IDhApiMetaRenderer, IDhApiTerrainContainerUniformBufferWrapper {
 		@Override
 		public void runRenderPassSetup(DhApiRenderParam values) {}
 
@@ -25,15 +26,6 @@ final class SilentDefinition extends DistantDefinition {
 
 		@Override
 		public void clearDhDepthAndColorTextures(DhApiRenderParam values) {}
-
-		@Override
-		public void preRender(DhApiRenderParam values) {}
-
-		@Override
-		public void render(DhApiRenderParam values, IDhApiRenderableBoxGroup boxes) {}
-
-		@Override
-		public void postRender(DhApiRenderParam values) {}
 
 		@Override
 		public void tryUpload(IDhApiTerrainBufferContainer section) {}
@@ -53,7 +45,12 @@ final class SilentDefinition extends DistantDefinition {
 
 	@Override
 	public IDhApiGenericRenderer getGenericRenderer() {
-		return NOTHING;
+		return BOXES;
+	}
+
+	@Override
+	public IDhApiGenericObjectVertexBufferContainer createGenericObjectVboContainer() {
+		return new DistantBoxes.Group();
 	}
 
 	/** Places come with each picture, see {@link DistantRenderer}. */

@@ -56,7 +56,7 @@ final class DistantTerrain {
 			return variant.handle().linked.id;
 		}
 
-		/** @param uniform its place in the list of {@link #OFFSET}, {@link #OPAQUE}, {@link #SHARED} or {@link #GROUP} */
+		/** @param uniform its place in the list of {@link #OFFSET}, {@link #OPAQUE}, {@link #SHARED} or {@link BoxPlaces#UNIFORMS} */
 		int location(int uniform) {
 			if (locations == null) {
 				locations = uniforms.stream().mapToInt(name -> glGetUniformLocation(id(), name)).toArray();
@@ -77,9 +77,6 @@ final class DistantTerrain {
 	/** Behind the names of programs that are for something else as well. */
 	private static final String FOR_FAR = " for far terrain";
 	/** In the order of {@link DistantHorizons}. */
-	private static final List<String> GROUP = List.of("iris_GroupChunk", "iris_GroupInChunk", "iris_CameraChunk", "iris_CameraInChunk",
-			"iris_BoxLight");
-
 	/** {@link FarTerrain} finds the corners without any. */
 	private static final List<String> ATTRIBUTES = FarTerrain.isPossible() ? List.of() : DistantInputs.TERRAIN;
 
@@ -148,7 +145,7 @@ final class DistantTerrain {
 						DistantInputs.plants(corners(true, true), pipeline.properties.farPlants).changing(changing), ATTRIBUTES, OPAQUE)
 				: null;
 		water = draws ? part(ProgramId.DH_WATER, water(pipeline.dimension.program(ProgramId.DH_WATER)), ATTRIBUTES, OFFSET) : null;
-		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP) : null;
+		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, BoxPlaces.UNIFORMS) : null;
 	}
 
 	/** @return null if Distant Horizons draws by itself */
