@@ -153,9 +153,14 @@ public final class Frame {
 	}
 
 	private static void drawHorizon(boolean isOpaque) {
-		if (pipeline.world.distance.drawsHorizon()) {
+		boolean isOwn = pipeline.world.distance.drawsHorizon();
+		if (isOwn || Distance.isDrawn()) {
 			run(pack -> {
-				DistantDraws.drawHorizon(pack.distant, isOpaque);
+				if (isOwn) {
+					DistantDraws.drawHorizon(pack.distant, isOpaque);
+				} else {
+					DistantHorizons.draw(isOpaque);
+				}
 				if (!isOpaque) {
 					pack.distant.afterWater();
 				}
