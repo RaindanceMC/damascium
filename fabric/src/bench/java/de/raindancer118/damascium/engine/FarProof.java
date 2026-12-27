@@ -75,7 +75,7 @@ public final class FarProof {
 		TerrainRenderer.release();
 		for (int i = 0; i < width * height; i++) {
 			if (full.get(i) < real.get(i) && missing++ < SHOWN) {
-				System.out.printf("DUEL far terrain is missing at %d, %d of picture %d, seen from %.5f %.5f %.5f: "
+				System.out.printf("DUEL FAILED far terrain is missing at %d, %d of picture %d, seen from %.5f %.5f %.5f: "
 						+ "depth %a, but %a without a test and %a before%n", i % width, i / width, frames, camera.x, camera.y, camera.z,
 						real.get(i), full.get(i), before.get(i));
 			}
