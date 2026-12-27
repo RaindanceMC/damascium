@@ -59,7 +59,6 @@ public final class FarPainter {
 	private final float[] numbers = new float[4];
 	private int framebuffer;
 	private int depth;
-	private int color;
 	private int width;
 	private int height;
 
@@ -170,21 +169,21 @@ public final class FarPainter {
 	/** Uses the picture of Minecraft as it is right now. */
 	private void fit() {
 		var target = Minecraft.getInstance().getMainRenderTarget();
-		if (target.width == width && target.height == height && target.getColorTextureId() == color) {
-			return;
-		}
 		if (framebuffer == 0) {
 			framebuffer = GL45C.glCreateFramebuffers();
+		}
+		// Another one may have got the same number
+		GL45C.glNamedFramebufferTexture(framebuffer, GL30C.GL_COLOR_ATTACHMENT0, target.getColorTextureId(), 0);
+		if (target.width == width && target.height == height) {
+			return;
 		}
 		GL11C.glDeleteTextures(depth);
 		width = target.width;
 		height = target.height;
-		color = target.getColorTextureId();
 		depth = GL45C.glCreateTextures(GL11C.GL_TEXTURE_2D);
 		GL45C.glTextureStorage2D(depth, 1, GL30C.GL_DEPTH_COMPONENT32F, width, height);
 		GL45C.glTextureParameteri(depth, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST);
 		GL45C.glTextureParameteri(depth, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
-		GL45C.glNamedFramebufferTexture(framebuffer, GL30C.GL_COLOR_ATTACHMENT0, color, 0);
 		GL45C.glNamedFramebufferTexture(framebuffer, GL30C.GL_DEPTH_ATTACHMENT, depth, 0);
 	}
 
