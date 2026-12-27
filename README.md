@@ -115,24 +115,21 @@ With Complementary Reimagined, the others with Iris:
 <!-- newest Minecraft, from tools/league.py -->
 | | Minecraft | Sodium | Honeydusk | Honeydusk without effects | Damascium |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Standing in the jungle, 8 chunks | 1.68 ms | 1.49 ms | 1.66 ms | 1.30 ms | **0.93 ms** |
-| Looking around in the jungle, 8 chunks | 1.73 ms | 1.54 ms | 1.70 ms | 1.33 ms | **1.19 ms** |
-| At the coast, 8 chunks | 1.13 ms | 1.03 ms | 1.49 ms | 1.11 ms | **0.89 ms** |
-| Flying over the jungle, 8 chunks | 1.42 ms | 1.24 ms | 1.44 ms | **1.11 ms** | 1.15 ms |
-| Looking around in the jungle, 16 chunks | 3.04 ms | 2.76 ms | 2.46 ms | 2.08 ms | **1.78 ms** |
-| Below the trees, 16 chunks | 2.89 ms | 2.50 ms | 2.29 ms | 1.94 ms | **1.33 ms** |
-| Flying over the jungle, 16 chunks | 2.78 ms | 2.46 ms | 2.35 ms | 1.98 ms | **1.88 ms** |
-| The slowest 1 % of frames while flying | 5.32 ms | 4.19 ms | 6.92 ms | 6.04 ms | **2.87 ms** |
-| Looking around in the jungle, 32 chunks | 4.31 ms | 5.04 ms | 3.62 ms | 3.17 ms | **2.26 ms** |
-| Looking around at a cliff, 32 chunks | 4.43 ms | 4.42 ms | 4.46 ms | 4.09 ms | **2.89 ms** |
-| Flying over the jungle, 32 chunks | 6.31 ms | 5.61 ms | 4.61 ms | 4.20 ms | **2.63 ms** |
-| Game start | 15.5 s | 16.3 s | 15.4 s | 15.5 s | **14.9 s** |
-| Joining a world | 3.41 s | 3.49 s | 3.59 s | 3.45 s | **2.86 s** |
-| Memory for the world, 16 chunks | 800 MB | 824 MB | 814 MB | 814 MB | **618 MB** |
-| Memory of the graphics card, 16 chunks | 454 MB | 650 MB | 535 MB | **390 MB** | 861 MB |
+| Standing in the jungle, 8 chunks | 0.69 ms | 0.61 ms | 0.66 ms | 0.51 ms | **0.35 ms** |
+| Looking around in the jungle, 8 chunks | 0.71 ms | 0.62 ms | 0.69 ms | 0.53 ms | **0.47 ms** |
+| Flying over the jungle, 8 chunks | 0.59 ms | 0.50 ms | 0.58 ms | **0.46 ms** | 0.47 ms |
+| Looking around in the jungle, 16 chunks | 1.36 ms | 1.23 ms | 1.07 ms | 0.90 ms | **0.73 ms** |
+| Flying over the jungle, 16 chunks | 1.25 ms | 1.13 ms | 1.04 ms | 0.87 ms | **0.80 ms** |
+| The slowest 1 % of frames while flying | 2.50 ms | 2.31 ms | 2.87 ms | 2.20 ms | **1.55 ms** |
+| Looking around in the jungle, 32 chunks | 2.04 ms | 2.33 ms | 1.68 ms | 1.49 ms | **1.06 ms** |
+| Flying over the jungle, 32 chunks | 2.71 ms | 2.63 ms | 2.56 ms | 2.39 ms | **1.33 ms** |
+| Game start | 14.1 s | 14.6 s | 14.4 s | 14.2 s | **14.1 s** |
+| Joining a world | 3.78 s | 3.47 s | 3.26 s | 3.33 s | **2.82 s** |
+| Memory for the world, 16 chunks | 798 MB | 804 MB | 814 MB | 812 MB | **602 MB** |
+| Memory of the graphics card, 16 chunks | 426 MB | 621 MB | 505 MB | 362 MB | **250 MB** |
 <!-- end of newest Minecraft -->
 
-The Damascium for 26.4.1 that was measured here is not finished, so there is nothing to download yet. It still needs far more memory of the graphics card than the others. These numbers do not compare with those above, 26.4.1 is another game to a renderer than 1.21.1.
+Measured on 25 December 2026 on another computer, an RTX 2000 Ada with 16 GB, so these numbers do not compare with those above. Everybody drew with Vulkan, which Minecraft takes by itself there. At 32 chunks Honeydusk without effects needed a little less memory of the graphics card, 458 MB against 464 MB.
 
 ## Shader packs
 
