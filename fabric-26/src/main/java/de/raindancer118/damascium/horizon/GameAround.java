@@ -7,8 +7,6 @@ import de.raindancer118.damascium.engine.PackSource;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
 import java.lang.ref.WeakReference;
-import java.util.Objects;
-import java.util.TreeSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
@@ -65,18 +63,9 @@ public final class GameAround {
 		return level.cardinalLighting().byFace(side);
 	}
 
-	/**
-	 * @return a name for the world of a server, the same each time. Null as long as nobody knows it. The seed stays a secret here, so it is
-	 * the place where new players appear, which comes a little later than the world
-	 */
+	/** @return a name for the world of a server, the same each time. Null until its server has told where new players appear */
 	static String world(ClientLevel level) {
-		if (!named.refersTo(level)) {
-			return null;
-		}
-		var spawn = level.getRespawnData().globalPos();
-		var worlds = new TreeSet<String>();
-		level.connection.levels().forEach(world -> worlds.add(world.identifier().toString()));
-		return Integer.toHexString(Objects.hash(worlds, spawn.dimension().identifier().toString(), spawn.pos().asLong()));
+		return named.refersTo(level) ? WorldName.of(level) : null;
 	}
 
 	/** Light comes some ticks after its chunk. */
