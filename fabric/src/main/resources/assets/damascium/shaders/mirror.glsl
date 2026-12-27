@@ -58,7 +58,7 @@ vec4 mirrored(vec4 color, vec3 from, vec3 normal, float open, float pixel, vec3 
 	float glitter = pow(max(dot(towards, SunAt), 0.0), 350.0) * open;
 	share = min(share, 1.0);
 	float alpha = 1.0 - (1.0 - color.a) * (1.0 - share);
-	vec3 both = mix(color.rgb * color.a, sky, share) / alpha;
+	vec3 both = mix(color.rgb * color.a, sky, share) / max(alpha, 1e-4);
 	// Bright spots hide what is below them
 	float bright = min(glitter, 1.0);
 	if (SeaGlow > 0.0) {
