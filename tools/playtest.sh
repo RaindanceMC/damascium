@@ -23,7 +23,13 @@ start() {
 	grep -aq 'DUEL done' "$out/run.log" || fail "the game did not get to the end"
 	grep -a 'DUEL' "$out/run.log" | sed 's/.*DUEL/DUEL/' | tee "$out/report.txt"
 	# Once the game is told to stop, the network may complain that nobody is there any more
-	if sed '/Stopping!$/q' "$out/run.log" | grep -aE '^\[[0-9:]+\] \[[^]]*/(ERROR|FATAL)\]|Mixin apply .*failed|InvalidInjection' | grep -vE "$harmless"; then fail "errors in the log"; fi
+	local errors
+	errors=$(sed '/Stopping!$/q' "$out/run.log" | grep -aE '^\[[0-9:]+\] \[[^]]*/(ERROR|FATAL)\]|Mixin apply .*failed|InvalidInjection' | grep -vE "$harmless") || true
+	if [ -n "$errors" ]; then
+		echo "$errors"
+		grep -aF -m 1 -A 5 -- "$(head -n 1 <<< "$errors")" "$out/run.log"
+		fail "errors in the log"
+	fi
 	if grep -a 'OpenGL debug message.*type=ERROR' "$out/run.log"; then fail "the graphics driver refused something"; fi
 	if grep -aE 'DUEL programs .* [1-9][0-9]* late' "$out/run.log"; then fail "the world had to wait for a program to be compiled"; fi
 }

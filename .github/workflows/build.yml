@@ -191,7 +191,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Software Vulkan and OpenGL
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 libxcursor1 adwaita-icon-theme
 
       - name: Build and test
         run: ./gradlew -p fabric-26 build benchClasses -Pminecraft_version=${{ matrix.minecraft }}
@@ -209,6 +209,10 @@ jobs:
         timeout-minutes: 30
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
+          # Minecraft wants a window for sRGB, and Xvfb only has one with EGL
+          SDL_VIDEO_FORCE_EGL: "1"
+          # Otherwise there is no pointer for buttons that cannot be pressed, which Minecraft reports as an error
+          XCURSOR_THEME: Adwaita
         run: LOADER=fabric-26 GAME=-Pminecraft_version=${{ matrix.minecraft }} xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
 
       - uses: actions/upload-artifact@v4
@@ -242,7 +246,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Software Vulkan and OpenGL
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0 libxcursor1 adwaita-icon-theme
 
       - name: Build and test
         run: ./gradlew -p neoforge-26 build benchClasses -Pminecraft_version=${{ matrix.minecraft }}
@@ -260,6 +264,10 @@ jobs:
         timeout-minutes: 30
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
+          # Minecraft wants a window for sRGB, and Xvfb only has one with EGL
+          SDL_VIDEO_FORCE_EGL: "1"
+          # Otherwise there is no pointer for buttons that cannot be pressed, which Minecraft reports as an error
+          XCURSOR_THEME: Adwaita
         run: LOADER=neoforge-26 GAME=-Pminecraft_version=${{ matrix.minecraft }} xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
 
       - uses: actions/upload-artifact@v4
