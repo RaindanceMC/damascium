@@ -1,0 +1,179 @@
+com.mojang.blaze3d.GpuOutOfMemoryException java.lang.IllegalStateException
+net.minecraft.client.renderer.block.BlockAndTintGetter net.minecraft.world.level.BlockAndTintGetter
+net.minecraft.client.renderer.block.FluidRenderer net.minecraft.client.renderer.block.LiquidBlockRenderer
+net.minecraft.client.renderer.block.dispatch.BlockStateModel net.minecraft.client.renderer.block.model.BlockStateModel
+net.minecraft.client.renderer.block.dispatch.BlockStateModelPart net.minecraft.client.renderer.block.model.BlockModelPart
+net.minecraft.client.renderer.block.dispatch.SingleVariant net.minecraft.client.renderer.block.model.SingleVariant
+net.minecraft.client.renderer.block.dispatch.WeightedVariants net.minecraft.client.resources.model.WeightedVariants
+net.minecraft.client.renderer.block.dispatch.multipart.MultiPartModel net.minecraft.client.renderer.block.model.multipart.MultiPartModel
+net.minecraft.client.renderer.state.level.CameraRenderState net.minecraft.client.renderer.state.CameraRenderState
+net.minecraft.client.renderer.state.level.LevelRenderState net.minecraft.client.renderer.state.LevelRenderState
+net.minecraft.client.resources.model.geometry.BakedQuad net.minecraft.client.renderer.block.model.BakedQuad
+net.minecraft.world.level.BlockAndLightGetter net.minecraft.world.level.BlockAndTintGetter
+net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.gui.GuiGraphics
+net.minecraft.client.renderer.state.level.WeatherRenderState net.minecraft.client.renderer.state.WeatherRenderState
+net.minecraft.client.renderer.state.level.QuadParticleRenderState net.minecraft.client.renderer.state.QuadParticleRenderState
+.getLightDampening() .getLightBlock()
+ChunkPos.pack( ChunkPos.asLong(
+getPos().x() getPos().x
+getPos().z() getPos().z
+pos.x() pos.x
+nearFor.x(), nearFor.z()	nearFor.x, nearFor.z
+nearFor.x(), nearHeight, nearFor.z()	nearFor.x, nearHeight, nearFor.z
+pos.z() pos.z
+graphics.text( graphics.drawString(
+net.minecraft.client.renderer.LightmapRenderStateExtractor net.minecraft.client.renderer.LightTexture
+net.minecraft.client.resources.model.cuboid.CuboidModel net.minecraft.client.renderer.block.model.BlockModel
+net.minecraft.client.resources.model.cuboid.MissingCuboidModel net.minecraft.client.resources.model.MissingBlockModel
+net.minecraft.client.renderer.ProjectionMatrixBuffer net.minecraft.client.renderer.PerspectiveProjectionMatrixBuffer
+com.mojang.renderpearl.api.device.BackendCreationException com.mojang.blaze3d.platform.Window$WindowInitFailed
+place.x() place.x
+place.z() place.z
+ChunkPos.containing( new ChunkPos(
+center().x() center().x
+center().z() center().z
+net.minecraft.client.multiplayer.chat.GuiMessage net.minecraft.client.GuiMessage
+net.minecraft.client.renderer.state.gui.GuiElementRenderState net.minecraft.client.gui.render.state.GuiElementRenderState
+net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState net.minecraft.client.gui.render.state.pip.GuiEntityRenderState
+net.minecraft.client.renderer.Lightmap net.minecraft.client.renderer.LightTexture
+.getBlockStateModelSet().missingModel()	.getMissingBlockStateModel()
+.getBlockStateModelSet().getParticleMaterial(state).sprite()	.getBlockModelShaper().getParticleIcon(state)
+camera.getCameraEntityPartialTicks(game.getDeltaTracker())	camera.getPartialTickTime()
+.getDefaultClockTime()	.getDayTime()
+graphics.item(	graphics.renderItem(
+graphics.itemDecorations(	graphics.renderItemDecorations(
+graphics.map(state)	graphics.submitMapRenderState(state)
+nonEmptyItemCopyStream()	nonEmptyStream().map(ItemStack::copy)
+void extractImage(	void renderImage(
+void extractWidgetRenderState(GuiGraphics graphics)	void renderWidget(GuiGraphics graphics, int pointerX, int pointerY, float partialTick)
+void extractBackground(GuiGraphics graphics)	void renderBackground(GuiGraphics graphics, int pointerX, int pointerY, float partialTick)
+void extractRenderState(GuiGraphics graphics)	void render(GuiGraphics graphics, int pointerX, int pointerY, float partialTick)
+(GuiGraphics graphics, CallbackInfo ci)	(GuiGraphics graphics, int pointerX, int pointerY, float partialTick, CallbackInfo ci)
+damascium$showTooltip(GuiGraphics graphics)	damascium$tooltip()
+widget.extractRenderState(canvas.graphics)	widget.render(canvas.graphics, mouseX, mouseY, 0)
+graphics.extractWithoutMouse(() -> screen.extractRenderStateWithTooltipAndSubtitles(graphics));	screen.renderWithTooltipAndSubtitles(graphics, -1, -1, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks());
+gameRenderer.registerPanoramaTextures(textureManager)	gameRenderer.getPanorama().registerTextures(textureManager)
+whole.renderType())	whole::renderType)
+state.getValues().anyMatch(	state.getValues().entrySet().stream().anyMatch(
+entry.property().getName()	entry.getKey().getName()
+entry.value().toString()	entry.getValue().toString()
+explained("exclusiveFullscreen", "options.fullscreen.exclusive.mode.tooltip", options.exclusiveFullscreen()),	
+renderer.lightmapRenderStateExtractor.tick()	renderer.lightTexture().tick()
+renderer.update(minecraft.getDeltaTracker())	renderer.updateCamera(minecraft.getDeltaTracker())
+renderer.extract(minecraft.getDeltaTracker(), true);	
+pos.pack()	pos.toLong()
+pos().pack()	pos().toLong()
+getPos().pack()	getPos().toLong()
+ChunkPos.unpack(	new ChunkPos(
+.x(), CHUNKS)	.x, CHUNKS)
+.z(), CHUNKS)	.z, CHUNKS)
+level.cardinalLighting().byFace(side)	level.getShade(side, true)
+.gameRenderer.lightmap()	.gameRenderer.lightTexture().getTextureView()
+.ENTITY)	.NEW_ENTITY)
+graphics.innerBlit(	graphics.submitBlit(
+.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))	.withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(true)
+.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true, 1, BEHIND))	.withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(true).withDepthBias(1, BEHIND)
+.withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE))	.withoutBlend().withColorWrite(false, false)
+.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))	.withBlend(BlendFunction.TRANSLUCENT)
+.withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_COLOR))	.withBlend(BlendFunction.TRANSLUCENT).withColorWrite(true, false)
+	import com.mojang.blaze3d.pipeline.ColorTargetState;	
+	import com.mojang.blaze3d.pipeline.DepthStencilState;	
+	import com.mojang.blaze3d.platform.CompareOp;	
+	Layer.OPAQUE_TERRAIN	Layer.OPAQUE
+	VertexFormatElement.Type.INT, false,	VertexFormatElement.Type.INT, VertexFormatElement.Usage.GENERIC,
+effects/MovingPart	cardinalLighting = level.cardinalLighting();	super.level = level;
+effects/MovingPart	lightEngine = level.getLightEngine();	
+horizon/Questions	import net.minecraft.world.level.CardinalLighting;	
+horizon/Questions	public CardinalLighting cardinalLighting() {	public float getShade(net.minecraft.core.Direction side, boolean isShaded) {
+horizon/Questions	return CardinalLighting.DEFAULT;	return 1;
+mixin/quality/LightmapMixin	"render"	"updateLightTexture"
+mixin/quality/LightmapRenderStateExtractorMixin	"extract"	"updateLightTexture"
+mixin/quality/LightmapRenderStateExtractorMixin	needsUpdate	updateLightTexture
+mixin/ui/	"extractRenderState"	"render"
+mixin/ui/	"extractBackground"	"renderBackground"
+.addGuiElement(	.submitGuiElement(
+.getChat().addClientSystemMessage(	.getChat().addMessage(
+	gameRenderer.getGameRenderState().levelRenderState.cameraRenderState.depthFar	gameRenderer.getDepthFar()
+game.resizeGui()	game.resizeDisplay()
+mixin/models/GameRendererMixin	"extract"	"renderLevel"
+mixin/models/ParrotOnShoulderLayerMixin	Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/resources/Identifier;	Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;
+mixin/quality/CameraMixin	@Shadow private int matrixPropertiesDirty;	
+mixin/quality/CameraMixin	matrixPropertiesDirty |= DIRTY;	
+mixin/quality/CameraMixin	"update"	"setup"
+mixin/quality/CameraMixin	"alignWithEntity"	"setup"
+mixin/quality/ChatComponentMixin	extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V	render(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IIZ)V
+mixin/quality/HudMixin	"extractRenderState"	"render"
+mixin/quality/HudMixin	private void extractCameraOverlays(GuiGraphics graphics)	private void renderCameraOverlays(GuiGraphics graphics, net.minecraft.client.DeltaTracker delta)
+mixin/quality/HudMixin	extractCameraOverlays(graphics);	renderCameraOverlays(graphics, Minecraft.getInstance().getDeltaTracker());
+mixin/quality/HudMixin	"extractCrosshair"	"renderCrosshair"
+mixin/ui/GameRendererMixin	renderItemInHand(Lnet/minecraft/client/renderer/state/CameraRenderState;FLorg/joml/Matrix4fc;)V	renderItemInHand(FZLorg/joml/Matrix4f;)V
+mixin/ui/MinecraftMixin	"renderFrame"	"runTick"
+mixin/ui/MinecraftMixin	Lcom/mojang/blaze3d/systems/RenderSystem;flipFrame(	Lcom/mojang/blaze3d/platform/Window;updateDisplay(
+horizon/ExplorerTest	PLAYER.x()	PLAYER.x
+horizon/ExplorerTest	PLAYER.z()	PLAYER.z
+horizon/WorldImportTest	.x(), size)	.x, size)
+horizon/WorldImportTest	.z(), size)	.z, size)
+ui/TipTest	place.x	place.x()
+card/TitlePictureTest	import net.minecraft.client.renderer.state.GameRenderState;	import com.mojang.blaze3d.platform.Window;
+card/TitlePictureTest	new GameRenderState()	Bare.make(Window.class)
+card/TitlePictureTest	windowRenderState.width = SIZE	setWidth(SIZE)
+card/TitlePictureTest	windowRenderState.height = SIZE	setHeight(SIZE)
+card/TitlePictureTest	Bare.put(renderer, GameRenderer.class, GameRenderState.class, state)	Bare.put(game, Minecraft.class, Window.class, state)
+card/TitlePictureTest	picture.render(10, 0)	picture.render(game, 10, 0)
+helpers/MessageTimeTest	import net.minecraft.client.multiplayer.chat.GuiMessageSource;	
+helpers/MessageTimeTest	GuiMessageSource.PLAYER, 	
+preview/Preview	Input.EMPTY, false, null)	Input.EMPTY, false)
+mixin/preview/MinecraftMixin	"renderFrame"	"runTick"
+horizon/RealChunks	player.x()	player.x
+horizon/RealChunks	player.z()	player.z
+looks/Tailor	.particleMaterial()	.particleIcon()
+net.minecraft.client.resources.model.SimpleModelWrapper net.minecraft.client.renderer.block.model.SimpleModelWrapper
+net.minecraft.client.resources.model.geometry.QuadCollection net.minecraft.client.resources.model.QuadCollection
+looks/Sprites	import net.minecraft.client.resources.model.sprite.Material;	
+looks/Sprites	new Material.Baked(sprite, false)	sprite
+net.minecraft.world.level.block.LilyPadBlock net.minecraft.world.level.block.WaterlilyBlock
+horizon/SurroundingsTest	chunk.pack()	chunk.toLong()
+horizon/SurroundingsTest	chunk.x() * chunk.x() + chunk.z() * chunk.z()	chunk.x * chunk.x + chunk.z * chunk.z
+helpers/Lamps	import net.minecraft.util.LightCoordsUtil;	import net.minecraft.client.renderer.LightTexture;
+helpers/Lamps	LightCoordsUtil.	LightTexture.
+engine/ScreenPass	builder.withColorTargetState(new ColorTargetState(Optional.ofNullable(blending), ColorTargetState.WRITE_ALL));	(blending == null ? builder.withoutBlend() : builder.withBlend(blending)).withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false);
+engine/ScreenPass	import java.util.Optional;	
+mixin/quality/GameRendererMixin	method = "render", at	method = "renderLevel", at
+mixin/quality/ParticleMixin	"getLightCoords"	"getLightColor"
+mixin/quality/BlockEntityRenderStateMixin	;getLightCoords(	;getLightColor(
+ground/GuessedTrees	.getState(random, BlockPos.ZERO)	.getState(random, BlockPos.ZERO)
+ground/GuessedTrees	any -> any.config()	any -> any.config()
+shaders/Inputs	.NEW_ENTITY)	.ENTITY)
+shading/	DefaultVertexFormat.NEW_ENTITY	DefaultVertexFormat.NEW_ENTITY
+shading/	.getDevice().backend	.getDevice()
+mixin/shading/SubmitsMixin	, SubmitNodeStorage.BreakingBlockModelSubmit.class	, SubmitNodeStorage.BlockSubmit.class
+mixin/shading/GlCommandEncoderMixin	Lcom/mojang/blaze3d/systems/RenderPassBackend;	Lcom/mojang/blaze3d/systems/RenderPass;
+mixin/shading/GuiMixin	"extractVignette"	"renderVignette"
+engine/	_colorMask(15)	_colorMask(true, true, true, true)
+engine/	_colorMask(0)	_colorMask(false, false, false, false)
+shading/ScreenQuad	var mask = GlStateManager.COLOR_MASK;	var mask = GlStateManager.COLOR_MASK;
+shading/ScreenQuad	glColorMask(mask.red, mask.green, mask.blue, mask.alpha);	glColorMask(mask.red, mask.green, mask.blue, mask.alpha);
+shading/WorldUniforms	level().getDayTime()	level().getDayTime()
+shading/Shadow	state.scoreText = null;	if (state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar) { avatar.scoreText = null; }
+shading/VoxelVolume	markColumnStale(pos.x, pos.z)	markColumnStale(pos.x, pos.z)
+shading/GamePipeline	getColorTargetState().blendFunction()	getBlendFunction()
+shading/GameTextures	gameRenderer.levelLightmap()	gameRenderer.lightTexture().getTextureView()
+shading/HandPass	renderer.bobHurt(Features.camera(), bobbing)	renderer.bobHurt(bobbing, camera.getPartialTickTime())
+shading/HandPass	renderer.bobView(Features.camera(), bobbing)	renderer.bobView(bobbing, camera.getPartialTickTime())
+shading/HandPass	!Features.camera().isPanoramicMode	!game.gameRenderer.isPanoramicMode()
+shading/Shading	getChat().addMessage(	getChat().addMessage(
+ui/ShaderOverlay	public void render(	public void render(
+engine/ScaledWorld	game.gameRenderer.getMainCamera().isPanoramicMode()	game.gameRenderer.isPanoramicMode()
+vulkan/GlCommands	GlState._glUseProgram(0)	((com.mojang.blaze3d.opengl.GlCommandEncoder) ((com.mojang.blaze3d.opengl.GlDevice) com.mojang.blaze3d.systems.RenderSystem.getDevice()).createCommandEncoder()).lastProgram = null
+vulkan/GlCard	device instanceof GpuDevice frontend && frontend.backend instanceof GlDevice	device instanceof GlDevice
+ground/SurfaceCover	chunk.getPos().x() - 1	chunk.getPos().x - 1
+ground/SurfaceCover	chunk.getPos().z() - 1	chunk.getPos().z - 1
+mixin/ground/ChunkStepMixin	around.get(chunk.getPos().x(), chunk.getPos().z())	around.get(chunk.getPos().x, chunk.getPos().z)
+ground/PlanetTest	chunk.getPos().x(), chunk.getPos().z()	chunk.getPos().x, chunk.getPos().z
+ground/PlanetTest	planet.empty(place.x(), place.z())	planet.empty(place.x, place.z)
+ground/Globe	, Runnable::run).join()	)
+ground/Globe	place.x()	place.x
+ground/Globe	place.z()	place.z
+ground/Globe	missing.x()	missing.x
+ground/Globe	missing.z()	missing.z
+ground/Globe	chunk.pack()	chunk.toLong()

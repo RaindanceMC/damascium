@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "de.raindancer118.damascium.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["batch.SortStateMixin", "quality.BlockModelShaperMixin", "quality.ItemBlockRenderTypesMixin", "quality.WindowMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
