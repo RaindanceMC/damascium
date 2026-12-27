@@ -23,7 +23,18 @@ final class LandPages {
 		return new Pages(Words.of("page.land"), "", Icon.LAND, List.of(horizon(settings), List.of(
 				Pages.own("horizonHaze", 0, 500, 10, Pages::percentOrOff, () -> settings.horizonHaze, n -> settings.horizonHaze = n),
 				Pages.own("horizonHazeStart", 0, HAZE_STARTS.length - 1, 1, LandPages::hazeStart,
-						() -> stepOf(HAZE_STARTS, settings.horizonHazeStart), n -> settings.horizonHazeStart = HAZE_STARTS[n]))));
+						() -> stepOf(HAZE_STARTS, settings.horizonHazeStart), n -> settings.horizonHazeStart = HAZE_STARTS[n])),
+				light(settings)));
+	}
+
+	/** What shader packs do with it. */
+	private static List<Option<?>> light(Settings settings) {
+		return List.of(
+				Pages.own("shadesHorizon", () -> settings.shadesHorizon, on -> settings.shadesHorizon = on),
+				Pages.own("mixesBorder", () -> settings.mixesBorder, on -> settings.mixesBorder = on),
+				Pages.own("horizonShadows", () -> settings.horizonShadows, on -> settings.horizonShadows = on),
+				Pages.own("horizonReflections", 0, 200, 5, Pages::percentOrOff, () -> settings.horizonReflections,
+						n -> settings.horizonReflections = n));
 	}
 
 	static Pages advanced(Settings settings) {

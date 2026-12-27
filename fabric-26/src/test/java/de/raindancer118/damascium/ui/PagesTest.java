@@ -3,13 +3,17 @@ package de.raindancer118.damascium.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import de.raindancer118.damascium.Settings;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import net.minecraft.locale.Language;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
@@ -27,6 +31,17 @@ class PagesTest {
 			assertTrue(seen.add(match.group(1)), match.group(1));
 		}
 		assertTrue(seen.size() > 70, "only " + seen.size());
+	}
+
+	/** They change the picture, so there has to be a way to them. */
+	@Test
+	void everySettingOfDistantLandHasAnOption() throws IOException {
+		var page = Files.readString(UI.resolve("LandPages.java"));
+		// This one only belongs to servers
+		var missing = Stream.of(Settings.class.getFields()).map(Field::getName)
+				.filter(name -> name.matches("horizon.*|.*Horizon|.*Border") && !name.equals("sendsHorizon"))
+				.filter(name -> !page.contains("settings." + name)).toList();
+		assertEquals(List.of(), missing);
 	}
 
 	/** The switch for our renderer does nothing with a shader pack, and nobody should have to find that out. */
