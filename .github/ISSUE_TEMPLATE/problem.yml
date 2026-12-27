@@ -1,0 +1,41 @@
+name: Something is wrong
+description: The game stops, the picture is wrong, or it is slower than before
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: And what should happen instead. For a wrong picture, add a screenshot of it and one with Damascium taken out.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How to get there
+      placeholder: |
+        1. Fly up at the coast at sunset
+        2. Turn on BSL
+        3. The water flickers
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log or crash report
+      description: Drop `logs/latest.log` in here, or the newest file from `crash-reports` if the game has stopped. They list your mods, the graphics card and the settings of Damascium. Your player name and server addresses may be in there as well, so have a look first.
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options: [Fabric, NeoForge]
+    validations:
+      required: true
+  - type: input
+    id: part
+    attributes:
+      label: Which part it is
+      description: Open Video Settings → Damascium and switch off one part after the other. Which one makes the problem go away?
+      placeholder: Renderer, faster entities, shader pack, distant land, none of them

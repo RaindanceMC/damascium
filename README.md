@@ -256,7 +256,7 @@ Put the same jar into the `mods` folder of a Fabric or NeoForge server. Players 
 
 With a resource pack that brings its own shaders for the terrain, Minecraft draws the terrain, so the pack looks the way it is meant to. *Video Settings → Damascium* tells you if that is the case.
 
-Open *Video Settings → Damascium* and switch off one part after the other. The one that helps tells which mod gets in the way of which part. Please add that to the report, together with `logs/latest.log`.
+Open *Video Settings → Damascium* and switch off one part after the other. The one that helps tells which mod gets in the way of which part. Then [tell us about it](https://github.com/RaindanceMC/damascium/issues/new?template=problem.yml), together with `logs/latest.log`. If the game stopped, take the newest file from `crash-reports`. It has a few lines about Damascium: the version, which settings you have changed, the shader pack and how the terrain is drawn.
 
 ## Building
 
