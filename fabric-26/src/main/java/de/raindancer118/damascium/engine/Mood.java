@@ -159,10 +159,11 @@ public final class Mood implements SectionsInView.Movement {
 		}
 	}
 
-	/** Everything was drawn and submitted. */
+	/** Everything was drawn and submitted. Without numbers no shader may ask for them. */
 	public static void endFrame() {
 		NOW.memory.endFrame();
 		NOW.numbers = null;
+		NOW.parts = 0;
 	}
 
 	private void rest() {

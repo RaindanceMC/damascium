@@ -2,6 +2,7 @@ package de.raindancer118.damascium.ui;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import de.raindancer118.damascium.Game;
+import de.raindancer118.damascium.engine.Mood;
 import de.raindancer118.damascium.helpers.PhotoCamera;
 import de.raindancer118.damascium.shading.Shading;
 import java.util.List;
@@ -148,6 +149,7 @@ public final class PhotoScreen extends Screen {
 			for (int i = Shading.isOn() ? SETTLING_WITH_PACK : SETTLING; i > 0; i--) {
 				renderer.update(minecraft.getDeltaTracker());
 				renderer.extract(minecraft.getDeltaTracker(), true);
+				Mood.next();
 				renderer.renderLevel();
 			}
 			Screenshot.grab(minecraft.gameDirectory, renderer.mainRenderTarget(), text -> minecraft.execute(() -> tell(text)));
