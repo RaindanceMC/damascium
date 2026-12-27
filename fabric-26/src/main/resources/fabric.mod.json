@@ -3,7 +3,7 @@
   "id": "damascium",
   "version": "${version}",
   "name": "Damascium",
-  "description": "Early build for ${minecraft}. Draws the terrain with its own engine and speeds up the world and its opening.",
+  "description": "Makes Minecraft and its servers run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore and Lithium.",
   "authors": ["Raindancer118"],
   "contact": {
     "homepage": "https://github.com/RaindanceMC/damascium",
@@ -16,5 +16,6 @@
   "entrypoints": { "modmenu": ["de.raindancer118.damascium.platform.ModMenu"] },
   "mixins": ["damascium.mixins.json"],
   "accessWidener": "damascium.accesswidener",
-  "depends": { "fabricloader": ">=0.20.1", "minecraft": "${minecraft}", "java": ">=${java}" }
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "${minecraft}", "java": ">=${java}" },
+  "breaks": { "sodium": "*", "iris": "*", "nvidium": "*", "vulkanmod": "*", "canvas": "*", "optifabric": "*", "honeydusk": "*" }
 }

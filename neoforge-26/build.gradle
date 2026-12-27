@@ -88,8 +88,12 @@ dependencies {
 configurations.testRuntimeClasspath { exclude group: 'net.neoforged.fancymodloader', module: 'junit-fml' }
 
 processResources {
-	def contact = new JsonSlurper().parse(found('main/resources/fabric.mod.json')).contact
-	def values = [version: project.version, minecraft: game, neoforge: loader, homepage: contact.homepage, issues: contact.issues, mixins: ['damascium.mixins.json', 'damascium.older.mixins.json', 'damascium.ground.mixins.json', 'damascium.shading.mixins.json']
+	def fabric = new JsonSlurper().parse(found('main/resources/fabric.mod.json'))
+	def values = [version: project.version, minecraft: game, neoforge: loader, homepage: fabric.contact.homepage, issues: fabric.contact.issues, description: fabric.description,
+		conflicts: fabric.breaks.keySet().collect {
+			"[[dependencies.damascium]]\nmodId = \"$it\"\ntype = \"incompatible\"\nversionRange = \"[0,)\"\nreason = \"Both draw the terrain.\"\nside = \"CLIENT\""
+		}.join('\n\n'),
+		mixins: ['damascium.mixins.json', 'damascium.older.mixins.json', 'damascium.ground.mixins.json', 'damascium.shading.mixins.json']
 		.findAll { found("main/resources/$it") }.collect { "[[mixins]]\nconfig = \"$it\"" }.join('\n\n')]
 	inputs.properties values
 	filesMatching('META-INF/neoforge.mods.toml') { expand values }

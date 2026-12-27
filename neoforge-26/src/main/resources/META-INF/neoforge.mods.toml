@@ -12,7 +12,7 @@ displayURL = "${homepage}"
 logoFile = "icon.png"
 iconFile = "icon.png"
 logoBlur = false
-description = "Early build for ${minecraft}. Draws the terrain with its own engine and speeds up the world and its opening."
+description = "${description}"
 
 [[dependencies.damascium]]
 modId = "minecraft"
@@ -27,5 +27,7 @@ type = "required"
 versionRange = "[${neoforge},)"
 ordering = "NONE"
 side = "BOTH"
+
+${conflicts}
 
 ${mixins}
