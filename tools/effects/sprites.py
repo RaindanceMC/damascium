@@ -15,7 +15,17 @@ from PIL import Image
 OUT = Path(__file__).resolve().parents[2] / "fabric/src/main/resources/assets/damascium/effects/sprites.png"
 SIZE = 128
 CELL = 8
-SHADES = {".": None, "1": (110, 255), "2": (150, 255), "3": (190, 255), "4": (225, 255), "5": (255, 255), "a": (255, 60), "b": (255, 120), "c": (255, 180)}
+SHADES = {
+    ".": None,
+    "1": (110, 255),
+    "2": (150, 255),
+    "3": (190, 255),
+    "4": (225, 255),
+    "5": (255, 255),
+    "a": (255, 60),
+    "b": (255, 120),
+    "c": (255, 180),
+}
 
 # Eight pixels wide and high, from the left to the right
 SMALL = [
@@ -91,9 +101,9 @@ def main():
     for row, drawings in enumerate((SMALL, LINES, MOTHS)):
         for column, drawing in enumerate(drawings):
             paint(image, column * CELL, row * CELL, drawing)
-    # What falls: a streak that gets fainter to the top, one pixel wide
+    # What falls or flies: a streak one pixel wide. Its upper end goes first and is the brightest
     for row in range(16):
-        image.putpixel((64, row), (255, 255, 255, 40 + 13 * row))
+        image.putpixel((64, row), (255, 255, 255, 240 - 15 * row))
     # A plain area for whatever only has a color
     for row in range(4):
         for column in range(4):
