@@ -15,15 +15,21 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.ArrayUtils;
 
-/** Keys to zoom, for photos, for all extras, to see in the dark and for signs on redstone. */
+/**
+ * Keys to load a shader pack again, to turn it on and off and to open its settings, where players of Iris expect them, one to zoom, one for
+ * photos, one for all extras, one to see in the dark and one for signs on redstone.
+ */
 public final class Keys {
+	private static final KeyMapping RELOAD = key("reloadShaders", InputConstants.KEY_R);
+	private static final KeyMapping TOGGLE = key("toggleShaders", InputConstants.KEY_K);
+	private static final KeyMapping OPEN = key("openShaders", InputConstants.KEY_O);
 	/** Most zooms have C, but Minecraft saves hotbars with it and only hears one of two mappings with the same key. */
 	private static final KeyMapping ZOOM = key("zoom", InputConstants.KEY_Z);
 	private static final KeyMapping PHOTO = key("photo", InputConstants.KEY_F7);
 	private static final KeyMapping EXTRAS = key("toggleExtras", InputConstants.KEY_F8);
 	private static final KeyMapping NIGHT_EYES = key("nightEyes", InputConstants.KEY_N);
 	private static final KeyMapping SIGNS = key("redstoneSigns", InputConstants.KEY_F9);
-	private static final List<KeyMapping> ALL = List.of(ZOOM, PHOTO, EXTRAS, NIGHT_EYES, SIGNS);
+	private static final List<KeyMapping> ALL = List.of(RELOAD, TOGGLE, OPEN, ZOOM, PHOTO, EXTRAS, NIGHT_EYES, SIGNS);
 
 	private Keys() {}
 
@@ -36,7 +42,7 @@ public final class Keys {
 	 * @return the same with ours
 	 */
 	public static KeyMapping[] addTo(KeyMapping[] keys) {
-		return ArrayUtils.contains(keys, ZOOM) ? keys : ArrayUtils.addAll(keys, ALL.toArray(KeyMapping[]::new));
+		return ArrayUtils.contains(keys, RELOAD) ? keys : ArrayUtils.addAll(keys, ALL.toArray(KeyMapping[]::new));
 	}
 
 	/** Minecraft only reads language files of mods if Fabric API is there. */
@@ -53,7 +59,7 @@ public final class Keys {
 		return PHOTO.matches(key);
 	}
 
-	/** Called while no screen is open. */
+	/** Called while no screen is open. As long as nobody can draw with packs, those for them do nothing. */
 	public static void handle(Minecraft game) {
 		while (PHOTO.consumeClick()) {
 			Game.show(game, new PhotoScreen());
@@ -63,7 +69,8 @@ public final class Keys {
 			boolean isOn = !Extras.isAnyOn(settings);
 			turnExtras(isOn);
 			settings.save();
-			showMessage(game, Words.of(isOn ? "note.extrasOn" : "note.extrasOff"));
+			var hint = Pages.noteOnLiving(settings);
+			showMessage(game, !hint.isEmpty() ? hint : Words.of(isOn ? "note.extrasOn" : "note.extrasOff"));
 		}
 		while (NIGHT_EYES.consumeClick()) {
 			NightEyes.turn(settings);
@@ -75,6 +82,23 @@ public final class Keys {
 			settings.save();
 			BlockLooks.update();
 			showMessage(game, Words.of(settings.redstoneSigns ? "note.signsOn" : "note.signsOff"));
+		}
+		var packs = PackFolder.packs;
+		while (RELOAD.consumeClick()) {
+			if (packs != null && !packs.selected().isEmpty()) {
+				packs.reload();
+				showMessage(game, Words.of("note.reloaded", PackFolder.label(packs.selected())));
+			}
+		}
+		while (TOGGLE.consumeClick()) {
+			if (packs != null) {
+				toggle(game, packs);
+			}
+		}
+		while (OPEN.consumeClick()) {
+			if (packs != null) {
+				openSettings(game);
+			}
 		}
 	}
 
@@ -96,6 +120,24 @@ public final class Keys {
 		if (settings.chatTimes != chatTimes) {
 			ChatLines.renew();
 		}
+	}
+
+	/** Turns the pack off or the last one on. Who never had one may choose. */
+	private static void toggle(Minecraft game, ShaderPacks packs) {
+		if (!packs.selected().isEmpty()) {
+			packs.select("");
+			showMessage(game, Words.of("note.shadersOff"));
+		} else if (!packs.last().isEmpty()) {
+			var pack = packs.last();
+			packs.select(pack);
+			showMessage(game, PackFolder.label(pack));
+		} else {
+			openSettings(game);
+		}
+	}
+
+	private static void openSettings(Minecraft game) {
+		Game.show(game, new SettingsScreen(null).startAtPacks());
 	}
 
 	private static void showMessage(Minecraft game, String text) {
