@@ -1,6 +1,7 @@
 name: release
 
-# Pushing the tag 0.2.0 releases that version. The tag has to match mod_version in both gradle.properties.
+# Pushing the tag 0.2.0 releases that version. The tag has to match mod_version in both gradle.properties, and CHANGELOG.md has to have a
+# chapter for it, which becomes the text of the release.
 on:
   push:
     tags: [ '*.*.*' ]
@@ -21,6 +22,16 @@ jobs:
             [ "$declared" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} does not match mod_version ${declared} in ${file}"; exit 1; }
           done
 
+      - name: Take what is new from the list of changes
+        run: |
+          tools/changes.sh "${GITHUB_REF_NAME}" > changes.md
+          cat changes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: changes
+          path: changes.md
+
   build:
     needs: version
     uses: ./.github/workflows/build.yml
@@ -35,9 +46,13 @@ jobs:
           merge-multiple: true
           path: jars
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: changes
+
       - uses: softprops/action-gh-release@v2
         with:
           name: Damascium ${{ github.ref_name }} for Minecraft 1.21 and 1.21.1
-          generate_release_notes: true
+          body_path: changes.md
           fail_on_unmatched_files: true
           files: jars/damascium-*.jar

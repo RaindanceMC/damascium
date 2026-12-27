@@ -169,7 +169,7 @@ Whoever makes shader packs can use what it is built on, [docs/PACKS.md](docs/PAC
 
 ## Settings
 
-*Options → Video Settings* opens the settings of Damascium. On the right is a window: in the main menu onto a small landscape, in a world onto the place where you are. Every change shows there at once, shader packs included. What the window looks out on is up to you, on the page *Damascium*. Only in a world with a shader pack it is always the place where you are.
+*Options → Video Settings* opens the settings of Damascium. So does the list of mods in NeoForge, and in Fabric that of [Mod Menu](https://modrinth.com/mod/modmenu). On the right is a window: in the main menu onto a small landscape, in a world onto the place where you are. Every change shows there at once, shader packs included. What the window looks out on is up to you, on the page *Damascium*. Only in a world with a shader pack it is always the place where you are.
 
 <img src="docs/marke/readme/settings.webp" width="100%" alt="The settings on the left, a window made of Minecraft's glass on the right. Behind it a hut by a river, animals, mountains and clouds. Next to the mouse, bars show how good a value looks and what it costs.">
 
@@ -237,7 +237,7 @@ There is no release yet. Until then, [build the jar](#building) yourself.
 2. Put the jar for it into the `mods` folder, `damascium-fabric-mc1.21.1-….jar` or `damascium-neoforge-mc1.21.1-….jar`. They fit both versions, and Fabric API is not needed.
 3. Take Sodium and Iris out of that folder.
 
-It runs wherever Minecraft does. Graphics cards with OpenGL 4.5, which almost all from 2012 on have, pick the faces to draw themselves. On older ones and on Macs the processor picks them. Shader packs need OpenGL 4.5.
+It runs wherever Minecraft does. Graphics cards with OpenGL 4.5, which almost all from 2012 on have, pick the faces to draw themselves. On older ones and on Macs the processor picks them. Shader packs need OpenGL 4.5. So far it was only played on cards from NVIDIA and Intel. If you have one from AMD, or a Mac, please [tell us](https://github.com/RaindanceMC/damascium/issues) how it goes.
 
 ## On a server
 

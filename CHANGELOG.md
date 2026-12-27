@@ -1,0 +1,17 @@
+# Changes
+
+## 0.1.0
+
+The first version, for Minecraft 1.21 and 1.21.1 with Fabric or NeoForge.
+
+- **Faster in one mod.** Damascium draws terrain, mobs, chests, items, text, clouds and rain itself, loads chunks, resources and worlds on all processor cores, and needs less memory. It takes the place of Sodium, Iris, ImmediatelyFast, FerriteCore, ModernFix and Lithium. [The README](https://github.com/RaindanceMC/damascium#numbers) has the measurements.
+- **Shader packs** without Iris, prepared while the game starts. Moving a slider of a pack shows at once. One pack comes with it, with 183 settings and profiles from *Fast* to *I bought the whole GPU, I'm gonna use the whole GPU*.
+- **Distant land** up to 1024 chunks away, with and without a shader pack, without Distant Horizons. It is off at first.
+- **Extras**, all off at first: atmosphere without a shader pack, falling leaves and other small life, bushy leaves, crops with a body, bending capes, zoom, photo mode and more.
+- **Servers** get faster with it as well, and players need nothing for that.
+
+Good to know:
+
+- Take Sodium and Iris out of the `mods` folder. The game stops at the start otherwise and says so.
+- So far it was only played on graphics cards from NVIDIA and Intel. If you have one from AMD, or a Mac, please [tell us](https://github.com/RaindanceMC/damascium/issues) how it goes.
+- Shader packs need a graphics card with OpenGL 4.5, which leaves out Macs.
