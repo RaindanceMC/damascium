@@ -10,6 +10,7 @@
  * <li>{@link de.raindancer118.damascium.start}, {@link de.raindancer118.damascium.memory} and {@link de.raindancer118.damascium.sharing}
  * shorten the start and save memory.
  * <li>{@link de.raindancer118.damascium.ui} and {@link de.raindancer118.damascium.preview} are the screens.
+ * <li>{@link de.raindancer118.damascium.report} tells crash reports about it all.
  * </ul>
  * Minecraft calls into these packages from the mixins in {@code mixin}, whose packages have the same names. A mixin only decides whether to
  * hand over, the work happens here.

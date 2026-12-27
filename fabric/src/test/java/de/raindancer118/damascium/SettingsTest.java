@@ -30,6 +30,14 @@ class SettingsTest {
 	}
 
 	@Test
+	void tellsWhatThePlayerHasChanged() throws IOException {
+		var file = folder.resolve("damascium.properties");
+		assertEquals("", new Settings(file).changes());
+		Files.writeString(file, "horizon=128\nrenderer=true\nzoom=false\nhiddenParticles=minecraft:flame\n");
+		assertEquals("hiddenParticles=minecraft:flame, zoom=false, horizon=128", new Settings(file).changes());
+	}
+
+	@Test
 	void onlyTheLoadingScreenIsOnByDefault() {
 		var settings = new Settings(folder.resolve("none.properties"));
 		assertTrue(settings.loadingScreen);

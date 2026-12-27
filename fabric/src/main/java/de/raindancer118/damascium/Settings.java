@@ -1,5 +1,7 @@
 package de.raindancer118.damascium;
 
+import static java.util.stream.Collectors.joining;
+
 import de.raindancer118.damascium.platform.Platform;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -7,6 +9,7 @@ import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Properties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -280,6 +283,11 @@ public final class Settings {
 		keepWithinReason();
 	}
 
+	/** As in a new installation. */
+	private Settings() {
+		file = null;
+	}
+
 	/** The file can be edited by hand. */
 	void keepWithinReason() {
 		shaderResolution = Math.clamp(shaderResolution, 50, 100);
@@ -350,9 +358,8 @@ public final class Settings {
 		return Current.SETTINGS;
 	}
 
-	private static Iterable<Field> fields() {
-		return () -> Arrays.stream(Settings.class.getFields()).filter(field -> !Modifier.isStatic(field.getModifiers()))
-				.iterator();
+	private static List<Field> fields() {
+		return Arrays.stream(Settings.class.getFields()).filter(field -> !Modifier.isStatic(field.getModifiers())).toList();
 	}
 
 	private void load() {
@@ -411,6 +418,13 @@ public final class Settings {
 		} catch (NoSuchFieldException unknown) {
 			throw new IllegalArgumentException(unknown);
 		}
+	}
+
+	/** @return everything that is not as in a new installation, an empty text if nothing is */
+	public String changes() {
+		var usual = new Settings();
+		return fields().stream().map(Field::getName).filter(name -> !value(name).equals(usual.value(name)))
+				.map(name -> name + "=" + value(name)).collect(joining(", "));
 	}
 
 	/** If that is not possible, they are only kept until the game ends. */

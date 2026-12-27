@@ -11,6 +11,7 @@
     "memory.StateDefinitionMixin",
     "memory.StateHolderMixin",
     "memory.StructureTemplateMixin",
+    "report.MinecraftServerMixin",
     "start.BlocksMixin",
     "start.BlockStateCacheMixin",
     "start.ClimateListMixin",
@@ -21,6 +22,7 @@
   "client": [
     "memory.ModelBakeryMixin",
     "memory.SimpleBakedModelMixin",
+    "report.MinecraftMixin",
     "start.BlockStateModelLoaderMixin",
     "start.FaceBakeryMixin",
     "start.FontManagerMixin",

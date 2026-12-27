@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.CrashReport;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -56,6 +57,7 @@ public final class Studio {
 	// hold right 1.5: forward, back, left, right, jump, sneak or use, for so many seconds
 	// push forward on: the same until it is off again, while other steps go on
 	// camera: where it is and where it looks
+	// report: what a crash report would say about us
 	// quit
 
 	static final String FOLDER = System.getProperty("duel.studio");
@@ -191,6 +193,9 @@ public final class Studio {
 						game.player.getEyePosition(camera.getPartialTickTime()).y - camera.getPosition().y, -Math.toDegrees(turned.x),
 						-Math.toDegrees(turned.z), game.player.getEyePosition(), game.hitResult.getLocation()));
 			});
+			case "report" ->
+				Show.step(0, () -> game.fillReport(new CrashReport("", new Throwable())).getSystemReport().toLineSeparatedString()
+						.lines().filter(row -> row.startsWith("Damascium")).forEach(row -> System.out.println("STUDIO " + row)));
 			case "quit" -> {
 				return false;
 			}
