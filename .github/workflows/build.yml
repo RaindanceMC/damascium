@@ -21,6 +21,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Without it the tests that compile every shader skip themselves. Once is enough, all jobs have the same shaders
+      - name: Shader compiler for the unit tests
+        run: sudo apt-get update -q && sudo apt-get install -y -q glslang-tools
+
       - name: Build and unit test
         run: ./gradlew -p fabric build benchClasses
 
