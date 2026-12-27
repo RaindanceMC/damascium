@@ -1,6 +1,4 @@
-// Light of what is carried around: torches in hands, burning mobs. See Lamps.java
-uniform int LampCount;
-uniform vec4 Lamps[32]; // where from the camera, and how bright, 15 at most
+// Light of what is carried around: torches in hands, burning mobs. See Lamps.java. Asks for mood.glsl
 
 // Like the light of a block, one step darker with every block
 float lampLight(vec3 from) {

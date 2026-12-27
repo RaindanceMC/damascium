@@ -141,7 +141,7 @@ class FarLookTest {
 	@Test
 	void wavesAreAsBrightAsNone() {
 		assertEquals(1597334677, 0x5F356495);
-		assertTrue(ShaderTexts.read("waves.glsl").contains("uvec2(1597334677u, 3812015801u)"));
+		assertTrue(ShaderTexts.read("include/waves.glsl").contains("uvec2(1597334677u, 3812015801u)"));
 		double alongX = 0;
 		double alongZ = 0;
 		double least = 1;

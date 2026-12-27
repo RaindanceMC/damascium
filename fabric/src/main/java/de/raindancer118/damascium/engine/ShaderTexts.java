@@ -25,10 +25,11 @@ final class ShaderTexts {
 		for (var define : defines) {
 			text.append("#define ").append(define).append('\n');
 		}
-		return text.append(withIncludes(file)).toString();
+		return text.append(withIncludes(read(file))).toString();
 	}
 
-	private static String withIncludes(String file) {
-		return INCLUDE.matcher(read(file)).replaceAll(match -> Matcher.quoteReplacement(withIncludes(match.group(1))));
+	/** @return the text with what it includes in its place */
+	static String withIncludes(String text) {
+		return INCLUDE.matcher(text).replaceAll(match -> Matcher.quoteReplacement(withIncludes(read(match.group(1)))));
 	}
 }

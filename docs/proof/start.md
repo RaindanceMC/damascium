@@ -14,7 +14,7 @@ packs. The lists of two launches, one of them with `-Ddamascium.off=start,memory
 question first. If the answer is yes, it calls the real one, which is built by the same call as in Minecraft, only later. Building reads nothing that changes
 after the start: it is made of constants of `DataFixers`. `getSchema` always goes to the real one. Building happens under a lock, so it happens once.
 
-On 26.x the same call also builds the `FileFixerUpper`, which moves the files of older worlds. `LateFileFixer` hands everything to the real one, except the question whether a world of version `v` needs it. Minecraft
+On 26.x the same call also builds the `FileFixerUpper`, which moves the files of older worlds. `LazyFileFixer` hands everything to the real one, except the question whether a world of version `v` needs it. Minecraft
 answers `f(v) < latest`, where `f` is `v` or 0 and grows with `v`. For today's version the answer is no (`LazyDataFixerTest`), so it is no for every later one, too, and only older ones need the real one.
 
 `DataFixers.optimize` only fills caches in advance. Whoever has a world of an older version gets that in the background once the title screen is there.
@@ -191,3 +191,6 @@ With 24 sections, 243 marks are left of 648. `ChunkArrivalTest` compares both se
 A world with a shader pack is opened before the pack is on the screen, because the pack looks at the dimension first. An engine without the pack would compile 22 programs and be thrown away before the first picture, so there is none until then (`Engine.isTooEarly`). Nobody draws the world meanwhile, and whatever changes in it is read when the engine begins. Until then Minecraft's own search is told about the chunks that arrive and has a single column to look through.
 
 The startup test fails if the game compiles a program too late (`LatePrograms`): after the world was opened from the menu, or, right from the launcher, after the player was in it.
+
+*From 1.21.11 on* Minecraft compiles all pipelines for drawing when it loads its shaders, ours among them. Only the six kernels that find out what is hidden are unknown to it, and `Engine.prepare` compiles one of them before each picture of a menu. Their texts depend on nothing but the
+version, so nothing has to begin again. If one does not compile, the world tries once more and says so, as before.

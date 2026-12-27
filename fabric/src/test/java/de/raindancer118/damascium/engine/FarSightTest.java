@@ -149,7 +149,7 @@ class FarSightTest {
 			float loose = isPack ? random.nextFloat() : 0;
 			float perBlock = isPack ? 0.003F * random.nextFloat() : 0;
 			float tilt = isPack ? random.nextFloat() * 0.2F : 0;
-			float grazing = FarSight.grazing(1 / 256F, 540, viewpoint.projection().m11());
+			float grazing = CameraPrecision.grazing(1 / 256F, 540, viewpoint.projection().m11());
 			sight.look(viewpoint, perBlock, tilt, grazing, FINE);
 			// Half of them close to the camera
 			int reach = random.nextBoolean() ? 100 : 2000;
@@ -179,7 +179,7 @@ class FarSightTest {
 	void mostOfTheLandIsNotLookedAt() {
 		var runs = FarSight.runs(mesh(64, 0));
 		sight.look(new Viewpoint(new Matrix4f(), new Matrix4f().perspective(1.2F, 16 / 9F, 0.05F, 5000), new Vec3(0, 120, 0)), 0, 0,
-				FarSight.grazing(1 / 256F, 1080, 1.46F), FINE);
+				CameraPrecision.grazing(1 / 256F, 1080, 1.46F), FINE);
 		int shown = 0;
 		int all = 0;
 		for (int x = -20; x < 20; x++) {

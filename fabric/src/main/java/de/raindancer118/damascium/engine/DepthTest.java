@@ -43,7 +43,7 @@ final class DepthTest {
 		this.width = width;
 		this.height = height;
 		pyramid.build(depthTexture, width, height);
-		precision = new CameraPrecision(viewpoint);
+		precision = new CameraPrecision(viewpoint.view(), viewpoint.projection());
 		eye = CameraPrecision.eye(viewpoint.viewProjection(viewProjection));
 	}
 

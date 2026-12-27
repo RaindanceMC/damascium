@@ -2,7 +2,6 @@ package de.raindancer118.damascium.helpers;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.Vec3;
@@ -145,7 +144,7 @@ public final class PhotoCamera {
 		// What is up in the picture may be tilted
 		double angle = Math.toRadians(tilt);
 		yaw += (float) (right * Math.cos(angle) - down * Math.sin(angle));
-		pitch = Mth.clamp((float) (pitch + down * Math.cos(angle) + right * Math.sin(angle)), -90, 90);
+		pitch = Math.clamp((float) (pitch + down * Math.cos(angle) + right * Math.sin(angle)), -90, 90);
 	}
 
 	/**

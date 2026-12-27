@@ -98,7 +98,7 @@ class HiddenLiquidsTest {
 	}
 
 	private static byte kind(BlockState state) {
-		return HiddenLiquids.kind(state, FaceOcclusion.isFull(FaceOcclusion.of(state)));
+		return BlockTraits.liquid(state, FaceOcclusion.isFull(FaceOcclusion.of(state)));
 	}
 
 	private static byte kind(Place place, Direction side) {

@@ -5,15 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 
-class OverheadTest {
+class NorthernLightsTest {
 	@Test
 	void sixNightsOfTenHaveNorthernLights() {
-		long nights = LongStream.range(0, 10_000).filter(day -> Overhead.strength(day) > 0).count();
+		long nights = LongStream.range(0, 10_000).filter(day -> NorthernLights.strength(day) > 0).count();
 		assertEquals(6000, nights, 200);
 	}
 
 	@Test
 	void everybodySeesTheSameNight() {
-		assertEquals(Overhead.strength(7), Overhead.strength(7));
+		assertEquals(NorthernLights.strength(7), NorthernLights.strength(7));
 	}
 }

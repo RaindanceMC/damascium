@@ -641,10 +641,18 @@ public final class FarTerrain {
 		blocks.bindStorage(TerrainPasses.FIRST_STORAGE + 1);
 		places.bindStorage(TerrainPasses.FIRST_STORAGE + 2);
 		program.set("damascium_IsTextured", Settings.get().horizonTextures ? 1 : 0);
-		FarTextures.upload(textures);
+		uploadTextures();
 		textures.bindStorage(TEXTURES_BINDING);
 		TerrainRenderer.bindVertexArray(vertexArray);
 		return program;
+	}
+
+	private void uploadTextures() {
+		var changes = FarTextures.changes();
+		if (changes != null) {
+			textures.ensure(changes.capacity(), false);
+			textures.write(0, changes);
+		}
 	}
 
 	/** Finds the blocks in which something could be visible. */
@@ -720,7 +728,7 @@ public final class FarTerrain {
 	}
 
 	private static float grazing(Picture picture) {
-		return FarSight.grazing(DepthTest.SNAP, picture.height, picture.viewpoint.projection().m11());
+		return CameraPrecision.grazing(DepthTest.SNAP, picture.height, picture.viewpoint.projection().m11());
 	}
 
 	private static float seam(Picture picture) {
@@ -755,12 +763,12 @@ public final class FarTerrain {
 			float z = (float) (mesh.z - camera.z);
 			int[] runs = mesh.runs;
 			// The first one is all of them
-			if (isNear(mesh, 0)) {
+			if (near.hides(runs, 0, mesh.x, mesh.y, mesh.z)) {
 				continue;
 			}
 			int parts = parts(mesh, camera, cutEnd);
 			for (int run = FarSight.WORDS; run < runs.length; run += FarSight.WORDS) {
-				if (light.hits(runs, run, x, y, z) && !isNear(mesh, run)) {
+				if (light.hits(runs, run, x, y, z) && !near.hides(runs, run, mesh.x, mesh.y, mesh.z)) {
 					int next = run + FarSight.WORDS;
 					int begin = Quads.BLOCK * FarSight.begin(runs, run);
 					int end = next == runs.length ? mesh.count : Quads.BLOCK * FarSight.begin(runs, next);
@@ -775,16 +783,6 @@ public final class FarTerrain {
 			program.set("damascium_CutEnd", cutEnd);
 			drawRanges();
 		}
-	}
-
-	/** Whether the blocks themselves are drawn wherever a run has faces, so that the shader would leave out all of them. */
-	private boolean isNear(Mesh mesh, int run) {
-		int first = mesh.runs[run];
-		int second = mesh.runs[run + 1];
-		int third = mesh.runs[run + 2];
-		// Some sides belong to the block before their corner
-		return near.containsAll(mesh.x + (first & 0xFFFF) - 1 >> 4, mesh.y + (first >>> 16) - 1 >> 4, mesh.z + (second & 0xFFFF) - 1 >> 4,
-				mesh.x + (second >>> 16) >> 4, mesh.y + (third & 0xFFFF) >> 4, mesh.z + (third >>> 16) >> 4);
 	}
 
 	/** Like {@link #drawAll}, but in a picture of that height all faces reach over their edges by a part of a pixel. */

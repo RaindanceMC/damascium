@@ -2,6 +2,7 @@ package de.raindancer118.damascium.ground;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -137,5 +138,10 @@ public final class GuessedLand {
 	/** @param height as {@link #height} says */
 	public Holder<Biome> biome(int x, int height, int z) {
 		return biomes.getNoiseBiome(x >> 2, height >> 2, z >> 2, climate);
+	}
+
+	/** @param height as {@link #height} says */
+	public boolean isSnowy(Holder<Biome> biome, int x, int height, int z) {
+		return biome.value().coldEnoughToSnow(new BlockPos(x, height, z));
 	}
 }

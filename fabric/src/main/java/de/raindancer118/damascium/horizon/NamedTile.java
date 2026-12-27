@@ -60,7 +60,8 @@ record NamedTile(byte[] cells, List<String> looks, List<String> covers, List<Str
 	void write(FriendlyByteBuf to) {
 		to.writeByteArray(cells);
 		for (var names : List.of(looks, covers, biomes)) {
-			to.writeCollection(names, (buffer, name) -> buffer.writeUtf(name, LONGEST_NAME));
+			to.writeVarInt(names.size());
+			names.forEach(name -> to.writeUtf(name, LONGEST_NAME));
 		}
 	}
 
@@ -70,6 +71,10 @@ record NamedTile(byte[] cells, List<String> looks, List<String> covers, List<Str
 
 	/** Does not believe the number of names before they are there. */
 	private static List<String> readNames(FriendlyByteBuf from) {
-		return from.readCollection(count -> new ArrayList<>(), name -> name.readUtf(LONGEST_NAME));
+		var names = new ArrayList<String>();
+		for (int left = from.readVarInt(); left > 0; left--) {
+			names.add(from.readUtf(LONGEST_NAME));
+		}
+		return names;
 	}
 }

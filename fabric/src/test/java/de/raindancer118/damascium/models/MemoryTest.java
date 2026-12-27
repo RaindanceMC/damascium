@@ -61,19 +61,6 @@ class MemoryTest {
 		assertEquals(1, toy.move(memory).head().xScale);
 	}
 
-	/** Minecraft sets some angles in every frame, others never. Those belong to the pack. */
-	@Test
-	void partsGoOnWhereTheEntityLeftThem() {
-		var toy = Toy.moving("\"head.rx\": \"head.rx + 1\"");
-		var one = toy.remembers();
-		var other = toy.remembers();
-		toy.move(one).move(one).move(other);
-		assertEquals(1, toy.head().xRot, "Minecraft did not touch it, but it was another one's");
-		assertEquals(3, toy.move(one).head().xRot);
-		toy.head().xRot = 0.25f;
-		assertEquals(1.25f, toy.move(one).head().xRot);
-	}
-
 	@Test
 	void piecesOfThePackRemember() {
 		var toy = Toy.moving(

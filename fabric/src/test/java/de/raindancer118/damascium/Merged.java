@@ -5,6 +5,8 @@ import java.util.function.Consumer;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.SimpleRemapper;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
@@ -37,10 +39,12 @@ public final class Merged {
 		var node = node(type, mixin);
 		more.accept(node);
 		var writer = new ClassWriter(0);
-		node.accept(writer);
+		var name = "merged." + type.getSimpleName();
+		// NeoForge empties classes of a mod that another loader brings
+		node.accept(new ClassRemapper(writer, new SimpleRemapper(node.name, name.replace('.', '/'))));
 		return new ClassLoader(type.getClassLoader()) {
 			Class<?> define(byte[] code) {
-				return defineClass(type.getName(), code, 0, code.length);
+				return defineClass(name, code, 0, code.length);
 			}
 		}.define(writer.toByteArray());
 	}

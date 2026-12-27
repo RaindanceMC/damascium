@@ -10,11 +10,14 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /** The pages need a running game, so this reads what they are made of. */
 class PagesTest {
 	private static final Path UI = Path.of("src/main/java/de/raindancer118/damascium/ui");
+	/** Newer versions of Minecraft have pages of their own, but the same names. */
+	private static final Path NEWER_UI = Path.of("../fabric-26").resolve(UI);
 
 	/** Whoever finds a setting on two pages wonders which one counts. */
 	@Test
@@ -30,8 +33,8 @@ class PagesTest {
 	@Test
 	void everyOptionWithANameIsOnAPage() throws IOException {
 		String code;
-		try (var files = Files.list(UI)) {
-			code = files.filter(Files::isRegularFile).map(PagesTest::read).collect(Collectors.joining());
+		try (var ours = Files.list(UI); var newer = Files.list(NEWER_UI)) {
+			code = Stream.concat(ours, newer).filter(Files::isRegularFile).map(PagesTest::read).collect(Collectors.joining());
 		}
 		var words = JsonParser.parseString(read(Path.of("src/main/resources/assets/damascium/lang/en_us.json"))).getAsJsonObject();
 		var missing = words.keySet().stream().filter(key -> key.startsWith("option."))

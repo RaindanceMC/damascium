@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
@@ -71,19 +70,6 @@ final class Terrain implements TerrainPasses {
 		changing = Pictures.changedBy(Pictures.ANY_DEPTH,
 				Stream.of(dimension.terrain(ProgramId.TERRAIN_SOLID), dimension.terrain(ProgramId.TERRAIN_CUTOUT),
 						dimension.program(ProgramId.DH_TERRAIN), dimension.program(ProgramId.DH_GENERIC)));
-	}
-
-	static RenderStage stage(RenderType type) {
-		if (type == RenderType.solid()) {
-			return RenderStage.TERRAIN_SOLID;
-		}
-		if (type == RenderType.cutoutMipped()) {
-			return RenderStage.TERRAIN_CUTOUT_MIPPED;
-		}
-		if (type == RenderType.cutout()) {
-			return RenderStage.TERRAIN_CUTOUT;
-		}
-		return type == RenderType.tripwire() ? RenderStage.TRIPWIRE : RenderStage.TERRAIN_TRANSLUCENT;
 	}
 
 	/** Asks for the programs. Without {@link TerrainPasses#provide} nobody could draw with them. */

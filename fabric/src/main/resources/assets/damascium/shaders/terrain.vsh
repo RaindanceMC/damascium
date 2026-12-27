@@ -53,15 +53,19 @@ invariant out float vertexDistance;
 invariant out vec4 vertexColor;
 #endif
 invariant out vec2 texCoord0;
+#if defined(AIR) || defined(SWAY) || defined(LAMPS)
+#include "mood.glsl"
+#endif
+#if defined(MIRROR) || defined(SWAY)
+#include "kinds.glsl"
+#endif
 #ifdef AIR
 out vec3 from;
 out vec2 underneath; // how much of the sky is there, and how much of a cloud
 #ifdef CLOUDED
 #include "clouded.glsl"
 #endif
-uniform float LampsHide; // by night the light of a torch is brighter than that of the sky
 #ifdef MIRROR
-uniform usampler2D Kinds;
 flat out float isWater;
 #endif
 #endif
@@ -180,7 +184,7 @@ void main() {
 	uint across = uint(gl_VertexID ^ 2) & 3u;
 	uvec4 other = CORNER(quad * 4u + across);
 	vec2 texel = vec2((corner.w & 0xFFFFu) + (other.w & 0xFFFFu), (corner.w >> 16) + (other.w >> 16)) / 131072.0;
-	isWater = textureLod(Kinds, texel, 0.0).r == 4u ? 1.0 : 0.0;
+	isWater = kindAt(texel) == 4u ? 1.0 : 0.0;
 #endif
 #endif
 #ifdef LAMPS

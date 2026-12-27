@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.mixin.world.reach;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import de.raindancer118.damascium.ForeignMixins;
@@ -14,7 +15,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 /** Allows view distances of more than 32 chunks and finds the chunks that come into view with {@link ViewEdges}. */
 @Mixin(ChunkMap.class)
@@ -26,7 +26,7 @@ abstract class ChunkMapMixin {
 	@Final
 	private ChunkMap.DistanceManager distanceManager;
 
-	@ModifyArg(method = "setServerViewDistance", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(III)I"), index = 2)
+	@ModifyExpressionValue(method = "setServerViewDistance", at = @At(value = "CONSTANT", args = "intValue=32"))
 	private int damascium$raiseLimit(int most) {
 		return Math.max(most, ((PlayerReach.Keeper) distanceManager).damascium$maxDistance());
 	}

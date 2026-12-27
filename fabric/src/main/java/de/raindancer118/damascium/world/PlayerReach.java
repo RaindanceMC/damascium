@@ -183,11 +183,11 @@ public final class PlayerReach {
 			return;
 		}
 		var entered = new LongArrayList();
-		forEachAdded(before, after, (x, z) -> entered.add(ChunkPos.asLong(x, z)));
+		forEachAdded(before, after, (x, z) -> entered.add(pack(x, z)));
 		for (int i = 0; i < after.size; i++) {
-			setReach(ChunkPos.asLong(after.xs[i], after.zs[i]), after.reaches[i]);
+			setReach(pack(after.xs[i], after.zs[i]), after.reaches[i]);
 		}
-		forEachAdded(after, before, (x, z) -> listener.chunkLeft(ChunkPos.asLong(x, z)));
+		forEachAdded(after, before, (x, z) -> listener.chunkLeft(pack(x, z)));
 		listener.squaresChanged(new Squares(squares));
 		for (int i = 0; i < entered.size(); i++) {
 			listener.chunkEntered(entered.getLong(i));
@@ -202,7 +202,7 @@ public final class PlayerReach {
 			indexByCenter.remove(place);
 			squares.removeSwappingLast(index);
 			if (index < squares.size) {
-				indexByCenter.put(ChunkPos.asLong(squares.xs[index], squares.zs[index]), index);
+				indexByCenter.put(pack(squares.xs[index], squares.zs[index]), index);
 			}
 		} else if (reach != NOBODY) {
 			indexByCenter.put(place, squares.size);
@@ -251,5 +251,10 @@ public final class PlayerReach {
 				action.accept(x, z);
 			}
 		}
+	}
+
+	/** Like {@link ChunkPos#getX} reads it. The method for it has another name in every other version of Minecraft. */
+	private static long pack(int x, int z) {
+		return Integer.toUnsignedLong(x) | (long) z << 32;
 	}
 }

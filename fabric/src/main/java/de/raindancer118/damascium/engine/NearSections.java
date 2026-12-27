@@ -8,13 +8,15 @@ public final class NearSections {
 	/** Its place and one number that nobody needs. */
 	private static final int HEAD_BYTES = 16;
 
-	private final int x;
-	private final int y;
-	private final int z;
+	final int x;
+	final int y;
+	final int z;
 	/** Along x and z. */
 	final int side;
 	final int height;
 	private final long[] bits;
+	/** Tells whoever has a copy whether something came since. */
+	private int additions;
 
 	/** An empty one that begins at this section. */
 	NearSections(int x, int y, int z, int side, int height) {
@@ -51,6 +53,11 @@ public final class NearSections {
 	void add(int x, int y, int z) {
 		int bit = bit(x - this.x, y - this.y, z - this.z);
 		bits[bit >> 6] |= 1L << bit;
+		additions++;
+	}
+
+	int additions() {
+		return additions;
 	}
 
 	boolean contains(int x, int y, int z) {
@@ -73,6 +80,22 @@ public final class NearSections {
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * Whether the blocks themselves are drawn wherever a run of {@link FarSight#runs} has faces, so that the shader would leave out all of
+	 * them.
+	 *
+	 * @param at where the numbers of the run begin
+	 * @param x of the corner that the places of the mesh are counted from, in the world
+	 */
+	boolean hides(int[] runs, int at, int x, int y, int z) {
+		int first = runs[at];
+		int second = runs[at + 1];
+		int third = runs[at + 2];
+		// Some sides belong to the block before their corner
+		return containsAll(x + (first & 0xFFFF) - 1 >> 4, y + (first >>> 16) - 1 >> 4, z + (second & 0xFFFF) - 1 >> 4,
+				x + (second >>> 16) >> 4, y + (third & 0xFFFF) >> 4, z + (third >>> 16) >> 4);
 	}
 
 	/** Whether there is nothing but blocks nearby around this section, up to so many others in each direction. */

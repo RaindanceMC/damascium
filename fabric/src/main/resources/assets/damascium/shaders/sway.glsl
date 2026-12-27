@@ -1,10 +1,5 @@
-// Lets plants bend in the wind and leaves tremble. See docs/proof/atmosphere.md, lemma 1. The same waves as in Swaying.java
-// What moves, one number for each piece of the atlas, see SpriteKinds
-uniform usampler2D Kinds;
-// How far on the gusts, the plants, their tips and the leaves are, in radians
-uniform vec4 WindPhase;
-// By how many blocks the top of a plant goes to the side at most, and a leaf anywhere
-uniform vec2 WindReach;
+// Lets plants bend in the wind and leaves tremble. See docs/proof/atmosphere.md, lemma 1. The same waves as in Swaying.java. Asks for
+// mood.glsl and kinds.glsl
 
 const uint PLANT = 1u;
 const uint UPPER_HALF = 2u;
@@ -48,7 +43,7 @@ Sway swayOf(uint quad, ivec3 origin, vec3 camera) {
 	uvec4 a = CORNER(quad * 4u);
 	uvec4 c = CORNER(quad * 4u + 2u);
 	vec2 texel = vec2((a.w & 0xFFFFu) + (c.w & 0xFFFFu), (a.w >> 16) + (c.w >> 16)) / 131072.0;
-	Sway sway = Sway(textureLod(Kinds, texel, 0.0).r, vec2(0.0), 0, origin, camera);
+	Sway sway = Sway(kindAt(texel), vec2(0.0), 0, origin, camera);
 	if (sway.kind == PLANT || sway.kind == UPPER_HALF) {
 		ivec3 block = ((place(a) + place(c)) / 2 - 16384) >> 11;
 		vec3 middle = vec3(block) + 0.5;

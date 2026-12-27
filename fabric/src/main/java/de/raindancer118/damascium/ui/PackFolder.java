@@ -3,6 +3,7 @@ package de.raindancer118.damascium.ui;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.shading.Preparation;
 import de.raindancer118.damascium.shading.Shading;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,8 +12,6 @@ import java.util.function.Consumer;
 import java.util.zip.ZipFile;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.system.MemoryStack;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -110,26 +109,15 @@ final class PackFolder {
 	}
 
 	/**
-	 * Asks for a file in the window that the system has for that. It holds up whoever opens it, so it gets a thread of its own.
+	 * Asks for a file with settings in the window that the system has for that.
 	 *
 	 * @param isSaving false to choose a file that exists
 	 * @param name that is suggested for a new file
 	 * @param then runs on the render thread, and not at all if the player closes the window
 	 */
 	static void chooseFile(boolean isSaving, String name, Consumer<Path> then) {
-		var title = Words.of(isSaving ? "option.savePack" : "option.loadPack");
-		Thread.ofPlatform().daemon().name("Damascium file window").start(() -> {
-			String chosen;
-			try (var stack = MemoryStack.stackPush()) {
-				var filter = stack.pointers(stack.UTF8("*.txt"));
-				var start = Shading.folder().resolve(name).toString();
-				chosen = isSaving ? TinyFileDialogs.tinyfd_saveFileDialog(title, start, filter, null)
-						: TinyFileDialogs.tinyfd_openFileDialog(title, Shading.folder() + "/", filter, null, false);
-			}
-			if (chosen != null) {
-				Minecraft.getInstance().execute(() -> then.accept(Path.of(chosen)));
-			}
-		});
+		FileWindow.open(isSaving, Words.of(isSaving ? "option.savePack" : "option.loadPack"), Shading.folder() + File.separator + name,
+				chosen -> Minecraft.getInstance().execute(() -> then.accept(Path.of(chosen))));
 	}
 
 	/** Shows the folder in the file manager of the system. */

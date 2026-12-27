@@ -215,6 +215,9 @@ which nothing in it moves. When exactly such a chunk goes depends on the time th
 answer with a wrapper around it, and that one asks the chunk itself for starts and references. *Whose turn it is.* The chunks that `tickChunks` goes through tick, so they have such a level, unless levels have changed since it began. Then the cache was emptied, `RecentChunks` counts
 that, and hears of no more chunks. ∎
 
+*From 1.21.11 on* a chunk has two levels, one for being loaded and one for being simulated. The ticket for a question only counts for the first one (`TicketType.UNKNOWN`), and a world does not stay awake because of it. So the argument above holds for the first level, and the second never knew about the
+ticket. `RecentChunks` counts how often tickets get older, because the number that 1.21.1 has for that is gone. Whose turn it is does not matter there, because only in 1.21.1 `tickChunks` hands its chunks in.
+
 **Theorem 23 (random ticks, `BlockKinds`).** In every section with a block that may do something, three blocks are hit in every tick. If neither the block nor its fluid reacts to that, nothing happens. Both only depend on the state, and `BlockKinds` remembers for each number of a palette whether one
 of them reacts, until the palette is another one or has grown. If nothing happens, the loop gets air instead of the block, and air does not react either. Which places are hit does not depend on the blocks. If another mod changes the loop, it gets the block. ∎
 
@@ -232,11 +235,16 @@ bit per section.
 asks all of them again, even in the middle of a walk through them, because a random tick may have changed a section further up. A chunk keeps the same sections for as long as it lives, and learns of them when it is made, before anybody ticks it. *Others.* If another mod changes the class of the section, all are asked as before. One
 that reaches into the numbers from somewhere else is found out after 64 ticks at the latest. ∎
 
+*From 26.1 on* `setBlockState` counts a fluid only if random ticks change it, so there the two blocks have to agree on that and not on whether there is a fluid. Lava in place of water changes the number, and both are fluids. `RandomTickFluidsTest` puts any block in the place of any other.
+
 **Theorem 27 (loading structures, `PreparedTag`).** A chunk in which a structure starts has all its pieces in its tag. To make them, the server thread reads the template of each house or ship out of the game's files, when somebody needs it for the first time, and brings it up to date. Whoever joins next to a village waits for that. `PreparedTag` does it where theorem 18 makes the containers.
 
 *The same starts.* What comes out depends on the tag, the seed, the registries and the templates. The first three do not change while a world is loaded. The templates change if somebody reloads the data packs in between. Then the pieces are the old ones, as in every chunk that was loaded just before. *Any thread may do it.* When Minecraft makes new land, its threads in the background make the same pieces and
 ask for the same templates, and the map for those is made for several threads. *Once.* Each start is given away once, like the containers, because the server counts in it how many chunks refer to it. If nothing comes out, Minecraft has reported why, and the server thread gets the same nothing without a second report. Names that no structure has are left for the server thread. If making a start fails with an exception, too.
 *Nobody waits longer.* The server thread only gets a chunk once all its templates are there. It could only meet another thread that is reading the same template if it needed it for something else, and then the rest of the work is all it waits for. If another mod changes how structures are loaded, nothing is prepared. ∎
+
+*From 1.21.11 on* a chunk is taken apart in the background (`SerializableChunkData.parse`) and put together on the server thread (`read`), but its structures were still loaded in the second half. There all starts of a chunk are made by Minecraft's own method at the end of the first half and wait next to the
+tag they came from. The server thread takes them once, and after that or without them it loads them itself. Names that no structure has are reported by the thread in the background instead.
 
 **Theorem 28 (saving after the tick, `IdleSaving`).** Minecraft searches for changed chunks in the middle of the tick, and whoever flies through new land leaves hundreds of them behind. Packing up to 20 of them takes milliseconds, and everything that comes later in the tick waits, up to the packets for the players. With `IdleSaving` the same search runs as
 soon as the tick is over.
@@ -259,12 +267,19 @@ looks there instead of at each of the 47 distances.
 *Further than 32 chunks.* The queue has 129 distances. Up to 32, every player gets what the server allows, whatever they ask for, as in Minecraft. Further out Minecraft has no answer, and a chunk that nobody sees would only cost time and memory, so there each place reaches as far as whoever stands there and sees furthest. The squares may then differ in size, and everything above holds with "in the square" instead of
 "at most *v* away". If another mod changes the queue or how distances are passed on, Minecraft does it as before, up to 32. Minecraft tells the players the distance from the settings, even if that is more than its worlds give. Beyond 32 the worlds take it over first, and the players hear what came of it. ∎
 
+*From 1.21.11 on* there are two tickets per player: one for what is close enough to tick, which stays with Minecraft, and `PLAYER_LOADING` for what is only loaded, which is the one of this theorem. The queue belongs to a `ChunkTaskDispatcher` with the same three kinds of messages in the same order
+of importance: distances, chunks that go, chunks that come. `PlayerTickets` sends its sorting between the last two. A task there says nothing about its place, so a queue only holds lists with something in them, and a chunk that is let go without being thrown out has nothing to clean up. Everything else is word for word the same,
+and `PlayerReachTest` compares it with the tracker of each version.
+
 **Theorem 30 (what a player sees, `ViewEdges`).** When a player crosses the border of a chunk, Minecraft asks for every chunk in both circles together whether it is in the old and in the new one: (2*v* + 4)² questions, 67600 at 128 chunks. `ViewEdges` asks row by row. *An interval.* With *i* and *j* as the distances in both directions, less one but never negative, a chunk is in the circle if min(*i*, *j*)² + max(0, max(*i*, *j*) − 1)² < *v*². Both
 terms only grow with *j*, so a row of the circle has no holes and is as long to one side as to the other, and since they grow with *i*, too, the rows only get shorter towards the edge. So one walk along the edge finds the length of all rows, with Minecraft's own question, and a row of both circles together consists of a stretch that is in both, which `ViewEdges` leaps over, and of the rest. *The same calls.* Rows and the chunks in them are in Minecraft's order. ∎
 
 **Theorem 31 (tickets that end).** In every tick Minecraft looks through the tickets of all chunks for those whose time is up, and takes chunks without any ticket out of the list. Only types with a time limit can end: after a teleport, through a portal and a few more, never those of players. Every ticket gets into the list through `addTicket`, which notes the chunk if there is a limit. A set without tickets
 only ever appears in `getTickets`, which makes it, or when somebody takes out the last one, and then it leaves the list at once. `getTickets` notes the chunk whenever it hands out an empty set. So all chunks at which Minecraft would do something are among the noted ones, and its own code goes through these instead of all. A chunk is forgotten once it has neither a limit nor an empty set. If another mod changes
 when a ticket ends, Minecraft looks through all of them. ∎
+
+*From 1.21.11 on* the tickets are in a `TicketStorage`. It starts empty, those from the file wait in another list and come in through `addTicket` like all others. There is no `getTickets` that makes a set, and a chunk leaves the list together with its last ticket. So `StaleTicketsMixin` only notes chunks with a ticket that has a limit, by the same
+list that the storage has. If that list is not the one of the chunk any more, the old one is empty and the new one has had no ticket with a limit so far, or it would have been noted. `removeTicketIf` does the work for others as well, when a world closes for example, and for them it goes through all chunks as before. ∎
 
 **Theorem 32 (heights that are there).** Minecraft looks for the heights that a stored chunk does not bring along by going down every column until it has found them all. Mostly none is missing, and then it still goes through the air to the first block of all 256 columns. In `primeHeightmaps` a found height is written if its kind is in the set of missing ones, and nothing else is. With an empty set nothing is written, no
 map is made, and asking a chunk for a block changes nothing. So the search can stay out. ∎
@@ -281,6 +296,10 @@ if nobody has come or gone. At the end of the tick, chunks with news come from `
 
 *Nobody reads them.* The field is protected. Apart from the constructor, two methods look at it, `getSections` and `getNoiseBiome` in `ChunkAccess`, and the wrapper has its own of both, which ask the chunk inside. Everything else goes through `getSections` and `getSection`. `WrappedTest` looks for this in Minecraft's own classes. *Even if somebody does:* another mod
 that reads the field finds what `getSections` answers, and not air as before. The array of the chunk inside is copied, its sections are not, and a chunk keeps its sections as long as it is there. ∎
+
+*From 26.2 on* a third method looks at the field, `collectBiomesInPalette`, and the wrapper has none of its own. Where new land grows next to a finished chunk, Minecraft therefore hears of the one biome that empty sections have, plains, and not of those inside. What may grow
+there depends on it, so the answer has to stay as it is. `BiomePaletteMixin` gives the wrapper such a method. *It is the same answer:* the 24 sections come from the factory of the world, which fills them with its default biome, and nobody writes to them.
+All their palettes together are this one biome, and that is what the method adds. ∎
 
 **Theorem 35 (places around the player, `AmbientDraws`).** In every tick `ClientLevel.animateTick` draws 1334 places near the player, with six random numbers each, and lets the block there and its fluid give off particles or sounds. If neither can, nothing happens there but the drawing.
 

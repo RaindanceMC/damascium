@@ -55,17 +55,36 @@ final class Swaying {
 		return seconds;
 	}
 
-	void tell(Program program) {
-		program.set("WindPhase", shown);
-		program.set("WindReach", plants, leaves);
+	/** Where each of the waves is, in radians. */
+	float[] phases() {
+		return shown;
 	}
 
-	float reach(boolean hasPlants, boolean hasLeaves) {
-		return Math.max(hasPlants ? plants * MOST_BENT * TALL : 0, hasLeaves ? leaves * MOST_TREMBLING : 0);
+	/** @return how far the top of a plant goes, in blocks */
+	float plants() {
+		return plants;
 	}
 
-	float tilt(boolean hasPlants, boolean hasLeaves) {
-		return tilt(Math.max(hasPlants ? plants * MOST_BENT : 0, hasLeaves ? leaves * STEEPEST_TREMBLING : 0));
+	float leaves() {
+		return leaves;
+	}
+
+	/** @param kinds what there is, one bit for each number in {@link KindMap} */
+	float reach(int kinds) {
+		return Math.max(hasPlants(kinds) ? plants * MOST_BENT * TALL : 0, hasLeaves(kinds) ? leaves * MOST_TREMBLING : 0);
+	}
+
+	/** @param kinds like in {@link #reach} */
+	float tilt(int kinds) {
+		return tilt(Math.max(hasPlants(kinds) ? plants * MOST_BENT : 0, hasLeaves(kinds) ? leaves * STEEPEST_TREMBLING : 0));
+	}
+
+	private static boolean hasPlants(int kinds) {
+		return (kinds & (1 << KindMap.PLANT | 1 << KindMap.UPPER_HALF)) != 0;
+	}
+
+	private static boolean hasLeaves(int kinds) {
+		return (kinds & 1 << KindMap.LEAVES) != 0;
 	}
 
 	/**

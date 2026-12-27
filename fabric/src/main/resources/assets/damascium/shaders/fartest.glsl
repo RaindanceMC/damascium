@@ -7,7 +7,7 @@ uniform vec3 CameraOffset;
 uniform vec3 Eye; // from the camera
 uniform vec3 Tilt; // how far a shader pack may turn faces, only the first number counts here. See docs/PROOF.md, lemma 41
 
-uniform float Grazing; // how far the eye may be behind a face that is drawn all the same. See FarSight.grazing
+uniform float Grazing; // how far the eye may be behind a face that is drawn all the same. See CameraPrecision.grazing
 uniform float Fine; // see farGrowth
 uniform float Seam; // as damascium_Seam
 

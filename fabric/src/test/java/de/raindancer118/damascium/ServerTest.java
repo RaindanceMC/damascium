@@ -9,9 +9,9 @@ import de.raindancer118.damascium.mixin.Choice;
 import de.raindancer118.damascium.platform.Platform;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -34,7 +34,6 @@ import org.objectweb.asm.tree.ClassNode;
  * A dedicated server has no window, no graphics card and none of the classes for them. The first one that somebody asks for would stop it.
  */
 class ServerTest {
-	private static final Path RESOURCES = Path.of("src/main/resources");
 	private static final String OWN = "de/raindancer118/damascium/";
 	private static final List<String> NEVER_THERE = List.of("net/minecraft/client/", "com/mojang/blaze3d/", "org/lwjgl/");
 	private final Map<String, Boolean> clients = new HashMap<>();
@@ -129,7 +128,16 @@ class ServerTest {
 		return stream;
 	}
 
+	/** Of us, because the loader has a file for itself as well. */
 	private static JsonObject json(String file) throws IOException {
-		return JsonParser.parseString(Files.readString(RESOURCES.resolve(file))).getAsJsonObject();
+		for (var place : Collections.list(ServerTest.class.getClassLoader().getResources(file))) {
+			try (var stream = place.openStream()) {
+				var text = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+				if (text.contains("damascium")) {
+					return JsonParser.parseString(text).getAsJsonObject();
+				}
+			}
+		}
+		throw new IOException("No " + file);
 	}
 }

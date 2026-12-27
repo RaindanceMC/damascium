@@ -19,7 +19,7 @@
 | `animations`, `movingWater` and the like | `TickerMixin` | every texture ticks |
 | `leaves` 0, `rainReach` 0, `calmDebug` off | `ItemBlockRenderTypesMixin`, `LevelRendererMixin`, `DebugScreenOverlayMixin` | what the graphics say, and fresh lines in every picture |
 | `christmasChests` 0 | `SheetsMixin` | Minecraft's own answer whether it is Christmas is handed on |
-| `entityModels` on | `EntityModelSetMixin` and those next to it | without a pack that has models, `Shapes.active` is false and every model is the one Minecraft baked, see [models.md](models.md) |
+| `entityModels` on | `EntityModelSetMixin` and those next to it | without a pack that has models, `PackModels.active` is false and every model is the one Minecraft baked, see [models.md](models.md) |
 | `zoom` on | `GameRendererMixin`, `MouseHandlerMixin` | without the key `Zoom.factor()` is 1, the field of view and the mouse are handed on |
 | `lookedAt`, `gearState`, `effectTimes`, `pickedUp`, `tooltipPictures` off | `Readouts`, `ItemStackMixin` | nothing is drawn or remembered |
 | photo mode | `CameraMixin`, `GameRendererMixin` | `PhotoCamera.active()` is null as long as its screen is not open. Among others it reaches no farther than Minecraft's view from behind and stops at the same walls |
@@ -47,6 +47,26 @@ do not hide it:
 **What stays although it is switched off.** These options are for speed and calm, and must not show or hide anything that decides a fight or a life: the fog in water, lava, powder snow and the Nether, of blindness and darkness stays (`FogRendererMixin`
 only touches the fog at the end of the view, which it recognizes by the numbers Minecraft calculates for it). So does the red edge that warns of the world border. Players are never farther away than they are. Rain that is not drawn falls, puts out fires
 and can be heard. What a server hides from the debug screen (`reducedDebugInfo`) does not appear in the corner either.
+
+**On 26.4.1** the same options stand in other classes, below `mixin/quality` of `fabric-26`:
+
+| Option | Hook | with the default |
+| --- | --- | --- |
+| `sky`, `sun`, `moon`, `stars`, `rainSplashes` | conditions around Minecraft's own calls (`LevelRendererMixin`, `SkyRendererMixin`, `ClientLevelMixin`) | the call happens with the same arguments |
+| `fog`, `fogStart` 100 | `DistanceFog` | nothing is written (`DistanceFogTest.nothingHappensAtFirst`) |
+| `skyColors` | `BiomeLayerMixin` | what the biomes make of the color of the dimension is handed on |
+| `biomeColors` | `BiomeTint`, `ClientLevelMixin`, `MovingBlockRenderStateMixin` | the color of the biomes is handed on |
+| `animations`, `movingWater` and the like | `AnimationStateMixin` | every texture ticks |
+| `calmDebug` off | `CalmDebug` | every entry writes into the screen itself |
+| `cloudHeight` −72, `instantSneak` off, `adaptiveSync` off | `LevelExtractorMixin`, `CameraMixin`, `MinecraftMixin` | the value of the world, the usual movement, the mode Minecraft chose |
+| `christmasChests` 0 | `ChestRendererMixin`, `IsXmasMixin` | what the calendar said when the textures were loaded is handed on. A chest in the inventory is a model of its own, chosen by the date alone, and stays that way |
+
+Two of them needed a second look. Minecraft keeps two kinds of fog apart there: the one at the end of the view, and the one around the player, which is that of water, lava,
+the Nether, bosses and effects, but in the overworld also a haze that ends at 1024 blocks, or at 768 in the rain. Without `fog` the first one goes, and the second one only if it ends behind 512
+blocks, the farthest view Minecraft has: nothing ever disappears in it (`DistanceFogTest.whatHidesSomethingStays`). With more than 32 chunks that haze would hide what is behind it, and Minecraft has no answer, so its start and its end move away with the end of the
+view. There it is then as thick as with 32 chunks, and up to 32 nothing changes (`DistanceFogTest.hazeGrowsWithTheView`). And animated textures are not in the atlas until they are drawn into it for
+the first time, with the calls that later move them. So a texture that is to rest does so from its first tick on and not before
+(`DetailTest.texturesRestAfterTheirFirstPicture`), or water would be a hole.
 
 **What our own shader pack trades.** Two of its savings change the picture, and both can be switched off:
 

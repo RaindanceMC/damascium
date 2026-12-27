@@ -76,6 +76,7 @@ final class Region extends View {
 		private final byte[][] light = new byte[2 * 27][];
 		private final long[] cells = new long[SIZE * SIZE * SIZE];
 		private final float[] shades = new float[2 * 6];
+		private final SectionBiomes biomes = new SectionBiomes();
 		private final BiomeTint tint = new BiomeTint();
 		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 	}
@@ -144,7 +145,9 @@ final class Region extends View {
 		cells = cache.cells;
 		known = 0;
 		hasGrass = false;
-		cache.tint.open(level, minX + BORDER, minY + BORDER, minZ + BORDER, Minecraft.getInstance().options.biomeBlendRadius().get());
+		int blend = Minecraft.getInstance().options.biomeBlendRadius().get();
+		cache.biomes.open(level, minX + BORDER, minY + BORDER, minZ + BORDER, blend);
+		cache.tint.open(level, cache.biomes, minX + BORDER, minY + BORDER, minZ + BORDER, blend);
 		Arrays.fill(cells, 0);
 		Arrays.fill(cache.light, null);
 		Arrays.fill(cache.rows, 0);

@@ -19,14 +19,6 @@ import org.lwjgl.opengl.GL30C;
  */
 final class Clouds {
 	static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/environment/clouds.png");
-	/** In blocks per tick. */
-	static final float SPEED = 0.03F;
-	/** Of one pixel of the texture, in blocks. */
-	static final float WIDTH = 12;
-	/** How far south the texture is moved, in pixels. */
-	static final float SOUTH = 0.33F;
-	/** How many blocks above the height of the dimension they begin. */
-	static final float ABOVE = 0.33F;
 	private static final float HEIGHT = 4;
 	/** Closer to the layer than this, the camera sees clouds from the inside. That is left to Minecraft. */
 	private static final float MARGIN = 1;
@@ -58,13 +50,13 @@ final class Clouds {
 
 	/** @return false if Minecraft has to do it */
 	boolean draw(Matrix4f view, Matrix4f projection, Vec3 camera, float height, double ticks, Vec3 color, CloudStatus status) {
-		float bottom = (float) (height - (float) camera.y + ABOVE);
+		float bottom = (float) (height - (float) camera.y + Air.CLOUD_ABOVE);
 		boolean below = bottom > 0;
 		if (cells == null || bottom < MARGIN && bottom > -HEIGHT - MARGIN) {
 			return false;
 		}
-		double x = wrap((camera.x + ticks * SPEED) / WIDTH);
-		double z = wrap(camera.z / WIDTH + SOUTH);
+		double x = wrap((camera.x + ticks * Air.CLOUD_SPEED) / Air.CLOUD_WIDTH);
+		double z = wrap(camera.z / Air.CLOUD_WIDTH + Air.CLOUD_SOUTH);
 		int cellX = Mth.floor(x);
 		int cellZ = Mth.floor(z);
 		boolean thick = status == CloudStatus.FANCY;
@@ -82,7 +74,7 @@ final class Clouds {
 		program.use();
 		program.set("ModelViewMat", view);
 		program.set("ProjMat", projection);
-		program.set("Offset", (float) (cellX - x) * WIDTH, bottom, (float) (cellZ - z) * WIDTH);
+		program.set("Offset", (float) (cellX - x) * Air.CLOUD_WIDTH, bottom, (float) (cellZ - z) * Air.CLOUD_WIDTH);
 		program.set("CloudColor", (float) color.x, (float) color.y, (float) color.z);
 		program.set("Shaded", thick ? 1 : 0);
 		program.set("ColorModulator", RenderSystem.getShaderColor());

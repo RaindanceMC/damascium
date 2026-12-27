@@ -142,7 +142,7 @@ public final class SettingsScreen extends Screen {
 		var now = PackFolder.state();
 		boolean hasOwnMix = PresetOptions.hasOwnMix(Settings.get());
 		if (!Objects.equals(now, packState) || hasOwnMix != hadOwnMix) {
-			if (!now.selected().equals(packState.selected())) {
+			if (now != null && !now.selected().equals(packState.selected())) {
 				leavePack();
 			}
 			packState = now;
@@ -220,7 +220,7 @@ public final class SettingsScreen extends Screen {
 
 	private void openPrepared() {
 		choosePage(Icon.SHADERS, true);
-		enter(() -> Pages.prepared(PackFolder.packs));
+		enter(() -> PackPages.prepared(PackFolder.packs));
 	}
 
 	private void enter(Supplier<Pages> inner) {

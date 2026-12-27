@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.RandomSource;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11C;
@@ -25,19 +24,14 @@ final class Overhead {
 	private static final int SIZE = 512;
 	/** The last mipmap of the noise that night.fsh reads. */
 	private static final int SOFTEST = 4;
-	private static final int TICKS_PER_DAY = 24000;
-	/** So many nights of ten have northern lights. */
-	private static final float NIGHTS = 0.6F;
-	/** How fast they come when the player walks into the cold, per picture. */
-	private static final float SOONER = 0.01F;
 
+	private final NorthernLights lights = new NorthernLights();
 	private Program paint;
 	private Program show;
 	private DynamicTexture smoke;
 	private Sheet night;
 	private int vertexArray;
 	private int turn;
-	private float cold;
 	private boolean isPainted;
 
 	/**
@@ -115,7 +109,7 @@ final class Overhead {
 		paint.set("Smoke", 0);
 		paint.set("Turn", turn++);
 		paint.set("Seconds", (float) (seconds % 3600));
-		paint.set("Day", (float) (day(level) % 997));
+		paint.set("Day", (float) (NorthernLights.day(level.getDayTime()) % 997));
 		paint.set("Aurora", aurora);
 		InterfacePainter.end();
 		Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
@@ -136,21 +130,8 @@ final class Overhead {
 		}
 	}
 
-	/** The night belongs to the day before it. */
-	private static long day(ClientLevel level) {
-		return Math.floorDiv(level.getDayTime(), TICKS_PER_DAY);
-	}
-
 	private float tonight(ClientLevel level, boolean isEverywhere) {
 		var eye = BlockPos.containing(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
-		float wanted = isEverywhere || level.getBiome(eye).value().coldEnoughToSnow(eye) ? 1 : 0;
-		cold = Math.abs(wanted - cold) < SOONER ? wanted : cold + (wanted - cold) * SOONER;
-		return cold * strength(day(level));
-	}
-
-	/** @return how strong they are, the same for everybody in a world. Most nights have some */
-	static float strength(long day) {
-		var random = RandomSource.create(day * 341873128712L);
-		return random.nextFloat() < NIGHTS ? 0.65F + 0.6F * random.nextFloat() : 0;
+		return lights.next(NorthernLights.day(level.getDayTime()), isEverywhere || level.getBiome(eye).value().coldEnoughToSnow(eye));
 	}
 }

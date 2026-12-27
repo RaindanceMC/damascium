@@ -2,7 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import de.raindancer118.damascium.platform.View;
 import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import java.util.ConcurrentModificationException;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -27,8 +27,8 @@ final class SectionCopies {
 
 	private final Long2ObjectLinkedOpenHashMap<Kept> blocks = new Long2ObjectLinkedOpenHashMap<>();
 	/** Only for one frame, nothing says when they change. */
-	private final Long2ObjectOpenHashMap<Map<BlockPos, BlockEntity>> blockEntities = new Long2ObjectOpenHashMap<>();
-	private final Long2ObjectOpenHashMap<Map<BlockPos, Object>> told = new Long2ObjectOpenHashMap<>();
+	private final Reference2ObjectOpenHashMap<LevelChunk, Map<BlockPos, BlockEntity>> blockEntities = new Reference2ObjectOpenHashMap<>();
+	private final Reference2ObjectOpenHashMap<LevelChunk, Map<BlockPos, Object>> told = new Reference2ObjectOpenHashMap<>();
 
 	PackedBlocks of(long place, PalettedContainer<BlockState> section) {
 		int changes = ((ChangeCounter) section).damascium$changes();
@@ -48,10 +48,9 @@ final class SectionCopies {
 		if (chunk.getBlockEntities().isEmpty()) {
 			return Map.of();
 		}
-		long place = chunk.getPos().toLong();
-		var copy = blockEntities.get(place);
+		var copy = blockEntities.get(chunk);
 		if (copy == null) {
-			blockEntities.put(place, copy = patiently(chunk.getBlockEntities()));
+			blockEntities.put(chunk, copy = patiently(chunk.getBlockEntities()));
 		}
 		return copy;
 	}
@@ -75,10 +74,9 @@ final class SectionCopies {
 			if (chunks[i] == null || chunks[i].getBlockEntities().isEmpty()) {
 				continue;
 			}
-			long place = chunks[i].getPos().toLong();
-			var own = told.get(place);
+			var own = told.get(chunks[i]);
 			if (own == null) {
-				told.put(place, own = View.ask(blockEntities(chunks[i])));
+				told.put(chunks[i], own = View.ask(blockEntities(chunks[i])));
 			}
 			if (!own.isEmpty()) {
 				all = all == null ? new Map[chunks.length] : all;

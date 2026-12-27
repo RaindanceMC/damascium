@@ -25,7 +25,7 @@ public abstract class ColumnCache implements DensityFunction {
 
 	private final DensityFunction original;
 
-	private ColumnCache(DensityFunction original) {
+	ColumnCache(DensityFunction original) {
 		this.original = original;
 	}
 
@@ -36,14 +36,14 @@ public abstract class ColumnCache implements DensityFunction {
 		}
 		return switch (function) {
 			case DensityFunctions.Noise noise when noise.noise().noise() != null -> new Plain(noise);
-			case DensityFunctions.WeirdScaledSampler noise when noise.noise().noise() != null -> new Weird(noise);
+			case DensityFunctions.WeirdScaledSampler noise when noise.noise().noise() != null -> new WeirdNoise(noise);
 			case BlendedNoise noise when noise.getClass() == BlendedNoise.class -> new Blended(noise);
 			default -> function;
 		};
 	}
 
 	/** @return the function of Minecraft that this one replaces */
-	final DensityFunction original() {
+	DensityFunction original() {
 		return original;
 	}
 
@@ -88,36 +88,6 @@ public abstract class ColumnCache implements DensityFunction {
 		@Override
 		public double compute(FunctionContext place) {
 			return noise.valueAt(place.blockX() * scale, place.blockY() * scaleY, place.blockZ() * scale);
-		}
-	}
-
-	/** For {@link DensityFunctions.WeirdScaledSampler}, in which another function decides about the scale. */
-	private static final class Weird extends ColumnCache {
-		private final DensityFunctions.WeirdScaledSampler original;
-		private final ColumnNoise noise;
-
-		Weird(DensityFunctions.WeirdScaledSampler original) {
-			super(original);
-			this.original = original;
-			noise = new ColumnNoise(original.noise().noise());
-		}
-
-		@Override
-		public double compute(FunctionContext place) {
-			return compute(place, original.input().compute(place));
-		}
-
-		@Override
-		public void fillArray(double[] values, ContextProvider places) {
-			original.input().fillArray(values, places);
-			for (int i = 0; i < values.length; i++) {
-				values[i] = compute(places.forIndex(i), values[i]);
-			}
-		}
-
-		private double compute(FunctionContext place, double input) {
-			double rarity = original.rarityValueMapper().mapper.get(input);
-			return rarity * Math.abs(noise.valueAt(place.blockX() / rarity, place.blockY() / rarity, place.blockZ() / rarity));
 		}
 	}
 

@@ -112,12 +112,27 @@ final class Draws {
 		}
 		var format = shader.getVertexFormat();
 		var elements = format.getElementAttributeNames();
-		boolean line = shader.getName().equals("rendertype_lines");
-		boolean textured = elements.contains("UV0");
-		boolean text = shader.getName().startsWith("rendertype_text");
-		var inputs = line ? Inputs.lines() : Sources.game(elements, format.getVertexSize() / 4, text, choice.bright());
-		return variant(program, inputs, choice.test(), Sources.attributes(elements), textured, choice.bright() || elements.contains("UV2"),
-				shadow, elements + " " + line + " " + text + " " + choice.bright());
+		return variant(program, inputs(shader, choice.bright()), choice.test(), Sources.attributes(elements), elements.contains("UV0"),
+				choice.bright() || elements.contains("UV2"), shadow,
+				elements + " " + isLine(shader) + " " + isText(shader) + " " + choice.bright());
+	}
+
+	private static boolean isLine(ShaderInstance shader) {
+		return shader.getName().equals("rendertype_lines");
+	}
+
+	private static boolean isText(ShaderInstance shader) {
+		return shader.getName().startsWith("rendertype_text");
+	}
+
+	/**
+	 * What a pack gets to know from the vertices of one of Minecraft's shaders.
+	 * @param bright whether the light of the place does not count
+	 */
+	static Inputs inputs(ShaderInstance shader, boolean bright) {
+		var format = shader.getVertexFormat();
+		return isLine(shader) ? Inputs.lines()
+				: Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, isText(shader), bright);
 	}
 
 	/** From now on there are no new programs. Shaders of other mods that nobody could foresee stay as they are. */

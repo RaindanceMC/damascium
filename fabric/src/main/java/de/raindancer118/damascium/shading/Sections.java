@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.shading;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import de.raindancer118.damascium.shaders.RenderStage;
 import java.nio.ByteBuffer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -25,6 +26,19 @@ public final class Sections {
 	private static final float INSIDE = 0.0005F;
 
 	private Sections() {}
+
+	static RenderStage stage(RenderType type) {
+		if (type == RenderType.solid()) {
+			return RenderStage.TERRAIN_SOLID;
+		}
+		if (type == RenderType.cutoutMipped()) {
+			return RenderStage.TERRAIN_CUTOUT_MIPPED;
+		}
+		if (type == RenderType.cutout()) {
+			return RenderStage.TERRAIN_CUTOUT;
+		}
+		return type == RenderType.tripwire() ? RenderStage.TRIPWIRE : RenderStage.TERRAIN_TRANSLUCENT;
+	}
 
 	/** To be called where the section was built. Without a pack nobody reads the marks. */
 	public static void mark(SectionCompiler.Results results, SectionPos at, BlockAndTintGetter level) {

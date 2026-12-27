@@ -26,7 +26,7 @@ public final class Choice implements IMixinConfigPlugin {
 	/** Any other mod can forbid injections into interfaces for everybody by asking for an old Java version. */
 	private static final String INTERFACE = "world.entity.BlockGetterMixin";
 	/** Without it nobody hears of the world, and nothing is drawn beyond the render distance. */
-	private static final String HORIZON = "horizon.LevelRenderer";
+	private static final String HORIZON = "horizon.Level";
 	/** Which mod does which parts already, or does them so differently that ours would not fit. */
 	private static final Map<String, List<String>> OTHERS = Map.ofEntries(
 			Map.entry("ferritecore", List.of("memory.")),

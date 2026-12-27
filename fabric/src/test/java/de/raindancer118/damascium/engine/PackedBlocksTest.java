@@ -30,7 +30,7 @@ class PackedBlocksTest {
 		for (int i = 0; i < kinds; i++) {
 			few[i] = all.get(random.nextInt(all.size()));
 		}
-		var section = new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, few[0], PalettedContainer.Strategy.SECTION_STATES);
+		var section = Sections.of(few[0]);
 		for (int i = 0; kinds > 1 && i < 4096; i++) {
 			section.set(i & 15, i >> 8, i >> 4 & 15, few[random.nextInt(kinds)]);
 		}

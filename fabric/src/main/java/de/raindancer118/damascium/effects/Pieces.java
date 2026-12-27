@@ -1,21 +1,12 @@
 package de.raindancer118.damascium.effects;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.Settings;
-import java.util.HashMap;
-import java.util.Map;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL13C;
 
 /** Broken blocks burst into little cubes of their texture, and mobs into cubes of their colors. They bounce, lie still and get smaller. */
 public final class Pieces {
@@ -25,10 +16,6 @@ public final class Pieces {
 	private static final int PIXELS = 4;
 	private static final int REST = 24;
 	private static final int SHRINK = 10;
-	private static final int LARGEST_TEXTURE = 1024 * 1024;
-	private static final int[] UNKNOWN = {0xD8D8D8};
-
-	private static final Map<ResourceLocation, int[]> COLORS = new HashMap<>();
 
 	/** Bounces off the ground and walls, and lies flat in the end. */
 	private static final Mote PIECE = (swarm, i) -> {
@@ -192,7 +179,7 @@ public final class Pieces {
 			return true;
 		}
 		Ground.level = here.level;
-		var colors = colors(mob);
+		var colors = MobColors.of(mob);
 		float width = mob.getBbWidth();
 		float height = mob.getBbHeight();
 		// It lies on its side by then
@@ -215,30 +202,5 @@ public final class Pieces {
 			Effects.PLAIN_PIECES.color[i] = colors[Chance.below(colors.length)];
 		}
 		return true;
-	}
-
-	private static int[] colors(LivingEntity mob) {
-		var texture = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(mob).getTextureLocation(mob);
-		return texture == null ? UNKNOWN : COLORS.computeIfAbsent(texture, Pieces::read);
-	}
-
-	/** Asks the graphics card, because skins and the textures of some mods are nowhere else. */
-	private static int[] read(ResourceLocation texture) {
-		RenderSystem.activeTexture(GL13C.GL_TEXTURE0);
-		RenderSystem.bindTexture(Minecraft.getInstance().getTextureManager().getTexture(texture).getId());
-		int width = GlStateManager._getTexLevelParameter(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_WIDTH);
-		int height = GlStateManager._getTexLevelParameter(GL11C.GL_TEXTURE_2D, 0, GL11C.GL_TEXTURE_HEIGHT);
-		if (width <= 0 || height <= 0 || width * height > LARGEST_TEXTURE) {
-			return UNKNOWN;
-		}
-		try (var image = new NativeImage(width, height, false)) {
-			image.downloadTexture(0, false);
-			return Paint.pick(image, width, height, 4 * Paint.SHADES);
-		}
-	}
-
-	/** Other resource packs, or another world with other skins. */
-	static void forget() {
-		COLORS.clear();
 	}
 }

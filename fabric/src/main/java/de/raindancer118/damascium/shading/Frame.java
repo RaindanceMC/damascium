@@ -437,7 +437,7 @@ public final class Frame {
 		}
 		var draw = pipeline.world.draw;
 		var before = VertexMarks.stage;
-		VertexMarks.stage(Terrain.stage(type));
+		VertexMarks.stage(Sections.stage(type));
 		draw.isMarked = true;
 		draw.chunkOffset[0] = x;
 		draw.chunkOffset[1] = y;

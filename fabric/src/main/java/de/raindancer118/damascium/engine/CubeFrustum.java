@@ -12,14 +12,16 @@ final class CubeFrustum {
 	/** For each plane its normal, and the least distance along it from the camera to the middle of a cube that still touches. */
 	private final float[] planes;
 
-	CubeFrustum(Vector4f[] planes) {
+	/** @param spare how many blocks something may reach out of its cube */
+	CubeFrustum(Vector4f[] planes, float spare) {
 		this.planes = new float[planes.length * NUMBERS];
 		for (int i = 0; i < planes.length; i++) {
 			var plane = planes[i];
 			this.planes[i * NUMBERS] = plane.x;
 			this.planes[i * NUMBERS + 1] = plane.y;
 			this.planes[i * NUMBERS + 2] = plane.z;
-			this.planes[i * NUMBERS + 3] = ViewFrustum.MARGIN - plane.w - 8 * (Math.abs(plane.x) + Math.abs(plane.y) + Math.abs(plane.z));
+			this.planes[i * NUMBERS + 3] = ViewFrustum.MARGIN - plane.w
+					- (8 + spare) * (Math.abs(plane.x) + Math.abs(plane.y) + Math.abs(plane.z));
 		}
 	}
 

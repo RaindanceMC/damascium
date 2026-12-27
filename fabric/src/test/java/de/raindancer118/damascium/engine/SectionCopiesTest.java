@@ -33,7 +33,7 @@ class SectionCopiesTest {
 	}
 
 	private static PalettedContainer<BlockState> section(Block block) {
-		return new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, block.defaultBlockState(), PalettedContainer.Strategy.SECTION_STATES);
+		return Sections.of(block.defaultBlockState());
 	}
 
 	private static List<BlockState> states() {
@@ -61,13 +61,11 @@ class SectionCopiesTest {
 			int at = random.nextInt(4096);
 			// Few kinds most of the time, so the list of them does not change with every block
 			var state = states.get(random.nextInt(round % 1000 < 900 ? 12 : states.size()));
-			switch (random.nextInt(round % 100 == 0 ? 5 : 4)) {
-				case 0 -> section.set(at & 15, at >> 8, at >> 4 & 15, state);
-				case 1 -> section.getAndSet(at & 15, at >> 8, at >> 4 & 15, state);
-				case 2 -> section.getAndSetUnchecked(at & 15, at >> 8, at >> 4 & 15, state);
-				case 4 -> section.read(sent(section(random.nextBoolean() ? Blocks.STONE : Blocks.SAND), state, at));
-				default -> {
-				}
+			int way = random.nextInt(round % 100 == 0 ? Sections.WAYS + 2 : Sections.WAYS + 1);
+			if (way < Sections.WAYS) {
+				Sections.change(section, way, at, state);
+			} else if (way > Sections.WAYS) {
+				section.read(sent(section(random.nextBoolean() ? Blocks.STONE : Blocks.SAND), state, at));
 			}
 			var copy = copies.of(7, section);
 			assertSame(state(section, at), copy.at(at));

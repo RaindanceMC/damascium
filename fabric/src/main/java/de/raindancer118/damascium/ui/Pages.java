@@ -21,7 +21,6 @@ import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.models.PackModels;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
-import de.raindancer118.damascium.shading.Preparation;
 import de.raindancer118.damascium.shading.Shading;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -74,8 +73,6 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	/** In percent, of what belongs to the atmosphere. */
 	private static final int MOST_STRENGTH = 150;
 	private static final int STRENGTH_STEP = 10;
-	/** In the order of ColorSpace. */
-	private static final List<String> COLOR_SPACES = List.of("sRGB", "DCI-P3", "Display P3", "Rec. 2020", "Adobe RGB");
 
 	private Pages(String name, Icon icon, List<List<Option<?>>> groups) {
 		this(name, "", icon, groups);
@@ -107,7 +104,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		}
 		pages.add(quality(settings, game));
 		if (PackFolder.packs != null) {
-			pages.add(shaders(settings, PackFolder.packs, openPackSettings));
+			pages.add(PackPages.everyday(settings, PackFolder.packs, openPackSettings));
 		}
 		pages.add(atmosphere(settings));
 		pages.add(living(settings));
@@ -128,7 +125,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		pages.add(details(settings, game));
 		pages.add(motion(settings));
 		if (PackFolder.packs != null) {
-			pages.add(moreShaders(settings, PackFolder.packs, openPrepared));
+			pages.add(PackPages.advanced(settings, PackFolder.packs, openPrepared));
 		}
 		pages.add(moreLiving(settings));
 		pages.add(new Pages(Words.of("page.display"), Icon.DISPLAY,
@@ -463,55 +460,11 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	}
 
 	/** @param none what the start of the slider is called, like {@code all} for its end */
-	private static String chunksUpTo(int distance, String none, String all) {
+	static String chunksUpTo(int distance, String none, String all) {
 		if (distance == 0) {
 			return Words.of(none);
 		}
 		return distance == Preset.EVERYWHERE ? Words.of(all) : Words.of("unit.chunks", distance);
-	}
-
-	private static Pages shaders(Settings settings, ShaderPacks packs, Runnable openPackSettings) {
-		var problem = packs.problem() == null ? "" : Words.of("note.problem", packs.problem().replaceAll("\\s+", " "));
-		var choices = new ArrayList<Option<?>>();
-		choices.add(new Option.Entry(Words.of("option.noShaders"), About.NOTHING, () -> "", "", packs::selected, packs::select));
-		for (var name : packs.packs()) {
-			var info = !problem.isEmpty() && name.equals(packs.selected()) ? problem : "";
-			choices.add(new Option.Entry(PackFolder.label(name), About.textOnly(info), () -> PackFolder.progress(name), name,
-					packs::selected, packs::select));
-		}
-		var actions = new ArrayList<Option<?>>();
-		if (!packs.selected().isEmpty()) {
-			actions.add(action("packSettings", "value.open", openPackSettings));
-		}
-		actions.add(action("shaderFolder", "value.open", PackFolder::openFolder));
-		actions.add(action("reloadShaders", "value.reload", packs::reload));
-		return new Pages(Words.of("page.shaders"), problem, Icon.SHADERS, List.of(choices, actions, List.of(
-				own("shaderResolution", 50, 100, 5, n -> n + " %", () -> settings.shaderResolution, n -> settings.shaderResolution = n),
-				own("shadowDistance", 0, Preset.EVERYWHERE, 1, n -> chunksUpTo(n, "value.off", "value.pack"),
-						() -> settings.shadowDistance, n -> settings.shadowDistance = n))));
-	}
-
-	private static Pages moreShaders(Settings settings, ShaderPacks packs, Runnable openPrepared) {
-		var others = new ArrayList<Option<?>>();
-		others.add(own("prepareShaders", () -> settings.prepareShaders, value -> {
-			settings.prepareShaders = value;
-			Preparation.start();
-		}));
-		if (settings.prepareShaders && packs.packs().size() > 1) {
-			others.add(action("preparedPacks", "value.choose", openPrepared));
-		}
-		others.add(own("colorSpace", 0, COLOR_SPACES.size() - 1, 1, COLOR_SPACES::get, () -> settings.colorSpace,
-				n -> settings.colorSpace = n));
-		return new Pages(Words.of("page.shaders"), Icon.SHADERS, List.of(others));
-	}
-
-	/** Which packs are prepared besides the chosen one. */
-	static Pages prepared(ShaderPacks packs) {
-		var others = packs.packs().stream().filter(name -> !name.equals(packs.selected()))
-				.<Option<?>>map(name -> new Option.Toggle(PackFolder.label(name), About.NOTHING, () -> PackFolder.progress(name),
-						() -> packs.isPrepared(name), on -> packs.prepare(name, on)))
-				.toList();
-		return new Pages(Words.of("page.prepared"), Icon.SHADERS, List.of(others));
 	}
 
 	/** Light, water, wind and sky without a shader pack. */
@@ -783,16 +736,16 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 	}
 
 	/** An option that only Damascium has. */
-	private static Option<?> own(String key, Supplier<Boolean> get, Consumer<Boolean> set) {
+	static Option<?> own(String key, Supplier<Boolean> get, Consumer<Boolean> set) {
 		return new Option.Toggle(Words.of("option." + key), About.of(key), get, set);
 	}
 
-	private static Option<?> own(String key, int min, int max, int step, Function<Integer, String> label, Supplier<Integer> get,
+	static Option<?> own(String key, int min, int max, int step, Function<Integer, String> label, Supplier<Integer> get,
 			Consumer<Integer> set) {
 		return new Option.Range(Words.of("option." + key), About.of(key), min, max, step, false, label, get, set);
 	}
 
-	private static Option<?> action(String key, String label, Runnable action) {
+	static Option<?> action(String key, String label, Runnable action) {
 		return new Option.Action(Words.of("option." + key), About.of(key), Words.of(label), action);
 	}
 

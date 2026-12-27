@@ -20,6 +20,8 @@ final class Quads {
 
 	private static final float SCALE = 2048;
 	private static final float SHIFT = 8;
+	/** The normal of a flat quad has to fit an int. */
+	private static final int LONGEST = 1 << 14;
 
 	private Quads() {}
 
@@ -120,6 +122,24 @@ final class Quads {
 			z = Math.max(z, z(quads, at));
 		}
 		return Math.min(x + 63 >> 6, 1023) | Math.min(y + 63 >> 6, 1023) << 10 | Math.min(z + 63 >> 6, 1023) << 20;
+	}
+
+	/** @return whether all four corners lie in one plane, exactly. False for quads that are too large to tell */
+	static boolean isFlat(int[] quads, int at) {
+		int[] edges = new int[9];
+		for (int i = 0; i < 3; i++) {
+			int corner = at + (i + 1) * CORNER_INTS;
+			edges[3 * i] = x(quads, corner) - x(quads, at);
+			edges[3 * i + 1] = y(quads, corner) - y(quads, at);
+			edges[3 * i + 2] = z(quads, corner) - z(quads, at);
+		}
+		for (int edge : edges) {
+			if (Math.abs(edge) >= LONGEST) {
+				return false;
+			}
+		}
+		return (long) (edges[1] * edges[5] - edges[2] * edges[4]) * edges[6] + (long) (edges[2] * edges[3] - edges[0] * edges[5]) * edges[7]
+				+ (long) (edges[0] * edges[4] - edges[1] * edges[3]) * edges[8] == 0;
 	}
 
 	/** @return whether two quads that face the same side belong to the same place */

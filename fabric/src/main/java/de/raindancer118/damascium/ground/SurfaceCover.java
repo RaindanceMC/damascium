@@ -67,7 +67,7 @@ public final class SurfaceCover implements BlockColumn {
 	public void build(RandomState random, BiomeManager level, Registry<Biome> registry, boolean isFlat, WorldGenerationContext world,
 			NoiseChunk noise, SurfaceRules.RuleSource rules) {
 		var biomes = nearbyBiomes(level);
-		var below = new BelowSurface(rules, world, stone, bottom, top);
+		var below = new BelowSurface(rules, world, stone, bottom, top, any -> false);
 		var context = new SurfaceRules.Context(system, random, chunk, noise, biomes::getBiome, registry, world);
 		var rule = rules.apply(context);
 		var ends = new int[COLUMNS];

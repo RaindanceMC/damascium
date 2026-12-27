@@ -83,7 +83,8 @@ final class BlueprintRecorder {
 			case NoiseChunk.Cache2D cache -> cache(cache.wrapped(), (chunk, input) -> new NoiseChunk.Cache2D(input));
 			case NoiseChunk.CacheOnce cache -> cache(cache.wrapped(), (chunk, input) -> chunk.new CacheOnce(input));
 			case NoiseChunk.CacheAllInCell cache -> cache(cache.wrapped(), (chunk, input) -> chunk.new CacheAllInCell(input));
-			case ColumnCache cache -> columnCache(cache.original());
+			case WeirdNoise cache -> cache(cache.original().input(), WeirdNoise.builder(cache.original()));
+			case ColumnCache cache -> again(cache.original());
 			case DensityFunctions.Spline spline -> spline(spline);
 			case DensityFunctions.MulOrAdd(var type, var input, var min, var max, var argument) ->
 				unary(input, built -> new DensityFunctions.MulOrAdd(type, built, min, max, argument));
@@ -145,10 +146,8 @@ final class BlueprintRecorder {
 		return areShared(index) ? null : (chunk, built) -> build.apply(built[index]);
 	}
 
-	private FunctionBuilder columnCache(DensityFunction original) {
-		if (original instanceof DensityFunctions.WeirdScaledSampler(var input, var noise, var rarity)) {
-			return cache(input, (chunk, built) -> ColumnCache.of(new DensityFunctions.WeirdScaledSampler(built, noise, rarity)));
-		}
+	/** @param original one that all chunks can share */
+	private static FunctionBuilder again(DensityFunction original) {
 		return (chunk, built) -> ColumnCache.of(original);
 	}
 

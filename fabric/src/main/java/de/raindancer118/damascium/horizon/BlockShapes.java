@@ -4,6 +4,7 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HalfTransparentBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RenderShape;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -89,7 +89,8 @@ final class BlockShapes implements ChunkScan.Meaning {
 		if (fluid.isEmpty() || own != Substance.NOTHING && own != Substance.COVER) {
 			return new Kind(own, usual(state), plant);
 		}
-		return new Kind(fluid.getType().isSame(Fluids.LAVA) ? Substance.SOLID : Substance.CLEAR, Block.getId(whole(fluid)), plant);
+		var whole = whole(fluid);
+		return new Kind(whole.is(Blocks.LAVA) ? Substance.SOLID : Substance.CLEAR, Block.getId(whole), plant);
 	}
 
 	private static int usual(BlockState state) {

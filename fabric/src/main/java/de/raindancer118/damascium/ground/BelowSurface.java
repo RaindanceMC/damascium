@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.ground;
 
+import java.util.function.Predicate;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SurfaceRules.ConditionSource;
 import net.minecraft.world.level.levelgen.SurfaceRules.RuleSource;
@@ -29,14 +30,19 @@ final class BelowSurface {
 	final boolean endsAtSurface;
 	private final WorldGenerationContext world;
 	private final int bottom;
+	private final Predicate<ConditionSource> neverHold;
 	/** An {@link Answer} or a {@link BlockState} for each height below the end. */
 	private final Object[] answers;
 	private boolean asksForSurface;
 
-	/** @param top the first height above all blocks */
-	BelowSurface(RuleSource rules, WorldGenerationContext world, BlockState stone, int bottom, int top) {
+	/**
+	 * @param top the first height above all blocks
+	 * @param neverHold conditions that are known to be false for the whole chunk
+	 */
+	BelowSurface(RuleSource rules, WorldGenerationContext world, BlockState stone, int bottom, int top, Predicate<ConditionSource> neverHold) {
 		this.world = world;
 		this.bottom = bottom;
+		this.neverHold = neverHold;
 		answers = new Object[Math.max(top - bottom, 0)];
 		int y = bottom;
 		for (; y < top; y++) {
@@ -108,6 +114,9 @@ final class BelowSurface {
 	}
 
 	private Answer evaluate(ConditionSource condition, int y) {
+		if (neverHold.test(condition)) {
+			return Answer.NO;
+		}
 		return switch (condition) {
 			case SurfaceRules.AbovePreliminarySurface surface -> {
 				asksForSurface = true;

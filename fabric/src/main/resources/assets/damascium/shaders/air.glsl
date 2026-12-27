@@ -1,12 +1,4 @@
-// The light of the sky and what is in the air. See docs/proof/atmosphere.md
-// Where the sun or the moon is, what its light adds, and what is left without it
-uniform vec3 SunAt;
-uniform vec3 SunColor;
-uniform vec3 ShadeColor;
-// How dark the shadow of a cloud is
-uniform float CloudDark;
-// The color of the air in front of the sun, and how much of it there is per block
-uniform vec4 Glow;
+// The light of the sky and what is in the air. Asks for mood.glsl. See docs/proof/atmosphere.md
 
 // sky: how much of the sky is there, and how much of a cloud in front of the sun
 vec3 underSky(vec3 color, vec3 normal, vec2 sky) {

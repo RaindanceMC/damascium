@@ -1,9 +1,5 @@
 package de.raindancer118.damascium.engine;
 
-import de.raindancer118.damascium.platform.Additions;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.Fluids;
-
 /**
  * Finds liquids that show nothing. In an ocean that is nearly every block, and Minecraft works out all of them.
  *
@@ -24,15 +20,8 @@ final class HiddenLiquids {
 	 * What a block means for the liquid next to it.
 	 * @param solid a full block that hides whatever is behind it
 	 */
-	static byte kind(BlockState state, boolean solid) {
-		int kind = solid ? FULL : 0;
-		var fluid = state.getFluidState().getType();
-		boolean water = fluid == Fluids.WATER || fluid == Fluids.FLOWING_WATER;
-		boolean lava = fluid == Fluids.LAVA || fluid == Fluids.FLOWING_LAVA;
-		if ((water || lava) && !Additions.drawsItself(state, fluid)) {
-			kind |= water ? WATER : LAVA;
-		}
-		return (byte) kind;
+	static byte kind(boolean water, boolean lava, boolean solid) {
+		return (byte) ((water ? WATER : 0) | (lava ? LAVA : 0) | (solid ? FULL : 0));
 	}
 
 	/** @return true if the liquid in the middle draws nothing. False if it may draw, or if it is none of Minecraft's */

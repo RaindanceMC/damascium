@@ -85,7 +85,7 @@ class BelowSurfaceTest {
 		int staying = 0;
 		for (int round = 0; round < 6000; round++) {
 			var rules = rule(4);
-			var beneath = new BelowSurface(rules, world, stone, BOTTOM, TOP);
+			var beneath = new BelowSurface(rules, world, stone, BOTTOM, TOP, any -> false);
 			var context = new SurfaceRules.Context(planet.random.surfaceSystem(), planet.random, chunk, chunk.noiseChunk,
 					place -> biomes.get(random.nextInt(3)), planet.biomes(), world);
 			var rule = rules.apply(context);
@@ -118,8 +118,8 @@ class BelowSurfaceTest {
 	}
 
 	private BlockState ask(SurfaceRules.Context context, SurfaceRules.SurfaceRule rule, int x, int y, int z) {
-		context.updateY(random.nextInt(12), random.nextInt(12), random.nextBoolean() ? Integer.MIN_VALUE : y + random.nextInt(20) - 4, x, y,
-				z);
+		int water = random.nextBoolean() ? Integer.MIN_VALUE : y + random.nextInt(20) - 4;
+		context.updateY(random.nextInt(12), random.nextInt(12), water, x, y, z);
 		return rule.tryApply(x, y, z);
 	}
 
@@ -129,7 +129,7 @@ class BelowSurfaceTest {
 		var planet = Planet.overworld(118);
 		var settings = planet.generator.generatorSettings().value();
 		var beneath = new BelowSurface(settings.surfaceRule(), new WorldGenerationContext(planet.generator, planet.height),
-				settings.defaultBlock(), BOTTOM, TOP);
+				settings.defaultBlock(), BOTTOM, TOP, any -> false);
 		assertEquals(TOP, beneath.end);
 		assertTrue(beneath.endsAtSurface);
 		for (int y = BOTTOM; y < TOP; y++) {

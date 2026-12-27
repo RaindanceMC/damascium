@@ -48,7 +48,7 @@ public final class Effects {
 
 	/** Those of mobs, which come from their textures. */
 	public static void forgetColors() {
-		Pieces.forget();
+		MobColors.forget();
 	}
 
 	/** Another world, or none. */

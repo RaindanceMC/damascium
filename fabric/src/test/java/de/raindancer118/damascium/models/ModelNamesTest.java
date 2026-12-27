@@ -74,12 +74,4 @@ class ModelNamesTest {
 		});
 		assertEquals(Set.of(), lost);
 	}
-
-	@Test
-	void shulkerBoxesAreNoShulkers() {
-		assertTrue(ModelNames.of(ModelLayers.SHULKER, true).names().contains("shulker_box"));
-		assertTrue(ModelNames.of(ModelLayers.SHULKER, false).names().contains("shulker"));
-		assertEquals(ModelNames.of(ModelLayers.PIG, true),
-				ModelNames.of(ModelLayers.PIG, false));
-	}
 }

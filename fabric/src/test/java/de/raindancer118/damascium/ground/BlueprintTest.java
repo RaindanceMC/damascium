@@ -77,6 +77,12 @@ class BlueprintTest {
 						assertEquals(noise.noiseData(), ((DensityFunction.NoiseHolder) b).noiseData());
 						assertEquals(noise.getValue(1.25, 2.5, 3.75), ((DensityFunction.NoiseHolder) b).getValue(1.25, 2.5, 3.75));
 					}
+					case List<?> all when !all.isEmpty() && all.getFirst() instanceof DensityFunction -> {
+						assertEquals(all.size(), ((List<?>) b).size());
+						for (int i = 0; i < all.size(); i++) {
+							compare((DensityFunction) all.get(i), (DensityFunction) ((List<?>) b).get(i));
+						}
+					}
 					default -> assertEquals(a, b, part.getName());
 				}
 			}

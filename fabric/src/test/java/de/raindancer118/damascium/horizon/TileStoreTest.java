@@ -84,11 +84,11 @@ class TileStoreTest {
 				DataFixers.getDataFixer(), false, DataFixTypes.CHUNK)) {
 			old.write(place, tag).join();
 			tag.putInt("format", 1);
-			old.write(new ChunkPos(place.x + 1, place.z), tag).join();
+			old.write(new ChunkPos(TileKey.x(TILE) + 1, TileKey.z(TILE)), tag).join();
 		}
 		try (var store = store()) {
 			assertEquals(tile, store.read(TILE));
-			assertNull(store.read(TileKey.of(2, place.x + 1, place.z)));
+			assertNull(store.read(TileKey.of(2, TileKey.x(TILE) + 1, TileKey.z(TILE))));
 		}
 	}
 

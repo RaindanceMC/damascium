@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import de.raindancer118.damascium.Details;
+import de.raindancer118.damascium.PlainTint;
 import de.raindancer118.damascium.Settings;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -27,7 +28,7 @@ abstract class ClientLevelMixin {
 	/** Chunks ask {@link de.raindancer118.damascium.engine.Region} instead. */
 	@WrapMethod(method = "getBlockTint")
 	private int damascium$tint(BlockPos pos, ColorResolver resolver, Operation<Integer> ofBiomes) {
-		int plain = Settings.get().biomeColors ? -1 : Details.plainTint(resolver);
+		int plain = Settings.get().biomeColors ? -1 : PlainTint.of(resolver);
 		return plain == -1 ? ofBiomes.call(pos, resolver) : plain;
 	}
 }

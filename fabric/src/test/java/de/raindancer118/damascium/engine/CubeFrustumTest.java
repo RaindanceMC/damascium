@@ -29,15 +29,17 @@ class CubeFrustumTest {
 			for (int i = 0; i < planes.length; i++) {
 				planes[i] = matrix.frustumPlane(i, new Vector4f());
 			}
-			var cubes = new CubeFrustum(planes);
+			float spare = random.nextBoolean() ? 0 : random.nextFloat() * 20;
+			var cubes = new CubeFrustum(planes, spare);
 			for (int i = 0; i < 500; i++) {
 				float x = place();
 				float y = place();
 				float z = place();
 				float[] ends = {inside(), inside(), inside(), inside(), inside(), inside()};
-				boolean isBoxInView = ViewFrustum.touches(planes, planes.length, x + Math.min(ends[0], ends[1]),
-						y + Math.min(ends[2], ends[3]), z + Math.min(ends[4], ends[5]), x + Math.max(ends[0], ends[1]),
-						y + Math.max(ends[2], ends[3]), z + Math.max(ends[4], ends[5]));
+				boolean isBoxInView = ViewFrustum.touches(planes, planes.length, x + Math.min(ends[0], ends[1]) - spare,
+						y + Math.min(ends[2], ends[3]) - spare, z + Math.min(ends[4], ends[5]) - spare,
+						x + Math.max(ends[0], ends[1]) + spare, y + Math.max(ends[2], ends[3]) + spare,
+						z + Math.max(ends[4], ends[5]) + spare);
 				boolean isCubeInView = cubes.touches(x, y, z);
 				assertTrue(isCubeInView || !isBoxInView, "cube around " + x + " " + y + " " + z);
 				seen += isBoxInView ? 1 : 0;

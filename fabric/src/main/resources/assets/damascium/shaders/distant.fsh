@@ -15,6 +15,7 @@ uniform vec2 Edge;
 #include "edges.glsl"
 #include "pattern.glsl"
 #ifdef AIR
+#include "mood.glsl"
 #include "air.glsl"
 #ifdef CLOUDED
 #include "clouded.glsl"

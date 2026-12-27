@@ -1,7 +1,6 @@
 package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.Settings;
-import de.raindancer118.damascium.engine.DrawTarget;
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.FarPainter;
 import de.raindancer118.damascium.engine.FarPainter.Layer;
@@ -9,7 +8,6 @@ import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.NearSections;
 import de.raindancer118.damascium.engine.VideoMemory;
 import de.raindancer118.damascium.horizon.TileTree.State;
-import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -30,7 +28,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -74,9 +71,6 @@ public final class Horizon {
 	/** What is so far beyond the end does not wait for the player to turn back. */
 	private static final int BEHIND_BLOCKS = 256;
 	private static final long LAST_WAIT_MILLIS = 10_000;
-
-	/** Distant Horizons draws the same land. */
-	private static final boolean IS_SHADOWED = Platform.isLoaded("distanthorizons");
 
 	/** Messages from the server come on other threads. */
 	private static volatile Horizon current;
@@ -206,7 +200,7 @@ public final class Horizon {
 	}
 
 	public static boolean isPossible() {
-		return !IS_SHADOWED && FarPainter.isPossible();
+		return !GameAround.ARE_SHADOWED && FarPainter.isPossible();
 	}
 
 	/** @return how many blocks away the last tile may begin */
@@ -223,30 +217,32 @@ public final class Horizon {
 	public static boolean isInPlaceOfChunks() {
 		// Where Minecraft draws the terrain itself, for example because of a resource pack, nothing is drawn beyond it
 		return current != null && Engine.current() != null && (!isForPack() || TerrainPasses.current().takesHorizonForNear())
-				&& DrawTarget.isMain();
+				&& GameAround.areInMainPicture();
 	}
 
 	/** @return whether the picture that is drawn right now is that of a shader pack that has fog of its own for far terrain */
 	public static boolean isInFogOfPack() {
-		return current != null && isKnownToPack() && DrawTarget.isMain();
+		return current != null && isKnownToPack() && GameAround.areInMainPicture();
 	}
 
 	/** The world of the player is another one now, or null. */
 	public static void enter(ClientLevel level) {
-		if (IS_SHADOWED) {
-			Takeover.stop();
-		}
+		GameAround.change();
 		if (current != null) {
 			current.leave();
 			current = null;
 		}
-		// Where there is a ceiling, fog hides everything far away
-		if (level != null && isOn() && !level.dimensionType().hasCeiling()) {
+		if (level != null && isOn() && isWanted(level)) {
 			current = new Horizon(level);
 		}
 	}
 
-	/** The settings have changed. */
+	/** Where there is a ceiling, fog hides everything far away. */
+	private static boolean isWanted(ClientLevel level) {
+		return !level.dimensionType().hasCeiling() && (real(level) != null || GameAround.world(level) != null);
+	}
+
+	/** The settings have changed, or the world has got its name. */
 	public static void restart() {
 		var minecraft = Minecraft.getInstance();
 		enter(minecraft.level);
@@ -263,9 +259,7 @@ public final class Horizon {
 	/** The game ends. */
 	public static void finish() {
 		enter(null);
-		if (IS_SHADOWED) {
-			Takeover.finish(LAST_WAIT_MILLIS);
-		}
+		GameAround.finish(LAST_WAIT_MILLIS);
 		awaitLast();
 	}
 
@@ -285,8 +279,8 @@ public final class Horizon {
 		var data = minecraft.getCurrentServer();
 		var name = data == null ? "server" : data.ip.replaceAll("[^A-Za-z0-9._-]", "_");
 		// Behind one address there may be several worlds with the same dimensions
-		var world = Long.toHexString(level.getBiomeManager().biomeZoomSeed);
-		return StoredWorld.folder(minecraft.gameDirectory.toPath().resolve("damascium/horizon").resolve(name + "-" + world), level);
+		var folder = minecraft.gameDirectory.toPath().resolve("damascium/horizon").resolve(name + "-" + GameAround.world(level));
+		return StoredWorld.folder(folder, level);
 	}
 
 	/** @return the world itself if it is on this computer, or null */
@@ -298,7 +292,7 @@ public final class Horizon {
 	static Substances substances(ClientLevel level) {
 		var shades = new float[Direction.values().length];
 		for (var side : Direction.values()) {
-			shades[side.get3DDataValue()] = level.getShade(side, !Engine.shadesItself());
+			shades[side.get3DDataValue()] = GameAround.brightness(level, side);
 		}
 		return new Substances(level.registryAccess().registryOrThrow(Registries.BIOME), shades,
 				Minecraft.getInstance().options.ambientOcclusion().get());
@@ -355,9 +349,9 @@ public final class Horizon {
 		}
 	}
 
-	/** Light comes some ticks after its chunk, and until then everything in there is black. */
+	/** Until then everything in there is black. */
 	private boolean isLit(long pos) {
-		return level.getLightEngine().lightOnInSection(SectionPos.of(new ChunkPos(pos), level.getMinSection()));
+		return GameAround.areLit(level, new ChunkPos(pos));
 	}
 
 	private void scan(LevelChunk chunk) {
@@ -447,7 +441,7 @@ public final class Horizon {
 		for (Long tile; (tile = changed.poll()) != null;) {
 			isNew |= meshes.changed(tile);
 		}
-		long end = now + Mth.clamp((long) (picture * SHARE_FOR_NEW[Settings.get().horizonPace]), LEAST_FOR_NEW, MOST_FOR_NEW);
+		long end = now + Math.clamp((long) (picture * SHARE_FOR_NEW[Settings.get().horizonPace]), LEAST_FOR_NEW, MOST_FOR_NEW);
 		do {
 			var built = builder.next();
 			if (built == null) {
@@ -476,7 +470,7 @@ public final class Horizon {
 			selectedFor = null;
 		}
 		int height = SectionPos.blockToSectionCoord(camera.y);
-		boolean hasPack = TerrainPasses.current() != null;
+		boolean hasPack = GameAround.havePack();
 		if (engine.readyVersion() != nearVersion || !place.equals(nearFor) || height != nearHeight) {
 			shadowing = null;
 		}
@@ -547,7 +541,7 @@ public final class Horizon {
 
 	/** Whether a shader pack draws it. */
 	public static boolean isForPack() {
-		return TerrainPasses.current() != null && TerrainPasses.current().drawsHorizon();
+		return GameAround.areForPack();
 	}
 
 	/** Whether it does so with programs that are only for that. */
@@ -559,7 +553,7 @@ public final class Horizon {
 	private double cellDistance() {
 		var minecraft = Minecraft.getInstance();
 		double angle = Math.toRadians(minecraft.options.fov().get());
-		double pixels = minecraft.getMainRenderTarget().height / (2 * Math.tan(angle / 2));
+		double pixels = GameAround.pictureHeight() / (2 * Math.tan(angle / 2));
 		// No cell may be larger than a chunk where some of them are near
 		return Math.max(TileTree.cellDistance(pixels, Settings.get().horizonError * frugality.factor()), nearBlocks / 32.0);
 	}

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -26,7 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 /** The shader pack that comes with the mod. */
 public class OwnPackTest {
-	private static final Path PACK = Path.of("src/main/resources/damascium/shaderpack");
+	private static final Path PACK = pack();
 	private static final List<String> DIMENSIONS = List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end");
 
 	private static final Set<ProgramId> BEFORE_THE_LIGHT = EnumSet.of(ProgramId.BASIC, ProgramId.LINE, ProgramId.TERRAIN,
@@ -38,6 +39,14 @@ public class OwnPackTest {
 
 	/** Most programs do not care about most options, and once is enough. */
 	private static final Set<Map<Stage, String>> CHECKED = new HashSet<>();
+
+	private static Path pack() {
+		try {
+			return Path.of(OwnPackTest.class.getResource("/damascium/shaderpack/shaders/shaders.properties").toURI()).getParent().getParent();
+		} catch (URISyntaxException e) {
+			throw new IllegalStateException(e);
+		}
+	}
 
 	public static ShaderPack open(Map<String, String> saved, boolean hasFarTerrain) throws IOException {
 		return open(saved, hasFarTerrain, true);

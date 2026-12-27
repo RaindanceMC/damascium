@@ -62,6 +62,7 @@ class CollisionSweepTest {
 	/** A fence reaches into the block above it and nowhere else. */
 	@Test
 	void asksFencesOnlyFromAbove() {
+		assertTrue(!Chunks.ALL.isEmpty(), "Minecraft has to be started first");
 		for (var block : List.of(Blocks.OAK_FENCE, Blocks.COBBLESTONE_WALL, Blocks.OAK_FENCE_GATE)) {
 			var place = Place.full(block.defaultBlockState());
 			var cursor = new Cursor3D(2, 2, 2, 6, 6, 6);

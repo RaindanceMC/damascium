@@ -17,8 +17,22 @@ final class SectionsInView {
 	private static final float EDGE_ON = 0.001F;
 	private static final float GRAZING = 4E-5F;
 
-	/** A section that begins where the wind still moves something ends up to 48 blocks behind that. */
-	private static final float TURNS_UP_TO = Swaying.FARTHEST + 48;
+	/** A section that begins where something is still turned ends up to 48 blocks behind that. */
+	private static final float BEHIND = 48;
+
+	/** Says how far something may be from where its mesh has it, by layer. */
+	interface Movement {
+		/** @return in blocks */
+		float reach(int layer);
+
+		/** @return see {@link FaceTilt#of(int)} */
+		float tilt(int layer);
+
+		/** @return up to how many blocks away */
+		default float turnsWithin() {
+			return Swaying.FARTHEST;
+		}
+	}
 
 	private final DrawTable table;
 	/** No fog reaches these, so their program does without it. */
@@ -31,6 +45,7 @@ final class SectionsInView {
 	private float spare;
 	private final float[] tilts = new float[Layer.OPAQUE];
 	private boolean isAnyTilted;
+	private float turnsUpTo;
 
 	SectionsInView(DrawTable table) {
 		this.table = table;
@@ -70,12 +85,13 @@ final class SectionsInView {
 	}
 
 	/** Takes over how far the wind moves things in this picture. */
-	void allow(Mood mood) {
-		spare = 0;
+	void allow(Movement movement) {
+		spare = movement.reach(Layer.TRANSLUCENT);
 		isAnyTilted = false;
+		turnsUpTo = movement.turnsWithin() + BEHIND;
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
-			spare = Math.max(spare, mood.reach(layer));
-			tilts[layer] = mood.tilt(layer);
+			spare = Math.max(spare, movement.reach(layer));
+			tilts[layer] = movement.tilt(layer);
 			isAnyTilted |= tilts[layer] > 0;
 		}
 	}
@@ -90,7 +106,7 @@ final class SectionsInView {
 	 * @param fogFreeDistance sections count as in front of the fog if no point of them is further away from the camera
 	 */
 	void find(int[] candidates, int count, Vector4f[] planes, Vec3 camera, Vector3f eye, ViewReach narrowed, float fogFreeDistance) {
-		var cubes = new CubeFrustum(planes);
+		var cubes = new CubeFrustum(planes, spare);
 		clear.clear(count);
 		foggy.clear(count);
 		for (int i = 0; i < count; i++) {
@@ -122,9 +138,9 @@ final class SectionsInView {
 			var found = farthest < fogFreeDistance * fogFreeDistance ? clear : foggy;
 			found.add(id, facing);
 			if (isAnyTilted) {
-				awayX = Math.min(awayX + Math.abs(eye.x), TURNS_UP_TO);
-				awayY = Math.min(awayY + Math.abs(eye.y), TURNS_UP_TO);
-				awayZ = Math.min(awayZ + Math.abs(eye.z), TURNS_UP_TO);
+				awayX = Math.min(awayX + Math.abs(eye.x), turnsUpTo);
+				awayY = Math.min(awayY + Math.abs(eye.y), turnsUpTo);
+				awayZ = Math.min(awayZ + Math.abs(eye.z), turnsUpTo);
 				for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 					float edgeX = edge + tilts[layer] * (awayY + awayZ);
 					float edgeY = edge + tilts[layer] * (awayX + awayZ);

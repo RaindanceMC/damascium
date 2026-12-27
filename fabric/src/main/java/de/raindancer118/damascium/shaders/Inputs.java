@@ -39,10 +39,8 @@ public final class Inputs {
 	public static final String LIGHT_MATRIX = "mat4(vec4(0.00390625, 0, 0, 0), vec4(0, 0.00390625, 0, 0), vec4(0, 0, 0.00390625, 0), "
 			+ "vec4(0.03125, 0.03125, 0.03125, 1))";
 
-	private static final String GAME = """
+	private static final String GAME = Matrices.DECLARATIONS + """
 			in vec3 iris_Position; in vec4 iris_Color; in vec2 iris_UV0; in ivec2 iris_UV1; in ivec2 iris_UV2; in vec3 iris_Normal; in ivec3 iris_Entity;
-			uniform mat4 iris_ModelViewMat; uniform mat4 iris_ModelViewMatInverse; uniform mat4 iris_ProjMat; uniform mat4 iris_ProjMatInverse;
-			uniform mat4 iris_TextureMat; uniform mat3 iris_NormalMat; uniform vec4 iris_ColorModulator; uniform vec3 iris_ChunkOffset;
 			uniform sampler2D iris_overlay;
 			mat4 iris_modelView = mat4(iris_ModelViewMat[0], iris_ModelViewMat[1], iris_ModelViewMat[2], iris_ModelViewMat * vec4(iris_ChunkOffset, 1));
 			// Some packs ignore the alpha, so nothing may be left of the color without a hit
@@ -256,7 +254,7 @@ public final class Inputs {
 	 * stay attributes with the type of the pack.
 	 */
 	public static Inputs game(Set<Attribute> format) {
-		return new Inputs(330, GAME).format(format);
+		return new Inputs(Matrices.VERSION, GAME).format(format);
 	}
 
 	/**
@@ -265,8 +263,8 @@ public final class Inputs {
 	 */
 	public static Inputs lines() {
 		var format = EnumSet.of(Attribute.COLOR, Attribute.NORMAL);
-		var inputs = new Inputs(330, GAME + """
-				uniform vec2 iris_ScreenSize; uniform float iris_LineWidth;
+		var inputs = new Inputs(Matrices.VERSION, GAME + Matrices.LINE_WIDTH + """
+				uniform vec2 iris_ScreenSize;
 				vec3 iris_offset = vec3(0);
 				void iris_widen(vec4 start, vec4 end) {
 					vec3 from = start.xyz / start.w;

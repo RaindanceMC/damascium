@@ -5,8 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
@@ -34,7 +37,7 @@ class NearestPlayersTest {
 	}
 
 	/** The loop of EntityGetter without a limit. */
-	private static Entity minecrafts(List<Entity> all, List<Entity> hidden, double x, double y, double z) {
+	private static Entity minecrafts(List<Entity> all, Set<Entity> hidden, double x, double y, double z) {
 		double least = -1.0;
 		Entity best = null;
 		for (var one : all) {
@@ -54,7 +57,8 @@ class NearestPlayersTest {
 		var random = new Random(24);
 		for (int count = 0; count < 40; count++) {
 			var all = new ArrayList<Entity>();
-			var hidden = new ArrayList<Entity>();
+			// Not by their number, which these have none of
+			var hidden = Collections.<Entity>newSetFromMap(new IdentityHashMap<>());
 			for (int i = 0; i < count; i++) {
 				var entity = (Entity) unsafe.allocateInstance(ArmorStand.class);
 				all.add(entity);

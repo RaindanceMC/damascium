@@ -4,8 +4,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec3;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL12C;
 import org.lwjgl.opengl.GL30C;
@@ -15,12 +13,10 @@ import org.lwjgl.system.MemoryUtil;
 final class CloudMap {
 	/** Minecraft leaves out what is thinner. */
 	private static final int LEAST_ALPHA = 32;
-	/** Half as high as a cloud: the shadow comes from its middle. */
-	private static final float MIDDLE = 2;
 
 	private final int texture;
-	private final int width;
-	private final int height;
+	final int width;
+	final int height;
 
 	private CloudMap(NativeImage image) {
 		width = image.getWidth();
@@ -53,21 +49,6 @@ final class CloudMap {
 		} catch (IOException missing) {
 			return null;
 		}
-	}
-
-	/**
-	 * @param cloudHeight of the lower side, in blocks
-	 * @param to gets where the camera is in the picture, how much of it a block is, and how far above the camera the clouds are
-	 */
-	void place(Vec3 camera, float cloudHeight, double ticks, float[] to) {
-		to[0] = share((camera.x + ticks * Clouds.SPEED) / Clouds.WIDTH, width);
-		to[1] = share(camera.z / Clouds.WIDTH + Clouds.SOUTH, height);
-		to[2] = 1 / (Clouds.WIDTH * width);
-		to[3] = (float) (cloudHeight + Clouds.ABOVE + MIDDLE - camera.y);
-	}
-
-	private static float share(double cells, int size) {
-		return (float) ((cells - (double) Mth.lfloor(cells / size) * size) / size);
 	}
 
 	void show(int unit) {

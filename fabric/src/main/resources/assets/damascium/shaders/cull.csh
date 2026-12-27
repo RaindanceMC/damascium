@@ -44,7 +44,7 @@ const float EDGE_ON = 0.001;
 const float GRAZING = 4e-5; // for each block of distance times itself, the back of a face may be taken for its front. See docs/PROOF.md, lemma 51
 #endif
 #include "planes.glsl"
-#if defined(OPAQUE) && defined(LOOSE)
+#if defined(OPAQUE) && defined(LOOSE) && !defined(VULKAN)
 uniform vec3 Tilt; // how far a shader pack or the wind may turn faces, per layer. See docs/PROOF.md, lemma 41
 uniform float TiltReach; // none is turned farther away
 #endif

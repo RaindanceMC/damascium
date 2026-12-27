@@ -12,7 +12,13 @@ layout(local_size_x = 64) in;
 layout(std430, binding = 0) readonly buffer Entries { FarEntry quads[]; };
 #else
 layout(std430, binding = 0) readonly buffer Blocks { ivec4 blocks[]; };
+#ifdef SHAPED
+layout(std430, binding = 5) readonly buffer Heads { uint heads[]; }; // of the quads: which shape in which block
+layout(std430, binding = 9) readonly buffer Boxes { uvec2 boxes[]; }; // of the shapes in the first block
+const uint UNKNOWN = 0x7FFFFu; // the shape has a number that does not fit
+#else
 layout(std430, binding = 5) readonly buffer Boxes { uvec2 boxes[]; };
+#endif
 #endif
 layout(std430, binding = 1) readonly buffer Work { uvec2 work[]; };
 layout(std430, binding = 2) buffer Visible { uint visible[]; }; // one bit per quad, all zero before this
@@ -61,9 +67,26 @@ bool canBeSeen(uint quad, uint block, uint layer) {
 	return !farIsReplaced(block, low, side) && canBeSeen(farOrigin(block), low, high, max(vec3(high - low), 1.0), 1u << side, layer);
 }
 #else
+uvec3 numbers(uint three) {
+	return uvec3(three, three >> 10, three >> 20) & 1023u;
+}
+
 bool canBeSeen(uint quad, uint block, uint layer) {
-	uvec3 low = uvec3(boxes[quad].x, boxes[quad].x >> 10, boxes[quad].x >> 20) & 1023u;
-	uvec3 high = uvec3(boxes[quad].y, boxes[quad].y >> 10, boxes[quad].y >> 20) & 1023u;
+#ifdef SHAPED
+	uint head = heads[quad];
+	uint shape = head >> 12 & UNKNOWN;
+	uvec2 box = shape == UNKNOWN ? uvec2(1u << 31, 0u) : boxes[shape];
+	uvec3 low = uvec3(0u);
+	uvec3 high = uvec3(1023u);
+	if (box.x >> 31 == 0u) {
+		uvec3 moved = (uvec3(head, head >> 4, head >> 8) & 15u) << 5;
+		low = numbers(box.x) + moved;
+		high = min(numbers(box.y) + moved, uvec3(1023u));
+	}
+#else
+	uvec3 low = numbers(boxes[quad].x);
+	uvec3 high = numbers(boxes[quad].y);
+#endif
 	if (low.x > high.x) {
 		return false; // only fills a gap
 	}

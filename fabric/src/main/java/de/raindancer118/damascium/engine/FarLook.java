@@ -67,8 +67,12 @@ public final class FarLook {
 
 	/** As {@link #wave(Settings, int, double, double, double, float[])}, for this moment. */
 	public static void wave(Settings settings, int size, Vec3 camera, float[] to) {
+		wave(settings, Minecraft.getInstance().isPaused(), size, camera, to);
+	}
+
+	static void wave(Settings settings, boolean isPaused, int size, Vec3 camera, float[] to) {
 		if (size == 0) {
-			move(settings);
+			move(settings, isPaused);
 		}
 		wave(settings, size, camera.x, camera.z, moved, to);
 	}
@@ -77,11 +81,11 @@ public final class FarLook {
 		return (float) (steps - PERIOD * Math.floor(steps / PERIOD));
 	}
 
-	private static void move(Settings settings) {
+	private static void move(Settings settings, boolean isPaused) {
 		long now = System.nanoTime();
 		double seconds = Math.min((now - movedAt) / NANOS_PER_SECOND, LONGEST_STEP_SECONDS);
 		movedAt = now;
-		if (!Minecraft.getInstance().isPaused()) {
+		if (!isPaused) {
 			moved += seconds * share(settings.horizonWaveSpeed);
 		}
 	}

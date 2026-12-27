@@ -1,6 +1,5 @@
 package de.raindancer118.damascium.engine;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
@@ -139,14 +138,12 @@ public final class FarTextures {
 		isChanged = true;
 	}
 
-	/** Only on the render thread, before faces with new numbers are drawn. */
-	static synchronized void upload(Buffer to) {
-		RenderSystem.assertOnRenderThread();
-		if (isChanged) {
-			isChanged = false;
-			int bytes = (SPRITES.size() + 1) * BYTES;
-			to.ensure(bytes, false);
-			to.write(0, data.slice(0, bytes));
+	/** @return all of them for the graphics card, before faces with new numbers are drawn. Null if nothing has changed since the last time */
+	static synchronized ByteBuffer changes() {
+		if (!isChanged) {
+			return null;
 		}
+		isChanged = false;
+		return data.slice(0, (SPRITES.size() + 1) * BYTES).order(ByteOrder.nativeOrder());
 	}
 }

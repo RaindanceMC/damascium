@@ -1,0 +1,33 @@
+/** Fabric's access widener is the only list of what has to be opened, NeoForge gets a translation of it. */
+abstract class TranslateWidener extends DefaultTask {
+	/** NeoForge itself turns these fields into getters while the game starts, and stops it if one is not private. They belong into platform */
+	static final List<String> PRIVATE = ['biome.Biome climateSettings', 'biome.Biome specialEffects', 'levelgen.structure.Structure settings', 'block.FlowerPotBlock potted'].collect { "net.minecraft.world.level.$it".toString() }
+
+	@InputFile
+	abstract RegularFileProperty getFrom()
+
+	@OutputFile
+	abstract RegularFileProperty getTo()
+
+	@TaskAction
+	void translate() {
+		def lines = from.get().asFile.readLines().drop(1).collect { it.replaceAll('#.*', '').trim() }.findAll { it }
+		def opened = [:]
+		lines.each { line ->
+			def part = line.split(/\s+/)
+			def where = part[2].replace('/', '.')
+			def what = part[1] == 'class' ? where : part[1] == 'field' ? "$where ${part[3]}" : "$where ${part[3]}${part[4]}"
+			if (!(part[0] in ['accessible', 'extendable', 'mutable'])) {
+				throw new GradleException("Cannot translate: $line")
+			}
+			if (!(what.toString() in PRIVATE)) {
+				opened[what] = opened[what] || part[0] != 'accessible'
+			}
+		}
+		to.get().asFile.text = opened.collect { what, notFinal -> "public${notFinal ? '-f' : ''} $what\n" }.join()
+	}
+}
+
+tasks.register('translateWidener', TranslateWidener) {
+	to = layout.buildDirectory.file('widener/accesstransformer.cfg')
+}

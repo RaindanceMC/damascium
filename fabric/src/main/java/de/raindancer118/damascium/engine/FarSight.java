@@ -110,7 +110,7 @@ final class FarSight {
 	 *
 	 * @param loosePerBlock how much farther corners may move for each block that they are away
 	 * @param tilt how far faces may turn, see {@link FaceTilt#of(int)}
-	 * @param grazing see {@link #grazing(float, int, float)}
+	 * @param grazing see {@link CameraPrecision#grazing}
 	 * @param fine see farGrowth in far.glsl
 	 */
 	void look(Viewpoint viewpoint, float loosePerBlock, float tilt, float grazing, float fine) {
@@ -125,18 +125,6 @@ final class FarSight {
 		}
 		viewProjection.getRow(3, away);
 		eye = CameraPrecision.eye(viewProjection);
-	}
-
-	/**
-	 * The graphics card may take the back of a face for its front if the eye is hardly behind it, because it rounds the corners. That is
-	 * less than this many blocks, times the square of the distance, times the sum of one by each side. See docs/PROOF.md, lemma 51.
-	 *
-	 * @param snap what corners are rounded to, in pixels
-	 * @param height of the picture, in pixels
-	 * @param scale the second number on the diagonal of the projection
-	 */
-	static float grazing(float snap, int height, float scale) {
-		return 1.25F * (float) Math.sqrt(2) * snap * 2 / (height * scale);
 	}
 
 	/**

@@ -1,17 +1,6 @@
 // Water that shows the sky. See docs/proof/atmosphere.md, 3
-// Asks for waves.glsl
-uniform vec3 SkyAbove;
-// How much of the sky it shows, and the color of the sun in there
-uniform float Mirror;
-uniform vec3 GlintColor;
-uniform vec4 NearWave0;
-uniform vec4 NearWave1;
-uniform vec4 NearWave2;
+// Asks for mood.glsl and include/waves.glsl
 #include "nightabove.glsl"
-// The sea at night: how much of it glows, and where something has stirred it, with how much light is left there
-uniform float SeaGlow;
-uniform int StirredCount;
-uniform vec4 Stirred[24];
 
 const vec3 PLANKTON = vec3(0.05, 0.62, 0.95);
 

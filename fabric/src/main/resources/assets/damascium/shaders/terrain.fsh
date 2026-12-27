@@ -8,13 +8,13 @@ layout(early_fragment_tests) in;
 uniform sampler2D Sampler0;
 #include "fog.glsl"
 #ifdef AIR
+#include "mood.glsl"
 #include "air.glsl"
 in vec3 from;
 in vec2 underneath;
 #ifdef MIRROR
-#include "waves.glsl"
+#include "include/waves.glsl"
 #include "mirror.glsl"
-uniform vec2 WaterTexel; // the middle of the texture of still water
 flat in float isWater;
 #endif
 #endif

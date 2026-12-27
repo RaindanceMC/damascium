@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Glslang;
 import de.raindancer118.damascium.shaders.Inputs;
@@ -75,6 +77,7 @@ class SourcesTest {
 	@Test
 	void aPackGetsMinecraftsTerrain() throws Exception {
 		var format = DefaultVertexFormat.BLOCK;
+		assumeTrue(format.contains(VertexFormatElement.NORMAL), "There is no room for marks");
 		var shader = translate(Sources.game(format.getElementAttributeNames(), format.getVertexSize() / 4, false, false));
 		assertTrue(shader.sources.get(Stage.VERTEX).contains("iris_blockOf(iris_mark())"), shader.sources.get(Stage.VERTEX));
 		var entity = DefaultVertexFormat.NEW_ENTITY;

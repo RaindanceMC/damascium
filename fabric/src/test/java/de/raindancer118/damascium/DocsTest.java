@@ -21,7 +21,8 @@ class DocsTest {
 	/** @return the text of each class by its name */
 	private static Map<String, String> sources() throws IOException {
 		var sources = new HashMap<String, String>();
-		for (var root : List.of("src/main/java", "src/test/java", "src/bench/java", "../neoforge/src")) {
+		for (var root : List.of("src/main/java", "src/test/java", "src/bench/java", "../neoforge/src", "../fabric-26/src", "../fabric-26/older",
+				"../neoforge-26/src", "../neoforge-26/older")) {
 			if (Files.isDirectory(Path.of(root))) {
 				try (var files = Files.walk(Path.of(root))) {
 					for (var file : files.filter(path -> path.toString().endsWith(".java")).toList()) {

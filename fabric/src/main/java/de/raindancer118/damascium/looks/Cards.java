@@ -136,11 +136,12 @@ final class Cards {
 		return corner(quad, 0).distance(corner(quad, 1)) * (sprite.getV1() - sprite.getV0()) / Math.abs(v(quad, 1) - v(quad, 0));
 	}
 
-	private static float u(BakedQuad quad, int i) {
+	/** @return where a corner is in the atlas */
+	static float u(BakedQuad quad, int i) {
 		return Float.intBitsToFloat(quad.getVertices()[i * INTS + U]);
 	}
 
-	private static float v(BakedQuad quad, int i) {
+	static float v(BakedQuad quad, int i) {
 		return Float.intBitsToFloat(quad.getVertices()[i * INTS + V]);
 	}
 

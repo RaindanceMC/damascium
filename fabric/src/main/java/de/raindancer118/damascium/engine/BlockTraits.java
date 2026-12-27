@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.TallGrassBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 
 /** What all blocks of one state have in common, kept in the state itself. A section asks for it thousands of times. */
 public final class BlockTraits {
@@ -94,7 +95,7 @@ public final class BlockTraits {
 		cover = filled ? FaceOcclusion.WHOLE : real;
 		solid = FaceOcclusion.isFull(cover);
 		fluid = !state.getFluidState().isEmpty();
-		liquid = HiddenLiquids.kind(state, FaceOcclusion.isFull(real));
+		liquid = liquid(state, FaceOcclusion.isFull(real));
 		blockEntity = state.hasBlockEntity();
 		var passes = BlockTraits.passes;
 		var type = model == null ? null : Additions.layer(state, model);
@@ -120,6 +121,14 @@ public final class BlockTraits {
 		still = liquidOnly && state.getFluidState().isSource();
 		plain = (solid && !fluid || liquidOnly) && !blockEntity && !leaves;
 		lanes = (air ? 1L << Region.AIR : 0) | (solid ? 1L << Region.SOLID : 0) | (plain ? 1L << Region.PLAIN : 0);
+	}
+
+	static byte liquid(BlockState state, boolean solid) {
+		var fluid = state.getFluidState().getType();
+		boolean water = fluid == Fluids.WATER || fluid == Fluids.FLOWING_WATER;
+		boolean lava = fluid == Fluids.LAVA || fluid == Fluids.FLOWING_LAVA;
+		boolean isMinecrafts = (water || lava) && !Additions.drawsItself(state, fluid);
+		return HiddenLiquids.kind(water && isMinecrafts, lava && isMinecrafts, solid);
 	}
 
 	private static long cell(BlockState state, boolean emissive) {

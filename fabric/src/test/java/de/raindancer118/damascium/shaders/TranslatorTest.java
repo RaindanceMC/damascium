@@ -239,7 +239,7 @@ class TranslatorTest {
 				Map.of(Stage.VERTEX, VERTEX, Stage.FRAGMENT, "void main() { gl_FragColor = vec4(1); }"));
 		String vertex = flat(shader.sources.get(Stage.VERTEX));
 		assertTrue(vertex.contains("iris_offset = iris_Normal; iris_main();"), vertex);
-		assertTrue(shader.uniforms.stream().anyMatch(uniform -> uniform.name().equals("iris_LineWidth")));
+		assertEquals(Matrices.LINE_WIDTH.startsWith("uniform"), shader.uniforms.stream().anyMatch(uniform -> uniform.name().equals("iris_LineWidth")));
 	}
 
 	@Test
@@ -326,7 +326,7 @@ class TranslatorTest {
 				source);
 		assertEquals(shader.sources.get(Stage.VERTEX), depth.sources.get(Stage.VERTEX));
 		assertTrue(
-				shader.sources.get(Stage.VERTEX).startsWith("#version 330 core\n#pragma STDGL invariant(all)\ninvariant gl_Position;\n"));
+				shader.sources.get(Stage.VERTEX).startsWith("#version " + Matrices.VERSION + " core\n#pragma STDGL invariant(all)\ninvariant gl_Position;\n"));
 		assertEquals(Set.of(), depth.outputs);
 		assertNotEquals(shader.hash(), depth.hash());
 

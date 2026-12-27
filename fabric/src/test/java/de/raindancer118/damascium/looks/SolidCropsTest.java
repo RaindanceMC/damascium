@@ -88,17 +88,16 @@ class SolidCropsTest {
 		}
 
 		private static boolean shows(BakedQuad quad, float across, float high, Texels texels) {
-			int[] data = quad.getVertices();
 			var sprite = quad.getSprite();
-			float u = mix(data[8 + 4], data[2 * 8 + 4], across);
-			float v = mix(data[8 + 5], data[5], high);
+			float u = mix(Cards.u(quad, 1), Cards.u(quad, 2), across);
+			float v = mix(Cards.v(quad, 1), Cards.v(quad, 0), high);
 			int x = (int) ((u - sprite.getU0()) / (sprite.getU1() - sprite.getU0()) * SIZE);
 			int y = SIZE - 1 - (int) ((v - sprite.getV0()) / (sprite.getV1() - sprite.getV0()) * SIZE);
 			return texels.isFilled(x, y);
 		}
 
-		private static float mix(int from, int to, float share) {
-			return Float.intBitsToFloat(from) + share * (Float.intBitsToFloat(to) - Float.intBitsToFloat(from));
+		private static float mix(float from, float to, float share) {
+			return from + share * (to - from);
 		}
 	}
 

@@ -13,9 +13,21 @@ final class CameraPrecision {
 	/** See {@link #depthOf(Matrix4f)}. */
 	final float[] depthOf;
 
-	CameraPrecision(Viewpoint viewpoint) {
-		magnitude = magnitude(viewpoint.view(), viewpoint.projection());
-		depthOf = depthOf(viewpoint.projection());
+	CameraPrecision(Matrix4f view, Matrix4f projection) {
+		magnitude = magnitude(view, projection);
+		depthOf = depthOf(projection);
+	}
+
+	/**
+	 * The graphics card may take the back of a face for its front if the eye is hardly behind it, because it rounds the corners. That is
+	 * less than this many blocks, times the square of the distance, times the sum of one by each side. See docs/PROOF.md, lemma 51.
+	 *
+	 * @param snap what corners are rounded to, in pixels
+	 * @param height of the picture, in pixels
+	 * @param scale the second number on the diagonal of the projection
+	 */
+	static float grazing(float snap, int height, float scale) {
+		return 1.25F * (float) Math.sqrt(2) * snap * 2 / (height * scale);
 	}
 
 	/**

@@ -14,7 +14,10 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.ChunkPos;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
@@ -27,6 +30,13 @@ class NeighborhoodsTest {
 	private final ArrayDeque<Runnable> threads = new ArrayDeque<>();
 	private final Neighborhoods neighborhoods = new Neighborhoods(threads::add);
 	private final List<String> begun = new ArrayList<>();
+
+	/** From 1.21.11 on even the place of a chunk needs it. */
+	@BeforeAll
+	static void start() {
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
+	}
 
 	private CompletableFuture<String> begin(String name, int x, int z, Reach reach, int urgency) {
 		var end = new CompletableFuture<String>();

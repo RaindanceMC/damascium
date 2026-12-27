@@ -44,7 +44,7 @@ class GrazingTest {
 			// It looks east and begins behind the eye, which is in the middle
 			double angle = random.nextBoolean() ? 0 : Math.PI;
 			var low = new Vector3d(0, away * (random.nextDouble() - 0.5), Math.cos(angle) * away);
-			double allowed = FarSight.grazing(SNAP, HEIGHT, (float) projection.m11()) * (1.0 / along + 1.0 / across);
+			double allowed = CameraPrecision.grazing(SNAP, HEIGHT, (float) projection.m11()) * (1.0 / along + 1.0 / across);
 			double most = Math.max(Math.abs(low.z), Math.abs(low.z + along));
 			double high = Math.max(Math.abs(low.y), Math.abs(low.y + across));
 			low.x = 2 * random.nextDouble() * allowed * (most * most + high * high);

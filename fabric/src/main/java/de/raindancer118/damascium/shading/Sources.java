@@ -2,6 +2,7 @@ package de.raindancer118.damascium.shading;
 
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Inputs;
+import de.raindancer118.damascium.shaders.Matrices;
 import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
@@ -16,11 +17,10 @@ final class Sources {
 	static final int VERTICES = 15;
 	private static final int VERSION = 430;
 	private static final Map<String, String> ATTRIBUTES = Map.of("Position", "iris_Position", "Color", "iris_Color", "UV0", "iris_UV0",
-			"UV1", "iris_UV1", "UV2", "iris_UV2", "Normal", "iris_Normal");
-	private static final String GAME = """
+			"UV1", "iris_UV1", "UV2", "iris_UV2", "Normal", "iris_Normal", "LineWidth", "iris_LineWidth");
+	private static final String GAME = Matrices.DECLARATIONS + """
 			in vec3 iris_Position; in vec4 iris_Color; in vec2 iris_UV0; in ivec2 iris_UV1; in ivec2 iris_UV2; in vec3 iris_Normal;
-			uniform mat4 iris_ModelViewMat; uniform mat4 iris_ProjMat; uniform mat4 iris_TextureMat; uniform mat3 iris_NormalMat;
-			uniform vec4 iris_ColorModulator; uniform vec3 iris_ChunkOffset; uniform sampler2D iris_overlay;
+			uniform sampler2D iris_overlay;
 			vec4 iris_overlayColor(ivec2 at) { vec4 color = texelFetch(iris_overlay, at, 0); return vec4(color.rgb, 1.0 - color.a); }
 			""";
 	/** With the numbers of 32 bit words: of a vertex, up to the texture coordinates. */
@@ -60,7 +60,7 @@ final class Sources {
 
 	/** The names that the elements of a vertex format have in the shaders, by their number. */
 	static List<String> attributes(List<String> elements) {
-		return elements.stream().map(ATTRIBUTES::get).toList();
+		return elements.stream().map(name -> ATTRIBUTES.getOrDefault(name, "iris_" + name)).toList();
 	}
 
 	/**
@@ -120,7 +120,7 @@ final class Sources {
 	}
 
 	/** What is the same for everything that is drawn. */
-	private static void projection(Inputs inputs) {
+	static void projection(Inputs inputs) {
 		inputs.everywhere("gl_ProjectionMatrix", "mat4", "iris_ProjMat").everywhere("gl_TextureMatrix[1]", "mat4", Inputs.LIGHT_MATRIX)
 				.everywhere("gl_TextureMatrix[2]", "mat4", Inputs.LIGHT_MATRIX);
 	}

@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -87,7 +86,7 @@ final class UnseenLand implements Sketch.Land {
 	public long at(int blockX, int blockZ) {
 		int height = land.height(blockX, blockZ);
 		var biome = land.biome(blockX, height, blockZ);
-		boolean isSnowy = biome.value().coldEnoughToSnow(new BlockPos(blockX, height, blockZ));
+		boolean isSnowy = land.isSnowy(biome, blockX, height, blockZ);
 		return Sketch.place(Math.clamp(height - bottom, 1, Run.MOST_HEIGHT), isSnowy, grounds.number(biome, land, blockX, blockZ));
 	}
 

@@ -31,10 +31,12 @@ float most4(vec4 four) {
 }
 
 #ifdef LOOSE
+#ifndef VULKAN
 uniform vec4 Loose; // how many blocks a shader pack may move a corner, by layer
 uniform vec2 LoosePerBlock; // and how many more for each block of distance, if the shift of the picture is known and if it is not
 uniform bool IsProbed; // whether somebody has tried to find that out
 layout(std140, binding = 1) uniform Probe { ivec4 found; };
+#endif
 #include "shift.glsl"
 
 // How much a box has to grow to still hold everything in it, if its corners move by that many blocks. See docs/PROOF.md, lemma 8

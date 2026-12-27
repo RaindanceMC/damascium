@@ -301,6 +301,8 @@ With shader packs the terrain may draw only its depth first, then the culling, t
 
 Which way is faster is measured (`Trial`), both draw the same picture.
 
+From 1.21.11 on `PackPainter.Opaque` does it. There the list of this frame may also be everything in view (lemma 14), which holds whatever is visible all the more. With OpenGL from 26.2 on it always is.
+
 ## Lemma 11: blocks that stand still
 
 `StaticBlockEntities` draws a closed chest, a sign and the like once around the origin and repeats that. For each of these renderers of Minecraft, `BlockEntityLooks` notes everything its code reads: the state of the block, both texts of a sign, the light, for
@@ -488,6 +490,34 @@ differ, one gets larger. So `B` has more steps than `A` and is painted first. Tw
 The order in which the search finds them is not enough. It starts with all 27 sections around the camera at once and comes back to some through another entrance, so a pane could be painted before the water behind it.
 `ReachTest.everyStraightLineIsFollowed` checks the order along its lines as well.
 
+## Lemma 22: depth that runs the other way
+
+Minecraft 26 keeps 1 for what is right in front of the camera and 0 for the farthest, as 32 bit floats, and draws with `>=`. `look` and `pyramid.csh` get `D = -d` for a depth `d`. Larger is farther again, and changing the sign is exact, so lemma 1
+holds with these changes.
+
+*Depth.* `z = a w + b` with the same `a <= 0`, `b > 0` for every point, and the vertex shader computes it this way. So `D = -a - b/w` grows with `w`, as before. `ComputeRenderer` passes `-a` and `-b`: what `CameraPrecision.depthOf` finds for the projection with the row of `z`
+turned around. Vulkan's depths go from 0 to 1 already, so two steps fall away. All of these are at most 1, so again in units of the depth buffer:
+
+| | error |
+|---|---|
+| `z = a w + b` | `3u` |
+| `z / w` | `5u` |
+| between the corners (A3) | `4u` |
+| test: `a + b/w` | `7u` |
+| test: adding the margin | `2u` |
+
+Together `21u`, and `SLACK = 24u` stays.
+
+*Pyramid.* It starts with -1, nothing is nearer than that. Where nothing was drawn, `D = 0`, farther than every box in front of the far plane.
+
+*Clip coordinates.* A corner is the sum of its place in the section, which is exact, the way to the block of the camera, and the offset inside of it. The first sum is exact as well, both are multiples of 1/2048 below 2^11. So there are no more operations than in the
+table of lemma 1. ∎
+
+Such depths are much finer far away, and the margin does not use that: 200 blocks away it is worth one block, as on 1.21.1. A margin that shrinks with the depth would have to assume more about how a card finds the depth between corners than A3 does.
+
+*Theorems 1 and 2* stay as they are. The first set `L` is drawn in a pass of its own, with everything Minecraft draws before the terrain, and the test comes between this pass and the one with the rest. Whoever draws without
+asking for that pass gets all faces in view (lemma 14). So does the wireframe of the debug options, as a face that covers no pixel still has edges.
+
 ## Lemma 23: changes that may not wait
 
 By default Minecraft builds a changed section in the background, and so does Damascium. With the option *Chunk Builder* it builds some of them in the very frame: those the player changed, or also all whose centre is less than
@@ -563,7 +593,7 @@ one and once as 0 from that of the other. Minecraft first subtracts the camera f
 
 - *The same place.* `terrain.vsh` and `pack.glsl` add the corner to `origin - CameraBlock` first. Corners are multiples of 2^-11, and up to 2^12 blocks from the camera the sum has at most 24 bits, so it is exact and does not depend on the section.
   `CameraOffset` is subtracted once at the end, from the same number. `terrain.vsh` counts in steps of 2^-11 as integers until then, and no compiler moves anything across the conversion to floats. In `pack.glsl` `precise` forbids to regroup.
-  From there on every section goes through the same operations with the same numbers.
+  From there on every section goes through the same operations with the same numbers. On 26.x `core/terrain.vsh` counts the same way, only that Minecraft's `CameraOffset` has the other sign there and is added.
 - *Nothing else changes.* It is one rounding less than before, so the bound of Lemma 1 holds. ∎
 
 Calculated in single precision for 1.2 million edges between two sections, 1920 by 1080 pixels and 1/256 pixel as the grid of A2: with the old order 0.16 % of them had a corner in two places, and 62 pixels lay between the two. Now both are 0.
@@ -833,6 +863,121 @@ when a face turns farther than `T`. As in lemma 8, one that turns far more than 
 
 `FaceTiltTest` turns random faces, looks at them from random places, and never finds a front on a side that may go.
 
+## Lemma 42: terrain in front of the fog (Minecraft 26.4)
+
+`core/terrain.fsh` works out two kinds of fog for every pixel: the haze of the air, `h = (d_s - s) / (e - s)` limited to 0..1, and the end of the view, `r`, the same with the distance `d_c` and the start `S`. If `h > 0.9`, `r > 0` or the section still fades in (`v < 1`), it reads what is behind and mixes
+three times. Otherwise all it does is `mix(color, FogColor, h)`. Almost all pixels take the second way, but only find out after most of the work.
+
+*Claim.* `terrain.vsh` gives a corner the alpha 2 instead of 1 if its section has faded in, `s < e`, `d_s <= s + 0.9 (e - s) - 1` and `d_c <= S - 1`. A pixel that gets more than 1.97 of it has `r = 0`, `h < 0.9` and `v = 1`, so its color is `mix(color, FogColor, max((d_s - s) / (e - s), 0))`.
+
+*Proof.* Let `w_i >= 0` with sum 1 be the shares the three corners have in the pixel, the same for everything that is handed over. Those with alpha 2 have at least 0.97 of them, so the others have `w <= 0.03`. Two corners of a quad are less than 24 blocks apart, and neither distance changes by more than the
+place does, because `|p|` and `max(|p_xz|, |p_y|)` are norms that are never larger than the length. So the pixel has `d_c <= S - 1 + 0.03 * 24 < S - 0.28`, which means `r = 0`, and in the same way `d_s < s + 0.9 (e - s) - 0.28`, which means `h < 0.9` and `smoothstep(0.9, 1, h) = 0`. Whether a section fades
+is the same for its four corners, so none of them does. This leaves the second way with `max(h, r) = h`. As `h < 0.9`, only the lower limit matters, and `s < e` makes `d_s <= s` the same as `h <= 0`. ∎
+
+Rounding changes nothing about this: distances up to 4096 blocks are exact to 0.001, the slack is 0.28. In one way ours is closer to the formula: a 1 that is handed over sometimes arrives as 0.99999994, and Minecraft then mixes in what is behind with a weight of 0.00000006.
+
+`ShaderEditsTest` compares both ways for random quads, fogs and pixels. In the game, a shader that worked out both for every pixel found 1,210 of 104 million pixels (five places, 24 directions each) that were off by 1/255 in a color,
+and none that were off by more.
+
+*Older versions.* 26.4 has the same three shaders as 26.4.1, so this holds there word for word. Up to 26.3 a pixel mixes in the fog of the section and then the larger of both kinds of fog, without a second way and without reading what is behind, and nothing hides the sky below the horizon. There is nothing to leave out, and
+`ShaderEdits` recognizes this by the text and changes nothing.
+
+## Lemma 43: nothing hides the sky above the horizon (Minecraft 26.4)
+
+After the sky, Minecraft lays a triangle over the whole picture that hides what is below the horizon. Its alpha goes from 0 at `start` to 1 at `end`, usually -1 and -8 degrees. The angle of a pixel has the sign of `up`, the height of the direction it looks into, so everything with `up > 0` has alpha 0, and blending
+with alpha 0 leaves the picture as it is.
+
+`up` is `m v` with the second column `m` of the view and the direction `v`, which is handed over from the corners of the triangle, all with `w = 1`. So `up` is linear on the screen, and `z = -up / 1000000` as depth of the corners is as well: the pixels with `up > 0` lie in front of the near plane and are never drawn, all
+others have `0 <= z < 1` and are. Where rounding puts the border does not matter, as the first degree below the horizon has alpha 0, too. If `start` is not below the horizon (under water, below the world), nothing is changed. ∎
+
+## Lemma 44: light on NeoForge
+
+NeoForge 21.11 and newer works out smooth light in its own way, unless `enhancedLighting` is off. For a side of a whole block `EnhancedLight` does it with the cells of `Region`, all other quads go to NeoForge's own class. Both give the same bits:
+
+*Weights.* NeoForge lets the light change evenly between the four corners of the side, with weights like `(1 - x) z`. If each corner of the quad lies exactly on one of the side (`PackedQuad.isSide`), `x` and `z` are 0 or 1. So one weight is 1 and three are 0, and `a 1 + b 0 + c 0 + d 0 = a` without rounding, for the shade
+and for both kinds of light.
+
+*Corners.* Which corner that is, NeoForge reads from the position, we from the order all models follow. `isSide` checks that both say the same. A corner gets the average of the four blocks around it in the layer that the light comes from. The one across counts as the first of the two beside it if both let no light by. The four shades are added
+in NeoForge's order, multiplied with 1/4 and then with the brightness of the side, and rounded once at the end.
+
+*Light.* What lets no light by counts as the darkest of those that do, and as at least what it has itself. A block with light by itself is one of its own darkest or brighter, so taking the maximum changes nothing there. That leaves one rule for all four. If none lets light by, the least is 0. ∎
+
+*Flat.* Without smooth light NeoForge weighs the brightness of three sides with the squares of the direction the quad really points to, `x² 0.6 + y² b + z² 0.8` with `b` for up or down. A whole side points along one axis, which it stores as ±127/127 = ±1 and twice 0, so only the brightness of that side is left. All other quads go to NeoForge.
+
+*Direction of the model.* NeoForge stores with every quad it bakes where it points, and works that out from the corners. If a quad says so itself, that is the number it would have got anyway (`Normals`). With another one it goes through Minecraft's own builder.
+
+*Colours of the model.* NeoForge multiplies each corner with a colour the model may bring. Such models go through Minecraft's own builder (`Additions.drawsItself`), and `Additions.color` multiplies there. Up to 26.3 NeoForge does that on the processor with the same function, so the bytes are the same. In 26.4.1 its shader multiplies without rounding in between, there the
+result may be darker by less than 1/255. Transparency that a model or a mod's liquid asks for on top of its texture is the one thing the engine does not keep.
+
+`MesherTest` runs in NeoForge's Minecraft with its light and once more without (`MinecraftsLightTest`), and compares every number of every corner with what the game's own builder makes: all states alone, any of them beside each other, and landscapes.
+
+## Lemma 45: memory that goes back with Vulkan (Minecraft 26.2 and later)
+
+`PagedBuffer` is lemma 30 for Vulkan: a buffer reserves addresses for `capacityLimit` quads (`VK_BUFFER_CREATE_SPARSE_RESIDENCY_BIT`) and gets memory for them in pieces of 1 to 16 MB. What `Arena` hands out and which quads are read is the same as
+there. But Vulkan promises less about the order, so this has to hold as well:
+
+- *Nobody writes before the memory is there.* `reach` ends with a wait for the semaphore that the change of memory signals. In the order of submission every later command comes after a wait, so all copies into the new range find it.
+- *Frames on their way keep theirs.* `shrink` only notes what may go. Minecraft runs `queueForDestroy` when the graphics card is done with everything that was submitted until then, and no later command asks for these quads: they are free in `Arena`,
+  and the bits of free quads stay in memory and are zero (lemma 30).
+- *Nothing goes that is needed again.* Every `reach` and `shrink` counts up, and a note from before that does nothing. So either no quad behind the end was handed out again until the memory goes, or it stays.
+- *Memory is freed when no address leads to it.* The change that takes it away is waited for like the others, and `vkFreeMemory` comes after the frame behind that wait.
+- *A bit without a frame is zero.* Growing clears the bits of the new range in both sets, whatever they were before the memory went.
+
+Cards without it copy into a larger buffer, as before. The list of quads exists once (lemma 31); the barrier at the end of a render pass stands in front of `pick`. ∎
+
+`ComputeDeviceTest` lets pages come and go at random while frames are on their way, `QuadMemoryTest` compares both ways to grow, both with Mesa's software Vulkan.
+
+## Lemma 46: quads as four numbers (Minecraft 1.21.11 and later)
+
+Up to here a quad was four corners of 16 bytes. `QuadShapes.pack` makes 16 bytes of all 64, and `cornerOf` in `terrain.vsh` gets back exactly the numbers that `Quads.corner` wrote. So every lemma about quads holds as before, and not one pixel can differ.
+
+- *Place and texture.* Let *b* be any block of the section. A corner lies at *p* = *b* · 2048 + *s* in 16 bits, and `pack` takes *s* = *p* − *b* · 2048 modulo 2¹⁶. Adding *b* · 2048 modulo 2¹⁶ gives *p* again, wherever the corner is. The numbers *s* of
+  all corners and their places in the texture are the *shape*. That *b* is the block in the middle of the quad only makes shapes equal for equal blocks.
+- *A shape has one number.* The table only grows, and nothing in it changes. It compares all sixteen numbers, not their hash. Whoever has a number got it after the shape was there, and `flush` sends all shapes before the frame that draws the first quad
+  with them.
+- *Colour.* If all corners have the same, the quad has its number in a second table of the same kind. Brightness stays per corner, eight bits each.
+- *Two sides in one* (lemma 16) have a colour at the first corner, the brightness at the second and nothing at the others. These quads have a second number from 1 to 255. A usual quad with such a number would be lit at the first corner alone, and
+  those are kept whole (see below).
+- *Light* has eight numbers of eight bits. Mostly they are multiples of four, because light in Minecraft is a multiple of 16 and smooth light the mean of four of them. Then six bits each are enough. White quads may have any light: the first bit says
+  that all 64 bits are light and that the colour is white. Stairs and slabs need that, Minecraft weighs their light.
+- *Everything else* is kept whole: colour `WHOLE` says that the second number names a shape with light and colours. That goes for tints that differ between corners, coloured quads with light of their own, colours after the first 65,534 and shapes after
+  the first 2¹⁹. So every quad fits. A white quad with light of any kind may have any last number, so the shader looks at the first bit before it looks for `WHOLE`.
+
+The cases exclude each other and each gives back all numbers. ∎
+
+Shapes that nothing uses any more stay until the world is built again. In Minecraft their number is bounded by its models times the places they are shifted to. Should mods have more than 2¹⁹ of them, the terrain is built again with an empty table,
+and the next time at twice as many.
+
+`QuadShapesTest` packs random and usual quads, pairs, corners far out of the section and more shapes than bits, and unpacks them in the same steps as the shader. `MesherTest` compares what Minecraft's own blocks become, and the proof in the game the pixels.
+
+## Lemma 47: what nobody needs does not stay on the graphics card (Minecraft 26.4)
+
+None of these three changes a value that is read, only where and when there is memory for it.
+
+- *Small blocks.* Minecraft's allocator (VMA) takes memory from Vulkan in blocks of up to 256 MB and puts pictures and buffers into them. `AllocatorMixin` sets the largest block to 16 MB. Which block something lies in is no part of its content, and
+  whatever needs more than half a block gets its own, before and after.
+- *Late targets.* The picture for the outline of glowing mobs and the depth of the hand under an effect exist from the start. Each frame that uses one begins with clearing it (`executeOutline`, `render3dHud`), and nothing else reads them. So what stood in
+  them before is never seen, and a `LateTarget` that comes into being with the first question gives the same frame.
+- *The title picture.* Only screens without a world draw the landscape behind the menus (`Screen.extractBackground`), all through `TextureManager.getTexture`, which reads in what is not there. `setLevel` registers it anew, and that frees it. So
+  every draw finds the picture that the packs have at that time, and `TitlePicture` only starts to read it earlier. It has to be on the card before the render pass begins, so `CubeMapMixin` asks for it first. When the packs change in between, what was read ahead is thrown away. ∎
+
+`LateTargetTest` and `ComputeDeviceTest` count what the device gives out, `TitlePictureTest` draws the landscape right after it was registered.
+
+## Lemma 48: a quad has the box of its shape (Minecraft 1.21.11 and later)
+
+Up to here every quad had its box next to it, eight bytes for `pick` to read. Now `pick` reads the first number of the quad, its *head*, and looks up the box of the shape. The heads lie one behind the other, apart from the other three numbers.
+
+A corner is *p* = *b* · 2048 + *s* (lemma 46), without the modulo if every *s* of the shape is at most 65,535 − 15 · 2048. 2048 are 32 steps of 1/32 block, so rounding down and up commutes with adding *b*: ⌊*p* / 64⌋ = ⌊*s* / 64⌋ + 32 *b*, and
+the same with ⌈ ⌉. So the box is the one that `Quads.low` and `Quads.high` give for the quad itself, and `pick` finds what it found before. Two kinds of quads differ:
+
+- *A shape with a larger number* (a quad of eight blocks or more) has a box around everything the numbers can say. So has a quad whose shape does not fit into the head. Then `pick` lists it whenever that box can be seen, which is always if the quad can be
+  (lemma 1), and faces too many change no pixel (theorem 1).
+- *Four corners in one place* cover no pixel. Such a shape has an empty box and is never listed. The quads that only fill a gap are of this kind.
+
+`ShapeMemory.follow` sends the boxes together with the shapes, so they are there before the first list that names a quad with them. ∎
+
+`QuadShapesTest` compares the boxes of all its quads with their own, in the same steps as the shader.
+
 ## Lemma 49: events once per picture
 
 `RenderSystem.flipFrame` asks the window system for events, swaps the buffers, and asks again. Each time costs a trip to the window system, on X11 with a wait for its answer: 0.02 to 0.07 ms. Damascium leaves out the first one.
@@ -884,7 +1029,7 @@ For a front that has to be more than the area. Times `f^2 w_0 w_1 w_2 / (a b)`, 
 
 `h <= sqrt(2) u f D^2 (1/a + 1/b) + 2 u^2 f^2 D^3 / (a b)`.
 
-The second part is less than a quarter of the first as long as `u f D < 1/3`, which holds up to 65,000 blocks at 1080 lines. So with `g = 1.25 sqrt(2) u f` (`FarSight.grazing`) a face may only be left out if
+The second part is less than a quarter of the first as long as `u f D < 1/3`, which holds up to 65,000 blocks at 1080 lines. So with `g = 1.25 sqrt(2) u f` (`CameraPrecision.grazing`) a face may only be left out if
 
 `h > g D^2 (1/a + 1/b)`. ∎
 

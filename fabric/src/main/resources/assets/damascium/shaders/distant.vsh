@@ -18,7 +18,7 @@ flat out uvec2 pattern;
 flat out float isWater;
 #ifdef AIR
 flat out float underneath; // how much of the sky is there
-uniform float LampsHide;
+#include "mood.glsl"
 #endif
 #ifdef CLEAR
 // The plane of the face along its axis, and where in there it begins and ends

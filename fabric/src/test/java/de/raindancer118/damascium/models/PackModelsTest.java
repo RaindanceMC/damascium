@@ -54,7 +54,6 @@ class PackModelsTest {
 	void withoutAPackNothingIsTouched() {
 		read(new PackInMemory().with("textures/a.png", ""));
 		assertFalse(PackModels.active);
-		assertFalse(PackModels.headsMove);
 		var pig = pig();
 		assertSame(pig, PackModels.bake(ModelLayers.PIG, pig));
 	}
@@ -117,15 +116,6 @@ class PackModelsTest {
 		assertEquals("optifine/a.png", ShapeFiles.path("~/a.png", "optifine/cem/"));
 		assertEquals("textures/a.png", ShapeFiles.path("textures/a.png", "optifine/cem/"));
 		assertEquals("mod:textures/a.png", ShapeFiles.path("mod:textures/a.png", "optifine/cem/"));
-	}
-
-	@Test
-	void onlyRestlessHeadsAreDrawnAnew() {
-		var head = "{\"textureSize\": [64, 64], \"models\": [{\"part\": \"head\", \"attach\": true, \"animations\": [{\"head.rx\": \"%s\"}]}]}";
-		read(new PackInMemory().with("optifine/cem/head_piglin.jem", head.formatted("head.ry + 1")));
-		assertFalse(PackModels.headsMove);
-		read(new PackInMemory().with("optifine/cem/head_piglin.jem", head.formatted("sin(time)")));
-		assertTrue(PackModels.headsMove);
 	}
 
 	/** A variant's boxes are only there for whoever has that variant. */

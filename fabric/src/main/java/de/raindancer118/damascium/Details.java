@@ -4,16 +4,11 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
-import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.FoliageColor;
-import net.minecraft.world.level.GrassColor;
 
 /** What the player leaves out of the picture, for everything that is more than a look at one setting. */
 public final class Details {
 	/** Of the plains. */
 	public static final int SKY = 0x78A7FF;
-	private static final int WATER = 0x3F76E4;
 	/** Beyond everything there is, and its square is still a number. */
 	public static final float NO_FOG = 1e6F;
 
@@ -49,15 +44,6 @@ public final class Details {
 			names.remove(kind);
 		}
 		Settings.get().hiddenParticles = String.join(",", names);
-	}
-
-	/** @return the color without a biome, or -1 if only the mod it comes from knows */
-	public static int plainTint(ColorResolver resolver) {
-		if (resolver == BiomeColors.GRASS_COLOR_RESOLVER) {
-			return GrassColor.getDefaultColor();
-		}
-		return resolver == BiomeColors.FOLIAGE_COLOR_RESOLVER ? FoliageColor.getDefaultColor()
-				: resolver == BiomeColors.WATER_COLOR_RESOLVER ? WATER : -1;
 	}
 
 	/**

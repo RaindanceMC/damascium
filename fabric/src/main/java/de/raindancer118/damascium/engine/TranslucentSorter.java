@@ -17,6 +17,12 @@ final class TranslucentSorter {
 		/** @return one number per translucent quad that has to follow it into another order, or null */
 		int[] marks(Section section);
 
+		/** @return the quads the way the graphics card wants them. For any thread */
+		default int[] packed(int[] quads) {
+			return quads;
+		}
+
+		/** @param quads as {@link #packed} returned them */
 		void replace(Section section, int[] quads, int[] marks);
 	}
 
@@ -107,7 +113,7 @@ final class TranslucentSorter {
 		Workers.submit(mesher -> {
 			int[] to = new int[from.length];
 			var order = TranslucentOrder.sort(from, to, from.length / Quads.INTS, x, y, z);
-			sorted.add(new Sorted(section, from, to, TranslucentOrder.sort(marks, order)));
+			sorted.add(new Sorted(section, from, store.packed(to), TranslucentOrder.sort(marks, order)));
 		});
 	}
 

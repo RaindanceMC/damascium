@@ -42,7 +42,7 @@ float damascium_strengthened(float part, vec3 from) {
 	return damascium_Water.y == 1.0 ? part : mix(part, more, damascium_farness(from));
 }
 
-#include "waves.glsl"
+#include "include/waves.glsl"
 
 float damascium_wave(vec4 wave, vec2 along, vec2 from, float pixel) {
 	return wave.w * (1.0 - smoothstep(0.2, 0.5, pixel * wave.z)) * dot(damascium_gradient(from * wave.z + wave.xy), along);

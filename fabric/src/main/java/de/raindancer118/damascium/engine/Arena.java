@@ -47,7 +47,12 @@ final class Arena {
 	 * @param most what shaders can reach
 	 */
 	static Arena of(float wanted, boolean inPlace, int most) {
-		return new Arena(Quads.whole((int) Math.min(Math.clamp(wanted, inPlace ? STEP : LEAST_QUADS, MOST_AT_FIRST), most)));
+		return new Arena(first(wanted, inPlace, most));
+	}
+
+	/** @return the capacity to start with, see {@link #of} */
+	static int first(float wanted, boolean inPlace, int most) {
+		return Quads.whole((int) Math.min(Math.clamp(wanted, inPlace ? STEP : LEAST_QUADS, MOST_AT_FIRST), most));
 	}
 
 	/**

@@ -13,8 +13,6 @@ final class QuadPairs {
 
 	private static final int PLACE = 0xFFFF;
 	private static final int OPAQUE = 0xFF000000;
-	/** The normal has to fit an int. */
-	private static final int LONGEST = 1 << 14;
 
 	private QuadPairs() {}
 
@@ -44,7 +42,7 @@ final class QuadPairs {
 				return false;
 			}
 		}
-		if (!isFlat(quads, first)) {
+		if (!Quads.isFlat(quads, first)) {
 			return false;
 		}
 		for (int at = first + 2; at < second; at += Quads.CORNER_INTS) {
@@ -65,22 +63,5 @@ final class QuadPairs {
 	static boolean isPair(int[] quads, int at) {
 		int colors = quads[at + 2] | quads[at + 6] | quads[at + 10] | quads[at + 14];
 		return (colors & OPAQUE) == 0 && colors != 0;
-	}
-
-	private static boolean isFlat(int[] quads, int at) {
-		int[] edges = new int[9];
-		for (int i = 0; i < 3; i++) {
-			int corner = at + (i + 1) * Quads.CORNER_INTS;
-			edges[3 * i] = Quads.x(quads, corner) - Quads.x(quads, at);
-			edges[3 * i + 1] = Quads.y(quads, corner) - Quads.y(quads, at);
-			edges[3 * i + 2] = Quads.z(quads, corner) - Quads.z(quads, at);
-		}
-		for (int edge : edges) {
-			if (Math.abs(edge) >= LONGEST) {
-				return false;
-			}
-		}
-		return (long) (edges[1] * edges[5] - edges[2] * edges[4]) * edges[6] + (long) (edges[2] * edges[3] - edges[0] * edges[5]) * edges[7]
-				+ (long) (edges[0] * edges[4] - edges[1] * edges[3]) * edges[8] == 0;
 	}
 }

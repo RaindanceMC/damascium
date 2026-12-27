@@ -1,11 +1,10 @@
 package de.raindancer118.damascium.engine;
 
-import de.raindancer118.damascium.Details;
+import de.raindancer118.damascium.PlainTint;
 import de.raindancer118.damascium.Settings;
 import java.util.Arrays;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.biome.Biome;
 
@@ -15,17 +14,12 @@ import net.minecraft.world.level.biome.Biome;
  */
 final class BiomeTint {
 	private static final int RESOLVERS = 4;
-	private static final int MOST_RADIUS = 7;
+	static final int MOST_RADIUS = 7;
 	private static final int WIDEST = 16 + 2 * MOST_RADIUS;
-	/** Minecraft shifts biome borders by up to half a cell of 4 blocks, so a block may take the biome of the next one. */
-	private static final int CELLS = (WIDEST + 3) / 4 + 2;
-	private static final int LAYERS = 6;
 
 	private final ColorResolver[] resolvers = new ColorResolver[RESOLVERS];
 	private final int[][] colors = new int[RESOLVERS][16 * 16 * 16];
 	private final int[] done = new int[RESOLVERS];
-	private final Holder<?>[] cells = new Holder<?>[CELLS * CELLS * LAYERS];
-	private final BiomeZoom zoom = new BiomeZoom(CELLS, LAYERS);
 	/**
 	 * The biome of every block of the last layer, and what colours came of them. The height only matters for the biome, so layers with the
 	 * same ones look the same.
@@ -36,30 +30,26 @@ final class BiomeTint {
 	private final int[] lastLayer = new int[RESOLVERS];
 	private int biomeLayer;
 	private final long[] sums = new long[WIDEST * 16];
-	private final int[] nearest = new int[16];
 	private ClientLevel level;
+	private SectionBiomes around;
 	/** The first block of the section, and how many blocks around each one are blended. */
 	private int startX;
 	private int startY;
 	private int startZ;
 	private int radius;
-	/** The first of the cells, which are read on first use. */
-	private int cellX;
-	private int cellY;
-	private int cellZ;
-	private boolean areCellsKnown;
-	/** The biome of all cells, null if there are several. */
-	private Holder<Biome> only;
+	/** The biome of all blocks around, null if there are several. */
+	private Biome only;
 	private boolean isPlain;
 
-	void open(ClientLevel level, int startX, int startY, int startZ, int radius) {
+	/** @param around the biomes for the same section and at least the same radius, which are read on first use */
+	void open(ClientLevel level, SectionBiomes around, int startX, int startY, int startZ, int radius) {
 		this.level = level;
+		this.around = around;
 		this.startX = startX;
 		this.startY = startY;
 		this.startZ = startZ;
 		this.radius = Math.min(radius, MOST_RADIUS);
 		isPlain = !Settings.get().biomeColors;
-		areCellsKnown = false;
 		biomeLayer = -1;
 		Arrays.fill(lastLayer, -1);
 		Arrays.fill(resolvers, null);
@@ -67,7 +57,7 @@ final class BiomeTint {
 	}
 
 	int at(BlockPos pos, ColorResolver resolver) {
-		int plain = isPlain ? Details.plainTint(resolver) : -1;
+		int plain = isPlain ? PlainTint.of(resolver) : -1;
 		if (plain != -1) {
 			return plain;
 		}
@@ -95,14 +85,15 @@ final class BiomeTint {
 	}
 
 	private void layer(ColorResolver resolver, int index, int y) {
-		if (!areCellsKnown) {
-			areCellsKnown = true;
-			readCells();
-		}
 		int width = 16 + 2 * radius;
-		if (biomeLayer < 0 || only == null && biomeLayer != y) {
-			readBiomes(y, width);
+		if (biomeLayer < 0) {
+			only = around.only();
+			Arrays.fill(biomes, 0, width * width, only);
 		}
+		if (only == null && biomeLayer != y) {
+			around.read(y, biomeLayer, radius, biomes);
+		}
+		biomeLayer = y;
 		int last = lastLayer[index];
 		lastLayer[index] = y;
 		int[] to = colors[index];
@@ -153,39 +144,6 @@ final class BiomeTint {
 		return true;
 	}
 
-	private void readBiomes(int y, int width) {
-		int before = biomeLayer;
-		biomeLayer = y;
-		if (only != null) {
-			Arrays.fill(biomes, 0, width * width, only.value());
-			return;
-		}
-		int height = startY + y - 2;
-		// Where all biomes around are the same, so are those of the last layer
-		boolean known = before >= 0 && startY + before - 2 >> 2 == height >> 2;
-		int fromX = startX - radius - 2;
-		int fromZ = startZ - radius - 2;
-		for (int z = fromZ >> 2; z <= fromZ + width - 1 >> 2; z++) {
-			for (int x = fromX >> 2; x <= fromX + width - 1 >> 2; x++) {
-				int first = (((height >> 2) - cellY) * CELLS + z - cellZ) * CELLS + x - cellX;
-				boolean same = isSame(first);
-				if (same && known) {
-					continue;
-				}
-				if (!same) {
-					zoom.square(first, height & 3, nearest);
-				}
-				for (int blockZ = Math.max(0, (z << 2) - fromZ), endZ = Math.min(width, (z + 1 << 2) - fromZ); blockZ < endZ; blockZ++) {
-					for (int blockX = Math.max(0, (x << 2) - fromX),
-							endX = Math.min(width, (x + 1 << 2) - fromX); blockX < endX; blockX++) {
-						int cell = same ? first : nearest[(fromZ + blockZ & 3) << 2 | fromX + blockX & 3];
-						biomes[blockZ * width + blockX] = biome(cell);
-					}
-				}
-			}
-		}
-	}
-
 	/**
 	 * Average of the square around each block: first along x, then along z.
 	 * @param sums is used up, one row of 16 per row of colours
@@ -230,39 +188,5 @@ final class BiomeTint {
 	/** The three colours with 21 bits each, so they add up side by side. */
 	private static long apart(int color) {
 		return (long) (color & 0xFF0000) << 26 | (long) (color & 0xFF00) << 13 | color & 0xFF;
-	}
-
-	private void readCells() {
-		cellX = startX - radius - 2 >> 2;
-		cellY = startY - 2 >> 2;
-		cellZ = startZ - radius - 2 >> 2;
-		zoom.open(level.getBiomeManager().biomeZoomSeed, cellX, cellY, cellZ);
-		int width = (startX + 15 + radius - 2 >> 2) + 2 - cellX;
-		only = level.getNoiseBiome(cellX, cellY, cellZ);
-		for (int y = 0; y < LAYERS; y++) {
-			for (int z = 0; z < width; z++) {
-				for (int x = 0; x < width; x++) {
-					var biome = level.getNoiseBiome(cellX + x, cellY + y, cellZ + z);
-					cells[(y * CELLS + z) * CELLS + x] = biome;
-					if (biome != only) {
-						only = null;
-					}
-				}
-			}
-		}
-	}
-
-	/** @return whether all eight cells a block in between can take its biome from have the same */
-	private boolean isSame(int first) {
-		var biome = cells[first];
-		return biome == cells[first + 1] && biome == cells[first + CELLS] && biome == cells[first + CELLS + 1]
-				&& biome == cells[first + CELLS * CELLS]
-				&& biome == cells[first + CELLS * CELLS + 1] && biome == cells[first + CELLS * CELLS + CELLS]
-				&& biome == cells[first + CELLS * CELLS + CELLS + 1];
-	}
-
-	@SuppressWarnings("unchecked")
-	private Biome biome(int cell) {
-		return ((Holder<Biome>) cells[cell]).value();
 	}
 }
