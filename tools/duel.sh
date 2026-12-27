@@ -4,6 +4,8 @@
 # LANGUAGE_CODE, GUI_SCALE, WIDTH and HEIGHT change the window for looking at the screens. DRIVER=mesa draws with the card that has Mesa's driver, the report says which one it was.
 # LANE=look plays next to whoever is being measured, for runs that only compare pictures.
 # LOADER=neoforge plays the build for NeoForge (damascium or vanilla), MODS="create distanthorizons" adds those from run/playtest/mods.
+# LOADER=fabric-26 plays 26.4.1, or an older one with -Pminecraft_version=26.3: damascium, vanilla, sodium, sodiumextra, stack, nvidium, honeydusk or honeyduskplain.
+# LOADER=neoforge-26 does the same on NeoForge: damascium or vanilla.
 # LODS=<DistantHorizons.sqlite> gives everyone the same finished far terrain and keeps Distant Horizons from building more of it meanwhile.
 # TILES=<folder> does the same for the far terrain of Damascium, it is what a world has in its folder damascium.
 # RESOURCES=<zip> turns that resource pack on.
@@ -28,13 +30,19 @@ main() {
 	# Plays the sources as they are now, even if it has to wait for its turn and somebody goes on programming
 	local waiting; waiting=$(mktemp -d -p "$PWD/run/lab" waiting.XXXX)
 	trap "rm -rf '$waiting'" EXIT
-	rsync -a --exclude '.env' --exclude build --exclude .gradle --exclude '/*/logs' ./fabric ./neoforge ./gradle ./gradlew ./tools "$waiting/"
+	rsync -a --exclude '.env' --exclude build --exclude .gradle --exclude '/*/logs' ./fabric ./neoforge ./fabric-26 ./neoforge-26 ./gradle ./gradlew ./tools "$waiting/"
 	exec 9> "run/lab/lock$lane"; flock 9
 	mkdir -p "$copy"
 	rsync -a --checksum --delete --exclude '.env' --exclude build --exclude .gradle --exclude /run "$waiting/" "$copy/"
 	ln -sfn ../.. "$copy/run"
 	local out=$PWD/run/out/$name/$mod game=$PWD/run/duel/game$lane
 	[ "$loader${MODS:-}" = fabric ] || game=$PWD/run/duel/$loader$lane
+	local master=master
+	if [[ $loader = *-26 ]]; then
+		# No version opens the world of a newer one
+		local version; version=$(printf '%s\n' "$@" | sed -n 's/^-Pminecraft_version=//p')
+		master=master-${version:-$(sed -n 's/^minecraft_version=//p' fabric-26/gradle.properties)}
+	fi
 	mkdir -p "$out" "$game"
 	# Same options, same world, default settings for everyone
 	rm -rf "${game:?}"/{saves,config,options.txt}
@@ -43,7 +51,8 @@ main() {
 	[ -z "${GUI_SCALE:-}" ] || echo "guiScale:$GUI_SCALE" >> "$game/options.txt"
 	# SETTINGS="titleScreen=true worldScreens=true"
 	mkdir -p "$game/config"; tr ' ' '\n' <<< "${SETTINGS:-}" > "$game/config/damascium.properties"
-	[ ! -d "run/duel/${WORLD:=master}/saves" ] || cp -r --reflink=auto "run/duel/$WORLD/saves" "$game/"
+	[ ! -d "tools/duel/config/$mod" ] || cp -r "tools/duel/config/$mod/." "$game/config/"
+	[ ! -d "run/duel/${WORLD:=$master}/saves" ] || cp -r --reflink=auto "run/duel/$WORLD/saves" "$game/"
 	[ -z "${TILES:-}" ] || cp -r --reflink=auto "$TILES" "$game/saves/duel/damascium"
 	rm -rf "$game/resourcepacks"
 	if [ -n "${RESOURCES:-}" ]; then
@@ -61,7 +70,7 @@ main() {
 		[ -z "${OPTIONS:-}" ] || cp "$OPTIONS" "$game/shaderpacks/$pack.txt"
 		printf 'enableShaders=true\nshaderPack=%s\n' "$pack" > "$game/config/iris.properties"
 	fi
-	if [ "$loader${MODS:-}" != fabric ]; then
+	if [ "$loader${MODS:-}" != fabric ] && [ "$loader" != fabric-26 ]; then
 		rm -rf "${game:?}/mods"; mkdir "$game/mods"
 		for extra in ${MODS:-}; do cp run/playtest/mods/"$extra"-*.jar "$game/mods/"; done
 		[ -z "${MODS_FROM:-}" ] || cp -r "$MODS_FROM"/. "$game/"

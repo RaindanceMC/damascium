@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Fetches the mods Damascium is measured against into run/lab/rivals/<fighter>/.
+"""Fetches the mods Damascium is measured against into run/lab/rivals/<fighter>/, with --game 26.4.1 those for that version into run/lab/rivals-26.4.1/.
 
-  rivals.py pin [<mod>…]        looks up the newest builds of the mods below, or only of these, and writes tools/duel/rivals.txt
+  rivals.py pin [<mod>…]        looks up the newest builds of the mods below, or only of these, and writes tools/duel/rivals.txt (or rivals-26.4.1.txt)
   rivals.py fetch [<fighter>…]  downloads what is pinned there, for all fighters or only these, checks hash and viruses
 
 GitHub has no virus scanner. There the hash alone has to do: only what was scanned at home is pinned.
@@ -69,6 +69,32 @@ FIGHTERS = {
     "nvidium": ["sodium@mc1.21.1-0.6.13-fabric", "nvidium@0.4.1-beta10-1.21-1.21.1"],
     "vulkanmod": ["vulkanmod"],
 }
+GAME = "1.21.1"
+if "--game" in sys.argv:
+    at = sys.argv.index("--game")
+    _, GAME = sys.argv[at : at + 2]
+    del sys.argv[at : at + 2]
+    PINS, TARGET = ROOT / f"tools/duel/rivals-{GAME}.txt", ROOT / f"run/lab/rivals-{GAME}"
+    # ModernFix, MoreCulling and Krypton have nothing for 26.4.1, Particle Core needs three more mods
+    FIGHTERS = {
+        "sodium": ["sodium"],
+        "sodiumextra": ["sodium", "sodium-extra"],
+        "nvidium": ["sodium", "nvidium"],
+        # The same file twice: with the effects it turns on by itself, and without any (tools/duel/config)
+        "honeydusk": ["honeydusk"],
+        "honeyduskplain": ["honeydusk"],
+        "stack": [
+            "sodium",
+            "lithium",
+            "ferrite-core",
+            "immediatelyfast",
+            "badoptimizations",
+            "scalablelux",
+            "better-block-entities",
+            "ixeris",
+            "c2me-fabric",
+        ],
+    }
 
 
 def get(url):
@@ -76,10 +102,22 @@ def get(url):
         return answer.read()
 
 
+def pin_honeydusk():
+    """Honeydusk is not on Modrinth."""
+    release = json.loads(get("https://api.github.com/repos/exocutor/honeydusk/releases/latest"))
+    version, files = release["tag_name"], {asset["name"]: asset["browser_download_url"] for asset in release["assets"]}
+    url = files.get(f"honeydusk-{version}+mc{GAME}.jar") or files[f"honeydusk-{version}.jar"]
+    return f"honeydusk {version} {hashlib.sha512(get(url)).hexdigest()} {url}"
+
+
 def pin(*wanted):
-    known = {line.split()[0]: line for line in PINS.read_text().splitlines()} if wanted else {}
-    query = urllib.parse.urlencode({"loaders": '["fabric"]', "game_versions": '["1.21.1"]'})
+    known = {line.split()[0]: line for line in PINS.read_text().splitlines()} if wanted and PINS.exists() else {}
+    query = urllib.parse.urlencode({"loaders": '["fabric"]', "game_versions": f'["{GAME}"]'})
     for slug in wanted or {slug for slugs in FIGHTERS.values() for slug in slugs}:
+        if slug == "honeydusk":
+            known[slug] = pin_honeydusk()
+            print(*known[slug].split()[:2])
+            continue
         project, _, version = slug.partition("@")
         found = json.loads(get(f"https://api.modrinth.com/v2/project/{project}/version?{query}"))
         if version:

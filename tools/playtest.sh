@@ -2,7 +2,7 @@
 # Startup test: starts the game with the finished jar, creates a world and compares every pixel Damascium draws with the picture it
 # gets without leaving anything out. Needs a display with OpenGL 4.5, on a server for example:
 # LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
-# LOADER=neoforge plays the build for NeoForge. WITH=<folder with jars> adds other mods to Fabric. GAME="-Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21" plays that version of Minecraft.
+# LOADER=neoforge plays the build for NeoForge. LOADER=fabric-26 or neoforge-26 with GAME=-Pminecraft_version=26.3 plays newer versions, which have neither shader packs nor old graphics cards. WITH=<folder with jars> adds other mods to Fabric. GAME="-Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21" plays that version of Minecraft.
 # Then as an old graphics card draws it, and with the shader pack in tools/playtest/pack, which paints the terrain pink, once with Minecraft drawing the terrain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,11 +24,18 @@ start() {
 	if grep -aE 'DUEL programs .* [1-9][0-9]* late' "$out/run.log"; then fail "the world had to wait for a program to be compiled"; fi
 }
 proof() {
+	if [[ $loader = *-26 ]]; then
+		grep -aqE '[1-9][0-9]* views, 0 pixels differ' "$out/report.txt" || fail "pixels are missing"
+		if grep -aE ' [1-9][0-9]* pixels differ|FAILED' "$out/report.txt"; then fail "pixels are missing"; fi
+		if grep -aE ' views, .*drawn by Minecraft' "$out/report.txt"; then fail "Damascium did not draw at all"; fi
+		return
+	fi
 	grep -aqE '[1-9][0-9]* frames.* missing 0, extra 0' "$out/report.txt" || fail "pixels are missing, or Damascium did not draw at all"
 	if grep -aE ' frames .*(missing|extra) [1-9]' "$out/report.txt"; then fail "pixels are missing"; fi
 }
 start -Dduel.proof=true
 proof
+if [[ $loader = *-26 ]]; then echo "startup test passed"; exit; fi
 # Few sections need no test for what is hidden, so ask for it
 start -Dduel.proof=true -Dduel.direct=false
 proof
