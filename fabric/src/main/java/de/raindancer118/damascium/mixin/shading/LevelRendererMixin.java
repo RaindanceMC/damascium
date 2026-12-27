@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.math.Axis;
 import de.raindancer118.damascium.shaders.RenderStage;
 import de.raindancer118.damascium.shading.Frame;
+import de.raindancer118.damascium.shading.Shading;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.ParticleStatus;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11C;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,6 +44,15 @@ abstract class LevelRendererMixin {
 	/** Minecraft tells its profiler at the start of each part of the picture what comes next. */
 	private static final String NEXT_PART = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V";
 	private static final String SUNRISE_COLOR = "Lnet/minecraft/client/renderer/DimensionSpecialEffects;getSunriseColor(FF)[F";
+
+	/** A pack paints over every pixel of Minecraft's own picture in the end, so nobody sees the color it is cleared with. */
+	@ModifyArg(
+			method = "renderLevel",
+			at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", remap = false),
+			index = 0)
+	private int damascium$clearOnlyDepth(int buffers) {
+		return Shading.isOn() ? GL11C.GL_DEPTH_BUFFER_BIT : buffers;
+	}
 
 	@Inject(
 			method = "renderLevel",
