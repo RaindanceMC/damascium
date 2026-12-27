@@ -12,6 +12,7 @@ import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -34,6 +35,8 @@ final class TileStore implements TileData.Storage {
 	static final int FORMAT = 3;
 	/** Without {@link Packed}. Any others are not read. */
 	private static final int PLAIN_FORMAT = 2;
+	/** So many bytes stay free, because without any the game could not store the world itself. */
+	static final long ROOM = 1L << 30;
 	/** Tiles in a file. */
 	private static final int TILES = 1024;
 
@@ -45,6 +48,8 @@ final class TileStore implements TileData.Storage {
 	private final ResourceKey<Level> dimension;
 	private final Registry<Biome> biomes;
 	private final DataFixer fixer;
+	/** How many bytes are free. */
+	private final LongSupplier room;
 	/** Null until somebody needs a file. */
 	private DirectoryLock lock;
 	/** Another game has the same files. Without them, everything only stays in memory for a while. */
@@ -53,7 +58,12 @@ final class TileStore implements TileData.Storage {
 	private volatile boolean hasFailed;
 
 	TileStore(Path folder, String name, ResourceKey<Level> dimension, Registry<Biome> biomes, DataFixer fixer) {
+		this(folder, name, dimension, biomes, fixer, new FreeSpace(folder));
+	}
+
+	TileStore(Path folder, String name, ResourceKey<Level> dimension, Registry<Biome> biomes, DataFixer fixer, LongSupplier room) {
 		this.fixer = fixer;
+		this.room = room;
 		this.folder = folder;
 		this.name = name;
 		this.dimension = dimension;
@@ -175,7 +185,7 @@ final class TileStore implements TileData.Storage {
 	}
 
 	private void write(long tile, CompoundTag tag) {
-		if (!isOurs()) {
+		if (!isOurs() || !hasRoom()) {
 			return;
 		}
 		var tiles = files.computeIfAbsent(file(tile), TileStore::tilesIn);
@@ -183,10 +193,22 @@ final class TileStore implements TileData.Storage {
 			tiles.set(placeInFile(tile));
 		}
 		level(TileKey.level(tile)).write(place(tile), tag).exceptionally(failure -> {
+			// Most likely the next thousand tiles fail as well
+			if (!hasFailed) {
+				LOG.error("Far terrain at {} cannot be stored", place(tile), failure);
+			}
 			hasFailed = true;
-			LOG.error("Far terrain at {} cannot be stored", place(tile), failure);
 			return null;
 		});
+	}
+
+	private boolean hasRoom() {
+		boolean hasRoom = room.getAsLong() >= ROOM;
+		if (!hasRoom && !hasFailed) {
+			LOG.warn("Far terrain is not stored any more, the disk is almost full");
+			hasFailed = true;
+		}
+		return hasRoom;
 	}
 
 	private static ListTag list(List<String> names) {

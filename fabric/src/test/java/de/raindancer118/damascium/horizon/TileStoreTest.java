@@ -10,6 +10,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.LongSupplier;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -42,6 +44,10 @@ class TileStoreTest {
 
 	private TileStore store() {
 		return new TileStore(folder, "test", Level.OVERWORLD, biomes, DataFixers.getDataFixer());
+	}
+
+	private TileStore store(LongSupplier room) {
+		return new TileStore(folder, "test", Level.OVERWORLD, biomes, DataFixers.getDataFixer(), room);
 	}
 
 	private Columns tile() {
@@ -102,6 +108,23 @@ class TileStoreTest {
 			assertFalse(store.isSafe());
 			store.write(TileKey.of(1, 0, 0), tile());
 			assertFalse(store.isSafe());
+		}
+	}
+
+	/** The game needs the rest of the disk for the world itself. */
+	@Test
+	void leavesRoomForTheWorld() {
+		var room = new AtomicLong(TileStore.ROOM);
+		var tile = tile();
+		long other = TileKey.of(2, -41, 7);
+		try (var store = store(room::get)) {
+			store.write(TILE, tile);
+			assertTrue(store.isSafe());
+			room.set(TileStore.ROOM - 1);
+			store.write(other, tile());
+			assertFalse(store.isSafe());
+			assertNull(store.read(other));
+			assertEquals(tile, store.read(TILE));
 		}
 	}
 
