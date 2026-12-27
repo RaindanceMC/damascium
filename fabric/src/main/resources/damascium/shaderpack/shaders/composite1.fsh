@@ -57,7 +57,7 @@ void main() {
 	vec2 window = isEnlarged() ? vec2(textureSize(colortex3, 0)) : size;
 #ifdef SMOOTHING
 	vec2 moved = jitter() * 0.5 * size;
-	ivec2 at = ivec2(isEnlarged() ? uv * size + moved : gl_FragCoord.xy);
+	ivec2 at = min(ivec2(isEnlarged() ? uv * size + moved : gl_FragCoord.xy), ivec2(size) - 1);
 	// The nearest of the neighbours says how the edge moves
 	ivec2 nearest = at;
 	float least = texelFetch(depthtex0, at, 0).r;
