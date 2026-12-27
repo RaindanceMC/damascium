@@ -98,6 +98,33 @@ class PerPixelTest {
 		check(shader(VERTEX, FRAGMENT).ofMarks(1));
 	}
 
+	private static final String BLOCK = "Data { vec2 light; flat int kind; vec2 other[2], more; } ";
+
+	private static String inBlock(String source, String storage, String name) {
+		return source.replaceAll("\\b(light|kind)\\b(?= =|\\.x|, dam)", name + ".$1")
+				.replace(storage + " vec2 light;", storage + ' ' + BLOCK + name + ';')
+				.replace("flat " + storage + " int kind;", "");
+	}
+
+	@Test
+	void takesBlocksApart() throws Exception {
+		var vertex = inBlock(VERTEX, "out", "result");
+		var fragment = inBlock(FRAGMENT, "in", "given");
+		assertTrue(vertex.contains("result.light = ") && fragment.contains("given.kind, "), fragment);
+		check(shader(vertex, fragment));
+		check(shader(vertex, fragment).ofMarks(0));
+		String merged = fragment(vertex, fragment);
+		assertTrue(merged.contains("brightness = damascium_Data_light.x * day;"), merged);
+		assertTrue(merged.contains("damascium_vdamascium_Data_light = vec2("), merged);
+	}
+
+	@Test
+	void anotherThingWithTheNameOfABlockKeepsItWhole() {
+		var fragment = inBlock(FRAGMENT, "in", "given").replace("float halved(float number) { return number / 2.0; }",
+				"struct Two { vec2 light; };\nfloat halved(float number) { Two given = Two(vec2(number)); return given.light.x / 2.0; }");
+		assertThrows(PackException.class, () -> fragment(inBlock(VERTEX, "out", "result"), fragment));
+	}
+
 	@Test
 	void bothStagesMayUseTheSameNames() {
 		String merged = fragment(VERTEX, FRAGMENT);

@@ -65,9 +65,9 @@ final class PerPixel {
 			vec2 damascium_seen(vec2 aside) { return (gl_FragCoord.xy + aside) * 2.0 / vec2(textureSize(damascium_Marks, 0)) - 1.0; }
 			vec3 damascium_weights(DamasciumCorner first, DamasciumCorner second, DamasciumCorner third, vec2 aside) {
 			vec2 place = damascium_seen(aside);
-			vec2 a = first.position.xy - place * first.position.w;
-			vec2 b = second.position.xy - place * second.position.w;
-			vec2 c = third.position.xy - place * third.position.w;
+			vec2 a = first.damascium_inClip.xy - place * first.damascium_inClip.w;
+			vec2 b = second.damascium_inClip.xy - place * second.damascium_inClip.w;
+			vec2 c = third.damascium_inClip.xy - place * third.damascium_inClip.w;
 			vec3 weights = vec3(b.x * c.y - b.y * c.x, c.x * a.y - c.y * a.x, a.x * b.y - a.y * b.x);
 			return weights / (weights.x + weights.y + weights.z);
 			}""";
@@ -86,8 +86,8 @@ final class PerPixel {
 			damascium_begin = CUT(damascium_seen(vec2(0.0)));
 			for (float damascium_outside = 0.25;; damascium_outside = 0.0) {
 			TRIANGLE
-			vec4 damascium_shown = damascium_here.x * damascium_first.position + damascium_here.y * damascium_second.position
-			+ damascium_here.z * damascium_third.position;
+			vec4 damascium_shown = damascium_here.x * damascium_first.damascium_inClip + damascium_here.y * damascium_second.damascium_inClip
+			+ damascium_here.z * damascium_third.damascium_inClip;
 			vec2 damascium_away = (damascium_shown.xy / damascium_shown.w - damascium_seen(vec2(0.0))) * vec2(textureSize(damascium_Marks, 0));
 			if (damascium_outside == 0.0 || dot(damascium_away, damascium_away) < 16.0) break;
 			FACE();
@@ -123,7 +123,7 @@ final class PerPixel {
 					code.append(line).append('\n');
 				}
 			}
-			return new Source(version, extensions, Item.parse(Lexer.list(code.toString()), place));
+			return new Source(version, extensions, InterfaceBlocks.takeApart(Item.parse(Lexer.list(code.toString()), place)));
 		}
 	}
 
@@ -325,7 +325,7 @@ final class PerPixel {
 
 	/** One run of the vertex shader. */
 	private void writeCorner(List<Item> inputs, String resets) {
-		out.append("\nstruct DamasciumCorner { vec4 position;");
+		out.append("\nstruct DamasciumCorner { vec4 damascium_inClip;");
 		inputs.forEach(input -> out.append(' ').append(input.typeName()).append(' ').append(input.name()).append(';'));
 		out.append(" };\nDamasciumCorner damascium_corner(int damascium_number) {").append(resets);
 		out.append('\n').append(named("gl_VertexID")).append(" = damascium_number;\n").append(named("main"))
@@ -482,7 +482,7 @@ final class PerPixel {
 								vec3 damascium_here;
 								TRIANGLE
 								damascium_pixel = vec4(gl_FragCoord.xy, texelFetch(damascium_FarDepth, ivec2(gl_FragCoord.xy), 0).r, 1.0 / dot(damascium_here,
-								vec3(damascium_first.position.w, damascium_second.position.w, damascium_third.position.w)));
+								vec3(damascium_first.damascium_inClip.w, damascium_second.damascium_inClip.w, damascium_third.damascium_inClip.w)));
 								"""
 						.replace("KIND", String.valueOf(kind))
 						.replace("TRIANGLE\n", ofCorner.contains(BLOCK_OF_FACE) ? BLOCK : TRIANGLE.replace("OUTSIDE", "0.0"))
@@ -528,7 +528,8 @@ final class PerPixel {
 
 	private static void refuse(boolean isStrange, Item item) {
 		if (isStrange) {
-			throw new PackException("it has " + Token.print(item.qualifiers()) + " " + Token.print(item.type()).trim() + " " + item.name());
+			throw new PackException("it has " + Token.print(item.qualifiers()) + " " + Token.print(item.type()).trim() + " " + item.name()
+					+ (item.name() == null ? Token.print(item.rest()) : ""));
 		}
 	}
 
