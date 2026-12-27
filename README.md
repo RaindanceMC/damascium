@@ -1,6 +1,6 @@
 <h1><img src="docs/marke/readme/banner.svg" width="100%" alt="Damascium"></h1>
 
-Damascium makes Minecraft run faster and leaves the picture as it is. It is one mod instead of the usual pile of them, for Minecraft 1.21 and 1.21.1 with Fabric or NeoForge.
+Damascium makes Minecraft run faster and leaves the picture as it is. It is one mod instead of the usual pile of them, for Minecraft 1.21 to 26.4.1 with Fabric or NeoForge ([which versions](docs/VERSIONS.md)).
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/marke/readme/reveal-still.webp">
@@ -227,14 +227,14 @@ The loading screen. Every step of loading is a blow on the steel, and it glows w
 
 With Sodium or Iris next to Damascium the game stops at the start and says that they are incompatible. Remove Sodium and Iris then, even if the loader suggests another version of Damascium. The others may stay. Damascium leaves their part to them.
 
-Distant Horizons works together with Damascium, and with NeoForge so does Create. [Which other mods were tried](docs/COMPATIBILITY.md) has a list of its own.
+Distant Horizons works together with Damascium, on versions after 1.21.1 only without a shader pack. Create does with NeoForge 1.21.1. [Which other mods were tried](docs/COMPATIBILITY.md) has a list of its own.
 
 ## Install
 
 There is no release yet. Until then, [build the jar](#building) yourself.
 
-1. Install [Fabric](https://fabricmc.net/use/installer/) or [NeoForge](https://neoforged.net/) for Minecraft 1.21 or 1.21.1.
-2. Put the jar for it into the `mods` folder, `damascium-fabric-mc1.21.1-….jar` or `damascium-neoforge-mc1.21.1-….jar`. They fit both versions, and Fabric API is not needed.
+1. Install [Fabric](https://fabricmc.net/use/installer/) or [NeoForge](https://neoforged.net/) for Minecraft 1.21, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 (only Fabric) or 26.4.1.
+2. Put the jar for it into the `mods` folder. Its name says the loader and the version, like `damascium-fabric-mc26.4.1-….jar`. The one for 1.21.1 also fits 1.21, and Fabric API is not needed.
 3. Take Sodium and Iris out of that folder.
 
 It runs wherever Minecraft does. Graphics cards with OpenGL 4.5, which almost all from 2012 on have, pick the faces to draw themselves. On older ones and on Macs the processor picks them. Shader packs need OpenGL 4.5. So far it was only played on cards from NVIDIA and Intel. If you have one from AMD, or a Mac, please [tell us](https://github.com/RaindanceMC/damascium/issues) how it goes.
@@ -260,7 +260,7 @@ Open *Video Settings → Damascium* and switch off one part after the other. The
 
 ## Building
 
-`./gradlew build` tests everything and puts the jars into `fabric/build/libs` and `neoforge/build/libs`, `./gradlew -p fabric build` does the same for one of them. `tools/playtest.sh` starts the finished jar in a real game and compares the pixels.
+`./gradlew build` tests everything for 1.21.1 and puts the jars into `fabric/build/libs` and `neoforge/build/libs`, `./gradlew -p fabric build` does the same for one of them. `./gradlew -p fabric-26 build -Pminecraft_version=26.3` builds a newer version, `neoforge-26` the same for NeoForge. `tools/playtest.sh` starts the finished jar in a real game and compares the pixels.
 
 What each part of the code does and where to look first is in [`package-info.java`](fabric/src/main/java/de/raindancer118/damascium/package-info.java), one for each package. `neoforge` builds the same sources and only brings its own [`platform`](neoforge/src/main/java/de/raindancer118/damascium/platform).
 

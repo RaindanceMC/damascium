@@ -1,4 +1,4 @@
-// The parts of ../fabric that already work on 26.x. docs/PORT-26.md says what is missing and in which order it comes.
+// The newest Minecraft, and with -Pminecraft_version the older ones back to 1.21.11. docs/VERSIONS.md says how they share their files.
 plugins {
 	id 'java'
 	id 'net.fabricmc.fabric-loom' version '1.19.7' apply false

@@ -6,6 +6,8 @@ Tested on 25 December 2026 with Minecraft 1.21.1. What that means:
 - **Same picture** means that somebody looked at pictures of it next to those of Minecraft's own renderer with the same mod.
 - **Runs** means that it started and played without new errors in the log. What the mod adds was not tried out, or not compared.
 
+All of this is about 1.21.1. On newer versions only Distant Horizons 3.5.0 was tried ([what works there](VERSIONS.md)), and the same mods are refused, Honeydusk as well.
+
 Several mods were in the game at once, about ten each. A mod that only does something on a server, in a menu or after a key was pressed may still have a problem that nobody saw. If you find one, please open an issue.
 
 ## Do not work together

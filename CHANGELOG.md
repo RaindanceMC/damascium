@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-The first version, for Minecraft 1.21 and 1.21.1 with Fabric or NeoForge.
+The first version, for Minecraft 1.21, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1 with Fabric or NeoForge. Take the jar with your version and loader in its name, 1.21 and 1.21.1 share one. There is none for NeoForge 26.4. [What differs between them](https://github.com/RaindanceMC/damascium/blob/master/docs/VERSIONS.md).
 
 - **Faster in one mod.** Damascium draws terrain, mobs, chests, items, text, clouds and rain itself, loads chunks, resources and worlds on all processor cores, and needs less memory. It takes the place of Sodium, Iris, ImmediatelyFast, FerriteCore, ModernFix and Lithium. [The README](https://github.com/RaindanceMC/damascium#numbers) has the measurements.
 - **Shader packs** without Iris, prepared while the game starts. Moving a slider of a pack shows at once. One pack comes with it, with 183 settings and profiles from *Fast* to *I bought the whole GPU, I'm gonna use the whole GPU*.
