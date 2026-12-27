@@ -219,7 +219,9 @@ public final class Horizon {
 
 	/** @return whether the picture that is drawn right now goes on where the chunks end, and nobody but us knows */
 	public static boolean isInPlaceOfChunks() {
-		return current != null && (!isForPack() || TerrainPasses.current().takesHorizonForNear()) && DrawTarget.isMain();
+		// Where Minecraft draws the terrain itself, for example because of a resource pack, nothing is drawn beyond it
+		return current != null && Engine.current() != null && (!isForPack() || TerrainPasses.current().takesHorizonForNear())
+				&& DrawTarget.isMain();
 	}
 
 	/** @return whether the picture that is drawn right now is that of a shader pack that has fog of its own for far terrain */
