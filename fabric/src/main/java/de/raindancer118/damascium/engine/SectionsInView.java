@@ -14,12 +14,12 @@ final class SectionsInView {
 	/** Sides facing the camera fall into at most this many separate runs. */
 	private static final int RUNS = 4;
 	/** How far behind a side something still counts as facing the eye, in blocks. */
-	private static final float EDGE_ON = 0.001F;
+	static final float EDGE_ON = 0.001F;
 	/** The same for each block of distance times itself. See docs/PROOF.md, lemma 51. */
 	static final float GRAZING = 4E-5F;
 
 	/** A section that begins where something is still turned ends up to 48 blocks behind that. */
-	private static final float BEHIND = 48;
+	static final float BEHIND = 48;
 
 	/** Says how far something may be from where its mesh has it, by layer. */
 	interface Movement {
@@ -153,7 +153,7 @@ final class SectionsInView {
 	}
 
 	/** @return one bit per side that may face the eye. The last three numbers say how far behind a side it still may. */
-	private static int facing(float lowX, float lowY, float lowZ, float highX, float highY, float highZ, Vector3f eye, float edgeX,
+	static int facing(float lowX, float lowY, float lowZ, float highX, float highY, float highZ, Vector3f eye, float edgeX,
 			float edgeY, float edgeZ) {
 		return 1 << Quads.ANY | (highY > eye.y - edgeY ? 1 << Quads.DOWN : 0) | (highX > eye.x - edgeX ? 1 << Quads.WEST : 0)
 				| (highZ > eye.z - edgeZ ? 1 << Quads.NORTH : 0) | (lowY < eye.y + edgeY ? 1 << Quads.UP : 0)

@@ -93,7 +93,7 @@ abstract class TerrainRenderer {
 	Program[] programs;
 	/** The same for sections in front of the fog. See docs/PROOF.md, lemma 39. */
 	private Program[] fogFreePrograms;
-	private final DrawTable drawTable;
+	final DrawTable drawTable;
 	private final SectionsInView opaqueInView;
 	private final SectionsInView translucentInView;
 	private final ViewReach viewReach;

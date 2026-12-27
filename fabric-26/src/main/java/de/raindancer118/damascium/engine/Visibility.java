@@ -340,17 +340,23 @@ final class Visibility implements AutoCloseable {
 		return card.memory("Damascium " + name, Math.max(1 << 12, (bytes + bytes / 2 + 15) / 16 * 16), usage);
 	}
 
+	/** @param most quads per opaque layer that the next frame can find, see {@link QuadTiles} */
+	void expect(int[] most) {
+		listing.expect(most, System.nanoTime());
+	}
+
 	/**
 	 * Before a frame that will be tested, while no render pass is open.
 	 *
 	 * @param opaqueCount how many of the first opaque sections are enough
 	 * @param wind null while nothing moves
+	 * @param shift how many blocks a shader pack may shift the picture for each block of distance
 	 * @param depthOf what {@link CameraPrecision#depthOf} says about depths that grow with the distance
 	 */
-	void prepare(int opaqueCount, ViewFrustum frustum, float[] depthOf, SectionsInView.Movement wind) {
+	void prepare(int opaqueCount, ViewFrustum frustum, float[] depthOf, SectionsInView.Movement wind, float shift) {
 		this.opaqueCount = opaqueCount;
 		allow(wind);
-		given.putFloat(304, PackSource.shiftPerBlock(frustum.projection, frustum.width, frustum.height));
+		given.putFloat(304, shift);
 		uploadLists();
 		makeRoom(frustum.width, frustum.height);
 		clearGone();

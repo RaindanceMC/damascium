@@ -83,7 +83,7 @@ sourceSets {
 			'engine/Air.java', 'engine/Arena.java', 'engine/Backlog.java', 'engine/Backoff.java', 'engine/BiomeTint.java', 'engine/BorderColumns.java', 'engine/BuildJobs.java', 'engine/CameraPrecision.java',
 			'engine/ChangeCounter.java', 'engine/CornerMovement.java', 'engine/CubeFrustum.java', 'engine/Daylight.java', 'engine/DrawTable.java', 'engine/FaceTilt.java', 'engine/Foliage.java', 'engine/FrustumCache.java', 'engine/Grid.java', 'engine/HiddenLiquids.java', 'engine/KindMap.java',
 			'engine/Landscape.java', 'engine/LightCone.java', 'engine/LiquidSurface.java', 'engine/Mesh.java', 'engine/NearSections.java', 'engine/NorthernLights.java', 'engine/PackedBlocks.java', 'engine/QuadLists.java', 'engine/QuadPacker.java',
-			'engine/Quads.java', 'engine/QuadStore.java', 'engine/Reach.java', 'engine/Reachable.java', 'engine/RingCheck.java', 'engine/SectionCopies.java', 'engine/SectionIds.java', 'engine/SectionSight.java',
+			'engine/Quads.java', 'engine/QuadStore.java', 'engine/QuadTiles.java', 'engine/Reach.java', 'engine/Reachable.java', 'engine/RingCheck.java', 'engine/SectionCopies.java', 'engine/SectionIds.java', 'engine/SectionSight.java',
 			'engine/SectionsInView.java', 'engine/Swaying.java', 'engine/SectionWalk.java', 'engine/ShaderTexts.java', 'engine/ShadowLight.java', 'engine/ShadowSearch.java', 'engine/ShadowVolume.java', 'engine/SightScout.java',
 			'engine/TimeBudget.java', 'engine/TranslucentOrder.java', 'engine/TranslucentSorter.java', 'engine/TravelDetector.java', 'engine/Trial.java', 'engine/VideoMemory.java', 'engine/ViewReach.java',
 			'engine/VisibilitySearch.java', 'engine/Workers.java',

@@ -92,6 +92,7 @@ final class ComputeRenderer implements AutoCloseable {
 
 	// Draws for everything in view
 
+	private final QuadTiles tiles = new QuadTiles(drawTable);
 	private final SectionsInView opaqueInView = new SectionsInView(drawTable);
 	private final SectionsInView translucentInView = new SectionsInView(drawTable);
 	/** Null to go without. */
@@ -246,6 +247,7 @@ final class ComputeRenderer implements AutoCloseable {
 		drawTable.describe(section.id, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base,
 				mesh.counts);
 		if (visibility != null) {
+			tiles.add(section.id);
 			visibility.describe(section, mesh);
 		}
 		int at = section.id * SECTION_INTS;
@@ -272,10 +274,11 @@ final class ComputeRenderer implements AutoCloseable {
 	/** Gives back the memory of a section. */
 	void free(Section section) {
 		isChanged |= isInView(section);
-		drawTable.forget(section.id);
 		if (visibility != null) {
+			tiles.remove(section.id);
 			visibility.free(section);
 		}
+		drawTable.forget(section.id);
 		arena.give(section.base, Quads.whole(section.total));
 	}
 
@@ -422,7 +425,9 @@ final class ComputeRenderer implements AutoCloseable {
 		int sign = Game.NEAR_IS_LARGE && !memory.isMarked() ? -1 : 1;
 		float[] depthOf = CameraPrecision.depthOf(new Matrix4f(frustum.projection).scaleLocal(1, 1, sign));
 		if (step == Terrain.Step.PLANNED) {
-			visibility.prepare(isNear ? nearCount : opaque.length, frustum, depthOf, movement);
+			float shift = PackSource.shiftPerBlock(frustum.projection, frustum.width, frustum.height);
+			visibility.expect(tiles.most(frustum.planes, frustum.camera, frustum.eye, movement == null ? Mood.now() : movement, shift));
+			visibility.prepare(isNear ? nearCount : opaque.length, frustum, depthOf, movement, shift);
 		}
 		flush();
 		boolean isRuns = step == Terrain.Step.RUNS;

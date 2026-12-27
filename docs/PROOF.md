@@ -636,7 +636,7 @@ A tested frame draws the list of the frame before, works out its own and draws w
 - *Nobody writes too early.* `pick` starts with `glMemoryBarrier` for storage buffers, which puts every access from before in front of every access after it, reading as well as writing. The depth it tests against comes from that very
   draw anyway.
 - *Frames that repeat.* The buffer holds the list of the last tested frame, together with the draws in `last.frame`, until the next tested frame comes to its `pick`. Frames without a test do not touch it.
-- *Its size.* A quad gets at most one place per frame, so four bytes for each opaque one are enough. When that number grows or shrinks, the buffer follows right before `pick`, where its content is not needed. ∎
+- *Its size.* A quad gets at most one place per frame, so four bytes for each opaque one that can be in view are enough (lemma 52). When that number grows or shrinks, the buffer follows right before `pick`, where its content is not needed. ∎
 
 ## Lemma 32: numbers for those that have something to draw
 
@@ -1041,3 +1041,20 @@ The second part is less than a quarter of the first as long as `u f D < 1/3`, wh
 *Nearby* `cull.csh` and `SectionsInView` leave out whole sides of a section, with `4e-5 D^2` for faces of a block or more. That is enough for `f < 1/345`, from about 500 lines on. Smaller faces in models may still lose such a pixel if the eye is that close to the plane in which a section begins.
 
 `GrazingTest` rounds two million faces and finds fronts up to where the lemma allows them. The pixel count found it first: in flight, one pixel in about a hundred pictures.
+
+## Lemma 52: how long the list has to be
+
+The list of lemma 31 only gets quads that `cull` hands on, those of sections in view and on sides that may face the eye. `QuadTiles` counts them from above before the picture is tested, and the list needs no more room than that.
+
+*Cubes instead of sections.* All sections with quads are divided among cubes of 4 × 4 × 4 sections. For each cube there is the sum of its quads by layer and side, and a box that contains those of all its sections. A cube counts if its box touches the view, and then with every side that may face the eye from somewhere in the box.
+
+*It is never too little.* Let a section hand on a side. Its box reaches in front of each of the six planes, and the box of the cube contains it. For a plane both test the corner that lies farthest in front of it, and that one is no farther back for the larger box. So the cube is in view as well. A side faces the eye if
+the box reaches beyond the eye by less than `e`, which grows with the largest distance in the box (lemma 51), and so does what the wind and packs add (lemma 41). The larger box reaches at least as far, and its `e` is at least as large. Boxes are rounded outwards to whole blocks and a quarter of a block larger, far more than what `float` loses.
+
+*The numbers are those of the picture.* A section counts from `describe` until `free`, which write the same numbers for the graphics card. New meshes are taken in before a picture is prepared and none between that and its test. `prepare` counts with the planes, the camera and the eye that `cull` gets for the same picture, and nothing is kept
+from the picture before. So land that comes, a jump, a zoom or another size of the window are all part of the count. Another render distance makes a new `QuadTiles` with a new list. If the count is more than the list has room for, the list grows before `pick` writes into it, in the same picture. The box of a cube
+only grows while there is anything in it, which only makes it count too often.
+
+*Its cost.* At 32 chunks there are some hundred cubes. The list has room for a quarter more than was needed, and gets shorter only after five seconds in which half of it would have been enough. ∎
+
+`QuadTilesTest` compares with what `SectionsInView` draws, whose arithmetic is that of `cull.csh`, from random places and with wind.

@@ -99,6 +99,8 @@ final class ComputeRenderer extends TerrainRenderer {
 	boolean isDirect;
 	/** The last list may contain quads that are gone. */
 	private boolean isAnyGone;
+	/** Null for a shader pack, whose list has room for everything. */
+	private final QuadTiles tiles;
 	/** Sections that have some. Most worlds need nothing of all that comes with the layer. */
 	private int withTripwire;
 	/** Some opaque layers still wait for {@link #drawDeferred}. */
@@ -117,6 +119,7 @@ final class ComputeRenderer extends TerrainRenderer {
 		boxes = memory.share(BOX_BYTES);
 		visible = new VisibleQuads(pickProgram(passes != null), memory.capacity(), capacityLimit);
 		pack = passes == null ? null : new PackPainter(passes);
+		tiles = pack == null ? new QuadTiles(drawTable) : null;
 		depthTest = pack == null ? DepthTest.ofWind() : new DepthTest(pack.feedback);
 		shadows = pack == null ? null : new ShadowMapRenderer(this, pack);
 		marks = pack == null ? null : memory.share(MARK_BYTES);
@@ -259,6 +262,9 @@ final class ComputeRenderer extends TerrainRenderer {
 	@Override
 	void free(Section section) {
 		unlist(section);
+		if (tiles != null) {
+			tiles.remove(section.id);
+		}
 		super.free(section);
 		visible.listing.account(section.layers, -1);
 		Arrays.fill(section.layers, 0);
@@ -277,6 +283,9 @@ final class ComputeRenderer extends TerrainRenderer {
 	@Override
 	void describe(Section section, Mesh mesh) {
 		super.describe(section, mesh);
+		if (tiles != null) {
+			tiles.add(section.id);
+		}
 		long offset = (long) section.id * SECTION_BYTES;
 		if (sections.ensure(offset + SECTION_BYTES, true)) {
 			attachBuffers();
@@ -438,6 +447,9 @@ final class ComputeRenderer extends TerrainRenderer {
 		drawKnown(visible.last, isAnyGone, 0, FIRST_DEFERRED, viewpoint);
 		isChanged = false;
 		isAnyGone = false;
+		if (tiles != null) {
+			visible.listing.expect(tiles.most(frustum.planes, viewpoint.camera(), frustum.eye, Mood.now(), 0), System.nanoTime());
+		}
 		visible.begin();
 		depthTest.look(depthTexture(), screenWidth(), screenHeight(), viewpoint);
 		cullOpaque(viewpoint);
