@@ -180,7 +180,11 @@ class EngineTest {
 		var engines = canvas.draw(terrain, USUAL, twice);
 		engine.endFrame();
 		try (var fresh = new TerrainTest.Ours(scene, models)) {
-			Scene.compareExactly(canvas.draw(fresh.terrain(), USUAL, false), engines, what);
+			var everything = fresh.terrain();
+			var expected = canvas.draw(everything, USUAL, false);
+			// Otherwise the same could be missing in both
+			assertEquals(Terrain.Step.RUNS, everything.step(), what);
+			Scene.compareExactly(expected, engines, what);
 		}
 		return terrain.step();
 	}
