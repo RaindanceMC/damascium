@@ -6,13 +6,17 @@ import net.minecraft.util.LightCoordsUtil;
 
 /** Light and colour at the corners of a quad, with every number rounded where Minecraft rounds it. */
 final class QuadShading {
-	/** As {@link Quads} stores them. */
-	final int[] color = new int[4];
 	final int[] light = new int[4];
+	private final int[] color = new int[4];
 	private final float[] cornerShade = new float[4];
 	private final int[] cornerBytes = new int[4];
 	private final int[] cornerLight = new int[4];
 	private int tint;
+
+	/** @return those of the last quad, as {@link Quads} stores them */
+	int[] colors() {
+		return color;
+	}
 
 	/** @param color 0xRRGGBB, what all quads get from now on */
 	void tint(int color) {

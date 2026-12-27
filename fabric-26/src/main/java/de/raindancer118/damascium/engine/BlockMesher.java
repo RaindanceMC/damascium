@@ -164,11 +164,11 @@ final class BlockMesher {
 			shades.glow(quad.emission);
 		}
 		if (beside) {
-			sink.quad(quad, layer, besideX, besideY, besideZ, shades.color, shades.light);
+			sink.quad(quad, layer, besideX, besideY, besideZ, shades.colors(), shades.light);
 		} else if (quad.movable) {
-			sink.quad(quad, layer, x, y, z, shades.color, shades.light);
+			sink.quad(quad, layer, x, y, z, shades.colors(), shades.light);
 		} else {
-			sink.quad(quad, layer, (float) x, (float) y, (float) z, shades.color, shades.light);
+			sink.quad(quad, layer, (float) x, (float) y, (float) z, shades.colors(), shades.light);
 		}
 	}
 

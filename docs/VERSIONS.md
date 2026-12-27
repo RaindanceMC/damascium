@@ -26,7 +26,7 @@ All of them have the terrain engine, shader packs and the one that comes with th
 | Leaving out hidden faces without a pack | OpenGL 4.5 | Vulkan from 26.2 on, OpenGL 4.3 before that |
 | New land | faster | faster up to 26.2. From 26.3 on Minecraft makes it with other code, which is left as it is |
 | Rain, clouds and moving textures | drawn faster | drawn by Minecraft |
-| Memory of the graphics card for each face | 64 bytes | 16 bytes. 1.21.11 needs about twice as much as the others, because it rounds the color of each corner after the shading |
+| Memory of the graphics card for each face | 64 bytes | 16 bytes |
 | Frames ahead, fast leaves farther away, reach of the rain, vignette | settings of Damascium | settings of Minecraft |
 
 ## How the sources are shared

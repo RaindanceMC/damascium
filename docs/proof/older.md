@@ -25,7 +25,10 @@ and `NEAREST` is 0. ∎ (`EngineTest`)
 reserves and closes the same number of bytes. Threads that build sections sort by other distances and never get there. ∎ (`BackToFrontTest`)
 
 **O6 (light and colour before 26.1).** *In 1.21.11 a corner gets the light and the colour that Minecraft's mesher would have written.* There the colour is one number per channel, `as8BitChannel(shade * side * tint)`, multiplied in floats
-from left to right, and nothing is left for the shader to make darker. `QuadShading` multiplies the same floats in the same order and stores 255 as brightness, so O1 gives back the colour itself: `floor(255 c / 255) = c`.
+from left to right, and nothing is left for the shader to make darker. `QuadShading` multiplies the same floats in the same order.
+A quad without a tint is grey at every corner. There `255` is the colour and the number itself the brightness, so O1 gives back `floor(255 b / 255) = b`. For the others it looks for one colour `t` and four brightnesses `n` with `floor(t
+n / 255) = c` at every corner and in every channel, because a quad with one colour takes 16 bytes and one with four needs a shape of its own (lemma 46). It tries `n` in proportion to how bright the corners are, and takes the smallest
+`t` with `t n >= 255 c` for all of them, then checks all twelve numbers. If nothing fits, the quad keeps its four colours with 255 as brightness, and `floor(255 c / 255) = c`. ∎ (`QuadShadingTest`)
 Corners between those of a side are weighted sums, and a sum of floats depends on its order, which is why `smooth` adds in Minecraft's. The light of a corner is the mean of four whole numbers, where a block without light counts
 as the one in front of the side. ∎ (`MesherTest`)
 
