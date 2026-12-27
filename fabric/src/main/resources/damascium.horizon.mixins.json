@@ -11,6 +11,7 @@
     "ServerLevelMixin"
   ],
   "client": [
+    "ClientChunkCacheMixin",
     "ClientCommonPacketListenerImplMixin",
     "ClientLevelMixin",
     "FogRendererMixin",

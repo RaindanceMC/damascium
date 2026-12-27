@@ -17,8 +17,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.stream.LongStream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -334,6 +336,18 @@ public final class Horizon {
 		}
 	}
 
+	/** @param some makes the world forget chunks without a word */
+	public void forget(Runnable some) {
+		var changes = LongStream.concat(fresh.chunks().longStream(), touched.longStream()).mapToObj(this::chunk).filter(Objects::nonNull)
+				.toList();
+		some.run();
+		changes.stream().filter(chunk -> chunk(chunk.getPos().toLong()) == null).forEach(this::chunkLeft);
+	}
+
+	private LevelChunk chunk(long pos) {
+		return level.getChunkSource().getChunkNow(ChunkPos.getX(pos), ChunkPos.getZ(pos));
+	}
+
 	/** For a chunk that has left too early. Only the world itself still knows what is there. */
 	private void findOut(ChunkPos pos) {
 		if (real != null) {
@@ -369,7 +383,7 @@ public final class Horizon {
 	}
 
 	private void scan(long pos) {
-		var chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(pos), ChunkPos.getZ(pos));
+		var chunk = chunk(pos);
 		if (chunk != null) {
 			scan(chunk);
 		} else {
@@ -378,7 +392,7 @@ public final class Horizon {
 	}
 
 	private void scanFresh() {
-		// After a long way nobody tells that a chunk has left
+		// What is gone would wait for its light forever
 		fresh.take(now, pos -> isLit(pos) || !level.getChunkSource().hasChunk(ChunkPos.getX(pos), ChunkPos.getZ(pos)), pos -> {
 			touched.remove(pos);
 			scan(pos);
