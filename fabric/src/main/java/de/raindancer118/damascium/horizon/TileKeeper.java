@@ -87,8 +87,7 @@ final class TileKeeper {
 	 * @param previous the {@link #end} of one that may still be busy with the same files, or null
 	 */
 	TileKeeper(TileData.Storage store, Supply stored, Explorer explorer, ChunkPos player, ChunkScan.Meaning meaning, boolean hasSky,
-			int sea,
-			LongConsumer listener, CountDownLatch previous) {
+			int sea, LongConsumer listener, CountDownLatch previous) {
 		this.store = store;
 		this.stored = stored;
 		this.explorer = explorer;

@@ -180,9 +180,10 @@ public final class Horizon {
 				biomes, keeper);
 	}
 
-	/** @return see {@link Caves}. That of a flat world is its floor */
 	static int sea(ClientLevel level) {
-		return level.dimensionType().hasSkyLight() ? (int) level.getLevelData().getHorizonHeight(level) - level.getMinBuildHeight() : 0;
+		int floor = level.getMinBuildHeight();
+		// The only sign of a flat world that a client gets
+		return Caves.sea(level.dimensionType().hasSkyLight(), level.getLevelData().getHorizonHeight(level) <= floor, floor);
 	}
 
 	private static FarPainter painter() {

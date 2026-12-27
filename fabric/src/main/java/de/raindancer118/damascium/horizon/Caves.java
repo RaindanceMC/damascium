@@ -9,6 +9,9 @@ final class Caves {
 	/** By how much another level may see a cave differently, in cells. */
 	private static final int SPARE = 2;
 
+	/** What Minecraft tells every player whose world is not flat. */
+	private static final int HEIGHT_OF_SEA = 63;
+
 	/** How many blocks there are between the floor of the world and the sea, 0 if no cave is filled up. */
 	private final int sea;
 	/** What is left of a column. */
@@ -16,6 +19,15 @@ final class Caves {
 
 	Caves(int sea) {
 		this.sea = sea;
+	}
+
+	/**
+	 * The game of a player and the server have to come to the same number.
+	 *
+	 * @return what the constructor needs. Without a sky it is dark everywhere, also where players walk around
+	 */
+	static int sea(boolean hasSky, boolean isFlat, int floor) {
+		return hasSky && !isFlat ? HEIGHT_OF_SEA - floor : 0;
 	}
 
 	/** @return the same tile without them */

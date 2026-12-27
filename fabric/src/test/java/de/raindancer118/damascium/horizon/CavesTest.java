@@ -37,6 +37,16 @@ class CavesTest {
 		assertTrue(isClosed(column(DARK, 60, 40, 20, 0), 0, 25));
 	}
 
+	/** Everything below the ceiling of the Nether is dark, and players live there. */
+	@Test
+	void onlyWorldsWithASkyAndASeaHaveThem() {
+		assertEquals(127, Caves.sea(true, false, -64));
+		assertEquals(0, Caves.sea(false, false, 0));
+		assertEquals(0, Caves.sea(true, true, -64));
+		var nether = column(DARK, 50, 30, 20, 0);
+		assertEquals(nether, new Caves(Caves.sea(false, false, 0)).close(nether, 0));
+	}
+
 	@Test
 	void nothingHangsBelowAPlatform() {
 		assertTrue(!isClosed(column(DARK, 37, 30, 20, 0), 0, 25));
