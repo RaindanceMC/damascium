@@ -74,7 +74,7 @@ class WorldImportTest {
 	@BeforeEach
 	void makeWorld() throws IOException {
 		Files.createDirectories(folder.resolve("region"));
-		for (var name : List.of("r.0.0.mca", "r.1.0.mca", "r.-3.2.mca", "notes.txt")) {
+		for (var name : List.of("r.0.0.mca", "r.1.0.mca", "r.-3.2.mca", "notes.txt", "r.99999999999.0.mca")) {
 			Files.createFile(folder.resolve("region").resolve(name));
 		}
 	}

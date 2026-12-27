@@ -79,7 +79,7 @@ public final class GuessedTrees {
 		if (feature.getFeatures().noneMatch(any -> any.config() instanceof TreeConfiguration)) {
 			return;
 		}
-		float tries = share * tries(feature.placement());
+		float tries = share * triesSafely(feature);
 		switch (config) {
 			case TreeConfiguration tree -> trees.merge(tree, tries, Float::sum);
 			case RandomFeatureConfiguration some -> {
@@ -99,6 +99,16 @@ public final class GuessedTrees {
 			}
 			default -> {
 			}
+		}
+	}
+
+	/** Other mods have rules of their own, and those may want more of a world than there is. */
+	static float triesSafely(PlacedFeature feature) {
+		try {
+			return tries(feature.placement());
+		} catch (RuntimeException failure) {
+			LOG.warn("Far away, some trees are left out because nobody can say how many there are", failure);
+			return 0;
 		}
 	}
 

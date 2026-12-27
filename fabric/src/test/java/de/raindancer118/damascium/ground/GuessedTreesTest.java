@@ -10,6 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.ConstantInt;
@@ -21,12 +22,17 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
 import net.minecraft.world.level.levelgen.feature.featuresize.TwoLayersFeatureSize;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.BlobFoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.foliageplacers.FoliagePlacer;
 import net.minecraft.world.level.levelgen.feature.stateproviders.BlockStateProvider;
 import net.minecraft.world.level.levelgen.feature.trunkplacers.StraightTrunkPlacer;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
+import net.minecraft.world.level.levelgen.placement.RepeatingPlacement;
 import org.junit.jupiter.api.Test;
 
 class GuessedTreesTest {
@@ -63,6 +69,23 @@ class GuessedTreesTest {
 		assertEquals(1.1, perChunk(Biomes.SAVANNA), 0.3);
 		assertTrue(perChunk(Biomes.PLAINS) < 0.2, "plains");
 		assertTrue(perChunk(Biomes.JUNGLE) > 20, "jungle");
+	}
+
+	/** Another mod may ask the world where its trees go. Then only those are missing, and not the land around them. */
+	@Test
+	void whatCannotBeCountedIsLeftOut() {
+		var step = new PlacedFeature(Holder.direct(new ConfiguredFeature<>(Feature.TREE, null)), List.of(new RepeatingPlacement() {
+			@Override
+			protected int count(RandomSource random, BlockPos pos) {
+				throw new IllegalStateException("no world");
+			}
+
+			@Override
+			public PlacementModifierType<?> type() {
+				return PlacementModifierType.COUNT;
+			}
+		}));
+		assertEquals(0, GuessedTrees.triesSafely(step));
 	}
 
 	@Test

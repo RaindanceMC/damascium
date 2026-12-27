@@ -47,7 +47,7 @@ final class WorldImport implements Supply {
 	}
 
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	private static final Pattern FILE = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
+	private static final Pattern FILE = Pattern.compile("r\\.(-?\\d{1,6})\\.(-?\\d{1,6})\\.mca");
 	private static final int SIDE = RegionReader.SIDE;
 	/** So many come at a time, those of one tile. */
 	private static final int STEP = (TileKey.SIDE / ChunkScan.SIDE) * (TileKey.SIDE / ChunkScan.SIDE);
