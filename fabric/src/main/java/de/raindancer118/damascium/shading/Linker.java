@@ -1,8 +1,8 @@
 package de.raindancer118.damascium.shading;
 
-import de.raindancer118.damascium.WholeFile;
 import static org.lwjgl.opengl.GL43C.*;
 
+import de.raindancer118.damascium.WholeFile;
 import de.raindancer118.damascium.shaders.Numbers;
 import de.raindancer118.damascium.shaders.PackException;
 import de.raindancer118.damascium.shaders.Shader;

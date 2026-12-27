@@ -43,7 +43,6 @@ final class Translator {
 	/** What old stages hand on without declaring it, with "in" or "out" in front. */
 	private static final String COLORS = "%1$s vec4 iris_FrontColor; %1$s vec4 iris_FrontSecondaryColor; %1$s float iris_FogFragCoord; %1$s vec4 iris_TexCoord[%2$d];";
 	private static final String BACK_COLORS = "vec4 iris_BackColor; vec4 iris_BackSecondaryColor; vec4 iris_ClipVertex;";
-	/** Color and depth textures, whose content is another one after the depth was drawn. */
 	/** Uniforms that Iris knows even if the pack forgets to declare them. */
 	private static final List<String> OF_OBJECTS = List.of("entityId", "blockEntityId", "currentRenderedItemId");
 	/** The last number before 1. */

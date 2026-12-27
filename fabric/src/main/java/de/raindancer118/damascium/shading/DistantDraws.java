@@ -43,8 +43,7 @@ final class DistantDraws {
 			terrain.drawVisible(ways, world.view, world.distance.projection, world.camera(), distant.depth(), pipeline.width(),
 					pipeline.height(), false, pipeline.shift());
 		} else if (distant.isShadow()) {
-			terrain.drawForLight(bind, world.shadowView, world.shadowProjection, world.camera(), light(distant),
-					cutEnd);
+			terrain.drawForLight(bind, world.shadowView, world.shadowProjection, world.camera(), light(distant), cutEnd);
 		} else {
 			terrain.drawAll(bind, world.view, distant.projection(part), world.camera(), cutEnd);
 		}
