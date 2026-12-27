@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.looks;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -103,6 +104,15 @@ class DressTest {
 			assertEquals(3, count(look.data(), null));
 			assertTrue(look.data().getQuads(leaves, null, null).stream().allMatch(quad -> Cards.lowest(quad) > 0));
 		}
+	}
+
+	/** Plants of other mods may consist of parts, and show none of them before they have grown. */
+	@Test
+	void whatIsNotToBeSeenHasNoRoots() {
+		var sprite = Sprites.sprite("wheat");
+		var seed = new MultiPartBakedModel(List.of(Pair.of(state -> false, Sprites.loose(sprite, Sprites.upright(sprite, 1)))));
+		Dress crops = FullPlants::crops;
+		assertFalse(BlockLooks.endsWithRoots(leaves, crops.on(leaves, seed, FullPlants.VARIANTS, false)));
 	}
 
 	/** Some have two blocks for wheat, or rows that lean over. One block of straight ones would be less than that. */

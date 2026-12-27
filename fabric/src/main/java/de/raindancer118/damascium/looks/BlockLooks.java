@@ -121,6 +121,11 @@ public final class BlockLooks {
 		return block instanceof WoolCarpetBlock || BuiltInRegistries.BLOCK.getKey(block).getPath().endsWith("_wool");
 	}
 
+	static boolean endsWithRoots(BlockState state, BakedModel model) {
+		var quads = model.getQuads(state, null, RandomSource.create(0));
+		return !quads.isEmpty() && quads.getLast().isShade();
+	}
+
 	/** Makes the models for one wish. Many states share one, and still do afterwards. */
 	private static final class Wardrobe {
 		private final Wish wish;
@@ -183,7 +188,7 @@ public final class BlockLooks {
 		private BakedModel crops(BlockState state, BakedModel model) {
 			Dress crops = wish.crops == SOLID ? SolidCrops::change : FullPlants::crops;
 			var dressed = crops.on(state, model, FullPlants.VARIANTS, false);
-			if (dressed != model && dressed.getQuads(state, null, RandomSource.create(0)).getLast().isShade()) {
+			if (dressed != model && endsWithRoots(state, dressed)) {
 				rooted.add(dressed);
 			}
 			return dressed;
