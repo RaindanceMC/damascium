@@ -206,10 +206,18 @@ public final class DistantInputs {
 	 * For dh_terrain as well, but draws the sheets of plants. They have the light of the ground they stand on, as most packs do it nearby.
 	 *
 	 * @param corners see {@link #terrain}, never null
+	 * @param material from {@link PackProperties#farPlants}, or 0. Distant Horizons has no plants, and what packs do with light in leaves
+	 * suits them best
 	 */
-	public static Inputs plants(String corners) {
-		return textured(corners).vertex("gl_Normal", "vec3", "iris_sides[1]")
-				.vertex("dhMaterialId", "int", "1")
+	public static Inputs plants(String corners, int material) {
+		var inputs = textured(corners).vertex("gl_Normal", "vec3", "iris_sides[1]");
+		if (material == 0) {
+			inputs.vertex("dhMaterialId", "int", "1");
+		} else {
+			inputs.vertex("dhMaterialId", "int", Integer.toString(material))
+					.vertex("gl_MultiTexCoord0", "vec2", "vec2(damascium_end.x, 1u - damascium_end.y)");
+		}
+		return inputs
 				.leftOutIf("damascium_blade(damascium_placeOnFace, damascium_patternOfFace).a < 0.1")
 				.tint("damascium_times(%s, damascium_blade(damascium_placeOnFace, damascium_patternOfFace).rgb)")
 				.depthFirst();
@@ -264,7 +272,7 @@ public final class DistantInputs {
 	 * @param corners see {@link #terrain}, never null
 	 */
 	public static Inputs nearby(String corners, boolean arePlants) {
-		var inputs = arePlants ? plants(corners) : opaqueTerrain(corners).declare(BLOCK_OF_FACE).forPixels("damascium_takeBlock");
+		var inputs = arePlants ? plants(corners, 0) : opaqueTerrain(corners).declare(BLOCK_OF_FACE).forPixels("damascium_takeBlock");
 		// Its depth is not that of the game, and whoever works out a place from that must not notice
 		return asBlocks(inputs).vertex("gl_Color", "vec4", COLOR_OF_BLOCKS)
 				.everywhere("gl_ProjectionMatrixInverse", "mat4", "iris_ProjMatInverse")

@@ -83,8 +83,12 @@ class DistantInputsTest {
 	}
 
 	private Shader translate(ProgramId id, String fragment, Inputs inputs) throws Exception {
+		return translate(id, VERTEX, fragment, inputs);
+	}
+
+	private Shader translate(ProgramId id, String vertex, String fragment, Inputs inputs) throws Exception {
 		var shaders = Files.createDirectories(folder.resolve("shaders"));
-		Files.writeString(shaders.resolve(id.file + ".vsh"), VERTEX);
+		Files.writeString(shaders.resolve(id.file + ".vsh"), vertex);
 		Files.writeString(shaders.resolve(id.file + ".fsh"), fragment);
 		try (var pack = ShaderPack.open(folder, Map.of(), MACROS, Set.of())) {
 			return pack.dimension("minecraft:overworld").program(id).translate(inputs, AlphaTest.OFF);
@@ -135,11 +139,22 @@ class DistantInputsTest {
 
 	@Test
 	void plantsHaveHoles() throws Exception {
-		var shader = translate(ProgramId.DH_TERRAIN, DistantInputs.plants(CORNERS));
+		var shader = translate(ProgramId.DH_TERRAIN, DistantInputs.plants(CORNERS, 0));
 		assertNull(Glslang.check(folder, shader));
 		String fragment = shader.sources.get(Stage.FRAGMENT);
 		assertTrue(fragment.contains(").a < 0.1) discard; if (iris_isBehindNear()) { iris_main();"), fragment);
 		assertTrue(shader.sources.get(Stage.VERTEX).contains("int dhMaterialId = 1;"), shader.sources.get(Stage.VERTEX));
+	}
+
+	/** Leaves are brighter than grass in many packs, so one that asks for it can tell them apart and knows the tips of the blades. */
+	@Test
+	void packsCanTellPlantsFromLeaves() throws Exception {
+		String source = VERTEX.replace("material = dhMaterialId;", "material = dhMaterialId + int(gl_MultiTexCoord0.y);");
+		var shader = translate(ProgramId.DH_TERRAIN, source, FRAGMENT, DistantInputs.plants(CORNERS, 16));
+		assertNull(Glslang.check(folder, shader));
+		String vertex = shader.sources.get(Stage.VERTEX);
+		assertTrue(vertex.contains("int dhMaterialId = 16;"), vertex);
+		assertTrue(vertex.contains("1u - damascium_end.y"), vertex);
 	}
 
 	/** What packs ask for that only think of blocks nearby. */

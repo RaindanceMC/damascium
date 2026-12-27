@@ -143,7 +143,9 @@ final class DistantTerrain {
 				? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true, false)).changing(changing), ATTRIBUTES, OPAQUE)
 				: null;
 		boolean hasPlants = draws && Distance.isOwn() && !pipeline.dimension.program(ProgramId.DH_TERRAIN).reshapes();
-		plants = hasPlants ? part(ProgramId.DH_TERRAIN, DistantInputs.plants(corners(true, true)).changing(changing), ATTRIBUTES, OPAQUE)
+		plants = hasPlants
+				? part(ProgramId.DH_TERRAIN,
+						DistantInputs.plants(corners(true, true), pipeline.properties.farPlants).changing(changing), ATTRIBUTES, OPAQUE)
 				: null;
 		water = draws ? part(ProgramId.DH_WATER, water(pipeline.dimension.program(ProgramId.DH_WATER)), ATTRIBUTES, OFFSET) : null;
 		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP) : null;

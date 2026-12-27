@@ -31,6 +31,11 @@ const int CREATURE = 31;
 const int UNLIT = 32; // already has its light
 const int WRITTEN = 33; // the screen shall show it as the game wants it
 
+// Little light finds its way down between the blades of grass
+float bladeShade(bool isTop) {
+	return 1.0 + (isTop ? 0.15 : -0.42) * BLADE_SHADE / 100.0;
+}
+
 bool shines(int material) {
 	return material >= GLOWING && material <= FIRE;
 }

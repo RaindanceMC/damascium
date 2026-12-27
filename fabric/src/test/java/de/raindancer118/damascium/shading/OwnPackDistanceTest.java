@@ -26,7 +26,7 @@ class OwnPackDistanceTest {
 					var program = pack.dimension(dimension).program(ProgramId.DH_TERRAIN);
 					var ground = DistantInputs.opaqueTerrain(DistantTerrainTest.corners(true));
 					DistantTerrainTest.checkDepth(folder, program.translate(ground, AlphaTest.OFF));
-					var plants = DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true)));
+					var plants = DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true)), pack.properties().farPlants);
 					DistantTerrainTest.checkDepth(folder, program.translate(plants, AlphaTest.OFF));
 				}
 			}

@@ -56,8 +56,7 @@ void main() {
 		view = gbufferModelView * vec4(moved, 1.0);
 		normal = material <= PLANT_TOP ? vec3(0.0, 1.0, 0.0) : normal;
 		if (material == PLANT) {
-			// Little light finds its way down between the blades
-			tint.rgb *= 1.0 + (isTop ? 0.15 : -0.42) * BLADE_SHADE / 100.0;
+			tint.rgb *= bladeShade(isTop);
 		}
 	}
 #ifdef WAVING_LAVA

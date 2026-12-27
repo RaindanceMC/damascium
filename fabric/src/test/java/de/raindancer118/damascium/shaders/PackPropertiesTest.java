@@ -32,6 +32,7 @@ class PackPropertiesTest {
 				damascium.shift=shiftX shiftY
 				damascium.shadowPictures=2
 				damascium.smoothNormals=true
+				damascium.farPlants=16
 				flip.composite1.colortex3=false
 				program.world0/composite5.enabled=BLOOM && !FAST
 				indirect.composite=2 64
@@ -48,6 +49,7 @@ class PackPropertiesTest {
 		assertEquals(List.of("shiftX", "shiftY"), properties.shift);
 		assertEquals(2, properties.shadowPictures);
 		assertTrue(properties.hasSmoothNormals);
+		assertEquals(16, properties.farPlants);
 		assertFalse(read("").hasSmoothNormals);
 		assertEquals(Map.of(3, false), properties.flips.get("composite1"));
 		assertEquals("BLOOM && !FAST", properties.enabled.get("world0/composite5"));

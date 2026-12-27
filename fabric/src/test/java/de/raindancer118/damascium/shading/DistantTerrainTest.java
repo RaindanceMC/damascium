@@ -53,7 +53,7 @@ class DistantTerrainTest {
 				checkDepth(folder, opaque);
 				assertTrue(vertex(opaque).contains("damascium_list["));
 				assertTrue(opaque.sources.get(Stage.FRAGMENT).contains("damascium_times(glColor, damascium_patterned("));
-				var plants = DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true)));
+				var plants = DistantInputs.plants(Sources.lines(FarTerrain.inputs(true, true)), 0);
 				var colored = programs.program(ProgramId.DH_TERRAIN).translate(plants, AlphaTest.OFF);
 				check(folder, colored);
 				checkDepth(folder, colored);
