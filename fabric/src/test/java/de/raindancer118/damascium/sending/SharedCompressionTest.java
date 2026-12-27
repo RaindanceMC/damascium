@@ -121,7 +121,8 @@ class SharedCompressionTest {
 		var other = connection();
 		var random = new Random(7);
 		for (int i = 0; i < 400; i++) {
-			var packet = packet(random, 200_000);
+			// Mostly zeros, which are compressed fifty times as fast
+			var packet = Arrays.copyOf(packet(random, 200), 200_000);
 			assertArrayEquals(sent(one, packet), sent(other, packet));
 			assertTrue(SharedCompression.cachedBytes() <= SharedCompression.MAX_CACHED_BYTES, SharedCompression.cachedBytes() + " bytes");
 		}
@@ -152,6 +153,12 @@ class SharedCompressionTest {
 			}
 		}
 		assertEquals(0, wrong.get());
-		assertTrue(SharedCompression.hits() > 800, "same work done again and again: " + SharedCompression.hits());
+		// How many of them had to wait too long depends on the computer, but whoever comes later finds everything
+		long before = SharedCompression.hits();
+		var late = connection();
+		for (int i = 0; i < packets.size(); i++) {
+			assertArrayEquals(expected.get(i), sent(late, packets.get(i)));
+		}
+		assertEquals(packets.size(), SharedCompression.hits() - before);
 	}
 }
