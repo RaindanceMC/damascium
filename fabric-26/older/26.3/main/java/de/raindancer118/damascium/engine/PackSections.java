@@ -6,7 +6,6 @@ import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
-import de.raindancer118.damascium.shading.GameDraw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
@@ -25,7 +24,6 @@ public final class PackSections extends ChunkSectionsToRender {
 		var terrain = PackTerrain.current();
 		if (terrain != null) {
 			terrain.draw(group);
-			GameDraw.forget();
 		}
 	}
 

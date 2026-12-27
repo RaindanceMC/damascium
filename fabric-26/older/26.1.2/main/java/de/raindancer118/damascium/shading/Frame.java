@@ -79,7 +79,8 @@ public final class Frame {
 		}
 	}
 
-	private static void fail(Exception broken) {
+	/** The pack is given up. A render pass may be open. */
+	public static void fail(Exception broken) {
 		stop();
 		Shading.fail(broken);
 	}

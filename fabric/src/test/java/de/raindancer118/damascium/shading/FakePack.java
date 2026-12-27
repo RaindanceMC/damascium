@@ -1,7 +1,6 @@
 package de.raindancer118.damascium.shading;
 
 import java.lang.reflect.Field;
-import sun.misc.Unsafe;
 
 /** Lets everything believe that a pack draws. A real one needs a graphics card. */
 public final class FakePack implements AutoCloseable {
@@ -9,8 +8,8 @@ public final class FakePack implements AutoCloseable {
 
 	public FakePack() {
 		try {
-			PIPELINE.set(null, ((Unsafe) Reach.field(Unsafe.class, "theUnsafe").get(null)).allocateInstance(Pipeline.class));
-		} catch (ReflectiveOperationException broken) {
+			PIPELINE.set(null, Reach.make(Pipeline.class));
+		} catch (IllegalAccessException broken) {
 			throw new AssertionError(broken);
 		}
 	}

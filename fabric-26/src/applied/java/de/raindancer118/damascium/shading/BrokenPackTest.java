@@ -3,12 +3,14 @@ package de.raindancer118.damascium.shading;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.device.BackendCreationException;
 import de.raindancer118.damascium.Bare;
+import de.raindancer118.damascium.engine.PackTerrain;
 import de.raindancer118.damascium.vulkan.Software;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +18,7 @@ import java.util.OptionalDouble;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,12 +58,25 @@ class BrokenPackTest {
 
 	@Test
 	void leavesTheRestOfThePictureToMinecraft() {
+		// There is nothing in this pack to draw with
+		breaksIn(() -> Frame.draw(null, List.of(), null));
+	}
+
+	/** Minecraft asks for it on its own, without the frame of the pack around it. */
+	@Test
+	void terrainDoesTheSame() throws ReflectiveOperationException {
+		var terrain = Bare.make(PackTerrain.class);
+		put(PackTerrain.class, "current", terrain);
+		breaksIn(() -> terrain.draw(ChunkSectionLayerGroup.OPAQUE));
+		assertNull(PackTerrain.current());
+	}
+
+	private void breaksIn(Runnable drawing) {
 		var target = picture;
 		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "world",
 				RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(),
 				OptionalDouble.of(1))) {
-			// There is nothing in this pack to draw with
-			Frame.draw(null, List.of(), null);
+			drawing.run();
 		} catch (NullPointerException noChat) {
 			// The last thing that happens is a message to the player, who is not there
 		}

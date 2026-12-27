@@ -8,6 +8,7 @@ import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.preview.Preview;
 import de.raindancer118.damascium.report.OwnReport;
+import de.raindancer118.damascium.shading.Frame;
 import de.raindancer118.damascium.shading.Shading;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.List;
@@ -382,6 +383,20 @@ public final class Engine extends Landscape {
 		if (reach == null || !Layer.isMinecrafts(type)) {
 			return;
 		}
+		try {
+			drawLayer(type, view, projection, x, y, z);
+		} catch (RuntimeException broken) {
+			if (passes == null) {
+				throw broken;
+			}
+			// The other layers of this picture may break as well
+			if (Frame.isDrawing()) {
+				Frame.fail(broken);
+			}
+		}
+	}
+
+	private void drawLayer(RenderType type, Matrix4f view, Matrix4f projection, double x, double y, double z) {
 		var viewpoint = new Viewpoint(view, projection, new Vec3(x, y, z), passes == null || passes.isShadow() ? null : passes.shift());
 		int layer = Layer.of(type);
 		if (passes != null && passes.isShadow()) {

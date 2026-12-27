@@ -6,6 +6,8 @@ import de.raindancer118.damascium.Game;
 import de.raindancer118.damascium.Version;
 import de.raindancer118.damascium.horizon.GameAround;
 import de.raindancer118.damascium.shading.ClassicDepth;
+import de.raindancer118.damascium.shading.Frame;
+import de.raindancer118.damascium.shading.GameDraw;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
@@ -188,8 +190,18 @@ public final class PackTerrain {
 		return current;
 	}
 
-	/** Like {@link Terrain#draw}. */
+	/** Like {@link Terrain#draw}. Minecraft asks for it and not the {@link Frame}, but if it breaks, that has to know. */
 	public void draw(ChunkSectionLayerGroup group) {
+		try {
+			drawLayers(group);
+		} catch (RuntimeException broken) {
+			Frame.fail(broken);
+		} finally {
+			GameDraw.forget();
+		}
+	}
+
+	private void drawLayers(ChunkSectionLayerGroup group) {
 		ClassicDepth.on();
 		if (group == ChunkSectionLayerGroup.OPAQUE) {
 			opaque.draw();

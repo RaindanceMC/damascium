@@ -96,7 +96,8 @@ public final class Frame {
 		}
 	}
 
-	private static void fail(Exception broken) {
+	/** The pack is given up. A render pass may be open. */
+	public static void fail(Exception broken) {
 		if (isPainting) {
 			// Minecraft's own depth counts from the other side, and it may be in the middle of a render pass
 			glClearTexImage(GameState.id(depth()), 0, GL_DEPTH_COMPONENT, GL_FLOAT, new float[] {0});

@@ -85,7 +85,8 @@ public final class Frame {
 		VertexMarks.forget();
 	}
 
-	private static void fail(Exception broken) {
+	/** The pack is given up. */
+	public static void fail(Exception broken) {
 		stop();
 		Shading.fail(broken);
 	}
