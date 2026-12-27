@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.SwarmPainter;
+import de.raindancer118.damascium.engine.SwarmPipelines;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -94,7 +95,7 @@ public final class Effects {
 	/** With the particles of the game, so not while it is paused. */
 	public static void tick(ClientLevel level) {
 		var settings = Settings.get();
-		boolean isOn = level != null && !tooFull.refersTo(level) && Living.isAnyOn(settings);
+		boolean isOn = level != null && !tooFull.refersTo(level) && SwarmPipelines.work() && Living.isAnyOn(settings);
 		if (!isOn) {
 			if (wasOn) {
 				wasOn = false;
@@ -134,7 +135,7 @@ public final class Effects {
 	/** Once in each frame, before anything is drawn. */
 	public static void prepare(Vec3 camera, float partialTick) {
 		// The preview next to the settings shows another world
-		isShown = wasOn && Minecraft.getInstance().level == HERE.level;
+		isShown = wasOn && SwarmPipelines.work() && Minecraft.getInstance().level == HERE.level;
 		if (!isShown) {
 			return;
 		}

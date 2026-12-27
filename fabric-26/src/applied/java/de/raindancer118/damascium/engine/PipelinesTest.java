@@ -12,6 +12,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.platform.GameFiles;
 import de.raindancer118.damascium.vulkan.Software;
 import java.io.IOException;
@@ -104,6 +105,7 @@ class PipelinesTest {
 	@ParameterizedTest
 	@CsvSource({"false,false", "false,true", "true,false", "true,true"})
 	void allAreCompiledWhileLoading(boolean improvedFog, boolean improvedTransparency) {
+		Living.NONE.apply(Settings.get());
 		var options = new OptionsRenderState();
 		options.improvedFog = improvedFog;
 		options.improvedTransparency = improvedTransparency;
@@ -129,16 +131,50 @@ class PipelinesTest {
 		assertEquals(needed, pipelines);
 	}
 
-	/** Nobody asks for these before the first leaf falls. */
+	/** All of them, whichever part of the living world is on. */
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	void theCardTakesSwarms(boolean isCube) {
-		var swarm = new SwarmPainter(isCube);
 		for (var layer : List.of(SingleQuadParticle.Layer.OPAQUE, SingleQuadParticle.Layer.TRANSLUCENT)) {
-			compiles(swarm.like(layer.pipelineProvider().apply(null)), RenderPassLayouts.COLOR_DEPTH.subpass(0));
+			compiles(SwarmPipelines.of(layer.pipelineProvider().apply(null), isCube), RenderPassLayouts.COLOR_DEPTH.subpass(0));
 		}
 		for (var stage : OitStage.values()) {
-			compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT.pipelineProvider().apply(stage)), stage.subpass());
+			compiles(SwarmPipelines.of(SingleQuadParticle.Layer.TRANSLUCENT.pipelineProvider().apply(stage), isCube), stage.subpass());
+		}
+	}
+
+	/** Otherwise the first leaf would wait for the driver. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void swarmsAreCompiledWhileLoading(boolean improvedTransparency) {
+		var options = new OptionsRenderState();
+		options.improvedTransparency = improvedTransparency;
+		var context = new ShaderManager.PipelineCompilationContext(options, true);
+		var color = RenderPassLayouts.COLOR_DEPTH.subpass(0);
+		var needed = new HashSet<PipelineCache.Key>();
+		needed.add(new PipelineCache.Key(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE_TERRAIN.pipelineProvider().apply(null), true),
+				color));
+		needed.add(new PipelineCache.Key(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE.pipelineProvider().apply(null), true), color));
+		needed.add(new PipelineCache.Key(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE.pipelineProvider().apply(null), false), color));
+		var soft = SingleQuadParticle.Layer.TRANSLUCENT.pipelineProvider();
+		if (improvedTransparency) {
+			for (var stage : OitStage.values()) {
+				needed.add(new PipelineCache.Key(SwarmPipelines.of(soft.apply(stage), false), stage.subpass()));
+			}
+		} else {
+			needed.add(new PipelineCache.Key(SwarmPipelines.of(soft.apply(null), false), color));
+		}
+		try {
+			for (var name : List.of("fallingLeaves", "oreGlints")) {
+				Living.only(name).apply(Settings.get());
+				var all = RenderPipelines.dynamicPipelinesToPrecompile(context).collect(Collectors.toSet());
+				for (var key : needed) {
+					assertTrue(all.contains(key), key::toString);
+					assertNotNull(RenderSystem.getCompiledPipelineNullable(key.pipeline(), key.subpass()), key::toString);
+				}
+			}
+		} finally {
+			Living.NONE.apply(Settings.get());
 		}
 	}
 
@@ -161,6 +197,18 @@ class PipelinesTest {
 		assertTrue(Pipelines.work());
 		assertTrue(Pipelines.gaveUp(Identifier.fromNamespaceAndPath("damascium", "pipeline/solid_terrain")));
 		assertFalse(Pipelines.work());
+	}
+
+	/** That has nothing to do with the terrain. */
+	@Test
+	void onlyTheLivingWorldEndsWithItsPipelines() {
+		assertTrue(SwarmPipelines.work());
+		assertTrue(
+				Pipelines.gaveUp(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE.pipelineProvider().apply(null), false).getLocation()));
+		assertFalse(SwarmPipelines.work());
+		assertTrue(Pipelines.work());
+		restore();
+		assertTrue(SwarmPipelines.work());
 	}
 
 	private ShaderSource source(String terrain) {

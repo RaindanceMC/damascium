@@ -13,6 +13,7 @@ import de.raindancer118.damascium.Version;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -111,6 +112,9 @@ public final class Pipelines {
 		if (!location.getNamespace().equals(SHADER.getNamespace())) {
 			return false;
 		}
+		if (SwarmPipelines.gaveUp(location)) {
+			return true;
+		}
 		broken = true;
 		LOGGER.error("The graphics card does not take {}, so Minecraft draws the terrain", location);
 		return true;
@@ -122,6 +126,7 @@ public final class Pipelines {
 	 */
 	public static List<RenderPipeline> withOurs(List<RenderPipeline> needed) {
 		broken = false;
+		SwarmPipelines.begin();
 		var both = new ArrayList<>(needed);
 		int mood = Mood.expected();
 		for (var layer : ChunkSectionLayer.values()) {
@@ -132,6 +137,7 @@ public final class Pipelines {
 				FarPainter.kinds(layer, null).forEach(kind -> both.add(FarPainter.of(kind, layer.pipeline(), Mood.ofFar(kind, mood))));
 			}
 		}
+		SwarmPipelines.twins(Collections.singletonList(null)).values().forEach(both::addAll);
 		return both;
 	}
 

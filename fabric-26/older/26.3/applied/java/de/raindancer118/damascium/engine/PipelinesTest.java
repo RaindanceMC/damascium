@@ -10,6 +10,7 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.effects.Living;
 import de.raindancer118.damascium.platform.GameFiles;
 import de.raindancer118.damascium.vulkan.Software;
 import java.io.IOException;
@@ -93,6 +94,7 @@ class PipelinesTest {
 	/** Whatever is missing here would be compiled in the middle of the game. */
 	@Test
 	void allAreCompiledWhileLoading() {
+		Living.NONE.apply(Settings.get());
 		var ours = RenderPipelines.optionalPipelines().stream()
 				.filter(pipeline -> pipeline.getLocation().getNamespace().equals("damascium")).collect(Collectors.toSet());
 		for (var pipeline : ours) {
@@ -114,15 +116,35 @@ class PipelinesTest {
 		assertEquals(needed.size(), ours.stream().map(RenderPipeline::getLocation).distinct().count(), "every one has its own name");
 	}
 
-	/** Nobody asks for these before the first leaf falls. */
+	/** Otherwise the first leaf would wait for the driver. */
+	@Test
+	void swarmsAreCompiledWhileLoading() {
+		try {
+			var needed = new HashSet<RenderPipeline>();
+			needed.add(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE_TERRAIN.pipeline(), true));
+			needed.add(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE.pipeline(), true));
+			needed.add(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE.pipeline(), false));
+			needed.add(SwarmPipelines.of(SingleQuadParticle.Layer.TRANSLUCENT.pipeline(), false));
+			for (var stage : OitStage.values()) {
+				needed.add(SwarmPipelines.of(SingleQuadParticle.Layer.TRANSLUCENT.oitPipelineSet().getPipeline(stage), false));
+			}
+			for (var name : List.of("fallingLeaves", "oreGlints")) {
+				Living.only(name).apply(Settings.get());
+				assertTrue(RenderPipelines.optionalPipelines().containsAll(needed), name);
+			}
+		} finally {
+			Living.NONE.apply(Settings.get());
+		}
+	}
+
+	/** All of them, whichever part of the living world is on. */
 	@ParameterizedTest
 	@ValueSource(booleans = {false, true})
 	void theCardTakesSwarms(boolean isCube) {
-		var swarm = new SwarmPainter(isCube);
-		compiles(swarm.like(SingleQuadParticle.Layer.OPAQUE.pipeline()));
-		compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT.pipeline()));
+		compiles(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE.pipeline(), isCube));
+		compiles(SwarmPipelines.of(SingleQuadParticle.Layer.TRANSLUCENT.pipeline(), isCube));
 		for (var stage : OitStage.values()) {
-			compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT.oitPipelineSet().getPipeline(stage)));
+			compiles(SwarmPipelines.of(SingleQuadParticle.Layer.TRANSLUCENT.oitPipelineSet().getPipeline(stage), isCube));
 		}
 	}
 
@@ -145,6 +167,17 @@ class PipelinesTest {
 		assertTrue(Pipelines.work());
 		assertTrue(Pipelines.gaveUp(Identifier.fromNamespaceAndPath("damascium", "pipeline/solid_terrain")));
 		assertFalse(Pipelines.work());
+	}
+
+	/** That has nothing to do with the terrain. */
+	@Test
+	void onlyTheLivingWorldEndsWithItsPipelines() {
+		assertTrue(SwarmPipelines.work());
+		assertTrue(Pipelines.gaveUp(SwarmPipelines.of(SingleQuadParticle.Layer.OPAQUE.pipeline(), false).getLocation()));
+		assertFalse(SwarmPipelines.work());
+		assertTrue(Pipelines.work());
+		restore();
+		assertTrue(SwarmPipelines.work());
 	}
 
 	private ShaderSource source(String terrain) {

@@ -12,8 +12,6 @@ import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
-import java.util.IdentityHashMap;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.oit.OitStage;
@@ -42,8 +40,6 @@ public final class SwarmPainter {
 			.addAttribute("Look", GpuFormat.RGBA8_UINT).addAttribute("Picture", GpuFormat.RGBA16_UNORM)
 			.addAttribute("Sizes", GpuFormat.RGBA16_UNORM).addAttribute("AnglesBefore", GpuFormat.RGB16_UNORM)
 			.addAttribute("AnglesNow", 10, GpuFormat.RGB16_UNORM).build();
-	private static final Map<RenderPipeline, RenderPipeline> PICTURES = new IdentityHashMap<>();
-	private static final Map<RenderPipeline, RenderPipeline> CUBES = new IdentityHashMap<>();
 	private static final Vector4f WHITE = new Vector4f(1);
 
 	private final boolean isCube;
@@ -101,7 +97,7 @@ public final class SwarmPainter {
 			return;
 		}
 		var minecrafts = layer.pipelineProvider().apply(stage);
-		var pipeline = (isCube ? CUBES : PICTURES).computeIfAbsent(minecrafts, this::like);
+		var pipeline = SwarmPipelines.of(minecrafts, isCube);
 		pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(pass);
 		pass.setUniform("DynamicTransforms", transform);
@@ -112,10 +108,10 @@ public final class SwarmPainter {
 		pass.draw(corners, count, 0, 0);
 	}
 
-	RenderPipeline like(RenderPipeline minecrafts) {
+	/** @param suffix what its name ends with */
+	static RenderPipeline like(RenderPipeline minecrafts, boolean isCube, String suffix) {
 		var builder = RenderPipeline.builder(Pipelines.everythingOf(minecrafts))
-				.withLocation(
-						Identifier.fromNamespaceAndPath("damascium", minecrafts.getLocation().getPath() + (isCube ? "_cubes" : "_swarm")))
+				.withLocation(Identifier.fromNamespaceAndPath("damascium", minecrafts.getLocation().getPath() + suffix))
 				.withVertexShader(SHADER).withFragmentShader(SHADER).withVertexBinding(0, ENTRY)
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withCull(false);
 		return (isCube ? builder.withShaderDefine("CUBE") : builder).build();

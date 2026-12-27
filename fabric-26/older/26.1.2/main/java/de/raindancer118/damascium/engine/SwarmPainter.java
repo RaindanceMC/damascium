@@ -14,8 +14,6 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.api.vertex.VertexFormat;
 import de.raindancer118.damascium.Game;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
-import java.util.IdentityHashMap;
-import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.oit.OitStage;
@@ -47,8 +45,6 @@ public final class SwarmPainter {
 	private static final Identifier SHADER = Identifier.fromNamespaceAndPath("damascium", "core/swarm");
 	/** Only for the names, {@link #connect} says where they are and what they are. */
 	private static final VertexFormat ENTRY = entry("Before", "Color", "Now", "Look", "Picture", "Sizes", "AnglesBefore", "AnglesNow");
-	private static final Map<RenderPipeline, RenderPipeline> PICTURES = new IdentityHashMap<>();
-	private static final Map<RenderPipeline, RenderPipeline> CUBES = new IdentityHashMap<>();
 	private static final Vector4f WHITE = new Vector4f(1);
 
 	private final boolean isCube;
@@ -157,7 +153,7 @@ public final class SwarmPainter {
 			pass.drawIndexed(0, 0, indices, 1);
 			return;
 		}
-		var pipeline = (isCube ? CUBES : PICTURES).computeIfAbsent(minecrafts, this::like);
+		var pipeline = SwarmPipelines.of(minecrafts, isCube);
 		if (DirectDraws.uniforms(pipeline) == null) {
 			return;
 		}
@@ -202,10 +198,10 @@ public final class SwarmPainter {
 		}
 	}
 
-	RenderPipeline like(RenderPipeline minecrafts) {
+	/** @param suffix what its name ends with */
+	static RenderPipeline like(RenderPipeline minecrafts, boolean isCube, String suffix) {
 		var builder = PipelineCopy.from(minecrafts)
-				.withLocation(
-						Identifier.fromNamespaceAndPath("damascium", minecrafts.getLocation().getPath() + (isCube ? "_cubes" : "_swarm")))
+				.withLocation(Identifier.fromNamespaceAndPath("damascium", minecrafts.getLocation().getPath() + suffix))
 				.withVertexShader(SHADER).withFragmentShader(SHADER)
 				.withVertexFormat(ENTRY, PrimitiveTopology.TRIANGLES).withCull(false);
 		return (isCube ? builder.withShaderDefine("CUBE") : builder).build();

@@ -87,6 +87,7 @@ public final class Pipelines {
 	/** @param source with the shaders that are in use from now on */
 	public static void look(ShaderSource source) {
 		broken = false;
+		SwarmPipelines.begin();
 		var shader = source.getShader(Identifier.withDefaultNamespace("core/terrain"), ShaderType.VERTEX);
 		replaced = !Objects.equals(shader, ShaderEdits.inGame("core/terrain", ShaderType.VERTEX));
 		var pixels = source.getShader(Identifier.withDefaultNamespace("core/terrain"), ShaderType.FRAGMENT);
@@ -100,6 +101,9 @@ public final class Pipelines {
 	public static boolean gaveUp(Identifier location) {
 		if (!location.getNamespace().equals(SHADER.getNamespace())) {
 			return false;
+		}
+		if (SwarmPipelines.gaveUp(location)) {
+			return true;
 		}
 		broken = true;
 		LOGGER.error("The graphics card does not take {}, so Minecraft draws the terrain", location);
@@ -128,6 +132,9 @@ public final class Pipelines {
 				}
 			}
 		}
+		var stages = new ArrayList<OitStage>(List.of(OitStage.values()));
+		stages.add(null);
+		SwarmPipelines.twins(stages).values().forEach(both::addAll);
 		return both;
 	}
 
