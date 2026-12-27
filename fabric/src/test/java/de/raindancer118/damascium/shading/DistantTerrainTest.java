@@ -42,6 +42,7 @@ class DistantTerrainTest {
 	@Test
 	void aRealPackFindsTheCornersOfFarTerrain() throws Exception {
 		RealPackTest.needsThePack();
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
 		try (var pack = RealPackTest.open(RealPackTest.saved(), true)) {
 			for (var dimension : List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end")) {
 				var programs = pack.dimension(dimension);
@@ -70,6 +71,7 @@ class DistantTerrainTest {
 	/** A pack that only changes the finished picture. */
 	@Test
 	void aPackWithoutProgramsForBlocksGetsFarTerrainToo(@TempDir Path pack) throws Exception {
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
 		var shaders = Files.createDirectory(pack.resolve("shaders"));
 		Files.writeString(shaders.resolve("composite.fsh"), "#version 120\nvoid main() {}\n");
 		try (var opened = ShaderPack.open(pack, Map.of(), new Macros(Map.of()), Set.of())) {
@@ -93,6 +95,7 @@ class DistantTerrainTest {
 	@Test
 	void aRealPackDrawsItWithItsProgramsForBlocks() throws Exception {
 		RealPackTest.needsThePack();
+		Assumptions.assumeTrue(Files.isExecutable(Glslang.PATH));
 		try (var pack = RealPackTest.open(RealPackTest.saved(), true)) {
 			for (var dimension : List.of("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end")) {
 				var programs = pack.dimension(dimension);

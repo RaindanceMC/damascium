@@ -87,7 +87,7 @@ class PerPixelTest {
 	}
 
 	private void check(Shader shader) throws Exception {
-		if (Files.exists(Glslang.PATH)) {
+		if (Files.isExecutable(Glslang.PATH)) {
 			assertNull(Glslang.check(folder, shader), () -> shader.sources.toString());
 		}
 	}
