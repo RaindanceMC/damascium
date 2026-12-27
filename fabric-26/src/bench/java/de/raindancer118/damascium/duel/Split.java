@@ -81,9 +81,10 @@ public final class Split {
 
 	static void print(String key) {
 		double all = SUMS.values().stream().mapToDouble(sum -> sum).sum();
-		System.out.printf("DUEL %-22s split %.3f ms%n", key, all / Math.max(1, counted));
+		System.out.println("DUEL %-22s split %.3f ms".formatted(key, all / Math.max(1, counted)));
 		SUMS.entrySet().stream().sorted(Map.Entry.<String, Double>comparingByValue().reversed()).limit(16)
-				.forEach(part -> System.out.printf("DUEL %-22s split   %-40s %.3f ms%n", key, part.getKey(), part.getValue() / counted));
+				.forEach(part -> System.out
+						.println("DUEL %-22s split   %-40s %.3f ms".formatted(key, part.getKey(), part.getValue() / counted)));
 		SUMS.clear();
 		counted = 0;
 	}

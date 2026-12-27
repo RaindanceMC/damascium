@@ -75,9 +75,10 @@ public final class FarProof {
 		TerrainRenderer.release();
 		for (int i = 0; i < width * height; i++) {
 			if (full.get(i) < real.get(i) && missing++ < SHOWN) {
-				System.out.printf("DUEL FAILED far terrain is missing at %d, %d of picture %d, seen from %.5f %.5f %.5f: "
-						+ "depth %a, but %a without a test and %a before%n", i % width, i / width, frames, camera.x, camera.y, camera.z,
-						real.get(i), full.get(i), before.get(i));
+				System.out.println(("DUEL FAILED far terrain is missing at %d, %d of picture %d, seen from %.5f %.5f %.5f: "
+						+ "depth %a, but %a without a test and %a before").formatted(i % width, i / width, frames, camera.x, camera.y,
+								camera.z,
+								real.get(i), full.get(i), before.get(i)));
 			}
 			extra += full.get(i) > real.get(i) ? 1 : 0;
 			covered += full.get(i) < before.get(i) ? 1 : 0;
@@ -120,9 +121,10 @@ public final class FarProof {
 			var mesh = terrain.listed.stream().filter(one -> face >= one.first && face < one.first + one.count).findFirst().orElseThrow();
 			int[] words = new int[FarQuads.BYTES / 4];
 			GL45C.glGetNamedBufferSubData(terrain.entries.id(), (long) face * FarQuads.BYTES, words);
-			System.out.printf("DUEL the missing face has side %d, from the camera %.5f %.5f %.5f, size %d %d, layer %d%n", words[2] >>> 29,
+			System.out.println("DUEL the missing face has side %d, from the camera %.5f %.5f %.5f, size %d %d, layer %d".formatted(
+					words[2] >>> 29,
 					mesh.x + (words[0] & 0xFFFF) - camera.x, mesh.y + (words[0] >>> 16) - camera.y, mesh.z + (words[1] & 0xFFFF) - camera.z,
-					words[1] >>> 16, words[2] & 0xFFFF, layer);
+					words[1] >>> 16, words[2] & 0xFFFF, layer));
 		}
 	}
 

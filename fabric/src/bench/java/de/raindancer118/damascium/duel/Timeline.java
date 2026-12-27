@@ -56,10 +56,10 @@ final class Timeline {
 		for (var piece : PIECES) {
 			var frames = FRAMES.stream().filter(frame -> frame.at >= piece.from && frame.at < piece.to).mapToDouble(Frame::ms)
 					.summaryStatistics();
-			System.out.printf("TIME %s %.1f s: %d frames, %.2f ms, worst %.1f | %.0f MHz, all cores %.1f | %s%n", key, piece.from,
+			System.out.println("TIME %s %.1f s: %d frames, %.2f ms, worst %.1f | %.0f MHz, all cores %.1f | %s".formatted(key, piece.from,
 					frames.getCount(), frames.getAverage(), frames.getCount() == 0 ? 0 : frames.getMax(), piece.megahertz, piece.busy,
 					piece.threads.entrySet().stream().map(entry -> String.format("%s %.2f", entry.getKey(), entry.getValue()))
-							.collect(Collectors.joining("; ")));
+							.collect(Collectors.joining("; "))));
 		}
 	}
 

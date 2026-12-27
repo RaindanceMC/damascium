@@ -41,7 +41,8 @@ final class Joined {
 
 	private static void report() {
 		var game = Minecraft.getInstance();
-		System.out.printf("DUEL joined %s after %.1f s: %d chunks, %s%n", game.getConnection().serverBrand(), WorldClock.sinceStart(),
-				game.level.getChunkSource().getLoadedChunksCount(), game.levelRenderer.getSectionStatistics());
+		System.out
+				.println("DUEL joined %s after %.1f s: %d chunks, %s".formatted(game.getConnection().serverBrand(), WorldClock.sinceStart(),
+						game.level.getChunkSource().getLoadedChunksCount(), game.levelRenderer.getSectionStatistics()));
 	}
 }

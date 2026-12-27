@@ -30,6 +30,6 @@ public final class ShapesCheck {
 						.add(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath());
 			}
 		}
-		System.out.printf("DUEL shapes: %d of %d states differ %s%n", states, Block.BLOCK_STATE_REGISTRY.size(), different);
+		System.out.println("DUEL shapes: %d of %d states differ %s".formatted(states, Block.BLOCK_STATE_REGISTRY.size(), different));
 	}
 }

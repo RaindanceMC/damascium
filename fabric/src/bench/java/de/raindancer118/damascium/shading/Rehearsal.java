@@ -36,8 +36,8 @@ public final class Rehearsal {
 				&& progress.stage() != Preparation.Stage.WORKING)) {
 			return false;
 		}
-		System.out.printf("DUEL packs prepared %.2f s after the title: %s%n", (System.nanoTime() - start) / 1e9,
-				PACKS.stream().map(Preparation::of).toList());
+		System.out.println("DUEL packs prepared %.2f s after the title: %s".formatted((System.nanoTime() - start) / 1e9,
+				PACKS.stream().map(Preparation::of).toList()));
 		return true;
 	}
 

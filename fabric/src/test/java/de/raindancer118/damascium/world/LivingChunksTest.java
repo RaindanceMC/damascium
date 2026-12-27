@@ -106,8 +106,8 @@ class LivingChunksTest {
 					took[1] += System.nanoTime() - half;
 				}
 			}
-			System.out.printf("REACH turns %3d chunks far: %.1f us, all of them %.1f us%n", far, took[0] / 1e3 / rounds,
-					took[1] / 1e3 / rounds);
+			System.out.println("REACH turns %3d chunks far: %.1f us, all of them %.1f us".formatted(far, took[0] / 1e3 / rounds,
+					took[1] / 1e3 / rounds));
 		}
 	}
 }

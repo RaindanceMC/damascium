@@ -28,8 +28,9 @@ final class FarWait {
 			});
 			Steps.add(() -> {
 				WorldClock.endRebuild();
-				System.out.printf("DUEL %-22s far terrain after %.2f s, without gaps after %.2f s |%s%n", name, WorldClock.sinceStart(),
-						outline, WorldClock.frames("until then"));
+				System.out.println(
+						"DUEL %-22s far terrain after %.2f s, without gaps after %.2f s |%s".formatted(name, WorldClock.sinceStart(),
+								outline, WorldClock.frames("until then")));
 			});
 		}
 	}

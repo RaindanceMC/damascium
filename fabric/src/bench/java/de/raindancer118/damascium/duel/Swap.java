@@ -27,7 +27,7 @@ final class Swap {
 				WorldClock.awaitWish(() -> isOn() == on && arePacksLoaded());
 				turn(on);
 			});
-			Steps.add(() -> System.out.printf("DUEL swap %-3s %s%n", on ? "on" : "off", WorldClock.fulfilled()));
+			Steps.add(() -> System.out.println("DUEL swap %-3s %s".formatted(on ? "on" : "off", WorldClock.fulfilled())));
 		}
 	}
 

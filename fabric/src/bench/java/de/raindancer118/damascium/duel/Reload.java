@@ -65,8 +65,8 @@ final class Reload {
 		var memory = Costs.memory(Output.file("reload-" + name, "-heap.txt"));
 		var looks = looks();
 		Output.write(Output.file("reload-" + name, ".txt"), looks);
-		System.out.printf("DUEL reload %s %.2f s, in the world again after %s %s, looks %08x%n", name, seconds, whole, memory,
-				looks.hashCode());
+		System.out.println("DUEL reload %s %.2f s, in the world again after %s %s, looks %08x".formatted(name, seconds, whole, memory,
+				looks.hashCode()));
 	}
 
 	private static List<String> looks() {

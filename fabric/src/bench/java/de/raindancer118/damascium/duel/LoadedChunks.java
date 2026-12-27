@@ -47,7 +47,7 @@ final class LoadedChunks {
 
 	private static void awaitAll(int before, int calmLooks, int tries) {
 		int now = Minecraft.getInstance().level.getChunkSource().getLoadedChunksCount();
-		System.out.printf("DUEL chunks %,d%n", now);
+		System.out.println("DUEL chunks %,d".formatted(now));
 		if (now == before && calmLooks == CALM_LOOKS || tries == 0) {
 			return;
 		}

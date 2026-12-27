@@ -125,8 +125,9 @@ final class Switches {
 			built.run();
 		});
 		compare(null);
-		Duel.step(0, () -> System.out.printf("DUEL switch %-16s to %-14s %8d by itself %8d changed %8d afterwards%n", name, value, noise,
-				flipped[0], changed));
+		Duel.step(0,
+				() -> System.out.println("DUEL switch %-16s to %-14s %8d by itself %8d changed %8d afterwards".formatted(name, value, noise,
+						flipped[0], changed)));
 	}
 
 	private static void check(String name, Object value) {
@@ -147,7 +148,7 @@ final class Switches {
 		Duel.step(0.3, () -> {});
 		compare(null);
 		Duel.step(0, () -> {
-			System.out.printf("DUEL switch %-16s %8d while off %8d while on%n", name, noise, changed);
+			System.out.println("DUEL switch %-16s %8d while off %8d while on".formatted(name, noise, changed));
 			set(name, false);
 		});
 	}
@@ -161,7 +162,7 @@ final class Switches {
 		});
 		Duel.step(0.3, cause);
 		Duel.step(0, () -> {
-			System.out.printf("DUEL switch %-16s to %-14s %8d usual %8d changed%n", name, value, changed, counter.getAsInt());
+			System.out.println("DUEL switch %-16s to %-14s %8d usual %8d changed".formatted(name, value, changed, counter.getAsInt()));
 			clearParticles();
 			set(name, usual);
 		});
@@ -325,8 +326,8 @@ final class Switches {
 				game.options.keyShift.setDown(true);
 			});
 			Duel.step(0.5, () -> {
-				System.out.printf("DUEL switch instantSneak %s, 130 ms after the key the eye is %.3f blocks up%n", atOnce,
-						Here.camera(game).position().y - game.player.getY());
+				System.out.println("DUEL switch instantSneak %s, 130 ms after the key the eye is %.3f blocks up".formatted(atOnce,
+						Here.camera(game).position().y - game.player.getY()));
 				game.options.keyShift.setDown(false);
 			});
 		}

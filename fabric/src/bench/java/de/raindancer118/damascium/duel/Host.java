@@ -79,8 +79,8 @@ public final class Host {
 			isPlanned = true;
 			// Otherwise threads carry the name of what they do right now, and their time cannot be told apart
 			SharedConstants.IS_RUNNING_IN_IDE = false;
-			System.out.printf("DUEL %-22s %.1f s after the start of Java%n", "ready",
-					ManagementFactory.getRuntimeMXBean().getUptime() / 1e3);
+			System.out.println("DUEL %-22s %.1f s after the start of Java".formatted("ready",
+					ManagementFactory.getRuntimeMXBean().getUptime() / 1e3));
 			plan(server);
 		}
 		try {
@@ -149,7 +149,7 @@ public final class Host {
 		sendHome(scene, key);
 		once(server -> {
 			System.gc();
-			System.out.printf("DUEL %-22s heap %d MB, process %s%n", key, usedHeap(), resident());
+			System.out.println("DUEL %-22s heap %d MB, process %s".formatted(key, usedHeap(), resident()));
 			command(server, "kill @e[type=!player]");
 			command(server, "forceload remove all");
 		});
@@ -207,7 +207,7 @@ public final class Host {
 		once(server -> {
 			if (bots != null) {
 				for (var line : Files.readAllLines(output(scene))) {
-					System.out.printf("DUEL %-22s %s%n", key, line);
+					System.out.println("DUEL %-22s %s".formatted(key, line));
 				}
 				bots = null;
 			}
@@ -242,8 +242,8 @@ public final class Host {
 			long start = System.nanoTime();
 			long before = PROCESS.getProcessCpuTime();
 			var found = ChunkGeneratorStructureState.createForNormal(random, level.getSeed(), biomes, sets).getRingPositionsFor(placement);
-			System.out.printf("DUEL strongholds: %d after %.0f ms, cpu %.0f ms%n", found.size(), (System.nanoTime() - start) / 1e6,
-					(PROCESS.getProcessCpuTime() - before) / 1e6);
+			System.out.println("DUEL strongholds: %d after %.0f ms, cpu %.0f ms".formatted(found.size(), (System.nanoTime() - start) / 1e6,
+					(PROCESS.getProcessCpuTime() - before) / 1e6));
 			if (round == 0) {
 				System.out.println("DUEL strongholds at "
 						+ found.stream().map(chunk -> chunk.getMiddleBlockX() + " " + chunk.getMiddleBlockZ())
@@ -306,22 +306,23 @@ public final class Host {
 		var sorted = Arrays.copyOf(ticks, tickCount);
 		Arrays.sort(sorted);
 		double mean = Arrays.stream(sorted).average().orElse(0) / 1e6;
-		System.out.printf(
-				"DUEL %-22s tick %.3f ms  p50 %.3f ms  p99 %.3f ms  worst %.1f ms  %.2f tps | cpu %.3f ms per tick, collecting garbage %d ms%n",
-				key, mean, at(sorted, .5), at(sorted, .99), at(sorted, 1), tickCount / seconds, all / tickCount, collected() - collected);
+		System.out.println(
+				"DUEL %-22s tick %.3f ms  p50 %.3f ms  p99 %.3f ms  worst %.1f ms  %.2f tps | cpu %.3f ms per tick, collecting garbage %d ms"
+						.formatted(key, mean, at(sorted, .5), at(sorted, .99), at(sorted, 1), tickCount / seconds, all / tickCount,
+								collected() - collected));
 		double perTick = 1e3 / tickCount;
-		System.out.printf("DUEL %-22s cpu ms per tick: %s%n", key,
+		System.out.println("DUEL %-22s cpu ms per tick: %s".formatted(key,
 				CpuTimes.now().since(threadTimes).entrySet().stream().filter(group -> group.getValue() * perTick >= .01)
 						.sorted(Map.Entry.<String, Double>comparingByValue().reversed())
 						.map(group -> String.format("%s %.2f", group.getKey(), group.getValue() * perTick))
-						.collect(Collectors.joining("; ")));
+						.collect(Collectors.joining("; "))));
 	}
 
 	/** What the loaded chunks take, and which classes take most of it. */
 	private static void weigh(MinecraftServer server, String key) {
 		System.gc();
 		var chunks = server.overworld().getChunkSource();
-		System.out.printf("DUEL %-22s %d chunks loaded, heap %d MB%n", key, chunks.getLoadedChunksCount(), usedHeap());
+		System.out.println("DUEL %-22s %d chunks loaded, heap %d MB".formatted(key, chunks.getLoadedChunksCount(), usedHeap()));
 		try {
 			var histogram = (String) ManagementFactory.getPlatformMBeanServer().invoke(
 					new ObjectName("com.sun.management:type=DiagnosticCommand"), "gcClassHistogram", new Object[] {new String[0]},
@@ -384,7 +385,7 @@ public final class Host {
 		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSource(new CommandSource() {
 			@Override
 			public void sendSystemMessage(Component answer) {
-				System.out.printf("DUEL %-22s %s%n", line, answer.getString());
+				System.out.println("DUEL %-22s %s".formatted(line, answer.getString()));
 			}
 
 			@Override

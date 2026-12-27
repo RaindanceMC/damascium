@@ -127,7 +127,7 @@ public final class Duel {
 	private static void afterFrameInWorld(Minecraft game) {
 		if (!isPlanned) {
 			isPlanned = true;
-			System.out.printf("DUEL join %.2f s, since launch %s%n", (System.nanoTime() - openedAt) / 1e9, Costs.sinceLaunch());
+			System.out.println("DUEL join %.2f s, since launch %s".formatted((System.nanoTime() - openedAt) / 1e9, Costs.sinceLaunch()));
 			checkFighter();
 			if (MEASURES_JOINING) {
 				measureJoining(game);
@@ -321,7 +321,7 @@ public final class Duel {
 		for (int time = 0; time < 6; time++) {
 			int pack = 1 - time % 2;
 			Steps.add(() -> WorldClock.awaitWish(Rehearsal.select(pack)));
-			Steps.add(() -> System.out.printf("DUEL swap to %d %s%n", pack + 1, WorldClock.fulfilled()));
+			Steps.add(() -> System.out.println("DUEL swap to %d %s".formatted(pack + 1, WorldClock.fulfilled())));
 			Steps.add(() -> Steps.pause(2));
 		}
 		for (var dimension : List.of("the_nether", "overworld", "the_end", "overworld")) {
@@ -330,7 +330,7 @@ public final class Duel {
 				WorldClock.awaitWish(() -> Minecraft.getInstance().level.dimension().location().getPath().equals(dimension)
 						&& Shading.isOn() && !Shading.isLoading());
 			});
-			Steps.add(() -> System.out.printf("DUEL travel to %s %s%n", dimension, WorldClock.fulfilled()));
+			Steps.add(() -> System.out.println("DUEL travel to %s %s".formatted(dimension, WorldClock.fulfilled())));
 			Steps.add(() -> Steps.pause(2));
 		}
 	}

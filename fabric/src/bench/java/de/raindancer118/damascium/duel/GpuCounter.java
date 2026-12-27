@@ -70,8 +70,9 @@ final class GpuCounter {
 
 	private static void print(String key, String label, long[] counts) {
 		if (counts[0] > 0) {
-			System.out.printf("DUEL %-12s %-24s triangles %,10d  drawn %,10d  vertices %,10d  pixels %,11d%n", key, label, counts[0],
-					counts[1], counts[2], counts[3]);
+			System.out
+					.println("DUEL %-12s %-24s triangles %,10d  drawn %,10d  vertices %,10d  pixels %,11d".formatted(key, label, counts[0],
+							counts[1], counts[2], counts[3]));
 		}
 	}
 }

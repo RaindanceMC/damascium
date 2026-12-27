@@ -36,6 +36,6 @@ final class TickSprint {
 		double ms = (System.nanoTime() - started) / 1e6;
 		double cpu = CpuTimes.now().since(before).getOrDefault("Server thread", 0D) * 1e3;
 		Profile.end(key);
-		System.out.printf("DUEL %-22s tick %.3f ms  cpu %.3f ms%n", key, ms / TICKS, cpu / TICKS);
+		System.out.println("DUEL %-22s tick %.3f ms  cpu %.3f ms".formatted(key, ms / TICKS, cpu / TICKS));
 	}
 }

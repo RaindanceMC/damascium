@@ -138,7 +138,7 @@ final class Scene {
 			WorldClock.awaitRebuild();
 		});
 		Steps.add(() -> {
-			System.out.printf("DUEL %-22s rebuild %s%n", name, WorldClock.costs());
+			System.out.println("DUEL %-22s rebuild %s".formatted(name, WorldClock.costs()));
 			System.out.println("DUEL " + name + " " + game.levelRenderer.getSectionStatistics());
 			Output.screenshot(spot.name() + "-rd" + distance + "-" + choice.name());
 			Motion.turn(spot.yaw());
@@ -191,15 +191,15 @@ final class Scene {
 			if (COMPARES_MESHES) {
 				compareMeshes(isFirst, isLast);
 			}
-			System.out.printf("DUEL %-22s rebuild %s%n", key, text);
+			System.out.println("DUEL %-22s rebuild %s".formatted(key, text));
 			WorldClock.awaitBehindToo();
 		});
 		// Nobody stands there and waits until everything is done, but whoever measures the frames after it must not start earlier than
 		// others
 		Steps.add(() -> {
 			WorldClock.endRebuild();
-			System.out.printf("DUEL %-22s behind the player %.2f s |%s%n", key, WorldClock.untilEverything(),
-					WorldClock.frames("until then"));
+			System.out.println("DUEL %-22s behind the player %.2f s |%s".formatted(key, WorldClock.untilEverything(),
+					WorldClock.frames("until then")));
 			if (isLast) {
 				Profile.end(key + "-rebuild");
 			}
@@ -210,7 +210,7 @@ final class Scene {
 			WorldClock.awaitWorld();
 		});
 		Steps.add(() -> {
-			System.out.printf("DUEL %-22s turned around %.2f s%n", key, WorldClock.untilEverything());
+			System.out.println("DUEL %-22s turned around %.2f s".formatted(key, WorldClock.untilEverything()));
 			Motion.look(spot.yaw());
 			WorldClock.awaitView();
 		});
@@ -221,8 +221,9 @@ final class Scene {
 		if (!isFirst) {
 			var before = Set.copyOf(MESHES);
 			var changed = meshes.stream().filter(mesh -> !before.contains(mesh)).toList();
-			System.out.printf("DUEL %-22s %d of %d meshes came out differently than last time %s%n", key, changed.size(), meshes.size(),
-					changed.stream().limit(3).toList());
+			System.out.println(
+					"DUEL %-22s %d of %d meshes came out differently than last time %s".formatted(key, changed.size(), meshes.size(),
+							changed.stream().limit(3).toList()));
 		}
 		MESHES.clear();
 		MESHES.addAll(meshes);

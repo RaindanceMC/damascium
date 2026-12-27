@@ -110,7 +110,7 @@ final class WorldClock {
 		calmFrames = isBuilt ? calmFrames + 1 : 0;
 		if (Profile.WANTED && now - lastReport > REPORT_NANOS) {
 			lastReport = now;
-			System.out.printf("WAIT %.2f s %s%n", (now - started) / 1e9, renderer.getSectionStatistics());
+			System.out.println("WAIT %.2f s %s".formatted((now - started) / 1e9, renderer.getSectionStatistics()));
 		}
 		if (calmFrames < CALM_FRAMES && now - started < MOST_NANOS) {
 			return false;

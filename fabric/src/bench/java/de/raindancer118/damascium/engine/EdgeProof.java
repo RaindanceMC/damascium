@@ -80,17 +80,17 @@ public final class EdgeProof {
 				notes++;
 				double slice = Math.atan2(place.z, place.x) / (2 * Math.PI) * SLICES;
 				int in = Math.floorMod((int) Math.floor(slice), SLICES);
-				System.out.printf(
-						"DUEL beyond the edge: %d, %d is %s, %.2f blocks away and ends at %.2f, slope %.4f in slice %.3f from %.4f to %.4f, "
-								+ "%d sections, sea %.3f%n",
-						i % width, i / width, place, along, end, slope, slice, slopes[in] / 1024.0,
-						slopes[SLICES + in] / 1024.0, sections, sea);
+				System.out.println(
+						("DUEL beyond the edge: %d, %d is %s, %.2f blocks away and ends at %.2f, slope %.4f in slice %.3f from %.4f to %.4f, "
+								+ "%d sections, sea %.3f").formatted(i % width, i / width, place, along, end, slope, slice,
+										slopes[in] / 1024.0,
+										slopes[SLICES + in] / 1024.0, sections, sea));
 			}
 		}
 		for (int i = isOnWall.nextSetBit(0); i >= 0 && i < width * (height - 1); i = isOnWall.nextSetBit(i + 1)) {
 			if (isOnWall.get(i + 1) && isOnWall.get(i + width) && isOnWall.get(i + width + 1)) {
 				if (standing++ == 0) {
-					System.out.printf("DUEL still a wall at %d, %d, %d sections%n", i % width, i / width, sections);
+					System.out.println("DUEL still a wall at %d, %d, %d sections".formatted(i % width, i / width, sections));
 				}
 			}
 		}

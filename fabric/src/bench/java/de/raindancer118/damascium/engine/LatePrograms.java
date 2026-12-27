@@ -25,6 +25,6 @@ public final class LatePrograms {
 		var late = new TreeMap<>(Program.OWN);
 		late.keySet().removeAll(early);
 		late.values().removeAll(OF_TESTS);
-		System.out.printf("DUEL programs %d ahead, %d late: %s%n", early.size(), late.size(), String.join("; ", late.keySet()));
+		System.out.println("DUEL programs %d ahead, %d late: %s".formatted(early.size(), late.size(), String.join("; ", late.keySet())));
 	}
 }

@@ -98,8 +98,8 @@ final class Switches {
 			}
 		});
 		Show.step(0, () -> {
-			System.out.printf("SWITCH %-16s to %-14s %8d by itself %8d changed %8d afterwards%n", name, value, noise, changed,
-					differentFrom(before));
+			System.out.println("SWITCH %-16s to %-14s %8d by itself %8d changed %8d afterwards".formatted(name, value, noise, changed,
+					differentFrom(before)));
 			before.close();
 		});
 	}
@@ -118,7 +118,7 @@ final class Switches {
 		});
 		Show.step(1.7, () -> before = picture());
 		Show.step(0.3, () -> {
-			System.out.printf("SWITCH %-16s %8d while off %8d while on%n", name, noise, differentFrom(before));
+			System.out.println("SWITCH %-16s %8d while off %8d while on".formatted(name, noise, differentFrom(before)));
 			before.close();
 			set(name, false);
 		});
@@ -133,7 +133,7 @@ final class Switches {
 		});
 		Show.step(0.3, cause);
 		Show.step(0, () -> {
-			System.out.printf("SWITCH %-16s to %-14s %8d usual %8d changed%n", name, value, changed, counter.getAsInt());
+			System.out.println("SWITCH %-16s to %-14s %8d usual %8d changed".formatted(name, value, changed, counter.getAsInt()));
 			clearParticles();
 			set(name, usual);
 		});
@@ -302,8 +302,8 @@ final class Switches {
 				game.options.keyShift.setDown(true);
 			});
 			Show.step(0.5, () -> {
-				System.out.printf("SWITCH instantSneak %s, 130 ms after the key the eye is %.3f blocks up%n", atOnce,
-						game.gameRenderer.getMainCamera().getPosition().y - game.player.getY());
+				System.out.println("SWITCH instantSneak %s, 130 ms after the key the eye is %.3f blocks up".formatted(atOnce,
+						game.gameRenderer.getMainCamera().getPosition().y - game.player.getY()));
 				game.options.keyShift.setDown(false);
 			});
 		}

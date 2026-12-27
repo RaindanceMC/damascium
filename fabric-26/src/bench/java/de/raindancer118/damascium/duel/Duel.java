@@ -138,7 +138,7 @@ public final class Duel {
 		}
 		if (!planned) {
 			planned = true;
-			System.out.printf("DUEL join %.2f s, since launch %s%n", (System.nanoTime() - openedAt) / 1e9, Costs.sinceLaunch());
+			System.out.println("DUEL join %.2f s, since launch %s".formatted((System.nanoTime() - openedAt) / 1e9, Costs.sinceLaunch()));
 			plan(game);
 		}
 		if (Here.screen(game) != null && !SWITCHES) {
@@ -349,7 +349,8 @@ public final class Duel {
 				awaitWorld();
 				calmFrames = -20;
 			});
-			STEPS.add(() -> System.out.printf("DUEL %-22s rebuild %.2f s%n", key, (Math.max(lastBusy, worldStart) - worldStart) / 1e9));
+			STEPS.add(() -> System.out
+					.println("DUEL %-22s rebuild %.2f s".formatted(key, (Math.max(lastBusy, worldStart) - worldStart) / 1e9)));
 		}
 		for (int round = 0; round < ROUNDS; round++) {
 			STEPS.add(() -> measure(game, key, spot));
@@ -403,8 +404,8 @@ public final class Duel {
 					STEPS.addFirst(this);
 					return;
 				}
-				System.out.printf("DUEL %-22s tick %.3f ms  cpu %.3f ms%n", key, (System.nanoTime() - worldStart) / 1e6 / ticks,
-						(serverNanos() - before[0]) / 1e6 / ticks);
+				System.out.println("DUEL %-22s tick %.3f ms  cpu %.3f ms".formatted(key, (System.nanoTime() - worldStart) / 1e6 / ticks,
+						(serverNanos() - before[0]) / 1e6 / ticks));
 			}
 		});
 	}
@@ -459,10 +460,11 @@ public final class Duel {
 		STEPS.add(() -> {
 			everything = null;
 			unfreeze(game);
-			System.out.printf("DUEL %-22s %d views, %d pixels differ, at most %d in one, %d side by side%s%n", key, compared, different,
-					worst,
-					sideBySide,
-					Loader.isLoaded("damascium") ? ", " + Switches.sections() : "");
+			System.out.println(
+					"DUEL %-22s %d views, %d pixels differ, at most %d in one, %d side by side%s".formatted(key, compared, different,
+							worst,
+							sideBySide,
+							Loader.isLoaded("damascium") ? ", " + Switches.sections() : ""));
 		});
 	}
 
@@ -563,17 +565,19 @@ public final class Duel {
 			seconds(8);
 		}
 		if (GpuClock.isSlow(megahertz) && repeats++ < MOST_REPEATS) {
-			System.out.printf("DUEL %-22s again, the graphics card only had %d MHz%n", key, megahertz);
+			System.out.println("DUEL %-22s again, the graphics card only had %d MHz".formatted(key, megahertz));
 			seconds(spot.speed > 0 ? 8 : REST);
 			STEPS.addFirst(() -> measure(game, key, spot));
 			return;
 		}
 		repeats = 0;
 		double mean = FRAMES.stream().mapToDouble(d -> d).average().orElse(0);
-		System.out.printf("DUEL %-22s frame %.3f ms  fps %.0f  p99 %.2f ms  cpu %.3f ms | tick %.2f; server awake %.0f %%%s; %d MHz%n", key,
-				mean,
-				1000 / mean,
-				at(FRAMES, .99), at(CPU, .5), at(TICKS, .5), 100 * awake, awake > NEVER_ASLEEP ? ", it never sleeps" : "", megahertz);
+		System.out.println(
+				"DUEL %-22s frame %.3f ms  fps %.0f  p99 %.2f ms  cpu %.3f ms | tick %.2f; server awake %.0f %%%s; %d MHz".formatted(key,
+						mean,
+						1000 / mean,
+						at(FRAMES, .99), at(CPU, .5), at(TICKS, .5), 100 * awake, awake > NEVER_ASLEEP ? ", it never sleeps" : "",
+						megahertz));
 		if (Split.IS_ON) {
 			Split.print(key);
 		}

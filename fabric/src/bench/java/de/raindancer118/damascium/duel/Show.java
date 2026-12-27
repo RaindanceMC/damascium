@@ -61,7 +61,7 @@ final class Show {
 		var screen = game.getOverlay() != null ? "overlay"
 				: game.screen == null ? "none" : NAMES.getOrDefault(game.screen.getClass(), game.screen.getClass().getSimpleName());
 		if (!screen.equals(lastScreen)) {
-			System.out.printf("SHOW %.2f s %s%n", (now - START) / 1e9, screen);
+			System.out.println("SHOW %.2f s %s".formatted((now - START) / 1e9, screen));
 			lastScreen = screen;
 		}
 		if (LOADING.contains(screen)) {

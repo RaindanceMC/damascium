@@ -57,11 +57,12 @@ public final class CardMemory {
 		boolean isOurs = Loader.isLoaded("damascium");
 		BUFFERS.forEach((buffer, name) -> sums.merge(name, isOurs ? ComputeDevice.filled(buffer) : buffer.size(), Long::sum));
 		PICTURES.forEach((picture, name) -> sums.merge("picture " + name, bytes(picture), Long::sum));
-		System.out.printf("DUEL %-22s card %s%n", key, isOurs ? Switches.sections() : "without us");
+		System.out.println("DUEL %-22s card %s".formatted(key, isOurs ? Switches.sections() : "without us"));
 		sums.entrySet().stream().filter(part -> part.getValue() >= MEGABYTE).sorted(Map.Entry.<String, Long>comparingByValue().reversed())
-				.forEach(part -> System.out.printf("DUEL %-22s card   %-48s %7.1f MB%n", key, part.getKey(), part.getValue() / MEGABYTE));
+				.forEach(part -> System.out
+						.println("DUEL %-22s card   %-48s %7.1f MB".formatted(key, part.getKey(), part.getValue() / MEGABYTE)));
 		double small = sums.values().stream().filter(bytes -> bytes < MEGABYTE).mapToLong(bytes -> bytes).sum() / MEGABYTE;
-		System.out.printf("DUEL %-22s card   %-48s %7.1f MB%n", key, "smaller ones", small);
-		System.out.printf("DUEL %-22s card   %s%n", key, heaps.get());
+		System.out.println("DUEL %-22s card   %-48s %7.1f MB".formatted(key, "smaller ones", small));
+		System.out.println("DUEL %-22s card   %s".formatted(key, heaps.get()));
 	}
 }
