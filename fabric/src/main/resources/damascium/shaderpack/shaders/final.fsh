@@ -162,7 +162,8 @@ void main() {
 		light = throughWater(light, away, normalize(toScene(view)));
 	}
 #if LIGHT_SHAFTS > 0 || NETHER_STORM > 0 || LIGHT_FOG > 0
-	light += textureLod(colortex5, uv, 0.0).rgb;
+	// In front of the sky a shadow takes away light, with strong beams more than there is
+	light = max(light + textureLod(colortex5, uv, 0.0).rgb, 0.0);
 #endif
 #if BLOOM > 0
 	light = mix(light, softLook(colortex11, uv, 0.0), 0.075 * BLOOM / 100.0 * (isEyeInWater == 1 ? 2.5 : 1.0));
