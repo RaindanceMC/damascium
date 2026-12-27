@@ -17,10 +17,14 @@ float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec2 saturate(vec2 x) { return clamp(x, 0.0, 1.0); }
 vec3 saturate(vec3 x) { return clamp(x, 0.0, 1.0); }
 float square(float x) { return x * x; }
+vec2 square(vec2 x) { return x * x; }
+
 // Down to which height the colors of the sky go on, in degrees. The air in front of the land has them too
 const float SKY_LOW = -10.0;
 
-vec2 square(vec2 x) { return x * x; }
+// For what a program takes from its own last picture. A broken number would stay in there for good
+vec3 sound(vec3 light) { return any(isnan(light)) || any(isinf(light)) ? vec3(0.0) : light; }
+
 float luminance(vec3 color) { return dot(color, vec3(0.2126, 0.7152, 0.0722)); }
 
 // Between the numbers of a texture and amounts of light

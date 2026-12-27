@@ -40,7 +40,7 @@ vec2 placeBefore(vec3 scene) {
 
 vec4 smoothed(vec3 light, vec3 scene, vec3 direction) {
 	vec2 old = placeBefore(direction * min(length(scene), 60.0));
-	return vec4(old == clamp(old, 0.0, 1.0) ? mix(light, textureLod(colortex5, old, 0.0).rgb, 0.86) : light, 1.0);
+	return vec4(old == clamp(old, 0.0, 1.0) ? mix(light, sound(textureLod(colortex5, old, 0.0).rgb), 0.86) : light, 1.0);
 }
 
 #if NETHER_STORM > 0

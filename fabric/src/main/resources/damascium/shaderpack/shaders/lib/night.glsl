@@ -17,7 +17,7 @@ float random(vec2 cell) {
 }
 
 vec3 nightAt(vec3 direction) {
-	return textureLod(colortex9, direction.xz / (1.0 + max(direction.y, 0.0)) * DISC + 0.5, 0.0).rgb;
+	return sound(textureLod(colortex9, direction.xz / (1.0 + max(direction.y, 0.0)) * DISC + 0.5, 0.0).rgb);
 }
 
 float nightIs(vec3 sun) {

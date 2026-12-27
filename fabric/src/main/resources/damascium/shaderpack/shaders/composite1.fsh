@@ -100,7 +100,7 @@ void main() {
 	vec3 spread = sqrt(max(squares / 9.0 - mean * mean, 0.0)) * 1.25;
 	vec3 fresh = isEnlarged() ? close / max(weights, 1e-4) : toTones(tamed(texelFetch(colortex2, at, 0).rgb));
 	if (old == clamp(old, 0.0, 1.0)) {
-		vec3 history = toTones(tamed(sharpLook(colortex3, old, window)));
+		vec3 history = toTones(tamed(sound(sharpLook(colortex3, old, window))));
 		// What none of the neighbours looks like any more was something else
 		vec3 off = history - mean;
 		vec3 parts = abs(off / max(spread, 1e-4));

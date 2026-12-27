@@ -158,7 +158,6 @@ public class OwnPackTest {
 		assertEquals(Set.of("BLOOM", "LIGHT_FOG", "LIGHT_REACH", "RAY_LIGHT"), numbers);
 	}
 
-	/** An option that nobody can find is of no use, and one without a name looks like a mistake. */
 	/** The first picture is made of what lies in the buffers 0 and 1, and whatever draws elsewhere before that is lost. */
 	@Test
 	void everythingBeforeTheLightIsLit() throws IOException {
@@ -175,6 +174,37 @@ public class OwnPackTest {
 		}
 	}
 
+	/**
+	 * Drivers do hand over broken numbers now and then. In what a program makes of its own last picture they would stay for good, and
+	 * blending keeps them even where it counts the old color as nothing.
+	 */
+	@Test
+	void brokenNumbersDoNotStay() throws IOException {
+		int found = 0;
+		try (var pack = open(Map.of(), true)) {
+			for (var dimension : DIMENSIONS) {
+				for (var pass : List.of(Pass.PREPARE, Pass.DEFERRED, Pass.COMPOSITE)) {
+					for (var step : pack.dimension(dimension).steps(pass)) {
+						var program = step.program();
+						if (program == null) {
+							continue;
+						}
+						assertTrue(program.blend == null || program.blend.equals(Blend.OFF), program.name + " mixes by blending");
+						var source = Files.readString(PACK.resolve("shaders/" + program.name + ".fsh"));
+						for (int buffer : program.drawBuffers) {
+							for (var line : source.lines().filter(line -> line.matches(".*\\(colortex" + buffer + "\\b.*")).toList()) {
+								found++;
+								assertTrue(line.contains("sound(") || line.contains("textureSize("), program.name + ": " + line.strip());
+							}
+						}
+					}
+				}
+			}
+		}
+		assertTrue(found >= 3 * DIMENSIONS.size(), found + " looks at the last picture");
+	}
+
+	/** An option that nobody can find is of no use, and one without a name looks like a mistake. */
 	@Test
 	void everyOptionHasAPlaceAndANameInBothLanguages() throws IOException {
 		try (var pack = open(Map.of(), true)) {

@@ -11,7 +11,7 @@ uniform bool hasSkylight;
 in vec2 uv;
 
 /* RENDERTARGETS: 9 */
-layout(location = 0) out vec4 light;
+layout(location = 0) out vec3 light;
 
 const int PLACES_ALONG = 28;
 
@@ -86,15 +86,12 @@ void main() {
 		discard;
 	}
 	vec3 direction = vec3(disc * 2.0, 1.0 - out_).xzy / (1.0 + out_);
-	if (!hasSkylight) {
-		light = vec4(END_NEBULA > 0 ? endNebula(direction) * END_NEBULA / 100.0 : vec3(0.0), 0.12);
-		return;
-	}
 	vec3 color = vec3(0.0);
-	float tonight = auroraTonight();
-	if (tonight > 0.0) {
+	if (!hasSkylight) {
+		color = END_NEBULA > 0 ? endNebula(direction) * END_NEBULA / 100.0 : color;
+	} else if (auroraTonight() > 0.0) {
 		float dither = ditherAt(gl_FragCoord.xy + 5.588238 * float(frameCounter / 4 & 63));
-		color += aurora(direction, dither) * tonight;
+		color = aurora(direction, dither) * auroraTonight();
 	}
-	light = vec4(color, 0.12);
+	light = mix(sound(texelFetch(colortex9, ivec2(gl_FragCoord.xy), 0).rgb), color, 0.12);
 }
