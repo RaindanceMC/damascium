@@ -316,6 +316,8 @@ public final class Duel {
 			flying = null;
 			if (game.options.renderDistance().get() != distance) {
 				game.options.renderDistance().set(distance);
+				// Otherwise the server keeps to what the file with the options says
+				game.options.broadcastOptions();
 			}
 			command("execute positioned " + spot.x + " 0 " + spot.z + " run tp @a ~ 250 ~");
 			seconds(5);
@@ -382,7 +384,8 @@ public final class Duel {
 			STEPS.add(() -> shoot(image -> save(image, spot.name + "-rd" + distance)));
 			STEPS.add(() -> {
 				unfreeze(game);
-				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt")));
+				System.out.println("DUEL " + key + " memory " + Costs.memory(OUT.resolve(key.replace('/', '-') + "-heap.txt"))
+						+ (Loader.isLoaded("damascium") ? ", terrain " + Switches.sections() : ""));
 				CardMemory.print(key);
 			});
 			if (!stage.isEmpty()) {
