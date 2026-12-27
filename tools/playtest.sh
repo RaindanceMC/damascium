@@ -2,7 +2,7 @@
 # Startup test: starts the game with the finished jar, creates a world and compares every pixel Damascium draws with the picture it
 # gets without leaving anything out. Needs a display with OpenGL 4.5, on a server for example:
 # LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
-# LOADER=neoforge plays the build for NeoForge. LOADER=fabric-26 or neoforge-26 with GAME=-Pminecraft_version=26.3 plays newer versions, there only the first of these comparisons. WITH=<folder with jars> adds other mods to Fabric. GAME="-Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21" plays that version of Minecraft.
+# LOADER=neoforge plays the build for NeoForge. LOADER=fabric-26 or neoforge-26 with GAME=-Pminecraft_version=26.3 plays newer versions, there only the first of these comparisons and one of land beyond the render distance. WITH=<folder with jars> adds other mods to Fabric. GAME="-Pminecraft_version=1.21 -Pfabric_api_version=0.102.0+1.21" plays that version of Minecraft.
 # Then as an old graphics card draws it, and with the shader pack in tools/playtest/pack, which paints the terrain pink, once with Minecraft drawing the terrain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -38,7 +38,14 @@ proof() {
 }
 start -Dduel.proof=true
 proof
-if [[ $loader = *-26 ]]; then echo "startup test passed"; exit; fi
+if [[ $loader = *-26 ]]; then
+	# Once more with land beyond the render distance, which has a list and a test of its own
+	out=$all/far; mkdir -p "$out" "$all/game/config"; echo 'horizon=32' > "$all/game/config/damascium.properties"
+	SPOTS=far start -Dduel.proof=true
+	proof
+	grep -aq ' far away ' "$out/run.log" || fail "there was no land far away"
+	echo "startup test passed"; exit
+fi
 # Few sections need no test for what is hidden, so ask for it
 start -Dduel.proof=true -Dduel.direct=false
 proof

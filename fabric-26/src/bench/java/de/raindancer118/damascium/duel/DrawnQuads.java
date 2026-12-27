@@ -20,6 +20,10 @@ public final class DrawnQuads {
 	/** What the graphics card found last, null if it never looked. */
 	private static GpuBuffer found;
 
+	/** Blocks of quads beyond the render distance, in the picture that is being put together and in the last one. */
+	private static int farBlocks;
+	private static int lastFarBlocks;
+
 	private DrawnQuads() {}
 
 	public static void nextFrame() {
@@ -34,6 +38,21 @@ public final class DrawnQuads {
 				listed += MemoryUtil.memGetInt(commands + (long) i * COMMAND_BYTES) / 6;
 			}
 		}
+	}
+
+	public static void addFar(int blocks) {
+		farBlocks += blocks;
+	}
+
+	/** Everything far away is listed for this picture. */
+	public static void endFar() {
+		lastFarBlocks = farBlocks;
+		farBlocks = 0;
+	}
+
+	/** @return how many blocks of quads beyond the render distance were in the last picture */
+	static int far() {
+		return lastFarBlocks;
 	}
 
 	/** The graphics card finds out in this frame what is hidden. */

@@ -1,0 +1,4 @@
+# name x z heightAboveGround yaw pitch
+# High enough to see over the hills, and once down onto the border between the blocks and the land behind them
+far 0.3 0.6 60 0 10
+border 0.3 0.6 90 0 50

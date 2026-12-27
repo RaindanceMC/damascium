@@ -22,6 +22,8 @@ final class Proof {
 	private static final int MOST_PLACES = 20;
 	/** Fewer different numbers than this are a picture of nothing. */
 	private static final int FEWEST = 100;
+	/** Beyond the render distance they are counted in blocks. */
+	private static final int QUADS_PER_BLOCK = 32;
 
 	/** One picture, and what else is known about it. */
 	private static final class Frame {
@@ -30,10 +32,15 @@ final class Proof {
 		int[] depths;
 		/** -1 if nobody knows. */
 		long quads = -1;
+		/** Beyond the render distance, in blocks. */
+		int farQuads;
+		String land;
 
 		/** Of the last frame. */
 		void take() {
 			Duel.shoot(taken -> image = taken);
+			farQuads = DrawnQuads.far();
+			land = FarLand.now();
 			if (Loader.isLoaded("damascium")) {
 				Duel.awaited += 2;
 				Depths.read(numbers -> {
@@ -56,6 +63,8 @@ final class Proof {
 	private boolean isAnyOther;
 	private long quads;
 	private long allQuads;
+	private long farQuads;
+	private long allFarQuads;
 
 	private Proof() {}
 
@@ -99,12 +108,17 @@ final class Proof {
 		views++;
 		boolean isWholeWanted = Duel.KEEP;
 		long most = 0;
+		int mostFar = 0;
 		for (int i = 0; i < FRAMES; i++) {
 			var frame = some.get(i);
 			var called = name + "-without" + (i == 0 ? "" : "-" + (i + 1));
 			compareDepths(called, frame.depths, whole);
 			isAnyUnknown |= frame.quads < 0 || whole.quads < 0;
 			most = Math.max(most, frame.quads);
+			mostFar = Math.max(mostFar, frame.farQuads);
+			if (!frame.land.equals(whole.land)) {
+				System.out.println("DUEL %s FAILED, the land far away has changed: %s, then %s".formatted(called, frame.land, whole.land));
+			}
 			int count = differing(frame.image.getPixels(), whole.image.getPixels());
 			different += count;
 			worst = Math.max(worst, count);
@@ -118,6 +132,8 @@ final class Proof {
 		}
 		quads += most;
 		allQuads += whole.quads;
+		farQuads += mostFar;
+		allFarQuads += whole.farQuads;
 		// A picture of nothing would always be right
 		if (Arrays.stream(whole.image.getPixels()).distinct().limit(FEWEST).count() < FEWEST) {
 			System.out.println("DUEL " + name + " FAILED, there is nothing in the picture");
@@ -161,7 +177,9 @@ final class Proof {
 		if (!Loader.isLoaded("damascium")) {
 			return pixels;
 		}
-		return pixels + ", %d depths differ, %,d quads instead of %,d%s, %s".formatted(depths, quads, allQuads, verdict(),
+		var far = allFarQuads == 0 ? ""
+				: ", far away %,d instead of %,d".formatted(farQuads * QUADS_PER_BLOCK, allFarQuads * QUADS_PER_BLOCK);
+		return pixels + ", %d depths differ, %,d quads instead of %,d%s%s, %s".formatted(depths, quads, allQuads, far, verdict(),
 				Switches.sections());
 	}
 
@@ -170,7 +188,7 @@ final class Proof {
 			return ", FAILED, nobody knows all of that";
 		}
 		// Two pictures drawn in the same way would always be alike
-		if (allQuads <= quads) {
+		if (allQuads <= quads || allFarQuads > 0 && allFarQuads <= farQuads) {
 			return ", FAILED, that is not everything";
 		}
 		return depths > 0 ? ", FAILED, there is a hole in the terrain" : isAnyOther ? ", FAILED, too many colors differ" : "";

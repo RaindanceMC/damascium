@@ -219,6 +219,7 @@ jobs:
             fabric-26/build/playtest/*.log
             fabric-26/build/playtest/*.txt
             fabric-26/build/playtest/*.png
+            fabric-26/build/playtest/far/*
             fabric-26/build/playtest/game/crash-reports
 
   # The same sources once more. Its tests run in NeoForge's Minecraft, with our mixins
@@ -269,6 +270,7 @@ jobs:
             neoforge-26/build/playtest/*.log
             neoforge-26/build/playtest/*.txt
             neoforge-26/build/playtest/*.png
+            neoforge-26/build/playtest/far/*
             neoforge-26/build/playtest/game/crash-reports
 
   # The older companion for Distant Horizons and Iris. Its startup test, tools/playtest-companion.sh, needs a real graphics card

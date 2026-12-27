@@ -172,7 +172,7 @@ public final class Duel {
 			return;
 		}
 		if (waitForWorld) {
-			boolean built = game.levelRenderer.hasRenderedAllSections();
+			boolean built = game.levelRenderer.hasRenderedAllSections() && FarLand.isThere();
 			if (!built) {
 				lastBusy = now;
 			}
