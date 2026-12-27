@@ -264,6 +264,7 @@ shading/DistantMesh	FarPack	FarTerrain
 shading/DistantRenderer	FarPack	FarTerrain
 shading/Distant	FarPack.isPossible() ? List.of()	FarPack.isPossible() ? List.of("damascium_Place")
 shading/Distant	Sources.lines(FarPack.inputs(	Sources.lines((Distance.isOwn() ? "" : FarPack.FOREIGN) + FarPack.inputs(
+shading/DistantTerrainTest	(Distance.isOwn() ? "" : FarPack.FOREIGN) + 	
 shading/Distant	RenderSystem.defaultBlendFunc()	GameState.blendFuncSeparate(770, 771, 1, 0)
 shading/Terrain	Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).id	GameState.setTerrain()
 shading/Terrain	VertexMarks.stage(stageBefore);	VertexMarks.stage(stageBefore); GameDraw.forget();
