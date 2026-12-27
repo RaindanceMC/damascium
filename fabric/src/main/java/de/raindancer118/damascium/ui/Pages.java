@@ -755,6 +755,7 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		return new Pages("Damascium", whoDraws(), Icon.DAMASCIUM, List.of(List.of(
 				own("renderer", () -> settings.renderer, value -> {
 					settings.renderer = value;
+					Horizon.restart();
 					game.levelRenderer.allChanged();
 				}),
 				own("hiddenMobs", () -> settings.hiddenMobs, value -> settings.hiddenMobs = value),

@@ -200,9 +200,9 @@ public final class Horizon {
 		return current;
 	}
 
-	/** Whether there is one in every world that has a sky. */
+	/** Whether there is one in every world that has a sky. Minecraft cannot draw it, so it goes together with our renderer. */
 	public static boolean isOn() {
-		return Settings.get().horizon > 0 && isPossible();
+		return Settings.get().horizon > 0 && Settings.get().renderer && isPossible();
 	}
 
 	public static boolean isPossible() {

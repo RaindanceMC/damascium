@@ -62,7 +62,7 @@ public final class Studio {
 
 	static final String FOLDER = System.getProperty("duel.studio");
 	/** Settings after which the far landscape starts over, as in the screen for them. */
-	private static final Set<String> REOPENED = Set.of("horizon", "sketches", "explores");
+	private static final Set<String> REOPENED = Set.of("horizon", "sketches", "explores", "renderer");
 	private static final double PAUSE = 0.2;
 
 	/** Whether all players do. */
