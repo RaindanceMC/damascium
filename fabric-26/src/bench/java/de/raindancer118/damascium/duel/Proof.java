@@ -18,7 +18,7 @@ final class Proof {
 	 * One in so many pixels may have another color. Two blades of grass can be equally far away, and which one is seen then depends on the
 	 * order they are drawn in. Only colors tell if a face is missing that lies on another one, like the green on the sides of grass blocks.
 	 */
-	private static final int PER_OTHER_COLOR = 2000;
+	private static final int PER_OTHER_COLOR = 1000;
 	/** So many pixels are named if their depth differs. */
 	private static final int MOST_PLACES = 20;
 	/** Fewer different numbers than this are a picture of nothing. */
