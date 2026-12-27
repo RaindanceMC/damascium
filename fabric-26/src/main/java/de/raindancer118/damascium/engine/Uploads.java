@@ -62,19 +62,23 @@ final class Uploads {
 		if (copies.isEmpty()) {
 			return;
 		}
-		if (card == null) {
-			var encoder = device.createCommandEncoder();
-			for (var copy : copies) {
-				encoder.copyToBuffer(copy.from, copy.to.slice(copy.offset, copy.from.length()));
+		try {
+			if (card == null) {
+				var encoder = device.createCommandEncoder();
+				for (var copy : copies) {
+					encoder.copyToBuffer(copy.from, copy.to.slice(copy.offset, copy.from.length()));
+				}
+			} else {
+				var work = card.work();
+				for (var copy : copies) {
+					work.copy(copy.from.buffer(), copy.from.offset(), copy.to, copy.offset, copy.from.length());
+				}
+				work.finish();
 			}
-		} else {
-			var work = card.work();
-			for (var copy : copies) {
-				work.copy(copy.from.buffer(), copy.from.offset(), copy.to, copy.offset, copy.from.length());
-			}
-			work.finish();
+		} finally {
+			// Or it would fail with each picture from now on
+			forget();
 		}
-		forget();
 	}
 
 	/** Drops everything since the last time. What it was copied to does not count any more. */

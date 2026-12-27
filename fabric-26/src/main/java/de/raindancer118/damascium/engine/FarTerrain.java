@@ -330,6 +330,16 @@ public final class FarTerrain {
 		}
 	}
 
+	/**
+	 * To be called at the end of each picture. Distant Horizons hands over faces in any of them, also where none are drawn, and what waits
+	 * in {@link Uploads} does not outlive the picture.
+	 */
+	public static void sendRest() {
+		if (only != null) {
+			only.uploads.flush();
+		}
+	}
+
 	/** Sends everything that the next picture needs. Not while a render pass is open. */
 	void flush() {
 		var changes = FarTextures.changes();

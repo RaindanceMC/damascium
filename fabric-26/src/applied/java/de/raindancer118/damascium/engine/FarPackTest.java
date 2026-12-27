@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.engine;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -262,6 +263,28 @@ class FarPackTest {
 				int wrong = different(whole, drawSea(bindProgram, end));
 				assertTrue(wrong <= SIZE * SIZE / 1000, wrong + " pixels are different");
 			}
+		}
+	}
+
+	/** Distant Horizons also hands over faces while nothing far away is drawn. */
+	@Test
+	void facesOutliveThePictureTheyCameIn(@TempDir Path folder) throws Exception {
+		try (var opened = prepare(folder)) {
+			var water = opened.dimension("minecraft:overworld").terrain(ProgramId.WATER)
+					.translate(DistantInputs.waterNearby(Texts.lines(FarPack.sharedInputs()), false), AlphaTest.OFF);
+			var bindProgram = binding(water, withoutDepth());
+			var pictures = new int[2][];
+			for (int i = 0; i < pictures.length; i++) {
+				FarTerrain.get().beginList();
+				FarTerrain.get().list(sea(new Random(7)), 900, 0, -2256);
+				if (i == 1) {
+					FarTerrain.sendRest();
+					Software.submitAll();
+				}
+				pictures[i] = drawSea(bindProgram, 0);
+			}
+			assertTrue(Arrays.stream(pictures[0]).anyMatch(pixel -> pixel != 0));
+			assertArrayEquals(pictures[0], pictures[1]);
 		}
 	}
 
