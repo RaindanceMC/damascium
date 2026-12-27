@@ -146,7 +146,7 @@ public final class Horizon {
 	private final LongArrayList emptyTiles = new LongArrayList();
 	/** Those that stand in for finer ones, but were built for a place further away. */
 	private final LongArrayList undivided = new LongArrayList();
-	/** All tiles that made a difference, the coarse ones first. */
+	/** All tiles that made a difference. The coarse ones come first if a server is asked for them. */
 	private final LongArrayList lookedAt = new LongArrayList();
 	/** Whether any of these tiles may still have to be built. */
 	private boolean isAnyMissing;
@@ -592,7 +592,9 @@ public final class Horizon {
 		lookedAt.clear();
 		undivided.clear();
 		tree.select(camera.x, camera.z, reach, selectedCell);
-		lookedAt.sort((first, second) -> Integer.compare(TileKey.level(second), TileKey.level(first)));
+		if (remote != null) {
+			lookedAt.sort((first, second) -> Integer.compare(TileKey.level(second), TileKey.level(first)));
+		}
 		drawnTiles.clear();
 		drawnTiles.addAll(tree.drawn);
 		drawnTiles.unstableSort((first, second) -> Double.compare(distance(first), distance(second)));

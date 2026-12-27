@@ -94,7 +94,8 @@ final class TileTree {
 
 	/** @return the {@link Parts} of a tile in {@link #drawn} that others are drawn in */
 	int finer(long tile) {
-		return finer.get(tile);
+		// Asked for every tile in every picture, and most of the time nothing stands in
+		return finer.isEmpty() ? 0 : finer.get(tile);
 	}
 
 	/** @return whether this tile is too coarse for where it is, and even one of the next finer level would be */
