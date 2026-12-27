@@ -50,7 +50,7 @@ quarter, or keeps it as it is if that is enough. Most of a landscape is not in v
 any more. Otherwise step 1 would draw what lies there now as if it was of the kind that was there before: water as ground, for one picture. ∎
 
 *Depth first.* A pack may do a lot for a pixel, and far away faces cover each other many times over. So `FarTerrain` may go through all three steps with programs that only write the depth, and then draw the colors of all it has found. That is lemma 10 of `docs/PROOF.md`: what is left in front has exactly the depth that is there. Where two faces have the same
-depth in a pixel, the later one wins, and which one that is can depend on the way. This only happens along the edge that both share. `Trial` measures both ways and takes the faster one.
+depth in a pixel, the later one wins, and which one that is can depend on the way. This only happens along the edge that both share. `Trial` measures both ways and takes the faster one. A second one does the same for the colors, which can also come pixel by pixel (5).
 
 *The depth stays exact.* Packs read the depth of the far terrain where the near one covers it, too, for shadows that reach from there into the picture. So the depth of the near terrain never decides here what is left out.
 

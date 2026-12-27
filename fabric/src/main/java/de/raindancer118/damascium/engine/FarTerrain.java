@@ -115,7 +115,7 @@ public final class FarTerrain {
 	 * @param ofFaces draw everything at once
 	 * @param ofDepth leave out the same pixels and write the same depth, but no color, so that the others only have to work for what is
 	 * seen
-	 * @param ofPixels color everything that these have marked, without any face. See docs/proof/far.md, 5
+	 * @param ofPixels color everything that these have marked, without any face, instead of the first ones. See docs/proof/far.md, 5
 	 */
 	public record Ways(Programs ofFaces, Programs ofDepth, Programs ofPixels) {}
 
@@ -173,6 +173,9 @@ public final class FarTerrain {
 	/** Whether the depth comes first. */
 	private final Trial trial = new Trial();
 	private final GpuStopwatch stopwatch = new GpuStopwatch(trial::took);
+	/** Whether pixels get their colors without any face once the depth is there. It takes longer if a pack does little for a pixel. */
+	private final Trial colorTrial = new Trial();
+	private final GpuStopwatch colorStopwatch = new GpuStopwatch(colorTrial::took);
 	private final Buffer indices = TerrainRenderer.quadIndices(QuadLists.CHUNK);
 	private final int vertexArray = GL45C.glCreateVertexArrays();
 	/** Draws and runs of blocks, new in every picture. */
@@ -518,27 +521,46 @@ public final class FarTerrain {
 		}
 		if (depthFirst) {
 			findVisible(ways.ofDepth, picture, depthTexture);
-			if (ways.ofPixels == null) {
-				drawColors(ways.ofFaces, picture);
-			} else {
-				colorPixels(ways.ofPixels, picture);
-			}
+			colorFaster(ways, picture);
 		} else {
 			findVisible(ways.ofFaces, picture, depthTexture);
 		}
 		stopwatch.stop();
 	}
 
+	/** Once the depth is there: either every pixel once, or the faces again. */
+	private void colorFaster(Ways ways, Picture picture) {
+		if (ways.ofPixels == null) {
+			drawColors(ways.ofFaces, picture);
+			return;
+		}
+		colorTrial.look(picture.viewpoint.view());
+		boolean arePixels = colorTrial.second();
+		if (colorTrial.wantsTime()) {
+			colorStopwatch.start(arePixels);
+		}
+		if (arePixels) {
+			colorPixels(ways.ofPixels, picture);
+		} else {
+			drawColors(ways.ofFaces, picture);
+		}
+		colorStopwatch.stop();
+	}
+
 	private void drawColors(Programs with, Picture picture) {
-		bindListed(with.solid, SOLID, picture);
-		RenderSystem.depthMask(false);
-		VisibleQuads.draw(visible.next, SOLID);
+		drawColors(with.solid, SOLID, picture);
 		if (with.plants != null) {
-			bindListed(with.plants, PLANTS, picture);
-			RenderSystem.depthMask(false);
-			VisibleQuads.draw(visible.next, PLANTS);
+			drawColors(with.plants, PLANTS, picture);
 		}
 		RenderSystem.depthMask(true);
+		RenderSystem.depthFunc(GL11C.GL_LEQUAL);
+	}
+
+	private void drawColors(IntSupplier bindProgram, int layer, Picture picture) {
+		bindListed(bindProgram, layer, picture);
+		RenderSystem.depthMask(false);
+		RenderSystem.depthFunc(GL11C.GL_EQUAL);
+		VisibleQuads.draw(visible.next, layer);
 	}
 
 	private void colorPixels(Programs with, Picture picture) {
