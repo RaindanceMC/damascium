@@ -1,0 +1,144 @@
+com.mojang.renderpearl.api.GpuFormat com.mojang.blaze3d.textures.TextureFormat
+com.mojang.renderpearl.api.pipeline.IndexType com.mojang.blaze3d.vertex.VertexFormat$IndexType
+com.mojang.renderpearl.api.pipeline.PrimitiveTopology com.mojang.blaze3d.vertex.VertexFormat$Mode
+net.minecraft.client.gui.Hud net.minecraft.client.gui.Gui
+net.minecraft.client.renderer.extract.LevelExtractor net.minecraft.client.renderer.LevelRenderer
+net.minecraft.world.entity.EntityTypes net.minecraft.world.entity.EntityType
+net.minecraft.client.OptionInstance$ValueUpdateListener java.util.function.Consumer
+getFormat().blockSize() getFormat().pixelSize()
+net.minecraft.world.entity.monster.cubemob.Slime	net.minecraft.world.entity.monster.Slime
+.gui.hud.isHidden()	.options.hideGui
+.gui.overlay()	.getOverlay()
+GameRenderer.nightVisionScale(	GameRenderer.getNightVisionScale(
+.levelExtractor.allChanged()	.levelRenderer.allChanged()
+format.getElements().stream().map(element -> element.name()).toList()	format.getElementAttributeNames()
+.drawState().primitiveTopology()	.drawState().mode()
+._disableBlend(0)	._disableBlend()
+._enableBlend(0)	._enableBlend()
+.gui.screen()	.screen
+.gui.setOverlay(	.setOverlay(
+.gui.hud.	.gui.
+gui.hud.getChat()	gui.getChat()
+.gameRenderer.mainRenderTarget()	.getMainRenderTarget()
+.mainCamera()	.getMainCamera()
+from.height, from.getColorTexture().getFormat(), null)	from.height, false)
+ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_COLOR)	ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_COLOR)
+.withPrimitiveTopology(Mode.TRIANGLES)	.withVertexFormat(com.mojang.blaze3d.vertex.DefaultVertexFormat.EMPTY, Mode.TRIANGLES)
+lightMap.draw(3, 1, 3 * step, 0)	lightMap.draw(3 * step, 3)
+.modeCount()	.getModeCount()
+.mode(n)	.getMode(n)
+.indexOfMode(mode)	.getVideoModeIndex(mode)
+new SignRenderState.SignTransformations(damascium$with(	new SignRenderState.SignTransformations(damascium$with(swung, state.transformations.body()), damascium$with(
+collector.submitMovingBlock(pose, new MovingPart(level, moving, part), 0)	collector.submitMovingBlock(pose, new MovingPart(level, moving, part))
+game.level.tickWeatherEffects()	game.levelRenderer.tick(game.gameRenderer.getMainCamera())
+renderer.update(minecraft.getDeltaTracker())	renderer.update(minecraft.getDeltaTracker(), true)
+renderer.mainRenderTarget()	minecraft.getMainRenderTarget()
+minecraft.showDebugChat(text)	minecraft.gui.getChat().addClientSystemMessage(text)
+RenderSystem.getModelViewMatrixCopy()	RenderSystem.getModelViewMatrix()
+Blocks.STAINED_GLASS.red()	Blocks.RED_STAINED_GLASS
+Blocks.CARPET.white()	Blocks.WHITE_CARPET
+damascium$showTooltip(GuiGraphicsExtractor graphics)	damascium$tooltip()
+damascium$showTooltip(graphics)	damascium$tooltip().refreshTooltipForNextRenderPass(graphics, mouseX, mouseY, isHovered, widget.isFocused(), area)
+mixin/ui/AbstractWidgetAccessor	@Invoker("extractTooltipForNextRenderPass")	@Accessor("tooltip")
+mixin/ui/AbstractWidgetAccessor	void damascium$tooltip()	net.minecraft.client.gui.components.WidgetTooltipHolder damascium$tooltip()
+mixin/ui/GuiMixin	@Mixin(Gui.class)	@Mixin(Minecraft.class)
+mixin/ui/GuiMixin	private Screen screen;	public Screen screen;
+mixin/ui/MinecraftMixin	Lcom/mojang/blaze3d/systems/CommandEncoder;submit()V	Lcom/mojang/blaze3d/systems/RenderSystem;flipFrame(Lcom/mojang/blaze3d/TracyFrameCapture;)V
+mixin/effects/SplashesMixin	@Mixin(ClientLevel.class)	@Mixin(net.minecraft.client.renderer.WeatherEffectRenderer.class)
+mixin/effects/SplashesMixin	"tickWeatherEffects"	"tickRainParticles"
+mixin/effects/WeatherEffectRendererMixin	Lnet/minecraft/client/multiplayer/ClientLevel;getPrecipitationAt(Lnet/minecraft/core/BlockPos;)	Lnet/minecraft/client/renderer/WeatherEffectRenderer;getPrecipitationAt(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)
+mixin/models/GuiEntityRendererMixin	Lnet/minecraft/client/renderer/SubmitNodeCollector;)V	)V
+mixin/quality/LightmapMixin	draw(IIII)V	draw(II)V
+card/TitlePictureTest	Bare.put(renderer, GameRenderer.class, RenderTarget.class,	Bare.put(game, Minecraft.class, RenderTarget.class,
+mixin/quality/ScreenEffectRendererMixin	"submitFire"	"renderFire"
+mixin/quality/ScreenEffectRendererMixin	SubmitNodeCollector	MultiBufferSource
+.RGBA8_UNORM	.RGBA8
+engine/Mood	import com.mojang.blaze3d.platform.BlendFactor;	import com.mojang.blaze3d.platform.DestFactor; import com.mojang.blaze3d.platform.SourceFactor;
+engine/Mood	new BlendFunction(BlendFactor.DST_COLOR, BlendFactor.SRC_COLOR)	new BlendFunction(SourceFactor.DST_COLOR, DestFactor.SRC_COLOR)
+engine/Overhead	writeToTexture(texture, part, level,	writeToTexture(texture, part, NativeImage.Format.RGBA, level,
+mixin/quality/SkyRendererMixin	Optional.empty(), target	OptionalInt.empty(), target
+mixin/quality/SkyRendererMixin	import java.util.Optional;	import java.util.OptionalInt;
+engine/ScreenPass	Optional.ofNullable(blending), to, 	Optional.ofNullable(blending), 
+mixin/quality/BlockEntityRenderStateMixin	Lnet/minecraft/util/LightCoordsUtil;getLightCoords(	Lnet/minecraft/client/renderer/LevelRenderer;getLightCoords(
+ground/GuessedSurface	pos -> biome, biomes,	pos -> biome, biomes,
+ground/GuessedSurface	new WorldGenerationContext(generator, world));	new WorldGenerationContext(generator, world));
+ground/GuessedSurface	water, x, height - depth, z);	water, x, height - depth, z);
+ground/GuessedTrees	SimpleRandomFeatureConfiguration	SimpleRandomFeatureConfiguration
+ground/GuessedTrees	some.features)	some.features)
+ground/GuessedTrees	one.feature.value(), tries * one.chance,	one.feature.value(), tries * one.chance,
+ground/GuessedTrees	1 - one.chance;	1 - one.chance;
+ground/GuessedTrees	some.defaultFeature.value()	some.defaultFeature.value()
+ground/GuessedTrees	any.features.size();	any.features.size();
+ground/GuessedTrees	any.features.forEach(one -> collect(one.value(), each, trees));	any.features.forEach(one -> collect(one.value(), each, trees));
+shading/	GlStateManager.BLEND	GlStateManager.BLEND
+shading/ScreenQuad	var mask = GlStateManager.COLOR_MASK;	int mask = GlStateManager.COLOR_MASK;
+shading/JoinedDepth	Minecraft.getInstance().getMainRenderTarget().bindWrite(false)	GameState.bind(Minecraft.getInstance().getMainRenderTarget())
+shading/Shading	game.getMainRenderTarget().bindWrite(true)	GameState.bind(game.getMainRenderTarget())
+ui/ShaderOverlay	public boolean isPauseScreen()	public boolean isPauseScreen()
+shading/Shading	glGetString(GL_VERSION),	glGetString(GL_VERSION),
+shading/Shading	glGetString(GL_SHADING_LANGUAGE_VERSION)	glGetString(GL_SHADING_LANGUAGE_VERSION)
+shading/Shading	glGetString(GL_VENDOR)	glGetString(GL_VENDOR)
+shading/Shading	glGetString(GL_RENDERER)	glGetString(GL_RENDERER)
+shading/Shading	int count = glGetInteger(GL_NUM_EXTENSIONS);	int count = glGetInteger(GL_NUM_EXTENSIONS);
+shading/Passes	"always_on_top"	"late_debug"
+mixin/shading/ScreenEffectRendererMixin	"submitWater"	"renderWater"
+shading/FrameTest	Frame.begin(0, null, null, null, null)	Frame.begin(0, null, null, null, null, null)
+shading/SourcesTest	format.contains(VertexFormatElement.NORMAL)	format.contains(VertexFormatElement.NORMAL)
+shading/SourcesTest	entity.getElementAttributeNames()	entity.getElementAttributeNames()
+shading/Terrain	VertexMarks.stage(stageBefore);	VertexMarks.stage(stageBefore); GameState.forgetProgram();
+card/LateTarget	blitAndBlendToTexture(GpuTextureView output)	blitAndBlendToTexture(GpuTextureView output)
+card/LateTarget	super.blitAndBlendToTexture(output)	super.blitAndBlendToTexture(output)
+card/LateTargetTest	.blitAndBlendToTexture(null)	.blitAndBlendToTexture(null)
+shading/SourcesTest	import com.mojang.blaze3d.vertex.VertexFormatElement;	import com.mojang.blaze3d.vertex.VertexFormatElement;
+shading/ScreenQuad	glColorMask(mask.red, mask.green, mask.blue, mask.alpha);	glColorMask((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, (mask & 8) != 0);
+engine/ScaledWorld	from.getColorTexture().getFormat(), from.getDepthTexture().getFormat())	true)
+engine/ScaledWorld	Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.shouldResetSkyRenderer = true;	
+engine/ScaledWorld	// Up to 26.3 it keeps the picture that it was made for	
+engine/FarTerrain	DirectDraws.isPossible() ? new MeshPlaces(device, uploads, mostEntries) : null	new MeshPlaces(device, uploads, mostEntries)
+vulkan/ComputeDevice	VulkanCard.open(device)	GlCard.open(device)
+vulkan/GlCard	.handle()	.handle
+ground/AquiferLevels	CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>	CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>
+ground/AquiferLevels	CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>	CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>
+ground/AquiferLevels	points.coordinate().function().value()	points.coordinate().function().value()
+ground/SharedSpline	CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>	CubicSpline<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>
+ground/SharedSpline	CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>	CubicSpline.Constant<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>
+ground/SharedSpline	CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>	CubicSpline.Multipoint<DensityFunctions.Spline.Point, DensityFunctions.Spline.Coordinate>
+ground/SharedSpline	points.coordinate().function().value()	points.coordinate().function().value()
+ground/AquiferLevels	case DensityFunctions.WeirdScaledSampler noise -> Math.min(KNOWN, classify(noise.input(), classified));	case DensityFunctions.WeirdScaledSampler noise -> Math.min(KNOWN, classify(noise.input(), classified));
+ground/AquiferLevels	case DensityFunctions.BlendDensity blend -> classify(blend.input(), classified);	case DensityFunctions.BlendDensity blend -> classify(blend.input(), classified);
+ground/SharedSpline	public DensityFunction mapAll(Visitor visitor)	public DensityFunction mapAll(Visitor visitor)
+ground/SharedSpline	coordinate.mapAll(visitor)	coordinate.mapAll(visitor)
+ground/SharedSpline	return visitor.apply(plan.create(mapped));	return visitor.apply(plan.create(mapped));
+ground/ColumnCache	public final DensityFunction mapAll(Visitor visitor)	public final DensityFunction mapAll(Visitor visitor)
+ground/ColumnCache	return visitor.apply(this);	return visitor.apply(this);
+ground/ColumnCache	DensityFunctions.WeirdScaledSampler.class, 	DensityFunctions.WeirdScaledSampler.class, 
+ground/ColumnCache	case DensityFunctions.WeirdScaledSampler noise when noise.noise().noise() != null -> new WeirdNoise(noise);	case DensityFunctions.WeirdScaledSampler noise when noise.noise().noise() != null -> new WeirdNoise(noise);
+ground/Blueprint	DensityFunctions.BlendDensity.class, DensityFunctions.WeirdScaledSampler.class,	DensityFunctions.BlendDensity.class, DensityFunctions.WeirdScaledSampler.class,
+ground/BlueprintRecorder	case WeirdNoise cache -> cache(cache.original().input(), WeirdNoise.builder(cache.original()));	case WeirdNoise cache -> cache(cache.original().input(), WeirdNoise.builder(cache.original()));
+ground/BlueprintRecorder	case DensityFunctions.BlendDensity(var input) -> unary(input, DensityFunctions.BlendDensity::new);	case DensityFunctions.BlendDensity(var input) -> unary(input, DensityFunctions.BlendDensity::new);
+ground/BlueprintRecorder	case DensityFunctions.WeirdScaledSampler(var input, var noise, var rarity) ->	case DensityFunctions.WeirdScaledSampler(var input, var noise, var rarity) ->
+ground/BlueprintRecorder	unary(input, built -> new DensityFunctions.WeirdScaledSampler(built, noise, rarity));	unary(input, built -> new DensityFunctions.WeirdScaledSampler(built, noise, rarity));
+ground/NoiseFill	chunk.markPosForPostprocessing(	chunk.markPosForPostprocessing(
+ground/SurfaceCover	chunk.markPosForPostprocessing(	chunk.markPosForPostprocessing(
+ground/SurfaceCover	waterHeight, x, y, z)	waterHeight, x, y, z)
+ground/SurfaceCover	NO_WATER, x, y, z)	NO_WATER, x, y, z)
+ground/SurfaceCover	Registry<Biome> registry,	Registry<Biome> registry,
+ground/SurfaceCover	biomes::getBiome, registry, world)	biomes::getBiome, registry, world)
+mixin/ground/SurfaceSystemMixin	Registry<Biome> registry, boolean isFlat,	Registry<Biome> registry, boolean isFlat,
+mixin/ground/SurfaceSystemMixin	SurfaceRules.RuleSource rules, Operation<Void> original	SurfaceRules.RuleSource rules, Operation<Void> original
+mixin/ground/SurfaceSystemMixin	build(random, biomes, registry, isFlat,	build(random, biomes, registry, isFlat,
+mixin/ground/SurfaceSystemMixin	original.call(random, biomes, registry, isFlat, world, chunk, noise, rules)	original.call(random, biomes, registry, isFlat, world, chunk, noise, rules)
+ground/BelowSurfaceTest	SurfaceRules.isBiome(Biomes.PLAINS, Biomes.DESERT)	SurfaceRules.isBiome(Biomes.PLAINS, Biomes.DESERT)
+ground/BelowSurfaceTest	SurfaceRules.noiseCondition(Noises.SURFACE, -0.1)	SurfaceRules.noiseCondition(Noises.SURFACE, -0.1)
+ground/BelowSurfaceTest	biomes.get(random.nextInt(3)), planet.biomes(), world);	biomes.get(random.nextInt(3)), planet.biomes(), world);
+ground/ColumnCacheTest	var kinds = DensityFunctions.WeirdScaledSampler.RarityValueMapper.values();	var kinds = DensityFunctions.WeirdScaledSampler.RarityValueMapper.values();
+ground/ColumnCacheTest	new DensityFunctions.WeirdScaledSampler(input, noise(), kinds[random.nextInt(kinds.length)])	new DensityFunctions.WeirdScaledSampler(input, noise(), kinds[random.nextInt(kinds.length)])
+ground/SharedSplineTest	Holder.direct(tables.get(random.nextInt(tables.size())))	Holder.direct(tables.get(random.nextInt(tables.size())))
+ground/SharedSplineTest	Holder.direct(new Table(random))	Holder.direct(new Table(random))
+ground/BelowSurfaceTest	water, x, y, z)	water, x, y, z)
+ground/Globe	around.values().forEach(near -> near.collectBiomesInPalette(possible));	
+ground/Globe	var possible = new HashSet<Holder<Biome>>();	
+ground/Globe	Blender.empty(), possible)	biomes(), Blender.empty())
+ground/SurfaceCover	bottom, top, any -> false)	bottom, top, any -> false)
+ground/BelowSurfaceTest	settings.defaultBlock(), BOTTOM, TOP, any -> false)	settings.defaultBlock(), BOTTOM, TOP, any -> false)
+shading/FirstClearTest	true, Software.COLOR)	true)
