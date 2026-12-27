@@ -53,6 +53,8 @@ public final class FarPack {
 	private final float[] numbers = new float[4];
 	/** Whether the depth comes first. */
 	Trial trial = new Trial();
+	/** Draws the sides that look away as well, to compare with. */
+	boolean isWhole;
 	private final PackStopwatch stopwatch = new PackStopwatch((second, nanos) -> trial.took(second, nanos));
 	/** Whether pixels get their colors without any face once the depth is there. It takes longer if a pack does little for a pixel. */
 	Trial colorTrial = new Trial();
@@ -140,7 +142,11 @@ public final class FarPack {
 			int height, boolean isStill, Vector2f shift) {
 		var lot = nextLot();
 		var draws = lot.draws;
-		draws.begin(view, projection, camera);
+		if (isWhole) {
+			draws.beginWhole(view, projection, camera);
+		} else {
+			draws.begin(view, projection, camera);
+		}
 		if (feedback != null && !isStill) {
 			var straight = PackPainter.shifted(projection, shift);
 			unmoved = straight.mul(view, new Matrix4f());

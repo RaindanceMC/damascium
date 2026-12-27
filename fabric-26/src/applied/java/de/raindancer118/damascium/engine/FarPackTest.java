@@ -18,6 +18,7 @@ import de.raindancer118.damascium.vulkan.Software;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -140,6 +141,31 @@ class FarPackTest {
 	}
 
 	private int[] draw(FarPack.Ways ways) {
+		begin();
+		pack.drawVisible(ways, view, projection, camera, depth, SIZE, SIZE, true, null);
+		return end();
+	}
+
+	/** Every side of every mesh, each of them on its own, so that no list can leave one out. */
+	private int[] drawWhole(FarPack.Programs programs) {
+		var terrain = FarTerrain.get();
+		var meshes = List.copyOf(terrain.listed);
+		// Every place is in it. The upper number says how large a pixel is
+		var everywhere = new Matrix4f().zero().m11(projection.m11()).m33(1E9F);
+		begin();
+		pack.isWhole = true;
+		for (var mesh : meshes) {
+			terrain.beginList();
+			terrain.list(mesh, mesh.x, mesh.y, mesh.z);
+			pack.drawVisible(new FarPack.Ways(programs, null, null), view, everywhere, camera, depth, SIZE, SIZE, true, null);
+		}
+		pack.isWhole = false;
+		terrain.beginList();
+		meshes.forEach(mesh -> terrain.list(mesh, mesh.x, mesh.y, mesh.z));
+		return end();
+	}
+
+	private void begin() {
 		GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, ofMarks);
 		GL30C.glClearBufferuiv(GL11C.GL_COLOR, 0, new int[] {-1, -1, -1, -1});
 		GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, ofColors);
@@ -150,9 +176,11 @@ class FarPackTest {
 		bind(DEPTH_UNIT, depth);
 		GlState._enableDepthTest();
 		GlState._depthFunc(GL11C.GL_LEQUAL);
-		GlState._disableCull();
+		GlState._enableCull();
 		GlState._viewport(0, 0, SIZE, SIZE);
-		pack.drawVisible(ways, view, projection, camera, depth, SIZE, SIZE, true, null);
+	}
+
+	private int[] end() {
 		GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, ofColors);
 		var pixels = new int[SIZE * SIZE];
 		GL11C.glReadPixels(0, 0, SIZE, SIZE, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
@@ -197,8 +225,9 @@ class FarPackTest {
 	void everyWayEndsInTheSamePicture(@TempDir Path folder) throws Exception {
 		try (var opened = prepare(folder)) {
 			var random = new Random(3);
-			for (int i = 0; i < 6; i++) {
-				FarTerrain.get().list(land(random, i % 3 == 2), 900 + 200 * (i % 2), 0, -2300 - 200 * (i / 2));
+			// The outer ones are only partly in the picture
+			for (int i = 0; i < 12; i++) {
+				FarTerrain.get().list(land(random, i % 3 == 2), 700 + 200 * (i % 4), 0, -2300 - 200 * (i / 4));
 			}
 			var programs = opened.dimension("minecraft:overworld");
 			// Packs that take plants for leaves, and those that ask for a material of their own
@@ -276,9 +305,10 @@ class FarPackTest {
 
 	private void check(Shader solid, Shader plants) {
 		var ofFaces = new FarPack.Programs(binding(solid, ofColors), binding(plants, ofColors), true);
-		var expected = draw(new FarPack.Ways(ofFaces, null, null));
+		var expected = drawWhole(ofFaces);
 		long filled = Arrays.stream(expected).filter(pixel -> pixel != 0).count();
 		assertTrue(filled > SIZE * SIZE / 4, filled + " pixels");
+		assertSame(expected, new FarPack.Ways(ofFaces, null, null));
 		assertSame(expected, new FarPack.Ways(ofFaces,
 				new FarPack.Programs(binding(solid.depthOnly(), ofColors), binding(plants.depthOnly(), ofColors), false), null));
 		assertSame(expected, new FarPack.Ways(ofFaces,
