@@ -7,8 +7,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.BitSet;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -44,12 +42,11 @@ public final class Duel {
 	private static final String[] DISTANCES = System.getProperty("duel.rd", "8,16,32").split(",");
 	private static final boolean PROOF = Boolean.getBoolean("duel.proof");
 	/** Saves the pictures that are the same as well. */
-	private static final boolean KEEP = Boolean.getBoolean("duel.keep");
+	static final boolean KEEP = Boolean.getBoolean("duel.keep");
 	/** Nothing moves by itself, so the pictures of two games can be compared. */
 	public static final boolean STILL = Boolean.getBoolean("duel.still");
 	private static final boolean PREPARE = Boolean.getBoolean("duel.prepare");
 	private static final boolean SWITCHES = Boolean.getBoolean("duel.switches");
-	private static final int DIRECTIONS = 24;
 	/** From this share on the server does not wait for the next tick, it goes round in circles. */
 	private static final double NEVER_ASLEEP = 0.95;
 	/** So often a measurement is repeated while the graphics card runs slowly, and so long it may rest before that, in seconds. */
@@ -90,15 +87,21 @@ public final class Duel {
 	private static final float DEGREES_BACK = 0.1F;
 	private static double flyY;
 	private static long flyStart;
-	/** Pictures the graphics card has not handed back yet. */
-	private static int awaited;
-	private static int compared;
-	private static long different;
-	private static int worst;
-	/** Pixels that differ next to another one. */
-	private static int sideBySide;
+	/** Pictures and numbers that the graphics card has not handed back yet. */
+	static int awaited;
+	/** Whether the next step takes the next frame, even if some of the last ones are still awaited. */
+	static boolean isInARow;
 
 	private Duel() {}
+
+	/** Whether pictures are compared of which {@link Proof} should know more. */
+	public static boolean isProving() {
+		return everything != null && Loader.isLoaded("damascium");
+	}
+
+	public static boolean wantsEverything() {
+		return Boolean.TRUE.equals(everything);
+	}
 
 	public static void clientTick(long nanos) {
 		if (measuring) {
@@ -162,7 +165,10 @@ public final class Duel {
 			look(game, turningBack ? game.player.getYRot() + Math.copySign(DEGREES_BACK, left) : turningFrom);
 			return;
 		}
-		if (now < waitUntil || awaited > 0) {
+		if (Loader.isLoaded("damascium")) {
+			FromCard.handOver();
+		}
+		if (now < waitUntil || awaited > 0 && !isInARow) {
 			return;
 		}
 		if (waitForWorld) {
@@ -186,7 +192,7 @@ public final class Duel {
 		}
 	}
 
-	private static void look(Minecraft game, float yaw) {
+	static void look(Minecraft game, float yaw) {
 		game.player.setYRot(yaw);
 		game.player.yRotO = yaw;
 	}
@@ -332,7 +338,7 @@ public final class Duel {
 			return;
 		}
 		if (PROOF) {
-			prove(game, spot, key);
+			Proof.plan(game, key, spot.yaw, spot.pitch);
 			return;
 		}
 		if (spot.name.equals("farm")) {
@@ -416,7 +422,7 @@ public final class Duel {
 				.getThreadCpuTime(Minecraft.getInstance().getSingleplayerServer().getRunningThread().threadId());
 	}
 
-	private static void freeze(Minecraft game) {
+	static void freeze(Minecraft game) {
 		command("tick freeze");
 		// Clouds drift with the time since the launch, so they never match
 		game.options.cloudStatus().set(CloudStatus.OFF);
@@ -425,75 +431,10 @@ public final class Duel {
 		seconds(1);
 	}
 
-	private static void unfreeze(Minecraft game) {
+	static void unfreeze(Minecraft game) {
 		command("tick unfreeze");
 		game.options.cloudStatus().set(CloudStatus.FANCY);
 		game.options.chunkSectionFadeInTime().set(0.75);
-	}
-
-	/** Every direction is new for the first of its two frames, and that has to be complete as well. */
-	private static void prove(Minecraft game, Spot spot, String key) {
-		STEPS.add(() -> {
-			freeze(game);
-			compared = 0;
-			different = 0;
-			worst = 0;
-			sideBySide = 0;
-		});
-		for (int i = 0; i < DIRECTIONS; i++) {
-			float yaw = spot.yaw + 137 * i;
-			var name = key.replace('/', '-') + "-" + i;
-			STEPS.add(() -> {
-				everything = false;
-				look(game, yaw);
-				game.player.setXRot(spot.pitch);
-			});
-			// What was hidden before gets drawn the moment it is not any more
-			var pictures = new NativeImage[2];
-			STEPS.add(() -> {
-				shoot(image -> pictures[0] = image);
-				everything = true;
-			});
-			STEPS.add(() -> shoot(image -> pictures[1] = image));
-			STEPS.add(() -> compare(name, pictures));
-		}
-		STEPS.add(() -> {
-			everything = null;
-			unfreeze(game);
-			System.out.println(
-					"DUEL %-22s %d views, %d pixels differ, at most %d in one, %d side by side%s".formatted(key, compared, different,
-							worst,
-							sideBySide,
-							Loader.isLoaded("damascium") ? ", " + Switches.sections() : ""));
-		});
-	}
-
-	private static void compare(String name, NativeImage[] pictures) {
-		int[] without = pictures[0].getPixels();
-		int[] with = pictures[1].getPixels();
-		var differing = new BitSet();
-		for (int i = 0; i < with.length; i++) {
-			differing.set(i, without[i] != with[i]);
-		}
-		int count = differing.cardinality();
-		int width = pictures[1].getWidth();
-		for (int neighbour : new int[] {1, width - 1, width, width + 1}) {
-			sideBySide += differing.stream().filter(i -> differing.get(i + neighbour)).count();
-		}
-		// A picture of nothing would always be right
-		if (Arrays.stream(with).distinct().limit(100).count() < 100) {
-			System.out.println("DUEL " + name + " FAILED, there is nothing in the picture");
-		}
-		compared++;
-		different += count;
-		worst = Math.max(worst, count);
-		if (count > 0 || KEEP) {
-			save(pictures[0], name + "-without");
-			save(pictures[1], name + "-with");
-		} else {
-			pictures[0].close();
-			pictures[1].close();
-		}
 	}
 
 	/** Commands do nothing where no chunk is. */

@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.duel;
 
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -55,5 +56,14 @@ final class Here {
 	/** What flies off while somebody digs. */
 	static void dig(Minecraft game, BlockPos at, Direction side) {
 		game.level.addBreakingBlockEffect(at, side);
+	}
+
+	/** @return all in a buffer that the processor may read */
+	static int[] numbers(GpuBuffer buffer) {
+		var numbers = new int[(int) (buffer.size() / Integer.BYTES)];
+		try (var view = buffer.map(true, false)) {
+			view.data().asIntBuffer().get(numbers);
+		}
+		return numbers;
 	}
 }
