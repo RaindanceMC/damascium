@@ -18,9 +18,17 @@ import javax.management.JMException;
 import javax.management.ObjectName;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSource;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructureSets;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.structures.StrongholdPieces;
 
 /**
  * A server without a screen under load, with players that come in over the network: tools/host.sh. {@code -Dduel.host=farm:4,crowd:50}
@@ -96,6 +104,10 @@ public final class Host {
 			var parts = scene.split(":");
 			if (parts[0].equals("horizon")) {
 				lookFar(Integer.parseInt(parts[1]));
+				continue;
+			}
+			if (parts[0].equals("strongholds")) {
+				once(Host::findStrongholds);
 				continue;
 			}
 			if (parts[0].equals("guest")) {
@@ -215,6 +227,35 @@ public final class Host {
 			ask(server, "dh pregen status");
 			command(server, "dh pregen stop");
 		});
+	}
+
+	/** Searches for all of them several times, as every new world does. Two fighters with the same seed have to find the same places. */
+	private static void findStrongholds(MinecraftServer server) {
+		var level = server.overworld();
+		var biomes = level.getChunkSource().getGenerator().getBiomeSource();
+		var random = level.getChunkSource().randomState();
+		var sets = server.registryAccess().lookupOrThrow(Registries.STRUCTURE_SET);
+		var placement = (ConcentricRingsStructurePlacement) sets.getOrThrow(BuiltinStructureSets.STRONGHOLDS).value().placement();
+		for (int round = 0; round < 5; round++) {
+			long start = System.nanoTime();
+			long before = PROCESS.getProcessCpuTime();
+			var found = ChunkGeneratorStructureState.createForNormal(random, level.getSeed(), biomes, sets).getRingPositionsFor(placement);
+			System.out.printf("DUEL strongholds: %d after %.0f ms, cpu %.0f ms%n", found.size(), (System.nanoTime() - start) / 1e6,
+					(PROCESS.getProcessCpuTime() - before) / 1e6);
+			if (round == 0) {
+				System.out.println("DUEL strongholds at "
+						+ found.stream().map(chunk -> chunk.getMiddleBlockX() + " " + chunk.getMiddleBlockZ())
+								.collect(Collectors.joining(", ")));
+				tellPortal(level, found.getFirst());
+			}
+		}
+	}
+
+	/** A place to go to and see that there really is one. */
+	private static void tellPortal(ServerLevel level, ChunkPos stronghold) {
+		level.getChunk(stronghold.x, stronghold.z, ChunkStatus.STRUCTURE_STARTS).getAllStarts().values().stream()
+				.flatMap(start -> start.getPieces().stream()).filter(StrongholdPieces.PortalRoom.class::isInstance)
+				.forEach(room -> System.out.println("DUEL portal room of the first one: " + room.getBoundingBox()));
 	}
 
 	/** Somebody comes from another launch, see {@link Joined}, looks at the land and leaves again. */

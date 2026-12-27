@@ -2,6 +2,7 @@
 # One server without a screen under load, with players that come in over the network: tools/host.sh <name> <damascium|vanilla|servers> [-Dduel.x=y ...]
 # SCENES=farm:4,crowd:50,spread:20,pioneers:8 says what happens there, and with how many players each. LOADER=neoforge plays the build for NeoForge.
 # VIEW=128 LEVEL='minecraft\:flat' alone:1 lets one player see far over flat land.
+# strongholds searches for those of a world with a fixed seed and says where they are.
 # horizon:64 lets Distant Horizons build far terrain, 64 chunks in each direction (-Dduel.with=$PWD/run/lab/rivals/horizon brings it along).
 # -Dduel.profile=true writes down what the threads do, for tools/hot.py. WORLD=<folder> starts with a copy of that world, KEEP=<folder> keeps the world
 # afterwards. Ends with an error if anything went wrong, so this is the startup test of the server too. Only listens to this computer, and anybody may come in without an account: never open it to others.
