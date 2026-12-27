@@ -72,6 +72,23 @@ final class Cells implements ChunkScan.Blocks, ChunkScan.Meaning {
 		return this;
 	}
 
+	/** Takes the light of the sky from everything below some height, but not everywhere. */
+	Cells darken(Random random) {
+		int dark = random.nextInt(height + 1) * side * side;
+		for (int i = 0; i < dark; i++) {
+			lights[i] &= random.nextInt(400) == 0 ? 255 : 15;
+		}
+		return this;
+	}
+
+	/** Without water. */
+	Cells dry() {
+		for (int i = 0; i < states.length; i++) {
+			states[i] = states[i] == WATER || states[i] == KELP ? 0 : states[i];
+		}
+		return this;
+	}
+
 	private int at(int x, int y, int z) {
 		return (y * side + z) * side + x;
 	}

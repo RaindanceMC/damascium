@@ -15,16 +15,20 @@ final class PlainScan {
 	private final Meaning meaning;
 	/** Whether light comes from the sky in this world. */
 	private final boolean hasSky;
+	private final int sea;
 	private Blocks blocks;
 	/** Above that is only air. */
 	private int height;
 	/** Which blocks are solid: a bit for each x, first along z, then up. */
 	private char[] solid;
+	/** By place, the height of the block whose look a filled up one has, 0 for all others. */
+	private int[] rocks;
 	private Columns.Writer plants;
 
-	PlainScan(Meaning meaning, boolean hasSky) {
+	PlainScan(Meaning meaning, boolean hasSky, int sea) {
 		this.meaning = meaning;
 		this.hasSky = hasSky;
+		this.sea = sea;
 	}
 
 	Columns scan(Blocks blocks) {
@@ -34,6 +38,10 @@ final class PlainScan {
 			height = (height - 1) / SECTION * SECTION;
 		}
 		findSolid();
+		rocks = new int[height * SIDE * SIDE];
+		for (int column = 0; column < SIDE * SIDE; column++) {
+			fillCaves(column % SIDE, column / SIDE);
+		}
 		var columns = new Columns.Writer(SIDE);
 		plants = new Columns.Writer(SIDE, true);
 		for (int z = 0; z < SIDE; z++) {
@@ -54,6 +62,31 @@ final class PlainScan {
 				}
 				solid[y * SIDE + z] = (char) row;
 			}
+		}
+	}
+
+	private void fillCaves(int x, int z) {
+		int roof = 0;
+		for (int y = height - 1; y >= 0; y--) {
+			if (isSolid(x, y, z)) {
+				roof++;
+				continue;
+			}
+			int floor = y;
+			boolean isDark = true;
+			while (floor >= 0 && !isSolid(x, floor, z)) {
+				isDark &= blocks.light(x, floor--, z) < Run.FAINT;
+			}
+			if (floor >= 0 && isDark && y < sea && roof >= Caves.LEAST_ROOF) {
+				for (int filled = y; filled > floor; filled--) {
+					solid[filled * SIDE + z] |= 1 << x;
+					rocks[(filled * SIDE + z) * SIDE + x] = y + 1;
+				}
+				roof += y - floor;
+			} else {
+				roof = 0;
+			}
+			y = floor + 1;
 		}
 	}
 
@@ -83,6 +116,11 @@ final class PlainScan {
 		for (int y = height - 1; y >= 0; y--) {
 			if ((buried(y, z) >> x & 1) != 0) {
 				to.add(Run.at(BURIED, y));
+				continue;
+			}
+			int rock = rocks[(y * SIDE + z) * SIDE + x];
+			if (rock > 0) {
+				to.add(Run.of(y, y + 1, meaning.look(blocks.state(x, rock, z)), 0, 0, 0, false));
 				continue;
 			}
 			int state = blocks.state(x, y, z);

@@ -60,6 +60,7 @@ final class TileKeeper {
 	/** Null if nobody makes new land. */
 	private final Explorer explorer;
 	private final boolean hasSky;
+	private final int sea;
 	private final TileData data;
 	private final Helpers helpers = new Helpers(THREADS);
 	/** They remember what they have learned about blocks. */
@@ -81,10 +82,12 @@ final class TileKeeper {
 	 * @param stored chunks that are on the disk already, or null
 	 * @param explorer makes new ones, or null
 	 * @param player where the player is
+	 * @param sea as in {@link Caves}
 	 * @param listener hears of every tile that is not the same any more, on another thread
 	 * @param previous the {@link #end} of one that may still be busy with the same files, or null
 	 */
 	TileKeeper(TileData.Storage store, Supply stored, Explorer explorer, ChunkPos player, ChunkScan.Meaning meaning, boolean hasSky,
+			int sea,
 			LongConsumer listener, CountDownLatch previous) {
 		this.store = store;
 		this.stored = stored;
@@ -92,6 +95,7 @@ final class TileKeeper {
 		this.player = player;
 		this.meaning = meaning;
 		this.hasSky = hasSky;
+		this.sea = sea;
 		data = new TileData(store, helpers, listener, MEMORY);
 		var thread = new Thread(() -> work(previous), "Damascium horizon");
 		thread.setDaemon(true);
@@ -181,7 +185,7 @@ final class TileKeeper {
 		for (int i = 1;; i++) {
 			try {
 				var known = scans.poll();
-				var scan = known != null && known.meaning == meaning ? known : new ChunkScan(meaning, hasSky);
+				var scan = known != null && known.meaning == meaning ? known : new ChunkScan(meaning, hasSky, sea);
 				var found = new Scanned(chunk.pos(), scan.scan(chunk.blocks()));
 				scans.add(scan);
 				return found;

@@ -248,6 +248,33 @@ class TileMesherTest {
 		}
 	}
 
+	/** The scan has already filled up the caves, which leaves out their walls. */
+	@Test
+	void cavesOnlyChangeWhatIsStored() {
+		var random = new Random(11);
+		int before = 0;
+		int after = 0;
+		for (int round = 0; round < 40; round++) {
+			var cells = Cells.random(random, ChunkScan.SIDE, 60).fillUp(random).dry().darken(random);
+			int sea = 20 + random.nextInt(40);
+			var all = new ChunkScan(cells, true, 0).scan(cells);
+			var some = new ChunkScan(cells, true, sea).scan(cells);
+			assertEquals(inner(all, sea), inner(some, sea));
+			before += all.size();
+			after += some.size();
+		}
+		assertTrue(after < before, after + " of " + before);
+	}
+
+	/** Without the edges, where the other level may still show a cave that is almost not there. */
+	private static Map<Spot, Look> inner(Columns chunk, int sea) {
+		var mesher = new TileMesher(true, sea);
+		mesher.mesh(LOOKS, chunk, 0, new Columns[4], TileMesher.UNLIMITED);
+		var spots = spots(mesher.solid, 1);
+		spots.keySet().removeIf(spot -> spot.side > FarFaces.UP && (spot.side <= FarFaces.SOUTH ? spot.z : spot.x) % (chunk.side - 1) == 0);
+		return spots;
+	}
+
 	private static boolean isAtEdge(Spot spot) {
 		return spot.side == 2 && spot.z == 0 || spot.side == 3 && spot.z == SIDE - 1 || spot.side == 4 && spot.x == 0
 				|| spot.side == 5 && spot.x == SIDE - 1;

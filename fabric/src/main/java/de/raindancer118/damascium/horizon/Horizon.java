@@ -164,7 +164,7 @@ public final class Horizon {
 		var substances = substances(level);
 		keeper = new TileKeeper(store, real == null ? null : StoredWorld.of(realLevel, folder, world),
 				real == null || !Settings.get().explores ? null : new Explorer(real, reach), place, substances, world.hasSky(),
-				this::tileChanged, lastEnd);
+				sea(level), this::tileChanged, lastEnd);
 		lastEnd = keeper.end();
 		var unseen = real == null ? null : UnseenLand.of(realLevel, world).orElse(null);
 		builder = new TileBuilder(keeper, unseen == null ? null : new Sketch(unseen, keeper.helpers()), substances, world.hasSky(),
@@ -181,7 +181,7 @@ public final class Horizon {
 	}
 
 	/** @return see {@link Caves}. That of a flat world is its floor */
-	private static int sea(ClientLevel level) {
+	static int sea(ClientLevel level) {
 		return level.dimensionType().hasSkyLight() ? (int) level.getLevelData().getHorizonHeight(level) - level.getMinBuildHeight() : 0;
 	}
 

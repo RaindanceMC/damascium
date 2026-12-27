@@ -26,14 +26,18 @@ A column is a list of *runs* of cells with the same look. Between two runs that 
 
 *Caves.* A gap is *dark* if no block in it gets any light from the sky. That is what it keeps: the number for the sky is 0 below a dark one, and at least 1 below all others. Light from the sky loses one step per block, except straight down. So the way from any block of a dark gap to one under the open sky leads through at least 15 blocks.
 
-A cave like that is only seen by who looks through its mouth. The same holds for the space below a wide platform, but there is no wall around that, so everybody sees it from the side. Whoever fills up everything dark makes blocks hang below such structures that are not there. Therefore `Caves` only fills up a dark gap if
+A cave like that is only seen by who looks through its mouth. The same holds for the space below a wide platform, but there is no wall around that, so everybody sees it from the side. Whoever fills up everything dark makes blocks hang below such structures that are not there. Therefore a dark gap is only filled up with the rock above it if
 
 - it ends below the sea, where the ground is all around it, and
 - at least 8 blocks without any gap lie on it, more than a floor or a platform has.
 
 A lake at its bottom goes with it.
 
-Nothing gets lost by that: gaps are stored as they are, and only filled up when somebody looks for the faces. Worlds without a sky keep all gaps, flat ones too.
+*Caves full of water.* Light loses a step in each block of water as well, there even straight down. So the same 15 blocks lie between the open sky and a cave that is full of water, if none of its blocks gets any light. `ChunkScan` knows the light of every block and fills up such a cave by the same two rules, whatever there is between its floor and its roof. Only at the bottom of a deep sea it is dark outside of a cave, too. Who looks below an overhang of 8 blocks down there, through 15 blocks of water, sees rock where there would be more water.
+
+`ChunkScan` does all this before it asks what is buried, because the walls of a cave that nobody sees are what takes most of the room: every kind of rock and ore in them would be a run of its own. A world of 22,000 chunks takes 54 MB instead of 92, and to look through all of it takes 48 seconds of CPU time instead of 88. Of the faces of a tile at level 0 only 8,900 of 15,000 are left, the others were in caves full of water. `Caves` stays for the coarser levels, whose gaps begin and end elsewhere. Worlds without a sky keep all gaps, flat ones too.
+
+**Lemma 11.** *For caves without water, no face changes if the scan fills them up instead of the mesher.* Both fill up the same gaps with the same look: the roof counts from the last gap that stays, its lowest block gives the look, and dark is what every block of the gap is. Then a buried cell has solid ones on all six sides, so no face of it is drawn (Lemma 1). The others keep their looks. ∎ `TileMesherTest.cavesOnlyChangeWhatIsStored` compares every side of every block.
 
 ## 2. Coarser levels hide nothing and add at most one cell
 

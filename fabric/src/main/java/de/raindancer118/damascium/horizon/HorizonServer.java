@@ -30,6 +30,8 @@ public final class HorizonServer {
 	/** What the server tells players about itself, behind its own name. */
 	public static final String NAME = "Damascium";
 	private static final Map<ServerLevel, HorizonServer> ALL = new HashMap<>();
+	/** What Minecraft tells every player whose world is not flat. */
+	private static final int HEIGHT_OF_HORIZON = 63;
 	/** How many tiles each player waits for. */
 	private static final Map<ServerPlayer, AtomicInteger> WAITING = new WeakHashMap<>();
 	/** Our own players never ask for so many at once. */
@@ -48,7 +50,12 @@ public final class HorizonServer {
 		var folder = StoredWorld.folder(level);
 		var store = new TileStore(folder, "horizon", level.dimension(), biomes, level.getServer().getFixerUpper());
 		keeper = new TileKeeper(store, StoredWorld.of(level, folder, world), null, new ChunkPos(level.getSharedSpawnPos()),
-				new BlockShapes(), world.hasSky(), versions::remove, null);
+				new BlockShapes(), world.hasSky(), sea(level), versions::remove, null);
+	}
+
+	/** The same number as their games come to. */
+	private static int sea(ServerLevel level) {
+		return level.isFlat() ? 0 : HEIGHT_OF_HORIZON - level.getMinBuildHeight();
 	}
 
 	/** Whether players may ask. Who plays in a world of their own has {@link Horizon}. */

@@ -1,6 +1,8 @@
 package de.raindancer118.damascium.horizon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
@@ -48,7 +50,7 @@ class ChunkScanTest {
 			if (!hasSky) {
 				cells.removeSky();
 			}
-			var columns = new ChunkScan(cells, hasSky).scan(cells);
+			var columns = new ChunkScan(cells, hasSky, 0).scan(cells);
 			for (int column = 0; column < 256; column++) {
 				check(cells, columns, column % 16, column / 16, hasSky);
 				checkPlants(cells, columns.plants, column % 16, column / 16, hasSky);
@@ -72,8 +74,12 @@ class ChunkScanTest {
 			if (!hasSky) {
 				cells.removeSky();
 			}
-			var scan = new ChunkScan(cells, hasSky);
-			var expected = new PlainScan(cells, hasSky).scan(cells);
+			if (round % 4 > 0) {
+				cells.darken(random);
+			}
+			int sea = hasSky ? random.nextInt(cells.height + 10) : 0;
+			var scan = new ChunkScan(cells, hasSky, sea);
+			var expected = new PlainScan(cells, hasSky, sea).scan(cells);
 			assertEquals(expected, scan.scan(cells), "round " + round);
 			assertEquals(expected, scan.scan(cells), "round " + round + ", once more");
 		}
@@ -123,7 +129,7 @@ class ChunkScanTest {
 			cells.set(5, y, 5, Cells.KELP);
 			cells.light(5, y, 5, Math.max(0, y - 14) << 4);
 		}
-		var plants = new ChunkScan(cells, true).scan(cells).plants;
+		var plants = new ChunkScan(cells, true, 0).scan(cells).plants;
 		assertEquals(6, plants.size());
 		assertEquals(0xF0, Run.light(plants.run(0)));
 		assertEquals(0, Run.light(plants.run(5)));
@@ -135,7 +141,7 @@ class ChunkScanTest {
 		var random = new Random(2);
 		for (int round = 0; round < 40; round++) {
 			var cells = Cells.random(random, ChunkScan.SIDE, HEIGHT);
-			var columns = new ChunkScan(cells, true).scan(cells);
+			var columns = new ChunkScan(cells, true, 0).scan(cells);
 			for (int column = 0; column < 256; column++) {
 				for (int i = columns.first(column) + 1; i < columns.end(column); i++) {
 					assertTrue(Run.top(columns.run(i)) <= Run.bottom(columns.run(i - 1)));
@@ -165,7 +171,7 @@ class ChunkScanTest {
 	}
 
 	private static int shade(Cells cells) {
-		return Run.shade(Cells.run(new ChunkScan(cells, true).scan(cells), 5, 9, 5));
+		return Run.shade(Cells.run(new ChunkScan(cells, true, 0).scan(cells), 5, 9, 5));
 	}
 
 	@Test
@@ -173,6 +179,35 @@ class ChunkScanTest {
 		var cells = new Cells(ChunkScan.SIDE, HEIGHT);
 		cells.set(3, 20, 5, 1);
 		cells.set(3, 10, 5, 2);
-		assertEquals(1020, new ChunkScan(cells, true).scan(cells).biome(5 * 16 + 3));
+		assertEquals(1020, new ChunkScan(cells, true, 0).scan(cells).biome(5 * 16 + 3));
+	}
+
+	/** Rock with a flat hollow place full of these blocks, from 5 to 9. */
+	private static Columns around(int state, int light, int roof, int sea) {
+		var cells = new Cells(ChunkScan.SIDE, HEIGHT);
+		for (int i = 0; i < 256 * HEIGHT; i++) {
+			int y = i / 256;
+			cells.set(i % 16, y, i / 16 % 16, y < 5 ? 1 : y < 10 ? state : y < 10 + roof ? 2 : 0);
+			cells.light(i % 16, y, i / 16 % 16, y < 10 ? light : 0xF0);
+		}
+		return new ChunkScan(cells, true, sea).scan(cells);
+	}
+
+	/** @return the look of a block in the middle of it */
+	private static int inside(int state, int light, int roof, int sea) {
+		return Run.look(Cells.run(around(state, light, roof, sea), 0, 7, 5));
+	}
+
+	@Test
+	void onlyDarkCavesDeepInTheGroundAreFilledUp() {
+		for (int state : new int[] {0, Cells.WATER, Cells.KELP, Cells.SNOW}) {
+			int left = state == Cells.KELP ? Cells.WATER : state == Cells.SNOW ? 0 : state;
+			assertEquals(2, inside(state, 7, Caves.LEAST_ROOF, 10));
+			assertEquals(left, inside(state, 0x17, Caves.LEAST_ROOF, 10), "some light from the sky");
+			assertEquals(left, inside(state, 7, Caves.LEAST_ROOF - 1, 10), "only a platform");
+			assertEquals(left, inside(state, 7, Caves.LEAST_ROOF, 9), "in a mountain");
+		}
+		assertNull(around(Cells.KELP, 7, Caves.LEAST_ROOF, 10).plants);
+		assertNotNull(around(Cells.KELP, 7, Caves.LEAST_ROOF, 9).plants);
 	}
 }

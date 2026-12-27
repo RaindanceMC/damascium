@@ -25,6 +25,8 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /** The files of a world on this computer, those of older versions too. */
 final class StoredWorld {
+	/** One more whenever {@link ChunkScan} comes to something else. Then all chunks are read once more. */
+	private static final int SCAN = 4;
 	/** Names of folders that stand for others, and what would be empty. */
 	private static final Pattern OUTSIDE = Pattern.compile("(?<=^|/)(\\.{1,2}|)(?=/|$)");
 	/** Of chunks that do not say it. */
@@ -96,10 +98,10 @@ final class StoredWorld {
 		return root.resolve(OUTSIDE.matcher(name).replaceAll("_"));
 	}
 
-	/** @param folder where to remember what has been read, for this format of tiles */
+	/** @param folder where to remember what has been read */
 	static Supply of(ServerLevel level, Path folder, ChunkBlocks.World world) {
 		var files = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
-		return of(files, folder.resolve("imported-" + TileStore.FORMAT), level.getServer().getFixerUpper(), world);
+		return of(files, folder.resolve("imported-" + SCAN), level.getServer().getFixerUpper(), world);
 	}
 
 	static WorldImport of(Path files, Path memory, DataFixer fixer, ChunkBlocks.World world) {

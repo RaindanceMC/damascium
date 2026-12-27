@@ -75,6 +75,7 @@ final class ChunkScan {
 	final Meaning meaning;
 	/** Whether light comes from the sky in this world. */
 	private final boolean hasSky;
+	private final int sea;
 	private final Int2ObjectOpenHashMap<Kind> known = new Int2ObjectOpenHashMap<>();
 	private Blocks blocks;
 	/** Above that is only air. */
@@ -87,11 +88,15 @@ final class ChunkScan {
 	private char[] solid = {};
 	/** Which ones are {@link Kind#isEmpty}. */
 	private char[] empty = {};
+	/** Which ones are only solid because {@link #fillCaves} has filled them up. */
+	private char[] filled = {};
 	private Columns.Writer plants;
 
-	ChunkScan(Meaning meaning, boolean hasSky) {
+	/** @param sea as in {@link Caves} */
+	ChunkScan(Meaning meaning, boolean hasSky, int sea) {
 		this.meaning = meaning;
 		this.hasSky = hasSky;
+		this.sea = sea;
 	}
 
 	Columns scan(Blocks blocks) {
@@ -104,11 +109,16 @@ final class ChunkScan {
 		if (solid.length < sections * LAYER) {
 			solid = new char[sections * LAYER];
 			empty = new char[sections * LAYER];
+			filled = new char[sections * LAYER];
 			kinds = new Kind[sections][];
 			layers = Stream.generate(Layers::new).limit(sections).toArray(Layers[]::new);
 		}
 		for (int section = 0; section < sections; section++) {
 			read(section);
+		}
+		Arrays.fill(filled, 0, sections * LAYER, (char) 0);
+		for (int column = 0; column < LAYER; column++) {
+			fillCaves(column);
 		}
 		var columns = new Columns.Writer(SIDE);
 		plants = new Columns.Writer(SIDE, true);
@@ -185,6 +195,70 @@ final class ChunkScan {
 				& solid[at + SIDE];
 	}
 
+	/**
+	 * As {@link Caves} does later on anyway. Here it saves all the different blocks in the walls, and the water in a cave is known to be
+	 * dark as well.
+	 */
+	private void fillCaves(int column) {
+		int roof = 0;
+		for (int y = Math.min(height, sea + Caves.LEAST_ROOF) - 1; y > 0;) {
+			int rock = alike(solid, column, y, 0);
+			roof += rock;
+			y -= rock;
+			int bottom = y + 1 - alike(solid, column, y, ALL);
+			if (bottom <= 0) {
+				return;
+			}
+			if (roof >= Caves.LEAST_ROOF && y < sea && isDark(column, bottom, y)) {
+				roof += y + 1 - bottom;
+				fill(column, bottom, y);
+			} else {
+				roof = 0;
+			}
+			y = bottom - 1;
+		}
+	}
+
+	/** @return how many blocks from this one downwards have a bit in these numbers, or none if the numbers are turned around */
+	private static int alike(char[] bits, int column, int y, int turn) {
+		int low = y;
+		while (low >= 0) {
+			int all = stride(bits[low / SIDE * LAYER + column] ^ turn, low % SIDE);
+			low -= all;
+			if (all == 0 || low % SIDE != SIDE - 1) {
+				break;
+			}
+		}
+		return y - low;
+	}
+
+	private boolean isDark(int column, int bottom, int top) {
+		for (int y = bottom; y <= top; y++) {
+			if (blocks.light(column % SIDE, y, column / SIDE) >= Run.FAINT) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private void fill(int column, int bottom, int top) {
+		for (int y = bottom; y <= top; y++) {
+			int at = y / SIDE * LAYER + column;
+			filled[at] |= (char) (1 << y % SIDE);
+			solid[at] |= filled[at];
+			empty[at] &= (char) ~filled[at];
+		}
+	}
+
+	/** What a cave is filled up with. */
+	private Kind rockAbove(int column, int y) {
+		int rock = y + 1;
+		while ((filled[rock / SIDE * LAYER + column] >> rock % SIDE & 1) != 0) {
+			rock++;
+		}
+		return kind(column, rock);
+	}
+
 	/** @return how many bits from this one downwards are set */
 	private static int stride(int bits, int from) {
 		return Integer.numberOfLeadingZeros(~(bits << Integer.SIZE - 1 - from));
@@ -212,6 +286,12 @@ final class ChunkScan {
 				to.add(Run.at(BURIED, y));
 				y -= hidden;
 				to.extendTo(y + 1);
+				continue;
+			}
+			int inCave = stride(filled[y / SIDE * LAYER + column] & ~buried, layer);
+			if (inCave > 0) {
+				to.add(Run.of(y + 1 - inCave, y + 1, rockAbove(column, y).look, 0, 0, 0, false));
+				y -= inCave;
 				continue;
 			}
 			int nothing = stride(empty[y / SIDE * LAYER + column], layer);

@@ -71,6 +71,7 @@ public final class Takeover implements Supply {
 		current = new Takeover(theirs, new BorrowedChunk.World(biomes, game.level.getMinBuildHeight(), game.level.getHeight()), player);
 		var store = new TileStore(Horizon.folder(game.level), "horizon", game.level.dimension(), biomes, game.getFixerUpper());
 		keeper = new TileKeeper(store, current, null, player, Horizon.substances(game.level), game.level.dimensionType().hasSkyLight(),
+				Horizon.sea(game.level),
 				tile -> {}, lastEnd);
 		lastEnd = keeper.end();
 	}

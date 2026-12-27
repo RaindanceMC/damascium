@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
 /** Tiles on the disk, in the same files that Minecraft has for its chunks: one folder for each level, and 32 x 32 tiles in a file. */
 final class TileStore implements TileData.Storage {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
-	static final int FORMAT = 3;
+	private static final int FORMAT = 3;
 	/** Without {@link Packed}. Any others are not read. */
 	private static final int PLAIN_FORMAT = 2;
 	/** So many bytes stay free, because without any the game could not store the world itself. */

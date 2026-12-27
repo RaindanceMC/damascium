@@ -59,7 +59,7 @@ class TileKeeperTest {
 	}
 
 	private static TileKeeper keeper(TileData.Storage disk, Supply stored, CountDownLatch previous) {
-		return new TileKeeper(disk, stored, null, PLAYER, new Cells(1, 1), true, tile -> {}, previous);
+		return new TileKeeper(disk, stored, null, PLAYER, new Cells(1, 1), true, 0, tile -> {}, previous);
 	}
 
 	private Columns tile() {

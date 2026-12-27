@@ -48,7 +48,7 @@ class RemoteTilesTest {
 		public void write(long tile, Columns columns) {
 			disk.put(tile, columns);
 		}
-	}, null, null, new ChunkPos(0, 0), new Cells(1, 1), true, tile -> remote.changed(tile), null);
+	}, null, null, new ChunkPos(0, 0), new Cells(1, 1), true, 0, tile -> remote.changed(tile), null);
 
 	RemoteTilesTest() {
 		remote = new RemoteTiles(questions::add, WORLD, biomes, keeper);
