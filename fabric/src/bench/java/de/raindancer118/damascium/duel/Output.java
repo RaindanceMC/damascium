@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import net.minecraft.SystemReport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 
@@ -25,6 +26,11 @@ final class Output {
 		} catch (IOException failure) {
 			throw new IllegalStateException(failure);
 		}
+	}
+
+	/** Prints what a crash report would say about us. */
+	static void report(SystemReport filled) {
+		filled.toLineSeparatedString().lines().filter(row -> row.startsWith("Damascium")).forEach(row -> System.out.println("DUEL " + row));
 	}
 
 	static void screenshot(String name) {

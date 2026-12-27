@@ -193,9 +193,7 @@ public final class Studio {
 						game.player.getEyePosition(camera.getPartialTickTime()).y - camera.getPosition().y, -Math.toDegrees(turned.x),
 						-Math.toDegrees(turned.z), game.player.getEyePosition(), game.hitResult.getLocation()));
 			});
-			case "report" ->
-				Show.step(0, () -> game.fillReport(new CrashReport("", new Throwable())).getSystemReport().toLineSeparatedString()
-						.lines().filter(row -> row.startsWith("Damascium")).forEach(row -> System.out.println("STUDIO " + row)));
+			case "report" -> Show.step(0, () -> Output.report(game.fillReport(new CrashReport("", new Throwable())).getSystemReport()));
 			case "quit" -> {
 				return false;
 			}

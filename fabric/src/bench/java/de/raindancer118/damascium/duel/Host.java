@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 import javax.management.JMException;
 import javax.management.ObjectName;
 import net.minecraft.SharedConstants;
+import net.minecraft.SystemReport;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -118,6 +119,7 @@ public final class Host {
 		}
 		once(now -> {
 			Checks.print();
+			Output.report(now.fillSystemReport(new SystemReport()));
 			End.tell();
 			now.halt(false);
 		});
