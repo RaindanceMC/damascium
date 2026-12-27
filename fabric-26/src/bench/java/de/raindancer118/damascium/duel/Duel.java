@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,8 @@ public final class Duel {
 	private static int compared;
 	private static long different;
 	private static int worst;
+	/** Pixels that differ next to another one. */
+	private static int sideBySide;
 
 	private Duel() {}
 
@@ -434,6 +437,7 @@ public final class Duel {
 			compared = 0;
 			different = 0;
 			worst = 0;
+			sideBySide = 0;
 		});
 		for (int i = 0; i < DIRECTIONS; i++) {
 			float yaw = spot.yaw + 137 * i;
@@ -455,7 +459,9 @@ public final class Duel {
 		STEPS.add(() -> {
 			everything = null;
 			unfreeze(game);
-			System.out.printf("DUEL %-22s %d views, %d pixels differ, at most %d in one%s%n", key, compared, different, worst,
+			System.out.printf("DUEL %-22s %d views, %d pixels differ, at most %d in one, %d side by side%s%n", key, compared, different,
+					worst,
+					sideBySide,
 					Loader.isLoaded("damascium") ? ", " + Switches.sections() : "");
 		});
 	}
@@ -463,9 +469,14 @@ public final class Duel {
 	private static void compare(String name, NativeImage[] pictures) {
 		int[] without = pictures[0].getPixels();
 		int[] with = pictures[1].getPixels();
-		int count = 0;
+		var differing = new BitSet();
 		for (int i = 0; i < with.length; i++) {
-			count += without[i] == with[i] ? 0 : 1;
+			differing.set(i, without[i] != with[i]);
+		}
+		int count = differing.cardinality();
+		int width = pictures[1].getWidth();
+		for (int neighbour : new int[] {1, width - 1, width, width + 1}) {
+			sideBySide += differing.stream().filter(i -> differing.get(i + neighbour)).count();
 		}
 		// A picture of nothing would always be right
 		if (Arrays.stream(with).distinct().limit(100).count() < 100) {

@@ -29,8 +29,9 @@ proof() {
 	if [[ $loader = *-26 ]]; then
 		# Not in the report, the game may write a line of its own into the middle of ours
 		grep -aqE '[1-9][0-9]* views, .* pixels differ' "$out/run.log" || fail "nothing was compared"
-		# Two blades of grass can be equally far away. Which one is seen then depends on the order they are drawn in, and that changes
-		if grep -aE 'at most ([2-9]|[1-9][0-9]+) in one|DUEL .*FAILED' "$out/run.log"; then fail "pixels are missing"; fi
+		# Two blades of grass can be equally far away, above all before 26.2, where depth is less exact. Which one is seen then depends on
+		# the order they are drawn in, and that changes. These are single pixels, a face that is missing takes some side by side
+		if grep -aE 'at most ([1-9][0-9]{2,}|[5-9][0-9]) in one|[1-9][0-9]* side by side|DUEL .*FAILED' "$out/run.log"; then fail "pixels are missing"; fi
 		if grep -aE ' views, .*drawn by Minecraft' "$out/run.log"; then fail "Damascium did not draw at all"; fi
 		return
 	fi
