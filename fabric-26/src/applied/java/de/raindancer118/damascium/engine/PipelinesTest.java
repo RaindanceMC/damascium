@@ -134,11 +134,11 @@ class PipelinesTest {
 	@ValueSource(booleans = {false, true})
 	void theCardTakesSwarms(boolean isCube) {
 		var swarm = new SwarmPainter(isCube);
-		for (var layer : List.of(SingleQuadParticle.Layer.OPAQUE_TERRAIN, SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN)) {
+		for (var layer : List.of(SingleQuadParticle.Layer.OPAQUE, SingleQuadParticle.Layer.TRANSLUCENT)) {
 			compiles(swarm.like(layer.pipelineProvider().apply(null)), RenderPassLayouts.COLOR_DEPTH.subpass(0));
 		}
 		for (var stage : OitStage.values()) {
-			compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN.pipelineProvider().apply(stage)), stage.subpass());
+			compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT.pipelineProvider().apply(stage)), stage.subpass());
 		}
 	}
 

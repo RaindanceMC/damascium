@@ -120,7 +120,7 @@ class PipelinesTest {
 		var swarm = new SwarmPainter(isCube);
 		try (var files = Given.files()) {
 			var shaders = Given.shaders(files);
-			for (var layer : List.of(SingleQuadParticle.Layer.OPAQUE_TERRAIN, SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN)) {
+			for (var layer : List.of(SingleQuadParticle.Layer.OPAQUE, SingleQuadParticle.Layer.TRANSLUCENT)) {
 				var pipeline = swarm.like(layer.pipeline());
 				assertTrue(RenderSystem.getDevice().precompilePipeline(pipeline, shaders).isValid(), pipeline.getLocation()::toString);
 			}
