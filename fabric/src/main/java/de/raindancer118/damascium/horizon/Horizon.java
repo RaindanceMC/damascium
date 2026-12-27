@@ -666,6 +666,10 @@ public final class Horizon {
 	 * @param reach how many blocks away they still do, less than 0 for all of them
 	 */
 	public boolean listForShadow(Layer layer, FrustumIntersection frustum, Vec3 camera, float reach) {
+		// The first shadows of a world come before anything was selected
+		if (drawn.isEmpty()) {
+			return false;
+		}
 		if (shadowing == null || shadowReach != reach) {
 			shadowReach = reach;
 			// A section that ends within reach on each side. The camera may be anywhere in its own one
@@ -673,7 +677,7 @@ public final class Horizon {
 			shadowing = reach < 0 ? ready : ready.within(nearFor.x, nearHeight, nearFor.z, sections);
 		}
 		list(FarTerrain.get(), layer, frustum, camera, shadowing);
-		return !drawn.isEmpty();
+		return true;
 	}
 
 	/** Whether nothing of it is less than so many sections away from this place, because the blocks themselves are drawn there. */
