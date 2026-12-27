@@ -8,14 +8,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 loader=${LOADER:-fabric}
 all=$PWD/$loader/build/playtest out=$PWD/$loader/build/playtest
-rm -rf "$all"; mkdir -p "$out/game"
-printf '%s\n' onboardAccessibility:false skipMultiplayerWarning:true tutorialStep:none simulationDistance:5 maxFps:260 enableVsync:false pauseOnLostFocus:false soundCategory_master:0.0 > "$out/game/options.txt"
+# Not in the build folder, where Gradle empties what it does not know before it uses it for the first time
+game=$PWD/$loader/run/playtest
+rm -rf "$all" "$game"; mkdir -p "$all" "$game/config"
+printf '%s\n' onboardAccessibility:false skipMultiplayerWarning:true tutorialStep:none simulationDistance:5 maxFps:260 enableVsync:false pauseOnLostFocus:false soundCategory_master:0.0 > "$game/options.txt"
 export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none WIDTH=${WIDTH:-854} HEIGHT=${HEIGHT:-480}
 # A test has no narrator and no account, and a server no graphics card for Vulkan. Then the game takes OpenGL
 harmless="narrator|Failed to (fetch user properties|fetch Realms feature flags|retrieve profile key pair|create backend Vulkan)|Couldn't connect to realms"
 fail() { echo "startup test failed: $1"; tail -60 "$out/run.log"; exit 1; }
 start() {
-	timeout -k 10 "${LIMIT:-1200}" ./gradlew -p "$loader" duel --no-daemon --console=plain -Dduel.mod=damascium "-Dduel.dir=$all/game" "-Dduel.out=$out" \
+	timeout -k 10 "${LIMIT:-1200}" ./gradlew -p "$loader" duel --no-daemon --console=plain -Dduel.mod=damascium "-Dduel.dir=$game" "-Dduel.out=$out" \
 		"-Dduel.spots=$PWD/tools/playtest/${SPOTS:-start}.spots" -Dduel.rd=4 -Dduel.rounds=1 -Dduel.seconds=3 -Dduel.wait=0 -Dduel.heap=2G \
 		${GAME:-} ${WITH:+"-Dduel.with=$WITH"} "$@" > "$out/run.log" 2>&1 || fail "the game ended with an error"
 	grep -aq 'DUEL done' "$out/run.log" || fail "the game did not get to the end"
@@ -40,7 +42,7 @@ start -Dduel.proof=true
 proof
 if [[ $loader = *-26 ]]; then
 	# Once more with land beyond the render distance, which has a list and a test of its own
-	out=$all/far; mkdir -p "$out" "$all/game/config"; echo 'horizon=32' > "$all/game/config/damascium.properties"
+	out=$all/far; mkdir -p "$out"; echo 'horizon=32' > "$game/config/damascium.properties"
 	SPOTS=far start -Dduel.proof=true
 	proof
 	grep -aq ' far away ' "$out/run.log" || fail "there was no land far away"
@@ -71,9 +73,9 @@ painted() {
 	echo "$pink % of the picture $1 are from the shader pack"
 	[ "$pink" -ge "$2" ] || fail "the shader pack did not draw all of the terrain"
 }
-mkdir -p "$all/game/shaderpacks" "$all/game/config"
-cp -r tools/playtest/pack "$all/game/shaderpacks/"
-printf 'enableShaders=true\nshaderPack=pack\n' > "$all/game/config/iris.properties"
+mkdir -p "$game/shaderpacks"
+cp -r tools/playtest/pack "$game/shaderpacks/"
+printf 'enableShaders=true\nshaderPack=pack\n' > "$game/config/iris.properties"
 
 out=$all/pack; mkdir -p "$out"
 # Its programs are there three seconds after the first chunks. Nothing of it was ever compiled, and the game starts right into the world.
@@ -83,7 +85,7 @@ grep -aq ' 0 without a test' "$out/report.txt" || fail "the shader pack did not 
 for picture in down-rd4 down-rd4-small down-rd4-resized down-rd4-renewed down-rd4-reloaded; do painted "$picture" 100; done
 
 out=$all/minecraft; mkdir -p "$out"
-echo renderer=false > "$all/game/config/damascium.properties"
+echo renderer=false > "$game/config/damascium.properties"
 start
 painted start-rd4 20
 painted down-rd4 100

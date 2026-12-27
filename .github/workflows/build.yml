@@ -64,7 +64,7 @@ jobs:
             fabric/build/playtest/*.log
             fabric/build/playtest/*.txt
             fabric/build/playtest/*.png
-            fabric/build/playtest/game/crash-reports
+            fabric/run/playtest/crash-reports
 
   # The same sources, and their tests once more with the Minecraft of NeoForge
   neoforge:
@@ -112,7 +112,7 @@ jobs:
             neoforge/build/playtest/*.log
             neoforge/build/playtest/*.txt
             neoforge/build/playtest/*.png
-            neoforge/build/playtest/game/crash-reports
+            neoforge/run/playtest/crash-reports
 
   # The jars from above are for 1.21.1. Built from the same sources, everything has to work with 1.21 as well
   minecraft-1_21:
@@ -166,7 +166,7 @@ jobs:
             fabric/build/playtest/*.log
             fabric/build/playtest/*.txt
             fabric/build/playtest/*.png
-            fabric/build/playtest/game/crash-reports
+            fabric/run/playtest/crash-reports
             neoforge/build/playtest/*.log
             neoforge/build/playtest/*.txt
             neoforge/build/playtest/*.png
@@ -220,7 +220,7 @@ jobs:
             fabric-26/build/playtest/*.txt
             fabric-26/build/playtest/*.png
             fabric-26/build/playtest/far/*
-            fabric-26/build/playtest/game/crash-reports
+            fabric-26/run/playtest/crash-reports
 
   # The same sources once more. Its tests run in NeoForge's Minecraft, with our mixins
   neoforge-26:
@@ -271,7 +271,7 @@ jobs:
             neoforge-26/build/playtest/*.txt
             neoforge-26/build/playtest/*.png
             neoforge-26/build/playtest/far/*
-            neoforge-26/build/playtest/game/crash-reports
+            neoforge-26/run/playtest/crash-reports
 
   # The older companion for Distant Horizons and Iris. Its startup test, tools/playtest-companion.sh, needs a real graphics card
   companion:
