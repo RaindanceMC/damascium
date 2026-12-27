@@ -97,24 +97,32 @@ final class DistantDraws {
 		}
 	}
 
-	/** Draws what {@link Horizon} has, for the picture or for the light. */
+	/** Draws what {@link Horizon} has, for the picture or for the light. If something about that is broken, the pack goes on without it. */
 	static void drawHorizon(DistantTerrain distant, boolean isOpaque) {
 		var part = distant.isDrawn() ? distant.part(!isOpaque) : null;
 		if (part == null || Horizon.current() == null) {
 			return;
 		}
+		try {
+			if (!list(distant, part, isOpaque)) {
+				return;
+			}
+			draw(distant, part, isOpaque);
+		} catch (RuntimeException broken) {
+			Distance.giveUp(broken);
+		}
+		distant.end();
+	}
+
+	/** @return whether there is anything to draw */
+	private static boolean list(DistantTerrain distant, DistantTerrain.Part part, boolean isOpaque) {
 		var world = distant.pipeline.world;
 		// The graphics card finds out by itself which solid faces are in the picture
 		var frustum = distant.isShadow() ? LightView.map(world.shadowProjection, world.shadowView)
 				: isOpaque ? null : new FrustumIntersection(seen(distant.pipeline), false);
 		var layer = !isOpaque ? Layer.CLEAR : part == distant.terrain && distant.plants != null ? Layer.OPAQUE : Layer.SOLID;
 		var horizon = Horizon.current();
-		boolean isAnything = distant.isShadow()
-				? horizon.listForShadow(layer, frustum, world.camera(), distant.pipeline.terrain.shadowReach())
+		return distant.isShadow() ? horizon.listForShadow(layer, frustum, world.camera(), distant.pipeline.terrain.shadowReach())
 				: horizon.listForPack(layer, frustum, world.camera(), DistantTerrain.isShared(part));
-		if (isAnything) {
-			draw(distant, part, isOpaque);
-			distant.end();
-		}
 	}
 }
