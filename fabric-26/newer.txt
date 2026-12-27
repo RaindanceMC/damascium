@@ -310,6 +310,7 @@ shading/Shading	Batches.setPlain(false);
 shading/JoinedDepth	Minecraft.getInstance().gameRenderer.mainRenderTarget().bindWrite(false)	GameState.bind(Minecraft.getInstance().gameRenderer.mainRenderTarget())
 shading/Shading	game.gameRenderer.mainRenderTarget().bindWrite(true)	GameState.bind(game.gameRenderer.mainRenderTarget())
 shading/Shading	getChat().addMessage(	getChat().addClientSystemMessage(
+shading/Shading	game.tell(() -> 	game.schedule(() -> 
 shading/SurfaceMap	import de.raindancer118.damascium.mixin.NativeImageAccessor;	
 shading/SurfaceMap	((NativeImageAccessor) (Object) image).damascium$pixels()	image.getPointer()
 shading/SurfaceMap	source.id == id	GameTextures.id(source) == id

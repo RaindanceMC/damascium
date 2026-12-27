@@ -8,9 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import de.raindancer118.damascium.engine.Engine;
 import java.lang.reflect.Proxy;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.server.Bootstrap;
 import org.joml.Matrix4f;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +21,12 @@ import org.junit.jupiter.api.Test;
 class BrokenTerrainTest {
 	/** There is nothing that it could draw with. */
 	private final Engine engine = Reach.make(Engine.class);
+
+	@BeforeAll
+	static void start() {
+		SharedConstants.tryDetectVersion();
+		Bootstrap.bootStrap();
+	}
 
 	@BeforeEach
 	void search() throws ReflectiveOperationException {
@@ -40,7 +49,7 @@ class BrokenTerrainTest {
 				(self, method, values) -> method.getReturnType() == boolean.class ? false : null);
 		Reach.field(Engine.class, "passes").set(engine, passes);
 		try (var pack = new FakePack()) {
-			// The last thing that happens is a message to the player, who is not there
+			// In the end Minecraft gets its picture back, and there is none
 			assertThrows(NullPointerException.class, this::draw);
 			assertFalse(Frame.isDrawing());
 			assertNotNull(Shading.problem());

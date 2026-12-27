@@ -566,7 +566,9 @@ public final class Shading {
 		var game = Minecraft.getInstance();
 		game.getMainRenderTarget().bindWrite(true);
 		String first = problem.lines().limit(PROBLEM_LINES).reduce((one, two) -> one + "\n" + two).orElse("");
-		game.gui.getChat().addMessage(Component.literal("Damascium: " + selected + "\n" + first).withStyle(ChatFormatting.RED));
+		var note = Component.literal("Damascium: " + selected + "\n" + first).withStyle(ChatFormatting.RED);
+		// Not now: letters that nobody has seen yet go to the graphics card first, which takes nothing in the middle of a picture
+		game.tell(() -> game.gui.getChat().addMessage(note));
 	}
 
 	private static boolean isGone(Exception broken) {

@@ -12,13 +12,16 @@ import com.mojang.renderpearl.api.device.BackendCreationException;
 import de.raindancer118.damascium.Bare;
 import de.raindancer118.damascium.engine.PackTerrain;
 import de.raindancer118.damascium.vulkan.Software;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.Queue;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
+import net.minecraft.util.thread.BlockableEventLoop;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +30,8 @@ import org.lwjgl.opengl.GL11C;
 /** Nearly everything is drawn while Minecraft has a render pass open, and then the graphics card takes no other orders. */
 class BrokenPackTest {
 	private RenderTarget picture;
+	/** What the game does before the next picture. */
+	private final Queue<Runnable> later = new ArrayDeque<>();
 
 	@BeforeEach
 	void open() throws BackendCreationException, ReflectiveOperationException {
@@ -36,6 +41,7 @@ class BrokenPackTest {
 		var renderer = Bare.make(GameRenderer.class);
 		Bare.put(renderer, GameRenderer.class, RenderTarget.class, picture);
 		Bare.put(game, Minecraft.class, GameRenderer.class, renderer);
+		Bare.put(game, BlockableEventLoop.class, Queue.class, later);
 		put(Minecraft.class, "instance", game);
 		put(Frame.class, "pipeline", Bare.make(Pipeline.class));
 		put(Frame.class, "isPainting", true);
@@ -77,11 +83,10 @@ class BrokenPackTest {
 				RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(),
 				OptionalDouble.of(1))) {
 			drawing.run();
-		} catch (NullPointerException noChat) {
-			// The last thing that happens is a message to the player, who is not there
 		}
 		assertFalse(Frame.isDrawing());
 		assertNotNull(Shading.problem());
+		assertEquals(1, later.size(), "messages to the player");
 		float[] depth = new float[1];
 		GameState.bind(picture);
 		GL11C.glReadPixels(0, 0, 1, 1, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, depth);

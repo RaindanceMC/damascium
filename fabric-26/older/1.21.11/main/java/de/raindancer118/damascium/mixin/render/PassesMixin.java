@@ -67,8 +67,12 @@ abstract class PassesMixin {
 			ofPack.draw(group);
 			return;
 		}
-		if (damascium$terrain == null) {
+		if (Engine.current() == null) {
 			original.call(sections, group, sampler);
+			return;
+		}
+		if (damascium$terrain == null) {
+			// The pack broke in the middle of the picture, and Minecraft has nothing of its own to draw
 			return;
 		}
 		var into = group.outputTarget();
