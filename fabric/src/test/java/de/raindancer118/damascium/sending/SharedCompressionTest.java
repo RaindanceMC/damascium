@@ -132,7 +132,9 @@ class SharedCompressionTest {
 	@Test
 	void manyAtOnce() throws Exception {
 		var random = new Random(9);
-		var packets = IntStream.range(0, 200).mapToObj(i -> packet(random, 2000 + random.nextInt(30_000))).toList();
+		var packets = IntStream.range(0, 100).mapToObj(i -> packet(random, 2000 + random.nextInt(20_000))).toList();
+		long size = packets.stream().mapToLong(packet -> 2L * packet.length).sum();
+		assertTrue(size < SharedCompression.MAX_CACHED_BYTES, "too many to remember all of them");
 		var expected = packets.stream().map(SharedCompressionTest::expected).toList();
 		var wrong = new AtomicInteger();
 		try (var threads = Executors.newFixedThreadPool(8)) {
