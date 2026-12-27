@@ -15,8 +15,12 @@ public final class OwnReport {
 
 	/** What is the same with and without a screen. */
 	public static void add(SystemReport report) {
-		report.setDetail("Damascium",
-				guarded(() -> version(Platform.version(), Settings.get(), System.getProperty("damascium.off", ""))));
+		report.setDetail("Damascium", guarded(OwnReport::version));
+	}
+
+	/** @return the version, and what the player or somebody else has changed about it */
+	public static String version() {
+		return version(Platform.version(), Settings.get(), System.getProperty("damascium.off", ""));
 	}
 
 	/** What only a game with a screen has. */

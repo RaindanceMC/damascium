@@ -1,8 +1,13 @@
 package de.raindancer118.damascium.engine;
 
+import static org.lwjgl.opengl.GL11C.GL_RENDERER;
+import static org.lwjgl.opengl.GL11C.GL_VERSION;
+import static org.lwjgl.opengl.GL11C.glGetString;
+
 import de.raindancer118.damascium.Distance;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.preview.Preview;
+import de.raindancer118.damascium.report.OwnReport;
 import de.raindancer118.damascium.shading.Shading;
 import de.raindancer118.damascium.shading.TerrainPasses;
 import java.util.List;
@@ -86,6 +91,9 @@ public final class Engine extends Landscape {
 	static boolean isSupported() {
 		if (supported == null) {
 			supported = !GpuFeatures.OLD || LegacyRenderer.supported();
+			LOG.info("Damascium {}. {}, OpenGL {}: {}", OwnReport.version(), glGetString(GL_RENDERER), glGetString(GL_VERSION),
+					!supported ? "Minecraft draws the terrain"
+							: GpuFeatures.OLD ? "the processor picks the faces" : "it picks the faces itself");
 		}
 		return supported;
 	}
