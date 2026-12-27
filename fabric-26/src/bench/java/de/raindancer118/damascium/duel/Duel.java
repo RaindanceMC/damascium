@@ -506,9 +506,9 @@ public final class Duel {
 		});
 	}
 
-	/** Without a graphics card 60 frames take so long that grass and water keep changing some block meanwhile. */
+	/** Without a graphics card 60 frames take seconds, and in some cave below water or grass always changes a block meanwhile. */
 	private static boolean isCalm(long now) {
-		return calmFrames >= 60 || calmFrames >= 3 && now - Math.max(lastBusy, worldStart) > 3e9;
+		return calmFrames >= 60 || calmFrames >= 3 && now - worldStart > 20e9;
 	}
 
 	private static void awaitWorld() {
