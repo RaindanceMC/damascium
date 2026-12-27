@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "Damascium Licence (all rights reserved, free to use), parts LGPL-3.0-only"
+issueTrackerURL = "${issues}"
+
+[[mods]]
+modId = "damascium"
+version = "${version}"
+displayName = "Damascium"
+authors = "Raindancer118"
+displayURL = "${homepage}"
+logoFile = "icon.png"
+iconFile = "icon.png"
+logoBlur = false
+description = "Early build for ${minecraft}. Draws the terrain with its own engine and speeds up the world and its opening."
+
+[[dependencies.damascium]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft}]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.damascium]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge},)"
+ordering = "NONE"
+side = "BOTH"
+
+${mixins}

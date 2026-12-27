@@ -1,0 +1,141 @@
+import groovy.json.JsonSlurper
+
+// The same mod as in ../fabric-26, built from the same sources. Only what the mod loader knows exists twice.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev' version '2.0.150'
+}
+
+apply from: '../fabric-26/sources.gradle'
+
+/** Pick another one with -Pminecraft_version=26.3. */
+def loader = ['26.4.1': '26.4.1.5-beta', '26.3': '26.3.0.119', '26.2': '26.2.0.95', '26.1.2': '26.1.2.130', '1.21.11': '21.11.48'][game]
+if (!loader) {
+	throw new GradleException("No NeoForge for Minecraft $game here")
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = "damascium-neoforge-mc$game" }
+
+repositories { mavenCentral() }
+
+def shared = file('../fabric-26').toPath()
+
+sourceSets {
+	// The tests of ../fabric-26 that run with our mixins, as NeoForge's do it always
+	test {
+		def places = [*own, *older].collectMany { [new File(it, 'test/java'), new File(it, 'applied/java')] }
+		// Gradle knows our own already
+		java.srcDirs places - own.collect { new File(it, 'test/java') }, shared.resolve('src/applied/java'), shared.resolve('src/test/java'), '../fabric/src/test/java',
+				'../neoforge/src/test/java'
+		java.exclude replaced(places)
+		def files = [*own, *older].collect { new File(it, 'applied/resources') }
+		resources.srcDirs files
+		resources.exclude replaced(files)
+		java.exclude onlyFromFabric(classFiles('Merged.java', 'memory/ShapePoolTest.java', *appliedFromFabric))
+		// The others want Minecraft as it is. These only use what they share. The duel is another mod here
+		java.exclude { it.file.toPath().startsWith(shared) && it.file.path ==~ /.*\/test\/java\/.*Test\.java/ }
+		java.exclude 'de/raindancer118/damascium/duel/**', 'de/raindancer118/damascium/platform/AdditionsTest.java'
+	}
+	main { resources.exclude 'fabric.mod.json', '*.accesswidener' }
+	// Empty: the duel plays finished jars, like players do
+	register('players')
+	// Starts NeoForge for the tests, so nothing of the mod may be in there
+	register('session') { compileClasspath += test.compileClasspath }
+	test { runtimeClasspath += session.output }
+}
+
+apply from: '../neoforge/widener.gradle'
+translateWidener { from = found('main/resources/damascium.accesswidener') }
+
+neoForge {
+	version = loader
+	accessTransformers.from tasks.translateWidener.to
+	addModdingDependenciesTo sourceSets.bench
+	addModdingDependenciesTo sourceSets.players
+	mods {
+		damascium { sourceSet sourceSets.main }
+	}
+	unitTest {
+		enable()
+		testedMod = mods.damascium
+	}
+	runs {
+		duel {
+			client()
+			sourceSet = sourceSets.players
+			// They come in the jar of duelMods
+			loadedMods = []
+			gameDirectory = file(System.getProperty('duel.dir', 'run'))
+			jvmArguments.addAll "-Xmx${System.getProperty('duel.heap', '4G')}", '-XX:+UseZGC', '-XX:+DisableExplicitGC'
+			if (!readable) {
+				jvmArguments.add '-XX:+ZGenerational'
+			}
+			jvmArguments.addAll((System.getProperty('duel.jvm') ?: '').tokenize())
+			System.getProperties().findAll { it.key.toString() ==~ /(duel|damascium)\..*/ }.each { k, v -> systemProperty k.toString(), v.toString() }
+			programArguments.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
+		}
+	}
+}
+
+dependencies {
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testImplementation 'org.junit.platform:junit-platform-launcher'
+}
+
+// The session does it
+configurations.testRuntimeClasspath { exclude group: 'net.neoforged.fancymodloader', module: 'junit-fml' }
+
+processResources {
+	def contact = new JsonSlurper().parse(found('main/resources/fabric.mod.json')).contact
+	def values = [version: project.version, minecraft: game, neoforge: loader, homepage: contact.homepage, issues: contact.issues, mixins: ['damascium.mixins.json', 'damascium.older.mixins.json', 'damascium.ground.mixins.json', 'damascium.shading.mixins.json']
+		.findAll { found("main/resources/$it") }.collect { "[[mixins]]\nconfig = \"$it\"" }.join('\n\n')]
+	inputs.properties values
+	filesMatching('META-INF/neoforge.mods.toml') { expand values }
+	from(tasks.translateWidener) { into 'META-INF' }
+	from('../LICENSE') { into 'META-INF' }
+	from('../licenses') { into 'META-INF/licenses' }
+}
+
+// Who renders in the duel: damascium or vanilla
+def withDamascium = System.getProperty('duel.mod', 'damascium') == 'damascium'
+
+// The proofs look into the engine from its own package, and NeoForge does not let two mods share one. So everything becomes one mod
+tasks.register('duelJar', Jar) {
+	archiveBaseName = 'damascium-duel'
+	destinationDirectory = layout.buildDirectory.dir('duel')
+	inputs.property 'withDamascium', withDamascium
+	from(sourceSets.bench.output) {
+		if (withDamascium) {
+			exclude 'META-INF/neoforge.mods.toml'
+		}
+	}
+	if (withDamascium) {
+		from(sourceSets.main.output) {
+			filesMatching('META-INF/neoforge.mods.toml') { filter { it.replace('[[mods]]', '[[mixins]]\nconfig = "damascium_duel.mixins.json"\n\n[[mods]]') } }
+		}
+	}
+}
+
+tasks.register('duelMods', Copy) {
+	from tasks.duelJar
+	into file(System.getProperty('duel.dir', 'run') + '/mods')
+	if (game == '1.21.11') {
+		doLast {
+			// Players do not have it, and it hides the objects of OpenGL behind its own
+			def settings = new File(destinationDir.parentFile, 'config/neoforge-client.toml')
+			settings.parentFile.mkdirs()
+			settings.text = 'enableB3DValidationLayer = false\n'
+		}
+	}
+}
+
+tasks.register('duel') { dependsOn 'runDuel' }
+afterEvaluate { tasks.named('runDuel') { dependsOn 'duelMods' } }
+
+test {
+	likeTheGame(it)
+	// All of them share one folder, where NeoForge writes its settings
+	maxParallelForks = 1
+}
