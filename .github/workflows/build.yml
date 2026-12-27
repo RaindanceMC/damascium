@@ -171,6 +171,106 @@ jobs:
             neoforge/build/playtest/*.txt
             neoforge/build/playtest/*.png
 
+  # Everything newer than 1.21.1, see docs/VERSIONS.md
+  fabric-26:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.4.1', '26.4', '26.3', '26.2', '26.1.2', '1.21.11']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Software Vulkan and OpenGL
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0
+
+      - name: Build and test
+        run: ./gradlew -p fabric-26 build benchClasses -Pminecraft_version=${{ matrix.minecraft }}
+
+      # Before the startup test, so a jar is there to look at even if that fails. Only the newest version is built into build itself
+      - uses: actions/upload-artifact@v4
+        with:
+          name: damascium-fabric-${{ matrix.minecraft }}
+          path: |
+            fabric-26/build/libs/damascium-fabric-mc${{ matrix.minecraft }}-*.jar
+            fabric-26/build/${{ matrix.minecraft }}/libs/damascium-fabric-mc${{ matrix.minecraft }}-*.jar
+          if-no-files-found: error
+
+      - name: Startup test in a real client
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: LOADER=fabric-26 GAME=-Pminecraft_version=${{ matrix.minecraft }} xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-fabric-${{ matrix.minecraft }}
+          path: |
+            fabric-26/build/playtest/*.log
+            fabric-26/build/playtest/*.txt
+            fabric-26/build/playtest/*.png
+            fabric-26/build/playtest/game/crash-reports
+
+  # The same sources once more. Its tests run in NeoForge's Minecraft, with our mixins
+  neoforge-26:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ['26.4.1', '26.3', '26.2', '26.1.2', '1.21.11']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          java-version: |
+            21
+            25
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Software Vulkan and OpenGL
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libglx-mesa0 libegl1 libegl-mesa0
+
+      - name: Build and test
+        run: ./gradlew -p neoforge-26 build benchClasses -Pminecraft_version=${{ matrix.minecraft }}
+
+      # Before the startup test, so a jar is there to look at even if that fails. Only the newest version is built into build itself
+      - uses: actions/upload-artifact@v4
+        with:
+          name: damascium-neoforge-${{ matrix.minecraft }}
+          path: |
+            neoforge-26/build/libs/damascium-neoforge-mc${{ matrix.minecraft }}-*.jar
+            neoforge-26/build/${{ matrix.minecraft }}/libs/damascium-neoforge-mc${{ matrix.minecraft }}-*.jar
+          if-no-files-found: error
+
+      - name: Startup test in a real client
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: LOADER=neoforge-26 GAME=-Pminecraft_version=${{ matrix.minecraft }} xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX" tools/playtest.sh
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest-neoforge-${{ matrix.minecraft }}
+          path: |
+            neoforge-26/build/playtest/*.log
+            neoforge-26/build/playtest/*.txt
+            neoforge-26/build/playtest/*.png
+            neoforge-26/build/playtest/game/crash-reports
+
   # The older companion for Distant Horizons and Iris. Its startup test, tools/playtest-companion.sh, needs a real graphics card
   companion:
     runs-on: ubuntu-latest

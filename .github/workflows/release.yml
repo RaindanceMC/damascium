@@ -1,6 +1,6 @@
 name: release
 
-# Pushing the tag 0.2.0 releases that version. The tag has to match mod_version in both gradle.properties, and CHANGELOG.md has to have a
+# Pushing the tag 0.2.0 releases that version. The tag has to match mod_version in all gradle.properties, and CHANGELOG.md has to have a
 # chapter for it, which becomes the text of the release.
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
 
       - name: Refuse a tag that disagrees with the mod version
         run: |
-          for file in fabric/gradle.properties neoforge/gradle.properties; do
+          for file in {fabric,neoforge,fabric-26,neoforge-26}/gradle.properties; do
             declared=$(grep '^mod_version=' "$file" | cut -d= -f2)
             [ "$declared" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} does not match mod_version ${declared} in ${file}"; exit 1; }
           done
@@ -52,7 +52,7 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
-          name: Damascium ${{ github.ref_name }} for Minecraft 1.21 and 1.21.1
+          name: Damascium ${{ github.ref_name }} for Minecraft 1.21 to 26.4.1
           body_path: changes.md
           fail_on_unmatched_files: true
-          files: jars/damascium-*.jar
+          files: jars/**/damascium-*.jar
