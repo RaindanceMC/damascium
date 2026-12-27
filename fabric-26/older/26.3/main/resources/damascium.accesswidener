@@ -1,0 +1,128 @@
+accessWidener v2 official
+accessible class net/minecraft/client/gui/font/providers/UnihexProvider$Glyph
+accessible class net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState
+accessible class net/minecraft/server/level/ChunkMap$TrackedEntity
+accessible field net/minecraft/world/level/biome/BiomeManager biomeZoomSeed J
+accessible class net/minecraft/world/level/biome/Climate$DistanceMetric
+accessible class net/minecraft/world/level/biome/Climate$RTree
+accessible class net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache
+accessible class net/minecraft/world/level/chunk/PalettedContainer$Data
+accessible method net/minecraft/world/level/chunk/PalettedContainer$Data <init> (Lnet/minecraft/world/level/chunk/Configuration;Lnet/minecraft/util/BitStorage;Lnet/minecraft/world/level/chunk/Palette;)V
+accessible field com/mojang/renderpearl/backend/vulkan/VulkanDevice enabledFeatures Lcom/mojang/renderpearl/backend/vulkan/init/FeatureSet;
+accessible field com/mojang/renderpearl/frontend/FrontendGpuDevice backend Lcom/mojang/renderpearl/backend/api/GpuDeviceBackend;
+accessible field net/minecraft/client/renderer/block/dispatch/SingleVariant model Lnet/minecraft/client/renderer/block/dispatch/BlockStateModelPart;
+accessible field net/minecraft/client/renderer/block/dispatch/WeightedVariants list Lnet/minecraft/util/random/WeightedList;
+accessible field net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel shared Lnet/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState;
+accessible field net/minecraft/core/Cursor3D depth I
+accessible field net/minecraft/core/Cursor3D height I
+accessible field net/minecraft/core/Cursor3D originX I
+accessible field net/minecraft/core/Cursor3D originY I
+accessible field net/minecraft/core/Cursor3D originZ I
+accessible field net/minecraft/core/Cursor3D width I
+accessible field net/minecraft/core/Cursor3D x I
+accessible field net/minecraft/core/Cursor3D y I
+accessible field net/minecraft/core/Cursor3D z I
+accessible field net/minecraft/util/ClassInstanceMultiMap allInstances Ljava/util/List;
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase cache Lnet/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache;
+accessible field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache faceSturdy [Z
+accessible method net/minecraft/world/level/chunk/PalettedContainer <init> (Lnet/minecraft/world/level/chunk/Strategy;Lnet/minecraft/world/level/chunk/Configuration;Lnet/minecraft/util/BitStorage;Lnet/minecraft/world/level/chunk/Palette;)V
+accessible field net/minecraft/world/level/chunk/PalettedContainer data Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
+accessible method net/minecraft/world/level/chunk/PalettedContainer createOrReuseData (Lnet/minecraft/world/level/chunk/PalettedContainer$Data;I)Lnet/minecraft/world/level/chunk/PalettedContainer$Data;
+accessible field net/minecraft/world/level/chunk/SingleValuePalette value Ljava/lang/Object;
+accessible field net/minecraft/server/level/ThreadedLevelLightEngine consecutiveExecutor Lnet/minecraft/util/thread/ConsecutiveExecutor;
+accessible field net/minecraft/world/level/entity/EntitySectionStorage sections Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;
+accessible field net/minecraft/world/level/entity/LevelEntityGetterAdapter sectionStorage Lnet/minecraft/world/level/entity/EntitySectionStorage;
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape storage Ljava/util/BitSet;
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape xMax I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape xMin I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape yMax I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape yMin I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape zMax I
+accessible field net/minecraft/world/phys/shapes/BitSetDiscreteVoxelShape zMin I
+accessible field net/minecraft/world/phys/shapes/SliceShape axis Lnet/minecraft/core/Direction$Axis;
+accessible field net/minecraft/world/phys/shapes/SliceShape delegate Lnet/minecraft/world/phys/shapes/VoxelShape;
+accessible field net/minecraft/world/phys/shapes/SubShape startX I
+accessible field net/minecraft/world/phys/shapes/SubShape startY I
+accessible field net/minecraft/world/phys/shapes/SubShape startZ I
+accessible field net/minecraft/world/phys/shapes/VoxelShape shape Lnet/minecraft/world/phys/shapes/DiscreteVoxelShape;
+accessible method net/minecraft/client/gui/font/providers/UnihexProvider readFromStream (Ljava/io/InputStream;Lnet/minecraft/client/gui/font/providers/UnihexProvider$ReaderOutput;)V
+accessible method net/minecraft/client/gui/font/providers/UnihexProvider$Glyph <init> (Lnet/minecraft/client/gui/font/providers/UnihexProvider$LineData;II)V
+accessible method net/minecraft/client/renderer/chunk/ChunkSectionsToRender <init> (Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;I)V
+accessible method net/minecraft/util/datafix/DataFixers addFixers (Lcom/mojang/datafixers/DataFixerBuilder;Lnet/minecraft/util/filefix/FileFixerUpper$Builder;)V
+accessible method net/minecraft/world/level/chunk/storage/SectionStorage getOrLoad (J)Ljava/util/Optional;
+mutable field net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase$Cache collisionShape Lnet/minecraft/world/phys/shapes/VoxelShape;
+accessible field net/minecraft/world/level/levelgen/LegacyRandomSource seed Ljava/util/concurrent/atomic/AtomicLong;
+accessible class net/minecraft/server/level/ChunkMap$DistanceManager
+accessible field net/minecraft/server/level/ChunkMap serverViewDistance I
+accessible field net/minecraft/server/level/ChunkTaskDispatcher dispatcher Lnet/minecraft/util/thread/PriorityConsecutiveExecutor;
+accessible field net/minecraft/server/level/ChunkTaskDispatcher queue Lnet/minecraft/server/level/ChunkTaskPriorityQueue;
+mutable field net/minecraft/server/level/ChunkTaskDispatcher queue Lnet/minecraft/server/level/ChunkTaskPriorityQueue;
+accessible method net/minecraft/server/level/ChunkTrackingView$Positioned squareIntersects (Lnet/minecraft/server/level/ChunkTrackingView$Positioned;)Z
+accessible class net/minecraft/server/level/DistanceManager$FixedPlayerDistanceChunkTracker
+accessible class net/minecraft/server/level/DistanceManager$PlayerTicketTracker
+accessible method net/minecraft/server/level/DistanceManager$PlayerTicketTracker <init> (Lnet/minecraft/server/level/DistanceManager;I)V
+accessible field net/minecraft/server/level/DistanceManager PLAYER_TICKET_LEVEL I
+accessible field net/minecraft/server/level/DistanceManager mainThreadExecutor Ljava/util/concurrent/Executor;
+accessible field net/minecraft/server/level/DistanceManager playersPerChunk Lit/unimi/dsi/fastutil/longs/Long2ObjectMap;
+accessible field net/minecraft/server/level/DistanceManager ticketDispatcher Lnet/minecraft/server/level/ThrottlingChunkTaskDispatcher;
+accessible field net/minecraft/server/level/DistanceManager ticketStorage Lnet/minecraft/world/level/TicketStorage;
+accessible field net/minecraft/server/level/DistanceManager ticketsToRelease Lit/unimi/dsi/fastutil/longs/LongSet;
+accessible class net/minecraft/world/attribute/EnvironmentAttributeSystem$ValueSampler
+accessible field net/minecraft/world/attribute/EnvironmentAttributeSystem attributeSamplers Ljava/util/Map;
+accessible field net/minecraft/world/attribute/EnvironmentAttributeSystem$ValueSampler baseValue Ljava/lang/Object;
+accessible field net/minecraft/world/attribute/EnvironmentAttributeSystem$ValueSampler layers Ljava/util/List;
+accessible class net/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack
+accessible field net/minecraft/client/ClientClockManager$ClientClockInstance totalTicks J
+accessible field net/minecraft/client/gui/components/BossHealthOverlay events Ljava/util/Map;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor guiRenderState Lnet/minecraft/client/renderer/state/gui/GuiRenderState;
+accessible field net/minecraft/client/gui/GuiGraphicsExtractor scissorStack Lnet/minecraft/client/gui/GuiGraphicsExtractor$ScissorStack;
+accessible field net/minecraft/client/model/geom/ModelPart children Ljava/util/Map;
+accessible field net/minecraft/client/model/geom/ModelPart cubes Ljava/util/List;
+accessible field net/minecraft/client/renderer/GameRenderer lightmapRenderStateExtractor Lnet/minecraft/client/renderer/LightmapRenderStateExtractor;
+accessible field net/minecraft/client/renderer/texture/SpriteContents byMipLevel [Lcom/mojang/blaze3d/platform/NativeImage;
+accessible method net/minecraft/client/gui/GuiGraphicsExtractor innerBlit (Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuSampler;IIIIFFFFI)V
+mutable field net/minecraft/client/model/geom/ModelPart$Cube polygons [Lnet/minecraft/client/model/geom/ModelPart$Polygon;
+accessible field net/minecraft/client/multiplayer/ClientLevel connection Lnet/minecraft/client/multiplayer/ClientPacketListener;
+accessible class net/minecraft/client/renderer/CloudRenderer$TextureData
+accessible field net/minecraft/client/renderer/CloudRenderer texture Lnet/minecraft/client/renderer/CloudRenderer$TextureData;
+accessible method net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel <init> (Lnet/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState;Lnet/minecraft/world/level/block/state/BlockState;)V
+accessible field net/minecraft/client/renderer/block/dispatch/multipart/MultiPartModel$SharedBakedState selectors Ljava/util/List;
+accessible field net/minecraft/client/renderer/block/BlockStateModelSet modelByState Ljava/util/Map;
+mutable field net/minecraft/client/renderer/block/BlockStateModelSet modelByState Ljava/util/Map;
+accessible method net/minecraft/world/level/levelgen/material/MaterialRuleContext <init> (Lnet/minecraft/world/level/levelgen/material/MaterialSystem;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/levelgen/densityfunction/DensityVolume;Lnet/minecraft/world/level/levelgen/densityfunction/DensitySamplerSet;Ljava/util/function/Function;Lnet/minecraft/world/level/levelgen/WorldGenerationContext;Ljava/util/Set;)V
+accessible method net/minecraft/world/level/levelgen/material/MaterialRuleContext updateXZ (IIII)V
+accessible method net/minecraft/world/level/levelgen/material/MaterialRuleContext updateY (IIII)V
+accessible class net/minecraft/world/level/biome/Biome$ClimateSettings
+accessible field net/minecraft/world/level/biome/Biome climateSettings Lnet/minecraft/world/level/biome/Biome$ClimateSettings;
+accessible class com/mojang/renderpearl/backend/opengl/GlCommandEncoder
+accessible class com/mojang/renderpearl/backend/opengl/GlDevice
+accessible class com/mojang/renderpearl/backend/opengl/GlRenderPass
+accessible class com/mojang/renderpearl/backend/opengl/GlStateManager$BlendState
+accessible class com/mojang/renderpearl/backend/opengl/GlStateManager$BooleanState
+accessible class com/mojang/renderpearl/backend/opengl/GlStateManager$CullState
+accessible class com/mojang/renderpearl/backend/opengl/GlStateManager$DepthState
+accessible field com/mojang/renderpearl/backend/opengl/GlCommandEncoder lastPipeline Lcom/mojang/renderpearl/backend/opengl/GlRenderPipeline;
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass anyUniformDirty Z
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass dirtyUniforms Lit/unimi/dsi/fastutil/booleans/BooleanList;
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass encoder Lcom/mojang/renderpearl/backend/opengl/GlCommandEncoder;
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass indexBuffer Lcom/mojang/renderpearl/api/buffers/GpuBuffer;
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass indexBufferDirty Z
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass pipeline Lcom/mojang/renderpearl/backend/opengl/GlRenderPipeline;
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass scissorStateDirty Z
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass uniforms Lit/unimi/dsi/fastutil/objects/ReferenceList;
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass vertexBufferDirty Z
+accessible field com/mojang/renderpearl/backend/opengl/GlRenderPass vertexBuffers [Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;
+accessible field com/mojang/renderpearl/backend/opengl/GlStateManager$BooleanState enabled Z
+accessible field com/mojang/renderpearl/backend/opengl/GlStateManager BLEND Lcom/mojang/renderpearl/backend/opengl/GlStateManager$BlendState;
+accessible field com/mojang/renderpearl/backend/opengl/GlStateManager BLEND_ENABLE [Z
+accessible field com/mojang/renderpearl/backend/opengl/GlStateManager COLOR_MASK [I
+accessible field com/mojang/renderpearl/backend/opengl/GlStateManager CULL Lcom/mojang/renderpearl/backend/opengl/GlStateManager$CullState;
+accessible field com/mojang/renderpearl/backend/opengl/GlStateManager DEPTH Lcom/mojang/renderpearl/backend/opengl/GlStateManager$DepthState;
+accessible field net/minecraft/client/renderer/blockentity/state/BlockEntityRenderState blockState Lnet/minecraft/world/level/block/state/BlockState;
+accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher stagedVertexBuffer Lnet/minecraft/client/renderer/StagedVertexBuffer;
+accessible field net/minecraft/client/renderer/texture/AbstractTexture texture Lcom/mojang/renderpearl/api/textures/GpuTexture;
+accessible field net/minecraft/client/renderer/texture/TextureAtlas texturesByName Ljava/util/Map;
+accessible field net/minecraft/client/renderer/texture/TextureManager byPath Ljava/util/Map;
+accessible method net/minecraft/client/renderer/GameRenderer bobHurt (Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+accessible method net/minecraft/client/renderer/GameRenderer bobView (Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+mutable field net/minecraft/client/renderer/feature/FeatureRenderDispatcher stagedVertexBuffer Lnet/minecraft/client/renderer/StagedVertexBuffer;

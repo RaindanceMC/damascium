@@ -1,0 +1,94 @@
+net.minecraft.client.renderer.pipeline.RenderPipelines net.minecraft.client.renderer.RenderPipelines
+de.raindancer118.damascium.engine.GlState com.mojang.renderpearl.backend.opengl.GlStateManager
+com.mojang.blaze3d.pipeline.RenderPipeline	com.mojang.renderpearl.api.pipeline.RenderPipeline
+com.mojang.blaze3d.pipeline.ShaderSource	com.mojang.renderpearl.api.pipeline.ShaderSource
+com.mojang.blaze3d.vertex.VertexFormat	com.mojang.renderpearl.api.vertex.VertexFormat
+net.minecraft.client.gui.GuiPipeline	com.mojang.renderpearl.api.pipeline.RenderPipeline
+net.minecraft.client.renderer.texture.TextureResources	de.raindancer118.damascium.engine.StillTexture
+RenderPipeline.of(	(
+() -> pipeline(	pipeline(
+(RenderPipeline.TEXTURED,	(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+(isColored ? RenderPipeline.TEXTURED_PREMULTIPLIED_ALPHA : RenderPipeline.CROSSHAIR,	(isColored ? net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA : net.minecraft.client.renderer.RenderPipelines.CROSSHAIR,
+GuiPipeline.DEFAULT	net.minecraft.client.renderer.RenderPipelines.GUI
+.getTexture().textureView()	.getTextureView()
+.textureView()	.getTextureView()
+pictures.sampler()	pictures.getSampler()
+blocks.sampler()	blocks.getSampler()
+, pass.activeSubpass()	
+, lightMap.activeSubpass()	
+layer.pipelineProvider().apply(stage)	(stage == null ? layer.pipeline() : layer.oitPipelineSet().getPipeline(stage))
+type.getExtension()	(type == ShaderType.VERTEX ? ".vsh" : ".fsh")
+.forUI(SoundEvents.UI_BUTTON_CLICK)	.forUI(SoundEvents.UI_BUTTON_CLICK, 1)
+.isLeftMouse()	.button() == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT
+fluid.isFalling()	fluid.getValue(net.minecraft.world.level.material.FlowingFluid.FALLING)
+packet.amount()	packet.getAmount()
+.filter(AbstractWidget::isVisible)	.filter(widget -> widget.visible)
+= graphics.mouseX()	= (int) net.minecraft.client.Minecraft.getInstance().mouseHandler.getScaledXPos(net.minecraft.client.Minecraft.getInstance().getWindow())
+= graphics.mouseY()	= (int) net.minecraft.client.Minecraft.getInstance().mouseHandler.getScaledYPos(net.minecraft.client.Minecraft.getInstance().getWindow())
+widget.extractRenderState(canvas.graphics)	widget.extractRenderState(canvas.graphics, mouseX, mouseY, 0)
+graphics.extractWithoutMouse(() -> screen.extractRenderStateWithTooltipAndSubtitles(graphics));	screen.extractRenderStateWithTooltipAndSubtitles(graphics, -1, -1, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks());
+void extractWidgetRenderState(GuiGraphicsExtractor graphics)	void extractWidgetRenderState(GuiGraphicsExtractor graphics, int pointerX, int pointerY, float partialTick)
+void extractBackground(GuiGraphicsExtractor graphics)	void extractBackground(GuiGraphicsExtractor graphics, int pointerX, int pointerY, float partialTick)
+void extractRenderState(GuiGraphicsExtractor graphics)	void extractRenderState(GuiGraphicsExtractor graphics, int pointerX, int pointerY, float partialTick)
+explained("improvedFog", "options.improvedFog.tooltip", options.improvedFog()),	
+all.add(explained("dxgi", "options.preferDXGIPresent.tooltip.experimental", options.preferDXGIPresent()));	
+ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_COLOR)	ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR)
+new KeyEvent(Integer.parseInt(rest), 0, 0, false)	new KeyEvent(Integer.parseInt(rest), 0, 0)
+new TooltipDisplay(false, true, new LinkedHashSet<>())	new TooltipDisplay(true, new LinkedHashSet<>())
+(GuiGraphicsExtractor graphics, CallbackInfo ci)	(GuiGraphicsExtractor graphics, int pointerX, int pointerY, float partialTick, CallbackInfo ci)
+damascium$showTooltip(GuiGraphicsExtractor graphics)	damascium$showTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY)
+damascium$showTooltip(graphics)	damascium$showTooltip(graphics, mouseX, mouseY)
+@Inject(method = "submitHand"	@Inject(method = "renderHand"
+net.minecraft.world.level.block.sounds.BlockSoundSets	net.minecraft.world.level.block.SoundType
+net.minecraft.world.level.block.sounds.BlockSoundSet	net.minecraft.world.level.block.SoundType
+ResourceKey<BlockSoundSet>	SoundType
+state.getSounds().orElse(null)	state.getSoundType()
+flowing.getSource()	flowing.getSource(false)
+options.improvedTransparency.oitWithCloudsInFog.tooltip	options.improvedTransparency.oit.tooltip
+preview/Renderers	game.options.extractRenderState(state.optionsRenderState);	steps.damascium$extractOptions();
+preview/SceneLevel	2, 2, extractor,	2, 2, extractor, false, 0,
+ground/GuessedLand	.op.upscale.UpscaleFunction;	.op.InterpolatedFunction;
+ground/GuessedLand	instanceof UpscaleFunction upscaled	instanceof InterpolatedFunction upscaled
+ground/GuessedLand	NoiseBiomeResolver	BiomeResolver
+RandomState.createForGenerator(KNOWN.lookupOrThrow(Registries.NOISE), seed, generator, HEIGHT)	RandomState.create(KNOWN.lookupOrThrow(Registries.NOISE), seed, generator.generatorSettings().value())
+!column.isSolid(y)	!column.getBlock(y).is(net.minecraft.world.level.block.Blocks.STONE)
+.getFogType()	.getFluidInCamera()
+engine/ScreenPass	import com.mojang.renderpearl.api.pipeline.RenderPassLayout;	
+engine/ScreenPass	private final RenderPassLayout layout;	
+engine/ScreenPass	layout = RenderPassLayout.simple(this.name, to);	
+engine/ScreenPass	Optional.ofNullable(blending), ColorTargetState.WRITE_ALL	Optional.ofNullable(blending), to, ColorTargetState.WRITE_ALL
+engine/ScreenPass	(() -> name, layout, to)	(() -> name, to, Optional.empty())
+ground/GuessedSurface	import net.minecraft.world.level.levelgen.RandomState;	import net.minecraft.world.level.LevelHeightAccessor; import net.minecraft.world.level.levelgen.RandomState; import net.minecraft.world.level.levelgen.WorldGenerationContext;
+ground/GuessedSurface	random.materialSystem()	random.surfaceSystem()
+ground/GuessedSurface	(x, y, z) -> biome, Set.of(biome)	pos -> biome, new WorldGenerationContext(generator, LevelHeightAccessor.create(settings.noiseSettings().minY(), settings.noiseSettings().height())), Set.of(biome)
+net.minecraft.util.DevUtil	net.minecraft.SharedConstants
+DevUtil.IS_RUNNING_IN_IDE	SharedConstants.IS_RUNNING_IN_IDE
+card/LateTarget	blitAndBlendToTexture(GpuTextureView output)	blitAndBlendToTexture(GpuTextureView output, GpuTextureView outputDepth)
+card/LateTarget	super.blitAndBlendToTexture(output)	super.blitAndBlendToTexture(output, outputDepth)
+card/LateTargetTest	.blitAndBlendToTexture(null)	.blitAndBlendToTexture(null, null)
+shading/	glBindFramebuffer(GL_FRAMEBUFFER, 	com.mojang.renderpearl.backend.opengl.GlStateManager._glBindFramebuffer(GL_FRAMEBUFFER, 
+shading/Blending	game.mode.enabled	GlStateManager.BLEND_ENABLE[0]
+shading/ScreenQuad	var mask = GlStateManager.COLOR_MASK;	
+shading/SurfaceMap	known.getValue().id != texture	GameTextures.id(known.getValue()) != texture
+shading/SurfaceMap	known.getValue() instanceof TextureAtlas atlas	known.getValue() instanceof TextureAtlas atlas
+shading/SurfaceMap	new Entry(known.getValue(), texture	new Entry(known.getValue(), texture
+shading/SurfaceMap	AbstractTexture	AbstractTexture
+engine/PackTerrain	atlas.sampler()	atlas.getSampler()
+shading/	import net.minecraft.client.renderer.RenderPassLayouts;	
+shading/	RenderPassLayouts.COLOR_DEPTH, target	target
+shading/HorizonBox	import net.minecraft.client.renderer.SkyRenderer;	
+shading/HorizonBox	RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SKY_DISC))	RenderPipelines.SKY
+shading/DeepRain	import net.minecraft.client.renderer.pipeline.variant.ParticleRenderPipelineVariant;	
+shading/DeepRain	RenderPipelines.particle(new RenderPipelines.ParticleParameters(ParticleRenderPipelineVariant.WEATHER, null))	RenderPipelines.WEATHER
+shading/GameDraw	targets.attachments()	targets.colorAttachments()
+shading/GamePipeline	(flags.contains("AFFECTED_BY_FOG_AND_LIGHT") ? "" : "_see_through")	(flags.contains("IS_SEE_THROUGH") ? "_see_through" : "")
+mixin/shading/GameRendererMixin	import org.joml.Matrix4fc;	import org.joml.Matrix4fc; import org.joml.Vector4f;
+mixin/shading/GameRendererMixin	Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V	Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V
+mixin/shading/GameRendererMixin	GpuBufferSlice fog, boolean isDepthWanted,	GpuBufferSlice fog, Vector4f fogColor, boolean hasSky, boolean isDepthWanted,
+mixin/shading/GameRendererMixin	camera, fog, isDepthWanted)	camera, fog, fogColor, hasSky, isDepthWanted)
+ui/ShaderOverlay	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)
+mixin/shading/EquipmentLayerRendererMixin	;II)I	;II)V
+mixin/shading/EquipmentLayerRendererMixin	CallbackInfoReturnable<?>	CallbackInfo
+mixin/shading/EquipmentLayerRendererMixin	callback.CallbackInfoReturnable	callback.CallbackInfo
+mixin/quality/HudMixin	private void extractCameraOverlays(GuiGraphicsExtractor graphics)	private void extractCameraOverlays(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta)
+mixin/quality/HudMixin	extractCameraOverlays(graphics);	extractCameraOverlays(graphics, Minecraft.getInstance().getDeltaTracker());
