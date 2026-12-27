@@ -168,7 +168,7 @@ final class ProofQuads {
 			float[] after = depth(gpu.pack.passes);
 			int missing = (int) IntStream.range(0, before.length).filter(i -> after[i] < before[i]).count();
 			return new Nearer(counted, missing, Arrays.stream(first)
-					.mapToObj(quad -> QuadFinder.describe(gpu, quad, layer) + (areListed ? moved(program, quad) : "")).toList());
+					.mapToObj(quad -> QuadFinder.describe(gpu, quad, layer) + (areListed ? moved(program, quad, layer) : "")).toList());
 		}).orElse(Nearer.NOTHING);
 	}
 
@@ -211,16 +211,20 @@ final class ProofQuads {
 	}
 
 	/** Has the pack tell where it puts the corners of a quad, all zeros if they are behind the camera. */
-	private static String moved(Program program, int quad) {
-		var reports = new Buffer(CornerFeedback.HEAD_BYTES + FaceTilt.BYTES);
+	private static String moved(Program program, int quad, int layer) {
+		var reports = new Buffer(CornerFeedback.BYTES);
 		reports.clear();
+		int turn = quad / FaceTilt.PLACES % FaceTilt.KINDS;
+		int place = layer * FaceTilt.PLACES + quad % FaceTilt.PLACES;
+		// As feedback.glsl gives out tickets
+		GL45C.glNamedBufferSubData(reports.id(), CornerFeedback.HEAD_BYTES + FaceTilt.BYTES + (long) place * Integer.BYTES,
+				new int[] {(quad + 1) * (2 * turn + 0x9E3779B1)});
 		reports.bindStorage(PackPainter.FEEDBACK_BINDING);
-		program.set("damascium_Turn", quad % FaceTilt.SPACING);
+		program.set("damascium_Turn", turn, 0);
 		countPixels(new int[] {quad}, true);
 		GL42C.glMemoryBarrier(GL42C.GL_BUFFER_UPDATE_BARRIER_BIT);
 		var corners = new float[FaceTilt.QUAD_BYTES / Float.BYTES];
-		GL45C.glGetNamedBufferSubData(reports.id(),
-				CornerFeedback.HEAD_BYTES + (long) quad / FaceTilt.SPACING % FaceTilt.QUADS * FaceTilt.QUAD_BYTES, corners);
+		GL45C.glGetNamedBufferSubData(reports.id(), CornerFeedback.HEAD_BYTES + (long) place * FaceTilt.QUAD_BYTES, corners);
 		reports.delete();
 		var text = new StringBuilder("\n      moved from the camera to");
 		for (int corner = 0; corner < corners.length; corner += FaceTilt.CORNER_BYTES / Float.BYTES) {

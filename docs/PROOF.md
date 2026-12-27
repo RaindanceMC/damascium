@@ -822,9 +822,10 @@ plane, the eye then sees some of their fronts after all.
 `Q_0` lies in the box of the section after it has grown as in lemma 8. With `low.x` where that begins, and `F_y`, `F_z` the farthest it is away from the eye along the other two axes, the right side is at most `e.x - low.x + T (F_y + F_z)`. So the side can go if `low.x >= e.x + T (F_y + F_z)`. The other five sides are the
 same with the axes and signs changed. With `T = 0` this is the rule without a pack, but for what rounding adds (lemma 51).
 
-*T is counted, too* (`FaceTilt`). While a pack draws, one of 8191 quads writes down where its corners were and where the pack put them, in every frame another one. That is a few hundred faces per second for each layer. Faces with
-a corner out of the plane, like the surface of lava that flows down, are on no side (`Quads.side`) and do not count. `T` is the largest that any of them had, and half as much again. If a face was turned around altogether, or as
-long as a layer has shown fewer than 256, no side of it is left out. As in lemma 8, a face that turns far more than all before it can be missing until one like it was counted.
+*T is counted, too* (`FaceTilt`). While a pack draws, each corner that it moves by more than 1/512 of a block asks for its quad (`damascium_write` in `feedback.glsl`). In the next frame all corners of that one write down where they were and where the pack put them. Each layer has 64 places, a sixteenth of all quads may ask at a time, and who gets a place is as good as random. So everyone gets a turn, whatever else moves.
+It matters that only those ask that move: most of a landscape is stone and soil, and far away one layer holds all of it, with a few leaves among them that hardly any random sample would find. Whoever does not ask has `T <= 1/256` for each block of its size, which is always added. Faces with
+a corner out of the plane, like the surface of lava that flows down, are on no side (`Quads.side`) and do not count. `T` is the largest that any of them had, and half as much again. If a face was turned around altogether, no side of its layer is left out. Nor is one before 256 faces have written or 48 answers have come with the layer in the picture, and both begin again
+when a face turns farther than `T`. As in lemma 8, one that turns far more than all before it can be missing until it was counted, which takes a few frames.
 
 *Where the pack put a corner* follows from `gl_Position` without its `z`: `x`, `y` and `w` are three independent sums of the place, so they can be solved for it. With `z` the error would grow with the square of the distance, because it hardly changes far away.
 

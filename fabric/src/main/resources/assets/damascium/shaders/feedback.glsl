@@ -1,10 +1,13 @@
 // What a shader pack does to the corners of the terrain, as told by the corners themselves. See docs/PROOF.md, lemmas 8 and 41
 #include "shift.glsl"
 struct DamasciumCorner { uvec4 before, after; }; // each a place as floats and the name of the quad
+const uint damascium_places = 64u; // of each layer, as in FaceTilt
+const uint damascium_kinds = 16u;
 layout(std430, binding = 14) buffer DamasciumMoved {
 	ivec4 damascium_found; // as in shift.glsl
 	uint damascium_moved[4], damascium_shown[4], damascium_cut, damascium_apart[3]; // the two of four by layer
-	DamasciumCorner damascium_turned[]; // as FaceTilt reads them
+	DamasciumCorner damascium_turned[4u * 3u * damascium_places]; // as FaceTilt reads them
+	uint damascium_asked[3u * damascium_places]; // the ticket of the quad that wants to write there
 };
 #ifndef DAMASCIUM_SHADOW
 uniform mat4 damascium_Straight; // from x, y and w of gl_Position to where the corner is
@@ -13,10 +16,11 @@ uniform vec3 damascium_Reported;
 uniform int damascium_Layer;
 #endif
 #ifdef DAMASCIUM_LISTED
-const uint damascium_spacing = 8191u; // as in FaceTilt
-const uint damascium_places = 256u;
-uniform int damascium_Turn; // which quads write down what becomes of them
+uniform ivec2 damascium_Turn; // counts how often quads have asked for places, and the pictures
 uniform mat4 damascium_Unmoved; // where the picture has a place if nobody shifts it
+// Whoever is moved by less stands still, in blocks. More may come from rounding, for each block of distance
+const float damascium_still = 1.0 / 512.0;
+const float damascium_rounding = 4e-6;
 
 void damascium_probe() {
 	vec3 before = (damascium_Unmoved * vec4(damascium_from, 1.0)).xyw;
@@ -29,6 +33,25 @@ void damascium_probe() {
 	atomicMin(damascium_found.y, low.y);
 	atomicMax(damascium_found.z, high.x);
 	atomicMax(damascium_found.w, high.y);
+}
+
+// Whoever was moved asks for a place, unless it blends. In the next picture all corners of the quad that got it write down there what becomes
+// of them. The highest ticket wins, and each turn has others
+void damascium_write(vec3 now, float farthest) {
+	uint turn = uint(damascium_Turn.x);
+	if (damascium_Layer > 2 || damascium_quad / damascium_places % damascium_kinds != turn % damascium_kinds) {
+		return;
+	}
+	uint place = uint(damascium_Layer) * damascium_places + damascium_quad % damascium_places;
+	uint ticket = (damascium_quad + 1u) * (2u * turn + 2654435761u); // never 0, and nobody has the same one
+	uint highest = damascium_asked[place];
+	if (highest == ticket) {
+		uint name = uint(damascium_Turn.y) << 29 | damascium_quad << 2 | uint(damascium_Layer) + 1u;
+		damascium_turned[place * 4u + uint(gl_VertexID & 3)] =
+			DamasciumCorner(uvec4(floatBitsToUint(damascium_from), name), uvec4(floatBitsToUint(now), name));
+	} else if (ticket > highest && farthest > damascium_still + damascium_rounding * gl_Position.w) {
+		atomicMax(damascium_asked[place], ticket);
+	}
 }
 #endif
 
@@ -48,8 +71,9 @@ void damascium_outputs() {
 		vec2 shift = damascium_shift(damascium_found);
 		vec3 now = (damascium_Straight * vec4(gl_Position.xy - shift * gl_Position.w, gl_Position.w, 1.0)).xyz;
 		vec3 way = abs(now - damascium_from);
+		float farthest = max(max(way.x, way.y), way.z);
 		float ofPicture = damascium_isShift(damascium_found) ? damascium_Reported.y : damascium_Reported.z;
-		float moved = max(max(way.x, way.y), way.z) - ofPicture * gl_Position.w;
+		float moved = farthest - ofPicture * gl_Position.w;
 		if (moved > damascium_Reported.x) {
 			atomicMax(damascium_moved[damascium_Layer], uint(min(moved, 1000.0) * 1024.0) + 1u);
 		}
@@ -57,11 +81,7 @@ void damascium_outputs() {
 			damascium_shown[damascium_Layer] = 1u;
 		}
 #ifdef DAMASCIUM_LISTED
-		if (damascium_quad % damascium_spacing == uint(damascium_Turn)) {
-			uint place = damascium_quad / damascium_spacing % damascium_places * 4u + uint(gl_VertexID & 3);
-			uint name = damascium_quad << 2 | uint(damascium_Layer) + 1u;
-			damascium_turned[place] = DamasciumCorner(uvec4(floatBitsToUint(damascium_from), name), uvec4(floatBitsToUint(now), name));
-		}
+		damascium_write(now, farthest);
 #endif
 	}
 #else

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 
 class FaceTiltTest {
 	private static final float SECTION = 16;
+	private static final int[] SAME = {7, 7, 7, 7};
 
 	private final Random random = new Random(41);
 
@@ -153,35 +154,88 @@ class FaceTiltTest {
 		return ByteBuffer.allocateDirect(FaceTilt.BYTES).order(ByteOrder.nativeOrder());
 	}
 
+	/** Enough faces of the first layer to know about it. */
+	private void readEnough(FaceTilt into, float tilt) {
+		var samples = samples();
+		for (int place = 0; place < FaceTilt.QUADS; place++) {
+			write(samples, place, SAME, 0, tilt);
+		}
+		into.read(samples, 1);
+		into.read(samples, 1);
+	}
+
+	private void write(ByteBuffer samples, int place, int[] quads, int layer, float tilt) {
+		var face = face(1, true);
+		var moved = new Vector3f[] {face[0], face[1], new Vector3f(0, tilt * face[2].distance(face[1]), 0).add(face[2]),
+			new Vector3f(0, tilt * face[3].distance(face[0]), 0).add(face[3])};
+		write(samples, place, quads, layer, face, moved);
+	}
+
 	@Test
 	void everyLayerHasItsOwnAndCountsBeforeItTells() {
 		var tilt = new FaceTilt();
-		int[] same = {7, 7, 7, 7};
 		var samples = samples();
 		for (int place = 0; place < FaceTilt.QUADS; place++) {
-			var face = face(1, true);
-			var moved = new Vector3f[] {face[0], face[1], new Vector3f(0, 0.1F * new Vector3f(face[2]).distance(face[1]), 0).add(face[2]),
-				new Vector3f(0, 0.1F * new Vector3f(face[3]).distance(face[0]), 0).add(face[3])};
-			write(samples, place, same, place % 2, face, moved);
+			write(samples, place, SAME, place % 2, 0.1F);
 		}
-		tilt.read(samples);
+		tilt.read(samples, 3);
 		assertTrue(tilt.of(0) > 1E3, "tells before it has seen enough");
-		tilt.read(samples);
-		assertEquals(0.15, tilt.of(0), 0.002);
-		assertEquals(0.15, tilt.of(1), 0.002);
+		tilt.read(samples, 3);
+		tilt.read(samples, 3);
+		assertEquals(0.15, tilt.of(0), 0.005);
+		assertEquals(0.15, tilt.of(1), 0.005);
 		assertTrue(tilt.of(2) > 1E3, "nothing of this layer was there");
-		tilt.read(samples());
-		assertEquals(0.15, tilt.of(0), 0.002);
+		tilt.read(samples(), 3);
+		assertEquals(0.15, tilt.of(0), 0.005);
 
 		tilt.restart(true);
-		tilt.read(samples);
-		tilt.read(samples);
+		for (int i = 0; i < FaceTilt.PATIENCE; i++) {
+			tilt.read(samples, 3);
+		}
 		assertTrue(tilt.of(0) > 1E3, "nobody sees what a geometry shader does");
 		tilt.restart(false);
 		assertTrue(tilt.of(0) > 1E3, "the new pack may turn them further");
 	}
 
-	/** Two quads may want the same place in one frame. */
+	/** Stone never asks for a place, and neither does anything else that no pack moves. */
+	@Test
+	void aLayerThatStaysIsKnownAfterAWhile() {
+		var tilt = new FaceTilt();
+		for (int i = 0; i < FaceTilt.PATIENCE; i++) {
+			assertTrue(tilt.of(0) > 1E3, "tells after " + i);
+			tilt.read(samples(), 1);
+		}
+		assertTrue(tilt.of(0) < 0.005, "" + tilt.of(0));
+		assertTrue(tilt.of(1) > 1E3, "was never in the picture");
+	}
+
+	/** A single tree in a desert. */
+	@Test
+	void fewThatMoveAreEnoughAfterAWhile() {
+		var tilt = new FaceTilt();
+		var samples = samples();
+		write(samples, 9, SAME, 0, 0.08F);
+		for (int i = 0; i <= FaceTilt.PATIENCE; i++) {
+			tilt.read(samples, 1);
+		}
+		assertEquals(0.12, tilt.of(0), 0.005);
+	}
+
+	@Test
+	void aSurpriseBeginsAnew() {
+		var tilt = new FaceTilt();
+		for (int i = 0; i < FaceTilt.PATIENCE; i++) {
+			tilt.read(samples(), 1);
+		}
+		var samples = samples();
+		write(samples, 3, SAME, 0, 0.1F);
+		tilt.read(samples, 1);
+		assertTrue(tilt.of(0) > 1E3, "there may be more of them");
+		readEnough(tilt, 0.12F);
+		assertEquals(0.18, tilt.of(0), 0.005);
+	}
+
+	/** One corner may be from the quad that had the place before. */
 	@Test
 	void cornersOfDifferentQuadsAreNoFace() {
 		var tilt = new FaceTilt();
@@ -191,13 +245,21 @@ class FaceTiltTest {
 		for (int place = 0; place < FaceTilt.QUADS; place++) {
 			write(samples, place, new int[] {7, 7, 8, 7}, 0, up, down);
 		}
-		tilt.read(samples);
-		var still = samples();
+		tilt.read(samples, 1);
+		readEnough(tilt, 0);
+		assertTrue(tilt.of(0) < 0.01, "counted what is none: " + tilt.of(0));
+	}
+
+	/** Or from the same quad in an earlier frame, when the camera was somewhere else. */
+	@Test
+	void cornersOfDifferentFramesAreNoFace() {
+		var tilt = new FaceTilt();
+		var samples = samples();
 		for (int place = 0; place < FaceTilt.QUADS; place++) {
-			write(still, place, new int[] {7, 7, 7, 7}, 0, up, up);
+			write(samples, place, new int[] {7, 7, 7 | 1 << 27, 7}, 0, face(1, true), face(0, true));
 		}
-		tilt.read(still);
-		tilt.read(still);
+		tilt.read(samples, 1);
+		readEnough(tilt, 0);
 		assertTrue(tilt.of(0) < 0.01, "counted what is none: " + tilt.of(0));
 	}
 
@@ -207,18 +269,20 @@ class FaceTiltTest {
 		var tilt = new FaceTilt();
 		var samples = samples();
 		for (int place = 0; place < FaceTilt.QUADS; place++) {
-			write(samples, place, new int[] {7, 7, 7, 7}, 0, face(1, true), face(0, true));
+			write(samples, place, SAME, 0, face(1, true), face(0, true));
 			for (int i = 0; i < 4; i++) {
 				samples.putInt(place * FaceTilt.QUAD_BYTES + i * FaceTilt.CORNER_BYTES + 28, name(8, 0));
 			}
 		}
-		tilt.read(samples);
-		var still = samples();
-		for (int place = 0; place < FaceTilt.QUADS; place++) {
-			var up = face(1, true);
-			write(still, place, new int[] {7, 7, 7, 7}, 0, up, up);
-		}
-		tilt.read(still);
+		tilt.read(samples, 1);
+		readEnough(tilt, 0);
 		assertTrue(tilt.of(0) < 0.01, "counted what is none: " + tilt.of(0));
+	}
+
+	@Test
+	void theShaderHasTheSamePlaces() {
+		var text = ShaderTexts.read("feedback.glsl");
+		assertTrue(text.contains("damascium_places = " + FaceTilt.PLACES + "u"));
+		assertTrue(text.contains("damascium_kinds = " + FaceTilt.KINDS + "u"));
 	}
 }

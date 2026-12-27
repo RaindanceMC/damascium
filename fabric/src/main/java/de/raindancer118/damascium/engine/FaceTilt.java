@@ -5,26 +5,33 @@ import java.util.Arrays;
 import org.joml.Vector3f;
 
 /**
- * How far the programs of a shader pack turn the faces of blocks, for each opaque layer. While they draw, a few quads in each frame write
- * down where their corners were and where the pack has put them. A side of a section can only be left out if none of its faces may have
- * been turned towards the camera. See docs/PROOF.md, lemma 41.
+ * How far the programs of a shader pack turn the faces of blocks, for each opaque layer. While they draw, a few of the quads that they move
+ * write down where their corners were and where the pack has put them. A side of a section can only be left out if none of its faces may
+ * have been turned towards the camera. See docs/PROOF.md, lemma 41.
  */
 final class FaceTilt {
-	/** One quad of so many writes in each frame. A prime number, so that it meets all kinds of them. The same is in pack.glsl. */
-	static final int SPACING = 8191;
-	/** How many can write in one frame. */
-	static final int QUADS = 256;
-	/** The place before and the one after, each with the name of its quad: the number, and in the last two bits one more than the layer. */
+	/** So many quads of each layer can write in one frame. These two are in feedback.glsl as well. */
+	static final int PLACES = 64;
+	static final int QUADS = Layer.OPAQUE * PLACES;
+	/** Only one of so many may ask for a place at a time, so that all of them get their turn. */
+	static final int KINDS = 16;
+	/**
+	 * The place before and the one after, each with the name of its quad: the last bits of the number of the frame, then that of the quad,
+	 * and in the last two bits one more than the layer.
+	 */
 	private static final int PLACE_BYTES = 16;
 	static final int CORNER_BYTES = 2 * PLACE_BYTES;
 	static final int QUAD_BYTES = 4 * CORNER_BYTES;
 	static final int BYTES = QUADS * QUAD_BYTES;
 
-	/** So many faces of a layer have to be seen before anything is known about it. */
+	/** So many faces that were moved have to be seen before anything is known about a layer, */
 	private static final int ENOUGH = 256;
-	/** Allow for more than what was seen, and for rounding. */
+	/** or so many answers since it was drawn first. By then those have had three turns, however few there are. */
+	static final int PATIENCE = 3 * KINDS;
+	/** Allow for more than what was seen. */
 	private static final float MARGIN = 1.5F;
-	private static final float ROUNDING = 1E-3F;
+	/** What both ends of a block may differ by if none of them asks, because it was moved by less than half of that. */
+	private static final float UNSEEN = 1F / 256;
 	private static final float ANY = 1E6F;
 	private static final float SLANTED = -1;
 	/** Half of the smallest step between two corners, see {@link Quads#position}. */
@@ -32,6 +39,7 @@ final class FaceTilt {
 
 	private final float[] most = new float[Layer.OPAQUE];
 	private final int[] seen = new int[Layer.OPAQUE];
+	private final int[] answers = new int[Layer.OPAQUE];
 	private boolean isUnknown;
 
 	/**
@@ -42,15 +50,27 @@ final class FaceTilt {
 		isUnknown = reshapes;
 		Arrays.fill(most, 0);
 		Arrays.fill(seen, 0);
+		Arrays.fill(answers, 0);
 	}
 
 	/** @return the largest that a face of the layer may have. The part of its normal beside the old one, per part along it. */
 	float of(int layer) {
-		return isUnknown || seen[layer] < ENOUGH ? ANY : Math.min(MARGIN * most[layer] + ROUNDING, ANY);
+		boolean isKnown = seen[layer] >= ENOUGH || answers[layer] >= PATIENCE;
+		return isUnknown || !isKnown ? ANY : expected(layer);
 	}
 
-	/** @param samples what the quads have written, zeros where none did */
-	void read(ByteBuffer samples) {
+	private float expected(int layer) {
+		return Math.min(MARGIN * most[layer] + UNSEEN, ANY);
+	}
+
+	/**
+	 * @param samples what the quads have written, zeros where none did
+	 * @param shown a bit for each layer of which anything was drawn
+	 */
+	void read(ByteBuffer samples, int shown) {
+		for (int layer = 0; layer < answers.length; layer++) {
+			answers[layer] = Math.min(answers[layer] + (shown >> layer & 1), PATIENCE);
+		}
 		var before = new Vector3f[] {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
 		var after = new Vector3f[] {new Vector3f(), new Vector3f(), new Vector3f(), new Vector3f()};
 		for (int start = 0; start < BYTES; start += QUAD_BYTES) {
@@ -64,13 +84,22 @@ final class FaceTilt {
 			}
 			float tilt = of(before, after);
 			if (tilt != SLANTED) {
-				most[layer] = Math.max(most[layer], tilt);
-				seen[layer]++;
+				count(layer, tilt);
 			}
 		}
 	}
 
-	/** Two that wanted the same place may have written over each other. */
+	private void count(int layer, float tilt) {
+		if (tilt > expected(layer)) {
+			// Something new came into view, there may be more of it
+			seen[layer] = 0;
+			answers[layer] = 0;
+		}
+		most[layer] = Math.max(most[layer], tilt);
+		seen[layer]++;
+	}
+
+	/** One corner may be from an earlier frame, or from the quad that had the place then. */
 	private static boolean isOneQuad(ByteBuffer samples, int start) {
 		int first = start + PLACE_BYTES - Integer.BYTES;
 		int name = samples.getInt(first);

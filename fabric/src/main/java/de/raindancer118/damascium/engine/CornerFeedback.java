@@ -27,8 +27,8 @@ final class CornerFeedback {
 	private static final int SHOWN = 32;
 	private static final int CUT = 48;
 	private static final int REPORT_BYTES = HEAD_BYTES + FaceTilt.BYTES;
-	/** From the quads that write in one frame to those of the next. */
-	private static final int TURN = 3079;
+	/** Then follows for the shader alone which quad has asked for each place. */
+	static final int BYTES = REPORT_BYTES + FaceTilt.QUADS * Integer.BYTES;
 	/** Whoever climbs out of a deep cave is up again after a while. */
 	private static final long CUT_OFF_NANOS = 10_000_000_000L;
 
@@ -55,7 +55,9 @@ final class CornerFeedback {
 	/** Whether the pack told how far it has shifted the picture. */
 	private boolean knowsShift;
 	final FaceTilt tilt = new FaceTilt();
+	/** Until the next answer. Decides which quads may ask to be written down. */
 	private int turn;
+	private int frame;
 	private boolean isCutOff;
 	private long lastCutOff;
 
@@ -63,7 +65,7 @@ final class CornerFeedback {
 	private boolean isProbed;
 	private boolean isShaken;
 
-	private final Buffer reports = new Buffer(REPORT_BYTES);
+	private final Buffer reports = new Buffer(BYTES);
 	private final Buffer nothing = new Buffer(SHIFT_BYTES);
 	private final ReadBack answers = new ReadBack(REPORT_BYTES);
 
@@ -97,7 +99,7 @@ final class CornerFeedback {
 				movementPerDistance(viewpoint.projection(), width, height));
 		program.set("damascium_Layer", kind);
 		if (layer < Layer.OPAQUE) {
-			program.set("damascium_Turn", turn);
+			program.set("damascium_Turn", turn, frame);
 		}
 	}
 
@@ -184,21 +186,25 @@ final class CornerFeedback {
 	/** Once per frame, after the draws. */
 	void update() {
 		RenderSystem.assertOnRenderThread();
-		turn = (turn + TURN) % FaceTilt.SPACING;
+		frame++;
 		if (!answers.isAsked()) {
 			answers.ask(reports);
+			turn++;
 			// The shift is still needed for what blends
-			reports.clear(SHIFT_BYTES, REPORT_BYTES - SHIFT_BYTES);
+			reports.clear(SHIFT_BYTES, BYTES - SHIFT_BYTES);
 			return;
 		}
 		var answer = answers.take();
 		if (answer != null) {
 			isShaken |= isShift(answer.getInt(0)) || isShift(answer.getInt(4));
+			int shown = 0;
 			for (int layer = 0; layer < LAYERS; layer++) {
-				movements[layer].take(answer.getInt(MOVED + 4 * layer) / 1024F, answer.getInt(SHOWN + 4 * layer) != 0);
+				boolean isShown = answer.getInt(SHOWN + 4 * layer) != 0;
+				movements[layer].take(answer.getInt(MOVED + 4 * layer) / 1024F, isShown);
+				shown |= isShown ? 1 << layer : 0;
 			}
 			read(answer.getInt(CUT) != 0, System.nanoTime());
-			tilt.read(answer.slice(HEAD_BYTES, FaceTilt.BYTES).order(ByteOrder.nativeOrder()));
+			tilt.read(answer.slice(HEAD_BYTES, FaceTilt.BYTES).order(ByteOrder.nativeOrder()), shown);
 		}
 	}
 
