@@ -2,6 +2,8 @@ package de.raindancer118.damascium.vulkan;
 
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.device.GpuOutOfMemoryException;
+import java.util.function.LongConsumer;
 
 /**
  * Minecraft's graphics card beyond what Minecraft's own interface offers: storage buffers and compute. The backends are not meant for
@@ -13,6 +15,9 @@ public abstract class ComputeDevice {
 
 	/** Whether to use {@link #pages} where the card has them. */
 	public static boolean wantsPages = Boolean.parseBoolean(System.getProperty("damascium.pages", "true"));
+
+	/** Hears how many bytes each buffer of ours will have, right before it is made. Tests let it throw what a full card would. */
+	public static LongConsumer before = bytes -> {};
 
 	/** In bytes, what the graphics card has for itself, 0 if nobody knows, and how much of that is free. */
 	public record Memory(long all, long free) {}
@@ -37,6 +42,32 @@ public abstract class ComputeDevice {
 	/** @return the same for shader packs, which only draw with OpenGL. null if it cannot do it */
 	public static ComputeDevice forPacks(GpuDevice device) {
 		return GlCard.open(device);
+	}
+
+	/** The same as with Minecraft's own method. Whoever can do without it asks {@link #requireFull} if that fails. */
+	public static GpuBuffer buffer(GpuDevice device, String name, int usage, long bytes) {
+		before.accept(bytes);
+		return device.createBuffer(() -> name, usage, bytes);
+	}
+
+	/**
+	 * For those who can go on if there is no memory left on the graphics card.
+	 *
+	 * @param failure thrown again if it is about anything else
+	 */
+	public static void requireFull(RuntimeException failure) {
+		if (!isFull(failure)) {
+			throw failure;
+		}
+	}
+
+	/** Minecraft has an exception for it, but with Vulkan only the text of an ordinary one tells. */
+	static boolean isFull(RuntimeException failure) {
+		var text = String.valueOf(failure.getMessage());
+		return failure instanceof GpuOutOfMemoryException
+				|| failure instanceof IllegalStateException
+						&& (text.contains("VK_ERROR_OUT_OF_DEVICE_MEMORY") || text.contains("VK_ERROR_OUT_OF_HOST_MEMORY")
+								|| text.contains("VK_ERROR_TOO_MANY_OBJECTS"));
 	}
 
 	/** Corners are rounded to this fraction of a pixel, as a power of two. */

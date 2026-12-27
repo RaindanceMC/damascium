@@ -2,7 +2,6 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
-import com.mojang.renderpearl.api.device.GpuOutOfMemoryException;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
 
 /**
@@ -48,11 +47,9 @@ final class GrowingBuffer {
 		}
 		var before = buffer;
 		try {
-			buffer = card == null ? device.createBuffer(() -> name, usage, bytes) : card.memory(name, bytes, usage);
-		} catch (GpuOutOfMemoryException e) {
-			if (before == null) {
-				throw e;
-			}
+			buffer = card == null ? ComputeDevice.buffer(device, name, usage, bytes) : card.memory(name, bytes, usage);
+		} catch (RuntimeException failure) {
+			ComputeDevice.requireFull(failure);
 			return false;
 		}
 		if (before != null) {
@@ -75,5 +72,11 @@ final class GrowingBuffer {
 
 	long bytes() {
 		return ComputeDevice.filled(buffer);
+	}
+
+	void close() {
+		if (buffer != null) {
+			buffer.close();
+		}
 	}
 }

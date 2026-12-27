@@ -55,8 +55,10 @@ abstract class LevelRendererMixin {
 		}
 		Engine.handOver();
 		resetLevelRenderData();
-		Engine.begin(level, (section, read) -> {
-		}, options);
+		if (!Engine.begin(level, (section, read) -> {
+		}, options)) {
+			return;
+		}
 		((LevelRenderer) (Object) this).cloudRenderer().markForRebuild();
 		LeavesBlock.setCutoutLeaves(options.cutoutLeaves().get());
 		ci.cancel();

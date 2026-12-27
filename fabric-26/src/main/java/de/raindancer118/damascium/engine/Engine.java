@@ -59,6 +59,8 @@ public final class Engine extends Landscape {
 	private static int mostShapes = QuadShapes.MOST;
 	/** Counts how often an animation moved the holes of a texture, because other blocks may be visible through them since. */
 	private static int textureVersion;
+	/** Minecraft has to start again, because it expected an engine and got none. */
+	private static boolean isLeftAlone;
 
 	final ComputeRenderer terrain;
 	private final Listener listener;
@@ -80,7 +82,12 @@ public final class Engine extends Landscape {
 		BlockTraits.forget(style.models(), style.pack());
 		pack = style.pack();
 		shapes = style.shapes();
-		terrain = new ComputeRenderer(grid, shapes, pack != null);
+		try {
+			terrain = new ComputeRenderer(grid, shapes, pack != null);
+		} catch (RuntimeException failure) {
+			super.close();
+			throw failure;
+		}
 	}
 
 	/** @return whether Minecraft has to draw the terrain itself, because of the graphics card, a resource pack or the player */
@@ -113,6 +120,13 @@ public final class Engine extends Landscape {
 			isTold = true;
 			LOG.info("Damascium {}. {}: {}", OwnReport.version(), Version.card(RenderSystem.getDevice()),
 					isMissing() ? "Minecraft draws the terrain" : "it draws the terrain itself");
+		}
+		if (isLeftAlone) {
+			isLeftAlone = false;
+			return true;
+		}
+		if (current != null && current.terrain.isOut()) {
+			return true;
 		}
 		if (current != null && current.shapes.shapes() > mostShapes) {
 			mostShapes *= 2;
@@ -161,12 +175,32 @@ public final class Engine extends Landscape {
 		}
 	}
 
-	/** Opens the one for the world the player is in. The last one has to be {@link #end closed} before. */
-	public static void begin(ClientLevel level, Listener listener, Options options) {
+	/**
+	 * Opens the one for the world the player is in. The last one has to be {@link #end closed} before.
+	 *
+	 * @return false if not even the smallest one fits the graphics card. Then Minecraft has to draw the terrain
+	 */
+	public static boolean begin(ClientLevel level, Listener listener, Options options) {
 		Mood.forget();
 		var style = new MeshStyle(BlockModels.current(options), options.ambientOcclusion().get(), options.biomeBlendRadius().get(),
 				PackSource.look());
-		current = new Engine(level, listener, options.getEffectiveRenderDistance(), style);
+		return begin(level, listener, options.getEffectiveRenderDistance(), style);
+	}
+
+	static boolean begin(ClientLevel level, Listener listener, int wanted, MeshStyle style) {
+		while (!isMissing()) {
+			int distance = Math.min(wanted, farthest());
+			try {
+				current = new Engine(level, listener, distance, style);
+				return true;
+			} catch (RuntimeException failure) {
+				ComputeDevice.requireFull(failure);
+				LOG.warn("The graphics card has no memory left: {}", failure.getMessage());
+				giveUp(distance, distance, 0, style.pack() != null);
+			}
+		}
+		isLeftAlone = true;
+		return false;
 	}
 
 	public static void end() {
@@ -222,10 +256,23 @@ public final class Engine extends Landscape {
 
 	@Override
 	public void update(Vec3 position, Frustum frustum, boolean cull) {
-		super.update(position, frustum, cull);
 		lastFrustum = frustum;
-		// The frame may end without being drawn, and the copies would be gone with it
-		terrain.flush();
+		if (terrain.isOut()) {
+			return;
+		}
+		try {
+			super.update(position, frustum, cull);
+			// The frame may end without being drawn, and the copies would be gone with it
+			terrain.flush();
+		} catch (RuntimeException failure) {
+			refused(failure);
+		}
+	}
+
+	/** Some of the last changes may be lost, but the next frame starts anew with less, see {@link #isOutdated}. */
+	private void refused(RuntimeException failure) {
+		terrain.refused(failure);
+		giveUp();
 	}
 
 	/** All that were in view at the last {@link #update}. */
@@ -261,6 +308,9 @@ public final class Engine extends Landscape {
 
 	/** Everything prepared so far was drawn and submitted. */
 	public void endFrame() {
+		if (terrain.isOut()) {
+			giveUp();
+		}
 		terrain.endFrame();
 	}
 
@@ -305,22 +355,29 @@ public final class Engine extends Landscape {
 			return;
 		}
 		isFull = true;
-		var quads = String.format("%,d", terrain.quads());
-		if (grid.distance > VideoMemory.ENOUGH) {
-			int fewer = VideoMemory.fewer(grid.distance, terrain.ids.radius(grid.height));
+		giveUp(grid.distance, terrain.ids.radius(grid.height), terrain.quads(), pack != null);
+	}
+
+	/** @param radius up to how many chunks away everything fitted */
+	private static void giveUp(int distance, int radius, int faces, boolean hasPack) {
+		var quads = String.format("%,d", faces);
+		if (distance > VideoMemory.ENOUGH) {
+			int fewer = VideoMemory.fewer(distance, radius);
 			if (Preview.isDrawing()) {
 				farthestInPreview = fewer;
 			} else {
 				farthest = fewer;
 			}
-			LOG.warn("This graphics card cannot take more than {} faces, so this world is shown up to {} chunks away", quads, fewer);
+			LOG.warn("This graphics card has no room for more terrain, so this world is shown up to {} chunks away. There were {} faces",
+					fewer,
+					quads);
 			return;
 		}
 		isRoomy = false;
 		LOG.error(
-				"This graphics card cannot take more than {} faces, Minecraft draws the terrain until the next start. A lower render distance helps",
+				"This graphics card has no room for more terrain, so Minecraft draws it until the next start. There were {} faces. A lower render distance helps",
 				quads);
-		if (pack != null) {
+		if (hasPack) {
 			TerrainPasses.withdraw();
 		}
 	}

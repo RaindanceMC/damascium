@@ -8,18 +8,22 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import de.raindancer118.damascium.Game;
 import de.raindancer118.damascium.Version;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
 import java.util.List;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.lwjgl.system.MemoryUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Everything that lives on the graphics card: the geometry of all sections, and the draws of a frame. Those for everything in view come
  * from the processor. {@link Visibility} lets the graphics card find out what is hidden, where that is worth it.
  */
 final class ComputeRenderer implements AutoCloseable {
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	/** Where a section is and when it appeared, see terrain.vsh. */
 	private static final int SECTION_INTS = 4;
 	private static final int SECTION_BYTES = 4 * SECTION_INTS;
@@ -83,6 +87,8 @@ final class ComputeRenderer implements AutoCloseable {
 	private boolean isNear;
 	/** Something came or went since the last frame. */
 	private boolean isChanged = true;
+	/** The graphics card had no memory left for something. Until there is another engine, nothing is drawn. */
+	private boolean isOut;
 
 	// Draws for everything in view
 
@@ -135,9 +141,18 @@ final class ComputeRenderer implements AutoCloseable {
 		boolean isTested = Visibility.isPossible(card);
 		memory = QuadMemory.of(device, card, isTested, isMarked, lastDensity, slots, capacityLimit);
 		arena = new Arena(memory.capacity());
-		sections = createSections(FIRST_SECTIONS);
-		shapeMemory = new ShapeMemory(device, isTested ? card : null, uploads);
-		visibility = isTested ? new Visibility(card, uploads, memory, shapeMemory) : null;
+		var made = new ArrayList<Runnable>();
+		try {
+			sections = createSections(FIRST_SECTIONS);
+			made.add(sections::close);
+			shapeMemory = new ShapeMemory(device, isTested ? card : null, uploads);
+			made.add(shapeMemory::close);
+			visibility = isTested ? new Visibility(card, uploads, memory, shapeMemory) : null;
+		} catch (RuntimeException failure) {
+			made.forEach(Runnable::run);
+			memory.leave();
+			throw failure;
+		}
 		stopwatch = visibility == null || isMarked ? null : GpuStopwatch.create(device, (second, nanos) -> trial.took(second, nanos));
 		packStopwatch = visibility != null && isMarked ? new PackStopwatch((second, nanos) -> trial.took(second, nanos)) : null;
 	}
@@ -148,7 +163,7 @@ final class ComputeRenderer implements AutoCloseable {
 	}
 
 	private GpuBuffer createSections(int count) {
-		return device.createBuffer(() -> "Damascium sections", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST,
+		return ComputeDevice.buffer(device, "Damascium sections", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST,
 				(long) count * SECTION_BYTES);
 	}
 
@@ -187,13 +202,14 @@ final class ComputeRenderer implements AutoCloseable {
 			return -1;
 		}
 		uploads.flush();
-		if (!memory.grow(larger)) {
-			return -1;
-		}
-		arena.grow(larger);
+		boolean isLarger = memory.grow(larger);
 		if (visibility != null) {
 			visibility.grown();
 		}
+		if (!isLarger) {
+			return -1;
+		}
+		arena.grow(larger);
 		return arena.take(count);
 	}
 
@@ -294,6 +310,20 @@ final class ComputeRenderer implements AutoCloseable {
 		uploads.flush();
 	}
 
+	/** Whether the graphics card refused something, see {@link #refused}. */
+	boolean isOut() {
+		return isOut;
+	}
+
+	/** @param failure what came instead of memory. Thrown again if it is about anything else */
+	void refused(RuntimeException failure) {
+		ComputeDevice.requireFull(failure);
+		LOG.warn("The graphics card has no memory left: {}", failure.getMessage());
+		isOut = true;
+		isPackTimed = false;
+		uploads.forget();
+	}
+
 	/** Holes in textures moved, so other quads may be visible through them. */
 	void texturesChanged() {
 		isChanged = true;
@@ -364,6 +394,18 @@ final class ComputeRenderer implements AutoCloseable {
 	 * @param fade how long new sections take to appear
 	 */
 	Terrain prepare(int now, int fade, int atlasWidth, int atlasHeight) {
+		if (!isOut) {
+			try {
+				return prepareAll(now, fade, atlasWidth, atlasHeight);
+			} catch (RuntimeException failure) {
+				refused(failure);
+			}
+		}
+		return new Terrain(Version.transform(frustum.view, atlasWidth, atlasHeight), 0, this, visibility, null, memory, sections,
+				Terrain.Step.RUNS, new GpuBufferSlice[Layer.COUNT], frustum, isNear, null);
+	}
+
+	private Terrain prepareAll(int now, int fade, int atlasWidth, int atlasHeight) {
 		// The sides of a panorama are drawn within one frame, and there is only one list to start with
 		boolean isTestable = visibility != null && !frames.isUsed() && opaque.length + translucent.length > 0;
 		var movement = PackSource.movement();
@@ -433,15 +475,28 @@ final class ComputeRenderer implements AutoCloseable {
 
 	/** What the last frame found is drawn. Between two render passes. */
 	void test(GpuTextureView depth) {
-		visibility.test(depth);
-		tests++;
+		if (isOut) {
+			return;
+		}
+		try {
+			visibility.test(depth);
+			tests++;
+		} catch (RuntimeException failure) {
+			refused(failure);
+		}
 	}
 
 	/** @return per layer the draws for everything in view, hidden or not, null if there are none. See docs/PROOF.md, lemma 14 */
 	GpuBufferSlice[] listInView(ViewFrustum frustum, boolean isNear) {
-		var buffer = frames.another(Math.max(1, findInView(frustum, isNear)) * SectionsInView.COMMAND_BYTES);
-		try (var mapped = Game.map(buffer)) {
-			return writeDraws(buffer, MemoryUtil.memAddress(mapped.data()), 0);
+		int most = findInView(frustum, isNear);
+		try {
+			var buffer = frames.another(Math.max(1, most) * SectionsInView.COMMAND_BYTES);
+			try (var mapped = Game.map(buffer)) {
+				return writeDraws(buffer, MemoryUtil.memAddress(mapped.data()), 0);
+			}
+		} catch (RuntimeException failure) {
+			refused(failure);
+			return new GpuBufferSlice[Layer.COUNT];
 		}
 	}
 

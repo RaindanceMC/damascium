@@ -2,22 +2,30 @@ package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.device.GpuOutOfMemoryException;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.vulkan.ComputeDevice;
 import de.raindancer118.damascium.vulkan.Software;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 
 /** Far terrain in the passes of Minecraft. */
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class FarLandTest {
 	private static final Canvas.Mode USUAL = new Canvas.Mode(false, false, false, false, false);
 	private static final int SIZE = 4096;
@@ -98,6 +106,13 @@ class FarLandTest {
 			return draw(FarPainter.takeReady());
 		}
 
+		void forgetLand() {
+			if (land != null) {
+				FarTerrain.get().remove(land);
+				land = null;
+			}
+		}
+
 		private int[] draw(FarPainter far) {
 			canvas.look(scene.projection, scene.camera);
 			var terrain = engine.prepare(scene.view, scene.camera, Looks.ATLAS_WIDTH, Looks.atlasHeight, Canvas.SIZE, Canvas.SIZE);
@@ -121,6 +136,48 @@ class FarLandTest {
 	static void start() {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
+	}
+
+	/** A full card refuses something in the middle of a picture. Another world may try again. */
+	@Test
+	@Order(1)
+	void goesOnAfterItGotNoMemory() throws Exception {
+		beginsLater();
+		int refused = 0;
+		for (boolean isRefused = true; isRefused; refused++) {
+			var left = new AtomicInteger(refused);
+			try (var world = new EmptyWorld()) {
+				ComputeDevice.before = QuadMemoryTest.refusing(left);
+				try {
+					world.withLand(NearSections.NONE);
+				} catch (GpuOutOfMemoryException failure) {
+					FarTerrain.get().startOver(failure);
+					world.forgetLand();
+				}
+				isRefused = left.get() < 0;
+				ComputeDevice.before = bytes -> {};
+				assertCovered(world.empty(), world.withLand(NearSections.NONE));
+			} finally {
+				ComputeDevice.before = bytes -> {};
+			}
+		}
+		assertTrue(refused > 2, refused + " buffers");
+	}
+
+	private static void beginsLater() throws Exception {
+		Software.open();
+		// With pages there is no buffer to refuse
+		ComputeDevice.wantsPages = false;
+		try {
+			for (int i = 0; i < 2; i++) {
+				ComputeDevice.before = QuadMemoryTest.refusing(new AtomicInteger(i));
+				assertFalse(FarTerrain.open());
+			}
+			assertTrue(FarTerrain.open());
+		} finally {
+			ComputeDevice.before = bytes -> {};
+			ComputeDevice.wantsPages = true;
+		}
 	}
 
 	/** While the world opens there is land far away before any chunk nearby is ready. */

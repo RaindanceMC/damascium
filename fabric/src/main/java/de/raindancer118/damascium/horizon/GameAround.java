@@ -35,6 +35,11 @@ final class GameAround {
 		return havePack() && TerrainPasses.current().drawsHorizon();
 	}
 
+	/** Whether the graphics card has memory for anything far away. A buffer goes on in that of the computer here. */
+	static boolean haveRoom() {
+		return true;
+	}
+
 	/** @return how bright this side of a block is in full light */
 	static float brightness(ClientLevel level, Direction side) {
 		return level.getShade(side, !Engine.shadesItself());

@@ -49,9 +49,12 @@ final class Uploads {
 	/** The same for some of the numbers in an array. */
 	void add(int[] data, int first, int count, GpuBuffer to, long offset) {
 		var copy = MemoryUtil.memAlloc(Integer.BYTES * count);
-		copy.asIntBuffer().put(data, first, count);
-		add(copy, to, offset);
-		MemoryUtil.memFree(copy);
+		try {
+			copy.asIntBuffer().put(data, first, count);
+			add(copy, to, offset);
+		} finally {
+			MemoryUtil.memFree(copy);
+		}
 	}
 
 	/** Not while a render pass is open. */
@@ -71,6 +74,11 @@ final class Uploads {
 			}
 			work.finish();
 		}
+		forget();
+	}
+
+	/** Drops everything since the last time. What it was copied to does not count any more. */
+	void forget() {
 		copies.clear();
 		written.clear();
 	}

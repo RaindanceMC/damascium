@@ -100,6 +100,13 @@ public final class Software {
 		device.createCommandEncoder().submit();
 	}
 
+	/** The same, and nothing that was closed before is left. */
+	public static void submitAll() {
+		for (int i = 0; i < 4; i++) {
+			submit();
+		}
+	}
+
 	/** @return 16 bytes for a short while, which is over */
 	static GpuBufferSlice gone() {
 		var data = MemoryUtil.memCalloc(16);

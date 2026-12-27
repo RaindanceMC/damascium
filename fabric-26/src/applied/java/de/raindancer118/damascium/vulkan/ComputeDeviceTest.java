@@ -2,6 +2,7 @@ package de.raindancer118.damascium.vulkan;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -77,6 +78,19 @@ class ComputeDeviceTest {
 		} else if (memory != null) {
 			assertEquals(Long.MAX_VALUE, memory.free());
 		}
+	}
+
+	/** Vulkan and OpenGL say it in different ways. Whoever can do without the buffer goes on, everything else stays an error. */
+	@Test
+	void tellsThatTheCardIsFull() {
+		var refusal = assertThrows(RuntimeException.class, () -> card.memory("huge", 1L << 50, GpuBuffer.USAGE_COPY_SRC));
+		// OpenGL notes it as well
+		before = device.getLastDebugMessages();
+		ComputeDevice.requireFull(refusal);
+		var other = new IllegalStateException("A buffer that is gone");
+		assertSame(other, assertThrows(IllegalStateException.class, () -> ComputeDevice.requireFull(other)));
+		assertThrows(IllegalArgumentException.class, () -> ComputeDevice.requireFull(new IllegalArgumentException()));
+		writesAndReadsBack();
 	}
 
 	/** Minecraft would begin with 32 MB for each kind of memory and go on to 256. */

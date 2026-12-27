@@ -153,8 +153,9 @@ public final class Terrain {
 
 	/** @return null if there is nothing to draw */
 	private GpuBufferSlice commands(int layer) {
-		return step == Step.RUNS ? draws[layer]
-				: layer < Layer.OPAQUE ? visibility.draws(layer, step != Step.NEW) : visibility.translucentDraws(layer);
+		return renderer.isOut() ? null
+				: step == Step.RUNS ? draws[layer]
+						: layer < Layer.OPAQUE ? visibility.draws(layer, step != Step.NEW) : visibility.translucentDraws(layer);
 	}
 
 	/** One pass with all layers of the group. */

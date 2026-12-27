@@ -922,6 +922,9 @@ there. But Vulkan promises less about the order, so this has to hold as well:
 - *Nothing goes that is needed again.* Every `reach` and `shrink` counts up, and a note from before that does nothing. So either no quad behind the end was handed out again until the memory goes, or it stays.
 - *Memory is freed when no address leads to it.* The change that takes it away is waited for like the others, and `vkFreeMemory` comes after the frame behind that wait.
 - *A bit without a frame is zero.* Growing clears the bits of the new range in both sets, whatever they were before the memory went.
+- *A refused buffer ends a frame, not the game.* With OpenGL Minecraft throws `GpuOutOfMemoryException`, with Vulkan only an `IllegalStateException` that names the result, `ComputeDevice.requireFull` knows both and throws everything else again. A mesh for which
+  nothing can grow is left out, and what was there stays: the larger buffers have a copy of all that is in use. If anything else is refused, `ComputeRenderer.isOut` stays true and no draw comes from this engine any more, so nobody reads what was half
+  written. The next frame has another engine, with fewer chunks each time, down to 8. If those do not fit either, Minecraft draws the terrain until the next start. What lies beyond the render distance and the living world are left out until the next world.
 
 Cards without it copy into a larger buffer, as before. The list of quads exists once (lemma 31); the barrier at the end of a render pass stands in front of `pick`. ∎
 

@@ -91,8 +91,9 @@ final class QuadMemory {
 		}
 		if (memory.capacity > wanted + wanted / 4) {
 			memory.shrink(wanted);
-		} else if (memory.capacity < wanted) {
-			memory.grow(wanted);
+		} else if (memory.capacity < wanted && !memory.grow(wanted) && memory.capacity == 0) {
+			memory.close();
+			throw new GpuOutOfMemoryException("No room for any terrain");
 		}
 		memory.clear(0);
 		return memory;
@@ -118,17 +119,15 @@ final class QuadMemory {
 	}
 
 	/**
-	 * All that is stored stays where it is. Without pages {@link #get} has other buffers afterwards.
+	 * All that is stored stays where it is. Without pages {@link #get} has other buffers afterwards, some of them even if it fails.
 	 *
 	 * @return false if the card has no memory left
 	 */
 	boolean grow(int larger) {
 		try {
 			return growAll(larger);
-		} catch (GpuOutOfMemoryException e) {
-			if (capacity == 0) {
-				throw e;
-			}
+		} catch (RuntimeException failure) {
+			ComputeDevice.requireFull(failure);
 			return false;
 		}
 	}
@@ -155,7 +154,7 @@ final class QuadMemory {
 	private GpuBuffer copy(int kind, int larger) {
 		var from = buffers[kind];
 		long bytes = bytes(kind, larger);
-		var to = card == null ? device.createBuffer(() -> "Damascium " + NAMES[kind], usage(kind), bytes)
+		var to = card == null ? ComputeDevice.buffer(device, "Damascium " + NAMES[kind], usage(kind), bytes)
 				: card.memory("Damascium " + NAMES[kind], bytes, usage(kind));
 		if (from != null) {
 			// After a vain attempt it can be larger than what is in use

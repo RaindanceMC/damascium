@@ -11,6 +11,7 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import de.raindancer118.damascium.vulkan.ComputeDevice;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -81,11 +82,14 @@ public final class SwarmPainter {
 	private void upload(long memory, int count) {
 		var device = RenderSystem.getDevice();
 		if (room < count) {
+			int larger = Math.max(256, Integer.highestOneBit(count) << 1);
+			var buffer = ComputeDevice.buffer(device, "Damascium swarm", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST,
+					(long) larger * BYTES);
 			if (entries != null) {
 				entries.close();
 			}
-			room = Math.max(256, Integer.highestOneBit(count) << 1);
-			entries = device.createBuffer(() -> "Damascium swarm", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, (long) room * BYTES);
+			entries = buffer;
+			room = larger;
 		}
 		device.createCommandEncoder().writeToBuffer(entries.slice(0, (long) count * BYTES),
 				MemoryUtil.memByteBuffer(memory, count * BYTES));

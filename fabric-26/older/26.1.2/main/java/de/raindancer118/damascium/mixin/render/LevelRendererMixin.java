@@ -82,8 +82,10 @@ abstract class LevelRendererMixin {
 		damascium$clear();
 		level.clearTintCaches();
 		var options = minecraft.options;
-		Engine.begin(level, (section, read) -> {
-		}, options);
+		if (!Engine.begin(level, (section, read) -> {
+		}, options)) {
+			return;
+		}
 		cloudRenderer.markForRebuild();
 		LeavesBlock.setCutoutLeaves(options.cutoutLeaves().get());
 		lastViewDistance = options.getEffectiveRenderDistance();

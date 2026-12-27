@@ -32,11 +32,16 @@ final class ShapeMemory implements AutoCloseable {
 		this.card = card;
 		this.uploads = uploads;
 		buffer = create();
-		boxes = createBoxes();
+		try {
+			boxes = createBoxes();
+		} catch (RuntimeException failure) {
+			buffer.close();
+			throw failure;
+		}
 	}
 
 	private GpuBuffer create() {
-		return device.createBuffer(() -> "Damascium shapes", USAGE, START + (long) room * Quads.BYTES);
+		return ComputeDevice.buffer(device, "Damascium shapes", USAGE, START + (long) room * Quads.BYTES);
 	}
 
 	private GpuBuffer createBoxes() {

@@ -144,7 +144,8 @@ final class PagedBuffer extends VulkanGpuBuffer implements ComputeDevice.Paged {
 			var handle = stack.mallocLong(1);
 			var info = VkMemoryAllocateInfo.calloc(stack).sType$Default().allocationSize(length).memoryTypeIndex(memoryType);
 			int result = VK12.vkAllocateMemory(device.vkDevice(), info, null, handle);
-			if (result == VK12.VK_ERROR_OUT_OF_DEVICE_MEMORY || result == VK12.VK_ERROR_TOO_MANY_OBJECTS) {
+			if (result == VK12.VK_ERROR_OUT_OF_DEVICE_MEMORY || result == VK12.VK_ERROR_OUT_OF_HOST_MEMORY
+					|| result == VK12.VK_ERROR_TOO_MANY_OBJECTS) {
 				return VK12.VK_NULL_HANDLE;
 			}
 			check(result);

@@ -3,6 +3,7 @@ package de.raindancer118.damascium.engine;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.device.GpuOutOfMemoryException;
 import de.raindancer118.damascium.Game;
 import de.raindancer118.damascium.Version;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
@@ -10,6 +11,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Far terrain on the graphics card. It takes less than a third of the space that Distant Horizons needs for it. What is behind the camera
@@ -116,6 +119,8 @@ public final class FarTerrain {
 	private static final int FINER = 16;
 	private static final int USAGE = GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER;
 
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+
 	private static FarTerrain only;
 
 	private final GpuDevice device = RenderSystem.getDevice();
@@ -144,11 +149,19 @@ public final class FarTerrain {
 	final List<Mesh> listed = new ArrayList<>();
 
 	private FarTerrain() {
-		places.grow((long) arena.capacity() * FarPacking.PLACE_BYTES);
-		looks.grow((long) arena.capacity() * FarPacking.LOOK_BYTES);
-		if (owners != null) {
-			owners.grow(arena.capacity());
+		if (!growAll(arena.capacity())) {
+			places.close();
+			looks.close();
+			if (owners != null) {
+				owners.close();
+			}
+			throw new GpuOutOfMemoryException("No room for anything far away");
 		}
+	}
+
+	private boolean growAll(int capacity) {
+		return places.grow((long) capacity * FarPacking.PLACE_BYTES) && looks.grow((long) capacity * FarPacking.LOOK_BYTES)
+				&& (owners == null || owners.grow(capacity));
 	}
 
 	/** The only one. It stays for as long as the game runs. Only on the render thread. */
@@ -157,6 +170,39 @@ public final class FarTerrain {
 			only = new FarTerrain();
 		}
 		return only;
+	}
+
+	/** @return whether there is one now. Without memory for it, whoever wants to draw has to ask again later */
+	public static boolean open() {
+		try {
+			return get() != null;
+		} catch (RuntimeException failure) {
+			tell(failure);
+			return false;
+		}
+	}
+
+	private static void tell(RuntimeException failure) {
+		ComputeDevice.requireFull(failure);
+		LOG.warn("The graphics card has no memory left, so nothing is drawn beyond the render distance in this world: {}",
+				failure.getMessage());
+	}
+
+	/**
+	 * Something of this picture could not be sent, and everything after it was not. All meshes have to be removed.
+	 *
+	 * @param failure thrown again if the reason was not the memory of the graphics card
+	 */
+	public void startOver(RuntimeException failure) {
+		tell(failure);
+		uploads.forget();
+		FarTextures.sendAgain();
+		for (var table : nearTables) {
+			table.sent = null;
+		}
+		if (owners != null) {
+			owners.sendAll();
+		}
 	}
 
 	private static int limit(GpuDevice device) {
@@ -232,8 +278,7 @@ public final class FarTerrain {
 			return false;
 		}
 		uploads.flush();
-		if (!places.grow((long) larger * FarPacking.PLACE_BYTES) || !looks.grow((long) larger * FarPacking.LOOK_BYTES)
-				|| owners != null && !owners.grow(larger)) {
+		if (!growAll(larger)) {
 			return false;
 		}
 		arena.grow(larger);
@@ -307,11 +352,13 @@ public final class FarTerrain {
 		if (buffer != null && buffer.size() >= bytes) {
 			return buffer;
 		}
+		var larger = ComputeDevice.buffer(device, name, USAGE | GpuBuffer.USAGE_COPY_DST,
+				Integer.highestOneBit(Math.max(bytes, 1 << 12) - 1) << 1);
 		if (buffer != null) {
 			uploads.flush();
 			buffer.close();
 		}
-		return device.createBuffer(() -> name, USAGE | GpuBuffer.USAGE_COPY_DST, Integer.highestOneBit(Math.max(bytes, 1 << 12) - 1) << 1);
+		return larger;
 	}
 
 	GpuBuffer places() {

@@ -1,17 +1,23 @@
 package de.raindancer118.damascium.engine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.BackendCreationException;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.device.GpuOutOfMemoryException;
 import de.raindancer118.damascium.vulkan.ComputeDevice;
 import de.raindancer118.damascium.vulkan.Software;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.LongConsumer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,6 +41,7 @@ class QuadMemoryTest {
 	void close() {
 		QuadMemory.deleteLeft();
 		ComputeDevice.wantsPages = true;
+		ComputeDevice.before = bytes -> {};
 	}
 
 	private QuadMemory memory(boolean isPaged, float quads) {
@@ -96,6 +103,47 @@ class QuadMemoryTest {
 		assertTrue(memory.grow(Arena.grown(memory.capacity(), 0, memory.isPaged(), LIMIT)));
 		memory.shrink(Quads.BLOCK);
 		memory.leave();
+	}
+
+	/**
+	 * @param left how many buffers there are before the one that is refused. Negative afterwards
+	 * @return what lets a full card have no memory for that one
+	 */
+	static LongConsumer refusing(AtomicInteger left) {
+		return bytes -> {
+			if (left.getAndDecrement() == 0) {
+				throw new GpuOutOfMemoryException("This is a test");
+			}
+		};
+	}
+
+	/** Some kinds may have a larger buffer already when the next one is refused. */
+	@ParameterizedTest
+	@ValueSource(ints = {0, 1, 4})
+	void staysAsItIsWithoutMemory(int refused) {
+		var memory = memory(false, 0);
+		fill(memory, 7);
+		int before = memory.capacity();
+		int larger = Arena.grown(before, 0, false, LIMIT);
+		ComputeDevice.before = refusing(new AtomicInteger(refused));
+		assertFalse(memory.grow(larger));
+		assertEquals(before, memory.capacity());
+		for (int found : read(memory, 0, before)) {
+			assertEquals(7, found);
+		}
+		assertTrue(memory.grow(larger));
+		assertEquals(larger, memory.capacity());
+		for (int found : read(memory, 0, before)) {
+			assertEquals(7, found);
+		}
+		memory.leave();
+	}
+
+	@Test
+	void doesNotBeginWithoutMemory() {
+		ComputeDevice.before = refusing(new AtomicInteger(1));
+		assertThrows(GpuOutOfMemoryException.class, () -> memory(false, 0));
+		memory(false, 0).leave();
 	}
 
 	/** What was there before it went must not look as if it had been drawn. */

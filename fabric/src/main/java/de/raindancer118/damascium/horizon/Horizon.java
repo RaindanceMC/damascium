@@ -232,7 +232,7 @@ public final class Horizon {
 			current.leave();
 			current = null;
 		}
-		if (level != null && isOn() && isWanted(level)) {
+		if (level != null && isOn() && isWanted(level) && GameAround.haveRoom()) {
 			current = new Horizon(level);
 		}
 	}

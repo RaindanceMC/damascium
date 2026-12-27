@@ -138,7 +138,14 @@ public final class FarTextures {
 		isChanged = true;
 	}
 
-	/** @return all of them for the graphics card, before faces with new numbers are drawn. Null if nothing has changed since the last time */
+	/** The graphics card may not have got them the last time. */
+	static synchronized void sendAgain() {
+		isChanged = true;
+	}
+
+	/**
+	 * @return all of them for the graphics card, before faces with new numbers are drawn. Null if nothing has changed since the last time
+	 */
 	static synchronized ByteBuffer changes() {
 		if (!isChanged) {
 			return null;

@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import de.raindancer118.damascium.vulkan.ComputeDevice;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.MappableRingBuffer;
@@ -28,13 +29,16 @@ final class FrameMemory implements AutoCloseable {
 			// A picture within the picture, like one side of a panorama
 			return another(bytes);
 		}
-		isUsed = true;
 		if (frames == null || frames.size() < bytes) {
 			if (frames != null) {
 				frames.close();
+				frames = null;
 			}
-			frames = new MappableRingBuffer(() -> name, usage, Math.max(LEAST_BYTES, bytes + bytes / 2));
+			int room = Math.max(LEAST_BYTES, bytes + bytes / 2);
+			ComputeDevice.before.accept(room);
+			frames = new MappableRingBuffer(() -> name, usage, room);
 		}
+		isUsed = true;
 		return frames.currentBuffer();
 	}
 
@@ -44,7 +48,7 @@ final class FrameMemory implements AutoCloseable {
 	}
 
 	GpuBuffer another(int bytes) {
-		var another = RenderSystem.getDevice().createBuffer(() -> name, usage, bytes);
+		var another = ComputeDevice.buffer(RenderSystem.getDevice(), name, usage, bytes);
 		others.add(another);
 		return another;
 	}

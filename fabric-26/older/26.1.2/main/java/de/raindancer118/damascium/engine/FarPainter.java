@@ -195,12 +195,15 @@ public final class FarPainter {
 		draws.add(Kind.PLANTS, terrain);
 		lists.list(terrain, Layer.CLEAR, draws.frustum());
 		draws.add(Kind.CLEAR, terrain);
-		terrain.flush();
-		if (!draws.isEmpty()) {
-			send(projection, farther, change);
-			ready = this;
+		try {
+			terrain.flush();
+			if (!draws.isEmpty()) {
+				send(projection, farther, change);
+				ready = this;
+			}
+		} finally {
+			draws.end();
 		}
-		draws.end();
 	}
 
 	private void send(Matrix4f projection, Matrix4f farther, Vector2f change) {

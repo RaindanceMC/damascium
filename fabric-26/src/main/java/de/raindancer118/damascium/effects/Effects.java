@@ -4,8 +4,10 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.engine.SwarmPainter;
+import de.raindancer118.damascium.vulkan.ComputeDevice;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.ref.WeakReference;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -16,6 +18,8 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The living world: everything that puts something into it is in {@link #SOURCES}. While all of it is off there are no mixins, and nothing
@@ -24,6 +28,8 @@ import net.minecraft.world.phys.Vec3;
 public final class Effects {
 	/** Implemented by the particle engine if the mixins are there. They are only if something was on when the game started. */
 	public interface Holder {}
+
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 
 	/** What lets light through, in no order. */
 	static final Swarm SOFT = new Swarm(4096);
@@ -45,6 +51,8 @@ public final class Effects {
 	private static SwarmPainter[] painters;
 	private static TextureResources pictures;
 	private static boolean wasOn;
+	/** The world in which the graphics card had no memory left for all this. */
+	private static WeakReference<ClientLevel> tooFull = new WeakReference<>(null);
 	/** In the frame at hand. */
 	private static boolean isShown;
 
@@ -86,7 +94,7 @@ public final class Effects {
 	/** With the particles of the game, so not while it is paused. */
 	public static void tick(ClientLevel level) {
 		var settings = Settings.get();
-		boolean isOn = level != null && Living.isAnyOn(settings);
+		boolean isOn = level != null && !tooFull.refersTo(level) && Living.isAnyOn(settings);
 		if (!isOn) {
 			if (wasOn) {
 				wasOn = false;
@@ -130,13 +138,20 @@ public final class Effects {
 		if (!isShown) {
 			return;
 		}
-		if (painters == null) {
-			painters = new SwarmPainter[] {new SwarmPainter(false), new SwarmPainter(false), new SwarmPainter(true),
-				new SwarmPainter(true)};
-			pictures = pictures();
-		}
-		for (int i = 0; i < SWARMS.length; i++) {
-			SWARMS[i].draw(painters[i], camera.x, camera.y, camera.z, partialTick);
+		try {
+			if (painters == null) {
+				pictures = pictures();
+				painters = new SwarmPainter[] {new SwarmPainter(false), new SwarmPainter(false), new SwarmPainter(true),
+					new SwarmPainter(true)};
+			}
+			for (int i = 0; i < SWARMS.length; i++) {
+				SWARMS[i].draw(painters[i], camera.x, camera.y, camera.z, partialTick);
+			}
+		} catch (RuntimeException failure) {
+			ComputeDevice.requireFull(failure);
+			LOG.warn("The graphics card has no memory left, so there is no living world in this one: {}", failure.getMessage());
+			tooFull = new WeakReference<>(HERE.level);
+			isShown = false;
 		}
 	}
 

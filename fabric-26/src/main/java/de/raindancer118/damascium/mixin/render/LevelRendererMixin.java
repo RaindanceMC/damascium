@@ -76,7 +76,9 @@ abstract class LevelRendererMixin {
 		}
 		Engine.handOver();
 		resetLevelRenderData();
-		Engine.begin(level, this::removeTransientBlocksInSection, options);
+		if (!Engine.begin(level, this::removeTransientBlocksInSection, options)) {
+			return;
+		}
 		((LevelRenderer) (Object) this).cloudRenderer().markForRebuild();
 		LeavesBlock.setCutoutLeaves(options.cutoutLeaves().get());
 		ci.cancel();

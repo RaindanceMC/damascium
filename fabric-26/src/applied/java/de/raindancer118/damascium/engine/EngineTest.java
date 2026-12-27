@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.lwjgl.system.MemoryUtil;
 
 /** The whole engine in a world of nine chunks. Only the one in the middle has all its neighbours. */
 class EngineTest {
@@ -238,6 +240,76 @@ class EngineTest {
 		assertFalse(Visibility.prepare(card));
 		begin();
 		assertSame(prepared, Visibility.kernels);
+	}
+
+	/** Whichever buffer a full card refuses, the game goes on, and from the next frame on with less terrain. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void goesOnWithoutMemory(boolean second) throws InterruptedException {
+		int refused = 0;
+		while (goesOnWithout(refused, second)) {
+			refused++;
+		}
+		// Without a look at what is hidden there are fewer of them
+		assertTrue(refused > (second ? 5 : 12), refused + " buffers");
+		begin();
+		compare("with enough of it");
+	}
+
+	/** @return whether there was a buffer with that number */
+	private boolean goesOnWithout(int number, boolean second) throws InterruptedException {
+		var left = new AtomicInteger(number);
+		ComputeDevice.before = QuadMemoryTest.refusing(left);
+		QuadMemory.deleteLeft();
+		int far = 2 * VideoMemory.ENOUGH;
+		try {
+			assertTrue(Engine.begin(place.level, (section, read) -> {}, far, new MeshStyle(models, true, place.blend, null)));
+			engine = Engine.current();
+			engine.terrain.trial = decided(second);
+			for (int i = 0; i < 5000 && left.get() >= 0 && !(engine.isIdle() && i > 3); i++) {
+				frame();
+				drawNow(USUAL);
+				Software.submit();
+				Thread.sleep(1);
+			}
+			boolean isRefused = left.get() < 0;
+			assertEquals(isRefused, Engine.farthest() < far, () -> "buffer " + number);
+			assertEquals(engine.terrain.isOut(), Engine.isOutdated(), () -> "buffer " + number);
+			if (engine.terrain.isOut()) {
+				frame();
+				drawNow(USUAL);
+			}
+			return isRefused;
+		} finally {
+			ComputeDevice.before = bytes -> {};
+			Engine.end();
+			engine = null;
+			Engine.nextWorld();
+			Software.submit();
+		}
+	}
+
+	/** Some of the buffers were replaced already by then. */
+	@Test
+	void drawsOnIfThereIsNoRoomToGrow() throws InterruptedException {
+		ComputeDevice.wantsPages = false;
+		try {
+			QuadMemory.deleteLeft();
+			begin();
+			compare("before");
+			var mesh = new Mesh();
+			mesh.total = engine.terrain.memory.capacity();
+			mesh.quads = MemoryUtil.memCalloc(mesh.total, Quads.BYTES);
+			ComputeDevice.before = QuadMemoryTest.refusing(new AtomicInteger(1));
+			assertFalse(engine.terrain.store(new Section(0, 0, 0, 0), mesh));
+			mesh.free();
+			Software.submit();
+			look();
+			compare("after");
+		} finally {
+			ComputeDevice.before = bytes -> {};
+			ComputeDevice.wantsPages = true;
+		}
 	}
 
 	/**

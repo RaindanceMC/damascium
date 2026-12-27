@@ -2,6 +2,7 @@ package de.raindancer118.damascium.engine;
 
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import de.raindancer118.damascium.vulkan.ComputeDevice;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 
@@ -77,13 +78,13 @@ final class MeshPlaces {
 	void send() {
 		long bytes = (long) numbers.length * Integer.BYTES;
 		if (places == null || places.size() < bytes) {
+			var larger = ComputeDevice.buffer(device, "Damascium far places", USAGE | GpuBuffer.USAGE_COPY_DST, bytes);
 			if (places != null) {
 				uploads.flush();
 				places.close();
 			}
-			places = device.createBuffer(() -> "Damascium far places", USAGE | GpuBuffer.USAGE_COPY_DST, bytes);
-			changedFrom = 0;
-			changedTo = numbers.length;
+			places = larger;
+			sendAll();
 		}
 		if (changedFrom < changedTo) {
 			uploads.add(numbers, changedFrom, changedTo - changedFrom, places, (long) changedFrom * Integer.BYTES);
@@ -92,12 +93,22 @@ final class MeshPlaces {
 		}
 	}
 
+	/** What was sent so far may be lost. */
+	void sendAll() {
+		changedFrom = 0;
+		changedTo = numbers.length;
+	}
+
 	GpuBuffer owners() {
 		return owners.get();
 	}
 
 	GpuBuffer places() {
 		return places;
+	}
+
+	void close() {
+		owners.close();
 	}
 
 	long bytes() {

@@ -116,6 +116,7 @@ final class VulkanCard extends ComputeDevice {
 
 	@Override
 	public GpuBuffer memory(String name, long size, int usage) {
+		before.accept(size);
 		return device.createBuffer(() -> name, usage | USAGE_STORAGE | GpuBuffer.USAGE_COPY_DST, size);
 	}
 

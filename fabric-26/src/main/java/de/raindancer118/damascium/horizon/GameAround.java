@@ -2,6 +2,7 @@ package de.raindancer118.damascium.horizon;
 
 import de.raindancer118.damascium.engine.Engine;
 import de.raindancer118.damascium.engine.FarPainter;
+import de.raindancer118.damascium.engine.FarTerrain;
 import de.raindancer118.damascium.engine.PackSource;
 import de.raindancer118.damascium.platform.Platform;
 import de.raindancer118.damascium.preview.Preview;
@@ -54,6 +55,11 @@ public final class GameAround {
 		return PackSource.drawsHorizon();
 	}
 
+	/** Whether the graphics card has memory for anything far away. */
+	static boolean haveRoom() {
+		return FarTerrain.open();
+	}
+
 	/** @return how bright this side of a block is in full light */
 	static float brightness(ClientLevel level, Direction side) {
 		return level.cardinalLighting().byFace(side);
@@ -87,20 +93,27 @@ public final class GameAround {
 	/**
 	 * Before the terrain nearby is drawn.
 	 *
-	 * @return what draws beyond the render distance, or null if nothing does or a shader pack will
+	 * @return what draws beyond the render distance, or null if nothing does or a shader pack will. If the graphics card has no memory left
+	 * for it, there is nothing until the next world
 	 */
 	public static FarPainter beyond(Engine engine, Matrix4fc view, Matrix4f projection, Vec3 camera) {
 		var horizon = Horizon.current();
 		if (horizon == null || Preview.isDrawing()) {
 			return null;
 		}
-		horizon.update(engine, camera);
-		if (areForPack()) {
+		try {
+			horizon.update(engine, camera);
+			if (areForPack()) {
+				return null;
+			}
+			var turned = new Matrix4f(view);
+			horizon.drawBorder(turned, projection, camera);
+			horizon.draw(turned, projection, camera);
+			return FarPainter.takeReady();
+		} catch (RuntimeException failure) {
+			FarTerrain.get().startOver(failure);
+			Horizon.enter(null);
 			return null;
 		}
-		var turned = new Matrix4f(view);
-		horizon.drawBorder(turned, projection, camera);
-		horizon.draw(turned, projection, camera);
-		return FarPainter.takeReady();
 	}
 }

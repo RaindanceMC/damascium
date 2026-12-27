@@ -80,6 +80,11 @@ public final class Software {
 		GL11C.glFlush();
 	}
 
+	/** The same, and nothing that was closed before is left. */
+	public static void submitAll() {
+		submit();
+	}
+
 	/** @return 16 bytes for a short while, which is over */
 	static GpuBufferSlice gone() {
 		try (var temporary = device.createBuffer(() -> "gone", GpuBuffer.USAGE_COPY_SRC, 16)) {

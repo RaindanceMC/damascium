@@ -229,7 +229,12 @@ final class Visibility implements AutoCloseable {
 		run = kernels;
 		listing = new QuadLists(run.chunk);
 		view = card.memory("Damascium view", GIVEN_BYTES, GpuBuffer.USAGE_UNIFORM);
-		descriptions = descriptions(FIRST_SECTIONS);
+		try {
+			descriptions = descriptions(FIRST_SECTIONS);
+		} catch (RuntimeException failure) {
+			close();
+			throw failure;
+		}
 	}
 
 	private GpuBuffer descriptions(long sections) {

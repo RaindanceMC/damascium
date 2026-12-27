@@ -148,10 +148,13 @@ final class BuildJobs {
 	}
 
 	private void install(Built next) {
-		if (next.build == next.section.build) {
-			receiver.install(next.section, next.mesh, next.from);
+		try {
+			if (next.build == next.section.build) {
+				receiver.install(next.section, next.mesh, next.from);
+			}
+		} finally {
+			next.mesh.free();
 		}
-		next.mesh.free();
 	}
 
 	/** @return how many jobs keep the workers busy until the next frame, however long that takes, if they finished so many in the last */
