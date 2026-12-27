@@ -103,4 +103,13 @@ class SettingsTest {
 		Files.writeString(file, "renderer=false\nunknown=1\nloadingScreen=\\u00zz\n");
 		assertTrue(new Settings(file).loadingScreen);
 	}
+
+	/** The disk may be full, or the folder not ours. That is no reason to end the game. */
+	@Test
+	void theGameGoesOnIfTheyCannotBeSaved() throws IOException {
+		var inTheWay = Files.createFile(folder.resolve("config"));
+		var settings = new Settings(inTheWay.resolve("damascium.properties"));
+		settings.save();
+		assertTrue(Files.isRegularFile(inTheWay));
+	}
 }

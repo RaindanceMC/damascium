@@ -2,7 +2,6 @@ package de.raindancer118.damascium;
 
 import de.raindancer118.damascium.platform.Platform;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.nio.file.Files;
@@ -414,6 +413,7 @@ public final class Settings {
 		}
 	}
 
+	/** If that is not possible, they are only kept until the game ends. */
 	public void save() {
 		var text = new StringBuilder();
 		for (var field : fields()) {
@@ -424,10 +424,9 @@ public final class Settings {
 			}
 		}
 		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, text);
+			WholeFile.write(file, text);
 		} catch (IOException failure) {
-			throw new UncheckedIOException(failure);
+			LOG.warn("Cannot save the settings in {}", file, failure);
 		}
 	}
 }

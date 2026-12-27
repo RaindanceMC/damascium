@@ -1,11 +1,11 @@
 package de.raindancer118.damascium.ui;
 
+import de.raindancer118.damascium.WholeFile;
 import de.raindancer118.damascium.shaders.Menu;
 import de.raindancer118.damascium.shaders.Options;
 import de.raindancer118.damascium.shaders.Profiles;
 import de.raindancer118.damascium.shaders.ShaderPack;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -212,7 +212,7 @@ final class PackPage {
 	void save(Path file) {
 		var lines = new TreeMap<>(options.changed()).entrySet().stream().map(option -> option.getKey() + "=" + option.getValue()).toList();
 		try {
-			Files.write(file, lines);
+			WholeFile.write(file, String.join("\n", lines));
 		} catch (IOException failure) {
 			LOG.warn("Cannot write {}", file, failure);
 		}

@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shading;
 
+import de.raindancer118.damascium.WholeFile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -75,7 +76,6 @@ final class Prepared {
 			lines.add(DIMENSION + dimension);
 			lines.addAll(names);
 		});
-		Files.createDirectories(folder);
-		Files.write(folder.resolve(list(pack)), lines);
+		WholeFile.write(folder.resolve(list(pack)), String.join("\n", lines));
 	}
 }

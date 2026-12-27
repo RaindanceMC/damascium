@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.horizon;
 
+import de.raindancer118.damascium.WholeFile;
 import de.raindancer118.damascium.horizon.TileData.Scanned;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -224,7 +225,7 @@ final class WorldImport implements Supply {
 	private void remember(Visit visit) throws IOException {
 		var bytes = ByteBuffer.allocate(visit.times.length * Integer.BYTES);
 		bytes.asIntBuffer().put(visit.times);
-		Files.write(memory.resolve(visit.place.name()), bytes.array());
+		WholeFile.write(memory.resolve(visit.place.name()), bytes.array());
 	}
 
 	/** On any thread. */
@@ -251,7 +252,6 @@ final class WorldImport implements Supply {
 			return;
 		}
 		try {
-			Files.createDirectories(memory);
 			for (var all : done) {
 				if (!Arrays.equals(all.times, all.before)) {
 					remember(all);

@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shading;
 
+import de.raindancer118.damascium.WholeFile;
 import static org.lwjgl.opengl.GL43C.*;
 
 import de.raindancer118.damascium.shaders.Numbers;
@@ -11,7 +12,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -328,11 +328,7 @@ final class Linker {
 
 	private void write(byte[] bytes, Path file) {
 		try {
-			Files.createDirectories(folder);
-			// Nobody may ever read half of a file
-			var part = Files.createTempFile(folder, "part", null);
-			Files.write(part, bytes);
-			Files.move(part, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+			WholeFile.write(file, bytes);
 		} catch (IOException full) {
 			LOG.warn("Cannot keep a shader in {}: {}", folder, full.toString());
 		}

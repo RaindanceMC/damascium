@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.shading;
 
+import de.raindancer118.damascium.WholeFile;
 import de.raindancer118.damascium.platform.Platform;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -115,8 +116,7 @@ final class PackConfig {
 		var text = new StringBuilder();
 		values.forEach((name, value) -> text.append(name).append('=').append(value).append('\n'));
 		try {
-			Files.createDirectories(file.getParent());
-			Files.writeString(file, text);
+			WholeFile.write(file, text);
 		} catch (IOException broken) {
 			LOG.warn("Cannot write {}", file, broken);
 		}
