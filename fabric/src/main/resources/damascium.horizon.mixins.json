@@ -15,6 +15,7 @@
     "ClientLevelMixin",
     "FogRendererMixin",
     "LevelRendererMixin",
+    "LevelStorageAccessMixin",
     "MinecraftMixin"
   ],
   "injectors": { "defaultRequire": 1 }

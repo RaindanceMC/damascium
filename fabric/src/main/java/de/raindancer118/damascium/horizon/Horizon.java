@@ -262,6 +262,11 @@ public final class Horizon {
 		if (IS_SHADOWED) {
 			Takeover.finish(LAST_WAIT_MILLIS);
 		}
+		awaitLast();
+	}
+
+	/** Until then the last world may still get files. */
+	public static void awaitLast() {
 		if (lastEnd != null) {
 			TileKeeper.await(lastEnd, LAST_WAIT_MILLIS);
 		}
