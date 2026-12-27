@@ -1,0 +1,145 @@
+// The parts of ../fabric that already work on 26.x. docs/PORT-26.md says what is missing and in which order it comes.
+plugins {
+	id 'java'
+	id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
+	id 'net.fabricmc.fabric-loom-remap' version '1.19.7' apply false
+}
+
+apply plugin: project.minecraft_version.startsWith('26.') ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
+apply from: 'sources.gradle'
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = "damascium-fabric-mc$game" }
+
+def fabric = file('../fabric/src')
+// What the land is compared with takes a whole world, which is not the same any more
+def testsUntilThen = untilThen.findAll { !it.startsWith('ground/') }.collect { it.replace('.java', 'Test.java') }
+// Who renders in the duel: damascium, vanilla, or a folder of tools/rivals.py
+def fighter = providers.systemProperty('duel.mod').getOrElse('damascium')
+/** Its list of mods opens the settings. */
+def modMenu = ['26.4.1': '22.0.0-rc.3', '26.4': '22.0.0-rc.3', '26.3': '21.0.3', '26.2': '20.0.5', '26.1.2': '18.0.2', '1.21.11': '17.0.1'][game]
+
+sourceSets {
+	test {
+		java.srcDir "$fabric/test/java"
+		java.exclude fitsNoMore(testsUntilThen)
+		java.exclude onlyFromFabric(classFiles(
+			'engine/ArenaTest.java', 'engine/DepthSeamTest.java', 'engine/RingCheckTest.java', 'engine/FarTexturesTest.java', 'shaders/Glslang.java', 'shaders/RealPackTest.java', 'shaders/DistantInputsTest.java', 'shaders/LookupsTest.java', 'shaders/ShaderPackTest.java', 'shading/DistanceTest.java', 'shading/DistantTerrainTest.java', 'engine/ScaledWorldTest.java', 'engine/BacklogTest.java', 'engine/TranslucentOrderTest.java', 'engine/FoliageTest.java', 'engine/SectionsInViewTest.java', 'engine/SwayingTest.java', 'engine/DaylightTest.java', 'engine/NorthernLightsTest.java', 'engine/CameraPrecisionTest.java', 'engine/GrazingTest.java', 'engine/QuadListsTest.java', 'engine/TravelDetectorTest.java', 'engine/PackedBlocksTest.java',
+			'engine/QuadPackerTest.java', 'engine/QuadsTest.java', 'engine/ReachTest.java', 'engine/ShadowVolumeTest.java', 'engine/SectionSightTest.java', 'engine/BiomeTintTest.java', 'engine/TrialTest.java',
+			'engine/BackoffTest.java', 'engine/CornerMovementTest.java', 'engine/CubeFrustumTest.java', 'engine/FrustumCacheTest.java', 'engine/SectionIdsTest.java', 'engine/ShadowSearchTest.java', 'engine/TimeBudgetTest.java', 'engine/VideoMemoryTest.java', 'engine/ViewReachTest.java', 'engine/VisibilitySearchTest.java',
+			'models/EntityMomentTest.java', 'models/ExpressionTest.java', 'models/FreshTest.java', 'models/GeometryTest.java', 'models/MemoryTest.java', 'models/ModelNamesTest.java', 'models/PackInMemory.java', 'models/PackModelsTest.java', 'models/RulesTest.java', 'models/Toy.java', 'models/Walk.java',
+			'preview/SceneTest.java', 'ground/TreeShapeTest.java', 'ground/Trees.java', 'horizon/AllBiomes.java', 'horizon/ArrivalsTest.java', 'horizon/BacklogTest.java', 'horizon/BlockShapesTest.java', 'horizon/CavesTest.java', 'horizon/Cells.java', 'horizon/ChunkScanTest.java', 'horizon/ExplorerTest.java', 'horizon/FrugalityTest.java', 'horizon/HelpersTest.java', 'horizon/NamedTileTest.java', 'horizon/PackedTest.java', 'horizon/PlainScan.java', 'horizon/RegionReaderTest.java', 'horizon/RemoteTilesTest.java', 'horizon/RingsTest.java', 'horizon/SharedRingTest.java', 'horizon/SideColorTest.java', 'horizon/SketchTest.java', 'horizon/SurroundingsTest.java', 'horizon/TileDataTest.java', 'horizon/TileFormatTest.java', 'horizon/TileKeeperTest.java', 'horizon/TileKeyTest.java', 'horizon/TileMergerTest.java', 'horizon/TileMesherTest.java', 'horizon/TileMeshesTest.java', 'horizon/TileStoreTest.java', 'horizon/TileTintTest.java', 'horizon/TileTreeTest.java', 'horizon/WorldImportTest.java', 'engine/FarFacesTest.java', 'engine/FarLightTest.java', 'engine/PlainFace.java', 'engine/FarLookTest.java', 'engine/FarQuadsTest.java', 'engine/NearSectionsTest.java',
+			'effects/LivingTest.java', 'effects/RoofsTest.java', 'effects/SiteTest.java', 'effects/SwarmTest.java', 'effects/SwayTest.java', 'effects/WindTest.java', 'effects/HingedTest.java', 'effects/PaintTest.java', 'ui/CostsTest.java', 'helpers/CameraMotionTest.java', 'helpers/CapeMeshTest.java', 'helpers/ClothTest.java', 'helpers/CrosshairTest.java', 'helpers/HeartRimTest.java', 'helpers/HelpersTest.java', 'helpers/LidsTest.java', 'helpers/PhotoCameraTest.java', 'helpers/ReadoutsTest.java', 'helpers/WakesTest.java', 'memory/EmptyStorageTest.java', 'memory/CompactGlyphsTest.java', 'memory/OneAtATimeTest.java', 'memory/ShapePoolTest.java', 'memory/PositionPoolTest.java', 'memory/SturdyFacesTest.java',
+			'report/OwnReportTest.java', 'AtmosphereTest.java', 'ChoiceTest.java', 'DetailsTest.java', 'DistanceTest.java', 'ForeignMixinsTest.java', 'Merged.java', 'PresetTest.java', 'ServerTest.java', 'SettingsTest.java', 'WholeFileTest.java', 'sending/OutboxTest.java', 'sending/TrackingRangeTest.java', 'sending/SeenByTest.java', 'start/BackgroundWorkTest.java', 'start/ProcessExitTest.java', 'ui/CornerTest.java', 'ui/PhotoScreenTest.java', 'ui/TipTest.java', 'ui/WordsTest.java',
+			'world/BlockCollidersTest.java', 'world/PoiColumnsTest.java', 'world/SpawnDrawsTest.java', 'world/BufferedOutputTest.java', 'world/SectionPackingTest.java', 'world/PlacedShapeTest.java', 'world/SectionBytesTest.java', 'world/RecentChunksTest.java', 'world/NearestPlayersTest.java', 'world/HeightsTest.java', 'looks/LookSpritesTest.java', 'looks/SignsTest.java', 'looks/SolidCropsTest.java', *testsUntilThen))
+		java.exclude 'de/raindancer118/damascium/shading/PackIdsTest.java'
+		resources.srcDir "$fabric/test/resources"
+	}
+	// The tests above compare with Minecraft as it is. These run with our mixins in it, without starting the game
+	applied {
+		java.srcDir "$fabric/test/java"
+		java.exclude onlyFromFabric(classFiles(appliedFromFabric))
+		compileClasspath += main.compileClasspath + main.output + test.output + bench.output
+		runtimeClasspath += main.runtimeClasspath + main.output + test.output.classesDirs + bench.output
+	}
+}
+
+repositories {
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
+}
+
+configurations {
+	// Sodium needs the Fabric API, so everyone in the duel gets it
+	duelMods { transitive = false }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:$game"
+	if (!readable) {
+		mappings loom.officialMojangMappings()
+	}
+	add(readable ? 'implementation' : 'modImplementation', "net.fabricmc:fabric-loader:${project.loader_version}")
+	add(readable ? 'compileOnly' : 'modCompileOnly', "maven.modrinth:modmenu:$modMenu") { transitive = false }
+	duelMods "net.fabricmc.fabric-api:fabric-api:${versions[game]}"
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	appliedImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	appliedImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+	appliedRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+loom {
+	accessWidenerPath = found('main/resources/damascium.accesswidener')
+}
+
+tasks.register('benchJar', Jar) {
+	from sourceSets.bench.output
+	archiveBaseName = 'damascium-duel'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+/** What a finished game can load. */
+def finished = [mod: tasks.jar, bench: tasks.benchJar]
+if (!readable) {
+	finished.mod = tasks.remapJar
+	finished.bench = tasks.register('remapBenchJar', net.fabricmc.loom.task.RemapJarTask) {
+		inputFile = tasks.benchJar.archiveFile
+		classpath.from sourceSets.bench.compileClasspath
+		archiveBaseName = 'damascium-duel'
+		addNestedDependencies = false
+	}
+}
+
+// The game as players have it, see tools/duel.sh
+def compete = { run ->
+	run.mods.setFrom(finished.bench, configurations.duelMods)
+	if (fighter == 'damascium') {
+		run.mods.from finished.mod
+	} else if (fighter != 'vanilla') {
+		run.mods.from fileTree("../run/lab/rivals-$game/$fighter") { include '*.jar' }
+	}
+	run.runDir = file(System.getProperty('duel.dir', 'run'))
+	run.jvmArgs.addAll "-Xmx${System.getProperty('duel.heap', '4G')}"
+	run.jvmArgs.addAll System.getProperties().findAll { it.key.toString() ==~ /(duel|damascium)\..*/ }.collect { k, v -> "-D$k=$v".toString() }
+	run.jvmArgs.addAll((System.getProperty('duel.jvm') ?: '').tokenize())
+}
+
+// A server without a screen
+tasks.register('host', net.fabricmc.loom.task.prod.ServerProductionRunTask) { compete(it) }
+
+tasks.register('duel', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	compete(it)
+	useXVFB = false
+	jvmArgs.addAll '-XX:+UseZGC', '-XX:+DisableExplicitGC'
+	if (!readable) {
+		// Since Java 23 there is no other
+		jvmArgs.add '-XX:+ZGenerational'
+	}
+	programArgs.addAll '--width', System.getenv('WIDTH') ?: '1920', '--height', System.getenv('HEIGHT') ?: '1080', '--username', 'Bench'
+	// Like --quickPlayMultiplayer 127.0.0.1:25599
+	programArgs.addAll((System.getProperty('duel.args') ?: '').tokenize())
+}
+
+def applied = tasks.register('appliedTest', Test) {
+	description = 'Loads the classes of Minecraft that our mixins change, with the changes.'
+	group = 'verification'
+	testClassesDirs = sourceSets.applied.output.classesDirs
+	classpath = sourceSets.applied.runtimeClasspath
+	likeTheGame(it)
+}
+tasks.named('check') { dependsOn applied }
+
+processResources {
+	def known = [version: project.version, minecraft: game, java: java.toolchain.languageVersion.get(), mixins: ['damascium.mixins.json', 'damascium.older.mixins.json', 'damascium.ground.mixins.json', 'damascium.shading.mixins.json'].findAll { found("main/resources/$it") }.collect { "\"$it\"" }.join(', ')]
+	inputs.properties known
+	filesMatching('fabric.mod.json') {
+		expand known
+		filter { line -> line.replace('"damascium.mixins.json"', known.mixins) }
+	}
+	from('../LICENSE') { into 'META-INF' }
+	from('../licenses') { into 'META-INF/licenses' }
+}

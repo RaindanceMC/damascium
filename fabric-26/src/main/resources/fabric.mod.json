@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "damascium",
+  "version": "${version}",
+  "name": "Damascium",
+  "description": "Early build for ${minecraft}. Draws the terrain with its own engine and speeds up the world and its opening.",
+  "authors": ["Raindancer118"],
+  "contact": {
+    "homepage": "https://github.com/RaindanceMC/damascium",
+    "sources": "https://github.com/RaindanceMC/damascium",
+    "issues": "https://github.com/RaindanceMC/damascium/issues"
+  },
+  "license": ["LicenseRef-Damascium", "LGPL-3.0-only"],
+  "icon": "icon.png",
+  "environment": "*",
+  "entrypoints": { "modmenu": ["de.raindancer118.damascium.platform.ModMenu"] },
+  "mixins": ["damascium.mixins.json"],
+  "accessWidener": "damascium.accesswidener",
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "${minecraft}", "java": ">=${java}" }
+}

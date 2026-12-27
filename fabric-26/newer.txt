@@ -1,0 +1,418 @@
+net.minecraft.resources.ResourceLocation net.minecraft.resources.Identifier
+net.minecraft.Util net.minecraft.util.Util
+net.minecraft.client.gui.GuiGraphics net.minecraft.client.gui.GuiGraphicsExtractor
+forUI(SoundEvents.UI_BUTTON_CLICK, 1)	forUI(SoundEvents.UI_BUTTON_CLICK)
+net.minecraft.client.GuiMessage net.minecraft.client.multiplayer.chat.GuiMessage
+Minecraft.getInstance().screen	Minecraft.getInstance().gui.screen()
+gui.getChat()	gui.hud.getChat()
+packet.getAmount()	packet.amount()
+net.minecraft.client.ParticleStatus net.minecraft.server.level.ParticleStatus
+net.minecraft.world.entity.vehicle.Boat net.minecraft.world.entity.vehicle.boat.AbstractBoat
+net.minecraft.world.level.BlockAndTintGetter net.minecraft.client.renderer.block.BlockAndTintGetter
+net.minecraft.client.resources.model.BakedModel net.minecraft.client.renderer.block.dispatch.BlockStateModel
+.isClientSide	.isClientSide()
+.mulPose(	.rotate(
+.getPrecipitationAt(pos)	.getPrecipitationAt(pos, level.getSeaLevel())
+LevelRenderer.getLightColor(	de.raindancer118.damascium.Game.light(
+camera.getPosition()	camera.position()
+.getModelManager().getMissingModel()	.getModelManager().getBlockStateModelSet().missingModel()
+.getBlockModelShaper().getParticleIcon(state)	.getBlockStateModelSet().getParticleMaterial(state).sprite()
+image.getPixelRGBA(i % width, i / width)	de.raindancer118.damascium.Game.pixel(image, i % width, i / width)
+Minecraft.getInstance().getBlockColors().getColor(	de.raindancer118.damascium.Game.tint(
+fluid.hasProperty(FlowingFluid.FALLING)	fluid.isFalling()
+fluid.getValue(FlowingFluid.FALLING)	fluid.isFalling()
+var pickups = new Pickups();	de.raindancer118.damascium.Components.bind(); var pickups = new Pickups();
+camera.getPartialTickTime()	camera.getCameraEntityPartialTicks(game.getDeltaTracker())
+camera.getYRot()	camera.yRot()
+camera.getXRot()	camera.xRot()
+level.getDayTime()	level.getDefaultClockTime()
+level.getLevelData().setDayTime(	de.raindancer118.damascium.Game.setDayTime(level, 
+assertEquals(0, LastPlace.picture())	org.junit.jupiter.api.Assertions.assertNull(LastPlace.picture())
+net.minecraft.world.entity.animal.Fox net.minecraft.world.entity.animal.fox.Fox
+net.minecraft.world.entity.animal.Panda net.minecraft.world.entity.animal.panda.Panda
+net.minecraft.world.entity.animal.horse.AbstractHorse net.minecraft.world.entity.animal.equine.AbstractHorse
+net.minecraft.world.entity.animal.horse.Llama net.minecraft.world.entity.animal.equine.Llama
+net.minecraft.world.entity.animal.Bee net.minecraft.world.entity.animal.bee.Bee
+net.minecraft.world.entity.animal.SnowGolem net.minecraft.world.entity.animal.golem.SnowGolem
+net.minecraft.world.entity.animal.Cat net.minecraft.world.entity.animal.feline.Cat
+net.minecraft.world.entity.animal.Sheep net.minecraft.world.entity.animal.sheep.Sheep
+net.minecraft.world.entity.animal.Wolf net.minecraft.world.entity.animal.wolf.Wolf
+net.minecraft.world.entity.monster.Slime net.minecraft.world.entity.monster.cubemob.Slime
+net.minecraft.world.entity.npc.VillagerDataHolder net.minecraft.world.entity.npc.villager.VillagerDataHolder
+game.getTimer()	game.getDeltaTracker()
+mob.getRemainingPersistentAngerTime()	de.raindancer118.damascium.Game.angerLeft(mob)
+!Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderShadow	PackModels.onScreen
+entity.isInWaterRainOrBubble()	entity.isInWaterOrRain()
+layer.getModel()	layer.model()
+layer.getLayer()	layer.layer()
+(polygon.vertices[0].v + polygon.vertices[2].v)	(polygon.vertices()[0].v() + polygon.vertices()[2].v())
+.vertices.length	.vertices().length
+.vertices[i]	.vertices()[i]
+vertex.pos.x()	vertex.x()
+vertex.pos.y()	vertex.y()
+vertex.pos.z()	vertex.z()
+.u,	.u(),
+.v : vertex.v)	.v() : vertex.v())
+.vertices,	.vertices(),
+entity.level().getMoonPhase()	de.raindancer118.damascium.Game.moonPhase(entity)
+entity.level().getDayTime()	entity.level().getDefaultClockTime()
+villager.getVillagerData().getProfession()	villager.getVillagerData().profession().value()
+villager.getVillagerData().getLevel()	villager.getVillagerData().level()
+state.getValues().entrySet().stream()	state.getValues()
+entry.getKey().getName()	entry.property().getName()
+entry.getValue().toString()	entry.value().toString()
+entity.saveWithoutId(all);	all = de.raindancer118.damascium.Game.save(entity);
+all.getAllKeys()	all.keySet()
+(tag instanceof CollectionTag<?> all)	(tag instanceof CollectionTag all)
+all.stream().flatMap(one	java.util.stream.StreamSupport.stream(all.spliterator(), false).flatMap(one
+number.getAsNumber().toString() : tag.getAsString()	number.box().toString() : tag.asString().orElseGet(tag::toString)
+case Llama llama -> llama.getSwag()	case Llama llama -> de.raindancer118.damascium.Game.carpet(llama)
+rig.move(around);	rig.root.getAllParts().forEach(ModelPart::resetPose); rig.move(around);
+(var corner : side.vertices)	(var corner : side.vertices())
+.formatted(side.normal, corner.pos, corner.u, corner.v)	.formatted(new Vector3f(side.normal()), new Vector3f(corner.x(), corner.y(), corner.z()), corner.u(), corner.v())
+.formatted(side.normal, corner.pos, corner.u(), corner.v)	.formatted(new Vector3f(side.normal()), new Vector3f(corner.x(), corner.y(), corner.z()), corner.u(), corner.v())
+(0, 0, -1), cube.polygons[0].normal)	(0, 0, -1), new Vector3f(cube.polygons[0].normal()))
+new Vector3f(corner.pos)	new Vector3f(corner.x(), corner.y(), corner.z())
+PartPose.offset(0, 5, 0).y,	PartPose.offset(0, 5, 0).y(),
+.polygons[0].vertices[0].pos.y()	.polygons[0].vertices()[0].y()
+(String folder, Predicate<ResourceLocation> filter)	(String folder, ResourceManager.Selector filter)
+(String folder, Predicate<Identifier> filter)	(String folder, ResourceManager.Selector filter)
+filter.test(entry.getKey())	filter.isIncluded(entry.getKey())
+assertEquals(2, COMPLAINTS.size(), COMPLAINTS::toString);	COMPLAINTS.removeIf(complaint -> complaint.matches("(?s).*(child_|leash_holder|harness).*")); assertEquals(2, COMPLAINTS.size(), COMPLAINTS::toString);
+.x, CHUNKS)	.x(), CHUNKS)
+.z, CHUNKS)	.z(), CHUNKS)
+isKnown(pos.x, pos.z)	isKnown(pos.x(), pos.z())
+("c." + pos.x + "." + pos.z + ".mcc")	("c." + pos.x() + "." + pos.z() + ".mcc")
+* SIDE - place.x, (z + 0.5) * SIDE - place.z)	* SIDE - place.x(), (z + 0.5) * SIDE - place.z())
+to.writeResourceLocation(	to.writeIdentifier(
+from.readResourceLocation()	from.readIdentifier()
+(BuiltInRegistries.BLOCK.asLookup(),	(BuiltInRegistries.BLOCK,
+registry.getId(registry.get(	registry.getId(registry.getValue(
+flowing.getSource(false)	flowing.getSource()
+getCurrentVersion().getDataVersion().getVersion()	getCurrentVersion().dataVersion().version()
+dimension().location()	dimension().identifier()
+.registryOrThrow(	.lookupOrThrow(
+new ChunkPos(level.getSharedSpawnPos())	ChunkPos.containing(level.getRespawnData().pos())
+player.server.execute(	player.level().getServer().execute(
+player.serverLevel()	player.level()
+tag.getInt("format") == FORMAT	tag.getIntOr("format", 0) == FORMAT
+tag.getByteArray("cells")	tag.getByteArray("cells").orElseThrow()
+tag.getList(list, Tag.TAG_STRING).stream().map(Tag::getAsString).toList()	tag.getListOrEmpty(list).stream().flatMap(name -> name.asString().stream()).toList()
+there.add(chunk.toLong())	there.add(chunk.pack())
+(chunk -> chunk.x * chunk.x + chunk.z * chunk.z	(chunk -> chunk.x() * chunk.x() + chunk.z() * chunk.z()
+usual.get(i).isShade()	Paint.isShaded(usual.get(i))
+has(place.x + x, place.z + z)	has(place.x() + x, place.z() + z)
+hasChunk(pos.x, pos.z)	hasChunk(pos.x(), pos.z())
+chunkLoaded(pos.x, pos.z)	chunkLoaded(pos.x(), pos.z())
+within(place.x, height, place.z,	within(place.x(), height, place.z(),
+ring.ask(nearFor.x, nearFor.z,	ring.ask(nearFor.x(), nearFor.z(),
+within(nearFor.x, nearHeight, nearFor.z,	within(nearFor.x(), nearHeight, nearFor.z(),
+ChunkPos.asLong(	ChunkPos.pack(
+pos.toLong()	pos.pack()
+pos().toLong()	pos().pack()
+getPos().toLong()	getPos().pack()
+new ChunkPos(pos)	ChunkPos.unpack(pos)
+new ChunkPos(BlockPos.containing(camera))	ChunkPos.containing(BlockPos.containing(camera))
+level.getMinBuildHeight()	level.getMinY()
+level.getMaxBuildHeight()	(level.getMaxY() + 1)
+ShaderTexts.read("farpack.glsl")	ShaderTexts.read("core/far.vsh")
+ShaderTexts.read("look.glsl")	ShaderTexts.read("core/far.fsh")
+VanillaRegistries.createLookup()	VanillaRegistries.createWorldLookup()
+servers.holders().toList()	servers.listElements().toList()
+ours.holders().toList()	ours.listElements().toList()
+ours.getHolder(	ours.get(
+assertNotSame(ours.getOrThrow(	assertNotSame(ours.getValueOrThrow(
+many.writeResourceLocation(	many.writeIdentifier(
+new ChunkPos(PLAYER.x + 9, PLAYER.z)	new ChunkPos(PLAYER.x() + 9, PLAYER.z())
+new ChunkPos(PLAYER.x + 18, PLAYER.z)	new ChunkPos(PLAYER.x() + 18, PLAYER.z())
+(pos.x + pos.z & 1)	(pos.x() + pos.z() & 1)
+new ChunkPos(chunk.getLong("pos"))	ChunkPos.unpack(chunk.getLongOr("pos", 0))
+Math.floorDiv(first.x, size), Math.floorDiv(known.get(i).x, size)	Math.floorDiv(first.x(), size), Math.floorDiv(known.get(i).x(), size)
+Math.floorDiv(first.z, size), Math.floorDiv(known.get(i).z, size)	Math.floorDiv(first.z(), size), Math.floorDiv(known.get(i).z(), size)
+Blocks.RED_STAINED_GLASS	Blocks.STAINED_GLASS.red()
+Blocks.WHITE_CARPET	Blocks.CARPET.white()
+{"a:../../../x", "..:x", 	{"a:../../../x", 
+net.minecraft.world.level.block.PinkPetalsBlock net.minecraft.world.level.block.FlowerBedBlock
+state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)	state.getLightDampening()
+noise.getValue(x / size, z / size)	noise.get(x / size, z / size)
+new SimplexNoise(new LegacyRandomSource(20261224))	new SimplexNoise(new LegacyRandomSource(20261224), true)
+boolean lightOnInSection(SectionPos pos)	boolean lightOnInColumn(long column)
+key.location().getPath()	key.identifier().getPath()
+tag.getInt("format")	tag.getIntOr("format", 0)
+tag.getInt("size")	tag.getIntOr("size", 0)
+to.palette().idFor(palette.valueFor(0))	to.palette().idFor(palette.valueFor(0), net.minecraft.world.level.chunk.PaletteResize.noResizeExpected())
+to.palette().idFor(palette.valueFor(number))	to.palette().idFor(palette.valueFor(number), net.minecraft.world.level.chunk.PaletteResize.noResizeExpected())
+from.strategy.<BlockState>getConfiguration(from.registry, bits).createData(from.registry, from, 4096)	from.createOrReuseData(null, bits)
+slow.palette().idFor(data.palette().valueFor(data.storage().get(i)))	slow.palette().idFor(data.palette().valueFor(data.storage().get(i)), net.minecraft.world.level.chunk.PaletteResize.noResizeExpected())
+net.minecraft.client.renderer.block.model.BakedQuad net.minecraft.client.resources.model.geometry.BakedQuad
+net.minecraft.client.renderer.texture.atlas.SpriteSourceType com.mojang.serialization.MapCodec
+public MapCodec type()	public MapCodec<? extends SpriteSource> codec()
+painted.getHeight()), painted, ResourceMetadata.EMPTY)	painted.getHeight()), painted)
+leaves.getSprite()	Paint.sprite(leaves)
+leaves.getTintIndex()	Paint.tint(leaves)
+leaves.isShade()	Paint.isShaded(leaves)
+like.getSprite()	Paint.sprite(like)
+like.getTintIndex()	Paint.tint(like)
+quad.getSprite() == first.getSprite()	Paint.sprite(quad) == Paint.sprite(first)
+quad.getTintIndex() == first.getTintIndex()	Paint.tint(quad) == Paint.tint(first)
+!quad.isShade()	!Paint.isShaded(quad)
+wool.getSprite()	Paint.sprite(wool)
+wool.getDirection()	wool.direction()
+write(Dress.Quads quads, TextureAtlasSprite plain)	write(Dress.Quads quads, java.util.function.IntFunction<TextureAtlasSprite> plain)
+writeDigits(List<BakedQuad> quads, TextureAtlasSprite plain)	writeDigits(List<BakedQuad> quads, java.util.function.IntFunction<TextureAtlasSprite> plain)
+writeArrow(List<BakedQuad> quads, TextureAtlasSprite plain, 	writeArrow(List<BakedQuad> quads, java.util.function.IntFunction<TextureAtlasSprite> plain, 
+Board(TextureAtlasSprite plain, 	Board(java.util.function.IntFunction<TextureAtlasSprite> plain, 
+new Cards.Patch(plain, 0.5F, 0.5F, 0.5F, 0.5F), color,	new Cards.Patch(plain.apply(color), 0.5F, 0.5F, 0.5F, 0.5F),
+(corners, patch, Cards.WHITE, 	(corners, patch, 
+Direction.getNearest(facing.x, 	Direction.getApproximateNearest(facing.x, 
+de.raindancer118.damascium.mixin.SpriteContentsAccessor net.minecraft.client.renderer.texture.SpriteContents
+.damascium$image()	.byMipLevel[0]
+(quad.isShade() || 	(Paint.isShaded(quad) || 
+isRoot |= quad.isShade()	isRoot |= Paint.isShaded(quad)
+= quad.getSprite()	= Paint.sprite(quad)
+quad.getDirection()	quad.direction()
+net.minecraft.world.level.block.RedStoneWireBlock net.minecraft.world.level.block.RedstoneWireBlock
+image.getPixelRGBA(i % size, i / size)	de.raindancer118.damascium.Game.pixel(image, i % size, i / size)
+.getPixelRGBA(	.getPixel(
+.setPixelRGBA(	.setPixel(
+signs.write(quads, sprite)	signs.write(quads, color -> sprite)
+net.minecraft.client.renderer.LightTexture net.minecraft.util.LightCoordsUtil
+net.minecraft.world.level.block.BushBlock net.minecraft.world.level.block.VegetationBlock
+method = "getLightColor"	method = "getLightCoords"
+net.minecraft.world.level.block.WaterlilyBlock net.minecraft.world.level.block.LilyPadBlock
+Map.entry(EntityType.	Map.entry(net.minecraft.world.entity.EntityTypes.
+new GuessedSurface(generator, random, level, level.registryAccess().lookupOrThrow(Registries.BIOME))	new GuessedSurface(generator, random)
+Util.getPlatform().openPath(folder)	com.mojang.blaze3d.Blaze3D.openPath(folder)
+level.getLevelData().getHorizonHeight(level)	level.getSeaLevel()
+Mth.clamp(blocks * PART,	Math.clamp(blocks * PART,
+Mth.clamp(shown +	Math.clamp(shown +
+.getMainCamera().getPosition()	.mainCamera().position()
+.getMainCamera().getEntity()	.mainCamera().entity()
+.getMainCamera()	.mainCamera()
+.getMainRenderTarget()	.gameRenderer.mainRenderTarget()
+.options.hideGui	.gui.hud.isHidden()
+.getOverlay()	.gui.overlay()
+.setOverlay(new ShaderOverlay	.gui.setOverlay(new ShaderOverlay
+game.setOverlay(null)	game.gui.setOverlay(null)
+game.screen instanceof	game.gui.screen() instanceof
+GameRenderer.getNightVisionScale(	GameRenderer.nightVisionScale(
+.levelRenderer.allChanged()	.levelExtractor.allChanged()
+(GAME.levelRenderer.ticks + partialTick)	(GAME.level.getGameTime() % 1_000_000 + partialTick)
+pos.getCenter()	net.minecraft.world.phys.Vec3.atCenterOf(pos)
+format.getElementAttributeNames()	format.getElements().stream().map(element -> element.name()).toList()
+.drawState().mode()	.drawState().primitiveTopology()
+VertexFormat.Mode.QUADS	com.mojang.renderpearl.api.pipeline.PrimitiveTopology.QUADS
+VertexFormat.Mode.LINES	com.mojang.renderpearl.api.pipeline.PrimitiveTopology.LINES
+VertexFormat.IndexType.INT	com.mojang.renderpearl.api.pipeline.IndexType.INT
+com.mojang.blaze3d.platform.GlStateManager de.raindancer118.damascium.engine.GlState
+.getFluidInCamera()	.getFogType()
+net.minecraft.world.item.armortrim.ArmorTrim net.minecraft.world.item.equipment.trim.ArmorTrim
+net.minecraft.world.entity.monster.ZombieVillager net.minecraft.world.entity.monster.zombie.ZombieVillager
+shading/	RenderSystem::getTextureMatrix	GameState::getTextureMatrix
+shading/	RenderSystem.getShaderLineWidth(	GameState.getShaderLineWidth(
+shading/	RenderSystem.getShaderTexture(	GameState.getShaderTexture(
+shading/	RenderSystem.getShaderFogStart(	GameState.getShaderFogStart(
+shading/	RenderSystem.getShaderFogEnd(	GameState.getShaderFogEnd(
+shading/	RenderSystem.getShaderFogColor(	GameState.getShaderFogColor(
+shading/	RenderSystem.getShaderColor(	GameState.getShaderColor(
+shading/	RenderSystem.depthMask(	GameState.depthMask(
+shading/	RenderSystem.depthFunc(	GameState.depthFunc(
+shading/	RenderSystem.enableDepthTest(	GameState.enableDepthTest(
+shading/	RenderSystem.enableCull(	GameState.enableCull(
+shading/	RenderSystem.disableCull(	GameState.disableCull(
+shading/	RenderSystem.enableBlend(	GameState.enableBlend(
+shading/	RenderSystem.disableBlend(	GameState.disableBlend(
+shading/	RenderSystem.blendFuncSeparate(	GameState.blendFuncSeparate(
+shading/	BufferUploader.invalidate();	
+shading/	import com.mojang.blaze3d.vertex.BufferUploader;	
+shading/	import com.mojang.blaze3d.vertex.VertexBuffer;	
+shading/	import net.minecraft.client.renderer.ShaderInstance;	
+shading/	import com.mojang.blaze3d.shaders.FogShape;	
+shading/	VertexBuffer	GameMesh
+shading/	ShaderInstance	GamePipeline
+shading/	import de.raindancer118.damascium.engine.FramePacing;	
+shading/	GAME.getTimer()	GAME.getDeltaTracker()
+shading/WorldUniforms	GAME.level.getTimeOfDay(partialTick)	Skies.timeOfDay(partialTick)
+shading/WorldUniforms	level().getDayTime()	level().getDefaultClockTime()
+shading/WorldUniforms	level().dimensionType().fixedTime().orElse(now)	Skies.fixedTime(level(), now)
+shading/WorldUniforms	level().getMoonPhase()	Skies.moonPhase()
+shading/WorldUniforms	level().effects().getCloudHeight()	Skies.cloudHeight(partialTick)
+shading/WorldUniforms	level().getSkyColor(GAME.getCameraEntity().position(), partialTick)	Skies.color(partialTick)
+shading/WorldUniforms	level().dimensionType().hasSkyLight()	Skies.hasLight(level())
+shading/DrawUniforms	RenderSystem.getShaderFogShape() == FogShape.CYLINDER ? 1 : 0	1
+shading/	BiomeTags.HAS_CLOSER_WATER_FOG	BiomeTags.ALLOWS_SURFACE_SLIME_SPAWNS
+shading/	Map.entry(BiomeTags.PLAYS_UNDERWATER_MUSIC, 18), 	
+shading/PackIds	BLOCK.getTag(	BLOCK.get(
+shading/PackIds	registry.get(id)	registry.getValue(id)
+shading/CubeWriter	import net.minecraft.util.Mth;	
+shading/CubeWriter	Mth.clamp(value, -1, 1)	Math.clamp(value, -1, 1)
+shading/CubeWriter	import net.minecraft.util.FastColor;	import net.minecraft.util.ARGB;
+shading/CubeWriter	FastColor.ABGR32.fromArgb32(	ARGB.toABGR(
+shading/CubeWriter	polygon.normal	polygon.normal()
+shading/CubeWriter	polygon.vertices	polygon.vertices()
+shading/CubeWriter	polygon.vertices()()	polygon.vertices()
+shading/CubeWriter	vertex.pos.x / PIXELS_PER_BLOCK, vertex.pos.y / PIXELS_PER_BLOCK, vertex.pos.z / PIXELS_PER_BLOCK	vertex.worldX(), vertex.worldY(), vertex.worldZ()
+shading/CubeWriter	private static final float PIXELS_PER_BLOCK = 16;	
+shading/CubeWriter	vertex.u)	vertex.u())
+shading/CubeWriter	vertex.v)	vertex.v())
+shading/Distant	Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightLayer();	
+shading/Distant	Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();	
+shading/Distant	RenderSystem.setShaderTexture(TextureUnits.ALBEDO, InventoryMenu.BLOCK_ATLAS)	GameState.setTerrain()
+shading/Distant	FarTerrain	FarPack
+shading/Distant	FarPack.isPossible() ? List.of()	FarPack.isPossible() ? List.of("damascium_Place")
+shading/Distant	RenderSystem.defaultBlendFunc()	GameState.blendFuncSeparate(770, 771, 1, 0)
+shading/Terrain	Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).id	GameState.setTerrain()
+shading/Terrain	VertexMarks.stage(stageBefore);	VertexMarks.stage(stageBefore); GameDraw.forget();
+shading/VoxelLooks	var model = game.getBlockRenderer().getBlockModel(state);	
+shading/VoxelLooks	var random = RandomSource.create(42);	
+shading/VoxelLooks	var game = Minecraft.getInstance();	
+shading/VoxelLooks	import net.minecraft.client.Minecraft;	
+shading/VoxelLooks	import net.minecraft.util.RandomSource;	
+shading/VoxelKinds	getBlockRenderer().getBlockStateModelSet()	getModelManager().getBlockStateModelSet()
+shading/VoxelLooks	model.getQuads(state, null, random)	GameModels.quads(state, null)
+shading/VoxelLooks	model.getQuads(state, side, random)	GameModels.quads(state, side)
+shading/VoxelLooks	model.getParticleIcon()	GameModels.pieces(state)
+shading/VoxelLooks	quad.getSprite()	GameModels.sprite(quad)
+shading/VoxelLooks	quad.isTinted()	GameModels.tint(quad) != NO_TINT
+shading/VoxelLooks	quad.getTintIndex()	GameModels.tint(quad)
+shading/VoxelLooks	quad.getDirection()	quad.direction()
+shading/VoxelLooks	Minecraft.getInstance().getBlockColors().getColor(	GameModels.color(
+shading/Pipeline	target.getDepthTextureId()	GameState.id(target.getDepthTexture())
+shading/Pipeline	screen.getColorTextureId()	GameState.id(screen.getColorTexture())
+shading/	screen.bindWrite(true)	GameState.bind(screen)
+shading/	screen.frameBufferId	GameState.framebuffer(screen)
+shading/Pipeline	final EntityReplay replay = new EntityReplay();	
+shading/Pipeline	replay.delete();	
+shading/Draws	for (var name : Substitutes.KNOWN) {	for (var shader : GamePipeline.all()) {
+shading/Draws	var shader = Minecraft.getInstance().gameRenderer.getShader(name);	String name = shader.getName();
+shading/Draws	if (shader != null) {	{
+shading/Draws	return isLine(shader) ? Inputs.lines()	return shader.areClouds() ? CloudSource.inputs() : isLine(shader) ? Inputs.lines()
+shading/Draws	elements + " " + isLine(shader)	(shader.areClouds() ? "clouds" : elements) + " " + isLine(shader)
+shading/Draws	int mode = buffer.mode.asGLMode;	
+shading/Draws	var type = buffer.getIndexType();	
+shading/Draws	glDrawElements(mode, count, type.asGLType, (long) run.from() * type.bytes);	buffer.draw(run.from(), count);
+shading/Draws	buffer.vertexBufferId	buffer.vertices()
+shading/Draws	buffer.indexCount	buffer.indices()
+shading/Terrain	import net.minecraft.client.renderer.RenderType;	
+shading/ScreenQuad	glColorMask(mask.red, mask.green, mask.blue, mask.alpha);	GameState.restoreColorMasks();
+shading/	glBindFramebuffer(GL_FRAMEBUFFER, 	de.raindancer118.damascium.engine.GlState._glBindFramebuffer(GL_FRAMEBUFFER, 
+shading/ScreenPasses	FramePacing.mark();	
+shading/EndPortal	import net.minecraft.client.renderer.RenderType;	
+shading/EndPortal	import net.minecraft.client.renderer.MultiBufferSource;	
+shading/EndPortal	var buffer = buffers.getBuffer(RenderType.entitySolid(TheEndPortalRenderer.END_PORTAL_LOCATION));	
+shading/EndPortal	draw(PoseStack pose, MultiBufferSource buffers,	draw(PoseStack.Pose pose, VertexConsumer buffer,
+shading/EndPortal	side(pose.last(), buffer	side(pose, buffer
+shading/Shading	import de.raindancer118.damascium.batch.Batches;	
+shading/Shading	getCurrentVersion().getName()	getCurrentVersion().name()
+shading/Shading	drawnDimension.location()	drawnDimension.identifier()
+shading/Shading	Batches.setPlain(pipeline != null);	
+shading/Shading	Batches.setPlain(false);	
+shading/JoinedDepth	Minecraft.getInstance().gameRenderer.mainRenderTarget().bindWrite(false)	GameState.bind(Minecraft.getInstance().gameRenderer.mainRenderTarget())
+shading/Shading	game.gameRenderer.mainRenderTarget().bindWrite(true)	GameState.bind(game.gameRenderer.mainRenderTarget())
+shading/Shading	getChat().addMessage(	getChat().addClientSystemMessage(
+shading/SurfaceMap	import de.raindancer118.damascium.mixin.NativeImageAccessor;	
+shading/SurfaceMap	((NativeImageAccessor) (Object) image).damascium$pixels()	image.getPointer()
+shading/SurfaceMap	source.id == id	GameTextures.id(source) == id
+shading/SurfaceMap	known.getValue().id != texture	GameTextures.id(known.getValue().current) != texture
+shading/SurfaceMap	known.getValue() instanceof TextureAtlas atlas	GameTextures.atlas(known.getKey()) instanceof TextureAtlas atlas
+shading/SurfaceMap	new Entry(known.getValue(), texture	new Entry(known.getValue().current, texture
+shading/SurfaceMap	AbstractTexture	TextureHandle
+shading/SurfaceMap	atlas.id	GameTextures.id(atlas)
+shading/BiomeUniforms	biome.location()	biome.identifier()
+shading/BiomeUniforms	GAME.getCameraEntity().blockPosition())	GAME.getCameraEntity().blockPosition(), GAME.level.getSeaLevel())
+shading/ColorSpace	InterfacePainter.recolor(	Recolor.apply(
+shading/ColorSpace	import de.raindancer118.damascium.engine.InterfacePainter;	import de.raindancer118.damascium.engine.Recolor;
+shading/ProgramVariant	RenderSystem.activeTexture(GL13C.GL_TEXTURE0 + unit);	GameState.bindTexture(unit);
+shading/ProgramVariant	RenderSystem.bindTexture(GameState.getShaderTexture(unit));	
+shading/Textures	var id = source.isLightMap() ? LIGHT_MAP : Identifier.parse(source.path());	
+shading/Textures	() -> Minecraft.getInstance().getTextureManager().getTexture(id).getId()	GameTextures.named(source)
+shading/Textures	private static final Identifier LIGHT_MAP = Identifier.withDefaultNamespace("dynamic/light_map_1");	
+shading/Textures	RenderSystem.glBindBuffer(	glBindBuffer(
+shading/Textures	image.getPixelsRGBA()	image.getPixelsABGR()
+shading/VoxelVolume	markColumnStale(pos.x, pos.z)	markColumnStale(pos.x(), pos.z())
+shading/Voxel	image.getPixel(x, y)	de.raindancer118.damascium.Game.pixel(image, x, y)
+shading/Voxel	state.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)	state.isSolidRender()
+shading/PlayerUniforms	case NONE -> 0;	case ATMOSPHERIC, NONE -> 0;
+shading/Preparation	Minecraft.getInstance().gameRenderer.getShader("particle") == null	!GamePipeline.areLoaded()
+engine/Program	GpuFeatures.OLD ? 330 : 430	430
+engine/RingCheck	NEAR_UNIT = 15	NEAR_UNIT = 0
+engine/RingCheck	FAR_UNIT = 14	FAR_UNIT = 1
+engine/RingCheck	BufferTexture.show(NEAR_UNIT, GL11C.GL_TEXTURE_2D, near)	NearEdge.show(NEAR_UNIT, near)
+engine/RingCheck	BufferTexture.show(FAR_UNIT, GL11C.GL_TEXTURE_2D, far)	NearEdge.show(FAR_UNIT, far)
+ui/ShaderOverlay	Engine.introduce();	de.raindancer118.damascium.engine.PackTerrain.introduce();
+ui/ShaderOverlay	Engine.prepare(!Shading.selected().isEmpty());	Engine.prepare();
+ui/ShaderOverlay	LoadingView.drawNextScreen(graphics, partialTick)	LoadingView.drawNextScreen(graphics)
+ui/ShaderOverlay	public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick)	public void extractRenderState(GuiGraphicsExtractor graphics)
+shading/	DefaultVertexFormat.NEW_ENTITY	DefaultVertexFormat.ENTITY
+shading/PackIdsTest	BLOCK.bindTags(Map.of());	BLOCK.prepareTagReload(new net.minecraft.tags.TagLoader.LoadResult<>(Registries.BLOCK, Map.of())).apply();
+shading/PackIdsTest	BLOCK.bindTags(Map.of(SHINY, List.of(BuiltInRegistries.BLOCK.wrapAsHolder(block))));	BLOCK.prepareTagReload(new net.minecraft.tags.TagLoader.LoadResult<>(Registries.BLOCK, Map.of(SHINY, List.of(BuiltInRegistries.BLOCK.wrapAsHolder(block))))).apply();
+shading/Blending	game.mode.enabled	GlState.BLEND_ENABLE[0]
+shading/ScreenQuad	var mask = GlState.COLOR_MASK;	
+shading/Shading	var can = GL.getCapabilities();	if (!GameState.hasTerrain()) { return false; } var can = GL.getCapabilities();
+shading/Shading	"Shader packs need the abilities of OpenGL 4.5, this graphics card has " + glGetString(GL_VERSION)	GameState.obstacle()
+shading/Shading	glGetString(GL_VERSION),	GameState.text(GL_VERSION),
+shading/Shading	glGetString(GL_SHADING_LANGUAGE_VERSION)	GameState.text(GL_SHADING_LANGUAGE_VERSION)
+shading/Shading	glGetString(GL_VENDOR)	GameState.text(GL_VENDOR)
+shading/Shading	glGetString(GL_RENDERER)	GameState.text(GL_RENDERER)
+shading/Shading	int count = glGetInteger(GL_NUM_EXTENSIONS);	int count = GameState.isOpenGl() ? glGetInteger(GL_NUM_EXTENSIONS) : 0;
+shading/GameDraw	getFirst().getTextureView()	getFirst().textureView()
+ui/ShaderOverlay	public boolean isPauseScreen()	public boolean isPausing()
+shading/SourcesTest	format.contains(VertexFormatElement.NORMAL)	format.getElements().stream().anyMatch(element -> element.name().equals("Normal"))
+shading/SourcesTest	entity.getElementAttributeNames()	entity.getElements().stream().map(element -> element.name()).toList()
+shading/SourcesTest	import com.mojang.blaze3d.vertex.VertexFormatElement;	
+shading/DistantTerrainTest	contains("damascium_list["))	contains("damascium_faces["))
+shading/DistantTerrainTest	assertFalse(vertex(water).contains("damascium_list"));	
+helpers/CapeMeshTest	public VertexConsumer setUv(float	public VertexConsumer setColor(int color) { return this; } @Override public VertexConsumer setLineWidth(float width) { return this; } public VertexConsumer setUv3(float u, float v) { return this; } @Override public VertexConsumer setUv(float
+shading/OwnPackDistance	FarTerrain	FarPack
+horizon/Horizon	VideoMemory.left()	FarTerrain.get().left()
+effects/Here	level.getTimeOfDay(1)	level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, at) / 360
+.initialDensityWithoutJaggedness()	.preliminarySurfaceLevel()
+chunk.getMinBuildHeight()	chunk.getMinY()
+chunk.getMaxBuildHeight()	chunk.getMaxY() + 1
+heights.getMinBuildHeight()	heights.getMinY()
+heights.getMaxBuildHeight()	heights.getMaxY() + 1
+ground/SurfaceCover	chunk.setBlockState(pos.set(x, y, z), state, false)	chunk.setBlockState(pos.set(x, y, z), state)
+ground/BlockRows	palette().idFor(state)	palette().idFor(state, states)
+ground/BlockRows	palette().idFor(newState)	palette().idFor(newState, states)
+ground/BlockRows	palette().idFor(oldState)	palette().idFor(oldState, states)
+ground/BlockRows	SharedContainer.ensureOwned(states);	if (states instanceof SharedContainer<?> shared) { shared.damascium$ensureOwned(); }
+ground/AirHeights	y < fluid.fluidLevel	y < fluid.fluidLevel()
+ground/AirHeights	int ownLayer	if (y > noiseBased.skipSamplingAboveY) { return true; } int ownLayer
+ground/AirHeights	aquifer.getAquiferStatus(position).fluidLevel	aquifer.getAquiferStatus(index).fluidLevel()
+ground/StructureReach	structures.pieceIterator	structures.pieces.iterator()
+ground/StructureReach	structures.junctionIterator	structures.junctions.iterator()
+ground/StructureReach	pieces.back(Integer.MAX_VALUE);	
+ground/StructureReach	junctions.back(Integer.MAX_VALUE);	
+ground/SurfaceCover	chunk.getPos().x - 1	chunk.getPos().x() - 1
+ground/SurfaceCover	chunk.getPos().z - 1	chunk.getPos().z() - 1
+mixin/ground/ChunkStepMixin	around.get(chunk.getPos().x, chunk.getPos().z)	around.get(chunk.getPos().x(), chunk.getPos().z())
+ground/BlueprintRecorder	case DensityFunctions.RangeChoice(	case DensityFunctions.FindTopSurface(var density, var highest, var lowest, var step) -> { int asked = add(density); int start = add(highest); yield areShared(asked, start) ? null : (chunk, built) -> new DensityFunctions.FindTopSurface(built[asked], built[start], lowest, step); } case DensityFunctions.RangeChoice(
+ground/AquiferLevels	case DensityFunctions.RangeChoice choice ->	case DensityFunctions.FindTopSurface surface -> { int start = classify(surface.upperBound(), classified); yield classify(surface.density(), classified) == UNKNOWN ? UNKNOWN : start; } case DensityFunctions.RangeChoice choice ->
+ground/AirHeightsTest	Planet	Globe
+ground/AquiferLevelsTest	Planet	Globe
+ground/BelowSurfaceTest	Planet	Globe
+ground/BiomeLayersTest	Planet	Globe
+ground/BlueprintTest	Planet	Globe
+ground/ColumnCacheTest	Planet	Globe
+ground/DensityBoundsTest	Planet	Globe
+ground/PlanetTest	Planet	Globe
+ground/SharedSplineTest	Planet	Globe
+ground/StructureReachTest	Planet	Globe
+ground/AquiferLevelsTest	planet.height.getMaxBuildHeight()	planet.height.getMaxY() + 1
+ground/AquiferLevelsTest	.fluidLevel	.fluidLevel()
+ground/PlanetTest	getOrCreateCarvingMask(GenerationStep.Carving.AIR)	getOrCreateCarvingMask()
+ground/AquiferLevelsTest	return aquifer.getAquiferStatus(place);	int index = aquifer.getIndex(BlockPos.getX(place) >> 4, Math.floorDiv(BlockPos.getY(place), 12), BlockPos.getZ(place) >> 4); aquifer.aquiferLocationCache[index] = place; return aquifer.getAquiferStatus(index);
+ground/BlockRowsTest	new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, air, PalettedContainer.Strategy.SECTION_STATES)	new PalettedContainer<>(air, net.minecraft.world.level.chunk.Strategy.createForBlockStates(Block.BLOCK_STATE_REGISTRY))
+ground/BlueprintTest	Arrays.deepEquals(	Arrays.equals(
+ground/ChunkBiomesTest	HEIGHTS.getMinBuildHeight()	HEIGHTS.getMinY()
+ground/ChunkBiomesTest	HEIGHTS.getMaxBuildHeight()	HEIGHTS.getMaxY() + 1
+ground/PlanetTest	chunk.getPos().x, chunk.getPos().z	chunk.getPos().x(), chunk.getPos().z()
+ground/PlanetTest	planet.empty(place.x, place.z)	planet.empty(place.x(), place.z())
+ground/PlanetTest	src/test/resources/ground/minecraft-1.21.1.txt	src/applied/resources/ground/minecraft.txt
+ground/StructureReachTest	new Beardifier(pieces.iterator(), junctions.iterator())	new Beardifier(pieces, junctions, BoundingBox.infinite())
+ground/SharedNoisesTest	Planet	Globe
+ground/ColumnCache	Mth.clampedLerp(lower / 512, upper / 512, blend)	Mth.clampedLerp(blend, lower / 512, upper / 512)
+report/OwnReport	import de.raindancer118.damascium.engine.ReplacedShaders;	
+report/OwnReport	import net.minecraft.client.Minecraft;	
+report/OwnReport	Minecraft.getInstance().levelRenderer.getSectionStatistics()	Engine.current().statistics()
+report/OwnReport	ReplacedShaders.terrain() ? "none, a resource pack has shaders of its own" : "none"	"none, or Minecraft's"

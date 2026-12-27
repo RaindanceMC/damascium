@@ -1,0 +1,233 @@
+// Which files make the mod for one version of Minecraft. ../neoforge-26 is built from the same ones, with some of its own on top.
+def home = file('../fabric-26').toPath()
+def fabric = file('../fabric/src').toPath()
+def isNeoForge = project.name.contains('neoforge')
+
+/** Newest first, each with its Fabric API. Pick one with -Pminecraft_version=26.3. */
+ext.versions = ['26.4.1': '0.170.1+26.4.1', '26.4': '0.169.4+26.4', '26.3': '0.170.0+26.3', '26.2': '0.161.2+26.2', '26.1.2': '0.155.5+26.1.2', '1.21.11': '0.141.7+1.21.11']
+ext.game = project.minecraft_version
+if (!versions.containsKey(game)) {
+	throw new GradleException("No Minecraft $game here, only ${versions.keySet().join(', ')}")
+}
+/** Before that the game came obfuscated, with a list of the real names. */
+ext.readable = game.startsWith('26.')
+java.toolchain.languageVersion = JavaLanguageVersion.of(readable ? 25 : 21)
+if (game != versions.keySet().first()) {
+	layout.buildDirectory = file("build/$game")
+}
+
+def reached = versions.keySet().toList().subList(0, versions.keySet().toList().indexOf(game) + 1).reverse()
+def layers = { root -> reached.collect { root.resolve("older/$it").toFile() }.findAll { it.directory } }
+/** What differs in this version, on top of what differs in the newer ones. The last word comes first. */
+ext.older = layers(home)
+/** NeoForge has the very last one. */
+ext.own = isNeoForge ? layers(projectDir.toPath()) + file('src') : []
+ext.layersOf = { String set -> set in ['main', 'bench'] ? own + older : isNeoForge ? own : older }
+
+/** Classes of the newest version that have nothing to do in this one. */
+ext.gone = ([home.toFile()] + own + older).collect { new File(it, 'gone.txt') }.findAll { it.file }.collectMany { it.readLines() }
+
+/** Only what is named here comes from ../fabric. A class that had to change stands in src instead. */
+ext.onlyFromFabric = { PatternSet unchanged ->
+	def named = unchanged.asSpec
+	return { FileTreeElement element -> element.file.toPath().startsWith(fabric) && !element.directory && !named.isSatisfiedBy(element) }
+}
+/** Classes of ../fabric that fit until this version came. */
+ext.untilThen = ['26.4': ['mixin/shading/GlStateManagerMixin.java', 'engine/BiomeZoom.java', 'engine/SwarmCorners.java'], '26.3': ['start/DelayedClimates.java', 'mixin/ground/ParameterListMixin.java', 'ground/AirHeights.java', 'ground/AquiferLevels.java', 'ground/BelowSurface.java', 'ground/BiomeColumns.java', 'ground/BiomeLayers.java', 'ground/BlockRows.java', 'ground/Blueprint.java', 'ground/BlueprintRecorder.java', 'ground/ChunkBiomes.java', 'ground/ColumnCache.java', 'ground/ColumnNoise.java', 'ground/ColumnOctave.java', 'ground/DensityBounds.java', 'ground/GroundRules.java', 'ground/LayeredClimates.java', 'ground/Neighborhoods.java', 'ground/NoiseFill.java', 'ground/ParallelFeatures.java', 'ground/ParallelSurface.java', 'ground/SharedNoises.java', 'ground/SharedSpline.java', 'ground/StructureReach.java', 'ground/SurfaceCover.java', 'mixin/ground/BeardifierMixin.java', 'mixin/ground/BiomeSourceMixin.java', 'mixin/ground/ChunkMapMixin.java', 'mixin/ground/ChunkStatusTasksMixin.java', 'mixin/ground/ChunkStepMixin.java', 'mixin/ground/ConfiguredFeatureMixin.java', 'mixin/ground/NoiseBasedAquiferMixin.java', 'mixin/ground/NoiseBasedChunkGeneratorMixin.java', 'mixin/ground/NoiseChunkMixin.java', 'mixin/ground/RandomStateMixin.java', 'mixin/ground/StructurePaletteMixin.java', 'mixin/ground/StructureStartMixin.java', 'mixin/ground/SurfaceSystemMixin.java', 'ui/FileWindow.java', 'ground/GuessedLand.java', 'ground/GuessedSurface.java', 'ground/GuessedTrees.java', 'mixin/sharing/ClientboundLevelChunkPacketDataMixin.java'], '26.2': ['ground/WeirdNoise.java'], '26.1.2': ['mixin/start/DataFixersMixin.java', 'world/VillagerRoutine.java', 'mixin/quality/WindowMixin.java']]
+	.findAll { newer, files -> versions.keySet().toList().indexOf(game) > versions.keySet().toList().indexOf(newer) }.collectMany { it.value }
+ext.fitsNoMore = { List<String> files ->
+	return { FileTreeElement element -> element.file.toPath().startsWith(home.resolve('src')) && files.contains(element.path.replace('de/raindancer118/damascium/', '')) }
+}
+/** Whether a class of ../fabric that comes with its whole package had to change, and stands in src. */
+ext.standsInSrc = { FileTreeElement element ->
+	return element.file.toPath().startsWith(fabric) && java.nio.file.Files.isRegularFile(home.resolve('src/main/java').resolve(element.path)) &&
+		!untilThen.contains(element.path.replace('de/raindancer118/damascium/', ''))
+}
+/** Whether another layer has the same file, which then takes the place of this one. */
+ext.replaced = { List<File> places ->
+	def stacked = places*.toPath()
+	return { FileTreeElement element ->
+		def path = element.file.toPath()
+		def last = stacked.find { path.startsWith(it) || java.nio.file.Files.isRegularFile(it.resolve(element.path)) }
+		return !element.directory && last != null && !path.startsWith(last)
+	}
+}
+/** Tests of ../fabric that need our mixins in Minecraft. */
+ext.appliedFromFabric = ['ThreadPriorityTest.java', 'engine/SectionCopiesTest.java', 'engine/WorkersTest.java', 'sending/ConnectionTest.java', 'sending/SharedCompressionTest.java', 'sharing/ChunkParcelTest.java', 'sharing/SharedLightTest.java', 'sharing/SharedContainerTest.java', 'ui/LastPlaceTest.java', 'world/DueTicksTest.java', 'world/BlockKindsTest.java', 'world/AmbientDrawsTest.java', 'world/CollisionSweepTest.java', 'world/RandomTickSectionsTest.java', 'world/TickingRulesTest.java',
+	// Our mixins tell it about new tags
+	'shading/PackIdsTest.java'] as String[]
+// After that the game makes its land with other classes
+if (versions.keySet().toList().indexOf(game) > versions.keySet().toList().indexOf('26.3')) {
+	appliedFromFabric += ['ground/AirHeightsTest.java', 'ground/AquiferLevelsTest.java', 'ground/BelowSurfaceTest.java', 'ground/BiomeLayersTest.java', 'ground/BlockRowsTest.java', 'ground/BlueprintTest.java', 'ground/ChunkBiomesTest.java', 'ground/ColumnCacheTest.java', 'ground/DensityBoundsTest.java', 'ground/NeighborhoodsTest.java', 'ground/PlanetTest.java', 'ground/SharedNoisesTest.java', 'ground/SharedSplineTest.java', 'ground/StructureReachTest.java'] as String[]
+}
+ext.classFiles = { String... names -> new PatternSet().include(names.collect { "de/raindancer118/damascium/$it".toString() }) }
+
+def shared = { String path -> isNeoForge ? [home.resolve(path).toFile()] : [] }
+
+sourceSets {
+	configureEach { set ->
+		['java', 'resources'].each { kind ->
+			def places = layersOf(set.name).collect { new File(it, "$set.name/$kind") }
+			// Gradle knows the folders of this project already, and would take their files twice
+			(places - file("src/$set.name/$kind")).each { set[kind].srcDir it }
+			set[kind].exclude replaced(places)
+		}
+		set.java.exclude gone.collect { "de/raindancer118/damascium/${it}.java".toString() }
+	}
+	main {
+		java.srcDirs fabric.resolve('main/java'), *shared('src/main/java')
+		java.exclude fitsNoMore(untilThen)
+		java.exclude standsInSrc
+		java.exclude onlyFromFabric(classFiles(
+			// Knows nothing about Minecraft
+			'engine/Air.java', 'engine/Arena.java', 'engine/Backlog.java', 'engine/Backoff.java', 'engine/BiomeTint.java', 'engine/BorderColumns.java', 'engine/BuildJobs.java', 'engine/CameraPrecision.java',
+			'engine/ChangeCounter.java', 'engine/CornerMovement.java', 'engine/CubeFrustum.java', 'engine/Daylight.java', 'engine/DrawTable.java', 'engine/FaceTilt.java', 'engine/Foliage.java', 'engine/FrustumCache.java', 'engine/Grid.java', 'engine/HiddenLiquids.java', 'engine/KindMap.java',
+			'engine/Landscape.java', 'engine/LightCone.java', 'engine/LiquidSurface.java', 'engine/Mesh.java', 'engine/NearSections.java', 'engine/NorthernLights.java', 'engine/PackedBlocks.java', 'engine/QuadLists.java', 'engine/QuadPacker.java',
+			'engine/Quads.java', 'engine/QuadStore.java', 'engine/Reach.java', 'engine/Reachable.java', 'engine/RingCheck.java', 'engine/SectionCopies.java', 'engine/SectionIds.java', 'engine/SectionSight.java',
+			'engine/SectionsInView.java', 'engine/Swaying.java', 'engine/SectionWalk.java', 'engine/ShaderTexts.java', 'engine/ShadowLight.java', 'engine/ShadowSearch.java', 'engine/ShadowVolume.java', 'engine/SightScout.java',
+			'engine/TimeBudget.java', 'engine/TranslucentOrder.java', 'engine/TranslucentSorter.java', 'engine/TravelDetector.java', 'engine/Trial.java', 'engine/VideoMemory.java', 'engine/ViewReach.java',
+			'engine/VisibilitySearch.java', 'engine/Workers.java',
+			'batch/DepthSort.java',
+			// Works in the game
+			'report/OwnReport.java', 'report/package-info.java', 'mixin/report/MinecraftMixin.java', 'mixin/report/MinecraftServerMixin.java', 'Atmosphere.java', 'Details.java', 'Distance.java', 'Extras.java', 'Mix.java', 'WholeFile.java', 'effects/AirMotes.java', 'effects/Budget.java', 'effects/Chance.java', 'effects/Eaves.java', 'effects/Embers.java', 'effects/Glints.java', 'effects/Ground.java', 'effects/Here.java', 'effects/LeafFall.java', 'effects/Living.java', 'effects/Mote.java', 'effects/Motes.java', 'effects/NightLife.java', 'effects/Paint.java', 'effects/Pieces.java', 'effects/Rainfall.java', 'effects/Roofs.java', 'effects/Site.java', 'effects/Sites.java', 'effects/Source.java', 'effects/Splashes.java', 'effects/Sprite.java', 'effects/Swarm.java', 'effects/Sway.java', 'effects/Waterfalls.java', 'effects/Wind.java', 'effects/package-info.java', 'engine/Aside.java', 'mixin/effects/BoatMixin.java', 'mixin/effects/EntityMixin.java', 'mixin/effects/LivingEntityMixin.java', 'ForeignMixins.java', 'ThreadPriority.java', 'Preset.java', 'Settings.java', 'mixin/BlockStateBaseMixin.java', 'platform/Platform.java', *(isNeoForge ? [] : ['platform/ModMenu.java']), 'shading/BlockMark.java', 'mixin/Choice.java', 'preview/Camp.java', 'preview/CampLight.java', 'preview/Scene.java', 'preview/SceneColumn.java', 'preview/SceneLight.java', 'preview/SceneTrees.java', 'preview/Stage.java', 'preview/package-info.java', 'start/BackgroundWork.java', 'start/ProcessExit.java',
+			'memory/EmptyStorage.java', 'memory/CompactGlyphs.java', 'memory/OneAtATime.java', 'memory/ShapePool.java', 'memory/PositionPool.java', 'memory/SturdyFaces.java', 'sending/**', 'sharing/SharedLight.java', 'start/LazyDataFixer.java', 'start/FontSelection.java', 'start/GlyphTables.java', 'helpers/ChatLines.java', 'helpers/CapeMesh.java', 'helpers/Cloth.java', 'helpers/Lamps.java', 'helpers/Lids.java', 'helpers/PhotoCamera.java', 'helpers/Pickups.java', 'helpers/Spring.java', 'helpers/Wakes.java', 'helpers/Zoom.java', 'shaders/**', 'shading/**', 'helpers/Rings.java', 'engine/Program.java', 'engine/ShadowCasters.java', 'mixin/shading/EntityMixin.java', 'mixin/shading/FlywheelMixin.java', 'mixin/shading/FontSetMixin.java', 'mixin/shading/MeshDataMixin.java', 'ui/ShaderOverlay.java', 'ui/PackFolder.java', 'ui/PackPage.java', 'ui/PackPages.java', 'ui/ShaderPacks.java', 'ui/About.java', 'ui/ClickAreas.java', 'ui/Icon.java', 'ui/Palette.java', 'ui/RowList.java', 'ui/SteelForge.java', 'ui/Tip.java', 'ui/Words.java',
+			'models/Bone.java', 'models/Boxes.java', 'models/Broken.java', 'models/Channel.java', 'models/Conditions.java', 'models/EntityMoment.java', 'models/EntityOffsets.java', 'models/Family.java', 'models/Functions.java', 'models/Grammar.java', 'models/ModelNames.java', 'models/Motion.java', 'models/NbtCondition.java', 'models/PartCode.java', 'models/Patterns.java', 'models/Place.java', 'models/Program.java', 'models/RigBuilder.java', 'models/Rules.java', 'models/Shape.java', 'models/ShapeFiles.java', 'models/Slots.java', 'models/StepCode.java', 'models/Term.java', 'models/Terms.java', 'models/Variant.java', 'models/Weaver.java', 'models/Wiring.java', 'models/package-info.java',
+			'ground/TreeShape.java', 'mixin/horizon/LevelStorageAccessMixin.java', 'mixin/horizon/ClientChunkCacheMixin.java', 'mixin/horizon/ChunkMapMixin.java', 'mixin/horizon/ClientCommonPacketListenerImplMixin.java', 'mixin/horizon/DiscardedPayloadMixin.java', 'mixin/horizon/MinecraftMixin.java', 'mixin/horizon/ServerConfigurationPacketListenerImplMixin.java', 'mixin/horizon/ServerGamePacketListenerImplMixin.java', 'mixin/horizon/ServerLevelMixin.java', 'horizon/Arrivals.java', 'horizon/Backlog.java', 'horizon/FreeSpace.java', 'horizon/Frugality.java', 'horizon/BlockShapes.java', 'horizon/Caves.java', 'horizon/ChunkScan.java', 'horizon/Columns.java', 'horizon/Covers.java', 'horizon/Descent.java', 'horizon/Edges.java', 'horizon/Explorer.java', 'horizon/Horizon.java', 'horizon/Helpers.java', 'horizon/HorizonServer.java', 'horizon/Layers.java', 'horizon/NamedTile.java', 'horizon/Packed.java', 'horizon/Parts.java', 'horizon/RegionReader.java', 'horizon/RemoteTiles.java', 'horizon/Rings.java', 'horizon/Run.java', 'horizon/SharedRing.java', 'horizon/SideColor.java', 'horizon/Sketch.java', 'horizon/StoredWorld.java', 'horizon/Substance.java', 'horizon/Supply.java', 'horizon/Surroundings.java', 'horizon/TextureMean.java', 'horizon/TileBuilder.java', 'horizon/TileData.java', 'horizon/TileFormat.java', 'horizon/TileKeeper.java', 'horizon/TileKey.java', 'horizon/TileMerger.java', 'horizon/TileMesher.java', 'horizon/TileMeshes.java', 'horizon/TileMessage.java', 'horizon/TileStore.java', 'horizon/TileTint.java', 'horizon/TileTree.java', 'horizon/UnseenLand.java', 'horizon/WorldImport.java', 'horizon/package-info.java', 'engine/FarFaces.java', 'engine/FarLight.java', 'engine/FarSight.java', 'engine/Viewpoint.java', 'engine/FarLook.java', 'engine/FarQuads.java', 'engine/FarTextures.java',
+			'world/UnpackedChunk.java', 'world/BlockColliders.java', 'world/PlayerReach.java', 'world/PoiColumns.java', 'world/PlacedCube.java', 'world/SpawnDraws.java', 'world/LegacyRandom.java', 'world/AmbientDraws.java', 'world/DueTicks.java', 'world/BufferedOutput.java', 'world/BlockKinds.java', 'world/NearbyEntities.java', 'world/SectionPacking.java', 'world/PlacedShape.java', 'world/SectionBytes.java', 'world/RecentChunks.java', 'world/NearestPlayers.java', 'world/RandomTickSections.java', 'world/HighestBlocks.java',
+			'looks/BushyLeaves.java', 'looks/FullPlants.java', 'looks/Fur.java', 'looks/LookSprites.java', 'looks/Body.java', 'looks/SolidCrops.java', 'looks/Texels.java', 'looks/Signs.java', 'looks/package-info.java', 'mixin/quality/SpriteSourceListMixin.java', 'mixin/quality/ParticleMixin.java',
+			'world/VillagerRoutine.java', 'world/CollisionSweep.java',
+			'mixin/sending/CompressionEncoderMixin.java', 'mixin/sending/ServerGamePacketListenerImplMixin.java', 'mixin/sending/TrackedEntityMixin.java',
+			'mixin/sharing/light/ClientboundLightUpdatePacketDataMixin.java', 'mixin/sharing/light/ClientPacketListenerMixin.java', 'mixin/sharing/light/DataLayerMixin.java', 'mixin/sharing/light/SkyLightSectionStorageMixin.java',
+			'mixin/start/BlockStateCacheMixin.java', 'mixin/start/FontSetMixin.java', 'mixin/start/StructureStateMixin.java', 'mixin/start/UnihexDefinitionMixin.java',
+			'mixin/world/BlockStateBaseMixin.java', 'mixin/world/ChunkSkyLightSourcesMixin.java', 'mixin/world/LevelChunkSectionMixin.java', 'mixin/world/ShapedBlocksMixin.java',
+			'mixin/world/ai/GateBehaviorMixin.java', 'mixin/world/ai/GoalSelectorMixin.java',
+			'mixin/world/arrival/ClientboundLevelChunkPacketDataMixin.java', 'mixin/world/arrival/ClientChunkCacheMixin.java', 'mixin/world/arrival/LevelChunkMixin.java',
+			'mixin/quality/ClientPacketListenerMixin.java', 'mixin/quality/ClientTooltipComponentMixin.java', 'mixin/quality/ItemStackMixin.java', 'mixin/quality/MouseHandlerMixin.java', 'mixin/ui/IntegratedServerMixin.java', 'mixin/ui/OptionsMixin.java', 'mixin/ui/OptionInstanceAccessor.java', 'mixin/world/distance/**', 'mixin/world/reach/ChunkMapMixin.java', 'mixin/world/roll/LevelChunkMixin.java', 'mixin/world/roll/ServerLevelMixin.java',
+			'mixin/world/entity/BlockGetterMixin.java', 'mixin/world/entity/EntitySectionStorageMixin.java', 'mixin/world/entity/LevelMixin.java',
+			'mixin/world/entity/ScoreboardMixin.java',
+			'mixin/world/entity/SolidEntitiesMixin.java', 'mixin/world/light/LayerLightSectionStorageMixin.java', 'mixin/world/load/HeightmapMixin.java', 'mixin/world/save/LevelChunkSectionMixin.java', 'mixin/world/save/PalettedContainerDataMixin.java',
+			'mixin/world/save/RegionFileVersionMixin.java',
+			'mixin/world/spawn/LocalMobCapCalculatorMixin.java', 'mixin/world/spawn/PersistentEntitySectionManagerMixin.java', 'mixin/world/spawn/SpawnStateMixin.java',
+			'mixin/world/ticks/LevelChunkTicksMixin.java', *untilThen))
+		resources.srcDirs fabric.resolve('main/resources'), *shared('src/main/resources')
+		resources.exclude onlyFromFabric(new PatternSet().include('damascium/shaderpack/**', 'icon.png', 'assets/damascium/effects/*', 'assets/damascium/lang/*.json', 'assets/damascium/ui/*', *['air.glsl', 'aurora.glsl', 'blur.glsl', 'clouded.glsl', 'cull.csh', 'depth.glsl', 'far.glsl', 'fartest.glsl', 'frame.glsl', 'grading.glsl', 'include/waves.glsl', 'lamps.glsl', 'mirror.glsl', 'nightabove.glsl', 'overhead.glsl', 'pick.csh', 'planes.glsl', 'pyramid.csh', 'ring.glsl', 'ringcheck.csh', 'section.glsl', 'shift.glsl', 'shining.glsl', 'sway.glsl', 'tally.csh', 'seam.vsh', 'seam.fsh', 'edge.fsh', 'edge.vsh', 'edges.glsl', 'look.glsl', 'pattern.glsl', 'recolor.fsh', 'slices.glsl'].collect { "assets/damascium/shaders/$it".toString() }))
+	}
+	bench {
+		java.srcDirs fabric.resolve('bench/java'), *shared('src/bench/java')
+		resources.srcDirs shared('src/bench/resources')
+		java.exclude onlyFromFabric(classFiles('duel/Costs.java'))
+		compileClasspath += main.compileClasspath + main.output
+	}
+}
+
+/** Tests that load what our mixins change, all models or all biomes. The loader creates its folders where it is started. */
+ext.likeTheGame = { Test test ->
+	test.workingDir = test.temporaryDir
+	// The mixins for the living world are only there if some of it is on
+	test.doFirst {
+		def folder = new File(test.workingDir, 'config')
+		folder.mkdirs()
+		new File(folder, 'damascium.properties').text = 'swingingDoors=true'
+		if (isNeoForge) {
+			// Players do not have it, only developers
+			new File(folder, 'neoforge-client.toml').text = 'enableB3DValidationLayer = false'
+		}
+	}
+	// All models, all biomes and the fixers for old worlds at once are too much for one of them, and some tests want a game that has done nothing yet
+	test.forkEvery = 1
+	// Otherwise each class inside a test starts one as well, only to find nothing to do
+	test.exclude '**/*$*'
+	test.maxHeapSize = '1g'
+	// ComputeDeviceTest: only Mesa's software Vulkan or OpenGL, whatever else this machine has
+	test.environment 'VK_LOADER_DRIVERS_SELECT', '*lvp*'
+	test.environment 'LIBGL_ALWAYS_SOFTWARE', '1'
+	test.environment '__EGL_VENDOR_LIBRARY_FILENAMES', '/usr/share/glvnd/egl_vendor.d/50_mesa.json'
+	test.systemProperty 'renderpearl.vulkan.allowcpudevice', ''
+}
+tasks.withType(Test).configureEach {
+	useJUnitPlatform()
+	// What Minecraft's own launcher passes
+	jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+}
+
+/** Replaces parts of a line as they are written there, but no half words. */
+def asWritten = { Map<String, String> parts ->
+	def all = parts.collectEntries { from, to ->
+		[java.util.regex.Pattern.compile((from[0] ==~ /\w/ ? '(?<!\\w)' : '') + java.util.regex.Pattern.quote(from) + (from[-1] ==~ /\w/ ? '(?!\\w)' : '')), java.util.regex.Matcher.quoteReplacement(to)]
+	}
+	return { String line -> all.inject(line) { text, from, to -> from.matcher(text).replaceAll(to) } }
+}
+/**
+ * Replaces names in a line of code. Those with a bracket or with a dot in front stand for a method or a field, as it is written in the code,
+ * all others for classes.
+ *
+ * @param names what is written there now, and what takes its place
+ */
+def renamer = { Map<String, String> names ->
+	def members = names.findAll { it.key.contains('(') || it.key.startsWith('.') }
+	def classes = [:]
+	(names - members).each { from, to ->
+		classes[from] = to.replace('$', '.')
+		classes[from.replace('.', '/')] = to.replace('.', '/')
+		classes[from.substring(from.lastIndexOf('.') + 1)] = to.tokenize('.$').last()
+	}
+	def anyClass = ~('(?<![\\w.])(L?)(' + classes.keySet().sort { -it.length() }.collect { java.util.regex.Pattern.quote(it) }.join('|') + ')(?!\\w)')
+	def written = asWritten(members)
+	return { String line ->
+		def text = classes ? anyClass.matcher(line).replaceAll { java.util.regex.Matcher.quoteReplacement(it.group(1) + classes[it.group(2)]) } : line
+		return written(text)
+	}
+}
+def linesIn = { List<File> files -> files.findAll { it.file }.collectMany { it.readLines() } }
+def namesIn = { List<File> files -> linesIn(files).findAll { it.count('\t') < 2 }.collectEntries { it.split(it.contains('\t') ? '\t' : ' ', 2).toList() } }
+
+/** What ../fabric calls something, and how 26.4.1 does. */
+def newer = namesIn([home.resolve('newer.txt').toFile()])
+/** What had another name before. */
+def renamed = namesIn((own + older).reverse().collect { new File(it, 'renamed.txt') })
+/** What only has another name in some files: the path without its end, what is written there with all other names replaced, and what takes its place. */
+def renamedThere = linesIn([home.resolve('newer.txt').toFile()] + (own + older).reverse().collect { new File(it, 'renamed.txt') }).findAll { it.count('\t') == 2 }.collect { it.split('\t', 3).toList() }
+// What javac gets is a copy that uses the names of its version
+sourceSets.configureEach { set ->
+	def copy = tasks.register(set.getTaskName('rename', 'java'), Sync) {
+		from set.java
+		into layout.buildDirectory.dir("renamed/$set.name")
+		inputs.property('newer', newer)
+		inputs.property('names', renamed)
+		inputs.property('namesThere', renamedThere)
+		filteringCharset = 'UTF-8'
+		def toNewer = renamer(newer)
+		def toOlder = renamer(renamed)
+		eachFile { details ->
+			if (details.file.toPath().startsWith(fabric)) {
+				details.filter(toNewer)
+			}
+			if (renamed) {
+				details.filter(toOlder)
+			}
+			def there = renamedThere.findAll { details.path.startsWith("de/raindancer118/damascium/${it[0]}") }.collectEntries { [it[1], it[2]] }
+			if (there) {
+				details.filter(asWritten(there))
+			}
+		}
+	}
+	tasks.named(set.compileJavaTaskName) { source = copy.map { it.destinationDir } }
+}
+
+tasks.withType(ProcessResources).configureEach {
+	def java = java.toolchain.languageVersion.get()
+	inputs.property('java', java)
+	inputs.property('gone', gone)
+	filesMatching('damascium/models.txt') {
+		filter { line -> gone.any { it.startsWith('models/') && line ==~ "${it.substring(7)}[ _].*" } ? null : line }
+	}
+	filesMatching('*.mixins.json') {
+		filter { line -> line.replace('JAVA_25', "JAVA_$java") }
+		filter { line -> gone.any { line.contains("\"${it.replace('mixin/', '').replace('/', '.')}\"") } ? null : line }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+/** The first file with this name, as the version sees it. */
+ext.found = { String path -> (layersOf('main') + home.resolve('src').toFile()).collect { new File(it, path) }.find { it.file } }
