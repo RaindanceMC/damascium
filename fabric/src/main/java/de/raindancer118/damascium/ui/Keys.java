@@ -105,9 +105,14 @@ public final class Keys {
 		} else {
 			Extras.turnOff(settings);
 		}
+		extrasChanged(settings, times);
+	}
+
+	/** @param chatTimes what that setting was before */
+	static void extrasChanged(Settings settings, int chatTimes) {
 		StaticBlockEntities.invalidate();
 		BlockLooks.update();
-		if (settings.chatTimes != times) {
+		if (settings.chatTimes != chatTimes) {
 			ChatLines.renew();
 		}
 	}

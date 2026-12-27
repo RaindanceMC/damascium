@@ -58,10 +58,12 @@ public final class PresetOptions implements Preset.GameOptions {
 	public static void apply(Preset preset, Settings settings) {
 		var game = Minecraft.getInstance();
 		int horizon = settings.horizon;
+		int chatTimes = settings.chatTimes;
 		preset.apply(settings, new PresetOptions(game.options));
 		if (settings.horizon != horizon) {
 			Horizon.restart();
 		}
+		Keys.extrasChanged(settings, chatTimes);
 		game.options.save();
 		game.levelRenderer.allChanged();
 	}
