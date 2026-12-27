@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
@@ -54,11 +56,14 @@ class ProcessExitTest {
 	}
 
 	@Test
-	void onlyThreadsFromOutsideAreGuests() {
-		var code = new StackTraceElement[] {new StackTraceElement("java.lang.Object", "wait", null, -2)};
-		assertTrue(ProcessExit.isFromDriver("Thread-12", true, new StackTraceElement[0]));
-		assertFalse(ProcessExit.isFromDriver("Thread-12", true, code));
-		assertFalse(ProcessExit.isFromDriver("Thread-12", false, new StackTraceElement[0]));
-		assertFalse(ProcessExit.isFromDriver("Signal Dispatcher", true, new StackTraceElement[0]));
+	void findsTheDriver() throws IOException {
+		var maps = unpacked.resolve("maps");
+		Files.writeString(maps, "7f00-7f01 r-xp 0 00:1c 5 /usr/lib/libc.so.6\n7f02-7f03 rw-p 0 00:00 0 [heap]\n");
+		assertFalse(ProcessExit.hasDriver(maps));
+		for (var library : List.of("libnvidia-glcore.so.620.85.02", "libnvidia-eglcore.so.595.112.13")) {
+			Files.writeString(maps, "7f00-7f01 r-xp 0 00:1c 5 /usr/lib/libc.so.6\n7f04-7f05 r-xp 0 00:1c 6 /usr/lib/" + library + "\n");
+			assertTrue(ProcessExit.hasDriver(maps), library);
+		}
+		assertFalse(ProcessExit.hasDriver(unpacked.resolve("nothing")));
 	}
 }
