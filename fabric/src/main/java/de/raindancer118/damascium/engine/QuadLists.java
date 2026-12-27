@@ -16,8 +16,8 @@ final class QuadLists {
 	private static final int HEAD_BYTES = 7 * COUNTER_BYTES;
 	/** Sides facing the camera fall into at most this many separate runs per layer. */
 	private static final int RUNS = 4;
-	/** How many pictures in a row have to need less than half of the list before it gets shorter. */
-	static final int PATIENCE = 300;
+	/** For so many nanoseconds no picture may need more than half of the list before it gets shorter. */
+	static final long PATIENCE = 5_000_000_000L;
 	private static final int ALL = Integer.MAX_VALUE;
 
 	/** Where each layer starts in the list, and from the last one on its end. */
@@ -30,8 +30,8 @@ final class QuadLists {
 	private final int[] quads = new int[Layer.OPAQUE];
 	/** The list needs no more room than this. */
 	private final int[] room = new int[Layer.OPAQUE];
-	/** Pictures in a row that would have got along with half of it. */
-	private int roomy;
+	/** When a picture needed more than half of it for the last time, in nanoseconds. */
+	private long filled;
 	private int sections;
 	private boolean stale = true;
 
@@ -66,18 +66,21 @@ final class QuadLists {
 		}
 	}
 
-	/** @param most quads per layer that the next picture could show. If nobody says that, there is room for all */
-	void expect(int[] most) {
+	/**
+	 * @param most quads per layer that the next picture could show. If nobody says that, there is room for all
+	 * @param now in nanoseconds
+	 */
+	void expect(int[] most, long now) {
 		boolean isShort = false;
 		boolean isLong = false;
 		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 			isShort |= most[layer] > room[layer];
 			isLong |= withSpare(most[layer]) < Math.min(room[layer], quads[layer]) / 2;
 		}
-		roomy = isLong ? roomy + 1 : 0;
-		if (isShort || roomy == PATIENCE || room[0] == ALL) {
+		filled = isLong ? filled : now;
+		if (isShort || now - filled >= PATIENCE || room[0] == ALL) {
 			Arrays.setAll(room, layer -> withSpare(most[layer]));
-			roomy = 0;
+			filled = now;
 			stale = true;
 		}
 	}

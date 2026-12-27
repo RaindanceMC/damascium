@@ -590,7 +590,7 @@ public final class FarTerrain {
 		int most = listed.stream().mapToInt(mesh -> mesh.runs.length / FarSight.WORDS).sum() * GROUP_BYTES;
 		int offset = numbers.take(most, STORAGE_ALIGN);
 		int groups = writeGroups(picture, numbers.address(offset));
-		visible.listing.expect(inSight);
+		visible.listing.expect(inSight, System.nanoTime());
 		visible.begin();
 		var depthTest = picture.isStill ? stillTest : this.depthTest;
 		depthTest.look(depthTexture, picture.width, picture.height, picture.viewpoint);

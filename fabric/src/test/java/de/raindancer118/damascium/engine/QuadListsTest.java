@@ -151,7 +151,7 @@ class QuadListsTest {
 		int[] frame = null;
 		for (int turn = 0; turn < 400; turn++) {
 			var most = random.ints(Layer.OPAQUE, 0, turn < 200 ? 200_000 : 20_000).toArray();
-			listing.expect(most);
+			listing.expect(most, turn * QuadLists.PATIENCE / 50);
 			var next = listing.renew();
 			frame = next == null ? frame : next;
 			if (turn % 10 == 0) {
@@ -180,24 +180,23 @@ class QuadListsTest {
 		var all = new int[Layer.OPAQUE];
 		all[0] = 3_000_000;
 		listing.account(all, 1);
-		listing.expect(new int[] {800_000, 0, 0});
+		listing.expect(new int[] {800_000, 0, 0}, 0);
 		assertNotNull(listing.renew());
 		assertEquals(1_000_000, listing.length());
-		listing.expect(new int[] {1_000_000, 0, 0});
+		listing.expect(new int[] {1_000_000, 0, 0}, 1);
 		assertNull(listing.renew());
-		for (int picture = 1; picture < QuadLists.PATIENCE; picture++) {
-			listing.expect(new int[] {80_000, 0, 0});
+		long before = QuadLists.PATIENCE;
+		for (long now : new long[] {2, before / 2, before}) {
+			listing.expect(new int[] {80_000, 0, 0}, now);
 			assertNull(listing.renew());
 		}
-		listing.expect(new int[] {900_000, 0, 0});
-		for (int picture = 1; picture < QuadLists.PATIENCE; picture++) {
-			listing.expect(new int[] {80_000, 0, 0});
-			assertNull(listing.renew());
-		}
-		listing.expect(new int[] {80_000, 0, 0});
+		listing.expect(new int[] {900_000, 0, 0}, before);
+		listing.expect(new int[] {80_000, 0, 0}, 2 * before - 1);
+		assertNull(listing.renew());
+		listing.expect(new int[] {80_000, 0, 0}, 2 * before);
 		assertNotNull(listing.renew());
 		assertEquals(100_000, listing.length());
-		listing.expect(new int[] {100_032, 0, 0});
+		listing.expect(new int[] {100_032, 0, 0}, 2 * before);
 		assertNotNull(listing.renew());
 		assertEquals(125_056, listing.length());
 	}
