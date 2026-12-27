@@ -353,7 +353,7 @@ public final class Mood {
 		}
 	}
 
-	/** What would be on around noon in the usual world, to compile the programs for it early. */
+	/** What would be on around noon in the usual world while nobody carries a light, to compile the programs for it early. */
 	static int expected(Settings settings) {
 		boolean isCloudy = settings.cloudShade > 0;
 		boolean isMirror = settings.waterMirror > 0 || settings.glowingSea > 0;

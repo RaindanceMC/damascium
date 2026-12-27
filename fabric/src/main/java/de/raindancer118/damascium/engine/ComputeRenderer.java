@@ -167,12 +167,19 @@ final class ComputeRenderer extends TerrainRenderer {
 			steps.add(ShadowMapRenderer::cullProgram);
 			return steps;
 		}
+		addPrograms(steps, pages, mood);
+		if (Settings.get().heldLight > 0) {
+			addPrograms(steps, pages, mood | Mood.LAMPS);
+		}
+		return steps;
+	}
+
+	private static void addPrograms(List<Runnable> steps, int pages, int mood) {
 		for (var defines : LIST_USES) {
 			steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, mood, defines));
 		}
 		steps.add(() -> TerrainPrograms.ofOpaqueLayers(pages, mood, "CLEAR"));
 		steps.add(() -> TerrainPrograms.ofAllLayers(pages, mood));
-		return steps;
 	}
 
 	/**
