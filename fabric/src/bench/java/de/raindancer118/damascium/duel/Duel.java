@@ -164,13 +164,18 @@ public final class Duel {
 			Joined.open(game);
 			return;
 		}
-		if (game.getLevelSource().levelExists(WORLD)) {
-			game.createWorldOpenFlows().openWorld(WORLD, () -> System.out.println("DUEL open cancelled"));
+		open(game, WORLD, SEED);
+	}
+
+	/** @param seed for a world that is not there yet */
+	static void open(Minecraft game, String world, long seed) {
+		if (game.getLevelSource().levelExists(world)) {
+			game.createWorldOpenFlows().openWorld(world, () -> System.out.println("DUEL open cancelled"));
 			return;
 		}
-		var settings = new LevelSettings(WORLD, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true, new GameRules(),
+		var settings = new LevelSettings(world, GameType.SPECTATOR, false, Difficulty.PEACEFUL, true, new GameRules(),
 				WorldDataConfiguration.DEFAULT);
-		game.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(SEED, true, false),
+		game.createWorldOpenFlows().createFreshLevel(world, settings, new WorldOptions(seed, true, false),
 				WorldPresets::createNormalWorldDimensions, game.screen);
 	}
 
