@@ -25,6 +25,9 @@ abstract class LivingEntityRendererMixin {
 	@Shadow
 	protected EntityModel<?> model;
 
+	@Shadow
+	protected abstract boolean isBodyVisible(LivingEntity entity);
+
 	@ModifyReceiver(
 			method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
 			at = @At(
@@ -63,6 +66,6 @@ abstract class LivingEntityRendererMixin {
 					shift = At.Shift.AFTER))
 	private void damascium$paint(LivingEntity entity, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
 			CallbackInfo ci) {
-		PackModels.paint(model, entity, pose, buffers, light);
+		PackModels.paint(model, entity, isBodyVisible(entity), pose, buffers, light);
 	}
 }

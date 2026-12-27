@@ -5,10 +5,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -144,8 +146,13 @@ public final class Rig {
 		return family.changesAround;
 	}
 
-	/** Draws what has a texture of its own. Each time the whole model is drawn, but only the boxes with that texture are left in it. */
-	void drawPainted(Model model, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int color) {
+	/**
+	 * Draws what has a texture of its own. Each time the whole model is drawn, but only the boxes with that texture are left in it.
+	 *
+	 * @param types how to draw with a texture
+	 */
+	void drawPainted(Model model, Function<ResourceLocation, RenderType> types, PoseStack pose, MultiBufferSource buffers, int light,
+			int overlay, int color) {
 		var textures = paintedTextures.get(variant);
 		if (textures.isEmpty()) {
 			return;
@@ -158,7 +165,7 @@ public final class Rig {
 			for (var one : painted) {
 				one.part.skipDraw = one.variant != variant || !one.texture.equals(texture);
 			}
-			model.renderToBuffer(pose, buffers.getBuffer(model.renderType(texture)), light, overlay, color);
+			model.renderToBuffer(pose, buffers.getBuffer(types.apply(texture)), light, overlay, color);
 		}
 		for (int i = 0; i < allParts.length; i++) {
 			allParts[i].skipDraw = wasSkipped[i];

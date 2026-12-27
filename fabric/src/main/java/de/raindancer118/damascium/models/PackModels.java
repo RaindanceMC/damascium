@@ -14,6 +14,7 @@ import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -31,6 +32,8 @@ import org.slf4j.LoggerFactory;
  */
 public final class PackModels {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Damascium");
+	/** How Minecraft tints an invisible body for those who may see it. */
+	private static final int HINT = 0x26FFFFFF;
 	/** No offsets at all. */
 	private static final double[] USUAL = new double[EntityOffsets.values().length];
 	/** What the pack changes around the entity that is drawn, by {@link EntityOffsets}. */
@@ -206,12 +209,24 @@ public final class PackModels {
 		return texture == null ? usual : texture;
 	}
 
-	/** Adds what has another texture than the rest. */
-	public static void paint(Model model, LivingEntity entity, PoseStack pose, MultiBufferSource buffers, int light) {
+	/**
+	 * Adds what has another texture than the rest.
+	 *
+	 * @param isVisible whether the body is there, and not only a hint of it or its outline
+	 */
+	public static void paint(Model model, LivingEntity entity, boolean isVisible, PoseStack pose, MultiBufferSource buffers, int light) {
 		var rig = rig(model);
 		if (rig != null) {
-			rig.drawPainted(model, pose, buffers, light, LivingEntityRenderer.getOverlayCoords(entity, 0), -1);
+			boolean isHinted = !isVisible && !entity.isInvisibleTo(Minecraft.getInstance().player);
+			rig.drawPainted(model, texture -> type(model, texture, isVisible, isHinted), pose, buffers, light,
+					LivingEntityRenderer.getOverlayCoords(entity, 0), isVisible ? -1 : HINT);
 		}
+	}
+
+	/** @param isHinted whether the player may know about an invisible body */
+	static RenderType type(Model model, ResourceLocation texture, boolean isVisible, boolean isHinted) {
+		return isVisible ? model.renderType(texture)
+				: isHinted ? RenderType.itemEntityTranslucentCull(texture) : RenderType.outline(texture);
 	}
 
 	static double[] firstMemory() {

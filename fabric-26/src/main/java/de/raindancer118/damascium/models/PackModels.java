@@ -16,6 +16,8 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.ParrotRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Util;
@@ -33,6 +35,9 @@ import org.slf4j.LoggerFactory;
  */
 public final class PackModels {
 	private static final Logger LOGGER = LoggerFactory.getLogger("Damascium");
+	/** How Minecraft tints an invisible body for those who may see it. */
+	private static final int HINT = 0x26FFFFFF;
+
 	/** Whether the entity that is moved is drawn on a screen like the inventory. */
 	static boolean onScreen;
 	/** What variables of an entity had before its model was moved again in the same frame. */
@@ -206,8 +211,12 @@ public final class PackModels {
 		return texture == null ? usual : texture;
 	}
 
-	/** Adds what has another texture than the rest. */
-	public static <S extends LivingEntityRenderState> void paint(Model<? super S> model, S state, PoseStack pose,
+	/**
+	 * Adds what has another texture than the rest.
+	 *
+	 * @param isVisible whether the body is there, and not only a hint of it or its outline
+	 */
+	public static <S extends LivingEntityRenderState> void paint(Model<? super S> model, S state, boolean isVisible, PoseStack pose,
 			SubmitNodeCollector collector) {
 		var rig = rig(model);
 		if (rig == null) {
@@ -215,9 +224,15 @@ public final class PackModels {
 		}
 		rig.choose(entity(state), memory(entity(state)));
 		for (var texture : rig.paintedTextures()) {
-			collector.submitModel(rig.painted(model, texture), state, pose, model.renderType(texture), state.lightCoords,
-					LivingEntityRenderer.getOverlayCoords(state, 0), state.outlineColor);
+			collector.submitModel(rig.painted(model, texture), state, pose, type(model, texture, isVisible, !state.isInvisibleToPlayer),
+					state.lightCoords, LivingEntityRenderer.getOverlayCoords(state, 0), isVisible ? -1 : HINT, null, state.outlineColor);
 		}
+	}
+
+	/** @param isHinted whether the player may know about an invisible body */
+	static RenderType type(Model<?> model, Identifier texture, boolean isVisible, boolean isHinted) {
+		return isVisible ? model.renderType(texture)
+				: isHinted ? RenderTypes.entityTranslucentCull(texture) : RenderTypes.outline(texture);
 	}
 
 	/** @return the variables that entities remember */

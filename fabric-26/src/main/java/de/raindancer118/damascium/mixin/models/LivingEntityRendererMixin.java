@@ -24,6 +24,9 @@ abstract class LivingEntityRendererMixin<S extends LivingEntityRenderState, M ex
 	@Shadow
 	protected M model;
 
+	@Shadow
+	protected abstract boolean isBodyVisible(S state);
+
 	@Inject(
 			method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
 			at = @At(
@@ -55,7 +58,7 @@ abstract class LivingEntityRendererMixin<S extends LivingEntityRenderState, M ex
 	private void damascium$paint(CallbackInfo ci, @Local(argsOnly = true) LivingEntityRenderState state,
 			@Local(argsOnly = true) PoseStack pose, @Local(argsOnly = true) SubmitNodeCollector collector) {
 		if (PackModels.active) {
-			PackModels.paint(model, (S) state, pose, collector);
+			PackModels.paint(model, (S) state, isBodyVisible((S) state), pose, collector);
 		}
 	}
 }
