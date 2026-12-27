@@ -74,7 +74,9 @@ void main() {
 #endif
 #endif
 #ifdef MAPPED
-	along = vec4(normalize(mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz)), at_tangent.w);
+	// It has no direction if the whole face shows a single point of its texture
+	vec3 aside = mat3(gbufferModelViewInverse) * (gl_NormalMatrix * at_tangent.xyz);
+	along = vec4(aside / max(length(aside), 1e-6), at_tangent.w);
 #if defined TERRAIN && PARALLAX > 0
 	sprite = vec4(mc_midTexCoord, abs(gl_MultiTexCoord0.xy - mc_midTexCoord));
 	fromEye = mat3(gbufferModelViewInverse) * view.xyz;
