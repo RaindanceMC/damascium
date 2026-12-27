@@ -194,9 +194,12 @@ final class PagedBuffer extends VulkanGpuBuffer implements ComputeDevice.Paged {
 				binds.get(i).resourceOffset(piece.start).size(piece.length).memory(piece.memory);
 			}
 			var buffer = VkSparseBufferMemoryBindInfo.calloc(1, stack).buffer(vkBuffer()).pBinds(binds);
-			var values = VkTimelineSemaphoreSubmitInfo.calloc(stack).sType$Default().pSignalSemaphoreValues(stack.longs(++change));
-			var info = VkBindSparseInfo.calloc(stack).sType$Default().pNext(values).pBufferBinds(buffer)
-					.pSignalSemaphores(stack.longs(changes));
+			// Without waiting for the last change the card may end them in any order, and a page would go to the wrong memory
+			var last = stack.longs(change);
+			var values = VkTimelineSemaphoreSubmitInfo.calloc(stack).sType$Default().pWaitSemaphoreValues(last)
+					.pSignalSemaphoreValues(stack.longs(++change));
+			var info = VkBindSparseInfo.calloc(stack).sType$Default().pNext(values).pWaitSemaphores(stack.longs(changes))
+					.pBufferBinds(buffer).pSignalSemaphores(stack.longs(changes));
 			check(VK12.vkQueueBindSparse(device.graphicsQueue().vkQueue(), info, VK12.VK_NULL_HANDLE));
 		}
 		device.createCommandEncoder().waitSemaphore(changes, change, VK12.VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
