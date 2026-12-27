@@ -27,10 +27,10 @@ class TakeoverTest {
 	private static final int SIDE = ChunkScan.SIDE;
 	/** So many chunks in each direction have been stored. */
 	private static final int STORED = 6;
-	private static final ChunkPos PLAYER = new ChunkPos(0, 0);
 
 	private static Registry<Biome> biomes;
 
+	private final ChunkPos player = new ChunkPos(0, 0);
 	private final Set<IDhApiTerrainDataCache> caches = new HashSet<>();
 	private int refused;
 
@@ -76,11 +76,11 @@ class TakeoverTest {
 
 	@Test
 	void findsEveryChunkThatIsStored() {
-		var takeover = new Takeover(null, new BorrowedChunk.World(biomes, 0, 32), PLAYER);
+		var takeover = new Takeover(null, new BorrowedChunk.World(biomes, 0, 32), player);
 		var found = new HashSet<ChunkPos>();
 		int asked = 0;
 		while (!takeover.isDone()) {
-			for (var chunk : takeover.next(PLAYER, found::contains)) {
+			for (var chunk : takeover.next(player, found::contains)) {
 				asked++;
 				chunk.read(it -> {
 					found.add(it.pos());
