@@ -36,6 +36,15 @@ class VideoMemoryTest {
 		assertEquals(Long.MAX_VALUE, VideoMemory.left(0, GIGABYTE / 8));
 	}
 
+	/** Mesa 26.2 answers with whatever was in its memory before if the processor draws. */
+	@Test
+	void doesNotAskWithoutACard() {
+		assertFalse(VideoMemory.isCard("llvmpipe (LLVM 22.1.2, 256 bits)"));
+		assertFalse(VideoMemory.isCard("softpipe"));
+		assertTrue(VideoMemory.isCard("Quadro T1000/PCIe/SSE2"));
+		assertTrue(VideoMemory.isCard("AMD Radeon RX 7600 (radeonsi, navi33, LLVM 22.1.2, DRM 3.64)"));
+	}
+
 	@Test
 	void triesFewerChunksUntilThereAreEnough() {
 		for (int distance = VideoMemory.ENOUGH + 1; distance <= 128; distance++) {

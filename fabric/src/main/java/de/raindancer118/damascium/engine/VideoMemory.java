@@ -17,17 +17,35 @@ public final class VideoMemory {
 	private static final long KILOBYTE = 1024;
 	private static final long GIGABYTE = 1L << 30;
 
+	/** Null until somebody asks. */
+	private static Boolean isCard;
+
 	private VideoMemory() {}
+
+	private static boolean isCard() {
+		if (isCard == null) {
+			isCard = isCard(GL11C.glGetString(GL11C.GL_RENDERER));
+		}
+		return isCard;
+	}
+
+	/** If the processor draws, Mesa up to 26.2 does not fill in its answers, so they are whatever was in that memory before. */
+	static boolean isCard(String renderer) {
+		return !renderer.contains("llvmpipe") && !renderer.contains("softpipe");
+	}
 
 	/** @return in bytes, 0 if nobody knows */
 	private static long all() {
-		return GL.getCapabilities().GL_NVX_gpu_memory_info
+		return isCard() && GL.getCapabilities().GL_NVX_gpu_memory_info
 				? KILOBYTE * GL11C.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_DEDICATED_VIDMEM_NVX)
 				: 0;
 	}
 
 	/** @return in bytes. If nobody knows, there is always enough */
 	private static long free() {
+		if (!isCard()) {
+			return Long.MAX_VALUE;
+		}
 		if (GL.getCapabilities().GL_NVX_gpu_memory_info) {
 			return KILOBYTE * GL11C.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX);
 		}
