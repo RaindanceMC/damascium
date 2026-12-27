@@ -160,8 +160,9 @@ class FaceTiltTest {
 		for (int place = 0; place < FaceTilt.QUADS; place++) {
 			write(samples, place, SAME, 0, tilt);
 		}
-		into.read(samples, 1);
-		into.read(samples, 1);
+		for (int i = 0; i <= FaceTilt.KINDS; i++) {
+			into.read(samples, 1);
+		}
 	}
 
 	private void write(ByteBuffer samples, int place, int[] quads, int layer, float tilt) {
@@ -178,10 +179,12 @@ class FaceTiltTest {
 		for (int place = 0; place < FaceTilt.QUADS; place++) {
 			write(samples, place, SAME, place % 2, 0.1F);
 		}
-		tilt.read(samples, 3);
-		assertTrue(tilt.of(0) > 1E3, "tells before it has seen enough");
-		tilt.read(samples, 3);
-		tilt.read(samples, 3);
+		// Quads next to each other often look the same way, so many of them say nothing about those whose turn is later. The first answer
+		// is a surprise and does not count
+		for (int i = 0; i <= FaceTilt.KINDS + 1; i++) {
+			assertTrue(tilt.of(0) > 1E3, "tells after " + i);
+			tilt.read(samples, 3);
+		}
 		assertEquals(0.15, tilt.of(0), 0.005);
 		assertEquals(0.15, tilt.of(1), 0.005);
 		assertTrue(tilt.of(2) > 1E3, "nothing of this layer was there");

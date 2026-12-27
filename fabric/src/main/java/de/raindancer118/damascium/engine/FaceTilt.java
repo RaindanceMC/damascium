@@ -24,9 +24,12 @@ final class FaceTilt {
 	static final int QUAD_BYTES = 4 * CORNER_BYTES;
 	static final int BYTES = QUADS * QUAD_BYTES;
 
-	/** So many faces that were moved have to be seen before anything is known about a layer, */
+	/**
+	 * So many faces that were moved have to be seen before anything is known about a layer, in answers of all kinds of quads. Those next to
+	 * each other often look the same way.
+	 */
 	private static final int ENOUGH = 256;
-	/** or so many answers since it was drawn first. By then those have had three turns, however few there are. */
+	/** Or so many answers since it was drawn first. By then those have had three turns, however few there are. */
 	static final int PATIENCE = 3 * KINDS;
 	/** Allow for more than what was seen. */
 	private static final float MARGIN = 1.5F;
@@ -55,7 +58,7 @@ final class FaceTilt {
 
 	/** @return the largest that a face of the layer may have. The part of its normal beside the old one, per part along it. */
 	float of(int layer) {
-		boolean isKnown = seen[layer] >= ENOUGH || answers[layer] >= PATIENCE;
+		boolean isKnown = seen[layer] >= ENOUGH && answers[layer] > KINDS || answers[layer] >= PATIENCE;
 		return isUnknown || !isKnown ? ANY : expected(layer);
 	}
 
