@@ -1,9 +1,12 @@
 package de.raindancer118.damascium.duel;
 
-import de.raindancer118.damascium.horizon.Horizon;
+import de.raindancer118.damascium.Preset;
+import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.effects.Effects;
+import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.looks.BlockLooks;
 import de.raindancer118.damascium.shading.Shading;
+import de.raindancer118.damascium.ui.PresetOptions;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -18,9 +21,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.core.BlockPos;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
-import net.minecraft.core.BlockPos;
 
 /**
  * Stays open and does what a file asks for, to work on a shader pack without starting the game each time: tools/duel.sh studio damascium
@@ -34,6 +37,8 @@ public final class Studio {
 	// select name: another pack, or none
 	// option NAME VALUE: one of the pack
 	// setting name value: one of ours
+	// preset TOASTER: like a click on it
+	// scale 3: how large the GUI is, 0 for as large as it fits
 	// command time set noon
 	// gui on: with the hand, or off
 	// cape on: for all players, or off
@@ -135,6 +140,11 @@ public final class Studio {
 				if (parts[0].equals("renderer")) {
 					game.levelRenderer.allChanged();
 				}
+			});
+			case "preset" -> Show.step(PAUSE, () -> PresetOptions.apply(Preset.valueOf(rest), Settings.get()));
+			case "scale" -> Show.step(PAUSE, () -> {
+				game.options.guiScale().set(Integer.parseInt(rest));
+				game.resizeDisplay();
 			});
 			case "key" -> Show.step(PAUSE, () -> press(game, Integer.parseInt(parts[0])));
 			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
