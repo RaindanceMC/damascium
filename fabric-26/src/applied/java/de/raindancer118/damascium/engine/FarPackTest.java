@@ -17,6 +17,7 @@ import de.raindancer118.damascium.shading.Texts;
 import de.raindancer118.damascium.vulkan.Software;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -27,11 +28,13 @@ import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL13C;
+import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL42C;
@@ -293,6 +296,81 @@ class FarPackTest {
 		GL11C.glReadPixels(0, 0, SIZE, SIZE, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, pixels);
 		assertEquals(0, GL11C.glGetError());
 		return pixels;
+	}
+
+	/** As {@link FarQuadsTest} has them, but none that lets light through. */
+	private static List<long[]> facesOfDistantHorizons(Random random) {
+		var faces = new ArrayList<long[]>();
+		for (int i = 0; i < 700; i++) {
+			var face = ForeignFaces.plain(random, 1 + random.nextInt(200), 0xFF);
+			if (i % 10 == 0) {
+				// No rectangle any more, or not one along the grid
+				face[2 * random.nextInt(4)] += 1 + random.nextInt(3) | (long) random.nextInt(4) << 32;
+			}
+			faces.add(face);
+		}
+		return faces;
+	}
+
+	/** Draws the corners as they came, see {@link DistantInputs#terrain}. */
+	private void drawCorners(Shader shader, List<long[]> faces, Vector3f corner) {
+		int id = binding(shader, ofColors).getAsInt();
+		Program.of(id).set("iris_ModelOffset", corner.x, corner.y, corner.z);
+		int vertices = GL30C.glGenVertexArrays();
+		GlState._glBindVertexArray(vertices);
+		int buffer = GL15C.glGenBuffers();
+		GL15C.glBindBuffer(GL15C.GL_ARRAY_BUFFER, buffer);
+		GL15C.glBufferData(GL15C.GL_ARRAY_BUFFER, ForeignFaces.bytes(faces), GL15C.GL_STATIC_DRAW);
+		int place = GL20C.glGetAttribLocation(id, "iris_Place");
+		int color = GL20C.glGetAttribLocation(id, "iris_Color");
+		int extra = GL20C.glGetAttribLocation(id, "iris_Extra");
+		GL30C.glVertexAttribIPointer(place, 4, GL11C.GL_UNSIGNED_SHORT, 16, 0);
+		GL20C.glVertexAttribPointer(color, 4, GL11C.GL_UNSIGNED_BYTE, true, 16, 8);
+		GL30C.glVertexAttribIPointer(extra, 4, GL11C.GL_UNSIGNED_BYTE, 16, 12);
+		for (int attribute : new int[] {place, color, extra}) {
+			GL20C.glEnableVertexAttribArray(attribute);
+		}
+		for (int first = 0; first < 4 * faces.size(); first += 4) {
+			// The same two triangles as everywhere else
+			GL11C.glDrawArrays(GL11C.GL_TRIANGLE_FAN, first, 4);
+		}
+		GL15C.glDeleteBuffers(buffer);
+		GL30C.glDeleteVertexArrays(vertices);
+	}
+
+	@Test
+	void facesOfDistantHorizonsLookAsTheyCameIn(@TempDir Path folder) throws Exception {
+		try (var opened = prepare(folder)) {
+			var program = opened.dimension("minecraft:overworld").program(ProgramId.DH_TERRAIN);
+			var direct = program.translate(DistantInputs.opaqueTerrain(null), AlphaTest.OFF);
+			var random = new Random(7);
+			var terrain = FarTerrain.get();
+			begin();
+			for (int i = 0; i < 12; i++) {
+				var faces = facesOfDistantHorizons(random);
+				int x = 700 + 200 * (i % 4);
+				int z = -2300 - 200 * (i / 4);
+				drawCorners(direct, faces, new Vector3f((float) (x - camera.x), (float) -camera.y, (float) (z - camera.z)));
+				terrain.list(terrain.add(ForeignFaces.bytes(faces), faces.size()), x, 0, z);
+			}
+			var expected = end();
+			long filled = Arrays.stream(expected).filter(pixel -> pixel != 0).count();
+			assertTrue(filled > SIZE * SIZE / 4, filled + " pixels");
+			var solid = program.translate(DistantInputs.opaqueTerrain(Texts.lines(FarPack.FOREIGN + FarPack.inputs(true, false))),
+					AlphaTest.OFF);
+			var ofFaces = new FarPack.Programs(binding(solid, ofColors), null, true);
+			for (var ways : List.of(new FarPack.Ways(ofFaces, null, null),
+					new FarPack.Ways(ofFaces, new FarPack.Programs(binding(solid.depthOnly(), ofColors), null, false), null),
+					new FarPack.Ways(ofFaces, new FarPack.Programs(binding(solid.marking(0), ofMarks), null, true),
+							new FarPack.Programs(binding(solid.ofMarks(0), withoutDepth()), null, true)))) {
+				pack.trial = new Trial();
+				pack.colorTrial = new Trial();
+				for (int i = 0; i < 4; i++) {
+					int wrong = different(expected, draw(ways));
+					assertTrue(wrong <= SIZE * SIZE / 1000, wrong + " pixels are different");
+				}
+			}
+		}
 	}
 
 	private static String corners(boolean arePlants) {

@@ -4,11 +4,13 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.ToIntFunction;
 import org.lwjgl.system.MemoryUtil;
 
 /** What {@link FarQuads} makes of a mesh, in the two buffers that shaders read here, and what has to be known to leave out a part of it. */
 final class FarPacking {
-	static final int SIDES = 6;
+	/** With {@link FarQuads#WHOLE}, for what only comes from Distant Horizons. */
+	static final int SIDES = 7;
 	/** Four of the five numbers of an entry, and the last one. */
 	static final int PLACE_BYTES = 16;
 	static final int LOOK_BYTES = 4;
@@ -29,9 +31,21 @@ final class FarPacking {
 
 	/** Whoever makes one has to {@link #free} it. */
 	FarPacking(FarFaces faces) {
+		this(quads -> quads.pack(faces));
+	}
+
+	/**
+	 * Faces of Distant Horizons.
+	 * @param corners four of them for each
+	 */
+	FarPacking(ByteBuffer corners, int count) {
+		this(quads -> quads.pack(corners, count));
+	}
+
+	private FarPacking(ToIntFunction<FarQuads> pack) {
 		var known = PACKERS.poll();
 		var quads = known == null ? new FarQuads() : known;
-		count = quads.pack(faces);
+		count = pack.applyAsInt(quads);
 		places = MemoryUtil.memAlloc(count * PLACE_BYTES);
 		looks = MemoryUtil.memAlloc(count * LOOK_BYTES);
 		var entries = quads.entries();

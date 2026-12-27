@@ -226,9 +226,21 @@ public final class FarTerrain {
 	 * @param arePlants whether they are sheets, which can be seen from both sides
 	 */
 	public Mesh add(Packed faces, boolean arePlants) {
+		return add(faces.faces, arePlants);
+	}
+
+	/**
+	 * Copies faces of Distant Horizons to the graphics card.
+	 * @param corners as {@link FarQuads#pack} wants them, four for each
+	 */
+	public Mesh add(ByteBuffer corners, int count) {
+		return add(new FarPacking(corners, count), false);
+	}
+
+	private Mesh add(FarPacking faces, boolean arePlants) {
 		var mesh = new Mesh(arePlants);
 		try {
-			store(mesh, faces.faces);
+			store(mesh, faces);
 		} finally {
 			faces.free();
 		}

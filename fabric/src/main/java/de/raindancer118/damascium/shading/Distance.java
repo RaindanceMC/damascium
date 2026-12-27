@@ -55,6 +55,11 @@ final class Distance {
 		return isUsable;
 	}
 
+	/** Whether Distant Horizons is there, but speaks another language than we do. */
+	static boolean isUnknown() {
+		return Platform.isLoaded("distanthorizons") && !isLoaded();
+	}
+
 	private static boolean isKnown() {
 		boolean isKnown = false;
 		try {
@@ -63,7 +68,7 @@ final class Distance {
 			LOG.debug("Distant Horizons lacks something", old);
 		}
 		if (!isKnown) {
-			LOG.warn("Shader packs cannot draw the terrain of this version of Distant Horizons, 3.4.1 for 1.21.1 works");
+			LOG.warn("Shader packs cannot draw the terrain of this version of Distant Horizons, 3.4.1 and 3.5.0 work");
 		}
 		return isKnown;
 	}

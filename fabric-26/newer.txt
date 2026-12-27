@@ -82,6 +82,7 @@ assertEquals(2, COMPLAINTS.size(), COMPLAINTS::toString);	COMPLAINTS.removeIf(co
 .x, CHUNKS)	.x(), CHUNKS)
 .z, CHUNKS)	.z(), CHUNKS)
 isKnown(pos.x, pos.z)	isKnown(pos.x(), pos.z())
+(level, pos.x, pos.z, null)	(level, pos.x(), pos.z(), null)
 ("c." + pos.x + "." + pos.z + ".mcc")	("c." + pos.x() + "." + pos.z() + ".mcc")
 * SIDE - place.x, (z + 0.5) * SIDE - place.z)	* SIDE - place.x(), (z + 0.5) * SIDE - place.z())
 to.writeResourceLocation(	to.writeIdentifier(
@@ -259,7 +260,10 @@ shading/Distant	Minecraft.getInstance().gameRenderer.lightTexture().turnOnLightL
 shading/Distant	Minecraft.getInstance().gameRenderer.lightTexture().turnOffLightLayer();	
 shading/Distant	RenderSystem.setShaderTexture(TextureUnits.ALBEDO, InventoryMenu.BLOCK_ATLAS)	GameState.setTerrain()
 shading/Distant	FarTerrain	FarPack
+shading/DistantMesh	FarPack	FarTerrain
+shading/DistantRenderer	FarPack	FarTerrain
 shading/Distant	FarPack.isPossible() ? List.of()	FarPack.isPossible() ? List.of("damascium_Place")
+shading/Distant	Sources.lines(FarPack.inputs(	Sources.lines((Distance.isOwn() ? "" : FarPack.FOREIGN) + FarPack.inputs(
 shading/Distant	RenderSystem.defaultBlendFunc()	GameState.blendFuncSeparate(770, 771, 1, 0)
 shading/Terrain	Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).id	GameState.setTerrain()
 shading/Terrain	VertexMarks.stage(stageBefore);	VertexMarks.stage(stageBefore); GameDraw.forget();

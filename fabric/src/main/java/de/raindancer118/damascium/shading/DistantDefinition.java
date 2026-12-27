@@ -9,7 +9,7 @@ import com.seibel.distanthorizons.api.interfaces.render.renderDef.objects.*;
 import de.raindancer118.damascium.engine.FarTerrain;
 
 /** Distant Horizons as it is, but with the vertices and the depth that packs know, and without what they do themselves. */
-final class DistantDefinition extends AbstractDhApiRenderDefinition {
+class DistantDefinition extends AbstractDhApiRenderDefinition {
 	/** How Distant Horizons draws by itself. */
 	final AbstractDhApiRenderDefinition own;
 	/** Null where the graphics card leaves the terrain to Distant Horizons. */

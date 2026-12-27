@@ -2,6 +2,8 @@
 // PLANTS  the faces are sheets with holes
 // CUT     near the blocks, each instance is another part of a face. See docs/proof/horizon.md, 10
 // DAMASCIUM_FEEDBACK  the corners tell how far the pack moves them, see CornerFeedback
+// FOREIGN  the faces are those of Distant Horizons: corners stand a bit beside their place, and the last number is the color of the upper
+//         ones. The few that are no rectangles along the grid are four entries, one for each corner. See FarQuads
 // SHARED  what the blocks draw as well is only left out where they are in front of the ring of docs/proof/horizon.md, 6
 #include "edges.glsl"
 // DistantInputs and PerPixel know some of this by its name
@@ -29,6 +31,7 @@ uniform float damascium_Seam; // by which angle faces reach over their edges
 
 const uint FAR_UP = 1u;
 const uint FAR_WHOLE = 6u; // no side
+const uint FAR_REST = 7u; // of a whole one, or nothing
 const uint FAR_WATER = 12u; // as packs call it
 const float FAR_ABOVE_WATER = 1.0 / 9.0; // it does not fill its blocks
 const float FAR_MOST_OVERLAP = 1.0 / 64.0;
@@ -158,8 +161,12 @@ void damascium_readFace() {
 	damascium_section = damascium_sections[damascium_owners[damascium_quad >> 5]];
 	uint side = words.z >> 29;
 	ivec3 place = ivec3(farPlace(words.x, words.y));
+#ifdef FOREIGN
+	damascium_gone = side == FAR_REST;
+#else
 	damascium_gone = side >= FAR_WHOLE || farIsFiner(damascium_section, place, side)
 		|| damascium_isReplaced(damascium_section.corner + place, side);
+#endif
 	damascium_side = min(side, 5u);
 	damascium_part = uvec4(0u, 0u, words.y >> 16, words.z & 0xFFFFu);
 	damascium_isCut = false;
@@ -174,6 +181,37 @@ void damascium_findFace() {
 	damascium_readFace();
 }
 
+#ifdef FOREIGN
+void damascium_inputs() {
+	damascium_findFace();
+	uint corner = uint(gl_VertexID & 3);
+	uint third = damascium_face.words[2];
+	uvec3 place;
+	if (third >> 29 == FAR_WHOLE) {
+		uvec4 own = damascium_faces[damascium_quad + corner];
+		uint look = damascium_looks[damascium_quad + corner];
+		place = farPlace(own.x, own.y);
+		iris_Place = uvec4(place, own.y >> 16);
+		iris_Color = unpackUnorm4x8(own.w);
+		iris_Extra = uvec4(look, look >> 8, look >> 16, look >> 24) & 0xFFu;
+	} else {
+		uint side = damascium_side;
+		uint how = damascium_corners[side] >> (corner * 8u);
+		uvec2 end = uvec2(how & 1u, how >> 1 & 1u);
+		place = farPlace(damascium_face.words[0], damascium_face.words[1]) + farSize(side, end.x * damascium_part.z, end.y * damascium_part.w);
+		damascium_end = end;
+		iris_Place = uvec4(place, (third >> 16 & 0xFFu) | (how >> 2 & 0x3Fu) << 8);
+		iris_Color = unpackUnorm4x8(side > 1u && end.y != 0u ? damascium_looks[damascium_quad] : damascium_face.words[3]);
+		iris_Extra = uvec4(third >> 24 & 31u, side, 0u, 0u);
+	}
+	damascium_texture = 0u;
+	damascium_onFace = vec2(0.0);
+	damascium_pattern = uvec2(0u);
+	precise vec3 position = vec3(damascium_section.corner - damascium_CameraBlock + ivec3(place))
+		+ (vec3(iris_push(iris_Place.w >> 8), 0.0, iris_push(iris_Place.w >> 12)) - damascium_CameraOffset);
+	damascium_from = position;
+}
+#else
 void damascium_inputs() {
 	damascium_findFace();
 	uint side = damascium_side;
@@ -221,6 +259,7 @@ void damascium_inputs() {
 	damascium_from += growth * (vec3(farSize(side, 1u, 0u)) * (float(end.x) - 0.5) + vec3(0.0, float(end.y), 0.0));
 #endif
 }
+#endif
 
 vec4 iris_vertex() {
 	return vec4(damascium_from, 1.0);

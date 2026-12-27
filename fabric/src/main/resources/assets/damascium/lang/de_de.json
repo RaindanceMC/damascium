@@ -25,7 +25,7 @@
   "note.problem": "Dieses Pack lässt sich nicht verwenden: %s",
   "note.replaced": "Ein Ressourcenpaket hat eigene Shader für die Landschaft, deshalb zeichnet Minecraft sie.",
   "note.packTerrain": "Mit einem Shaderpack ist der Damascium-Renderer immer an.",
-  "note.packHorizon": "Distant Horizons ist auf dieser Version mit Shaderpack nicht zu sehen.",
+  "note.packHorizon": "Shaderpacks können diese Version von Distant Horizons nicht zeichnen.",
   "note.nothingToSet": "Bei diesem Pack gibt es nichts einzustellen.",
   "note.quality": "Verschlechtert das Bild",
   "note.reloaded": "%s wird neu eingelesen",

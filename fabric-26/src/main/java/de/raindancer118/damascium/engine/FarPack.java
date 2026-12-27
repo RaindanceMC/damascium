@@ -40,6 +40,9 @@ public final class FarPack {
 	 */
 	public record Ways(Programs ofFaces, Programs ofDepth, Programs ofPixels) {}
 
+	/** In front of {@link #inputs}, if the meshes come from Distant Horizons. */
+	public static final String FOREIGN = "#define FOREIGN\n";
+
 	private static FarPack only;
 
 	private final FarTerrain terrain = FarTerrain.get();

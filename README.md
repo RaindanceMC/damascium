@@ -224,7 +224,7 @@ The loading screen. Every step of loading is a blow on the steel, and it glows w
 
 With Sodium or Iris next to Damascium the game stops at the start and says that they are incompatible. Remove Sodium and Iris then, even if the loader suggests another version of Damascium. The others may stay. Damascium leaves their part to them.
 
-Distant Horizons works together with Damascium, on versions after 1.21.1 only without a shader pack. Create does with NeoForge 1.21.1. [Which other mods were tried](docs/COMPATIBILITY.md) has a list of its own.
+Distant Horizons works together with Damascium, with and without a shader pack. Create does with NeoForge 1.21.1. [Which other mods were tried](docs/COMPATIBILITY.md) has a list of its own.
 
 ## Install
 

@@ -1,12 +1,8 @@
 shading/EntityReplay
 shading/Sections
-shading/DistantMesh
-shading/DistantRenderer
 shading/DistantFramebuffer
 shading/DistantTerrainProgram
 shading/DistantBoxProgram
-shading/DistantDefinition
-shading/DistantFrustum
 shading/SectionsTest
 shading/EntityReplayTest
 shading/DeepBeam

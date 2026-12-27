@@ -172,8 +172,9 @@ final class FarDraws {
 		if (!frustum.testAab(lowX - more, lowY - loose, lowZ - more, highX + more, highY + more, highZ + more)) {
 			return;
 		}
+		// What has no side may be seen from everywhere
 		int visible = isWhole || mesh.arePlants ? -1
-				: seen(lowX - loose, lowY - loose, lowZ - loose, highX + loose, highY + loose, highZ + loose, grazing,
+				: 1 << FarQuads.WHOLE | seen(lowX - loose, lowY - loose, lowZ - loose, highX + loose, highY + loose, highZ + loose, grazing,
 						movement == null ? 0 : movement.tilt(Layer.SOLID));
 		int before = commands.count;
 		int begin = mesh.nextBegin(visible, 0);

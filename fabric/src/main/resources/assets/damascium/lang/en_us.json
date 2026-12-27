@@ -25,7 +25,7 @@
   "note.problem": "This pack cannot be used: %s",
   "note.replaced": "A resource pack has its own shaders for the terrain, so Minecraft draws it.",
   "note.packTerrain": "The Damascium renderer is always on with a shader pack.",
-  "note.packHorizon": "Distant Horizons is not drawn with a shader pack on this version.",
+  "note.packHorizon": "Shader packs cannot draw this version of Distant Horizons.",
   "note.nothingToSet": "This pack has nothing to set.",
   "note.quality": "Lowers the picture quality",
   "note.reloaded": "%s is read again",

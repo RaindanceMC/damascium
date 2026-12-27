@@ -3,7 +3,6 @@ package de.raindancer118.damascium.engine;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -15,42 +14,11 @@ import org.junit.jupiter.api.Test;
 /** The proof is in docs/proof/far.md. */
 class FarQuadsTest {
 	private static final int SECTION = 0xABCDEF;
-	/** For each side the corners as Distant Horizons writes them: which ends of the face along x, y and z they are at, and the push. */
-	private static final int[][] ENDS = {{1, 5, 4, 0}, {0, 4, 5, 1}, {0, 2, 3, 1}, {1, 3, 2, 0}, {0, 4, 6, 2}, {2, 6, 4, 0}};
-	private static final int[][] PUSHES = {{0x31, 0x11, 0x13, 0x33}, {0x33, 0x13, 0x11, 0x31}, {0x0F, 0x07, 0x05, 0x0D},
-		{0x0D, 0x05, 0x07, 0x0F}, {0x3C, 0x1C, 0x14, 0x34}, {0x34, 0x14, 0x1C, 0x3C}};
-
 	private final Random random = new Random(42);
 	private final FarQuads packer = new FarQuads();
 
-	/**
-	 * @param alpha bits that it has for certain
-	 * @return eight longs, two for each corner
-	 */
 	private long[] plain(int extent, int alpha) {
-		int side = random.nextInt(6);
-		int[] low = {random.nextInt(extent), random.nextInt(extent), random.nextInt(extent)};
-		int[] size = {random.nextInt(extent), random.nextInt(extent), random.nextInt(extent)};
-		int light = random.nextInt(256);
-		int bottom = random.nextInt() | alpha << 24;
-		int top = side < 2 || random.nextBoolean() ? bottom : random.nextInt() | alpha << 24;
-		long look = random.nextInt(32) | side << 8;
-		var quad = new long[8];
-		for (int i = 0; i < 4; i++) {
-			int ends = ENDS[side][i];
-			for (int axis = 0; axis < 3; axis++) {
-				quad[2 * i] |= (long) (low[axis] + (ends >> axis & 1) * size[axis]) << 16 * axis;
-			}
-			quad[2 * i] |= (long) (light | PUSHES[side][i] << 8) << 48;
-			quad[2 * i + 1] = Integer.toUnsignedLong((ends & 2) == 0 ? bottom : top) | look << 32;
-		}
-		return quad;
-	}
-
-	private static ByteBuffer bytes(List<long[]> quads) {
-		var data = ByteBuffer.allocateDirect(64 * quads.size()).order(ByteOrder.nativeOrder());
-		quads.forEach(quad -> Arrays.stream(quad).forEach(data::putLong));
-		return data.flip();
+		return ForeignFaces.plain(random, extent, alpha);
 	}
 
 	/** @return what a shader reads of a corner: all of a whole face, of the others anything but the two bytes for textures */
@@ -97,7 +65,7 @@ class FarQuadsTest {
 
 	/** @return the faces that come out, in their order */
 	private List<long[]> packed(List<long[]> quads) {
-		int entries = packer.pack(bytes(quads), quads.size());
+		int entries = packer.pack(ForeignFaces.bytes(quads), quads.size());
 		FarQuads.belongTo(SECTION, packer.blocks());
 		assertEquals(0, entries % Quads.BLOCK);
 		assertEquals(entries * FarQuads.BYTES, packer.entries().remaining());
@@ -142,7 +110,7 @@ class FarQuadsTest {
 	@Test
 	void aPlainFaceTakesOneEntry() {
 		var quad = plain(4096, 0);
-		assertEquals(Quads.BLOCK, packer.pack(bytes(List.of(quad)), 1));
+		assertEquals(Quads.BLOCK, packer.pack(ForeignFaces.bytes(List.of(quad)), 1));
 		assertTrue(side(0) < 6);
 		assertEquals(FarQuads.REST, side(1));
 		assertEquals(Arrays.toString(visible(quad, false)), Arrays.toString(unpack(0)));
@@ -168,7 +136,7 @@ class FarQuadsTest {
 			var found = texts(packed(quads));
 			// A changed bit may give another plain face
 			var texts = expected.stream().map(quad -> {
-				packer.pack(bytes(List.of(quad)), 1);
+				packer.pack(ForeignFaces.bytes(List.of(quad)), 1);
 				return Arrays.toString(visible(quad, side(0) == FarQuads.WHOLE));
 			}).toList();
 			assertEquals(isOpaque ? texts.stream().sorted().toList() : texts, isOpaque ? found.stream().sorted().toList() : found);
@@ -188,7 +156,7 @@ class FarQuadsTest {
 					}
 				}
 			}
-			packer.pack(bytes(List.of(quad)), 1);
+			packer.pack(ForeignFaces.bytes(List.of(quad)), 1);
 			assertEquals(FarQuads.WHOLE, side(0));
 			assertEquals(Arrays.toString(quad), Arrays.toString(unpack(0)));
 		}
@@ -201,13 +169,14 @@ class FarQuadsTest {
 			var quad = new long[8];
 			long place = i * 97 % 128 * 32 | (long) (i * 89 % 128 * 32) << 32;
 			for (int corner = 0; corner < 4; corner++) {
-				int ends = ENDS[1][corner];
-				quad[2 * corner] = place + (ends & 1) * 32 + ((long) (ends >> 2) * 32 << 32) + ((long) PUSHES[1][corner] << 56);
+				int ends = ForeignFaces.ENDS[1][corner];
+				quad[2 * corner] = place + (ends & 1) * 32 + ((long) (ends >> 2) * 32 << 32)
+						+ ((long) ForeignFaces.PUSHES[1][corner] << 56);
 				quad[2 * corner + 1] = 1L << 40 | 0xFF000000L;
 			}
 			quads.add(quad);
 		}
-		int blocks = packer.pack(bytes(quads), quads.size()) / Quads.BLOCK;
+		int blocks = packer.pack(ForeignFaces.bytes(quads), quads.size()) / Quads.BLOCK;
 		assertEquals(quads.size() / Quads.BLOCK, blocks);
 		long area = 0;
 		for (int block = 0; block < blocks; block++) {

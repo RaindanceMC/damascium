@@ -322,6 +322,11 @@ public final class Shading {
 		return pipeline != null;
 	}
 
+	/** Whether there is terrain of the mod Distant Horizons that the pack cannot draw, because this version of it is not known. */
+	public static boolean lacksDistance() {
+		return isOn() && Distance.isUnknown();
+	}
+
 	// What the rest of the renderer needs
 
 	static TerrainPasses terrain() {

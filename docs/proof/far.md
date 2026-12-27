@@ -14,6 +14,9 @@ That is not assumed: `FarQuads.pack` works all four corners out again from what 
 Distant Horizons builds comes out of the shader as it went in. `FarQuadsTest` packs random faces of both kinds, unpacks them like the shader does, and compares every byte. The last two bytes of a corner are for textures, which no pack can ask for. They only
 survive in whole faces. ∎
 
+From 1.21.11 on the 20 bytes lie in two buffers: 16 with the place, and 4 with the second color or the texture. `FarPackTest` sends random faces of Distant Horizons through the shader of those versions, in each of the ways that it can be
+drawn, and compares the picture with that of the 64 bytes per face that came in.
+
 The faces of Damascium's own distant land are rectangles from the beginning, so `FarFaces` writes the 20 bytes itself, with a texture and the edges instead of the second color. `FarFacesTest` sends the same faces both ways and compares what comes out.
 
 ## 2. Another order
