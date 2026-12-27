@@ -12,7 +12,7 @@ rm -rf "$all"; mkdir -p "$out/game"
 printf '%s\n' onboardAccessibility:false skipMultiplayerWarning:true tutorialStep:none simulationDistance:5 maxFps:260 enableVsync:false pauseOnLostFocus:false soundCategory_master:0.0 > "$out/game/options.txt"
 export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none WIDTH=${WIDTH:-854} HEIGHT=${HEIGHT:-480}
 # A test has no narrator and no account, and a server no graphics card for Vulkan. Then the game takes OpenGL
-harmless="narrator|Failed to (fetch user properties|fetch Realms feature flags|create backend Vulkan)|Couldn't connect to realms"
+harmless="narrator|Failed to (fetch user properties|fetch Realms feature flags|retrieve profile key pair|create backend Vulkan)|Couldn't connect to realms"
 fail() { echo "startup test failed: $1"; tail -60 "$out/run.log"; exit 1; }
 start() {
 	timeout -k 10 "${LIMIT:-1200}" ./gradlew -p "$loader" duel --no-daemon --console=plain -Dduel.mod=damascium "-Dduel.dir=$all/game" "-Dduel.out=$out" \
@@ -27,10 +27,11 @@ start() {
 }
 proof() {
 	if [[ $loader = *-26 ]]; then
-		grep -aqE '[1-9][0-9]* views, .* pixels differ' "$out/report.txt" || fail "nothing was compared"
+		# Not in the report, the game may write a line of its own into the middle of ours
+		grep -aqE '[1-9][0-9]* views, .* pixels differ' "$out/run.log" || fail "nothing was compared"
 		# Two blades of grass can be equally far away. Which one is seen then depends on the order they are drawn in, and that changes
-		if grep -aE 'at most ([2-9]|[1-9][0-9]+) in one|FAILED' "$out/report.txt"; then fail "pixels are missing"; fi
-		if grep -aE ' views, .*drawn by Minecraft' "$out/report.txt"; then fail "Damascium did not draw at all"; fi
+		if grep -aE 'at most ([2-9]|[1-9][0-9]+) in one|DUEL .*FAILED' "$out/run.log"; then fail "pixels are missing"; fi
+		if grep -aE ' views, .*drawn by Minecraft' "$out/run.log"; then fail "Damascium did not draw at all"; fi
 		return
 	fi
 	grep -aqE '[1-9][0-9]* frames.* missing 0, extra 0' "$out/report.txt" || fail "pixels are missing, or Damascium did not draw at all"
