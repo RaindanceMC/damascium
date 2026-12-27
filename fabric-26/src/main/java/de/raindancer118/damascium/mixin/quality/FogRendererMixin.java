@@ -1,13 +1,9 @@
 package de.raindancer118.damascium.mixin.quality;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import de.raindancer118.damascium.Settings;
-import de.raindancer118.damascium.horizon.Horizon;
 import de.raindancer118.damascium.quality.DistanceFog;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
-import net.minecraft.core.SectionPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -16,12 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class FogRendererMixin {
 	@ModifyReturnValue(method = "setupFog", at = @At("RETURN"))
 	private FogData damascium$end(FogData fog) {
-		if (Horizon.isInPlaceOfChunks()) {
-			int chunks = Minecraft.getInstance().options.getEffectiveRenderDistance();
-			DistanceFog.changeWithLand(fog, Settings.get(), SectionPos.sectionToBlockCoord(chunks));
-		} else {
-			DistanceFog.change(fog, Settings.get());
-		}
+		DistanceFog.change(fog);
 		return fog;
 	}
 }
