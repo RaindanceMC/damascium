@@ -39,7 +39,7 @@ sourceSets {
 		def files = [*own, *older].collect { new File(it, 'applied/resources') }
 		resources.srcDirs files
 		resources.exclude replaced(files)
-		java.exclude onlyFromFabric(classFiles('Merged.java', 'engine/ForeignFaces.java', 'memory/ShapePoolTest.java', *appliedFromFabric))
+		java.exclude onlyFromFabric(classFiles('Bare.java', 'Merged.java', 'engine/ForeignFaces.java', 'memory/ShapePoolTest.java', *appliedFromFabric))
 		// The others want Minecraft as it is. These only use what they share. The duel is another mod here
 		java.exclude { it.file.toPath().startsWith(shared) && it.file.path ==~ /.*\/test\/java\/.*Test\.java/ }
 		java.exclude 'de/raindancer118/damascium/duel/**', 'de/raindancer118/damascium/platform/AdditionsTest.java'
