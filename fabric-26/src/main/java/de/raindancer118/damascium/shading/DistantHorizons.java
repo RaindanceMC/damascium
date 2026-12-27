@@ -4,6 +4,11 @@ import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.interfaces.override.rendering.IDhApiCullingFrustum;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition;
 import com.seibel.distanthorizons.api.interfaces.world.IDhApiLevelWrapper;
+import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeDeferredRenderEvent;
+import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeGenericObjectRenderEvent;
+import com.seibel.distanthorizons.api.methods.events.abstractEvents.DhApiBeforeRenderEvent;
+import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiCancelableEventParam;
+import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
 import java.lang.ref.WeakReference;
 import net.minecraft.client.Minecraft;
@@ -28,8 +33,9 @@ final class DistantHorizons {
 	/** The program of the pass at hand. */
 	private static DistantTerrain.Part part;
 	private static DistantDefinition definition;
-	/** What Distant Horizons calls the level that was last drawn. */
+	/** What Distant Horizons calls the level that is shown. Its lists know only the server's in a world of one's own. */
 	private static WeakReference<IDhApiLevelWrapper> level = new WeakReference<>(null);
+	private static boolean answersEvents;
 
 	private DistantHorizons() {}
 
@@ -66,16 +72,18 @@ final class DistantHorizons {
 
 	/** From now on Distant Horizons only draws when it is asked to, and with these programs, until {@link #stop}. */
 	static void start(DistantTerrain terrain) {
+		if (!answersEvents) {
+			answersEvents = true;
+			answerEvents();
+		}
 		current = terrain;
 		var own = own();
 		if (definition == null || definition.own != own) {
 			definition = new SilentDefinition(own);
 		}
 		DhApi.overrides.bind(AbstractDhApiRenderDefinition.class, definition);
-		DhApi.Delayed.renderProxy.setUseDhRenderInjections(false);
 		DhApi.Delayed.renderProxy.setDeferTransparentRendering(true);
 		var graphics = DhApi.Delayed.configs.graphics();
-		graphics.genericRendering().renderingEnabled().setValue(false, "Damascium");
 		if (graphics.overdrawPreventionRadius().getTrueValue() < 0) {
 			graphics.overdrawPreventionRadius().setValue(OVERLAP, "Damascium");
 		}
@@ -90,7 +98,6 @@ final class DistantHorizons {
 		DhApi.Delayed.renderProxy.setUseDhRenderInjections(true);
 		DhApi.Delayed.renderProxy.setDeferTransparentRendering(false);
 		var graphics = DhApi.Delayed.configs.graphics();
-		graphics.genericRendering().renderingEnabled().clearValue();
 		graphics.overdrawPreventionRadius().clearValue();
 	}
 
@@ -117,22 +124,43 @@ final class DistantHorizons {
 		}
 	}
 
-	/** @return null if Distant Horizons does not have this one yet */
+	/** @return null if Distant Horizons has not named it yet. It does as soon as it wants to draw by itself */
 	private static IDhApiLevelWrapper level() {
-		var shown = Minecraft.getInstance().level;
 		var known = level.get();
-		if (known != null && known.getWrappedMcObject() == shown) {
-			return known;
-		}
-		if (DhApi.Delayed.worldProxy != null && DhApi.Delayed.worldProxy.worldLoaded()) {
-			for (var wrapper : DhApi.Delayed.worldProxy.getAllLoadedLevelWrappers()) {
-				if (wrapper.getWrappedMcObject() == shown) {
-					level = new WeakReference<>(wrapper);
-					return wrapper;
+		boolean isShown = known != null && known.getWrappedMcObject() == Minecraft.getInstance().level;
+		DhApi.Delayed.renderProxy.setUseDhRenderInjections(!isShown);
+		return isShown ? known : null;
+	}
+
+	private static void answerEvents() {
+		DhApi.events.bind(DhApiBeforeRenderEvent.class, new DhApiBeforeRenderEvent() {
+			@Override
+			public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
+				begin(event);
+			}
+		});
+		DhApi.events.bind(DhApiBeforeDeferredRenderEvent.class, new DhApiBeforeDeferredRenderEvent() {
+			@Override
+			public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
+				begin(event);
+			}
+		});
+		DhApi.events.bind(DhApiBeforeGenericObjectRenderEvent.class, new DhApiBeforeGenericObjectRenderEvent() {
+			@Override
+			public void beforeRender(DhApiCancelableEventParam<EventParam> event) {
+				boolean areClouds = "clouds".equalsIgnoreCase(event.value.resourceLocationPath);
+				if (current != null && (current.isShadow() || areClouds && !current.hasClouds())) {
+					event.cancelEvent();
 				}
 			}
+		});
+	}
+
+	private static void begin(DhApiCancelableEventParam<DhApiRenderParam> event) {
+		if (current != null && part == null) {
+			level = new WeakReference<>(event.value.clientLevelWrapper);
+			event.cancelEvent();
 		}
-		return null;
 	}
 
 	// Shadow
