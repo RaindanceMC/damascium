@@ -37,7 +37,8 @@ public final class AdaptedShaders {
 		var included = INCLUDE.matcher(ours.replace("#include <minecraft:oit.glsl>", ""));
 		while (included.find()) {
 			included.appendReplacement(text, "");
-			text.append(ShaderIncludes.text(included.group(1).replace("terrainglobals", "chunksection")).replaceAll("(?m)^#version.*$", ""));
+			text.append(
+					ShaderIncludes.text(included.group(1).replace("terrainglobals", "chunksection")).replaceAll("(?m)^#version.*$", ""));
 		}
 		return included.appendTail(text).toString();
 	}

@@ -33,8 +33,10 @@ final class Nowhere {
 	private static final Map<String, Function<Object[], Object>> ANSWERS = Map.of(
 			name(WorldGenLevel::getBlockState), about -> Blocks.AIR.defaultBlockState(),
 			name(WorldGenLevel::getFluidState), about -> Fluids.EMPTY.defaultFluidState(),
-			ForeignMixins.name((Check<BlockState>) WorldGenLevel::isStateAtPosition), about -> test(about[1], Blocks.AIR.defaultBlockState()),
-			ForeignMixins.name((Check<FluidState>) WorldGenLevel::isFluidAtPosition), about -> test(about[1], Fluids.EMPTY.defaultFluidState()));
+			ForeignMixins.name((Check<BlockState>) WorldGenLevel::isStateAtPosition),
+			about -> test(about[1], Blocks.AIR.defaultBlockState()),
+			ForeignMixins.name((Check<FluidState>) WorldGenLevel::isFluidAtPosition),
+			about -> test(about[1], Fluids.EMPTY.defaultFluidState()));
 	private static final String GET_BLOCK_ENTITY = name(WorldGenLevel::getBlockEntity);
 	static final WorldGenLevel INSTANCE = (WorldGenLevel) Proxy.newProxyInstance(Nowhere.class.getClassLoader(),
 			new Class<?>[] {WorldGenLevel.class}, Nowhere::answer);

@@ -33,7 +33,9 @@ abstract class EquipmentLayerRendererMixin {
 	/** Trims come last. */
 	@ModifyExpressionValue(
 			method = RENDER,
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;get(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;"))
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/item/ItemStack;get(Lnet/minecraft/core/component/DataComponentType;)Ljava/lang/Object;"))
 	private Object damascium$trim(Object trim) {
 		if (trim instanceof ArmorTrim armor) {
 			Frame.trim(armor);

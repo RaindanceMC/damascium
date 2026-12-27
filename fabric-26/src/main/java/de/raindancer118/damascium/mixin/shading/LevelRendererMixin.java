@@ -120,7 +120,8 @@ abstract class LevelRendererMixin {
 		Frame.beforeTranslucent();
 		var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 		second.set(RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Translucent",
-				RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()));
+				RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(),
+				OptionalDouble.empty()));
 		RenderSystem.bindDefaultUniforms(second.get());
 		pass.set(second.get());
 	}

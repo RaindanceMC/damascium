@@ -23,9 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Minecraft notes down what there is to draw and draws it later, sorted. So each note remembers what it belongs to. */
 @Mixin({BlockModelFeatureRenderer.Submit.class, CustomFeatureRenderer.Submit.class, FlameFeatureRenderer.Submit.class,
-		ItemFeatureRenderer.Submit.class, LeashFeatureRenderer.Submit.class, ModelFeatureRenderer.Submit.class,
-		MovingBlockFeatureRenderer.Submit.class, NameTagFeatureRenderer.Submit.class, QuadParticleFeatureRenderer.Submit.class,
-		ShadowFeatureRenderer.Submit.class, ShapeOutlineFeatureRenderer.Submit.class, TextFeatureRenderer.Submit.class})
+	ItemFeatureRenderer.Submit.class, LeashFeatureRenderer.Submit.class, ModelFeatureRenderer.Submit.class,
+	MovingBlockFeatureRenderer.Submit.class, NameTagFeatureRenderer.Submit.class, QuadParticleFeatureRenderer.Submit.class,
+	ShadowFeatureRenderer.Submit.class, ShapeOutlineFeatureRenderer.Submit.class, TextFeatureRenderer.Submit.class})
 abstract class SubmitsMixin {
 	/** Null without a pack. */
 	@Unique

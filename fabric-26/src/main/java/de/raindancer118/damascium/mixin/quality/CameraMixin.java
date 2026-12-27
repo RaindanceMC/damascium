@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The camera can follow a sneaking player at once instead of gliding down over a few ticks, move with the head, come closer and leave the player for a photo.
+ * The camera can follow a sneaking player at once instead of gliding down over a few ticks, move with the head, come closer and leave the
+ * player for a photo.
  */
 @Mixin(Camera.class)
 abstract class CameraMixin {
@@ -35,7 +36,8 @@ abstract class CameraMixin {
 	private Vec3 position;
 	@Shadow
 	private boolean detached;
-	@Shadow private int matrixPropertiesDirty;
+	@Shadow
+	private int matrixPropertiesDirty;
 	@Shadow
 	@Final
 	private Quaternionf rotation;

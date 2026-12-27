@@ -16,8 +16,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Lets the pack go on right after Minecraft has moved the model of a mob for what the mob carries, gives the model the texture that the pack
- * wants, and draws what has another one besides.
+ * Lets the pack go on right after Minecraft has moved the model of a mob for what the mob carries, gives the model the texture that the
+ * pack wants, and draws what has another one besides.
  */
 @Mixin(LivingEntityRenderer.class)
 abstract class LivingEntityRendererMixin<S extends LivingEntityRenderState, M extends EntityModel<? super S>> {

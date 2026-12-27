@@ -229,7 +229,8 @@ public final class PackTerrain {
 		}
 		for (int layer = isTranslucent ? Layer.TRANSLUCENT : 0; layer <= (isTranslucent ? Layer.TRANSLUCENT : Layer.OPAQUE - 1); layer++) {
 			if (lit[layer] != null) {
-				PackPainter.draw(passes, PackPainter.Part.ALL, layer, lightView, lightProjection, frustum, renderer, PackPainter.RUNS, lit[layer], null,
+				PackPainter.draw(passes, PackPainter.Part.ALL, layer, lightView, lightProjection, frustum, renderer, PackPainter.RUNS,
+						lit[layer], null,
 						terrain.indices());
 			}
 		}

@@ -111,7 +111,8 @@ public final class ShaderEdits {
 	}
 
 	private static String read(String namespace, String path, ShaderType type) {
-		return read("assets/" + namespace + "/shaders/" + path + (type == ShaderType.VERTEX ? ".vsh" : ".fsh"), namespace.equals("minecraft"));
+		return read("assets/" + namespace + "/shaders/" + path + (type == ShaderType.VERTEX ? ".vsh" : ".fsh"),
+				namespace.equals("minecraft"));
 	}
 
 	private static String read(String name, boolean isMinecrafts) {

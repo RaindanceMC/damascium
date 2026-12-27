@@ -76,8 +76,9 @@ abstract class LevelRendererMixin {
 	private FrameGraphBuilder.Inspector damascium$follow(FrameGraphBuilder.Inspector own, @Local(argsOnly = true) DeltaTracker delta,
 			@Local(argsOnly = true) Camera camera, @Local(argsOnly = true, ordinal = 0) Matrix4f view,
 			@Local(argsOnly = true, ordinal = 1) Matrix4f projection, @Local(argsOnly = true) Vector4f fog) {
-		return !Shading.isOn() ? own : new Passes(own, () -> Frame.begin(delta.getGameTimeDeltaPartialTick(true),
-				camera, new Matrix4f(view), new Matrix4f(projection), LastFog.known, fog));
+		return !Shading.isOn() ? own
+				: new Passes(own, () -> Frame.begin(delta.getGameTimeDeltaPartialTick(true),
+						camera, new Matrix4f(view), new Matrix4f(projection), LastFog.known, fog));
 	}
 
 	@Inject(method = "setLevel", at = @At("HEAD"))
@@ -135,7 +136,9 @@ abstract class LevelRendererMixin {
 		Frame.stage(RenderStage.DEBUG);
 	}
 
-	@Inject(method = {"lambda$addMainPass$1", "method_62214"}, at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=translucent"))
+	@Inject(
+			method = {"lambda$addMainPass$1", "method_62214"},
+			at = @At(value = "INVOKE_STRING", target = NEXT_PART, args = "ldc=translucent"))
 	private void damascium$translucent(CallbackInfo ci) {
 		Frame.beforeTranslucent();
 	}

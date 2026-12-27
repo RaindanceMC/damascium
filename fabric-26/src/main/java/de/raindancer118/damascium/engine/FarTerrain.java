@@ -67,7 +67,7 @@ public final class FarTerrain {
 		/**
 		 * @param visible one bit for each side that counts
 		 * @return the first block from there on with any of them, or the largest number for none. Faces that let light through are not
-		 *         sorted by their side
+		 * sorted by their side
 		 */
 		int nextBegin(int visible, int from) {
 			int begin = Integer.MAX_VALUE;
@@ -131,7 +131,9 @@ public final class FarTerrain {
 	private final MeshPlaces owners = DirectDraws.isPossible() ? new MeshPlaces(device, uploads, mostEntries) : null;
 	private final Arena arena = Arena.of(0, places.isPaged(), mostEntries);
 	private GpuBuffer textures;
-	/** With a shader pack, a picture needs three in turn: for faces that show the blocks in some pixels, for all others, and for shadows. */
+	/**
+	 * With a shader pack, a picture needs three in turn: for faces that show the blocks in some pixels, for all others, and for shadows.
+	 */
 	private final NearTable[] nearTables = {new NearTable(), new NearTable(), new NearTable()};
 	private int table;
 

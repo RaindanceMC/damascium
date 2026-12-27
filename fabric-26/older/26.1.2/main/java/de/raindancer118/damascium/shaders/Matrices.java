@@ -1,6 +1,9 @@
 package de.raindancer118.damascium.shaders;
 
-/** GLSL for the values that Minecraft gives to each of its draws. Since 1.21.6 they are in buffers, which are bound where packs have nothing. */
+/**
+ * GLSL for the values that Minecraft gives to each of its draws. Since 1.21.6 they are in buffers, which are bound where packs have
+ * nothing.
+ */
 public final class Matrices {
 	/** Of the buffers. */
 	public static final int TRANSFORMS = 30;

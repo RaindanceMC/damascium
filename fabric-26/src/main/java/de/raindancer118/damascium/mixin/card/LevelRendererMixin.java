@@ -14,7 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class LevelRendererMixin {
 	@WrapOperation(
 			method = "<init>",
-			at = @At(value = "NEW",
+			at = @At(
+					value = "NEW",
 					target = "(Ljava/lang/String;IILcom/mojang/renderpearl/api/GpuFormat;Lcom/mojang/renderpearl/api/GpuFormat;)Lcom/mojang/blaze3d/pipeline/TextureTarget;"))
 	private TextureTarget damascium$later(String label, int width, int height, GpuFormat color, GpuFormat depth,
 			Operation<TextureTarget> original) {

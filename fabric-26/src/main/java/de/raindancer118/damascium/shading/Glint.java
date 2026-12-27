@@ -28,7 +28,8 @@ final class Glint {
 	static GamePipeline of(RenderPipeline pipeline) {
 		if (!ALL.containsKey(pipeline)) {
 			ALL.put(pipeline, pipeline.getShaderDefines().flags().contains("GLINT")
-					? new GamePipeline("rendertype_entity_glint", places(pipeline.getVertexFormatBinding(0))) : null);
+					? new GamePipeline("rendertype_entity_glint", places(pipeline.getVertexFormatBinding(0)))
+					: null);
 		}
 		return ALL.get(pipeline);
 	}

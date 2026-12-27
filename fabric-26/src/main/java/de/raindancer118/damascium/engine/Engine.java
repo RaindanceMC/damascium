@@ -45,7 +45,10 @@ public final class Engine extends Landscape {
 	private static int farthest = Distance.MOST;
 	/** The same for the preview next to the settings, which has other terrain. */
 	private static int farthestInPreview = Distance.MOST;
-	/** What {@link #farthest()} said last in the world. The server in this game asks from its own thread, which may not ask the graphics card. */
+	/**
+	 * What {@link #farthest()} said last in the world. The server in this game asks from its own thread, which may not ask the graphics
+	 * card.
+	 */
 	private static volatile int farthestInWorld = Distance.MINECRAFTS_MOST;
 	/** Whether {@link #prepare} has nothing left to do. */
 	private static boolean isPrepared;
@@ -71,7 +74,8 @@ public final class Engine extends Landscape {
 	private boolean isFull;
 
 	Engine(ClientLevel level, Listener listener, int distance, MeshStyle style) {
-		super(level, new Grid(distance, level.getMinSectionY(), level.getSectionsCount()), style, style.pack() != null && style.pack().everyShadow());
+		super(level, new Grid(distance, level.getMinSectionY(), level.getSectionsCount()), style,
+				style.pack() != null && style.pack().everyShadow());
 		this.listener = listener;
 		BlockTraits.forget(style.models(), style.pack());
 		pack = style.pack();

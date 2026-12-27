@@ -12,7 +12,8 @@ import net.minecraft.resources.Identifier;
 public record EarlyShaders(ShaderSource minecrafts) implements ShaderSource {
 	@Override
 	public String getShader(Identifier id, ShaderType type) {
-		return id.getNamespace().equals("damascium") ? ShaderTexts.read(id.getPath() + type.getExtension()) : minecrafts.getShader(id, type);
+		return id.getNamespace().equals("damascium") ? ShaderTexts.read(id.getPath() + type.getExtension())
+				: minecrafts.getShader(id, type);
 	}
 
 	@Override

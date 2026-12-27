@@ -34,6 +34,7 @@ abstract class SubmitNodeCollectionMixin {
 
 	@Unique
 	private void damascium$submit(QuadParticleRenderState particles, boolean isTranslucent) {
-		(Frame.drawsParticles(isTranslucent, false) ? solid : afterTerrain).submit(new QuadParticleFeatureRenderer.Submit(particles, isTranslucent));
+		(Frame.drawsParticles(isTranslucent, false) ? solid : afterTerrain)
+				.submit(new QuadParticleFeatureRenderer.Submit(particles, isTranslucent));
 	}
 }

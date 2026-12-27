@@ -16,7 +16,8 @@ abstract class AllocatorMixin {
 
 	@ModifyArg(
 			method = "createVma",
-			at = @At(value = "INVOKE",
+			at = @At(
+					value = "INVOKE",
 					target = "Lorg/lwjgl/util/vma/Vma;vmaCreateAllocator(Lorg/lwjgl/util/vma/VmaAllocatorCreateInfo;Lorg/lwjgl/PointerBuffer;)I"),
 			index = 0)
 	private static VmaAllocatorCreateInfo damascium$smallBlocks(VmaAllocatorCreateInfo wanted) {

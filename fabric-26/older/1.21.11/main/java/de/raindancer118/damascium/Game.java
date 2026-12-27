@@ -88,7 +88,8 @@ public final class Game {
 	/** @return the color of the carpet on a llama, or null */
 	public static DyeColor carpet(Llama llama) {
 		return llama.getBodyArmorItem().getItem() instanceof BlockItem item && item.getBlock() instanceof WoolCarpetBlock carpet
-				? carpet.getColor() : null;
+				? carpet.getColor()
+				: null;
 	}
 
 	/** @return all that an entity would save */

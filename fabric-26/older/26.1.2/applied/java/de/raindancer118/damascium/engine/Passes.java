@@ -49,7 +49,8 @@ final class Passes {
 		try (var files = Given.files()) {
 			var shaders = Given.shaders(files);
 			for (var pipeline : RenderPipelines.getStaticPipelines()) {
-				if (pipeline.getVertexShader().getPath().equals("core/terrain") && !device.precompilePipeline(pipeline, shaders).isValid()) {
+				if (pipeline.getVertexShader().getPath().equals("core/terrain")
+						&& !device.precompilePipeline(pipeline, shaders).isValid()) {
 					throw new AssertionError(pipeline.getLocation() + " does not compile");
 				}
 			}

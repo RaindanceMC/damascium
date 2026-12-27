@@ -12,8 +12,12 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 /** Gives blocks the shapes of the settings, see {@link BlockLooks}. */
 @Mixin(ModelManager.class)
 abstract class ModelManagerMixin {
-	@ModifyArg(method = "apply", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/BlockStateModelSet;<init>"
-			+ "(Ljava/util/Map;Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;)V"))
+	@ModifyArg(
+			method = "apply",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/block/BlockStateModelSet;<init>"
+							+ "(Ljava/util/Map;Lnet/minecraft/client/renderer/block/dispatch/BlockStateModel;)V"))
 	private Map<BlockState, BlockStateModel> damascium$dress(Map<BlockState, BlockStateModel> models) {
 		return BlockLooks.dress(models);
 	}

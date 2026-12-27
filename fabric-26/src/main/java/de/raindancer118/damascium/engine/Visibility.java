@@ -494,10 +494,12 @@ final class Visibility implements AutoCloseable {
 			shrinkFurther = run.shrinkFurther.with(null, pyramid);
 		}
 		if (next.pick == null) {
-			next.cullOpaque = (isLoose ? loose.cullOpaque : run.cullOpaque).with(descriptions, order, null, null, next.frame, entries, null, view, pyramid);
+			next.cullOpaque = (isLoose ? loose.cullOpaque : run.cullOpaque).with(descriptions, order, null, null, next.frame, entries, null,
+					view, pyramid);
 			next.cullTranslucent = run.cullTranslucent.with(descriptions, translucentOrder, null, translucentCommands, next.frame, null,
 					null, view, pyramid);
-			next.pick = (isLoose ? loose.pick : run.pick).with(blocks(), entries, memory.get(next.bits), list, next.frame, memory.get(QuadMemory.HEADS),
+			next.pick = (isLoose ? loose.pick : run.pick).with(blocks(), entries, memory.get(next.bits), list, next.frame,
+					memory.get(QuadMemory.HEADS),
 					memory.get(last.bits), view, pyramid, boxes);
 			next.tally = run.tally.with(null, null, null, null, next.frame, null, null, view, pyramid);
 		}

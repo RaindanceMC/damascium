@@ -27,7 +27,8 @@ record Renderers(GameRenderer view, LevelRenderer sections) {
 	static Renderers create(Minecraft game) {
 		var view = new GameRenderer(game, game.getEntityRenderDispatcher().getItemInHandRenderer(), game.renderBuffers(),
 				game.getModelManager());
-		var sections = new LevelRenderer(game, game.getEntityRenderDispatcher(), game.getBlockEntityRenderDispatcher(), game.renderBuffers(),
+		var sections = new LevelRenderer(game, game.getEntityRenderDispatcher(), game.getBlockEntityRenderDispatcher(),
+				game.renderBuffers(),
 				view.getGameRenderState(), view.getFeatureRenderDispatcher());
 		// Makes the sky
 		sections.onResourceManagerReload(game.getResourceManager());
@@ -98,7 +99,8 @@ record Renderers(GameRenderer view, LevelRenderer sections) {
 	}
 
 	void copyTo(RenderTarget picture) {
-		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(Minecraft.getInstance().getMainRenderTarget().getColorTexture(),
+		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
+				Minecraft.getInstance().getMainRenderTarget().getColorTexture(),
 				picture.getColorTexture(), 0, 0, 0, 0, 0, picture.width, picture.height);
 	}
 

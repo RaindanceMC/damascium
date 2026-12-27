@@ -120,7 +120,8 @@ final class Globe {
 	}
 
 	private static LevelStem preset(ResourceKey<WorldPreset> preset, ResourceKey<LevelStem> dimension) {
-		return REGISTRIES.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(preset).value().createWorldDimensions().dimensions().get(dimension);
+		return REGISTRIES.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(preset).value().createWorldDimensions().dimensions()
+				.get(dimension);
 	}
 
 	private Globe(LevelStem stem, long seed, List<ResourceKey<Structure>> inhabitants) {
@@ -166,7 +167,8 @@ final class Globe {
 	private static RegistryAccess.Frozen load() {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
-		try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, List.of(ServerPacksSource.createVanillaPackSource().fullResources()))) {
+		try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA,
+				List.of(ServerPacksSource.createVanillaPackSource().fullResources()))) {
 			var layers = RegistryLayer.createRegistryAccess();
 			var tags = TagLoader.loadTagsForExistingRegistries(resources, layers.getLayer(RegistryLayer.STATIC));
 			var known = TagLoader.buildUpdatedLookups(layers.getAccessForLoading(RegistryLayer.WORLDGEN), tags);

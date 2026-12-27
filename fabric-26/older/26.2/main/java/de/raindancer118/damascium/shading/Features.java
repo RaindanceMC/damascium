@@ -37,7 +37,8 @@ final class Features {
 	static void draw() {
 		if (dispatcher == null) {
 			var game = Minecraft.getInstance();
-			dispatcher = new FeatureRenderDispatcher(game.gameRenderer.renderBuffers(), game.getModelManager(), game.getAtlasManager(), game.font,
+			dispatcher = new FeatureRenderDispatcher(game.gameRenderer.renderBuffers(), game.getModelManager(), game.getAtlasManager(),
+					game.font,
 					game.gameRenderer.gameRenderState());
 			// Minecraft's own vertices for this picture are waiting in the other one
 			dispatcher.stagedVertexBuffer = new StagedVertexBuffer(() -> "Damascium pack", FIRST_BYTES);

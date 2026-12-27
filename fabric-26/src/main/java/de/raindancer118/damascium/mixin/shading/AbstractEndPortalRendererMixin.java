@@ -24,7 +24,8 @@ abstract class AbstractEndPortalRendererMixin {
 			@Local(argsOnly = true) PoseStack pose, @Local(argsOnly = true) SubmitNodeCollector to) {
 		if (Frame.isDrawing()) {
 			to.submitCustomGeometry(pose, RenderTypes.entitySolid(AbstractEndPortalRenderer.END_PORTAL_LOCATION),
-					(at, buffer) -> EndPortal.draw(at, buffer, sides::contains, 0, 1, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
+					(at, buffer) -> EndPortal.draw(at, buffer, sides::contains, 0, 1, LightCoordsUtil.FULL_BRIGHT,
+							OverlayTexture.NO_OVERLAY));
 			ci.cancel();
 		}
 	}

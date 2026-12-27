@@ -8,8 +8,9 @@ import java.nio.ByteBuffer;
 import org.lwjgl.opengl.GL33C;
 
 /**
- * What Minecraft believes to be set in OpenGL. Until 26.3 its own class did all this for everybody, now each device has its own, and what it
- * does not keep in mind goes straight to OpenGL. The names are the ones from before. Only for OpenGL, with Vulkan nobody may touch this class.
+ * What Minecraft believes to be set in OpenGL. Until 26.3 its own class did all this for everybody, now each device has its own, and what
+ * it does not keep in mind goes straight to OpenGL. The names are the ones from before. Only for OpenGL, with Vulkan nobody may touch this
+ * class.
  */
 public final class GlState {
 	private static final GlStateManager GAME = ((GlDevice) ((FrontendGpuDevice) RenderSystem.getDevice()).backend).stateManager();
@@ -123,7 +124,8 @@ public final class GlState {
 		GL33C.glTexParameteri(target, name, value);
 	}
 
-	public static void _texImage2D(int target, int level, int kept, int width, int height, int border, int format, int type, ByteBuffer pixels) {
+	public static void _texImage2D(int target, int level, int kept, int width, int height, int border, int format, int type,
+			ByteBuffer pixels) {
 		GL33C.glTexImage2D(target, level, kept, width, height, border, format, type, pixels);
 	}
 }

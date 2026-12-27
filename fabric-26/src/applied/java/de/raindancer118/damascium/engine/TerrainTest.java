@@ -66,7 +66,8 @@ class TerrainTest {
 			for (int i = 0; i < Place.SECTIONS; i++) {
 				var section = sections[i] = new Section(i, place.x, Place.LOWEST + i, place.z);
 				section.since = scene.since[i];
-				var region = new Region(place.level, new MeshStyle(models, true, place.blend, renderer.shapes, null), place.x, section.y, place.z,
+				var region = new Region(place.level, new MeshStyle(models, true, place.blend, renderer.shapes, null), place.x, section.y,
+						place.z,
 						place.chunks,
 						new byte[9], new SectionCopies());
 				var mesh = new Mesher().build(region, place.x, section.y, place.z, scene.camera);

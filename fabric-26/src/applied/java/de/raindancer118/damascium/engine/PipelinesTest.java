@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.mojang.blaze3d.pipeline.PipelineCache;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import de.raindancer118.damascium.Settings;
 import de.raindancer118.damascium.platform.GameFiles;
@@ -19,6 +21,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.oit.OitStage;
@@ -82,7 +86,8 @@ class PipelinesTest {
 			var ours = RenderPipelines.dynamicPipelinesToPrecompile(new ShaderManager.PipelineCompilationContext(options, true))
 					.filter(key -> key.pipeline().getLocation().getNamespace().equals("damascium")).toList();
 			var usual = isOpenGl() ? "_far_solid" : "_listed";
-			for (var part : atmosphere > 0 ? List.of("_far_solid_air", "_air_mirror_lamps", "_air_sway_lamps") : List.of("_far_solid", usual)) {
+			for (var part : atmosphere > 0 ? List.of("_far_solid_air", "_air_mirror_lamps", "_air_sway_lamps")
+					: List.of("_far_solid", usual)) {
 				assertTrue(ours.stream().anyMatch(key -> key.pipeline().getLocation().getPath().endsWith(part)), part);
 			}
 			for (var key : ours) {
@@ -122,6 +127,23 @@ class PipelinesTest {
 			}
 		}
 		assertEquals(needed, pipelines);
+	}
+
+	/** Nobody asks for these before the first leaf falls. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void theCardTakesSwarms(boolean isCube) {
+		var swarm = new SwarmPainter(isCube);
+		for (var layer : List.of(SingleQuadParticle.Layer.OPAQUE_TERRAIN, SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN)) {
+			compiles(swarm.like(layer.pipelineProvider().apply(null)), RenderPassLayouts.COLOR_DEPTH.subpass(0));
+		}
+		for (var stage : OitStage.values()) {
+			compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN.pipelineProvider().apply(stage)), stage.subpass());
+		}
+	}
+
+	private static void compiles(RenderPipeline pipeline, RenderPassLayout.Subpass subpass) {
+		assertNotNull(RenderSystem.getCompiledPipelineNullable(pipeline, subpass), pipeline.getLocation()::toString);
 	}
 
 	@Test

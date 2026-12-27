@@ -40,7 +40,8 @@ final class Features {
 	static void draw() {
 		if (dispatcher == null) {
 			var game = Minecraft.getInstance();
-			dispatcher = new FeatureRenderDispatcher(game.gameRenderer.renderBuffers(), game.getModelManager(), game.getAtlasManager(), game.font,
+			dispatcher = new FeatureRenderDispatcher(game.gameRenderer.renderBuffers(), game.getModelManager(), game.getAtlasManager(),
+					game.font,
 					game.gameRenderer.gameRenderState());
 			// Minecraft's own vertices for this picture are waiting in the other one
 			dispatcher.stagedVertexBuffer = new StagedVertexBuffer(() -> "Damascium pack", FIRST_BYTES);
@@ -48,7 +49,8 @@ final class Features {
 		var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 		try (var frame = dispatcher.prepareFrame(STORAGE);
 				var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Damascium pack",
-						RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+						RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(),
+						OptionalDouble.empty())) {
 			RenderSystem.bindDefaultUniforms(pass);
 			FeatureRenderDispatcher.renderAllFeatures(pass, frame);
 		}

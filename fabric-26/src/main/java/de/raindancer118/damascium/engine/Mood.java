@@ -351,7 +351,8 @@ public final class Mood implements SectionsInView.Movement {
 			pass.setUniform(KINDS, kinds());
 		}
 		if ((parts & MIRROR) != 0) {
-			pass.setUniform("Night", overhead.night(nothing.textureView()), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+			pass.setUniform("Night", overhead.night(nothing.textureView()),
+					RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 		}
 	}
 

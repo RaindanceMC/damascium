@@ -42,7 +42,8 @@ class MemoryFrameTest {
 
 	@Test
 	void sizesInTheFileAreThereAfterEveryReset() {
-		var toy = new Toy("{\"textureSize\": [64, 64], \"models\": [{\"part\": \"head\", \"id\": \"h\", \"scale\": 2, \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}], \"animations\": [{\"h.rx\": \"1\"}]}]}");
+		var toy = new Toy(
+				"{\"textureSize\": [64, 64], \"models\": [{\"part\": \"head\", \"id\": \"h\", \"scale\": 2, \"boxes\": [{\"coordinates\": [0, 0, 0, 1, 1, 1], \"textureOffset\": [0, 0]}], \"animations\": [{\"h.rx\": \"1\"}]}]}");
 		toy.rig.root.getAllParts().forEach(ModelPart::resetPose);
 		assertEquals(1, toy.rig.root.getAllParts().stream().filter(part -> part.xScale == 2).count());
 	}

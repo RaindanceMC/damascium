@@ -28,7 +28,8 @@ final class QuadMemory {
 	/** Bytes per block of quads. */
 	private static final int[] BYTES = {Quads.BLOCK * QuadShapes.HEAD_BYTES, Quads.BLOCK * QuadShapes.REST_BYTES, Visibility.BLOCK_BYTES,
 		Integer.BYTES, Integer.BYTES, Quads.BLOCK * Integer.BYTES};
-	private static final int[] USAGES = {GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,
+	private static final int[] USAGES = {GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,
+		GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER,
 		GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER};
 
 	/**

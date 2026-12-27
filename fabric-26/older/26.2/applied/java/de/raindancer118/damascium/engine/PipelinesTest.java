@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.resources.Identifier;
@@ -65,9 +66,11 @@ class PipelinesTest {
 		settings.sunlight = settings.waterMirror = settings.plantSway = atmosphere;
 		settings.heldLight = atmosphere / 50;
 		try {
-			var ours = Pipelines.withOurs(List.of()).stream().filter(pipeline -> pipeline.getLocation().getNamespace().equals("damascium")).toList();
+			var ours = Pipelines.withOurs(List.of()).stream().filter(pipeline -> pipeline.getLocation().getNamespace().equals("damascium"))
+					.toList();
 			var usual = isOpenGl() ? "_far_solid" : "_listed";
-			for (var part : atmosphere > 0 ? List.of("_far_solid_air", "_air_mirror_lamps", "_air_sway_lamps") : List.of("_far_solid", usual)) {
+			for (var part : atmosphere > 0 ? List.of("_far_solid_air", "_air_mirror_lamps", "_air_sway_lamps")
+					: List.of("_far_solid", usual)) {
 				assertTrue(ours.stream().anyMatch(pipeline -> pipeline.getLocation().getPath().endsWith(part)), part);
 			}
 			try (var files = Given.files()) {
@@ -110,6 +113,20 @@ class PipelinesTest {
 		assertNull(AdaptedShaders.fragment(null));
 	}
 
+	/** Nobody asks for these before the first leaf falls. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void theCardTakesSwarms(boolean isCube) throws IOException {
+		var swarm = new SwarmPainter(isCube);
+		try (var files = Given.files()) {
+			var shaders = Given.shaders(files);
+			for (var layer : List.of(SingleQuadParticle.Layer.OPAQUE_TERRAIN, SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN)) {
+				var pipeline = swarm.like(layer.pipeline());
+				assertTrue(RenderSystem.getDevice().precompilePipeline(pipeline, shaders).isValid(), pipeline.getLocation()::toString);
+			}
+		}
+	}
+
 	@Test
 	void minecraftTakesOverFromAPackThatMovesCorners() {
 		assertTrue(Pipelines.work());
@@ -128,6 +145,7 @@ class PipelinesTest {
 	}
 
 	private ShaderSource source(String terrain) {
-		return (id, type) -> !id.equals(Identifier.withDefaultNamespace("core/terrain")) ? null : type == ShaderType.VERTEX ? terrain : pixels;
+		return (id, type) -> !id.equals(Identifier.withDefaultNamespace("core/terrain")) ? null
+				: type == ShaderType.VERTEX ? terrain : pixels;
 	}
 }

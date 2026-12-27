@@ -14,7 +14,9 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class GameRendererMixin {
 	@WrapWithCondition(
 			method = "render",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/GameRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;)V"))
 	private boolean damascium$isWorldSeen(GameRenderer renderer, DeltaTracker delta) {
 		return Preview.isDrawing() || !Preview.coversWorld();
 	}

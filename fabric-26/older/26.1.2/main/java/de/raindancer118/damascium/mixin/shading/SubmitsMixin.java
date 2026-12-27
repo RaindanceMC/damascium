@@ -11,9 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Minecraft notes down what there is to draw and draws it later, sorted. So each note remembers what it belongs to. */
-@Mixin({SubmitNodeStorage.BlockModelSubmit.class, SubmitNodeStorage.CustomGeometrySubmit.class, SubmitNodeStorage.FlameSubmit.class, SubmitNodeStorage.ItemSubmit.class,
-		SubmitNodeStorage.LeashSubmit.class, SubmitNodeStorage.ModelPartSubmit.class, SubmitNodeStorage.ModelSubmit.class, SubmitNodeStorage.MovingBlockSubmit.class,
-		SubmitNodeStorage.NameTagSubmit.class, SubmitNodeStorage.ShadowSubmit.class, SubmitNodeStorage.TextSubmit.class, SubmitNodeStorage.BreakingBlockModelSubmit.class})
+@Mixin({SubmitNodeStorage.BlockModelSubmit.class, SubmitNodeStorage.CustomGeometrySubmit.class, SubmitNodeStorage.FlameSubmit.class,
+	SubmitNodeStorage.ItemSubmit.class,
+	SubmitNodeStorage.LeashSubmit.class, SubmitNodeStorage.ModelPartSubmit.class, SubmitNodeStorage.ModelSubmit.class,
+	SubmitNodeStorage.MovingBlockSubmit.class,
+	SubmitNodeStorage.NameTagSubmit.class, SubmitNodeStorage.ShadowSubmit.class, SubmitNodeStorage.TextSubmit.class,
+	SubmitNodeStorage.BreakingBlockModelSubmit.class})
 abstract class SubmitsMixin {
 	/** Null without a pack. */
 	@Unique

@@ -27,8 +27,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** Minecraft shakes the projection when the player walks. Packs calculate with it, so with them the camera shakes instead, like in Iris
- * (MixinModelViewBobbing, LGPL-3.0, https://github.com/IrisShaders/Iris). */
+/**
+ * Minecraft shakes the projection when the player walks. Packs calculate with it, so with them the camera shakes instead, like in Iris
+ * (MixinModelViewBobbing, LGPL-3.0, https://github.com/IrisShaders/Iris).
+ */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@Shadow

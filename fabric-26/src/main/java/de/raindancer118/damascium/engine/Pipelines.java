@@ -125,11 +125,13 @@ public final class Pipelines {
 			for (var stage : stages(layer)) {
 				for (boolean mask : new boolean[] {false, true}) {
 					var from = layer.pipeline(true, options.improvedFog, options.improvedTransparency, false, stage, mask);
-					var some = new ArrayList<>(readings(layer).stream().map(reading -> of(layer, from, reading, Mood.of(Layer.of(layer), mood))).toList());
+					var some = new ArrayList<>(
+							readings(layer).stream().map(reading -> of(layer, from, reading, Mood.of(Layer.of(layer), mood))).toList());
 					if (!mask && Settings.get().horizon > 0) {
 						FarPainter.kinds(layer, stage).forEach(kind -> some.add(FarPainter.of(kind, from, Mood.ofFar(kind, mood))));
 					}
-					twins.put(layer.pipeline(context.multidraw(), options.improvedFog, options.improvedTransparency, false, stage, mask), some);
+					twins.put(layer.pipeline(context.multidraw(), options.improvedFog, options.improvedTransparency, false, stage, mask),
+							some);
 				}
 			}
 		}
@@ -201,7 +203,9 @@ public final class Pipelines {
 		Mood.defines(parts).forEach(builder::withShaderDefine);
 	}
 
-	/** @return begins what a pipeline of ours needs besides {@link #everythingOf Minecraft's}, with the buffer for quads if that has none */
+	/**
+	 * @return begins what a pipeline of ours needs besides {@link #everythingOf Minecraft's}, with the buffer for quads if that has none
+	 */
 	static BindGroupLayout.Builder missing() {
 		return BindGroupLayout.builder();
 	}

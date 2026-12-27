@@ -14,7 +14,8 @@ final class Extras {
 		var style = region.style;
 		region.drawExtras((extra, level) -> {
 			var layers = new EnumMap<ChunkSectionLayer, LayerOutput>(ChunkSectionLayer.class);
-			ClientHooks.addAdditionalGeometry(List.of(extra), layer -> layers.computeIfAbsent(layer, its -> new LayerOutput(its, sink)), level,
+			ClientHooks.addAdditionalGeometry(List.of(extra), layer -> layers.computeIfAbsent(layer, its -> new LayerOutput(its, sink)),
+					level,
 					new ModelBlockRenderer(style.smoothLight(), true, style.models().colors()));
 			layers.values().forEach(LayerOutput::finish);
 		});

@@ -163,7 +163,8 @@ public final class Effects {
 	}
 
 	private static TextureResources pictures() {
-		try (var stream = Effects.class.getResourceAsStream("/assets/damascium/effects/sprites.png"); var image = NativeImage.read(stream)) {
+		try (var stream = Effects.class.getResourceAsStream("/assets/damascium/effects/sprites.png");
+				var image = NativeImage.read(stream)) {
 			return TextureResources.from2dImage(() -> "Damascium living world", image);
 		} catch (IOException broken) {
 			throw new UncheckedIOException(broken);

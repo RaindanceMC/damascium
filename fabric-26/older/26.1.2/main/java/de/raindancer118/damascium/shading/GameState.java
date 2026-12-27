@@ -43,7 +43,8 @@ final class GameState {
 
 	/** Why no pack can be drawn with. */
 	static String obstacle() {
-		return Engine.isOutOfRoom() ? "This graphics card cannot take all of the terrain. Start the game again, with a lower render distance"
+		return Engine.isOutOfRoom()
+				? "This graphics card cannot take all of the terrain. Start the game again, with a lower render distance"
 				: "Shader packs need the abilities of OpenGL 4.5, this graphics card has " + glGetString(GL_VERSION);
 	}
 

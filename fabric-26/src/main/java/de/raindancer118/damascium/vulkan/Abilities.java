@@ -2,7 +2,10 @@ package de.raindancer118.damascium.vulkan;
 
 import org.lwjgl.opengl.GL;
 
-/** What the driver has beyond the OpenGL 3.3 Minecraft asks for. NVIDIA then says it has no more than that, and offers the rest as extensions. */
+/**
+ * What the driver has beyond the OpenGL 3.3 Minecraft asks for. NVIDIA then says it has no more than that, and offers the rest as
+ * extensions.
+ */
 public final class Abilities {
 	private Abilities() {}
 

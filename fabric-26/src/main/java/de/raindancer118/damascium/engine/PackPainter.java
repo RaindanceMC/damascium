@@ -67,7 +67,7 @@ final class PackPainter {
 	/** Whether to draw the depth first, without and with {@link Terrain.Step#RUNS}. Two questions at once would answer each other. */
 	static final Trial[] TRIALS = new Trial[2];
 	private static final PackStopwatch[] STOPWATCHES = {new PackStopwatch((second, nanos) -> TRIALS[0].took(second, nanos)),
-			new PackStopwatch((second, nanos) -> TRIALS[1].took(second, nanos))};
+		new PackStopwatch((second, nanos) -> TRIALS[1].took(second, nanos))};
 
 	static {
 		TerrainPasses.provide(PackPainter::inputs);
@@ -186,7 +186,8 @@ final class PackPainter {
 		/** Draws what the last picture found, then finds out what else can be seen and draws that. */
 		private void find(Part part) {
 			if (passes.drawsHorizon()) {
-				FarTerrain.get().edge.raise(renderer.drawTable, renderer.opaque, passes.depthTexture(), passes.width(), passes.height(), view,
+				FarTerrain.get().edge.raise(renderer.drawTable, renderer.opaque, passes.depthTexture(), passes.width(), passes.height(),
+						view,
 						projection, renderer.frustum.camera);
 			}
 			boolean isNewNext = terrain.start(false);

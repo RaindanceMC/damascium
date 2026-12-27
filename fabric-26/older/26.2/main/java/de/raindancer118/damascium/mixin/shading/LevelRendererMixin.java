@@ -58,8 +58,9 @@ abstract class LevelRendererMixin {
 					target = "Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;execute(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder$Inspector;)V"))
 	private FrameGraphBuilder.Inspector damascium$follow(FrameGraphBuilder.Inspector own, @Local(argsOnly = true) DeltaTracker delta,
 			@Local(argsOnly = true) CameraRenderState camera, @Local(argsOnly = true) Matrix4fc view) {
-		return !Shading.isOn() ? own : new Passes(own, () -> Frame.begin(delta.getGameTimeDeltaPartialTick(true), new Matrix4f(view),
-				new Matrix4f(camera.projectionMatrix), camera.fogData, camera.fogData.color));
+		return !Shading.isOn() ? own
+				: new Passes(own, () -> Frame.begin(delta.getGameTimeDeltaPartialTick(true), new Matrix4f(view),
+						new Matrix4f(camera.projectionMatrix), camera.fogData, camera.fogData.color));
 	}
 
 	/** What is on top of everything, and with that the end, is only there if there is something. */

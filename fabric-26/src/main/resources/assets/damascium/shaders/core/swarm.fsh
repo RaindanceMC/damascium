@@ -1,35 +1,35 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:fog.glsl>
 #include <minecraft:dynamictransforms.glsl>
+#include <minecraft:fog.glsl>
 #include <minecraft:oit.glsl>
 
-// Colors one of the small things that SwarmPainter draws
+// One of the small things that SwarmPainter draws. Fog and transparency are Minecraft's, so it fades away like every particle
 uniform sampler2D Sampler0;
 
-layout(location = 0) in vec2 texCoord0;
-layout(location = 1) in float sphericalVertexDistance;
-layout(location = 2) in float cylindricalVertexDistance;
-layout(location = 3) flat in vec4 vertexColor;
+layout(location = 0) in vec2 at;
+layout(location = 1) in vec2 away; // as a ball and as a cylinder
+layout(location = 2) flat in vec4 paint;
 
 #ifndef OIT_ALPHA_ONLY
 layout(location = 0) out vec4 fragColor;
 #endif
 
+const float LEAST_ALPHA = 0.02;
+
 void main() {
-	vec4 color = texture(Sampler0, texCoord0) * vertexColor * ColorModulator;
-	if (color.a < 0.02) {
+	vec4 seen = paint * ColorModulator * texture(Sampler0, at);
+	if (seen.a < LEAST_ALPHA) {
 		discard;
 	}
 #ifdef OIT_ALPHA_ONLY
-	executeAlphaOnlyPhase(gl_FragCoord.z, color.a);
+	executeAlphaOnlyPhase(gl_FragCoord.z, seen.a);
 #else
-	color = apply_fog(color, sphericalVertexDistance, cylindricalVertexDistance, FogEnvironmentalStart, FogEnvironmentalEnd,
-		FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
+	seen = apply_fog(seen, away.x, away.y, FogEnvironmentalStart, FogEnvironmentalEnd, FogRenderDistanceStart, FogRenderDistanceEnd, FogColor);
 #ifdef OIT_ACCUMULATE
-	color = sampleColorForAccumulation(color);
+	seen = sampleColorForAccumulation(seen);
 #endif
-	fragColor = color;
+	fragColor = seen;
 #endif
 }

@@ -41,7 +41,8 @@ abstract class StagedDrawMixin implements Marked {
 
 	@Override
 	public List<VertexMarks.Run> damascium$runs() {
-		return damascium$runs == null ? List.of() : quadSorting != null ? damascium$runs : Submitted.byIndex(damascium$runs, primitiveTopology);
+		return damascium$runs == null ? List.of()
+				: quadSorting != null ? damascium$runs : Submitted.byIndex(damascium$runs, primitiveTopology);
 	}
 
 	@Override

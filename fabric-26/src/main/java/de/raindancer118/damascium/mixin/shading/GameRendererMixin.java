@@ -28,8 +28,10 @@ import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Minecraft shakes the projection when the player walks. Packs calculate with it, so with them the camera shakes instead, like in Iris
- * (MixinModelViewBobbing, LGPL-3.0, https://github.com/IrisShaders/Iris). */
+/**
+ * Minecraft shakes the projection when the player walks. Packs calculate with it, so with them the camera shakes instead, like in Iris
+ * (MixinModelViewBobbing, LGPL-3.0, https://github.com/IrisShaders/Iris).
+ */
 @Mixin(GameRenderer.class)
 abstract class GameRendererMixin {
 	@WrapWithCondition(

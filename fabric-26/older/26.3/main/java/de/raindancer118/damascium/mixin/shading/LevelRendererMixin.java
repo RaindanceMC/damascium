@@ -67,15 +67,21 @@ abstract class LevelRendererMixin {
 			at = @At(
 					value = "INVOKE",
 					target = "Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder;execute(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lcom/mojang/blaze3d/framegraph/FrameGraphBuilder$Inspector;)V"))
-	private FrameGraphBuilder.Inspector damascium$follow(FrameGraphBuilder.Inspector own, @Local(argsOnly = true) CameraRenderState camera) {
-		return !Shading.isOn() ? own : new Passes(own, () -> Frame.begin(levelRenderState.worldPartialTicks,
-				new Matrix4f(camera.viewRotationMatrix), new Matrix4f(camera.projectionMatrix), camera.fogData, camera.fogData.color));
+	private FrameGraphBuilder.Inspector damascium$follow(FrameGraphBuilder.Inspector own,
+			@Local(argsOnly = true) CameraRenderState camera) {
+		return !Shading.isOn() ? own
+				: new Passes(own, () -> Frame.begin(levelRenderState.worldPartialTicks,
+						new Matrix4f(camera.viewRotationMatrix), new Matrix4f(camera.projectionMatrix), camera.fogData,
+						camera.fogData.color));
 	}
 
 	/** Right before Minecraft opens the pass that nearly everything is drawn in. */
 	@Inject(
 			method = "lambda$addMainPass$0",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;prepareTranslucents()V", shift = At.Shift.AFTER))
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/client/renderer/LevelRenderer;prepareTranslucents()V",
+					shift = At.Shift.AFTER))
 	private void damascium$terrain(CallbackInfo ci) {
 		Frame.beforeTerrain();
 	}

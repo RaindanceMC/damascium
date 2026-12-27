@@ -51,7 +51,8 @@ abstract class SkyRendererMixin {
 			return;
 		}
 		var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Damascium sky", target.getColorTextureView(),
+		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Damascium sky",
+				target.getColorTextureView(),
 				Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
 			RenderSystem.bindDefaultUniforms(pass);
 			Mood.drawSky(pass);

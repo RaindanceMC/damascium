@@ -30,7 +30,8 @@ record Renderers(GameRenderer view, LevelRenderer sections, Entity eyes) {
 	static Renderers create(Minecraft game) {
 		var view = new GameRenderer(game, game.getEntityRenderDispatcher().getItemInHandRenderer(), game.renderBuffers(),
 				game.getBlockRenderer());
-		var sections = new LevelRenderer(game, game.getEntityRenderDispatcher(), game.getBlockEntityRenderDispatcher(), game.renderBuffers(),
+		var sections = new LevelRenderer(game, game.getEntityRenderDispatcher(), game.getBlockEntityRenderDispatcher(),
+				game.renderBuffers(),
 				view.getLevelRenderState(), view.getFeatureRenderDispatcher());
 		// Makes the sky
 		sections.onResourceManagerReload(game.getResourceManager());
@@ -74,12 +75,14 @@ record Renderers(GameRenderer view, LevelRenderer sections, Entity eyes) {
 		var delta = DeltaTracker.ONE;
 		var target = game.getMainRenderTarget();
 		var camera = view.getMainCamera();
-		RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), 0, target.getDepthTexture(), 1);
+		RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(target.getColorTexture(), 0, target.getDepthTexture(),
+				1);
 		try (var ignored = sections.collectPerFrameGizmos()) {
 			view.updateCamera(delta);
 			camera.tick();
 			view.updateCamera(delta);
-			view.getGlobalSettingsUniform().update(target.width, target.height, game.options.glintStrength().get(), game.level.getGameTime(),
+			view.getGlobalSettingsUniform().update(target.width, target.height, game.options.glintStrength().get(),
+					game.level.getGameTime(),
 					delta, game.options.getMenuBackgroundBlurriness(), camera,
 					game.options.textureFiltering().get() == TextureFilteringMethod.RGSS);
 			view.lightTexture().tick();
@@ -107,7 +110,8 @@ record Renderers(GameRenderer view, LevelRenderer sections, Entity eyes) {
 	}
 
 	void copyTo(RenderTarget picture) {
-		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(Minecraft.getInstance().getMainRenderTarget().getColorTexture(),
+		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
+				Minecraft.getInstance().getMainRenderTarget().getColorTexture(),
 				picture.getColorTexture(), 0, 0, 0, 0, 0, picture.width, picture.height);
 	}
 

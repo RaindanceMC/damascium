@@ -91,7 +91,8 @@ class SkinDepthTest {
 		var flat = jacket();
 		var place = new Vector3f();
 		for (var polygon : SkinDepth.deepened(flat).polygons) {
-			boolean isWall = polygon.vertices()[0].u() == polygon.vertices()[3].u() && polygon.vertices()[0].v() == polygon.vertices()[3].v()
+			boolean isWall = polygon.vertices()[0].u() == polygon.vertices()[3].u()
+					&& polygon.vertices()[0].v() == polygon.vertices()[3].v()
 					|| polygon.vertices()[0].u() == polygon.vertices()[1].u() && polygon.vertices()[0].v() == polygon.vertices()[1].v();
 			int onSkin = 0;
 			for (var corner : polygon.vertices()) {

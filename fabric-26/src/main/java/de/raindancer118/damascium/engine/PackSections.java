@@ -12,14 +12,17 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.oit.OitStage;
 
-/** Takes the place of the terrain while a shader pack draws it. {@link PackTerrain} is only ready once the pack knows how the picture looks. */
+/**
+ * Takes the place of the terrain while a shader pack draws it. {@link PackTerrain} is only ready once the pack knows how the picture looks.
+ */
 public final class PackSections extends ChunkSectionsToRender {
 	public PackSections() {
 		super(null, 0);
 	}
 
 	@Override
-	public void renderGroup(ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView atlas, ImprovedFogTextures fog,
+	public void renderGroup(ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView atlas,
+			ImprovedFogTextures fog,
 			boolean wireframe, boolean hasWaterMask) {
 		var terrain = PackTerrain.current();
 		if (terrain != null) {

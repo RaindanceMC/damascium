@@ -297,7 +297,8 @@ public final class FarPack {
 
 	private Lot nextLot() {
 		if (used == lots.size()) {
-			lots.add(new Lot(new FarDraws(sight), new FrameMemory("Damascium far draws of a pack", Game.USAGE_DRAWS | GpuBuffer.USAGE_VERTEX)));
+			lots.add(new Lot(new FarDraws(sight),
+					new FrameMemory("Damascium far draws of a pack", Game.USAGE_DRAWS | GpuBuffer.USAGE_VERTEX)));
 		}
 		var lot = lots.get(used++);
 		lot.draws.end();

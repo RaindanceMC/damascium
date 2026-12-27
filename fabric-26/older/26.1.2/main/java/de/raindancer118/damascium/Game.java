@@ -65,11 +65,13 @@ public final class Game {
 	public static int pixel(NativeImage image, int x, int y) {
 		return ARGB.toABGR(image.getPixel(x, y));
 	}
+
 	/** @return the colour that a layer of a block gets from its biome, or -1 */
 	public static int tint(BlockState state, BlockAndTintGetter level, BlockPos pos, int layer) {
 		var source = Minecraft.getInstance().getBlockColors().getTintSource(state, layer);
 		return source == null ? -1 : source.colorInWorld(state, level, pos) | 0xFF000000;
 	}
+
 	/** @return whether a block looks as if there was full light everywhere */
 	public static boolean glows(BlockState state, BlockGetter level, BlockPos pos) {
 		return state.emissiveRendering(level, pos);
@@ -79,21 +81,26 @@ public final class Game {
 	public static int angerLeft(NeutralMob mob) {
 		return (int) Math.max(0, mob.getPersistentAngerEndTime() - mob.level().getGameTime());
 	}
+
 	/** @return 0 for a full moon, up to 7 */
 	public static int moonPhase(Entity viewer) {
 		return viewer.level().environmentAttributes().getValue(EnvironmentAttributes.MOON_PHASE, viewer.position()).index();
 	}
+
 	/** @return the color of the carpet on a llama, or null */
 	public static DyeColor carpet(Llama llama) {
 		return llama.getBodyArmorItem().getItem() instanceof BlockItem item && item.getBlock() instanceof WoolCarpetBlock carpet
-				? carpet.getColor() : null;
+				? carpet.getColor()
+				: null;
 	}
+
 	/** @return all that an entity would save */
 	public static CompoundTag save(Entity entity) {
 		var all = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.registryAccess());
 		entity.saveWithoutId(all);
 		return all.buildResult();
 	}
+
 	public static Camera camera(Minecraft game) {
 		return game.gameRenderer.getMainCamera();
 	}
@@ -114,6 +121,7 @@ public final class Game {
 					level.environmentAttributes().invalidateTickCache();
 				});
 	}
+
 	public static void show(Minecraft game, Screen screen) {
 		game.setScreen(screen);
 	}

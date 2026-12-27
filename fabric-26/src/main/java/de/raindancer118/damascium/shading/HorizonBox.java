@@ -34,7 +34,8 @@ final class HorizonBox {
 	private static final int LARGEST_RADIUS = 256;
 	private static final int WALLS = 8;
 
-	private static final RenderPipeline PIPELINE = PipelineCopy.from(RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SKY_DISC)))
+	private static final RenderPipeline PIPELINE = PipelineCopy
+			.from(RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyRenderer.SkyElement.SKY_DISC)))
 			.withLocation(Identifier.fromNamespaceAndPath("damascium", "horizon_box"))
 			.withVertexBinding(0, DefaultVertexFormat.POSITION).withPrimitiveTopology(PrimitiveTopology.QUADS).build();
 
@@ -61,7 +62,8 @@ final class HorizonBox {
 		var corners = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
 		var numbers = corners.getBuffer(indices);
 		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Damascium horizon",
-				RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
+				RenderPassLayouts.COLOR_DEPTH, target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(),
+				OptionalDouble.empty())) {
 			pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, pass.activeSubpass()));
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", transforms);

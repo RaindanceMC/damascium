@@ -71,7 +71,8 @@ public final class GameDraw {
 	 * @param type of the indices, null without any
 	 * @return whether Minecraft has nothing left to do
 	 */
-	public static boolean draw(GlRenderPass pass, int base, int first, int count, IndexType type, GlRenderPipeline pipeline, int instances) {
+	public static boolean draw(GlRenderPass pass, int base, int first, int count, IndexType type, GlRenderPipeline pipeline,
+			int instances) {
 		var parts = runs;
 		runs = List.of();
 		var transforms = pass.uniforms.get("DynamicTransforms");

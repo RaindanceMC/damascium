@@ -24,10 +24,9 @@ const float LARGEST = 32.0;
 // Of the two triangles of a side
 const int CORNERS[6] = int[6](0, 1, 2, 2, 3, 0);
 
-layout(location = 0) out vec2 texCoord0;
-layout(location = 1) out float sphericalVertexDistance;
-layout(location = 2) out float cylindricalVertexDistance;
-layout(location = 3) flat out vec4 vertexColor;
+layout(location = 0) out vec2 at;
+layout(location = 1) out vec2 away; // as a ball and as a cylinder
+layout(location = 2) flat out vec4 paint;
 
 mat3 turned(vec3 angles) {
 	vec3 s = sin(angles);
@@ -44,14 +43,14 @@ void main() {
 	vec3 way = AnglesNow - AnglesBefore;
 	vec3 angles = (AnglesBefore + (way - floor(way + 0.5)) * PartialTick) * 6.2831853;
 	int corner = CORNERS[gl_VertexIndex % 6];
-	vec2 at = vec2(corner < 2 ? -1.0 : 1.0, corner == 0 || corner == 3 ? 1.0 : -1.0);
+	vec2 rim = vec2(corner < 2 ? -1.0 : 1.0, corner == 0 || corner == 3 ? 1.0 : -1.0);
 	float bright = 1.0;
 	vec3 pos;
 #ifdef CUBE
 	mat3 own = turned(angles);
 	int side = gl_VertexIndex / 6;
 	float far = (side & 1) == 0 ? 1.0 : -1.0;
-	vec3 inside = side < 2 ? vec3(far, at.y, at.x) : side < 4 ? vec3(at.x, far, at.y) : vec3(at, far);
+	vec3 inside = side < 2 ? vec3(far, rim.y, rim.x) : side < 4 ? vec3(rim.x, far, rim.y) : vec3(rim, far);
 	vec3 outwards = own[side >> 1] * far;
 	bright = dot(outwards * outwards, vec3(0.6, outwards.y > 0.0 ? 1.0 : 0.5, 0.8));
 	pos = middle + own * (inside * size.xyx);
@@ -84,14 +83,13 @@ void main() {
 			up = up * c - before * s;
 		}
 	}
-	pos = middle + right * at.x * size.x + up * at.y * size.y;
+	pos = middle + right * rim.x * size.x + up * rim.y * size.y;
 #endif
 	gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
-	texCoord0 = vec2(corner < 2 ? Picture.x : Picture.z, corner == 0 || corner == 3 ? Picture.y : Picture.w);
-	sphericalVertexDistance = fog_spherical_distance(pos);
-	cylindricalVertexDistance = fog_cylindrical_distance(pos);
-	vertexColor = vec4(Color.rgb * bright, mix(float(Look.z) / 255.0, Color.a, PartialTick));
+	at = vec2(corner < 2 ? Picture.x : Picture.z, corner == 0 || corner == 3 ? Picture.y : Picture.w);
+	away = vec2(fog_spherical_distance(pos), fog_cylindrical_distance(pos));
+	paint = vec4(Color.rgb * bright, mix(float(Look.z) / 255.0, Color.a, PartialTick));
 #ifndef OIT_ALPHA_ONLY
-	vertexColor *= texelFetch(Sampler2, ivec2(Look.xy), 0);
+	paint *= texelFetch(Sampler2, ivec2(Look.xy), 0);
 #endif
 }

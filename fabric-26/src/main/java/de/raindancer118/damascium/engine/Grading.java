@@ -61,8 +61,10 @@ public final class Grading {
 			}
 			copy = new Sheet("Damascium copy", picture.getFormat(), world.width, world.height);
 		}
-		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(picture, copy.texture, 0, 0, 0, 0, 0, world.width, world.height);
-		grade.draw(world.getColorTextureView(), numbers, Read.exact(copy.view), Read.smooth(LIGHTS[0] == null ? copy.view : LIGHTS[0].view));
+		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(picture, copy.texture, 0, 0, 0, 0, 0, world.width,
+				world.height);
+		grade.draw(world.getColorTextureView(), numbers, Read.exact(copy.view),
+				Read.smooth(LIGHTS[0] == null ? copy.view : LIGHTS[0].view));
 	}
 
 	private static void makeRoom(int width, int height) {

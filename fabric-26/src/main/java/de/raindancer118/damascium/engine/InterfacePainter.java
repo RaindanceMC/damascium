@@ -68,7 +68,8 @@ public final class InterfacePainter {
 			int x = (int) Math.floor(left / scale);
 			int y = (int) Math.floor(top / scale);
 			// Minecraft sorts by these, so nothing may stick out
-			var bounds = new ScreenRectangle(x, y, (int) Math.ceil((left + width) / scale) - x, (int) Math.ceil((top + height) / scale) - y);
+			var bounds = new ScreenRectangle(x, y, (int) Math.ceil((left + width) / scale) - x,
+					(int) Math.ceil((top + height) / scale) - y);
 			var scissor = graphics.scissorStack.peek();
 			return new Place(left, top, width, height, scale, scissor, scissor == null ? bounds : scissor.intersection(bounds));
 		}
@@ -169,7 +170,8 @@ public final class InterfacePainter {
 	}
 
 	/** A part of a block's texture. The last four are texels. */
-	public static void block(GuiGraphicsExtractor graphics, TextureAtlasSprite sprite, float x, float y, float w, float h, int left, int top,
+	public static void block(GuiGraphicsExtractor graphics, TextureAtlasSprite sprite, float x, float y, float w, float h, int left,
+			int top,
 			int width, int height) {
 		var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTexture().textureView();
 		float size = sprite.contents().width();

@@ -62,7 +62,8 @@ final class GameState {
 			return "Shader packs need the abilities of OpenGL 4.5, this graphics card has " + glGetString(GL_VERSION);
 		}
 		boolean isUndecided = Minecraft.getInstance().options.preferredGraphicsBackend().get() == PreferredGraphicsApi.DEFAULT;
-		return "Shader packs need OpenGL. " + (isUndecided ? "Restart the game, then it uses that" : "Choose it in the video settings of Minecraft");
+		return "Shader packs need OpenGL. "
+				+ (isUndecided ? "Restart the game, then it uses that" : "Choose it in the video settings of Minecraft");
 	}
 
 	/** What OpenGL says about itself. Without it nothing is drawn, but a pack can still show its settings. */

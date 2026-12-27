@@ -23,7 +23,8 @@ abstract class GlCommandEncoderMixin {
 	@Inject(
 			method = "createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalInt;Lcom/mojang/blaze3d/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/blaze3d/systems/RenderPassBackend;",
 			at = @At("HEAD"))
-	private void damascium$into(Supplier<String> label, GpuTextureView colors, OptionalInt color, GpuTextureView depths, OptionalDouble depth,
+	private void damascium$into(Supplier<String> label, GpuTextureView colors, OptionalInt color, GpuTextureView depths,
+			OptionalDouble depth,
 			CallbackInfoReturnable<?> ci) {
 		GameDraw.into(colors);
 	}

@@ -137,7 +137,8 @@ class MesherTest {
 	/** @return how many quads there were */
 	private static int compare(Place place, int y, BlockModels models, boolean smooth, String what) {
 		BlockTraits.forget(models);
-		var region = new Region(place.level, new MeshStyle(models, smooth, place.blend, null), place.x, y, place.z, place.chunks, new byte[9],
+		var region = new Region(place.level, new MeshStyle(models, smooth, place.blend, null), place.x, y, place.z, place.chunks,
+				new byte[9],
 				new SectionCopies());
 		var mesh = new Mesher().build(region, place.x, y, place.z, Vec3.ZERO);
 		var blocks = place.chunks[4].getSection(y - Place.LOWEST);
@@ -243,7 +244,8 @@ class MesherTest {
 			int y = Place.LOWEST + 1;
 			var far = new byte[9];
 			Arrays.fill(far, Region.BARE);
-			var region = new Region(place.level, new MeshStyle(fancy, true, 0, null), place.x, y, place.z, place.chunks, far, new SectionCopies());
+			var region = new Region(place.level, new MeshStyle(fancy, true, 0, null), place.x, y, place.z, place.chunks, far,
+					new SectionCopies());
 			var mesh = new Mesher().build(region, place.x, y, place.z, Vec3.ZERO);
 			boolean isGrass = block != Blocks.POPPY;
 			assertEquals(isGrass, mesh.total == 0, block::toString);
@@ -310,7 +312,8 @@ class MesherTest {
 			var place = new Place(random, some(random, all, 200), random.nextDouble(), biomes);
 			int y = Place.LOWEST + 1;
 			BlockTraits.forget(fancy);
-			var region = new Region(place.level, new MeshStyle(fancy, true, place.blend, null), place.x, y, place.z, place.chunks, new byte[9],
+			var region = new Region(place.level, new MeshStyle(fancy, true, place.blend, null), place.x, y, place.z, place.chunks,
+					new byte[9],
 					new SectionCopies());
 			region.open(new Region.Cache());
 			var ours = new MeshSink();

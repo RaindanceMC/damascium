@@ -182,7 +182,8 @@ public final class Studio {
 				}
 			}
 			case "report" -> step(0, () -> game.fillReport(new CrashReport("", new Throwable())).getSystemReport().toLineSeparatedString()
-					.lines().filter(row -> row.strip().startsWith("Damascium")).forEach(row -> System.out.println("STUDIO " + row.strip())));
+					.lines().filter(row -> row.strip().startsWith("Damascium"))
+					.forEach(row -> System.out.println("STUDIO " + row.strip())));
 			case "quit" -> step(0, game::stop);
 			default -> System.out.println("STUDIO does not know " + line);
 		}

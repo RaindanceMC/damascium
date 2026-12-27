@@ -35,9 +35,11 @@ final class Paint {
 		return quad(corners, places, light, sprite, quad.tintIndex(), quad.shade(), quad.lightEmission());
 	}
 
-	private static BakedQuad quad(Vector3fc[] corners, long[] places, Direction light, TextureAtlasSprite sprite, int tint, boolean isShaded,
+	private static BakedQuad quad(Vector3fc[] corners, long[] places, Direction light, TextureAtlasSprite sprite, int tint,
+			boolean isShaded,
 			int emission) {
-		return new BakedQuad(corners[0], corners[1], corners[2], corners[3], places[0], places[1], places[2], places[3], tint, light, sprite,
+		return new BakedQuad(corners[0], corners[1], corners[2], corners[3], places[0], places[1], places[2], places[3], tint, light,
+				sprite,
 				isShaded, emission);
 	}
 }

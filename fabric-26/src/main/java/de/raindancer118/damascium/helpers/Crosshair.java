@@ -57,7 +57,8 @@ public final class Crosshair {
 		}
 		boolean isColored = settings.crosshairColor > 0;
 		graphics.innerBlit(isColored ? GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA : GuiPipeline.CROSSHAIR, picture.textureView(),
-				RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST), x - reach, y - reach, x + reach + 1, y + reach + 1, 0, 1, 0, 1,
+				RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST), x - reach, y - reach, x + reach + 1, y + reach + 1, 0, 1,
+				0, 1,
 				isColored ? 0xFF000000 | COLORS[settings.crosshairColor] : -1);
 		return true;
 	}

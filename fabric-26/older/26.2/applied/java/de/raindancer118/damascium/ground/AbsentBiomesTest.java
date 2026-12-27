@@ -25,7 +25,8 @@ class AbsentBiomesTest {
 	}
 
 	private static BelowSurface beneath(Globe planet, SurfaceRules.RuleSource rules, Set<Holder<Biome>> possible) {
-		return new BelowSurface(rules, new WorldGenerationContext(planet.generator, planet.height), Blocks.STONE.defaultBlockState(), BOTTOM,
+		return new BelowSurface(rules, new WorldGenerationContext(planet.generator, planet.height), Blocks.STONE.defaultBlockState(),
+				BOTTOM,
 				TOP, new AbsentBiomes(possible));
 	}
 
@@ -36,7 +37,8 @@ class AbsentBiomesTest {
 		var desert = planet.biome(Biomes.DESERT);
 		var gold = Blocks.GOLD_BLOCK.defaultBlockState();
 		var rules = SurfaceRules.sequence(
-				SurfaceRules.ifTrue(SurfaceRules.isBiome(planet.biomes(), Biomes.DESERT), SurfaceRules.state(Blocks.SANDSTONE.defaultBlockState())),
+				SurfaceRules.ifTrue(SurfaceRules.isBiome(planet.biomes(), Biomes.DESERT),
+						SurfaceRules.state(Blocks.SANDSTONE.defaultBlockState())),
 				SurfaceRules.state(gold));
 		var without = beneath(planet, rules, Set.of(plains));
 		assertEquals(TOP, without.end);

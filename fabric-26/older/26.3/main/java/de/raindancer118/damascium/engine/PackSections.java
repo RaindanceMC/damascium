@@ -12,7 +12,9 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 
-/** Takes the place of the terrain while a shader pack draws it. {@link PackTerrain} is only ready once the pack knows how the picture looks. */
+/**
+ * Takes the place of the terrain while a shader pack draws it. {@link PackTerrain} is only ready once the pack knows how the picture looks.
+ */
 public final class PackSections extends ChunkSectionsToRender {
 	public PackSections() {
 		super(null, 0);

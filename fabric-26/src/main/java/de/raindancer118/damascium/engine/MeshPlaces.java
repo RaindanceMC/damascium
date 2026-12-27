@@ -36,7 +36,10 @@ final class MeshPlaces {
 		return (long) entries / Quads.BLOCK * Integer.BYTES;
 	}
 
-	/** Everything that was sent before has to be there already. @return false if there is no memory left */
+	/**
+	 * Everything that was sent before has to be there already.
+	 * @return false if there is no memory left
+	 */
 	boolean grow(int entries) {
 		return owners.grow(bytes(entries));
 	}

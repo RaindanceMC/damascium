@@ -104,7 +104,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 		var game = Minecraft.getInstance();
 		var settings = Settings.get();
 		var pages = new ArrayList<>(List.of(moreQuality(settings, game), details(settings, game), motion(settings), moreLiving(settings),
-				new Pages(Words.of("page.display"), Icon.DISPLAY, List.of(screen(settings, game.options), corner(settings), notes(settings))),
+				new Pages(Words.of("page.display"), Icon.DISPLAY,
+						List.of(screen(settings, game.options), corner(settings), notes(settings))),
 				engine(settings, game)));
 		if (PackFolder.packs != null) {
 			pages.add(3, PackPages.advanced(settings, PackFolder.packs, openPrepared));
@@ -173,18 +174,23 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 								n -> n == Settings.CLOUDS_OF_WORLD ? Words.of("value.world") : Words.of("unit.blocks", n),
 								() -> settings.cloudHeight, n -> settings.cloudHeight = n),
 						explained("improvedFog", "options.improvedFog.tooltip", options.improvedFog()),
-						explained("improvedTransparency", "options.improvedTransparency.oitWithCloudsInFog.tooltip", options.improvedTransparency())),
+						explained("improvedTransparency", "options.improvedTransparency.oitWithCloudsInFog.tooltip",
+								options.improvedTransparency())),
 				List.of(
 						Option.range("mipmaps", options.mipmapLevels(), 0, 4, 1, true,
 								n -> n == 0 ? Words.of("value.off") : Integer.toString(n), n -> reloadTextures(game)),
-						Option.pick("textureFiltering", options.textureFiltering(), value -> reloadTextures(game), TextureFilteringMethod.NONE,
+						Option.pick("textureFiltering", options.textureFiltering(), value -> reloadTextures(game),
+								TextureFilteringMethod.NONE,
 								TextureFilteringMethod.RGSS, TextureFilteringMethod.ANISOTROPIC),
-						Option.range("anisotropy", options.maxAnisotropyBit(), 1, 3, 1, true, n -> (1 << n) + "×", n -> reloadTextures(game))),
+						Option.range("anisotropy", options.maxAnisotropyBit(), 1, 3, 1, true, n -> (1 << n) + "×",
+								n -> reloadTextures(game))),
 				List.of(
 						Option.pick("chunkUpdates", options.prioritizeChunkUpdates(), value -> {}, PrioritizeChunkUpdates.NONE,
 								PrioritizeChunkUpdates.PLAYER_AFFECTED, PrioritizeChunkUpdates.NEARBY),
-						new Option.Range(Option.name(options.chunkSectionFadeInTime()), explanation("chunkFade", "options.chunkFade.tooltip"), 0,
-								2 * FADE_PARTS, 1, false, n -> n == 0 ? Words.of("value.off") : Words.hundredths(n / (double) FADE_PARTS) + " s",
+						new Option.Range(Option.name(options.chunkSectionFadeInTime()),
+								explanation("chunkFade", "options.chunkFade.tooltip"), 0,
+								2 * FADE_PARTS, 1, false,
+								n -> n == 0 ? Words.of("value.off") : Words.hundredths(n / (double) FADE_PARTS) + " s",
 								() -> (int) Math.round(options.chunkSectionFadeInTime().get() * FADE_PARTS),
 								n -> options.chunkSectionFadeInTime().set(n / (double) FADE_PARTS)),
 						Option.range("menuBlur", options.menuBackgroundBlurriness(), 0, 10, 1, false,
@@ -333,7 +339,6 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						() -> PresetOptions.now(settings).name(), name -> PresetOptions.apply(Preset.valueOf(name), settings)))
 				.toList();
 	}
-
 
 	/** @param none what the start of the slider is called, like {@code all} for its end */
 	static String chunksUpTo(int distance, String none, String all) {
@@ -485,7 +490,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 								n -> n == UNLIMITED_FRAMERATE ? Words.of("unit.unlimited") : n * FRAMERATE_STEP + " FPS",
 								() -> options.framerateLimit().get() / FRAMERATE_STEP,
 								n -> options.framerateLimit().set(n * FRAMERATE_STEP)),
-						Option.pick("inactivity", options.inactivityFpsLimit(), value -> {}, InactivityFpsLimit.MINIMIZED, InactivityFpsLimit.AFK),
+						Option.pick("inactivity", options.inactivityFpsLimit(), value -> {}, InactivityFpsLimit.MINIMIZED,
+								InactivityFpsLimit.AFK),
 						new Option.Range(Option.name(options.gamma()), About.of("brightness"), 0, 100, 1, false, n -> n + " %",
 								() -> (int) Math.round(options.gamma().get() * 100), n -> options.gamma().set(n / 100.0)),
 						own("nightEyes", 0, 100, 5, Pages::percentOrOff, () -> settings.nightEyes, n -> settings.nightEyes = n)),

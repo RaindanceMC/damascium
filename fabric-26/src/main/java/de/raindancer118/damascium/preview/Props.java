@@ -43,7 +43,8 @@ final class Props {
 		place(stand, 215);
 		frame(new BlockPos(Scene.HUT_X + 2, y + 1, Scene.HUT_Z + 2), Direction.NORTH, Items.DIAMOND_PICKAXE);
 		frame(new BlockPos(Scene.HUT_X - 2, y + 1, Scene.HUT_Z + 1), Direction.EAST, Items.COMPASS);
-		var picture = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.PAINTING_VARIANT).get(PaintingVariants.PLANT);
+		var picture = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.PAINTING_VARIANT)
+				.get(PaintingVariants.PLANT);
 		picture.ifPresent(
 				variant -> still(new Painting(level, new BlockPos(Scene.HUT_X - 2, y + 1, Scene.HUT_Z - 1), Direction.EAST, variant)));
 	}

@@ -83,7 +83,8 @@ final class SpriteKinds implements AutoCloseable {
 
 	/** Without the margin that a sprite may have in the atlas, and which only its texture coordinates know. */
 	private KindMap.Patch patch(TextureAtlasSprite sprite, int kind) {
-		return new KindMap.Patch(Math.round(sprite.getU0() * atlasWidth), Math.round(sprite.getV0() * atlasHeight), sprite.contents().width(), sprite.contents().height(), kind);
+		return new KindMap.Patch(Math.round(sprite.getU0() * atlasWidth), Math.round(sprite.getV0() * atlasHeight),
+				sprite.contents().width(), sprite.contents().height(), kind);
 	}
 
 	/** @return what moves in a layer, one bit per kind */

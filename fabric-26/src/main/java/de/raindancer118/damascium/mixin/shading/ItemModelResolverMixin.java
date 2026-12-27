@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemModelResolver.class)
 abstract class ItemModelResolverMixin {
 	@Inject(method = "appendItemLayers", at = @At("HEAD"))
-	private void damascium$note(CallbackInfo ci, @Local(argsOnly = true) ItemStackRenderState into, @Local(argsOnly = true) ItemStack item) {
+	private void damascium$note(CallbackInfo ci, @Local(argsOnly = true) ItemStackRenderState into,
+			@Local(argsOnly = true) ItemStack item) {
 		if (Shading.isOn()) {
 			((ItemOwner) into).damascium$item(item);
 		}

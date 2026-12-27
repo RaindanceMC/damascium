@@ -13,7 +13,8 @@ final class Extras {
 	static void draw(Region region, MeshSink sink) {
 		region.drawExtras((extra, level) -> {
 			var layers = new EnumMap<ChunkSectionLayer, LayerOutput>(ChunkSectionLayer.class);
-			ClientHooks.addAdditionalGeometry(List.of(extra), layer -> layers.computeIfAbsent(layer, its -> new LayerOutput(its, sink)), level,
+			ClientHooks.addAdditionalGeometry(List.of(extra), layer -> layers.computeIfAbsent(layer, its -> new LayerOutput(its, sink)),
+					level,
 					new PoseStack());
 			layers.values().forEach(LayerOutput::finish);
 		});

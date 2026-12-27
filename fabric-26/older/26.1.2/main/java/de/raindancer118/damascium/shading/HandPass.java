@@ -58,7 +58,8 @@ public final class HandPass {
 		if (game.options.bobView().get()) {
 			renderer.bobView(Features.camera(), bobbing);
 		}
-		Features.setView(bobbing.last().pose(), new Matrix4f().scale(1, 1, DEPTH).mul(Features.projectionOfHand()), ProjectionType.PERSPECTIVE);
+		Features.setView(bobbing.last().pose(), new Matrix4f().scale(1, 1, DEPTH).mul(Features.projectionOfHand()),
+				ProjectionType.PERSPECTIVE);
 		solid = solidPart;
 		try {
 			hands.renderHandsWithItems(partialTick, new PoseStack(), Features.storage(), game.player,

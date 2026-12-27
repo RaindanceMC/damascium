@@ -8,7 +8,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Tells the shader pack which letters are a name, many packs draw those brighter. What is noted down remembers it, see {@link SubmitsMixin}. */
+/**
+ * Tells the shader pack which letters are a name, many packs draw those brighter. What is noted down remembers it, see
+ * {@link SubmitsMixin}.
+ */
 @Mixin(SubmitNodeCollection.class)
 abstract class NameTagMixin {
 	@Unique

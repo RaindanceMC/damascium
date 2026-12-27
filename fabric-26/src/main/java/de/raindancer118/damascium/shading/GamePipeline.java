@@ -86,7 +86,8 @@ final class GamePipeline {
 	}
 
 	private static String text(String file, Set<String> flags) {
-		return "rendertype_" + (flags.contains("IS_GRAYSCALE") ? "text_intensity" : file) + (flags.contains("AFFECTED_BY_FOG_AND_LIGHT") ? "" : "_see_through");
+		return "rendertype_" + (flags.contains("IS_GRAYSCALE") ? "text_intensity" : file)
+				+ (flags.contains("AFFECTED_BY_FOG_AND_LIGHT") ? "" : "_see_through");
 	}
 
 	String getName() {

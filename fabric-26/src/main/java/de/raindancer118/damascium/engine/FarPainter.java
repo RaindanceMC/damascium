@@ -113,8 +113,8 @@ public final class FarPainter {
 	}
 
 	/**
-	 * Before {@link #draw}, which sends it together with the rest. It gets drawn after the water nearby and closes the gaps between that and
-	 * the water behind it. See docs/proof/horizon.md, 4.
+	 * Before {@link #draw}, which sends it together with the rest. It gets drawn after the water nearby and closes the gaps between that
+	 * and the water behind it. See docs/proof/horizon.md, 4.
 	 */
 	public void drawBorder(Lists lists, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		draws.begin(view, projection, camera);

@@ -269,7 +269,8 @@ public final class PhotoScreen extends Screen {
 			isTurning = true;
 			return true;
 		}
-		return event.isLeftMouse() && areas.click(Canvas.toUnits(event.x()), Canvas.toUnits(event.y())) || super.mouseClicked(event, isDouble);
+		return event.isLeftMouse() && areas.click(Canvas.toUnits(event.x()), Canvas.toUnits(event.y()))
+				|| super.mouseClicked(event, isDouble);
 	}
 
 	@Override

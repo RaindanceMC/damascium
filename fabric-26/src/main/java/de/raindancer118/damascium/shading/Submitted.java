@@ -33,7 +33,8 @@ public final class Submitted {
 	/** @return the runs of vertices that are drawn in their order, counted in the indices that they get */
 	public static List<VertexMarks.Run> byIndex(List<VertexMarks.Run> runs, PrimitiveTopology topology) {
 		return runs.size() > 1 && (topology == PrimitiveTopology.QUADS || topology == PrimitiveTopology.LINES)
-				? VertexMarks.byIndex(runs, VERTICES_PER_QUAD, INDICES_PER_QUAD) : runs;
+				? VertexMarks.byIndex(runs, VERTICES_PER_QUAD, INDICES_PER_QUAD)
+				: runs;
 	}
 
 	/**
@@ -44,7 +45,8 @@ public final class Submitted {
 	 * @param sort writes the indices
 	 * @return the same runs, counted in the sorted indices
 	 */
-	public static List<VertexMarks.Run> sort(List<VertexMarks.Run> runs, MeshData.SortState state, ByteBuffer to, Consumer<ByteBuffer> sort) {
+	public static List<VertexMarks.Run> sort(List<VertexMarks.Run> runs, MeshData.SortState state, ByteBuffer to,
+			Consumer<ByteBuffer> sort) {
 		if (runs.size() < 2) {
 			sort.accept(to);
 			return runs;

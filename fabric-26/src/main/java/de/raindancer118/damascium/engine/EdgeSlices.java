@@ -4,8 +4,8 @@ import java.util.Arrays;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Finds out in which directions sections reach the place where terrain ends, and how far up and down. The wall of {@link NearEdge} only
- * has to stand there. See docs/proof/horizon.md, 6. What edge.csh does for others the processor does here, because it knows all boxes.
+ * Finds out in which directions sections reach the place where terrain ends, and how far up and down. The wall of {@link NearEdge} only has
+ * to stand there. See docs/proof/horizon.md, 6. What edge.csh does for others the processor does here, because it knows all boxes.
  */
 final class EdgeSlices {
 	/** As in slices.glsl, like {@link #STEPS}. */

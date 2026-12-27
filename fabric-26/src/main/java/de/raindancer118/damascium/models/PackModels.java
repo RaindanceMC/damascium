@@ -207,7 +207,8 @@ public final class PackModels {
 	}
 
 	/** Adds what has another texture than the rest. */
-	public static <S extends LivingEntityRenderState> void paint(Model<? super S> model, S state, PoseStack pose, SubmitNodeCollector collector) {
+	public static <S extends LivingEntityRenderState> void paint(Model<? super S> model, S state, PoseStack pose,
+			SubmitNodeCollector collector) {
 		var rig = rig(model);
 		if (rig == null) {
 			return;

@@ -78,17 +78,20 @@ final class LandPages {
 	private static List<Option<?>> colorOfLand(Settings settings) {
 		return List.of(
 				Pages.own("horizonColor", 0, 200, 5, n -> n + " %", () -> settings.horizonColor, n -> settings.horizonColor = n),
-				Pages.own("horizonBrightness", 50, 150, 5, n -> n + " %", () -> settings.horizonBrightness, n -> settings.horizonBrightness = n),
+				Pages.own("horizonBrightness", 50, 150, 5, n -> n + " %", () -> settings.horizonBrightness,
+						n -> settings.horizonBrightness = n),
 				Pages.own("horizonWarmth", -100, 100, 10, n -> n > 0 ? "+" + n + " %" : n + " %", () -> settings.horizonWarmth,
 						n -> settings.horizonWarmth = n));
 	}
 
 	private static List<Option<?>> farWater(Settings settings) {
 		return List.of(
-				Pages.own("horizonClearness", 0, 200, 5, n -> n + " %", () -> settings.horizonClearness, n -> settings.horizonClearness = n),
+				Pages.own("horizonClearness", 0, 200, 5, n -> n + " %", () -> settings.horizonClearness,
+						n -> settings.horizonClearness = n),
 				Pages.own("horizonWaves", 0, 200, 5, n -> n == 0 ? Words.of("value.likeNearby") : n + " %", () -> settings.horizonWaves,
 						n -> settings.horizonWaves = n),
 				Pages.own("horizonWaveSize", 50, 300, 10, n -> n + " %", () -> settings.horizonWaveSize, n -> settings.horizonWaveSize = n),
-				Pages.own("horizonWaveSpeed", 0, 300, 10, n -> n + " %", () -> settings.horizonWaveSpeed, n -> settings.horizonWaveSpeed = n));
+				Pages.own("horizonWaveSpeed", 0, 300, 10, n -> n + " %", () -> settings.horizonWaveSpeed,
+						n -> settings.horizonWaveSpeed = n));
 	}
 }

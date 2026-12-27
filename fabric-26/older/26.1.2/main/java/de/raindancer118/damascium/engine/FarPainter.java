@@ -149,7 +149,8 @@ public final class FarPainter {
 
 	private static RenderPipeline of(Kind kind, int parts) {
 		return OURS.computeIfAbsent(parts << 2 | kind.ordinal(), any -> {
-			var minecrafts = (kind == Kind.SOLID || kind == Kind.PLANTS ? ChunkSectionLayer.SOLID : ChunkSectionLayer.TRANSLUCENT).pipeline();
+			var minecrafts = (kind == Kind.SOLID || kind == Kind.PLANTS ? ChunkSectionLayer.SOLID : ChunkSectionLayer.TRANSLUCENT)
+					.pipeline();
 			var builder = PipelineCopy.from(minecrafts)
 					.withLocation(Identifier.fromNamespaceAndPath("damascium",
 							minecrafts.getLocation().getPath() + "_far_" + kind.name().toLowerCase(Locale.ROOT) + Mood.suffix(parts)))
@@ -169,8 +170,8 @@ public final class FarPainter {
 	}
 
 	/**
-	 * Before {@link #draw}, which sends it together with the rest. It gets drawn after the water nearby and closes the gaps between that and
-	 * the water behind it. See docs/proof/horizon.md, 4.
+	 * Before {@link #draw}, which sends it together with the rest. It gets drawn after the water nearby and closes the gaps between that
+	 * and the water behind it. See docs/proof/horizon.md, 4.
 	 */
 	public void drawBorder(Lists lists, Matrix4f view, Matrix4f projection, Vec3 camera) {
 		draws.begin(view, projection, camera);
@@ -249,7 +250,8 @@ public final class FarPainter {
 		fit(minecrafts.getWidth(0), minecrafts.getHeight(0));
 		var encoder = RenderSystem.getDevice().createCommandEncoder();
 		var exact = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
-		try (var pass = encoder.createRenderPass(() -> "Damascium far terrain", color, OptionalInt.empty(), depthView, OptionalDouble.of(1))) {
+		try (var pass = encoder.createRenderPass(() -> "Damascium far terrain", color, OptionalInt.empty(), depthView,
+				OptionalDouble.of(1))) {
 			pass.setPipeline(BEGIN);
 			pass.bindTexture(DEPTH, minecrafts, exact);
 			pass.draw(0, 3);

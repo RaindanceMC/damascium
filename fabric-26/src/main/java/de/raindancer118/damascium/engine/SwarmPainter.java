@@ -87,7 +87,8 @@ public final class SwarmPainter {
 			room = Math.max(256, Integer.highestOneBit(count) << 1);
 			entries = device.createBuffer(() -> "Damascium swarm", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, (long) room * BYTES);
 		}
-		device.createCommandEncoder().writeToBuffer(entries.slice(0, (long) count * BYTES), MemoryUtil.memByteBuffer(memory, count * BYTES));
+		device.createCommandEncoder().writeToBuffer(entries.slice(0, (long) count * BYTES),
+				MemoryUtil.memByteBuffer(memory, count * BYTES));
 	}
 
 	/** @param layer whose blending and depth it gets */
@@ -107,9 +108,10 @@ public final class SwarmPainter {
 		pass.draw(corners, count, 0, 0);
 	}
 
-	private RenderPipeline like(RenderPipeline minecrafts) {
+	RenderPipeline like(RenderPipeline minecrafts) {
 		var builder = RenderPipeline.builder(Pipelines.everythingOf(minecrafts))
-				.withLocation(Identifier.fromNamespaceAndPath("damascium", minecrafts.getLocation().getPath() + (isCube ? "_cubes" : "_swarm")))
+				.withLocation(
+						Identifier.fromNamespaceAndPath("damascium", minecrafts.getLocation().getPath() + (isCube ? "_cubes" : "_swarm")))
 				.withVertexShader(SHADER).withFragmentShader(SHADER).withVertexBinding(0, ENTRY)
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES).withCull(false);
 		return (isCube ? builder.withShaderDefine("CUBE") : builder).build();

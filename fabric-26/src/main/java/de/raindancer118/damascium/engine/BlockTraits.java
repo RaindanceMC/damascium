@@ -115,7 +115,8 @@ public final class BlockTraits {
 		layer = pack == null || filled ? usual : pack.layer(state, usual);
 		mark = pack == null ? 0 : pack.mark(state);
 		liquidMark = pack == null || !fluid ? 0 : pack.liquidMark(state);
-		this.filled = !filled && block instanceof LeavesBlock && !drawsItself && coversAllSides() ? new BlockTraits(state, models, pack, true)
+		this.filled = !filled && block instanceof LeavesBlock && !drawsItself && coversAllSides()
+				? new BlockTraits(state, models, pack, true)
 				: this;
 		leaves = filled || this.filled != this;
 		bushy = BlockLooks.isBushy(model);

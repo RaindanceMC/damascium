@@ -40,7 +40,8 @@ final class GlCard extends ComputeDevice {
 	/** @return null with anything else or if it is too old, see {@link ComputeDevice#of} */
 	static GlCard open(GpuDevice device) {
 		if (last == null || last.device != device) {
-			last = device instanceof FrontendGpuDevice frontend && frontend.backend instanceof GlDevice && isAble() ? new GlCard(device) : null;
+			last = device instanceof FrontendGpuDevice frontend && frontend.backend instanceof GlDevice && isAble() ? new GlCard(device)
+					: null;
 		}
 		return last;
 	}

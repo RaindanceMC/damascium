@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import net.minecraft.SharedConstants;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.oit.OitStage;
@@ -73,9 +74,11 @@ class PipelinesTest {
 		settings.sunlight = settings.waterMirror = settings.plantSway = atmosphere;
 		settings.heldLight = atmosphere / 50;
 		try {
-			var ours = Pipelines.withOurs(List.of()).stream().filter(pipeline -> pipeline.getLocation().getNamespace().equals("damascium")).toList();
+			var ours = Pipelines.withOurs(List.of()).stream().filter(pipeline -> pipeline.getLocation().getNamespace().equals("damascium"))
+					.toList();
 			var usual = isOpenGl() ? "_far_solid" : "_listed";
-			for (var part : atmosphere > 0 ? List.of("_far_solid_air", "_air_mirror_lamps", "_air_sway_lamps") : List.of("_far_solid", usual)) {
+			for (var part : atmosphere > 0 ? List.of("_far_solid_air", "_air_mirror_lamps", "_air_sway_lamps")
+					: List.of("_far_solid", usual)) {
 				assertTrue(ours.stream().anyMatch(pipeline -> pipeline.getLocation().getPath().endsWith(part)), part);
 			}
 			for (var pipeline : ours) {
@@ -109,6 +112,22 @@ class PipelinesTest {
 		}
 		assertEquals(needed, ours);
 		assertEquals(needed.size(), ours.stream().map(RenderPipeline::getLocation).distinct().count(), "every one has its own name");
+	}
+
+	/** Nobody asks for these before the first leaf falls. */
+	@ParameterizedTest
+	@ValueSource(booleans = {false, true})
+	void theCardTakesSwarms(boolean isCube) {
+		var swarm = new SwarmPainter(isCube);
+		compiles(swarm.like(SingleQuadParticle.Layer.OPAQUE_TERRAIN.pipeline()));
+		compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN.pipeline()));
+		for (var stage : OitStage.values()) {
+			compiles(swarm.like(SingleQuadParticle.Layer.TRANSLUCENT_TERRAIN.oitPipelineSet().getPipeline(stage)));
+		}
+	}
+
+	private static void compiles(RenderPipeline pipeline) {
+		assertNotNull(RenderSystem.getCompiledPipelineNullable(pipeline), pipeline.getLocation()::toString);
 	}
 
 	@Test

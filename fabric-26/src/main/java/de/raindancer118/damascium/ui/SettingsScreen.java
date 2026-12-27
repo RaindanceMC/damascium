@@ -486,7 +486,8 @@ public final class SettingsScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean isDouble) {
-		return event.isLeftMouse() && areas.click(Canvas.toUnits(event.x()), Canvas.toUnits(event.y())) || super.mouseClicked(event, isDouble);
+		return event.isLeftMouse() && areas.click(Canvas.toUnits(event.x()), Canvas.toUnits(event.y()))
+				|| super.mouseClicked(event, isDouble);
 	}
 
 	@Override

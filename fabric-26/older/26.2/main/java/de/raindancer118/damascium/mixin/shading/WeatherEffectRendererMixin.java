@@ -18,7 +18,9 @@ abstract class WeatherEffectRendererMixin {
 		Frame.stage(RenderStage.RAIN_SNOW);
 	}
 
-	@ModifyExpressionValue(method = "render*", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/GameRenderState;useShaderTransparency()Z"))
+	@ModifyExpressionValue(
+			method = "render*",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/state/GameRenderState;useShaderTransparency()Z"))
 	private boolean damascium$rainDepth(boolean isWritten) {
 		return isWritten || Frame.hasDeepRain();
 	}

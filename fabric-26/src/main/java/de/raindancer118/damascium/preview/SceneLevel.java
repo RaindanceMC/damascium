@@ -46,7 +46,8 @@ public final class SceneLevel extends ClientLevel {
 	@SuppressWarnings("unchecked")
 	SceneLevel(SceneConnection connection, Scene scene, LevelExtractor extractor) {
 		super(connection, new ClientLevelData(Difficulty.PEACEFUL, false, false), Level.OVERWORLD,
-				connection.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD), 2, 2, extractor,
+				connection.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD), 2, 2,
+				extractor,
 				Scene.SEA + 1);
 		this.connection = connection;
 		this.scene = scene;

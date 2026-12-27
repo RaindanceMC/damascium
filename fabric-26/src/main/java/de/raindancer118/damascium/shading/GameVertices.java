@@ -11,8 +11,8 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * Tells the graphics card where the vertices of Minecraft are. Its own arrays only know what its own shaders read, and in the order of those.
- * Here each element has the number that it has in the format, like {@link Sources#attributes} has it.
+ * Tells the graphics card where the vertices of Minecraft are. Its own arrays only know what its own shaders read, and in the order of
+ * those. Here each element has the number that it has in the format, like {@link Sources#attributes} has it.
  */
 final class GameVertices {
 	private static final Map<VertexFormat, GameVertices> ALL = new IdentityHashMap<>();
@@ -28,7 +28,8 @@ final class GameVertices {
 			if (GlConst.isGlFormatInteger(parts)) {
 				glVertexArrayAttribIFormat(id, place, GlConst.glFormatChannelCount(parts), type, element.offset());
 			} else {
-				glVertexArrayAttribFormat(id, place, GlConst.glFormatChannelCount(parts), type, GlConst.isFormatNormalized(element.format()),
+				glVertexArrayAttribFormat(id, place, GlConst.glFormatChannelCount(parts), type,
+						GlConst.isFormatNormalized(element.format()),
 						element.offset());
 			}
 			glVertexArrayAttribBinding(id, place, 0);
@@ -46,8 +47,8 @@ final class GameVertices {
 	}
 
 	/**
-	 * The array has to be bound before its buffers change. The thread of NVIDIA's driver otherwise misses the indices and looks for them in the
-	 * memory of the game, where it finds nothing or crashes.
+	 * The array has to be bound before its buffers change. The thread of NVIDIA's driver otherwise misses the indices and looks for them in
+	 * the memory of the game, where it finds nothing or crashes.
 	 *
 	 * @param indices 0 without any
 	 */

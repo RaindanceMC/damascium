@@ -10,7 +10,8 @@ import net.minecraft.resources.Identifier;
 
 /** Rain and snow that leave their depth behind. Minecraft itself no longer needs that, but some packs ask for it. */
 public final class DeepRain {
-	private static final RenderPipeline USUAL = RenderPipelines.particle(new RenderPipelines.ParticleParameters(ParticleRenderPipelineVariant.WEATHER, null));
+	private static final RenderPipeline USUAL = RenderPipelines
+			.particle(new RenderPipelines.ParticleParameters(ParticleRenderPipelineVariant.WEATHER, null));
 	public static final RenderPipeline PIPELINE = PipelineCopy.from(USUAL)
 			.withLocation(Identifier.fromNamespaceAndPath("damascium", "deep_rain")).withVertexBinding(0, DefaultVertexFormat.PARTICLE)
 			.withDepthStencilState(new DepthStencilState(USUAL.getDepthStencilState().depthTest(), true)).build();

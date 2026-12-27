@@ -20,7 +20,10 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Vector3f;
 
-/** The looks of blocks for somebody who only wants to know what is left of them far away. Good for one set of textures, and for several threads. */
+/**
+ * The looks of blocks for somebody who only wants to know what is left of them far away. Good for one set of textures, and for several
+ * threads.
+ */
 public final class FarModels {
 	private static final int SIDES = 6;
 
@@ -55,7 +58,8 @@ public final class FarModels {
 	/** @return null for a moment while the game exchanges all textures */
 	private static TextureAtlasSprite missing() {
 		try {
-			return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(MissingTextureAtlasSprite.getLocation());
+			return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS)
+					.getSprite(MissingTextureAtlasSprite.getLocation());
 		} catch (IllegalStateException exchanging) {
 			return null;
 		}
@@ -110,7 +114,8 @@ public final class FarModels {
 			lowV = Math.min(lowV, v);
 			highV = Math.max(highV, v);
 		}
-		return new Face(BlockModels.sprite(quad), normal, lowU, lowV, highU, highV, quad.direction().get3DDataValue(), BlockModels.tint(quad),
+		return new Face(BlockModels.sprite(quad), normal, lowU, lowV, highU, highV, quad.direction().get3DDataValue(),
+				BlockModels.tint(quad),
 				Version.brightAs(quad) != Direction.UP, alpha(layer));
 	}
 

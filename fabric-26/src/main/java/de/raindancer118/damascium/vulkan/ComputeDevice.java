@@ -4,8 +4,8 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
 
 /**
- * Minecraft's graphics card beyond what Minecraft's own interface offers: storage buffers and compute. The backends are not meant for others
- * and change with every drop, so nothing outside of this package names their classes.
+ * Minecraft's graphics card beyond what Minecraft's own interface offers: storage buffers and compute. The backends are not meant for
+ * others and change with every drop, so nothing outside of this package names their classes.
  */
 public abstract class ComputeDevice {
 	/** Goes with Minecraft's kinds of use for a buffer, which end far below. OpenGL needs no word about it. */
