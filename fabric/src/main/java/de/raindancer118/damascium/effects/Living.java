@@ -11,23 +11,26 @@ import java.util.List;
  */
 public record Living(boolean gustyRain, boolean roofDrops, boolean fineSplashes, boolean waterCrowns, boolean boatWaves,
 		boolean waterfallMist, int fallingLeaves, boolean pollen, int fireflies, boolean moths, boolean fireSparks, boolean caveDust,
-		boolean lavaBubbles, boolean driftingSand, boolean oreGlints, int blockPieces, boolean mobPieces, boolean swingingDoors,
+		boolean lavaBubbles, boolean driftingSand, boolean oreGlints, boolean portalMotes, int blockPieces, boolean mobPieces,
+		boolean swingingDoors,
 		boolean swayingLanterns, boolean flatItems) {
 	/** The usual value of everything that has a slider. */
 	public static final int USUAL = 100;
 
 	public static final Living NONE = new Living(false, false, false, false, false, false, 0, false, 0, false, false, false, false, false,
-			false, 0, false, false, false, false);
+			false, false, 0, false, false, false, false);
 	/** What nobody has to get used to: no motion that Minecraft does not have. */
 	public static final Living SOME = new Living(false, true, true, true, true, true, 50, false, USUAL, false, true, false, true, false,
-			false, USUAL, false, false, false, false);
+			false, true, USUAL, false, false, false, false);
 	public static final Living ALL = new Living(true, true, true, true, true, true, USUAL, true, USUAL, true, true, true, true, true, true,
+			true,
 			USUAL, true, true, true, true);
 
 	public static Living of(Settings settings) {
 		return new Living(settings.gustyRain, settings.roofDrops, settings.fineSplashes, settings.waterCrowns, settings.boatWaves,
 				settings.waterfallMist, settings.fallingLeaves, settings.pollen, settings.fireflies, settings.moths, settings.fireSparks,
-				settings.caveDust, settings.lavaBubbles, settings.driftingSand, settings.oreGlints, settings.blockPieces,
+				settings.caveDust, settings.lavaBubbles, settings.driftingSand, settings.oreGlints, settings.portalMotes,
+				settings.blockPieces,
 				settings.mobPieces, settings.swingingDoors, settings.swayingLanterns, settings.flatItems);
 	}
 
@@ -47,6 +50,7 @@ public record Living(boolean gustyRain, boolean roofDrops, boolean fineSplashes,
 		settings.lavaBubbles = lavaBubbles;
 		settings.driftingSand = driftingSand;
 		settings.oreGlints = oreGlints;
+		settings.portalMotes = portalMotes;
 		settings.blockPieces = blockPieces;
 		settings.mobPieces = mobPieces;
 		settings.swingingDoors = swingingDoors;

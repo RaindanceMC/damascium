@@ -79,7 +79,7 @@ enum Site {
 		@Override
 		boolean mayBe(BlockState state) {
 			return state.getLightEmission() >= BRIGHT && state.getFluidState().isEmpty() && !(state.getBlock() instanceof BaseFireBlock)
-					&& !state.is(Blocks.NETHER_PORTAL);
+					&& !PORTAL.mayBe(state);
 		}
 
 		@Override
@@ -159,6 +159,17 @@ enum Site {
 			}
 			return false;
 		}
+	},
+	PORTAL {
+		@Override
+		boolean mayBe(BlockState state) {
+			return state.is(Blocks.NETHER_PORTAL) || state.is(Blocks.END_PORTAL) || state.is(Blocks.END_GATEWAY);
+		}
+
+		@Override
+		boolean isGood(Level level, BlockState state, BlockPos.MutableBlockPos pos) {
+			return true;
+		}
 	};
 
 	static final Site[] ALL = values();
@@ -192,10 +203,15 @@ enum Site {
 	}
 
 	private static boolean isFree(Level level, BlockPos.MutableBlockPos pos, int x, int y, int z) {
-		var state = level.getBlockState(pos.move(x, y, z));
-		boolean isFree = state.isAir() || state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
+		boolean isFree = isOpen(level, pos.move(x, y, z));
 		pos.move(-x, -y, -z);
 		return isFree;
+	}
+
+	/** Whether something small can fly there. */
+	static boolean isOpen(Level level, BlockPos pos) {
+		var state = level.getBlockState(pos);
+		return state.isAir() || state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
 	}
 
 	private static boolean isUnderSky(Level level, BlockPos pos) {

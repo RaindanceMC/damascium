@@ -62,6 +62,9 @@ final class Terrarium {
 			"fill ~0 ~-2 ~13 ~4 ~-1 ~17 minecraft:lava",
 			"fill ~2 ~ ~-1 ~2 ~1 ~-1 minecraft:oak_fence",
 			"setblock ~2 ~2 ~-1 minecraft:lantern");
+	private static final List<String> PORTAL = List.of(
+			"fill ~-30 ~-1 ~-3 ~-27 ~3 ~-3 minecraft:obsidian",
+			"fill ~-29 ~ ~-3 ~-28 ~2 ~-3 minecraft:nether_portal[axis=x]");
 	/** Below everything else, with ores in its walls. */
 	private static final List<String> CAVE = List.of(
 			"fill ~-10 ~-30 ~-10 ~10 ~-18 ~10 minecraft:stone",
@@ -80,7 +83,7 @@ final class Terrarium {
 	static void build() {
 		Show.step(2, () -> Garden.command("gamemode spectator @a"));
 		Show.step(6, () -> look("~0 ~8 ~-2 0 20"));
-		for (var part : List.of(GROUND, TREES, WATER, HOUSE, FIRE, CAVE)) {
+		for (var part : List.of(GROUND, TREES, WATER, HOUSE, FIRE, PORTAL, CAVE)) {
 			Show.step(1.5, () -> part.forEach(Garden::command));
 		}
 		// The water has to get down
@@ -107,6 +110,7 @@ final class Terrarium {
 		compare(own, "swayingLanterns", "~13 ~3 ~-2 0 -5", "time set 6000", on -> own.swayingLanterns = on);
 		compare(own, "caveDust", "~-3 ~-25 ~0 -90 5", "time set 6000", on -> own.caveDust = on);
 		compare(own, "oreGlints", "~-3 ~-25 ~0 -90 5", "time set 6000", on -> own.oreGlints = on);
+		compare(own, "portalMotes", "~-28 ~1 ~2 180 5", "time set 18000", on -> own.portalMotes = on);
 		Show.step(8, () -> Garden.command("weather rain"));
 		compare(own, "gustyRain", "~10 ~4 ~-4 20 0", "time set 6000", on -> own.gustyRain = on);
 		compare(own, "roofDrops", "~10 ~4 ~-4 20 0", "time set 6000", on -> own.roofDrops = on);

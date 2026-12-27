@@ -33,7 +33,7 @@ public final class Effects {
 
 	static final List<Source> SOURCES = List.of(new Rainfall(), new Eaves(), new Waterfalls(), new LeafFall(), new NightLife.Fireflies(),
 			new NightLife.Moths(), new AirMotes.Pollen(), new AirMotes.CaveDust(), new AirMotes.Sand(), new Embers.Sparks(),
-			new Embers.LavaBubbles(), new Glints(), new Sway());
+			new Embers.LavaBubbles(), new Glints(), new Portals(), new Sway());
 
 	private static final Swarm[] SWARMS = {SOFT, SOLID, PIECES, PLAIN_PIECES};
 	private static final Sites SITES = new Sites(Site::of);

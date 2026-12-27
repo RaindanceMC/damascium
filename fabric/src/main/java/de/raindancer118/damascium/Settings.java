@@ -252,6 +252,7 @@ public final class Settings {
 	public boolean lavaBubbles = false;
 	public boolean driftingSand = false;
 	public boolean oreGlints = false;
+	public boolean portalMotes = false;
 	public int blockPieces = 0;
 	public boolean mobPieces = false;
 	public boolean swingingDoors = false;

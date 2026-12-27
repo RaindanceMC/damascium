@@ -427,7 +427,8 @@ record Pages(String name, String note, Icon icon, List<List<Option<?>>> groups, 
 						own("moths", () -> settings.moths, on -> settings.moths = on),
 						own("caveDust", () -> settings.caveDust, on -> settings.caveDust = on),
 						own("lavaBubbles", () -> settings.lavaBubbles, on -> settings.lavaBubbles = on),
-						own("oreGlints", () -> settings.oreGlints, on -> settings.oreGlints = on))));
+						own("oreGlints", () -> settings.oreGlints, on -> settings.oreGlints = on),
+						own("portalMotes", () -> settings.portalMotes, on -> settings.portalMotes = on))));
 	}
 
 	/**
