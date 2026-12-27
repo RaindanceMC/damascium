@@ -168,10 +168,10 @@ public final class Duel {
 				lastBusy = now;
 			}
 			calmFrames = built ? calmFrames + 1 : 0;
-			if (calmFrames < 60 && now - worldStart < 120e9) {
+			if (!isCalm(now) && now - worldStart < 120e9) {
 				if (now - worldStart > 20e9 * (complaints + 1)) {
 					complaints++;
-					System.out.println("DUEL still waits for the world"
+					System.out.println("DUEL still waits for the world, " + calmFrames + " calm frames"
 							+ (Loader.isLoaded("damascium") ? ", " + Switches.sections() : ""));
 				}
 				return;
@@ -504,6 +504,11 @@ public final class Duel {
 			seconds(1);
 			awaitChunks(spot, tries - 1);
 		});
+	}
+
+	/** Without a graphics card 60 frames take so long that grass and water keep changing some block meanwhile. */
+	private static boolean isCalm(long now) {
+		return calmFrames >= 60 || calmFrames >= 3 && now - Math.max(lastBusy, worldStart) > 3e9;
 	}
 
 	private static void awaitWorld() {
