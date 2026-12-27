@@ -5,9 +5,15 @@
   "name": "Damascium",
   "description": "Makes Minecraft and its servers run faster and leaves the picture as it is. Replaces Sodium, Iris, FerriteCore, ImmediatelyFast, Lithium and ModernFix.",
   "authors": ["Raindancer118"],
+  "contact": {
+    "homepage": "https://github.com/RaindanceMC/damascium",
+    "sources": "https://github.com/RaindanceMC/damascium",
+    "issues": "https://github.com/RaindanceMC/damascium/issues"
+  },
   "license": ["LicenseRef-Damascium", "LGPL-3.0-only"],
   "icon": "icon.png",
   "environment": "*",
+  "entrypoints": { "modmenu": ["de.raindancer118.damascium.platform.ModMenu"] },
   "mixins": [
     "damascium.mixins.json",
     "damascium.effects.mixins.json",

@@ -48,6 +48,8 @@ dependencies {
 	modCompileOnly fabricApi.module('fabric-rendering-fluids-v1', project.fabric_api_version)
 	// Shader packs draw its far terrain
 	compileOnly "maven.modrinth:distanthorizonsapi:${project.distanthorizons_api_version}"
+	// Its list of mods opens the settings
+	modCompileOnly("maven.modrinth:modmenu:${project.modmenu_version}") { transitive = false }
 	duelMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

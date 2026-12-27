@@ -151,6 +151,8 @@ processResources {
 	def fabric = new JsonSlurper().parse(file("$shared/main/resources/fabric.mod.json"))
 	def values = [
 		version: project.version,
+		homepage: fabric.contact.homepage,
+		issues: fabric.contact.issues,
 		mixins: fabric.mixins.collect { "[[mixins]]\nconfig = \"$it\"" }.join('\n\n'),
 		// Embeddium only exists here
 		conflicts: (fabric.breaks.keySet() + 'embeddium').collect {
