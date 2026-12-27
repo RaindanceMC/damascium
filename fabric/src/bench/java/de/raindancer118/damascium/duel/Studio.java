@@ -132,6 +132,9 @@ public final class Studio {
 				if (REOPENED.contains(parts[0])) {
 					Horizon.restart();
 				}
+				if (parts[0].equals("renderer")) {
+					game.levelRenderer.allChanged();
+				}
 			});
 			case "key" -> Show.step(PAUSE, () -> press(game, Integer.parseInt(parts[0])));
 			case "command" -> Show.step(PAUSE, () -> Duel.command(rest));
