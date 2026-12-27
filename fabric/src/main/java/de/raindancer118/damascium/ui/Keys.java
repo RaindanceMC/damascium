@@ -53,6 +53,11 @@ public final class Keys {
 		return ZOOM.isDown();
 	}
 
+	/** @return whether this is the key that opens the photo mode */
+	static boolean isPhoto(int key, int scan) {
+		return PHOTO.matches(key, scan);
+	}
+
 	/** Called while no screen is open. As long as nobody can draw with packs, those for them do nothing. */
 	public static void handle(Minecraft game) {
 		while (PHOTO.consumeClick()) {

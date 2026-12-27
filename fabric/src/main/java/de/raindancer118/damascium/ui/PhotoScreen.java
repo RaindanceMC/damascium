@@ -292,6 +292,10 @@ public final class PhotoScreen extends Screen {
 			askForPicture();
 			return true;
 		}
+		if (Keys.isPhoto(key, scan)) {
+			onClose();
+			return true;
+		}
 		// Flies up, and must not press anything meanwhile
 		return key == GLFW.GLFW_KEY_SPACE || super.keyPressed(key, scan, modifiers);
 	}
