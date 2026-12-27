@@ -351,6 +351,25 @@ class TranslatorTest {
 		assertNull(translate(VERTEX, "void main() { gl_FragColor = vec4(1); }").depthOnly());
 	}
 
+	/** The sky, for example, is finished long before the terrain. */
+	@Test
+	void picturesThatNobodyChangesMayBeRead() throws Exception {
+		String fragment = """
+				#version 430 compatibility
+				uniform sampler2D colortex3; uniform sampler2D gaux4; uniform sampler2D depthtex1; layout(rgba8) uniform readonly image2D colorimg5; out vec4 color;
+				void main() { color = LOOK; }""";
+		var looks = Map.of("colortex3", "texture(colortex3, vec2(0))", "gaux4", "texture(gaux4, vec2(0))", "depthtex1",
+				"texture(depthtex1, vec2(0))", "colorimg5", "imageLoad(colorimg5, ivec2(0))");
+		for (var changed : looks.keySet()) {
+			for (var look : looks.entrySet()) {
+				var inputs = Inputs.game(EnumSet.allOf(Inputs.Attribute.class)).depthFirst().changing(changed::equals);
+				var shader = translate(inputs, AlphaTest.OFF,
+						Map.of(Stage.VERTEX, VERTEX, Stage.FRAGMENT, fragment.replace("LOOK", look.getValue())));
+				assertEquals(look.getKey().equals(changed), shader.depthOnly() == null, look.getKey() + " while " + changed + " changes");
+			}
+		}
+	}
+
 	/** With outputs of every kind, and one that the pack never writes. */
 	@Test
 	void hiddenPixelsLoseTheirColorsOnly() throws Exception {

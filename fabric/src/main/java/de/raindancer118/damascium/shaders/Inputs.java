@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Where the shaders of a pack get their vertices, matrices and per object values from. The pack asks for gl_Vertex, mc_Entity or
@@ -67,6 +68,8 @@ public final class Inputs {
 	final Set<String> forPixels = new HashSet<>();
 	/** See {@link #depthFirst()}. */
 	boolean depthFirst;
+	/** See {@link #changing}. */
+	Predicate<String> changing = name -> true;
 	/** See {@link #manyCorners()}. */
 	boolean manyCorners;
 	/** See {@link #hiddenIf}, null if every color counts. */
@@ -181,6 +184,17 @@ public final class Inputs {
 	 */
 	public Inputs depthFirst() {
 		depthFirst = true;
+		return this;
+	}
+
+	/**
+	 * Which pictures are drawn into between the depth and the colors of {@link #depthFirst}, or by these. All of them if nobody says it.
+	 * Who looks at one of them would see something else.
+	 *
+	 * @param pictures gets the name of a sampler, see {@link Pictures#changedBy}
+	 */
+	public Inputs changing(Predicate<String> pictures) {
+		changing = pictures;
 		return this;
 	}
 

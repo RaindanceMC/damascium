@@ -44,7 +44,6 @@ final class Translator {
 	private static final String COLORS = "%1$s vec4 iris_FrontColor; %1$s vec4 iris_FrontSecondaryColor; %1$s float iris_FogFragCoord; %1$s vec4 iris_TexCoord[%2$d];";
 	private static final String BACK_COLORS = "vec4 iris_BackColor; vec4 iris_BackSecondaryColor; vec4 iris_ClipVertex;";
 	/** Color and depth textures, whose content is another one after the depth was drawn. */
-	private static final Pattern DRAWN_TO = Pattern.compile("(color|depth)tex\\d+|gcolor|gdepth(tex)?|gnormal|composite|gaux[1-4]");
 	/** Uniforms that Iris knows even if the pack forgets to declare them. */
 	private static final List<String> OF_OBJECTS = List.of("entityId", "blockEntityId", "currentRenderedItemId");
 	/** The last number before 1. */
@@ -476,9 +475,9 @@ final class Translator {
 	private boolean isRepeatable() {
 		for (var item : declarations.needed()) {
 			boolean stores = item.kind() == Item.Kind.BLOCK && item.storage().equals("buffer") && !item.has("readonly");
-			boolean readsPicture = item.kind() == Item.Kind.VARIABLE && item.storage().equals("uniform")
-					&& DRAWN_TO.matcher(item.name()).matches();
-			if (stores || readsPicture || item.rest().stream().anyMatch(this::isStoringFunction)) {
+			boolean seesChange = item.kind() == Item.Kind.VARIABLE && item.storage().equals("uniform") && Pictures.isOne(item.name())
+					&& inputs.changing.test(item.name());
+			if (stores || seesChange || item.rest().stream().anyMatch(this::isStoringFunction)) {
 				return false;
 			}
 		}

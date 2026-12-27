@@ -3,10 +3,12 @@ package de.raindancer118.damascium.shading;
 import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.shaders.AlphaTest;
 import de.raindancer118.damascium.shaders.Blend;
+import de.raindancer118.damascium.shaders.Pictures;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
@@ -37,6 +39,8 @@ final class Terrain implements TerrainPasses {
 	private final boolean shadesItself;
 	private final boolean occlusionInAlpha;
 	private final String shadowCulling;
+	/** What is drawn into between the depth and the colors. Far terrain gets its own in between. */
+	private final Predicate<String> changing;
 	/** The programs by layer, null for a layer that is not drawn. */
 	private final ProgramVariant[] ofPicture = new ProgramVariant[STAGES.length];
 	private final ProgramVariant[] ofShadow = new ProgramVariant[STAGES.length];
@@ -63,6 +67,10 @@ final class Terrain implements TerrainPasses {
 		shadesItself = isKnown && !pipeline.properties.flag("oldLighting", false);
 		occlusionInAlpha = isKnown && pipeline.properties.flag("separateAo", false);
 		shadowCulling = pipeline.properties.shadowCulling();
+		var dimension = pipeline.dimension;
+		changing = Pictures.changedBy(Pictures.ANY_DEPTH,
+				Stream.of(dimension.terrain(ProgramId.TERRAIN_SOLID), dimension.terrain(ProgramId.TERRAIN_CUTOUT),
+						dimension.program(ProgramId.DH_TERRAIN), dimension.program(ProgramId.DH_GENERIC)));
 	}
 
 	static RenderStage stage(RenderType type) {
@@ -151,7 +159,7 @@ final class Terrain implements TerrainPasses {
 		var program = pipeline.dimension.terrain(id);
 		var inputs = Sources.terrain(text);
 		if (!shadow && id != ProgramId.WATER) {
-			inputs.depthFirst();
+			inputs.depthFirst().changing(changing);
 		}
 		return pipeline.draws.variant(program, inputs, test, List.of(), true, true, shadow, text);
 	}

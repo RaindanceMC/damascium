@@ -295,6 +295,10 @@ With shader packs the terrain may draw only its depth first, then the culling, t
 - Whatever has the depth `d` somewhere is visible, so the list of this frame contains it (lemma 1 for this frame's culling, with the margin of lemma 8). Several faces with exactly the depth `d` are drawn in the same order as before, the
   last one wins (lemma 2). ∎
 
+- "The same pixels" needs the same numbers in both runs. The program stores nothing (`Translator.isRepeatable`), uniforms stay, and a texture only gives another answer if somebody drew into it in between. That is what `Pictures.changedBy` collects: the depth itself, and
+  the color buffers of every program that draws between the two passes, which are the layers of the terrain and what is solid far away. A pack that reads one of them where it throws pixels away draws everything at once as before. If the depth comes before the sky,
+  `SkyBehindTerrain.isSafe` has made sure that the sky draws into nothing that is read here either.
+
 Which way is faster is measured (`Trial`), both draw the same picture.
 
 ## Lemma 11: blocks that stand still

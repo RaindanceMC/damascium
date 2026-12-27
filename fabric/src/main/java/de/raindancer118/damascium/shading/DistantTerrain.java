@@ -15,6 +15,7 @@ import de.raindancer118.damascium.shaders.Directives;
 import de.raindancer118.damascium.shaders.DistantInputs;
 import de.raindancer118.damascium.shaders.Inputs;
 import de.raindancer118.damascium.shaders.PackException;
+import de.raindancer118.damascium.shaders.Pictures;
 import de.raindancer118.damascium.shaders.Program;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RenderStage;
@@ -124,8 +125,10 @@ final class DistantTerrain {
 		plain = areForNear ? new PlainTexture() : null;
 		ring = areForNear ? null : new RingCheck();
 		if (areForNear) {
-			terrain = near(ProgramId.TERRAIN_SOLID, DistantInputs.nearby(corners(true, false), false));
-			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(corners(true, true), true));
+			var changing = Pictures.changedBy(Pictures.ANY_DEPTH,
+					Stream.of(ProgramId.TERRAIN_SOLID, ProgramId.TERRAIN_CUTOUT).map(pipeline.dimension::terrain));
+			terrain = near(ProgramId.TERRAIN_SOLID, DistantInputs.nearby(corners(true, false), false).changing(changing));
+			plants = near(ProgramId.TERRAIN_CUTOUT, DistantInputs.nearby(corners(true, true), true).changing(changing));
 			var ofWater = pipeline.dimension.terrain(ProgramId.WATER);
 			water = part(ofWater, ofWater.name + FOR_FAR,
 					DistantInputs.waterNearby(Sources.lines(FarTerrain.sharedInputs()), isBlended(ofWater)), ATTRIBUTES,
@@ -135,10 +138,13 @@ final class DistantTerrain {
 			return;
 		}
 		boolean draws = Distance.isDrawn() && isKnown;
-		terrain = draws ? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true, false)), ATTRIBUTES, OPAQUE)
+		var changing = Pictures.changedBy(Pictures.FAR_DEPTH, Stream.of(pipeline.dimension.program(ProgramId.DH_TERRAIN)));
+		terrain = draws
+				? part(ProgramId.DH_TERRAIN, DistantInputs.opaqueTerrain(corners(true, false)).changing(changing), ATTRIBUTES, OPAQUE)
 				: null;
 		boolean hasPlants = draws && Distance.isOwn() && !pipeline.dimension.program(ProgramId.DH_TERRAIN).reshapes();
-		plants = hasPlants ? part(ProgramId.DH_TERRAIN, DistantInputs.plants(corners(true, true)), ATTRIBUTES, OPAQUE) : null;
+		plants = hasPlants ? part(ProgramId.DH_TERRAIN, DistantInputs.plants(corners(true, true)).changing(changing), ATTRIBUTES, OPAQUE)
+				: null;
 		water = draws ? part(ProgramId.DH_WATER, water(pipeline.dimension.program(ProgramId.DH_WATER)), ATTRIBUTES, OFFSET) : null;
 		boxes = draws ? part(ProgramId.DH_GENERIC, DistantInputs.boxes(), DistantInputs.BOXES, GROUP) : null;
 	}

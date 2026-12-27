@@ -12,6 +12,7 @@ import de.raindancer118.damascium.shaders.Glslang;
 import de.raindancer118.damascium.shaders.Haze;
 import de.raindancer118.damascium.shaders.Macros;
 import de.raindancer118.damascium.shaders.PackException;
+import de.raindancer118.damascium.shaders.Pictures;
 import de.raindancer118.damascium.shaders.ProgramId;
 import de.raindancer118.damascium.shaders.RealPackTest;
 import de.raindancer118.damascium.shaders.Shader;
@@ -22,6 +23,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -137,7 +139,8 @@ class DistantTerrainTest {
 				var programs = pack.dimension("minecraft:overworld");
 				var solid = isKnown ? programs.program(ProgramId.DH_TERRAIN) : programs.terrain(ProgramId.TERRAIN_SOLID);
 				var opaque = solid.translate(
-						isKnown ? DistantInputs.opaqueTerrain(corners(true)) : DistantInputs.nearby(corners(true), false),
+						(isKnown ? DistantInputs.opaqueTerrain(corners(true)) : DistantInputs.nearby(corners(true), false))
+								.changing(Pictures.changedBy(isKnown ? Pictures.FAR_DEPTH : Pictures.ANY_DEPTH, Stream.of(solid))),
 						AlphaTest.OFF);
 				check(folder, opaque);
 				if (opaque.depthOnly() != null) {
