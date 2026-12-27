@@ -132,6 +132,11 @@ public final class PlainPasses implements TerrainPasses {
 		return everythingInView == null ? usual : everythingInView;
 	}
 
+	/** @param renderer takes the next frame for the first one from where the camera is */
+	public static void forgetView(Object renderer) {
+		((TerrainRenderer) renderer).isSameView = false;
+	}
+
 	public static boolean depthFirst(boolean usual) {
 		return depthOfPack != null ? depthOfPack : current == null || current.depthFirst == null ? usual : current.depthFirst;
 	}

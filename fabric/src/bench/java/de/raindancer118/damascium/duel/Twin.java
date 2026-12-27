@@ -27,6 +27,8 @@ import org.lwjgl.system.MemoryUtil;
 public final class Twin {
 	static final String WANTED = System.getProperty("duel.twin");
 	static final boolean TURNING = Boolean.getBoolean("duel.turn");
+	/** While a view stays the same the engine repeats what it found, whichever way it is told to go. So each frame has to be a new view. */
+	public static final boolean HAS_NEW_VIEWS = "direct".equals(WANTED);
 
 	private static NativeImage before;
 	private static NativeImage ours;

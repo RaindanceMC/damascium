@@ -3,8 +3,10 @@ package de.raindancer118.damascium.duel.mixin;
 import de.raindancer118.damascium.duel.Causes;
 import de.raindancer118.damascium.duel.GpuTimer;
 import de.raindancer118.damascium.duel.Reveal;
+import de.raindancer118.damascium.duel.Twin;
 import de.raindancer118.damascium.engine.CullingNumbers;
 import de.raindancer118.damascium.engine.MeshPrints;
+import de.raindancer118.damascium.engine.PlainPasses;
 import de.raindancer118.damascium.engine.Proof;
 import de.raindancer118.damascium.engine.ShadowProof;
 import net.minecraft.client.renderer.RenderType;
@@ -40,6 +42,9 @@ abstract class ComputeRendererMixin {
 
 	@Inject(method = "drawOpaque", at = @At("HEAD"))
 	private void duel$beforeOpaque(CallbackInfo ci) {
+		if (Twin.HAS_NEW_VIEWS) {
+			PlainPasses.forgetView(this);
+		}
 		if (Reveal.frozen) {
 			Proof.freeze(this);
 		}
