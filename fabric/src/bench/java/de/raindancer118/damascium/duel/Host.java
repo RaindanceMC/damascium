@@ -265,6 +265,8 @@ public final class Host {
 		System.out.println("DUEL waits for a guest");
 		STEPS.add(server -> server.getPlayerList().getPlayerCount() > 0);
 		once(server -> {
+			var players = server.getPlayerList();
+			players.getPlayers().forEach(guest -> players.op(guest.getGameProfile()));
 			command(server, "gamemode spectator @a");
 			command(server, "tp @a " + place.x + " " + place.y + " " + place.z + " 135 8");
 		});

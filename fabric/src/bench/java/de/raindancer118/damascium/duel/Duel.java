@@ -337,6 +337,11 @@ public final class Duel {
 
 	static void command(String command) {
 		var server = Minecraft.getInstance().getSingleplayerServer();
+		if (server == null) {
+			// A {@link Host} makes its guest an operator
+			Minecraft.getInstance().getConnection().sendCommand(command);
+			return;
+		}
 		server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
 	}
 }

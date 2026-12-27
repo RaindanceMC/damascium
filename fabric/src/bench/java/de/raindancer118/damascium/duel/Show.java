@@ -198,7 +198,13 @@ final class Show {
 	}
 
 	private static void planWorld(Minecraft game) {
-		step(0.5, () -> game.createWorldOpenFlows().openWorld("duel", () -> System.out.println("SHOW open cancelled")));
+		step(0.5, () -> {
+			if (Joined.IS_WANTED) {
+				Joined.open(game);
+			} else {
+				game.createWorldOpenFlows().openWorld("duel", () -> System.out.println("SHOW open cancelled"));
+			}
+		});
 		await(() -> game.level != null && game.player != null && game.screen == null);
 		step(4, () -> Duel.command("execute positioned 1300 0 1000 run tp @a ~ 250 ~"));
 		step(14, () -> Duel.command("execute positioned 1300 0 1000 positioned over motion_blocking run tp @a ~ ~25 ~ 135 8"));
