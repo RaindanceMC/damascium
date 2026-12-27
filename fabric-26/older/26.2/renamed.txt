@@ -205,3 +205,4 @@ ground/SurfaceCover	bottom, top, any -> false)	bottom, top, new AbsentBiomes(pos
 ground/BelowSurfaceTest	settings.defaultBlock(), BOTTOM, TOP, any -> false)	settings.defaultBlock(), BOTTOM, TOP, new AbsentBiomes(java.util.Set.of(planet.biome(Biomes.PLAINS))))
 ground/GuessedTreesTest	public MapCodec<? extends RepeatingPlacement> codec()	public net.minecraft.world.level.levelgen.placement.PlacementModifierType<?> type()
 shading/FirstClearTest	Software.COLOR, Software.DEPTH)	true, Software.COLOR)
+shading/BrokenPackTest	Software.COLOR, Software.DEPTH)	true, Software.COLOR)

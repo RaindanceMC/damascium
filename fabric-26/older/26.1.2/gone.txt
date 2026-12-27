@@ -25,3 +25,4 @@ ground/AbsentBiomes
 ground/AbsentBiomesTest
 mixin/card/GlDeviceMixin
 engine/PipelinesOfOpenGlTest
+shading/BrokenPackTest

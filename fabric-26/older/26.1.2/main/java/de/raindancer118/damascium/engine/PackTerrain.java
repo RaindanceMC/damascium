@@ -157,6 +157,10 @@ public final class PackTerrain {
 
 	public static void end() {
 		current = null;
+	}
+
+	/** Everything of a picture was drawn. */
+	public static void endFrame() {
 		if (casters != null) {
 			casters.frames.endFrame();
 		}

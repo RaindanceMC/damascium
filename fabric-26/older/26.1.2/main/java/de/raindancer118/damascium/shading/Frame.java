@@ -42,6 +42,8 @@ public final class Frame {
 	private static Vector4f fogColor;
 	/** Whether the light looks at the world right now and not the player. */
 	private static boolean isShadow;
+	/** Whether there is something to give back. */
+	private static boolean isOpen;
 
 	private Frame() {}
 
@@ -65,8 +67,16 @@ public final class Frame {
 		isShadow = false;
 		blockEntityBefore = NOTHING;
 		PackTerrain.end();
-		FarPack.endFrame();
 		VertexMarks.forget();
+	}
+
+	/** Gives back what the picture has used up. No render pass may be open, so not where it breaks. */
+	private static void giveBack() {
+		if (isOpen) {
+			isOpen = false;
+			PackTerrain.endFrame();
+			FarPack.endFrame();
+		}
 	}
 
 	private static void fail(Exception broken) {
@@ -77,9 +87,11 @@ public final class Frame {
 	/** After Minecraft cleared the picture with the color of the fog. */
 	public static void begin(float partialTick, Camera camera, Matrix4f view, Matrix4f projection, FogData fog, Vector4f fogColor) {
 		pipeline = Shading.pipeline();
+		giveBack();
 		if (pipeline == null) {
 			return;
 		}
+		isOpen = true;
 		Frame.camera = camera;
 		Frame.partialTick = partialTick;
 		Frame.fog = fog;
@@ -184,6 +196,7 @@ public final class Frame {
 	/** The world is done. */
 	public static void end() {
 		if (pipeline == null) {
+			giveBack();
 			return;
 		}
 		run(pack -> {
@@ -195,6 +208,7 @@ public final class Frame {
 			}
 		});
 		stop();
+		giveBack();
 	}
 
 	/** There is no world any more, for now. */

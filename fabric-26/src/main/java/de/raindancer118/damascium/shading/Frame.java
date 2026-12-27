@@ -1,6 +1,9 @@
 package de.raindancer118.damascium.shading;
 
+import static org.lwjgl.opengl.GL44C.*;
+
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import de.raindancer118.damascium.Details;
 import de.raindancer118.damascium.engine.FarPack;
 import de.raindancer118.damascium.engine.PackTerrain;
@@ -44,6 +47,8 @@ public final class Frame {
 	private static boolean isShadow;
 	/** Whether the pack has begun with the picture. */
 	private static boolean isPainting;
+	/** Whether there is something to give back. */
+	private static boolean isOpen;
 
 	private Frame() {}
 
@@ -76,31 +81,40 @@ public final class Frame {
 		isPainting = false;
 		isShadow = false;
 		ClassicDepth.off();
-		Features.endFrame();
 		blockEntityBefore = NOTHING;
 		PackTerrain.end();
-		FarPack.endFrame();
 		VertexMarks.forget();
+	}
+
+	/** Gives back what the picture has used up. No render pass may be open, so not where it breaks. */
+	private static void giveBack() {
+		if (isOpen) {
+			isOpen = false;
+			Features.endFrame();
+			PackTerrain.endFrame();
+			FarPack.endFrame();
+		}
 	}
 
 	private static void fail(Exception broken) {
 		if (isPainting) {
-			// Minecraft's own depth counts from the other side
-			clearDepth(0);
+			// Minecraft's own depth counts from the other side, and it may be in the middle of a render pass
+			glClearTexImage(GameState.id(depth()), 0, GL_DEPTH_COMPONENT, GL_FLOAT, new float[] {0});
 		}
 		stop();
 		Shading.fail(broken);
 	}
 
-	private static void clearDepth(float depth) {
-		var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-		RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(target.getDepthTexture(), depth);
+	private static GpuTexture depth() {
+		return Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTexture();
 	}
 
 	/** Before Minecraft puts together what is in the world, so that all of it knows what it belongs to. */
 	public static void open(Camera camera) {
 		// Another one may have ended in the middle
 		stop();
+		giveBack();
+		isOpen = true;
 		pipeline = Shading.pipeline();
 		Frame.camera = camera;
 	}
@@ -115,7 +129,7 @@ public final class Frame {
 		}
 		VertexMarks.forget();
 		isPainting = true;
-		clearDepth(1);
+		RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(depth(), 1);
 		Frame.partialTick = partialTick;
 		Frame.fog = fog;
 		Frame.fogColor = fogColor;
@@ -220,6 +234,7 @@ public final class Frame {
 	/** The world is done. */
 	public static void end() {
 		if (pipeline == null) {
+			giveBack();
 			return;
 		}
 		run(pack -> {
@@ -231,6 +246,7 @@ public final class Frame {
 			}
 		});
 		stop();
+		giveBack();
 	}
 
 	/** There is no world any more, for now. */
