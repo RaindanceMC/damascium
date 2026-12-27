@@ -8,7 +8,8 @@ import net.minecraft.client.Minecraft;
 
 /**
  * Compares pictures without what is hidden with one of every quad in view. The engine draws the first frame after a turn in another way
- * than the second one, and from the third one on it repeats what it found. So each of them is compared.
+ * than the second one, and from the third one on it repeats what it found. So each of them is compared. Every other direction is drawn
+ * without water, whose depth would hide that something below is missing.
  */
 final class Proof {
 	private static final int DIRECTIONS = 24;
@@ -72,20 +73,22 @@ final class Proof {
 		var proof = new Proof();
 		Duel.step(1, () -> Duel.freeze(game));
 		for (int i = 0; i < DIRECTIONS; i++) {
-			proof.planView(game, key.replace('/', '-') + "-" + i, yaw + 137 * i, pitch);
+			proof.planView(game, key.replace('/', '-') + "-" + i, yaw + 137 * i, pitch, i % 2 == 1);
 		}
 		Duel.step(0, () -> {
 			Duel.everything = null;
+			Duel.isDry = false;
 			Duel.unfreeze(game);
 			System.out.println(proof.result(key));
 		});
 	}
 
-	private void planView(Minecraft game, String name, float yaw, float pitch) {
+	private void planView(Minecraft game, String name, float yaw, float pitch, boolean isDry) {
 		var some = new ArrayList<Frame>();
 		var whole = new Frame();
 		Duel.step(0, () -> {
 			Duel.everything = false;
+			Duel.isDry = isDry;
 			Duel.look(game, yaw);
 			game.player.setXRot(pitch);
 			Duel.isInARow = true;
@@ -173,7 +176,8 @@ final class Proof {
 	}
 
 	private String result(String key) {
-		var pixels = "DUEL %-22s %d views, %d pixels differ, at most %d in one".formatted(key, views, different, worst);
+		var pixels = "DUEL %-22s %d views, every other one without water, %d pixels differ, at most %d in one".formatted(key, views,
+				different, worst);
 		if (!Loader.isLoaded("damascium")) {
 			return pixels;
 		}

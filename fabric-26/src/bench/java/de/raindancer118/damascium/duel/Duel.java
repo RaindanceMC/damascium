@@ -58,6 +58,8 @@ public final class Duel {
 
 	/** Whether to draw what is hidden as well, null to let {@code Trial} decide. */
 	public static Boolean everything;
+	/** Whether water and everything else one can see through is left out, because it hides from {@link Depths} what is missing below. */
+	public static boolean isDry;
 
 	private static final Deque<Runnable> STEPS = new ArrayDeque<>();
 	private static final List<Double> FRAMES = new ArrayList<>();
