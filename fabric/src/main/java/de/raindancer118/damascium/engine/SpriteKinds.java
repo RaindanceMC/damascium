@@ -30,12 +30,16 @@ import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL12C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.system.MemoryUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * What each texture of a block belongs to, as a small picture of the atlas. Shaders find out with it what they are drawing, so the terrain
  * does not have to say so and can stay as it is when somebody turns the wind on. The numbers are those in sway.glsl and terrain.vsh.
  */
 final class SpriteKinds {
+	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
+
 	static final int NOTHING = 0;
 	static final int PLANT = 1;
 	static final int UPPER_HALF = 2;
@@ -59,9 +63,15 @@ final class SpriteKinds {
 		var patches = new HashSet<Patch>();
 		for (var state : Block.BLOCK_STATE_REGISTRY) {
 			int kind = of(state);
-			if (kind != NOTHING && state.getRenderShape() == RenderShape.MODEL) {
-				inLayer[Layer.of(ItemBlockRenderTypes.getChunkRenderType(state))] |= 1 << kind;
+			if (kind == NOTHING || state.getRenderShape() != RenderShape.MODEL) {
+				continue;
+			}
+			inLayer[Layer.of(ItemBlockRenderTypes.getChunkRenderType(state))] |= 1 << kind;
+			try {
 				addAll(state, kind, patches);
+			} catch (RuntimeException broken) {
+				// The model of another mod may only work in a world. Then this plant stands still
+				LOG.debug("Does not know the textures of {}", state, broken);
 			}
 		}
 		var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
