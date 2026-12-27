@@ -1,8 +1,10 @@
 package de.raindancer118.damascium.engine;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
+import java.util.regex.Pattern;
 import org.joml.Matrix4d;
 import org.joml.Vector3d;
 import org.joml.Vector4d;
@@ -62,5 +64,19 @@ class GrazingTest {
 			}
 		}
 		assertTrue(fronts > 1000 && farthest > 0.3, fronts + " fronts, up to " + farthest);
+	}
+
+	/**
+	 * For whole sides of a section one number has to do in every view. No picture shows if it is too small, that is one pixel in a hundred
+	 * of them.
+	 */
+	@Test
+	void theNumberForSectionsIsEnoughForSmallPictures() {
+		var number = Pattern.compile("const float GRAZING = (\\S+);").matcher(ShaderTexts.read("cull.csh"));
+		assertTrue(number.find());
+		assertEquals(SectionsInView.GRAZING, Float.parseFloat(number.group(1)));
+		// Faces of one block with the usual field of view
+		float needed = 2 * CameraPrecision.grazing(SNAP, 500, (float) (1 / Math.tan(Math.toRadians(35))));
+		assertTrue(SectionsInView.GRAZING >= needed, needed + " blocks");
 	}
 }

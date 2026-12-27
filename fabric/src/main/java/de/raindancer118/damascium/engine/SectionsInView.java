@@ -15,7 +15,8 @@ final class SectionsInView {
 	private static final int RUNS = 4;
 	/** How far behind a side something still counts as facing the eye, in blocks. */
 	private static final float EDGE_ON = 0.001F;
-	private static final float GRAZING = 4E-5F;
+	/** The same for each block of distance times itself. See docs/PROOF.md, lemma 51. */
+	static final float GRAZING = 4E-5F;
 
 	/** A section that begins where something is still turned ends up to 48 blocks behind that. */
 	private static final float BEHIND = 48;
