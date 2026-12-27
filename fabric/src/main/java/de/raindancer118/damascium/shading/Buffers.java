@@ -214,8 +214,18 @@ final class Buffers {
 		create(width, height, new BitSet(), width, height);
 	}
 
-	/** @param enlarged the buffers whose size goes by the window */
+	/**
+	 * Again for each new size. What is kept from one picture to the next stays wherever its size does, like a picture of the sky that is
+	 * only drawn bit by bit.
+	 *
+	 * @param enlarged the buffers whose size goes by the window
+	 */
 	void create(int width, int height, BitSet enlarged, int windowWidth, int windowHeight) {
+		for (int i = 0; i < count(); i++) {
+			if (textures[0][i] != 0 && !wishes[i].clear) {
+				past[i] = release(i);
+			}
+		}
 		deleteTextures();
 		for (int i = 0; i < count(); i++) {
 			if (used[i]) {
@@ -244,6 +254,9 @@ final class Buffers {
 			textures[1][buffer] = hasBoth[buffer] ? kept.second : 0;
 			past[buffer] = hasBoth[buffer] ? null : new Past(0, 0, 0, kept.second);
 			areSwapped = false;
+		} else {
+			// Before the new ones need room
+			deletePast(buffer);
 		}
 		for (int side = 0; side < textureCount(buffer); side++) {
 			isKept[side][buffer] = textures[side][buffer] != 0;
@@ -350,11 +363,15 @@ final class Buffers {
 
 	private void deletePast() {
 		for (int i = 0; i < past.length; i++) {
-			if (past[i] != null) {
-				glDeleteTextures(past[i].first);
-				glDeleteTextures(past[i].second);
-				past[i] = null;
-			}
+			deletePast(i);
+		}
+	}
+
+	private void deletePast(int buffer) {
+		if (past[buffer] != null) {
+			glDeleteTextures(past[buffer].first);
+			glDeleteTextures(past[buffer].second);
+			past[buffer] = null;
 		}
 	}
 
