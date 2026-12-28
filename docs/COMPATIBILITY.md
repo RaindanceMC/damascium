@@ -163,4 +163,15 @@ Nobody placed a schematic, played a recording, or used a resource pack for the m
 
 Distant Horizons 3.5.0 was in the game on a graphics card from NVIDIA, on Fabric without a pack and with BSL 10.1.10, Complementary Reimagined r5.9.3, I Like Vanilla 1.5.0b, MakeUp Ultra Fast 9.6b, Photon 1.4, Shrimple 0.12, Solas 3.10 and Super Duper Vanilla 1.3.9, and on NeoForge with BSL and Complementary Reimagined. Its land goes on where the chunks end with all of them. Packs that know nothing about distant land show none of Distant Horizons, as with Iris.
 
-Sodium Extra and Reese's Sodium Options do not start without Sodium. On NeoForge no other mods were tried yet.
+Sodium Extra and Reese's Sodium Options do not start without Sodium.
+
+The same was done with NeoForge 26.4.1.5-beta and those of the mods that exist for it. The pictures were the same there, too:
+
+- **What things look like:** 3D Skin Layers, Cull Leaves, Entity Model Features, Entity Texture Features, EntityCulling, First-person Model, LambDynamicLights, Not Enough Animations
+- **Performance:** BadOptimizations, Clumps, Dynamic FPS 3.11.12, FerriteCore, ImmediatelyFast, Ixeris, Lithium, Particle Core, ScalableLux 0.3.0-alpha.0.19
+- **Maps and menus:** Better Advancements, Chat Heads, Controlify, Inventory Profiles Next, Jade, JEI, JourneyMap, Mouse Tweaks, No Chat Reports, Paginated Advancements, Roughly Enough Items, Shulker Box Tooltip, Zoomify
+- **Weather and sound:** AsyncParticles, Better Clouds, Glowing Torchflower, Make Bubbles Pop, Particle Rain, Physics Mod, Simple Voice Chat, Sound Physics Remastered, Subtle Effects, What The Bucket
+- **Building and tools:** Athena, CustomSkinLoader, Dynamic Crosshair 9.16.1, Fusion, Gamma Utils, Puzzle, Shoulder Surfing Reloaded, spark, WorldEdit
+- **New things in the world:** Terralith, Traveler's Backpack 11.5.2, Waystones
+
+Versions are named where they differ from those above. FancyMenu 3.11.3, Nuit 1.0.0 and Xaero's Minimap 26.6.6 with World Map 1.47.7 crash with this NeoForge, also without Damascium. They were built for an earlier one.
