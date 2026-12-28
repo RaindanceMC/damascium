@@ -39,12 +39,16 @@ sourceSets {
 		def files = [*own, *older].collect { new File(it, 'applied/resources') }
 		resources.srcDirs files
 		resources.exclude replaced(files)
-		java.exclude onlyFromFabric(classFiles('Bare.java', 'Merged.java', 'engine/ForeignFaces.java', 'memory/ShapePoolTest.java', *appliedFromFabric))
+		java.exclude onlyFromFabric(classFiles('Bare.java', 'Merged.java', 'engine/ForeignFaces.java', 'memory/ShapePoolTest.java', 'start/ClassListTest.java', *appliedFromFabric))
 		// The others want Minecraft as it is. These only use what they share. The duel is another mod here
 		java.exclude { it.file.toPath().startsWith(shared) && it.file.path ==~ /.*\/test\/java\/.*Test\.java/ }
 		java.exclude 'de/raindancer118/damascium/duel/**', 'de/raindancer118/damascium/platform/AdditionsTest.java'
 	}
-	main { resources.exclude 'fabric.mod.json', '*.accesswidener' }
+	main {
+		resources.exclude 'fabric.mod.json', '*.accesswidener'
+		// Only for helpers, see Transformer
+		resources.exclude 'damascium/first.classes', 'damascium/start.classes', 'damascium/join.classes'
+	}
 	// Empty: the duel plays finished jars, like players do
 	register('players')
 	// Starts NeoForge for the tests, so nothing of the mod may be in there

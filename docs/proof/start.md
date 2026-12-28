@@ -49,6 +49,8 @@ that font, with the same code. The render thread takes the result only if the pr
 providers of Minecraft that merely look something up take part.
 
 *Classes.* Java loads and checks a class at any time before its first use. Its code first runs when it is used first (JLS 12.4.1), and `Class.forName(name, false, loader)` is not a use.
+There are three lists: what the start needs, what a world needs, and what a player only meets later, like the first falling sand, the first bee or the first furnace that is opened. Each of those moments otherwise holds up a frame by up to 30 ms.
+A single thread goes through that last list, three seconds after joining and behind everybody else. What follows is about all three.
 
 That loading ahead cannot freeze the start needs an argument of its own. Whoever loads a class holds the lock of its name and may wait for the lock of the mixin transformer. For a circle, somebody has to hold the transformer and
 wait for a name a helper holds, which is a class of Minecraft or anything such a class extends or mentions, libraries included. So helpers only start if nobody loads such a class while holding the transformer. Who could:
@@ -60,7 +62,10 @@ wait for a name a helper holds, which is a class of Minecraft or anything such a
 - Damascium's own plugin. It hangs `ForeignMixins.Finished` into the transformer, which looks at finished classes with `ForeignMixins`, its record `Change`, Java, ASM and Mixin. `onLoad` has all of them loaded, long before any helper. `ForeignMixinsTest` writes down what is loaded after that.
 - Other classes a config can name (`refmapWrapper`, `injectionPoints`, `dynamicSelectors`, the plugin of a `parent`), and extensions somebody has hung into the transformer. `TransformerGuests` and `Transformer` look for them.
 
-If any mod has something else than that, or something that cannot be read, there are no helpers and the game loads its classes as it does without Damascium. The lists only exist for Fabric, on NeoForge nobody helps at all.
+If any mod has something else than that, or something that cannot be read, there are no helpers and the game loads its classes for the start and for a world as it does without Damascium. The same goes for NeoForge, where nobody has looked for guests yet.
+What a player meets later is then loaded by the game's own thread, one class every 20 ms between two frames (`ClassList.loadRemaining(Executor)`). That is where the game loads classes anyway. It holds no lock there, loads the class as its first use would, only earlier, and so waits for nobody it would not have waited for then. With less than four cores it is done like that as well.
+
+1.21 and 1.21.1 share their lists, 1.21.11 has its own, and the versions from 26.1.2 on share one set again, from which the build of each version leaves out what that version does not have.
 Not looked for, because it would mean reading every mixin of every mod: an `@At` that names a class of its own instead of one of Mixin's kinds.
 
 *Names.* The loader sets its table of names up when somebody asks for it first. After `Leftovers.forgetNames` (Fabric only, NeoForge has no such table) it is in the state it was in before that.

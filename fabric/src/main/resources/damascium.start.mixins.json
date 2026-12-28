@@ -24,6 +24,7 @@
     "memory.SimpleBakedModelMixin",
     "report.MinecraftMixin",
     "start.BlockStateModelLoaderMixin",
+    "start.ClientPacketListenerMixin",
     "start.FaceBakeryMixin",
     "start.FontManagerMixin",
     "start.FontSetMixin",

@@ -89,7 +89,7 @@ sourceSets {
 			'engine/VisibilitySearch.java', 'engine/Workers.java',
 			'batch/DepthSort.java',
 			// Works in the game
-			'report/OwnReport.java', 'report/package-info.java', 'mixin/report/MinecraftMixin.java', 'mixin/report/MinecraftServerMixin.java', 'Atmosphere.java', 'Details.java', 'Distance.java', 'Extras.java', 'Mix.java', 'WholeFile.java', 'effects/AirMotes.java', 'effects/Budget.java', 'effects/Chance.java', 'effects/Eaves.java', 'effects/Embers.java', 'effects/Glints.java', 'effects/Ground.java', 'effects/Here.java', 'effects/LeafFall.java', 'effects/Living.java', 'effects/Mote.java', 'effects/Motes.java', 'effects/NightLife.java', 'effects/Paint.java', 'effects/Pieces.java', 'effects/Portals.java', 'effects/Rainfall.java', 'effects/Roofs.java', 'effects/Site.java', 'effects/Sites.java', 'effects/Source.java', 'effects/Splashes.java', 'effects/Sprite.java', 'effects/Swarm.java', 'effects/Sway.java', 'effects/Waterfalls.java', 'effects/Wind.java', 'effects/package-info.java', 'engine/Aside.java', 'mixin/effects/BoatMixin.java', 'mixin/effects/EntityMixin.java', 'mixin/effects/LivingEntityMixin.java', 'ForeignMixins.java', 'ThreadPriority.java', 'Preset.java', 'Settings.java', 'mixin/BlockStateBaseMixin.java', 'platform/Platform.java', *(isNeoForge ? [] : ['platform/ModMenu.java']), 'shading/BlockMark.java', 'mixin/Choice.java', 'preview/Camp.java', 'preview/CampLight.java', 'preview/Scene.java', 'preview/SceneColumn.java', 'preview/SceneLight.java', 'preview/SceneTrees.java', 'preview/Stage.java', 'preview/package-info.java', 'start/BackgroundWork.java', 'start/ProcessExit.java',
+			'report/OwnReport.java', 'report/package-info.java', 'mixin/report/MinecraftMixin.java', 'mixin/report/MinecraftServerMixin.java', 'Atmosphere.java', 'Details.java', 'Distance.java', 'Extras.java', 'Mix.java', 'WholeFile.java', 'effects/AirMotes.java', 'effects/Budget.java', 'effects/Chance.java', 'effects/Eaves.java', 'effects/Embers.java', 'effects/Glints.java', 'effects/Ground.java', 'effects/Here.java', 'effects/LeafFall.java', 'effects/Living.java', 'effects/Mote.java', 'effects/Motes.java', 'effects/NightLife.java', 'effects/Paint.java', 'effects/Pieces.java', 'effects/Portals.java', 'effects/Rainfall.java', 'effects/Roofs.java', 'effects/Site.java', 'effects/Sites.java', 'effects/Source.java', 'effects/Splashes.java', 'effects/Sprite.java', 'effects/Swarm.java', 'effects/Sway.java', 'effects/Waterfalls.java', 'effects/Wind.java', 'effects/package-info.java', 'engine/Aside.java', 'mixin/effects/BoatMixin.java', 'mixin/effects/EntityMixin.java', 'mixin/effects/LivingEntityMixin.java', 'ForeignMixins.java', 'ThreadPriority.java', 'Preset.java', 'Settings.java', 'mixin/BlockStateBaseMixin.java', 'platform/Platform.java', *(isNeoForge ? [] : ['platform/ModMenu.java']), 'shading/BlockMark.java', 'mixin/Choice.java', 'preview/Camp.java', 'preview/CampLight.java', 'preview/Scene.java', 'preview/SceneColumn.java', 'preview/SceneLight.java', 'preview/SceneTrees.java', 'preview/Stage.java', 'preview/package-info.java', 'start/BackgroundWork.java', 'start/ClassList.java', 'start/ProcessExit.java', 'start/TransformerGuests.java', *(isNeoForge ? [] : ['platform/Transformer.java']),
 			'memory/EmptyStorage.java', 'memory/CompactGlyphs.java', 'memory/OneAtATime.java', 'memory/ShapePool.java', 'memory/PositionPool.java', 'memory/SturdyFaces.java', 'sending/**', 'sharing/SharedLight.java', 'start/LazyDataFixer.java', 'start/FontSelection.java', 'start/GlyphTables.java', 'helpers/ChatLines.java', 'helpers/CapeMesh.java', 'helpers/Cloth.java', 'helpers/Lamps.java', 'helpers/Lids.java', 'helpers/PhotoCamera.java', 'helpers/Pickups.java', 'helpers/Spring.java', 'helpers/Wakes.java', 'helpers/Zoom.java', 'shaders/**', 'shading/**', 'helpers/Rings.java', 'engine/Program.java', 'engine/ShadowCasters.java', 'mixin/shading/EntityMixin.java', 'mixin/shading/FlywheelMixin.java', 'mixin/shading/FontSetMixin.java', 'mixin/shading/MeshDataMixin.java', 'ui/ShaderOverlay.java', 'ui/PackFolder.java', 'ui/PackPage.java', 'ui/PackPages.java', 'ui/ShaderPacks.java', 'ui/About.java', 'ui/ClickAreas.java', 'ui/Icon.java', 'ui/LandPages.java', 'ui/Palette.java', 'ui/RowList.java', 'ui/SteelForge.java', 'ui/Tip.java', 'ui/Words.java',
 			'models/Bone.java', 'models/Boxes.java', 'models/Broken.java', 'models/Channel.java', 'models/Conditions.java', 'models/EntityMoment.java', 'models/EntityOffsets.java', 'models/Family.java', 'models/Functions.java', 'models/Grammar.java', 'models/ModelNames.java', 'models/Motion.java', 'models/NbtCondition.java', 'models/PartCode.java', 'models/Patterns.java', 'models/Place.java', 'models/Program.java', 'models/RigBuilder.java', 'models/Rules.java', 'models/Shape.java', 'models/ShapeFiles.java', 'models/Slots.java', 'models/StepCode.java', 'models/Term.java', 'models/Terms.java', 'models/Variant.java', 'models/Weaver.java', 'models/Wiring.java', 'models/package-info.java',
 			'ground/TreeShape.java', 'mixin/horizon/LevelStorageAccessMixin.java', 'mixin/horizon/ClientChunkCacheMixin.java', 'mixin/horizon/ChunkMapMixin.java', 'mixin/horizon/ClientCommonPacketListenerImplMixin.java', 'mixin/horizon/DiscardedPayloadMixin.java', 'mixin/horizon/MinecraftMixin.java', 'mixin/horizon/ServerConfigurationPacketListenerImplMixin.java', 'mixin/horizon/ServerGamePacketListenerImplMixin.java', 'mixin/horizon/ServerLevelMixin.java', 'horizon/Arrivals.java', 'horizon/Backlog.java', 'horizon/FreeSpace.java', 'horizon/Frugality.java', 'horizon/BlockShapes.java', 'horizon/BorrowedChunk.java', 'horizon/Caves.java', 'horizon/ChunkScan.java', 'horizon/Columns.java', 'horizon/Covers.java', 'horizon/Descent.java', 'horizon/Edges.java', 'horizon/Explorer.java', 'horizon/Horizon.java', 'horizon/Helpers.java', 'horizon/HorizonServer.java', 'horizon/Layers.java', 'horizon/NamedTile.java', 'horizon/Packed.java', 'horizon/Parts.java', 'horizon/RegionReader.java', 'horizon/RemoteTiles.java', 'horizon/Rings.java', 'horizon/Run.java', 'horizon/SharedRing.java', 'horizon/SideColor.java', 'horizon/Sketch.java', 'horizon/StoredWorld.java', 'horizon/Substance.java', 'horizon/Supply.java', 'horizon/Surroundings.java', 'horizon/Takeover.java', 'horizon/TextureMean.java', 'horizon/TileBuilder.java', 'horizon/TileData.java', 'horizon/TileFormat.java', 'horizon/TileKeeper.java', 'horizon/TileKey.java', 'horizon/TileMerger.java', 'horizon/TileMesher.java', 'horizon/TileMeshes.java', 'horizon/TileMessage.java', 'horizon/TileStore.java', 'horizon/TileTint.java', 'horizon/TileTree.java', 'horizon/UnseenLand.java', 'horizon/WorldImport.java', 'horizon/package-info.java', 'engine/FarFaces.java', 'engine/FarLight.java', 'engine/FarSight.java', 'engine/Viewpoint.java', 'engine/FarLook.java', 'engine/FarQuads.java', 'engine/FarTextures.java',
@@ -98,7 +98,7 @@ sourceSets {
 			'world/VillagerRoutine.java', 'world/CollisionSweep.java',
 			'mixin/sending/CompressionEncoderMixin.java', 'mixin/sending/ServerGamePacketListenerImplMixin.java', 'mixin/sending/TrackedEntityMixin.java',
 			'mixin/sharing/light/ClientboundLightUpdatePacketDataMixin.java', 'mixin/sharing/light/ClientPacketListenerMixin.java', 'mixin/sharing/light/DataLayerMixin.java', 'mixin/sharing/light/SkyLightSectionStorageMixin.java',
-			'mixin/start/BlockStateCacheMixin.java', 'mixin/start/FontSetMixin.java', 'mixin/start/StructureStateMixin.java', 'mixin/start/UnihexDefinitionMixin.java',
+			'mixin/start/BlockStateCacheMixin.java', 'mixin/start/ClientPacketListenerMixin.java', 'mixin/start/MainMixin.java', 'mixin/start/SelectWorldScreenMixin.java', 'mixin/start/WorldLoaderMixin.java', 'mixin/start/FontSetMixin.java', 'mixin/start/StructureStateMixin.java', 'mixin/start/UnihexDefinitionMixin.java',
 			'mixin/world/BlockStateBaseMixin.java', 'mixin/world/ChunkSkyLightSourcesMixin.java', 'mixin/world/LevelChunkSectionMixin.java', 'mixin/world/ShapedBlocksMixin.java',
 			'mixin/world/ai/GateBehaviorMixin.java', 'mixin/world/ai/GoalSelectorMixin.java',
 			'mixin/world/arrival/ClientboundLevelChunkPacketDataMixin.java', 'mixin/world/arrival/ClientChunkCacheMixin.java', 'mixin/world/arrival/LevelChunkMixin.java',
@@ -115,7 +115,7 @@ sourceSets {
 	bench {
 		java.srcDirs fabric.resolve('bench/java'), *shared('src/bench/java')
 		resources.srcDirs shared('src/bench/resources')
-		java.exclude onlyFromFabric(classFiles('duel/Costs.java'))
+		java.exclude onlyFromFabric(classFiles('duel/Costs.java', 'duel/FirstTimes.java'))
 		compileClasspath += main.compileClasspath + main.output
 	}
 }
@@ -251,12 +251,31 @@ sourceSets.configureEach { set ->
 	tasks.named(set.compileJavaTaskName) { source = copy.map { it.destinationDir } }
 }
 
+/** Whether this version of Minecraft has a class. The ones with readable names share the lists of classes, and each has some of its own. */
+def ofTheGame = null
+def isInGame = { String name ->
+	if (ofTheGame == null) {
+		ofTheGame = sourceSets.main.compileClasspath.files.findAll { it.name.endsWith('.jar') }.findResult { file ->
+			new java.util.zip.ZipFile(file).withCloseable { jar ->
+				jar.getEntry('net/minecraft/client/Minecraft.class') == null ? null
+						: jar.entries().collect { it.name }.findAll { it.endsWith('.class') }.collect { it[0..-7].replace('/', '.') } as Set
+			}
+		}
+	}
+	return ofTheGame.contains(name)
+}
+
 tasks.withType(ProcessResources).configureEach {
 	def java = java.toolchain.languageVersion.get()
 	inputs.property('java', java)
 	inputs.property('gone', gone)
 	filesMatching('damascium/models.txt') {
 		filter { line -> gone.any { it.startsWith('models/') && line ==~ "${it.substring(7)}[ _].*" } ? null : line }
+	}
+	inputs.property('minecraft', game)
+	filesMatching('damascium/*.classes') {
+		filter { line -> isNeoForge && line.startsWith('net.fabricmc.') ? null : line }
+		filter { line -> !readable || !(line =~ /^(net\.minecraft|com\.mojang)\./) || isInGame(line) ? line : null }
 	}
 	filesMatching('*.mixins.json') {
 		filter { line -> line.replace('JAVA_25', "JAVA_$java") }

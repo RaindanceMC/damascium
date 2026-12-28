@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.start;
 
+import de.raindancer118.damascium.ThreadPriority;
 import de.raindancer118.damascium.platform.Transformer;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -9,9 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
+import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +27,10 @@ import org.slf4j.LoggerFactory;
 public final class ClassList {
 	private static final Logger LOG = LoggerFactory.getLogger("Damascium");
 	private static final int MAX_HELPERS = 3;
+	/** Milliseconds. Whoever has just come into a world still needs all cores. */
+	private static final int AFTER_JOINING = 3_000;
+	/** Milliseconds, so that a list takes about 20 seconds and the game gives 2 % of its time for it. */
+	private static final int BETWEEN_CLASSES = 20;
 	private static final Set<String> FETCHED = ConcurrentHashMap.newKeySet();
 	/** What {@link Transformer#guest} says, null before the first question. */
 	private static Optional<String> guest;
@@ -43,17 +51,55 @@ public final class ClassList {
 	 */
 	public static void fetch(String list) {
 		int helpers = Math.min(MAX_HELPERS, Runtime.getRuntime().availableProcessors() / 2 - 1);
-		if (helpers < 1 || !FETCHED.add(list)) {
+		if (helpers > 0 && FETCHED.add(list) && isLoadingSafe()) {
+			of(list).ifPresent(classes -> {
+				loadTools();
+				classes.fetch(helpers);
+			});
+		}
+	}
+
+	/**
+	 * What a player meets sooner or later: the first falling sand, the first chest, the first bee. Each of them holds up a frame by up to
+	 * 30 ms otherwise. A single thread goes through them, behind everybody else. Where it may not, or where it would take a core from the
+	 * game, the game does it itself, bit by bit.
+	 */
+	public static void fetchWhilePlaying() {
+		if (!FETCHED.add("play")) {
 			return;
 		}
+		Thread.ofPlatform().name("Damascium first times").daemon().start(() -> {
+			ThreadPriority.stepBack();
+			try {
+				Thread.sleep(AFTER_JOINING);
+				var classes = of("play");
+				if (classes.isEmpty()) {
+					return;
+				}
+				if (isLoadingSafe() && Runtime.getRuntime().availableProcessors() >= 4) {
+					loadTools();
+					classes.get().loadRemaining();
+				} else {
+					classes.get().loadRemaining(Minecraft.getInstance());
+				}
+			} catch (InterruptedException nobodyNeedsThem) {
+				// The game has ended
+			}
+		});
+	}
+
+	/** @return nothing in a development environment where the classes have other names, and none of the list exists */
+	private static Optional<ClassList> of(String list) {
 		var loader = ClassList.class.getClassLoader();
 		var names = read(list);
-		// In a development environment the classes have other names, and none of the list exists
-		if (loader.getResource(names.getFirst().replace('.', '/') + ".class") != null && isLoadingSafe()) {
-			// Helpers need these to change a class. If the game were just loading one of them, both could wait for each other.
-			new ClassList(read("first"), loader).loadRemaining();
-			new ClassList(names, loader).fetch(helpers);
-		}
+		return loader.getResource(names.getFirst().replace('.', '/') + ".class") == null
+				? Optional.empty()
+				: Optional.of(new ClassList(names, loader));
+	}
+
+	/** Helpers need these to change a class. If the game were just loading one of them, both could wait for each other. */
+	private static void loadTools() {
+		new ClassList(read("first"), ClassList.class.getClassLoader()).loadRemaining();
 	}
 
 	private static synchronized boolean isLoadingSafe() {
@@ -64,7 +110,7 @@ public final class ClassList {
 		return guest.isEmpty();
 	}
 
-	private static List<String> read(String list) {
+	static List<String> read(String list) {
 		try (var in = ClassList.class.getResourceAsStream("/damascium/" + list + ".classes")) {
 			return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).lines().toList();
 		} catch (IOException broken) {
@@ -79,13 +125,29 @@ public final class ClassList {
 	}
 
 	private void loadRemaining() {
-		for (int i = next.getAndIncrement(); i < names.size(); i = next.getAndIncrement()) {
-			try {
-				// Asking for constructors makes Java check the class as well, which it otherwise does at the first use
-				Class.forName(names.get(i), false, loader).getDeclaredConstructors();
-			} catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
-				// Whoever really needs the class gets the same error, where it can be dealt with
-			}
+		while (next.get() < names.size()) {
+			loadNext();
+		}
+	}
+
+	/** On a thread that needs no proof to load a class. No frame has to wait for more than one of them. */
+	void loadRemaining(Executor game) throws InterruptedException {
+		while (next.get() < names.size()) {
+			CompletableFuture.runAsync(this::loadNext, game).join();
+			Thread.sleep(BETWEEN_CLASSES);
+		}
+	}
+
+	private void loadNext() {
+		int i = next.getAndIncrement();
+		if (i >= names.size()) {
+			return;
+		}
+		try {
+			// Asking for constructors makes Java check the class as well, which it otherwise does at the first use
+			Class.forName(names.get(i), false, loader).getDeclaredConstructors();
+		} catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+			// Whoever really needs the class gets the same error, where it can be dealt with
 		}
 	}
 }

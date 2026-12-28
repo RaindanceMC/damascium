@@ -42,6 +42,8 @@ sourceSets {
 		java.exclude fabricOnly
 		resources.srcDir "$shared/main/resources"
 		resources.exclude 'fabric.mod.json', '*.accesswidener'
+		// Classes have other names there
+		resources.exclude { it.name.endsWith('.classes') && it.file.toPath().startsWith(shared.toPath()) }
 	}
 	bench {
 		java.srcDir "$shared/bench/java"
