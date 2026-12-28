@@ -146,7 +146,7 @@ public final class Duel {
 			System.out.println("DUEL join %.2f s, since launch %s".formatted((System.nanoTime() - openedAt) / 1e9, Costs.sinceLaunch()));
 			plan(game);
 		}
-		if (Here.screen(game) != null && !SWITCHES) {
+		if (Here.screen(game) != null && !SWITCHES && !FirstTimes.IS_WANTED) {
 			Here.show(game, null);
 		}
 		if (Split.IS_ON) {
@@ -156,6 +156,7 @@ public final class Duel {
 		if (measuring) {
 			FRAMES.add((now - lastFrame) / 1e6);
 		}
+		FirstTimes.frame((now - lastFrame) / 1e6);
 		lastFrame = now;
 		if (flying != null) {
 			fly(game, (now - flyStart) / 1e9);
@@ -299,7 +300,10 @@ public final class Duel {
 		if (SWITCHES) {
 			Switches.plan(game);
 		}
-		for (var distance : SWITCHES ? new String[0] : PREPARE ? new String[] {"32"} : DISTANCES) {
+		if (FirstTimes.IS_WANTED) {
+			FirstTimes.plan(game, Duel::step, Duel::command, screen -> Here.show(game, screen));
+		}
+		for (var distance : SWITCHES || FirstTimes.IS_WANTED ? new String[0] : PREPARE ? new String[] {"32"} : DISTANCES) {
 			for (var spot : spots()) {
 				play(game, spot, Integer.parseInt(distance));
 			}

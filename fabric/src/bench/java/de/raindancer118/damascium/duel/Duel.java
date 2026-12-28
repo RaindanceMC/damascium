@@ -138,7 +138,7 @@ public final class Duel {
 				plan(game);
 			}
 		}
-		if (game.screen != null) {
+		if (game.screen != null && !FirstTimes.IS_WANTED) {
 			game.setScreen(null);
 		}
 		long now = System.nanoTime();
@@ -148,6 +148,7 @@ public final class Duel {
 		WorldClock.frame(ms);
 		Timeline.frame(now, lastFrame);
 		Measurement.frame(ms, causes, parts);
+		FirstTimes.frame(ms);
 		lastFrame = now;
 		Motion.afterFrame(now);
 		Steps.afterFrame(now);
@@ -236,6 +237,14 @@ public final class Duel {
 		Steps.add(() -> quieten(game));
 		if (Script.FILE != null) {
 			Script.plan(game);
+			planEnd(game);
+			return;
+		}
+		if (FirstTimes.IS_WANTED) {
+			FirstTimes.plan(game, (seconds, action) -> Steps.add(() -> {
+				action.run();
+				Steps.pause(seconds);
+			}), Duel::command, game::setScreen);
 			planEnd(game);
 			return;
 		}
