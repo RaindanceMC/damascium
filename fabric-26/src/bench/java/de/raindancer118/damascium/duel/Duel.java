@@ -1,6 +1,7 @@
 package de.raindancer118.damascium.duel;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import de.raindancer118.damascium.engine.Rain;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
@@ -40,6 +41,8 @@ public final class Duel {
 	private static final int ROUNDS = Integer.getInteger("duel.rounds", 2);
 	private static final int REBUILDS = Integer.getInteger("duel.rebuilds", 1);
 	private static final String[] DISTANCES = System.getProperty("duel.rd", "8,16,32").split(",");
+	/** Measures in rain, in turns with what Damascium draws and with what Minecraft does. */
+	private static final boolean IN_RAIN = Boolean.getBoolean("duel.rain");
 	private static final boolean PROOF = Boolean.getBoolean("duel.proof");
 	/** Saves the pictures that are the same as well. */
 	static final boolean KEEP = Boolean.getBoolean("duel.keep");
@@ -67,6 +70,8 @@ public final class Duel {
 	private static final List<Double> FRAMES = new ArrayList<>();
 	private static final List<Double> CPU = new ArrayList<>();
 	private static final List<Double> TICKS = new ArrayList<>();
+	/** Of all atlases, while it is measured. */
+	private static long movingTextures;
 	private static boolean opened;
 	private static boolean planned;
 	private static long openedAt;
@@ -111,6 +116,10 @@ public final class Duel {
 		if (measuring) {
 			TICKS.add(nanos / 1e6);
 		}
+	}
+
+	public static void movedTextures(long nanos) {
+		movingTextures += nanos;
 	}
 
 	public static void cpuFrame(long nanos) {
@@ -356,6 +365,19 @@ public final class Duel {
 			Proof.plan(game, key, spot.yaw, spot.pitch);
 			return;
 		}
+		if (IN_RAIN) {
+			step(8, () -> command("weather rain"));
+			for (int round = 0; round < ROUNDS; round++) {
+				for (boolean isOurs : new boolean[] {false, true}) {
+					STEPS.add(() -> {
+						Rain.on = isOurs;
+						measure(game, key + (isOurs ? "/ours" : "/minecrafts"), spot);
+					});
+				}
+			}
+			step(1, () -> command("weather clear"));
+			return;
+		}
 		if (spot.name.equals("farm")) {
 			STEPS.add(() -> seconds(5));
 			for (int round = 0; round < ROUNDS; round++) {
@@ -503,6 +525,7 @@ public final class Duel {
 			FRAMES.clear();
 			CPU.clear();
 			TICKS.clear();
+			movingTextures = 0;
 			measuringSince = System.nanoTime();
 			serverBefore = serverNanos();
 			measuring = true;
@@ -535,6 +558,7 @@ public final class Duel {
 						1000 / mean,
 						at(FRAMES, .99), at(CPU, .5), at(TICKS, .5), 100 * awake, awake > NEVER_ASLEEP ? ", it never sleeps" : "",
 						megahertz));
+		System.out.println("DUEL %-22s moving textures %.3f ms of a tick".formatted(key, movingTextures / 1e6 / Math.max(1, TICKS.size())));
 		if (Split.IS_ON) {
 			Split.print(key);
 		}
