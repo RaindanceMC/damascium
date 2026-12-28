@@ -1,6 +1,10 @@
-# Distant Horizons as it comes, only without looking for updates
+# Distant Horizons as it comes, only without looking for updates, and with as much land as Damascium gets from horizon=128.
+# Its own setting is 256 chunks, that is four times the area
 _version = 6
 
 [client.advanced.autoUpdater]
 	enableAutoUpdater = false
 	enableSilentUpdates = false
+
+[client.advanced.graphics.quality]
+	lodChunkRenderDistanceRadius = 128

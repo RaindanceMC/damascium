@@ -28,7 +28,7 @@ Some have bars that are not measured this way:
 
 What only happens now and then has one bar without being measured: splashes when something falls into water, bow waves, pieces of blocks and mobs, doors, items on the ground.
 
-What is off can take a bit longer than what is on: the drops of `gustyRain` are drawn faster than the rain of Minecraft, and the rest is what two measurements of the same picture differ by.
+What is off can take a bit longer than what is on: the drops of `gustyRain` are drawn faster than the rain of Minecraft, and the rest is what two measurements of the same picture differ by. `portalMotes` is from a later run than the others. The column shows the middle picture, which can jump by some percent where pictures have two usual lengths, as they do in rain. So look at the mean in the log as well before you believe a difference.
 
 | Setting | Value | Picture in ms | More | Tick in µs | Bars |
 |---|---|---:|---:|---:|---:|
@@ -63,6 +63,8 @@ What is off can take a bit longer than what is on: the drops of `gustyRain` are 
 | lavaBubbles | true | 0.424 | 0.0 % | 25 | 1 |
 | oreGlints | false | 0.435 | 0.2 % | 0 | 1 |
 | oreGlints | true | 0.434 | 0.0 % | 22 | 1 |
+| portalMotes | false | 0.492 | 0.0 % | 0 | 1 |
+| portalMotes | true | 0.495 | 0.6 % | 32 | 1 |
 
 ## Night eyes, camera, low health and crosshair
 
