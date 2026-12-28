@@ -102,7 +102,10 @@ public final class VertexMarks {
 		if (!runs.isEmpty() && runs.getLast().from == run.from) {
 			runs.removeLast();
 		}
-		if (runs.isEmpty() || !runs.getLast().isAlike(run)) {
+		if (runs.isEmpty()) {
+			// Vertices before the first run belong to nobody and would not be drawn. Another mod may have written some without a word
+			runs.add(run.at(0));
+		} else if (!runs.getLast().isAlike(run)) {
 			runs.add(run);
 		}
 		return runs;

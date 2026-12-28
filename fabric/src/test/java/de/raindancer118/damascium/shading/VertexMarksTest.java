@@ -75,6 +75,16 @@ class VertexMarksTest {
 		}
 	}
 
+	/** NoRisk copies whole items into a builder at once. The first faces of a pickaxe were missing in the hand of a player. */
+	@Test
+	void whatWasWrittenWithoutAWordIsDrawnAsWell() {
+		VertexMarks.item(1);
+		var runs = VertexMarks.add(null, 400);
+		VertexMarks.item(2);
+		runs = VertexMarks.add(runs, 480);
+		assertEquals(List.of(0, 480), runs.stream().map(VertexMarks.Run::from).toList());
+	}
+
 	@Test
 	void aChangeThatIsTakenBackMakesNoRun() {
 		VertexMarks.entity(1);
