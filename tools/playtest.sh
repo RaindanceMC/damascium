@@ -13,8 +13,8 @@ game=$PWD/$loader/run/playtest
 rm -rf "$all" "$game"; mkdir -p "$all" "$game/config"
 printf '%s\n' onboardAccessibility:false skipMultiplayerWarning:true tutorialStep:none simulationDistance:5 maxFps:260 enableVsync:false pauseOnLostFocus:false soundCategory_master:0.0 > "$game/options.txt"
 export ALSOFT_DRIVERS=null SDL_AUDIODRIVER=dummy PULSE_SERVER=none WIDTH=${WIDTH:-854} HEIGHT=${HEIGHT:-480}
-# A test has no narrator and no account, and a server no graphics card for Vulkan. Then the game takes OpenGL
-harmless="narrator|Failed to (fetch user properties|fetch Realms feature flags|retrieve profile key pair|create backend Vulkan)|Couldn't connect to realms"
+# A test has no narrator and no account, and a server no graphics card for Vulkan. Then the game takes OpenGL. Mojang's servers sometimes answer with a page about an error
+harmless="narrator|Failed to (fetch user properties|fetch Realms feature flags|retrieve profile key pair|create backend Vulkan)|Couldn't connect to realms|html body connecting to https://sessionserver"
 fail() { echo "startup test failed: $1"; tail -60 "$out/run.log"; exit 1; }
 start() {
 	timeout -k 10 "${LIMIT:-1200}" ./gradlew -p "$loader" duel --no-daemon --console=plain -Dduel.mod=damascium "-Dduel.dir=$game" "-Dduel.out=$out" \
