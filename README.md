@@ -160,7 +160,7 @@ If a pack is too slow, lower *Shader resolution* below the list of packs. At 65 
 
 *Damascium* is in the list without a download. It has soft, warm light, a sky whose colors were measured at fifteen times of the day, block clouds that throw shadows, waves that roll like a real sea and break into foam, northern lights, morning mist, puddles that dry after the rain and a rainbow above them. Lamps shine in their own colors. It reads the normal and specular maps of resource packs, and distant land belongs to it like everything nearby.
 
-It is made for speed. On a hill with 128 chunks of distant land, a frame takes 8 ms on the Quadro T1000 at 1920 × 1080, and 25 ms with Complementary Reimagined. The profile *Fast* at a shader resolution of 65 % takes 5 ms, and puts together a sharp picture out of several.
+It is made for speed. On a hill with 128 chunks of distant land, a frame takes 9 ms on the Quadro T1000 at 1920 × 1080, and 21 ms with Complementary Reimagined. The profile *Fast* at a shader resolution of 65 % takes 5 ms, and puts together a sharp picture out of several.
 
 Nearly everything about it can be set, from the height of the waves to how often there are northern lights: 183 settings, with the important ones in front. Two profiles go the other way. *Rays* follows the light through the blocks around you, from the sun, from lamps and in mirrors. The last one is called *I bought the whole GPU, I'm gonna use the whole GPU*, and means it. The T1000 needs 0.4 s for one frame of it.
 
@@ -232,7 +232,7 @@ Distant Horizons works together with Damascium, with and without a shader pack. 
 
 ## Install
 
-There is no release yet. Until then, [build the jar](#building) yourself.
+The jars are at the [newest release](https://github.com/RaindanceMC/damascium/releases/latest).
 
 1. Install [Fabric](https://fabricmc.net/use/installer/) or [NeoForge](https://neoforged.net/) for Minecraft 1.21, 1.21.1, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 (only Fabric) or 26.4.1.
 2. Put the jar for it into the `mods` folder. Its name says the loader and the version, like `damascium-fabric-mc26.4.1-….jar`. The one for 1.21.1 also fits 1.21, and Fabric API is not needed.
