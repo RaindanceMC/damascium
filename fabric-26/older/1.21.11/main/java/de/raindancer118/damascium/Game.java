@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.device.GpuDevice;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -35,8 +36,8 @@ public final class Game {
 	public static final boolean PLAIN_SHADERS = true;
 	/** For buffers that draws come from. Minecraft has no word for it yet, and OpenGL does not ask. */
 	public static final int USAGE_DRAWS = 0;
-	/** Who tells how light a place is. */
-	public static final Class<?> LIGHT = LevelRenderer.class;
+	/** All that tell how light a place is. */
+	public static final List<Class<?>> LIGHT = List.of(LevelRenderer.class, LevelRenderer.BrightnessGetter.class);
 
 	private Game() {}
 

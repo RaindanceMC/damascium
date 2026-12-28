@@ -50,7 +50,7 @@ final class Region extends View {
 	private static final byte[] SECTION = new byte[SIZE * SIZE * SIZE];
 	private static final char[] PLACE = new char[SIZE * SIZE * SIZE];
 	/** Some mods let things glow that are no blocks, like the torch in a hand. Only Minecraft's own method tells about them then. */
-	private static final boolean LIT_BY_OTHERS = isLitByOthers(Game.LIGHT);
+	private static final boolean LIT_BY_OTHERS = Game.LIGHT.stream().anyMatch(Region::isLitByOthers);
 	/** Without data the light comes from further above, that is for the engine to find. */
 	private static final byte[] MISSING = {};
 
@@ -319,8 +319,8 @@ final class Region extends View {
 		return (long) Float.floatToRawIntBits(shade) << 32;
 	}
 
-	static boolean isLitByOthers(Class<?> renderer) {
-		return ForeignMixins.isIn(renderer, method -> List.of(method.getParameterTypes()).contains(BlockAndLightGetter.class));
+	static boolean isLitByOthers(Class<?> source) {
+		return ForeignMixins.isIn(source, method -> List.of(method.getParameterTypes()).contains(BlockAndLightGetter.class));
 	}
 
 	private long look(int index) {
