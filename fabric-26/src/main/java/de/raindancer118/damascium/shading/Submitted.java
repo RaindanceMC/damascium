@@ -1,6 +1,5 @@
 package de.raindancer118.damascium.shading;
 
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import java.nio.ByteBuffer;
@@ -41,24 +40,23 @@ public final class Submitted {
 	 * Sorts quads and finds out where in the order everything ends up.
 	 *
 	 * @param runs counted like {@link #byIndex} says
+	 * @param count how many indices there will be. Not taken from the centroids: NoRisk leaves those out for whatever is opaque
 	 * @param to where the indices go. It belongs to the graphics card, reading there takes forever
 	 * @param sort writes the indices
 	 * @return the same runs, counted in the sorted indices
 	 */
-	public static List<VertexMarks.Run> sort(List<VertexMarks.Run> runs, MeshData.SortState state, ByteBuffer to,
+	public static List<VertexMarks.Run> sort(List<VertexMarks.Run> runs, int count, IndexType type, ByteBuffer to,
 			Consumer<ByteBuffer> sort) {
 		if (runs.size() < 2) {
 			sort.accept(to);
 			return runs;
 		}
-		boolean areInts = state.indexType() == IndexType.INT;
-		int bytes = state.centroids().size() * INDICES_PER_QUAD * (areInts ? Integer.BYTES : Short.BYTES);
-		var here = MemoryUtil.memAlloc(bytes);
+		boolean areInts = type == IndexType.INT;
+		var here = MemoryUtil.memAlloc(count * (areInts ? Integer.BYTES : Short.BYTES));
 		try {
 			sort.accept(here);
-			here.flip();
-			to.put(here);
-			here.flip();
+			to.put(here.clear());
+			here.clear();
 			return VertexMarks.byIndex(runs, here, areInts);
 		} finally {
 			MemoryUtil.memFree(here);

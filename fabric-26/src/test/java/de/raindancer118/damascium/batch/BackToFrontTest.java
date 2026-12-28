@@ -88,6 +88,8 @@ class BackToFrontTest {
 		var state = state(3, random -> random::nextFloat, IndexType.INT);
 		assertFalse(BackToFront.sort(state, room(3, IndexType.INT), VertexSorting.byDistance(new Vector3f())));
 		assertFalse(BackToFront.sort(state, room(2, IndexType.INT), VertexSorting.DISTANCE_TO_ORIGIN));
+		assertFalse(BackToFront.sort(state(0, random -> random::nextFloat, IndexType.INT), room(3, IndexType.INT),
+				VertexSorting.DISTANCE_TO_ORIGIN));
 		assertFalse(BackToFront.sort(state, room(3, IndexType.INT).order(ByteOrder.BIG_ENDIAN), VertexSorting.DISTANCE_TO_ORIGIN));
 		assertFalse(BackToFront.sort(state, ByteBuffer.allocate(200).order(ByteOrder.nativeOrder()), VertexSorting.DISTANCE_TO_ORIGIN));
 	}

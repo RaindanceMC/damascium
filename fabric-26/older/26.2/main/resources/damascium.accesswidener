@@ -130,6 +130,7 @@ accessible field net/minecraft/client/renderer/texture/TextureManager byPath Lja
 accessible method net/minecraft/client/renderer/GameRenderer bobHurt (Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
 accessible method net/minecraft/client/renderer/GameRenderer bobView (Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
 accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher stagedVertexBuffer Lnet/minecraft/client/renderer/StagedVertexBuffer;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw indexCount I
 mutable field net/minecraft/client/renderer/feature/FeatureRenderDispatcher stagedVertexBuffer Lnet/minecraft/client/renderer/StagedVertexBuffer;
 accessible class net/minecraft/world/level/levelgen/DensityFunctions$Ap2
 accessible class net/minecraft/world/level/levelgen/DensityFunctions$Clamp

@@ -1,14 +1,17 @@
 package de.raindancer118.damascium.mixin.shading;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import de.raindancer118.damascium.shading.Frame;
 import de.raindancer118.damascium.shading.GameDraw;
 import de.raindancer118.damascium.shading.Marked;
 import de.raindancer118.damascium.shading.Submitted;
+import de.raindancer118.damascium.shading.VertexMarks;
 import java.nio.ByteBuffer;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -43,7 +46,17 @@ abstract class StagedVertexBufferMixin {
 			return;
 		}
 		var marked = (Marked) draw;
-		marked.damascium$runs(Submitted.sort(marked.damascium$runs(), state, to, sorted -> original.call(state, sorted, sorting)));
+		marked.damascium$runs(Submitted.sort(marked.damascium$runs(), draw.indexCount, state.indexType(), to,
+				sorted -> original.call(state, sorted, sorting)));
+	}
+
+	/** Other mods write whole items into it at once, past everything that looks at single vertices. */
+	@ModifyReturnValue(method = "getVertexBuilder", at = @At("RETURN"))
+	private VertexConsumer damascium$mark(VertexConsumer builder) {
+		if (Frame.isDrawing() && builder instanceof VertexMarks.Target target) {
+			target.damascium$mark();
+		}
+		return builder;
 	}
 
 	@Inject(method = "getExecuteInfo", at = @At("HEAD"))

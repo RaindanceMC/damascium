@@ -25,7 +25,8 @@ public final class BackToFront {
 	 */
 	public static boolean sort(MeshData.SortState state, ByteBuffer to, VertexSorting sorting) {
 		int bytes = bytes(state);
-		if (!knows(sorting) || to.remaining() < bytes || !to.isDirect() || to.order() != ByteOrder.nativeOrder()) {
+		// NoRisk hands over no centroids for what is opaque, and fills in the indices itself
+		if (bytes == 0 || !knows(sorting) || to.remaining() < bytes || !to.isDirect() || to.order() != ByteOrder.nativeOrder()) {
 			return false;
 		}
 		write(state, MemoryUtil.memAddress(to), sorting);

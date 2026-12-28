@@ -116,6 +116,7 @@ accessible field com/mojang/renderpearl/backend/opengl/GlStateManager cull Lcom/
 accessible field com/mojang/renderpearl/backend/opengl/GlStateManager depth Lcom/mojang/renderpearl/backend/opengl/GlStateManager$DepthState;
 accessible field net/minecraft/client/renderer/blockentity/state/BlockEntityRenderState blockState Lnet/minecraft/world/level/block/state/BlockState;
 accessible field net/minecraft/client/renderer/feature/FeatureRenderDispatcher stagedVertexBuffer Lnet/minecraft/client/renderer/StagedVertexBuffer;
+accessible field net/minecraft/client/renderer/StagedVertexBuffer$Draw indexCount I
 accessible field net/minecraft/client/renderer/texture/TextureAtlas texturesByName Ljava/util/Map;
 accessible field net/minecraft/client/renderer/texture/TextureManager byPath Ljava/util/Map;
 accessible method net/minecraft/client/renderer/GameRenderer bobHurt (Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
