@@ -85,13 +85,18 @@ public final class Pipelines {
 
 	/** @param source with the shaders that are in use from now on */
 	public static void look(ShaderSource source) {
-		var shader = source.get(Identifier.withDefaultNamespace("core/terrain"), ShaderType.VERTEX);
-		replaced = shader == null || !bare(shader).equals(original("terrain.vsh"));
-		var pixels = source.get(Identifier.withDefaultNamespace("core/terrain"), ShaderType.FRAGMENT);
-		Mood.look(pixels == null || !bare(pixels).equals(original("terrain.fsh")) || !AirEdit.fits(pixels));
+		RainPipelines.look(isReplaced(source, "particle", ShaderType.VERTEX) || isReplaced(source, "particle", ShaderType.FRAGMENT));
+		replaced = isReplaced(source, "terrain", ShaderType.VERTEX);
+		Mood.look(isReplaced(source, "terrain", ShaderType.FRAGMENT)
+				|| !AirEdit.fits(source.get(Identifier.withDefaultNamespace("core/terrain"), ShaderType.FRAGMENT)));
 		if (replaced) {
 			LOGGER.warn("A resource pack has its own shader for terrain, so Minecraft draws it");
 		}
+	}
+
+	private static boolean isReplaced(ShaderSource source, String file, ShaderType type) {
+		var shader = source.get(Identifier.withDefaultNamespace("core/" + file), type);
+		return shader == null || !bare(shader).equals(original(file + (type == ShaderType.VERTEX ? ".vsh" : ".fsh")));
 	}
 
 	private static String original(String file) {
@@ -112,7 +117,7 @@ public final class Pipelines {
 		if (!location.getNamespace().equals(SHADER.getNamespace())) {
 			return false;
 		}
-		if (SwarmPipelines.gaveUp(location)) {
+		if (SwarmPipelines.gaveUp(location) || RainPipelines.gaveUp(location)) {
 			return true;
 		}
 		broken = true;
@@ -127,6 +132,7 @@ public final class Pipelines {
 	public static List<RenderPipeline> withOurs(List<RenderPipeline> needed) {
 		broken = false;
 		SwarmPipelines.begin();
+		RainPipelines.begin();
 		var both = new ArrayList<>(needed);
 		int mood = Mood.expected();
 		for (var layer : ChunkSectionLayer.values()) {
@@ -138,6 +144,8 @@ public final class Pipelines {
 			}
 		}
 		SwarmPipelines.twins(Collections.singletonList(null)).values().forEach(both::addAll);
+		both.add(RainPipelines.of(RenderPipelines.WEATHER_DEPTH_WRITE));
+		both.add(RainPipelines.of(RenderPipelines.WEATHER_NO_DEPTH_WRITE));
 		return both;
 	}
 

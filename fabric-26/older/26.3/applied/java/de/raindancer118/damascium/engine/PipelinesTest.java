@@ -111,7 +111,9 @@ class PipelinesTest {
 		for (var stage : OitStage.values()) {
 			needed.add(Pipelines.of(ChunkSectionLayer.TRANSLUCENT, RenderPipelines.OIT_TERRAIN_MULTIDRAW.getPipeline(stage),
 					Pipelines.Reading.RUNS, 0));
+			needed.add(RainPipelines.of(RenderPipelines.OIT_WEATHER.getPipeline(stage)));
 		}
+		needed.add(RainPipelines.of(RenderPipelines.WEATHER));
 		assertEquals(needed, ours);
 		assertEquals(needed.size(), ours.stream().map(RenderPipeline::getLocation).distinct().count(), "every one has its own name");
 	}

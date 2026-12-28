@@ -28,6 +28,7 @@ abstract class LevelRendererMixin {
 		var biome = known.get(pos);
 		if (biome == null) {
 			biome = original.call(level, pos);
+			known.lookAt(pos.getY());
 			known.put(pos, biome);
 		}
 		return biome;

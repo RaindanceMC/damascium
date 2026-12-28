@@ -16,7 +16,7 @@ One jar for each version and loader:
 
 ## What differs for players
 
-All of them have the terrain engine, shader packs and the one that comes with the mod, distant land, land of Distant Horizons with and without a pack, the atmosphere, the living world, mobs from resource packs, the extras and the same settings. This is not the same everywhere:
+All of them have the terrain engine, shader packs and the one that comes with the mod, distant land, land of Distant Horizons with and without a pack, faster rain and snow, the atmosphere, the living world, mobs from resource packs, the extras and the same settings. This is not the same everywhere:
 
 | | 1.21, 1.21.1 | 1.21.11 to 26.4.1 |
 |---|---|---|
@@ -25,7 +25,7 @@ All of them have the terrain engine, shader packs and the one that comes with th
 | Shader packs | OpenGL 4.5 | the same. From 26.2 on Minecraft prefers Vulkan. Damascium takes OpenGL while a pack is on, unless you chose Vulkan yourself |
 | Leaving out hidden faces without a pack | OpenGL 4.5 | Vulkan from 26.2 on, OpenGL 4.3 before that |
 | New land | faster | faster up to 26.2. From 26.3 on Minecraft makes it with other code, which is left as it is |
-| Rain, clouds and moving textures | drawn faster | drawn by Minecraft |
+| Clouds and moving textures | drawn faster | drawn by Minecraft |
 | Memory of the graphics card for each face | 64 bytes | 16 bytes |
 | Frames ahead, fast leaves farther away, reach of the rain, vignette | settings of Damascium | settings of Minecraft |
 

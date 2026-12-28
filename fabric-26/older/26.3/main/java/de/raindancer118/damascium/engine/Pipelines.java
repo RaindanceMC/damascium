@@ -88,8 +88,10 @@ public final class Pipelines {
 	public static void look(ShaderSource source) {
 		broken = false;
 		SwarmPipelines.begin();
-		var shader = source.getShader(Identifier.withDefaultNamespace("core/terrain"), ShaderType.VERTEX);
-		replaced = !Objects.equals(shader, ShaderEdits.inGame("core/terrain", ShaderType.VERTEX));
+		RainPipelines.begin();
+		RainPipelines
+				.look(isReplaced(source, "core/particle", ShaderType.VERTEX) || isReplaced(source, "core/particle", ShaderType.FRAGMENT));
+		replaced = isReplaced(source, "core/terrain", ShaderType.VERTEX);
 		var pixels = source.getShader(Identifier.withDefaultNamespace("core/terrain"), ShaderType.FRAGMENT);
 		Mood.look(!Objects.equals(pixels, ShaderEdits.inGame("core/terrain", ShaderType.FRAGMENT)) || !AirEdit.fits(pixels));
 		if (replaced) {
@@ -97,12 +99,16 @@ public final class Pipelines {
 		}
 	}
 
+	private static boolean isReplaced(ShaderSource source, String shader, ShaderType type) {
+		return !Objects.equals(source.getShader(Identifier.withDefaultNamespace(shader), type), ShaderEdits.inGame(shader, type));
+	}
+
 	/** @return whether the pipeline is one of these, and Minecraft gets along without it */
 	public static boolean gaveUp(Identifier location) {
 		if (!location.getNamespace().equals(SHADER.getNamespace())) {
 			return false;
 		}
-		if (SwarmPipelines.gaveUp(location)) {
+		if (SwarmPipelines.gaveUp(location) || RainPipelines.gaveUp(location)) {
 			return true;
 		}
 		broken = true;
@@ -135,6 +141,10 @@ public final class Pipelines {
 		var stages = new ArrayList<OitStage>(List.of(OitStage.values()));
 		stages.add(null);
 		SwarmPipelines.twins(stages).values().forEach(both::addAll);
+		both.add(RainPipelines.of(RenderPipelines.WEATHER));
+		for (var stage : OitStage.values()) {
+			both.add(RainPipelines.of(RenderPipelines.OIT_WEATHER.getPipeline(stage)));
+		}
 		return both;
 	}
 

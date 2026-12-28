@@ -60,6 +60,8 @@ public final class Duel {
 	public static Boolean everything;
 	/** Whether water and everything else one can see through is left out, because it hides from {@link Depths} what is missing below. */
 	public static boolean isDry;
+	/** Whether rain and snow are left out, so {@link RainProof} knows where they were. */
+	public static boolean isRainless;
 
 	private static final Deque<Runnable> STEPS = new ArrayDeque<>();
 	private static final List<Double> FRAMES = new ArrayList<>();
@@ -344,6 +346,10 @@ public final class Duel {
 				});
 				STEPS.add(() -> seconds(40));
 			}
+			return;
+		}
+		if (RainProof.WANTED) {
+			RainProof.plan(game, key);
 			return;
 		}
 		if (PROOF) {

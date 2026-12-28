@@ -710,6 +710,8 @@ places corners no finer than that.
 Minecraft draws by itself if the shader or the picture is not what this needs: a shader pack, a resource pack with another `particle` or `fog.glsl`, a smoothed picture, a curtain that is no upright rectangle, or a picture that is too full. `TextureStreaksTest` and
 `RainColumnsTest` compare both ways at random places, and `-Dduel.show=true -Dduel.prices=rain` measures what it brings.
 
+From 1.21.11 on Minecraft writes and lights its curtains in another way. [O9 and O10](proof/older.md) say why the picture is still the same there.
+
 ## The count
 
 `-Dduel.proof=true` keeps a copy of the picture from before the terrain, draws all sections in reach into it without any test (`-Dduel.proof=all`: all of `F`), and lets the graphics card count

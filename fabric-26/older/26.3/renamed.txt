@@ -92,3 +92,4 @@ mixin/shading/EquipmentLayerRendererMixin	CallbackInfoReturnable<?>	CallbackInfo
 mixin/shading/EquipmentLayerRendererMixin	callback.CallbackInfoReturnable	callback.CallbackInfo
 mixin/quality/HudMixin	private void extractCameraOverlays(GuiGraphicsExtractor graphics)	private void extractCameraOverlays(GuiGraphicsExtractor graphics, net.minecraft.client.DeltaTracker delta)
 mixin/quality/HudMixin	extractCameraOverlays(graphics);	extractCameraOverlays(graphics, Minecraft.getInstance().getDeltaTracker());
+engine/RainTest	renderer.render(state, pass, stage));	{ if (stage == null) { renderer.render(state, pass); } else { renderer.renderOit(stage, state, pass); } });

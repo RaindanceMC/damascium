@@ -108,11 +108,13 @@
     "render.MinecraftMixin",
     "render.OctreeDebugRendererMixin",
     "render.PassesMixin",
+    "render.RainColumnsMixin",
     "render.RenderPipelinesMixin",
     "render.ShaderManagerMixin",
     "render.SingleQuadParticleMixin",
     "render.SpriteContentsMixin",
     "render.StatisticsMixin",
+    "render.WeatherEffectRendererMixin",
     "horizon.CameraMixin",
     "horizon.ClientChunkCacheMixin",
     "horizon.ClientCommonPacketListenerImplMixin",
@@ -230,7 +232,9 @@
     "world.arrival.ClientChunkCacheMixin",
     "world.arrival.ClientPacketListenerMixin",
     "world.arrival.LevelChunkMixin",
-    "world.client.ClientLevelMixin"
+    "world.client.ClientChunkCacheMixin",
+    "world.client.ClientLevelMixin",
+    "world.client.RainBiomesMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

@@ -20,6 +20,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.BiConsumer;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -117,11 +118,25 @@ final class Passes {
 			}
 		}
 		if (mode.oit()) {
-			oit(terrain, mode, nearest);
+			oit((pass, stage) -> layers(pass, terrain, mode, stage, ChunkSectionLayer.TRANSLUCENT), nearest);
 		}
 	}
 
-	private void oit(ChunkSectionsToRender terrain, Canvas.Mode mode, GpuSampler nearest) {
+	void weather(boolean isOit, BiConsumer<RenderPass, OitStage> draws) {
+		RenderSystem.resizeAllAutoStorageIndexBuffers();
+		try (var pass = device.createCommandEncoder().createRenderPass(() -> "Weather", RenderPassLayouts.COLOR_DEPTH, canvas.color,
+				Optional.of(new Vector4f(0.4F, 0.5F, 0.3F, 1)), canvas.depth, OptionalDouble.of(0))) {
+			RenderSystem.bindDefaultUniforms(pass);
+			if (!isOit) {
+				draws.accept(pass, null);
+			}
+		}
+		if (isOit) {
+			oit(draws, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+		}
+	}
+
+	private void oit(BiConsumer<RenderPass, OitStage> draws, GpuSampler nearest) {
 		var attachments = RenderPassDescriptor.builder(RenderPassLayouts.OIT);
 		attachments.withAttachment(canvas.color);
 		attachments.withAttachment(canvas.depth);
@@ -136,7 +151,7 @@ final class Passes {
 			pass.setUniform("Bins0", oit.get(2));
 			pass.setUniform("Bins1", oit.get(3));
 			for (var stage : OitStage.values()) {
-				layers(pass, terrain, mode, stage, ChunkSectionLayer.TRANSLUCENT);
+				draws.accept(pass, stage);
 				if (stage == OitStage.DEPTH_BOUNDS) {
 					pass.nextSubpass();
 					for (var pipeline : List.of(RenderPipelines.BLIT_DEPTH_BOUNDS, RenderPipelines.OIT_DEPTH_BOUNDS_CULL)) {

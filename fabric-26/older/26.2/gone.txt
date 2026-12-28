@@ -20,3 +20,4 @@ shading/Glint
 shading/GlintTest
 mixin/shading/SeeThroughMixin
 mixin/card/GlPipelineRecompilerMixin
+engine/RainTest

@@ -208,3 +208,4 @@ ground/BelowSurfaceTest	settings.defaultBlock(), BOTTOM, TOP, any -> false)	sett
 ground/GuessedTreesTest	public MapCodec<? extends RepeatingPlacement> codec()	public net.minecraft.world.level.levelgen.placement.PlacementModifierType<?> type()
 shading/FirstClearTest	Software.COLOR, Software.DEPTH)	true, Software.COLOR)
 shading/BrokenPackTest	Software.COLOR, Software.DEPTH)	true, Software.COLOR)
+mixin/render/RainColumnsMixin	method = "prepare"	method = "render*"

@@ -11,7 +11,7 @@ final class RainColumns {
 	 * and the tile; colour, light.
 	 */
 	static final int BYTES = 56;
-	private static final int CORNER = 28;
+	static final int CORNER = 28;
 	private static final int MOST_ACROSS = 3;
 	private static final int MOST_DOWN = 9;
 	/** In blocks. Far more than anything here is rounded by. */

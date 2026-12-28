@@ -1,5 +1,6 @@
 package de.raindancer118.damascium.world;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -29,7 +30,7 @@ class RainBiomesTest {
 				var chunk = chunks.get(ChunkPos.asLong(x >> 2, z >> 2));
 				return kinds.get(chunk == null ? 0 : Math.floorMod(chunk * 31 + x * 7 + z * 3 + (y >> 1), kinds.size()));
 			}, random.nextLong());
-			var haze = new SkyColors(true);
+			var known = new RainBiomes();
 			double eyeX = random.nextInt(40) - 20, eyeY = 60, eyeZ = random.nextInt(40) - 20;
 			int searches = 0, asked = 0;
 			for (int frame = 0; frame < 300; frame++) {
@@ -40,25 +41,30 @@ class RainBiomesTest {
 					} else {
 						chunks.put(ChunkPos.asLong(x, z), random.nextInt(1000));
 					}
-					haze.invalidateChunk(x, z);
+					known.invalidateChunk(x, z);
 				}
 				if (random.nextInt(50) == 0) {
 					chunks.clear();
-					haze.invalidate();
+					known.clear();
 				}
 				eyeX += random.nextGaussian() * 0.4;
 				eyeY += random.nextInt(5) == 0 ? random.nextGaussian() : 0;
 				eyeZ += random.nextGaussian() * 0.4;
 				var pos = new BlockPos.MutableBlockPos();
+				known.lookAt((int) eyeY);
+				// Drops fall at any height, and what they ask in between changes nothing
+				pos.set(eyeX, eyeY + 1 + random.nextInt(9), eyeZ);
+				known.put(pos, kinds.get(random.nextInt(kinds.size())));
+				assertNull(known.get(pos));
 				for (int z = (int) eyeZ - 10; z <= (int) eyeZ + 10; z++) {
 					for (int x = (int) eyeX - 10; x <= (int) eyeX + 10; x++) {
 						pos.set(x, eyeY, z);
 						asked++;
-						var found = haze.rainBiomes().get(pos);
+						var found = known.get(pos);
 						if (found == null) {
 							searches++;
 							found = source.getBiome(pos);
-							haze.rainBiomes().put(pos, found);
+							known.put(pos, found);
 						}
 						assertSame(source.getBiome(pos), found);
 					}

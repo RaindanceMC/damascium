@@ -26,6 +26,8 @@ import java.util.stream.Stream;
 import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.oit.OitStage;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.ParticleRenderPipelineVariant;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -94,8 +96,10 @@ public final class Pipelines {
 	public static void look(ShaderSource source) {
 		broken = false;
 		SwarmPipelines.begin();
-		var shader = source.getShader(Identifier.withDefaultNamespace("core/terrain"), ShaderType.VERTEX);
-		replaced = !Objects.equals(shader, ShaderEdits.inGame("core/terrain", ShaderType.VERTEX));
+		RainPipelines.begin();
+		RainPipelines
+				.look(isReplaced(source, "core/particle", ShaderType.VERTEX) || isReplaced(source, "core/particle", ShaderType.FRAGMENT));
+		replaced = isReplaced(source, "core/terrain", ShaderType.VERTEX);
 		var pixels = source.getShader(Identifier.withDefaultNamespace("core/terrain"), ShaderType.FRAGMENT);
 		Mood.look(!Objects.equals(pixels, ShaderEdits.inGame("core/terrain", ShaderType.FRAGMENT)) || !AirEdit.fits(pixels));
 		if (replaced) {
@@ -103,12 +107,16 @@ public final class Pipelines {
 		}
 	}
 
+	private static boolean isReplaced(ShaderSource source, String shader, ShaderType type) {
+		return !Objects.equals(source.getShader(Identifier.withDefaultNamespace(shader), type), ShaderEdits.inGame(shader, type));
+	}
+
 	/** @return whether the pipeline is one of these, and Minecraft gets along without it */
 	public static boolean gaveUp(Identifier location) {
 		if (!location.getNamespace().equals(SHADER.getNamespace())) {
 			return false;
 		}
-		if (SwarmPipelines.gaveUp(location)) {
+		if (SwarmPipelines.gaveUp(location) || RainPipelines.gaveUp(location)) {
 			return true;
 		}
 		broken = true;
@@ -124,7 +132,12 @@ public final class Pipelines {
 		var options = context.options();
 		int mood = Mood.expected();
 		var both = new ArrayList<PipelineCache.Key>();
-		var twins = SwarmPipelines.twins(stages(ChunkSectionLayer.TRANSLUCENT));
+		var stages = stages(ChunkSectionLayer.TRANSLUCENT);
+		var twins = SwarmPipelines.twins(stages);
+		for (var stage : stages) {
+			var weather = RenderPipelines.particle(new RenderPipelines.ParticleParameters(ParticleRenderPipelineVariant.WEATHER, stage));
+			twins.put(weather, List.of(RainPipelines.of(weather)));
+		}
 		for (var layer : ChunkSectionLayer.values()) {
 			for (var stage : stages(layer)) {
 				for (boolean mask : new boolean[] {false, true}) {

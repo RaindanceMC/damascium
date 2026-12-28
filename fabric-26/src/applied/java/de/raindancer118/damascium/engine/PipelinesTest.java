@@ -28,6 +28,7 @@ import net.minecraft.client.renderer.ShaderManager;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.ParticleRenderPipelineVariant;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
@@ -127,6 +128,11 @@ class PipelinesTest {
 					}
 				}
 			}
+		}
+		for (var stage : improvedTransparency ? Pipelines.stages(ChunkSectionLayer.TRANSLUCENT)
+				: Collections.<OitStage>singletonList(null)) {
+			needed.add(RainPipelines.of(
+					RenderPipelines.particle(new RenderPipelines.ParticleParameters(ParticleRenderPipelineVariant.WEATHER, stage))));
 		}
 		assertEquals(needed, pipelines);
 	}

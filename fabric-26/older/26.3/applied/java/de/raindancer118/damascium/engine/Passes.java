@@ -11,7 +11,6 @@ import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import de.raindancer118.damascium.Given;
@@ -23,6 +22,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 import net.minecraft.client.renderer.DynamicGpuData;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
@@ -127,11 +127,30 @@ final class Passes {
 			}
 		}
 		if (mode.oit()) {
-			oit(terrain, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
+			oit((stage, targets) -> terrain.renderOit(canvas.sampler, stage, targets, canvas.atlas, canvas.lightmap));
 		}
 	}
 
-	private void oit(ChunkSectionsToRender terrain, GpuSampler nearest) {
+	void weather(boolean isOit, BiConsumer<RenderPass, OitStage> draws) {
+		RenderSystem.resizeAllAutoStorageIndexBuffers();
+		try (var pass = device.createCommandEncoder().createRenderPass(() -> "Weather", canvas.color,
+				Optional.of(new Vector4f(0.4F, 0.5F, 0.3F, 1)), canvas.depth, OptionalDouble.of(0))) {
+			RenderSystem.bindDefaultUniforms(pass);
+			if (!isOit) {
+				draws.accept(pass, null);
+			}
+		}
+		if (isOit) {
+			oit((stage, targets) -> {
+				try (var pass = OitRenderPassProvider.createRenderPass(stage, () -> "Weather", targets)) {
+					draws.accept(pass, stage);
+				}
+			});
+		}
+	}
+
+	private void oit(BiConsumer<OitStage, OitRenderPassProvider.Parameters> draws) {
+		var nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 		var encoder = device.createCommandEncoder();
 		encoder.clearColorTexture(bounds.texture(), FARTHEST);
 		for (var target : transmittance) {
@@ -140,7 +159,7 @@ final class Passes {
 		encoder.clearColorTexture(accumulated.texture(), NOTHING);
 		var targets = new OitRenderPassProvider.Parameters(bounds, transmittance, accumulated, canvas.depth);
 		for (var stage : OitStage.values()) {
-			terrain.renderOit(canvas.sampler, stage, targets, canvas.atlas, canvas.lightmap);
+			draws.accept(stage, targets);
 			if (stage == OitStage.DEPTH_BOUNDS) {
 				try (var pass = pass("Cull", boundsInFront)) {
 					pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.BLIT_DEPTH_BOUNDS));

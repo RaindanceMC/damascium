@@ -100,6 +100,8 @@ class PipelinesTest {
 			}
 			needed.add(Pipelines.of(layer, RenderPipelines.WIREFRAME, Pipelines.Reading.RUNS, 0));
 		}
+		needed.add(RainPipelines.of(RenderPipelines.WEATHER_DEPTH_WRITE));
+		needed.add(RainPipelines.of(RenderPipelines.WEATHER_NO_DEPTH_WRITE));
 		assertEquals(needed, ours);
 		assertEquals(needed.size(), ours.stream().map(RenderPipeline::getLocation).distinct().count(), "every one has its own name");
 	}

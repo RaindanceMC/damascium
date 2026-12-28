@@ -3,7 +3,7 @@
   "package": "de.raindancer118.damascium.duel.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "ClientLevelMixin", "ComputeRendererMixin", "FarDrawsMixin", "GameRendererMixin", "LightmapMixin", "MinecraftMixin", "SectionsInViewMixin", "TerrainMixin", "TextureAtlasMixin", "TrialMixin", "VisibilityMixin"
+    "ClientLevelMixin", "ComputeRendererMixin", "FarDrawsMixin", "GameRendererMixin", "LightmapMixin", "MinecraftMixin", "SectionsInViewMixin", "TerrainMixin", "TextureAtlasMixin", "TrialMixin", "VisibilityMixin", "WeatherEffectRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

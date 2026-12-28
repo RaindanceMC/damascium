@@ -39,3 +39,28 @@ One thing is different, as on 1.21.1: we draw the strings of far sections first,
 **O8 (the back of water in 26.1).** *Lemma 16 holds in 26.1.2 with `B_j = A_(3-j)` for water.* There Minecraft writes the back of a liquid's side from the last corner to the first, in all other versions it starts with the first corner again and then goes
 the other way. Both go around the same corners, only the start differs, and with it which diagonal cuts the quad. `Version.BACK` is where it starts: `QuadPairs.join` takes two quads for a pair only if all four corners fit that order, and the shader turns
 the stored one in the same order, so the triangles are Minecraft's own. The rest of the proof does not ask where a side begins. ∎ (`QuadPairsTest`, `MesherTest`)
+
+## Rain and snow from 1.21.11 on
+
+**O9 (streaks).** *Lemma 35 holds in every version from 1.21.11 to 26.4.1, with improved transparency as well.* Minecraft's `WeatherEffectRenderer` writes the same rectangles as 1.21.1, corner by corner from the left top around to the left bottom, with the picture
+from `bottom / 4 + offset` at the top to `top / 4 + offset` at the bottom, so `RainColumns` and `TextureStreaks` are the same classes. Whatever is no such rectangle stays Minecraft's. Four things around them are different.
+
+- *Fog.* There are two distances for each corner, as a ball and as a cylinder, and both run straight between the corners of either triangle, which are cut from the left top to the right bottom as in 1.21.1. The shader gets all eight and works out both in the
+  same way as lemma 35 does with one. What becomes of them is up to Minecraft's own `apply_fog`, from the same file.
+- *Light.* A curtain has one light for all corners. Our shader for corners asks Minecraft's `sample_lightmap` for it, so what Minecraft would interpolate between four equal colours is that colour.
+- *Improved transparency.* It draws everything translucent three times: how near and far it reaches, how much light it lets through, and its colours. Each of our pipelines is a copy of Minecraft's for the same stage, with the same blending, targets and
+  definitions, and only another shader for corners and another one for pixels. That one passes the same alpha, colour and depth on to Minecraft's functions for the stage, in the same order of curtains. Two streaks of one curtain share no pixel,
+  so no pixel is added twice.
+- *Columns out of view.* Minecraft collects the columns before it knows the final view, because steps, hurts and portals only turn the projection when the picture is drawn. `RainColumnsMixin` lets it collect them right before they are written instead.
+  In between nothing changes the level, as both happen in the same frame on the same thread, and nobody else reads the columns. Then lemma 35 says which ones cannot be in view: all of a curtain lies between `radius` blocks below and above the block of the eye.
+  If the ground is higher than that, Minecraft writes nothing at all.
+
+The depth of a pixel and its place in the picture are interpolated over a streak and not over the whole curtain, so they can differ in the last bits. That moves the border of a drop to the next pixel now and then, as in lemma 35. ∎ (`RainTest`, `RainColumnsTest`, and `-Dduel.rainproof=true` compares
+pictures of a game in rain, in snow and where both meet)
+
+Minecraft draws by itself with a shader pack, with a resource pack that has another shader for particles, with a smoothed picture or one that is too full, and if there is no engine. What is visible in a picture is read from its file, because the graphics
+card does not give this texture back. If a mod puts another picture into the texture later, with the same size and without loading resources, ours keeps to the streaks of the file.
+
+**O10 (biomes of columns).** *`RainBiomes` gives the biome Minecraft would find.* From 1.21.11 on `getPrecipitationAt` asks whether the chunk is there, searches for the biome, and asks that one with the place and the height of the sea. Only the search is
+remembered, everything else is asked again. The search goes through the same `BiomeManager` as in 1.21.1, so the lemma about rain in [world.md](world.md) holds. New is that the drops on the ground ask as well, at any height. `RainBiomes` only knows the one height
+that `lookAt` was told, and neither answers nor remembers anything for others. ∎ (`RainBiomesTest`)

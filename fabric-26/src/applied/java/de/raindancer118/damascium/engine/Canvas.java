@@ -45,7 +45,7 @@ final class Canvas {
 	final GpuTextureView color;
 	final GpuTextureView depth;
 	final GpuSampler sampler;
-	private final Passes passes;
+	final Passes passes;
 	private final GpuBuffer fog;
 	private final GpuBuffer back;
 	private final ProjectionMatrixBuffer projection;
