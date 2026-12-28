@@ -76,8 +76,12 @@ class DistanceFogTest {
 	}
 
 	private float[] fogWithLand(float end) {
+		return fogWithLand(0, end);
+	}
+
+	private float[] fogWithLand(float start, float end) {
 		var fog = new FogData();
-		fog.environmentalStart = 0;
+		fog.environmentalStart = start;
 		fog.environmentalEnd = end;
 		fog.renderDistanceStart = 960;
 		fog.renderDistanceEnd = 1024;
@@ -90,6 +94,28 @@ class DistanceFogTest {
 		// 256 + (1024 - 256) * 1.2
 		assertArrayEquals(new float[] {256, 1177.6F, 960, 1024}, fogWithLand(1024), 1E-3F);
 		assertArrayEquals(new float[] {192, 883.2F, 960, 1024}, fogWithLand(768), 1E-3F);
+	}
+
+	/** @return how much of the fog is in front of something so far away */
+	private static float thickness(float start, float end, float distance) {
+		return Math.clamp((distance - start) / (end - start), 0, 1);
+	}
+
+	/** Rain moves the haze closer until it begins 160 blocks behind the player. */
+	@Test
+	void withLandTheRainIsAsHazyAroundThePlayer() {
+		float before = 0;
+		for (int step = 0; step <= 100; step++) {
+			float rain = step / 100F;
+			var fog = fogWithLand(-160 * rain, 1024 - 256 * rain);
+			// It comes slowly, and nowhere it gets thinner while the rain gets stronger
+			float atTheEdge = thickness(fog[0], fog[1], 256);
+			assertTrue(atTheEdge >= before && atTheEdge < before + 0.01F, before + " to " + atTheEdge + " at " + rain);
+			before = atTheEdge;
+		}
+		var fog = fogWithLand(-160, 768);
+		assertEquals(thickness(-160, 768, 0), thickness(fog[0], fog[1], 0), 1E-5F);
+		assertEquals(thickness(-160, 768, 256), before, 0.05F);
 	}
 
 	@Test

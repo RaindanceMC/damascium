@@ -16,6 +16,9 @@ public final class DistanceFog {
 	/** Where the haze of the overworld ends in good weather. */
 	private static final float USUAL_HAZE = 1024;
 
+	/** How thick the haze is right in front of the player in full rain, where it begins 160 blocks behind them and ends at 768. */
+	private static final float RAIN_HAZE = 160F / (160 + 768);
+
 	/** After so many ticks the fog has followed the rain completely. */
 	private static final float RAIN_TICKS = 5;
 
@@ -43,7 +46,8 @@ public final class DistanceFog {
 	}
 
 	/**
-	 * The same where the land goes on behind the chunks. There the player says how thick the haze is, and in rain it is thicker.
+	 * The same where the land goes on behind the chunks. There the player says how thick the haze is. In rain it is thicker, and as much of
+	 * it is around them as without the land.
 	 *
 	 * @param fog as Minecraft would want it if chunks went as far as the land. Is changed
 	 * @param chunksEnd where the last chunk ends, in blocks
@@ -56,9 +60,14 @@ public final class DistanceFog {
 		float part = Math.min(1, fog.environmentalEnd / USUAL_HAZE);
 		float start = FarLook.fogStart(settings, (int) chunksEnd);
 		float end = FarLook.fogEnd(settings, start, fog.renderDistanceEnd);
+		float here = Math.max(0, fog.environmentalStart / (fog.environmentalStart - fog.environmentalEnd));
 		change(fog, settings);
-		fog.environmentalStart = settings.fog && end != Details.NO_FOG ? start * part : Details.NO_FOG;
-		fog.environmentalEnd = settings.fog && end != Details.NO_FOG ? end * part : Details.NO_FOG;
+		if (!settings.fog || end == Details.NO_FOG) {
+			fog.environmentalStart = fog.environmentalEnd = Details.NO_FOG;
+			return;
+		}
+		fog.environmentalEnd = end * part;
+		fog.environmentalStart = start * part * Math.max(0, 1 - here / RAIN_HAZE) - fog.environmentalEnd * here / (1 - here);
 	}
 
 	/** @param fog as Minecraft wants it, is changed */
