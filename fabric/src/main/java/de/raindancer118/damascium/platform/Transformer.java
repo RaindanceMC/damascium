@@ -21,7 +21,7 @@ public final class Transformer {
 	private static final List<String> FAMILIAR = List.of("org.spongepowered.asm.", "com.llamalad7.mixinextras.",
 			"de.raindancer118.damascium.");
 
-	/** The newest MixinExtras that was looked at. What this one and all before it need from elsewhere is on the list of the tools. */
+	/** The newest MixinExtras that was looked at. What this one and all before it mention from elsewhere is on the list of the tools. */
 	static final String KNOWN_EXTRAS = "0.5.5";
 
 	private Transformer() {}
@@ -42,7 +42,7 @@ public final class Transformer {
 		}
 	}
 
-	/** MixinExtras works for the transformer, but the loader loads what it needs like the classes of any mod. */
+	/** MixinExtras works for the transformer, but the loader treats what it asks for like the classes of any mod. */
 	private static boolean needsUnknown(ModContainer extras) {
 		try {
 			if (extras.getMetadata().getVersion().compareTo(Version.parse(KNOWN_EXTRAS)) <= 0) {

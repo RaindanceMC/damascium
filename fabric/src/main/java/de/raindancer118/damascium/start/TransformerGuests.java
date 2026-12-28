@@ -36,9 +36,9 @@ public final class TransformerGuests {
 	/** The parameters of the two methods that Mixin calls while it changes a class. */
 	private static final String APPLY_DESCRIPTOR = "(Ljava/lang/String;Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Lorg/spongepowered/asm/mixin/extensibility/IMixinInfo;)V";
 
-	/** The classes of Java, Mixin and ASM come from a loader that waits for nobody, and those for annotations only run in a compiler. */
+	/** Java's own classes come from a loader that waits for nobody, and all but the last of the others only run in a compiler. */
 	private static final List<String> HARMLESS = List.of("java.", "javax.annotation.processing.", "javax.lang.model.", "javax.tools.",
-			"org.objectweb.asm.", "org.spongepowered.", "com.llamalad7.mixinextras.");
+			"org.spongepowered.tools.", "com.llamalad7.mixinextras.");
 	// The entries of a class file that name others
 	private static final int CLASS = 7;
 	private static final int NAME_AND_TYPE = 12;

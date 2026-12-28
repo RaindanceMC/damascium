@@ -158,8 +158,7 @@ class TransformerGuestsTest {
 			Files.write(folder.resolve("deep/Mentions.class"), in.readAllBytes());
 		}
 		Files.writeString(folder.resolve("not a class.txt"), "sun.misc.Signal");
-		// Neither Java's own classes nor ASM ever have to wait for the transformer
-		assertEquals(Set.of("javax.crypto.Cipher", "javax.naming.Name", "sun.misc.Unsafe", Mentions.class.getName(),
-				TransformerGuestsTest.class.getName()), TransformerGuests.mentionedIn(folder));
+		assertEquals(Set.of("javax.crypto.Cipher", "javax.naming.Name", "org.objectweb.asm.tree.ClassNode", "sun.misc.Unsafe",
+				Mentions.class.getName(), TransformerGuestsTest.class.getName()), TransformerGuests.mentionedIn(folder));
 	}
 }

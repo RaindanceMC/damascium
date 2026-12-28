@@ -55,11 +55,12 @@ A single thread goes through that last list, three seconds after joining and beh
 That loading ahead cannot freeze the start needs an argument of its own. Whoever loads a class holds the lock of its name and may wait for the lock of the mixin transformer. For a circle, somebody has to hold the transformer and
 wait for a name a helper holds, which is a class of Minecraft or anything such a class extends or mentions, libraries included. So helpers only start if nobody loads such a class while holding the transformer. Who could:
 
-- Mixin and ASM. The loader gets both, and everything they use, from the class loader above, where nobody ever waits for the transformer.
-- MixinExtras. It uses itself, Mixin, ASM and `sun.misc.Unsafe`. The last one is not a `java.` class, so Fabric's loader locks its name and asks the transformer first, like for any class of a mod. LWJGL needs it at the start as well: with the name
-  locked by the game and the transformer by a helper, both would wait forever. A class it has given before the loader hands out without the transformer (`findLoadedClass`), and nobody waits for anything while holding that name. So everything of that kind is loaded before the first helper starts: `Unsafe`, the part of
-  MixinExtras that classes of the game mention, `Operation` and the `Local...Ref`s, and what it needed in our launches. `TransformerTest` looks through the class files of MixinExtras for more. All versions up to 0.5.5 mention the same, a newer one is
-  looked through by the game itself (`Transformer.guest`).
+- Mixin and ASM. The loader gets both from the class loader above, and that is also the one they ask, where nobody ever waits for the transformer.
+- MixinExtras. It comes from the same loader as the mods, so that one is asked for everything it needs: Mixin, ASM and `sun.misc.Unsafe`. Fabric's loader only knows by the prefix `java.` that a class is none of its own. For all other names it holds the
+  lock and asks the transformer first, even if the class then comes from above. So if the game asks for `Unsafe`, as LWJGL does at the start, or a mod for a class of ASM, while a helper is at the same point in MixinExtras, both wait forever. But a class
+  the loader has given before it hands out without the transformer (`findLoadedClass`), and then nobody waits for anything while holding that name. That is why everything of the kind is loaded before the first helper starts: all that the class files of
+  MixinExtras mention from elsewhere, the part of it that classes of the game mention, `Operation`, the `Local...Ref`s and the two `...Runtime`s, and what it needed of itself in our launches. `TransformerTest` compares the list with the class files. The list
+  is complete for all versions up to 0.5.5, and the game itself looks through a newer one (`Transformer.guest`).
 - Plugins of mods. While the transformer changes a class, Mixin calls `preApply` and `postApply` of a plugin and nothing else. All other methods run while the configs are prepared, before `Main.main` and so before any helper. `TransformerGuests` reads
   the bytecode of every plugin: both methods have to be in the class itself and consist of one `return`. Fabric API's only plugin is like that.
 - Damascium's own plugin. It hangs `ForeignMixins.Finished` into the transformer, which looks at finished classes with `ForeignMixins`, its record `Change`, Java, ASM and Mixin. `onLoad` has all of them loaded, long before any helper. `ForeignMixinsTest` writes down what is loaded after that.

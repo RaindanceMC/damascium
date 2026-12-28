@@ -39,8 +39,6 @@ def read(logs):
                 # Used by the mixin transformer as well as by the game that comes out of it
                 elif name.startswith("com.llamalad7.mixinextras.") and "mixinextras-" in file:
                     found["first"].append(name)
-    # MixinExtras asks for it as well, and LWJGL may be doing so at the same time. TransformerGuestsTest looks for more of that kind
-    found["first"].append("sun.misc.Unsafe")
     # These a class of the game can mention without the start of that launch having shown it
     found["first"] += [
         f"com.llamalad7.mixinextras.sugar.ref.Local{kind}Ref"
@@ -57,6 +55,10 @@ def translate(play, mappings):
 
 folder, *sources = sys.argv[1:]
 lists = {"play": translate(*sources)} if sources[-1].endswith(".tiny") else read(sources)
+if "first" in lists:
+    # What MixinExtras needs from elsewhere is loaded by others, too, so a log does not tell. TransformerTest does
+    known = (Path(folder) / "first.classes").read_text().split()
+    lists["first"] += [name for name in known if not name.startswith("com.llamalad7.")]
 earlier = set()
 for part, names in lists.items():
     # The first one tells whether the game has these names at all, and Fabric API may be missing
