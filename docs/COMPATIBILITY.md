@@ -6,7 +6,7 @@ Tested on 25 December 2026 with Minecraft 1.21.1. What that means:
 - **Same picture** means that somebody looked at pictures of it next to those of Minecraft's own renderer with the same mod.
 - **Runs** means that it started and played without new errors in the log. What the mod adds was not tried out, or not compared.
 
-All of this is about 1.21.1. On newer versions only Distant Horizons 3.5.0 was tried ([what works there](VERSIONS.md)), and the same mods are refused, Honeydusk as well.
+All of this is about 1.21.1. What was tried on 26.4.1 has [its own section](#minecraft-2641). The versions in between start and pass their tests without other mods. The same mods are refused on all of them, Honeydusk as well.
 
 Several mods were in the game at once, about ten each. A mod that only does something on a server, in a menu or after a key was pressed may still have a problem that nobody saw. If you find one, please open an issue.
 
@@ -147,3 +147,20 @@ Create 6.0.10 with Aeronautics, Aeroworks, AeroPortals, Deco, Deep Seas, Diesel 
 With Sable the settings show no preview of the world behind them. Machines and ships of Create were not part of this scene.
 
 Colorwheel needs Iris, and Separate Sable Render Distance needs Sodium. Both were left out, and the Colorwheel Patcher with them.
+
+## Minecraft 26.4.1
+
+Tested on 28 December 2026 with Fabric, about twelve mods at once, drawn by the processor with OpenGL. The scene is much like the one above, from the ground by day, at night with a torch in the hand and in rain, with the inventory and the settings open, and from the air. It was played once with Damascium and once with Minecraft's own renderer. Apart from the distant land of Damascium, which was on, the pictures were the same:
+
+- **What things look like:** 3D Skin Layers 1.12.0, Continuity 3.0.1, Cull Leaves 4.1.2, Entity Model Features 3.3.16, Entity Texture Features 7.2.10, EntityCulling 1.12.3, Falling Leaves 2.0.10, First-person Model 2.8.0, LambDynamicLights 4.14.1, Not Enough Animations 1.12.8, Visuality 0.8.0, Wavey Capes 1.11.4
+- **Performance:** BadOptimizations 3.0.2, C2ME 0.4.2-alpha.0.175, Clumps 26.4.1.1, Dynamic FPS 3.11.11, Entity View Distance 1.10.0, FerriteCore 9.0.0, ImmediatelyFast 1.18.1, Ixeris 4.7.1, Lithium 0.27.1, Particle Core 0.3.3, ScalableLux 0.3.0-alpha.0.11
+- **Maps and menus:** AppleSkin 3.0.10, Better Advancements 0.6.0.85, Chat Heads 1.3.7, Controlify 4.1.0, Drippy Loading Screen 3.2.1, FancyMenu 3.11.3, Inventory Profiles Next 2.3.9, Jade 26.4.3, JEI 32.5.0.18, JourneyMap 6.0.12, Mod Menu 22.0.0-rc.3, Mouse Tweaks 2.32, No Chat Reports 2.22.0, Paginated Advancements 2.9.0, Roughly Enough Items 26.4.827, Shulker Box Tooltip 5.4.4, Status Effect Bars 1.0.13, Xaero's Minimap 26.6.4 and World Map 1.47.5, Zoomify 2.17.2
+- **Sky, weather and sound:** AsyncParticles 26.4.5.1-alpha.2, Better Clouds 1.16.0-beta.7, Glowing Torchflower 1.4.2, LambdaBetterGrass 2.10.0, Make Bubbles Pop 0.4.0-beta.4, Nuit 1.0.0, Particle Rain 4.0.5, Physics Mod 3.2.8, Presence Footsteps 1.15.0, Simple Voice Chat 2.6.28, Skyboxify 3.6.2, Sound Physics Remastered 1.5.5, Subtle Effects 1.15.3, What The Bucket 26.4.1.1
+- **Building and tools:** Athena 4.9.0, Axiom 6.2.1, Capes 1.5.10, Carpet 26.4.1, CustomSkinLoader 15.2, Dynamic Crosshair 9.16, Flashback 0.50.1, Fusion 1.3.20, Gamma Utils 3.2.3, Litematica 0.30.3, MiniHUD 0.42.2, OptiGUI 2.3.0-beta.11, Puzzle 2.3.1, Shoulder Surfing Reloaded 5.4.1, spark 1.10.203, Tweakeroo 0.31.3, WorldEdit 7.4.7-beta-01
+- **New things in the world:** Terralith 3.0.0, Traveler's Backpack 11.5.3, Waystones 26.4.0.1
+
+Nobody placed a schematic, played a recording, or used a resource pack for the mods that want one.
+
+Distant Horizons 3.5.0 was in the game on a graphics card from NVIDIA, on Fabric without a pack and with BSL 10.1.10, Complementary Reimagined r5.9.3, I Like Vanilla 1.5.0b, MakeUp Ultra Fast 9.6b, Photon 1.4, Shrimple 0.12, Solas 3.10 and Super Duper Vanilla 1.3.9, and on NeoForge with BSL and Complementary Reimagined. Its land goes on where the chunks end with all of them. Packs that know nothing about distant land show none of Distant Horizons, as with Iris.
+
+Sodium Extra and Reese's Sodium Options do not start without Sodium. On NeoForge no other mods were tried yet.
