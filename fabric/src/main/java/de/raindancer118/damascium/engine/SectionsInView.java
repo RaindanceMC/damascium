@@ -13,6 +13,7 @@ final class SectionsInView {
 	static final int COMMAND_BYTES = 20;
 	/** Sides facing the camera fall into at most this many separate runs. */
 	private static final int RUNS = 4;
+	private static final int ALL_SIDES = (1 << Quads.SIDES) - 1;
 	/** How far behind a side something still counts as facing the eye, in blocks. */
 	static final float EDGE_ON = 0.001F;
 	/** The same for each block of distance times itself. See docs/PROOF.md, lemma 51. */
@@ -36,6 +37,8 @@ final class SectionsInView {
 	}
 
 	private final DrawTable table;
+	/** Whether it is a light that looks. */
+	private final boolean isForLight;
 	/** No fog reaches these, so their program does without it. */
 	private final Found clear = new Found();
 	private final Found foggy = new Found();
@@ -49,7 +52,16 @@ final class SectionsInView {
 	private float turnsUpTo;
 
 	SectionsInView(DrawTable table) {
+		this(table, false);
+	}
+
+	/**
+	 * @param isForLight whether to draw what throws shadows. Light comes through holes, so there most sides count that look away from it,
+	 * see docs/PROOF.md, lemma 7
+	 */
+	SectionsInView(DrawTable table, boolean isForLight) {
 		this.table = table;
+		this.isForLight = isForLight;
 	}
 
 	private static final class Found {
@@ -100,7 +112,7 @@ final class SectionsInView {
 	/**
 	 * Finds the sections in view, in the given order but for those in front of the fog, which come first.
 	 *
-	 * @param candidates ids, of which the first {@code count} matter
+	 * @param candidates ids, of which the first {@code count} matter. For a light those of {@link ShadowCasters}
 	 * @param planes around the view, from the camera
 	 * @param eye from the camera, see {@link CameraPrecision#eye}
 	 * @param narrowed what may be seen in the same view, or null
@@ -111,7 +123,8 @@ final class SectionsInView {
 		clear.clear(count);
 		foggy.clear(count);
 		for (int i = 0; i < count; i++) {
-			int id = candidates[i];
+			int id = ShadowCasters.id(candidates[i]);
+			int always = ShadowCasters.isWhole(candidates[i]) ? ALL_SIDES : 0;
 			float x = (float) (table.x(id) - camera.x);
 			float y = (float) (table.y(id) - camera.y);
 			float z = (float) (table.z(id) - camera.z);
@@ -137,7 +150,7 @@ final class SectionsInView {
 			float edge = EDGE_ON + GRAZING * farthest;
 			int facing = facing(lowX, lowY, lowZ, highX, highY, highZ, eye, edge, edge, edge);
 			var found = farthest < fogFreeDistance * fogFreeDistance ? clear : foggy;
-			found.add(id, facing);
+			found.add(id, facing | always);
 			if (isAnyTilted) {
 				awayX = Math.min(awayX + Math.abs(eye.x), turnsUpTo);
 				awayY = Math.min(awayY + Math.abs(eye.y), turnsUpTo);
@@ -146,7 +159,7 @@ final class SectionsInView {
 					float edgeX = edge + tilts[layer] * (awayY + awayZ);
 					float edgeY = edge + tilts[layer] * (awayX + awayZ);
 					float edgeZ = edge + tilts[layer] * (awayX + awayY);
-					found.addTurned(layer, facing(lowX, lowY, lowZ, highX, highY, highZ, eye, edgeX, edgeY, edgeZ));
+					found.addTurned(layer, facing(lowX, lowY, lowZ, highX, highY, highZ, eye, edgeX, edgeY, edgeZ) | always);
 				}
 			}
 		}
@@ -204,10 +217,15 @@ final class SectionsInView {
 		for (int i = 0; i < found.count; i++) {
 			int id = found.ids[i];
 			int groups = DrawTable.groups(id, layer);
-			at = layer < Layer.OPAQUE ? writeRuns(at, id, groups, sides[i] | table.emptySides(id, layer), firstVertices)
+			at = layer < Layer.OPAQUE ? writeRuns(at, id, groups, sides[i] | table.emptySides(id, layer) | leaks(id, layer), firstVertices)
 					: put(at, groups, groups + 1, id, firstVertices);
 		}
 		return at;
+	}
+
+	/** @return the sides that a light needs in any case */
+	private int leaks(int id, int layer) {
+		return !isForLight ? 0 : layer == Layer.SOLID ? table.leaks(id) : ALL_SIDES;
 	}
 
 	/**

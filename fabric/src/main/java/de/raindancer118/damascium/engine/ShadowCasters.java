@@ -54,6 +54,10 @@ final class ShadowCasters {
 		return entry & ~WHOLE;
 	}
 
+	static boolean isWhole(int entry) {
+		return entry < 0;
+	}
+
 	private boolean isClose(Section section) {
 		return Math.abs(section.x - x) <= sections && Math.abs(section.y - y) <= sections && Math.abs(section.z - z) <= sections;
 	}

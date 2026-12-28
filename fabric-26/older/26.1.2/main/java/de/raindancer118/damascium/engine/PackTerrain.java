@@ -47,12 +47,11 @@ public final class PackTerrain {
 		private final SectionsInView opaqueInView;
 		private final SectionsInView translucentInView;
 		private final FrameMemory frames = new FrameMemory("Damascium shadow draws", Game.USAGE_DRAWS);
-		private int[] ids = {};
 
 		Casters(ComputeRenderer renderer) {
 			this.renderer = renderer;
-			opaqueInView = new SectionsInView(renderer.drawTable);
-			translucentInView = new SectionsInView(renderer.drawTable);
+			opaqueInView = new SectionsInView(renderer.drawTable, true);
+			translucentInView = new SectionsInView(renderer.drawTable, true);
 		}
 
 		/** @return by layer, null where there is nothing */
@@ -60,8 +59,8 @@ public final class PackTerrain {
 			var eye = new Vector3f(towardsLight).mul(FAR_AWAY);
 			opaqueInView.allow(movement);
 			translucentInView.allow(movement);
-			opaqueInView.find(ids(opaque), opaque.entries.length, volume, camera, eye, null, 0);
-			translucentInView.find(ids(translucent), translucent.entries.length, volume, camera, eye, null, 0);
+			opaqueInView.find(opaque.entries, opaque.entries.length, volume, camera, eye, null, 0);
+			translucentInView.find(translucent.entries, translucent.entries.length, volume, camera, eye, null, 0);
 			int most = translucentInView.mostDraws(Layer.TRANSLUCENT);
 			for (int layer = 0; layer < Layer.OPAQUE; layer++) {
 				most += opaqueInView.mostDraws(layer);
@@ -79,16 +78,6 @@ public final class PackTerrain {
 				}
 			}
 			return draws;
-		}
-
-		private int[] ids(ShadowCasters casters) {
-			if (ids.length < casters.entries.length) {
-				ids = new int[casters.entries.length + casters.entries.length / 2];
-			}
-			for (int i = 0; i < casters.entries.length; i++) {
-				ids[i] = ShadowCasters.id(casters.entries[i]);
-			}
-			return ids;
 		}
 	}
 

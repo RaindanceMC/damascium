@@ -244,7 +244,7 @@ abstract class TerrainRenderer {
 	void describe(Section section, Mesh mesh) {
 		if (drawTable != null) {
 			drawTable.describe(section.id, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high,
-					section.base, mesh.counts);
+					section.base, mesh.counts, mesh.leaks);
 		}
 	}
 

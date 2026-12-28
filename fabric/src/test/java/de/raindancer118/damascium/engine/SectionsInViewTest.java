@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
+import java.util.stream.IntStream;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -21,6 +22,7 @@ class SectionsInViewTest {
 	private final SectionsInView inView = new SectionsInView(table);
 	private final int[][] counts = new int[SLOTS][Mesh.GROUPS];
 	private final int[] bases = new int[SLOTS];
+	private final int[] leaks = new int[SLOTS];
 	private final int[][] places = new int[SLOTS][3];
 	private final int[][] lows = new int[SLOTS][3];
 	private final int[][] highs = new int[SLOTS][3];
@@ -40,12 +42,13 @@ class SectionsInViewTest {
 			for (int group = 0; group < Mesh.GROUPS; group++) {
 				counts[slot][group] = random.nextInt(3) == 0 ? 0 : 1 + random.nextInt(90);
 			}
+			leaks[slot] = random.nextInt(128);
 			bases[slot] = base;
 			for (int count : counts[slot]) {
 				base += count;
 			}
 			table.describe(slot, 7 * slot, places[slot][0], places[slot][1], places[slot][2], pack(lows[slot]), pack(highs[slot]),
-					bases[slot], counts[slot]);
+					bases[slot], counts[slot], leaks[slot]);
 		}
 	}
 
@@ -168,6 +171,38 @@ class SectionsInViewTest {
 		double low = lows[slot][axis] / 4.0 - 8;
 		double high = highs[slot][axis] / 4.0 - 8;
 		return places[slot][axis] + low + random.nextDouble() * (high - low);
+	}
+
+	/**
+	 * Lemma 7 of docs/PROOF.md: only full blocks lose the sides that look away from the light, and only where the first of them is there.
+	 */
+	@Test
+	void aLightSeesTheBacksOfWhatHasHoles() {
+		fill();
+		var light = new SectionsInView(table, true);
+		int[] entries = IntStream.range(0, SLOTS).map(slot -> slot % 3 == 0 ? slot | 1 << 31 : slot).toArray();
+		// High up in the south-west
+		var eye = new Vector3f(-4E5F, 8E5F, 4E5F);
+		int falls = 1 << Quads.ANY | 1 << Quads.UP | 1 << Quads.WEST | 1 << Quads.SOUTH;
+		light.find(entries, SLOTS, new Vector4f[0], Vec3.ZERO, eye, null, 0);
+		for (int layer = 0; layer < Layer.OPAQUE; layer++) {
+			long memory = MemoryUtil.nmemAlloc((long) light.mostDraws(layer) * SectionsInView.COMMAND_BYTES);
+			int draws = light.write(layer, memory);
+			int[] drawn = new int[SLOTS];
+			for (int draw = 0; draw < draws; draw++) {
+				long at = memory + (long) draw * SectionsInView.COMMAND_BYTES;
+				drawn[MemoryUtil.memGetInt(at + 16)] += MemoryUtil.memGetInt(at) / 6;
+			}
+			MemoryUtil.nmemFree(memory);
+			for (int slot = 0; slot < SLOTS; slot++) {
+				int sides = layer != Layer.SOLID || slot % 3 == 0 ? 127 : falls | leaks[slot];
+				int wanted = 0;
+				for (int side = 0; side < Quads.SIDES; side++) {
+					wanted += (sides >> side & 1) * counts[slot][layer * Quads.SIDES + side];
+				}
+				assertEquals(wanted, drawn[slot]);
+			}
+		}
 	}
 
 	/** Lemma 29 of docs/PROOF.md. */

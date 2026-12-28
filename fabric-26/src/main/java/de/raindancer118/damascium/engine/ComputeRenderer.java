@@ -245,7 +245,7 @@ final class ComputeRenderer implements AutoCloseable {
 	/** Notes where the quads of a section are, and which of them. */
 	private void describe(Section section, Mesh mesh) {
 		drawTable.describe(section.id, section.slot, section.x << 4, section.y << 4, section.z << 4, mesh.low, mesh.high, section.base,
-				mesh.counts);
+				mesh.counts, mesh.leaks);
 		if (visibility != null) {
 			tiles.add(section.id);
 			visibility.describe(section, mesh);

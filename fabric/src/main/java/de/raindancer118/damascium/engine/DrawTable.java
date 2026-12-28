@@ -15,6 +15,7 @@ final class DrawTable {
 	private static final int SLOT = 5;
 	/** {@link Quads#SIDES} bits for each opaque layer, set where a side has no quads. */
 	private static final int EMPTY = 6;
+	private static final int LEAKS = 7;
 	/** Two sections fill a cache line. */
 	private static final int NUMBERS = 8;
 	/** One for each of the {@link Mesh#GROUPS} and one behind the last. */
@@ -31,8 +32,9 @@ final class DrawTable {
 	 * @param low and high as in {@link Mesh}
 	 * @param base its first quad
 	 * @param counts per group of quads
+	 * @param leaks see {@link Mesh#leaks}
 	 */
-	void describe(int id, int slot, int x, int y, int z, int low, int high, int base, int[] counts) {
+	void describe(int id, int slot, int x, int y, int z, int low, int high, int base, int[] counts, int leaks) {
 		int at = id * NUMBERS;
 		if (at >= numbers.length) {
 			int ids = id + id / 2 + 256;
@@ -54,6 +56,7 @@ final class DrawTable {
 		}
 		starts[id * STARTS + Mesh.GROUPS] = first;
 		numbers[at + EMPTY] = empty;
+		numbers[at + LEAKS] = leaks;
 	}
 
 	/** @return whether a box reaches out of its section, see {@link Mesh#low} */
@@ -98,6 +101,11 @@ final class DrawTable {
 	/** @return one bit for each side that has no quads in an opaque layer, see {@link Quads#SIDES} */
 	int emptySides(int id, int layer) {
 		return numbers[id * NUMBERS + EMPTY] >> layer * Quads.SIDES & (1 << Quads.SIDES) - 1;
+	}
+
+	/** @return see {@link Mesh#leaks} */
+	int leaks(int id) {
+		return numbers[id * NUMBERS + LEAKS];
 	}
 
 	/** @return where the quads of a section begin in {@link #start}, for one layer */

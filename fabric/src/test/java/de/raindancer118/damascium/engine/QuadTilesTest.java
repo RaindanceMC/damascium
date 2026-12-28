@@ -53,7 +53,7 @@ class QuadTilesTest {
 			}
 		}
 		table.describe(id, id, 16 * (random.nextInt(65) - 32), 16 * (random.nextInt(24) - 4), 16 * (random.nextInt(65) - 32),
-				low[0] | low[1] << 8 | low[2] << 16, high[0] | high[1] << 8 | high[2] << 16, 1000 * id, counts[id]);
+				low[0] | low[1] << 8 | low[2] << 16, high[0] | high[1] << 8 | high[2] << 16, 1000 * id, counts[id], 0);
 		tiles.add(id);
 	}
 
