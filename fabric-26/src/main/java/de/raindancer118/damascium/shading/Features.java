@@ -53,8 +53,19 @@ final class Features {
 						OptionalDouble.empty())) {
 			RenderSystem.bindDefaultUniforms(pass);
 			FeatureRenderDispatcher.renderAllFeatures(pass, frame);
+		} catch (RuntimeException broken) {
+			giveUp();
+			throw broken;
 		}
 		VertexMarks.forget();
+	}
+
+	/** One that breaks off in the middle counts as in use forever, so the next picture needs another one. */
+	private static void giveUp() {
+		var broken = dispatcher;
+		dispatcher = null;
+		broken.stagedVertexBuffer.close();
+		broken.close();
 	}
 
 	/** Whatever was not drawn is not drawn later either. */

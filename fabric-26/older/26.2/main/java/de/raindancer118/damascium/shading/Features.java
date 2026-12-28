@@ -43,8 +43,21 @@ final class Features {
 			// Minecraft's own vertices for this picture are waiting in the other one
 			dispatcher.stagedVertexBuffer = new StagedVertexBuffer(() -> "Damascium pack", FIRST_BYTES);
 		}
-		dispatcher.renderAllFeatures(STORAGE);
+		try {
+			dispatcher.renderAllFeatures(STORAGE);
+		} catch (RuntimeException broken) {
+			giveUp();
+			throw broken;
+		}
 		VertexMarks.forget();
+	}
+
+	/** One that breaks off in the middle counts as in use forever, so the next picture needs another one. */
+	private static void giveUp() {
+		var broken = dispatcher;
+		dispatcher = null;
+		broken.stagedVertexBuffer.close();
+		broken.close();
 	}
 
 	/** Whatever was not drawn is not drawn later either. */

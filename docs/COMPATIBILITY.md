@@ -59,6 +59,8 @@ It puts its own Sodium into every profile, so the game stops at the start. In th
 
 Both ways started and opened a world with all mods of NoRisk from December 2026. What needs a login was not tried.
 
+With Damascium 0.1.0 on Minecraft 26.2 and newer, leave shader packs off next to NoRisk: items in hands lose some of their faces, and the pack can stop with an error until the game is started again. 0.1.1 is meant to fix both.
+
 ## Fabric
 
 | Mod | Version | Result |
