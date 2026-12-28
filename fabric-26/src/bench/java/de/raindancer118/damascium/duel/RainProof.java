@@ -14,7 +14,7 @@ final class RainProof {
 	/** Yaw and pitch. */
 	private static final float[][] LOOKS = {{135, 8}, {20, -40}, {250, 60}, {300, 0}, {80, -89}};
 	/** The corners of a curtain can be rounded to another pixel than those of its parts, so one in so many pixels with rain may differ. */
-	private static final int PER_OTHER = 100;
+	private static final int PER_OTHER = 200;
 	/** Fewer pixels with rain than this are a picture of nothing. */
 	private static final int FEWEST = 1000;
 
