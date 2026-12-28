@@ -55,6 +55,7 @@ abstract class RainColumnsMixin {
 	private void damascium$look(CallbackInfo ci, @Local(argsOnly = true) Vec3 camera, @Local(argsOnly = true) WeatherRenderState state) {
 		var level = damascium$level;
 		if (level != null) {
+			damascium$level = null;
 			Rain.look();
 			((RainBiomes.Holding) level).damascium$rainBiomes().lookAt(BlockPos.containing(camera).getY());
 			damascium$knowsView = true;

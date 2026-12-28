@@ -52,8 +52,9 @@ from `bottom / 4 + offset` at the top to `top / 4 + offset` at the bottom, so `R
   definitions, and only another shader for corners and another one for pixels. That one passes the same alpha, colour and depth on to Minecraft's functions for the stage, in the same order of curtains. Two streaks of one curtain share no pixel,
   so no pixel is added twice.
 - *Columns out of view.* Minecraft collects the columns before it knows the final view, because steps, hurts and portals only turn the projection when the picture is drawn. `RainColumnsMixin` lets it collect them right before they are written instead.
-  In between nothing changes the level, as both happen in the same frame on the same thread, and nobody else reads the columns. Then lemma 35 says which ones cannot be in view: all of a curtain lies between `radius` blocks below and above the block of the eye.
-  If the ground is higher than that, Minecraft writes nothing at all.
+  In between nothing changes the level, as both happen in the same frame on the same thread. Nobody asks for the columns, their number or the strength of the rain either: `LevelExtractor` only fills them, up to 26.1.2 `LevelRenderer` does,
+  and `LevelRenderer` hands them on to `prepare` and `render`, up to 26.2 to `render` alone. The pass for the weather is always there, whether it rains or not. After that the level is let go (`LateColumnsTest`).
+  Then lemma 35 says which ones cannot be in view: all of a curtain lies between `radius` blocks below and above the block of the eye. If the ground is higher than that, Minecraft writes nothing at all.
 
 The depth of a pixel and its place in the picture are interpolated over a streak and not over the whole curtain, so they can differ in the last bits. That moves the border of a drop to the next pixel now and then, as in lemma 35. ∎ (`RainTest`, `RainColumnsTest`, and `-Dduel.rainproof=true` compares
 pictures of a game in rain, in snow and where both meet)

@@ -33,8 +33,7 @@ final class RainPainter {
 
 	/** @param boxes the streaks */
 	static void paint(RenderPass pass, RenderPipeline pipeline, GpuBufferSlice transform, GpuBuffer entries, int first, int count,
-			int streaks, GpuBuffer boxes,
-			GpuTextureView texture, GpuSampler sampler) {
+			int streaks, GpuBuffer boxes, GpuTextureView texture, GpuSampler sampler) {
 		pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(pass);
 		pass.setUniform("DynamicTransforms", transform);

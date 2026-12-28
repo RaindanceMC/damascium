@@ -5,6 +5,7 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import de.raindancer118.damascium.vulkan.Software;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.WeatherEffectRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
@@ -81,6 +82,15 @@ public final class Given {
 	}
 
 	public static void rain(WeatherEffectRenderer renderer, WeatherRenderState into) {
-		renderer.extractRenderState(null, 0, Vec3.ZERO, into);
+		extractRain(renderer, null, into);
+	}
+
+	public static void extractRain(WeatherEffectRenderer renderer, ClientLevel level, WeatherRenderState into) {
+		renderer.extractRenderState(level, 0, Vec3.ZERO, into);
+	}
+
+	/** Tells the renderer that the view is known now and the rain is about to be drawn. */
+	public static void prepareRain(WeatherEffectRenderer renderer, WeatherRenderState state) {
+		renderer.prepare(Vec3.ZERO, state);
 	}
 }

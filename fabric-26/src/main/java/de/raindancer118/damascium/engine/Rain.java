@@ -175,8 +175,7 @@ public final class Rain {
 		int count = isSnow ? snow : rain;
 		if (count > 0 && picture.streaks.count() > 0) {
 			RainPainter.paint(pass, RainPipelines.of(minecrafts), transform, entries, isSnow ? rain : 0, count, picture.streaks.count(),
-					picture.boxes,
-					picture.view, picture.sampler);
+					picture.boxes, picture.view, picture.sampler);
 		}
 		return true;
 	}

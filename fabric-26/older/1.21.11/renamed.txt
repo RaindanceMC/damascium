@@ -177,3 +177,4 @@ ground/Globe	missing.x()	missing.x
 ground/Globe	missing.z()	missing.z
 ground/Globe	chunk.pack()	chunk.toLong()
 RenderTypes.entityTranslucentCullItemTarget(	RenderTypes.itemEntityTranslucentCull(
+Given	renderer.render(Vec3.ZERO, state)	renderer.render(null, Vec3.ZERO, state)
