@@ -6,7 +6,10 @@ import java.util.Optional;
 public final class Transformer {
 	private Transformer() {}
 
-	/** @return somebody whose code may load classes while the transformer is busy with another one. NeoForge itself: nobody has proven otherwise */
+	/**
+	 * @return NeoForge itself, which writes down what mixins change in fields that threads share without a lock. Theorem 3 of
+	 * docs/proof/start.md
+	 */
 	public static Optional<String> guest() {
 		return Optional.of("neoforge");
 	}
