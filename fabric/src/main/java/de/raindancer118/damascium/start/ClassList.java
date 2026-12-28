@@ -51,11 +51,8 @@ public final class ClassList {
 	 */
 	public static void fetch(String list) {
 		int helpers = Math.min(MAX_HELPERS, Runtime.getRuntime().availableProcessors() / 2 - 1);
-		if (helpers > 0 && FETCHED.add(list) && isLoadingSafe()) {
-			of(list).ifPresent(classes -> {
-				loadTools();
-				classes.fetch(helpers);
-			});
+		if (helpers > 0 && FETCHED.add(list) && areHelpersSafe()) {
+			of(list).ifPresent(classes -> classes.fetch(helpers));
 		}
 	}
 
@@ -76,8 +73,8 @@ public final class ClassList {
 				if (classes.isEmpty()) {
 					return;
 				}
-				if (isLoadingSafe() && Runtime.getRuntime().availableProcessors() >= 4) {
-					loadTools();
+				// With fewer cores nobody has loaded the tools, and this thread is one that must not do it
+				if (Runtime.getRuntime().availableProcessors() >= 4 && areHelpersSafe()) {
 					classes.get().loadRemaining();
 				} else {
 					classes.get().loadRemaining(Minecraft.getInstance());
@@ -97,20 +94,22 @@ public final class ClassList {
 				: Optional.of(new ClassList(names, loader));
 	}
 
-	/** Helpers need these to change a class. If the game were just loading one of them, both could wait for each other. */
-	private static void loadTools() {
-		new ClassList(read("first"), ClassList.class.getClassLoader()).loadRemaining();
-	}
-
-	private static synchronized boolean isLoadingSafe() {
+	/**
+	 * Helpers need the tools to change a class. If the game were just loading one of them, both would wait for each other. So the thread of
+	 * the game has to ask first, while there are no helpers yet.
+	 * @return true if the tools are loaded and nobody else may load classes
+	 */
+	private static synchronized boolean areHelpersSafe() {
 		if (guest == null) {
 			guest = Transformer.guest();
-			guest.ifPresent(name -> LOG.debug("Nobody helps with loading classes, {} may do so while mixins are applied", name));
+			guest.ifPresentOrElse(name -> LOG.debug("Nobody helps with loading classes, {} may do so while mixins are applied", name),
+					() -> new ClassList(read("first"), ClassList.class.getClassLoader()).loadRemaining());
 		}
 		return guest.isEmpty();
 	}
 
-	static List<String> read(String list) {
+	/** @return the names on a list, "first" are the tools of the transformer */
+	public static List<String> read(String list) {
 		try (var in = ClassList.class.getResourceAsStream("/damascium/" + list + ".classes")) {
 			return new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)).lines().toList();
 		} catch (IOException broken) {

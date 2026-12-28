@@ -154,6 +154,7 @@ com.llamalad7.mixinextras.injector.ModifyExpressionValueInjector$TargetInfo
 com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef
 com.llamalad7.mixinextras.sugar.ref.LocalFloatRef
 com.llamalad7.mixinextras.wrapper.factory.FactoryRedirectWrapperImpl
+sun.misc.Unsafe
 com.llamalad7.mixinextras.sugar.ref.LocalByteRef
 com.llamalad7.mixinextras.sugar.ref.LocalCharRef
 com.llamalad7.mixinextras.sugar.ref.LocalDoubleRef

@@ -4,11 +4,16 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 
@@ -18,7 +23,7 @@ import org.objectweb.asm.tree.ClassNode;
  */
 public final class TransformerGuests {
 	/** The files of a mod. */
-	public interface Files {
+	public interface ModFiles {
 		/** @throws IOException also if there is no such file */
 		byte[] read(String path) throws IOException;
 	}
@@ -31,13 +36,67 @@ public final class TransformerGuests {
 	/** The parameters of the two methods that Mixin calls while it changes a class. */
 	private static final String APPLY_DESCRIPTOR = "(Ljava/lang/String;Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Lorg/spongepowered/asm/mixin/extensibility/IMixinInfo;)V";
 
+	/** The classes of Java, Mixin and ASM come from a loader that waits for nobody, and those for annotations only run in a compiler. */
+	private static final List<String> HARMLESS = List.of("java.", "javax.annotation.processing.", "javax.lang.model.", "javax.tools.",
+			"org.objectweb.asm.", "org.spongepowered.", "com.llamalad7.mixinextras.");
+	// The entries of a class file that name others
+	private static final int CLASS = 7;
+	private static final int NAME_AND_TYPE = 12;
+	private static final int METHOD_TYPE = 16;
+
 	private TransformerGuests() {}
+
+	/**
+	 * What MixinExtras may need from elsewhere, so that it can be loaded before the first helper. Names in texts are not found.
+	 *
+	 * @param folder with its class files, at any depth
+	 */
+	public static Set<String> mentionedIn(Path folder) throws IOException {
+		var names = new TreeSet<String>();
+		try (var files = Files.walk(folder)) {
+			for (var file : (Iterable<Path>) files.filter(each -> each.toString().endsWith(".class"))::iterator) {
+				addMentioned(new ClassReader(Files.readAllBytes(file)), names);
+			}
+		}
+		names.removeIf(name -> HARMLESS.stream().anyMatch(name::startsWith));
+		return names;
+	}
+
+	private static void addMentioned(ClassReader file, Set<String> names) {
+		var text = new char[file.getMaxStringLength()];
+		for (int i = 1; i < file.getItemCount(); i++) {
+			int item = file.getItem(i);
+			// Large numbers take two places, and the second one is empty
+			switch (item == 0 ? 0 : file.readByte(item - 1)) {
+				case CLASS -> addNames(Type.getObjectType(file.readUTF8(item, text)), names);
+				case NAME_AND_TYPE -> addNames(Type.getType(file.readUTF8(item + 2, text)), names);
+				case METHOD_TYPE -> addNames(Type.getType(file.readUTF8(item, text)), names);
+				default -> {
+				}
+			}
+		}
+	}
+
+	private static void addNames(Type type, Set<String> names) {
+		switch (type.getSort()) {
+			case Type.OBJECT -> names.add(type.getClassName());
+			case Type.ARRAY -> addNames(type.getElementType(), names);
+			case Type.METHOD -> {
+				addNames(type.getReturnType(), names);
+				for (var argument : type.getArgumentTypes()) {
+					addNames(argument, names);
+				}
+			}
+			default -> {
+			}
+		}
+	}
 
 	/**
 	 * @param configs the names of the Mixin configs of the mod
 	 * @return true as well if anything cannot be read
 	 */
-	public static boolean mayLoadClasses(Collection<String> configs, Files mod) {
+	public static boolean mayLoadClasses(Collection<String> configs, ModFiles mod) {
 		try {
 			for (var name : configs) {
 				if (mayLoadClasses(JsonParser.parseString(new String(mod.read(name), StandardCharsets.UTF_8)).getAsJsonObject(), mod)) {
@@ -50,7 +109,7 @@ public final class TransformerGuests {
 		}
 	}
 
-	private static boolean mayLoadClasses(JsonObject config, Files mod) throws IOException {
+	private static boolean mayLoadClasses(JsonObject config, ModFiles mod) throws IOException {
 		if (hasAny(config, CODE_KEYS) || config.has("injectors") && hasAny(config.getAsJsonObject("injectors"), INJECTOR_CODE_KEYS)) {
 			return true;
 		}

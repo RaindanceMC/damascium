@@ -1,16 +1,20 @@
 package de.raindancer118.damascium.start;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import de.raindancer118.damascium.mixin.Choice;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -133,5 +137,29 @@ class TransformerGuestsTest {
 		assertTrue(TransformerGuests.mayLoadClasses(List.of("missing.mixins.json"), path -> {
 			throw new NoSuchFileException(path);
 		}));
+	}
+
+	/** Has one of each kind of entry that names a class. */
+	static final class Mentions {
+		private static final Object HELD = java.util.zip.CRC32C.class;
+		private javax.crypto.Cipher[] fields;
+
+		Object calls() throws ReflectiveOperationException {
+			java.util.function.Function<javax.naming.Name, String> methodType = String::valueOf;
+			return List.of(HELD, fields, methodType, ClassNode.class, sun.misc.Unsafe.class.getDeclaredField("theUnsafe"));
+		}
+	}
+
+	@Test
+	void findsWhatClassesMention(@TempDir Path folder) throws IOException {
+		var name = Mentions.class.getName().replace('.', '/') + ".class";
+		Files.createDirectories(folder.resolve("deep"));
+		try (var in = Mentions.class.getClassLoader().getResourceAsStream(name)) {
+			Files.write(folder.resolve("deep/Mentions.class"), in.readAllBytes());
+		}
+		Files.writeString(folder.resolve("not a class.txt"), "sun.misc.Signal");
+		// Neither Java's own classes nor ASM ever have to wait for the transformer
+		assertEquals(Set.of("javax.crypto.Cipher", "javax.naming.Name", "sun.misc.Unsafe", Mentions.class.getName(),
+				TransformerGuestsTest.class.getName()), TransformerGuests.mentionedIn(folder));
 	}
 }

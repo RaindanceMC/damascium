@@ -432,6 +432,7 @@ com.llamalad7.mixinextras.expression.impl.ast.expressions.ComparisonExpression$O
 com.llamalad7.mixinextras.expression.impl.utils.ComparisonInfo
 com.llamalad7.mixinextras.expression.impl.utils.ComplexComparisonInfo
 com.llamalad7.mixinextras.expression.impl.flow.utils.InsnReference
+sun.misc.Unsafe
 com.llamalad7.mixinextras.sugar.ref.LocalByteRef
 com.llamalad7.mixinextras.sugar.ref.LocalCharRef
 com.llamalad7.mixinextras.sugar.ref.LocalDoubleRef
