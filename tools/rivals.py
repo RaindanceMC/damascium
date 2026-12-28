@@ -50,7 +50,7 @@ FIGHTERS = {
     # No rivals: these change how blocks look, and that has to go on working (-Dduel.with=run/lab/rivals/guests)
     "guests": ["continuity", "lambdynamiclights"],
     # What far terrain comes from, on servers too (-Dduel.with=run/lab/rivals/horizon)
-    "horizon": ["distanthorizons@3.4.1-1.21.1"],
+    "horizon": ["distanthorizons@3.5.0-1.21.1"],
     # Who else can show the models and animations of resource packs like Fresh Animations (RESOURCES=<zip>)
     "animations": ["sodium", "entity-model-features", "entitytexturefeatures"],
     # On a server without a screen, tools/host.sh
