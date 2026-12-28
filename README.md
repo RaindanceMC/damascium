@@ -13,6 +13,7 @@ What you see, and all that is drawn for it. The grey rest of the world is loaded
 
 - **Terrain:** the graphics card works out itself which faces you can see and draws only those. In a forest that is about a quarter of them.
 - **Chunks:** several processor cores build them, those you are looking at first.
+- **Loading:** models, shaders and most of the code are ready before they are needed. So worlds open sooner, and the picture hangs less when you open a window or meet a mob for the first time.
 - **Mobs, items and chests:** what looks alike is drawn at once instead of one by one.
 - **Rain and snow:** only the drops themselves are drawn, which takes about a quarter of the time.
 - **Distant land:** the world goes on behind the render distance, up to 1024 chunks away, without another mod.
@@ -115,21 +116,24 @@ With Complementary Reimagined, the others with Iris:
 <!-- newest Minecraft, from tools/league.py -->
 | | Minecraft | Sodium | Honeydusk | Honeydusk without effects | Damascium |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Standing in the jungle, 8 chunks | 0.69 ms | 0.61 ms | 0.66 ms | 0.51 ms | **0.35 ms** |
-| Looking around in the jungle, 8 chunks | 0.71 ms | 0.62 ms | 0.69 ms | 0.53 ms | **0.47 ms** |
-| Flying over the jungle, 8 chunks | 0.59 ms | 0.50 ms | 0.58 ms | **0.46 ms** | 0.47 ms |
-| Looking around in the jungle, 16 chunks | 1.36 ms | 1.23 ms | 1.07 ms | 0.90 ms | **0.73 ms** |
-| Flying over the jungle, 16 chunks | 1.25 ms | 1.13 ms | 1.04 ms | 0.87 ms | **0.80 ms** |
-| The slowest 1 % of frames while flying | 2.50 ms | 2.31 ms | 2.87 ms | 2.20 ms | **1.55 ms** |
-| Looking around in the jungle, 32 chunks | 2.04 ms | 2.33 ms | 1.68 ms | 1.49 ms | **1.06 ms** |
-| Flying over the jungle, 32 chunks | 2.71 ms | 2.63 ms | 2.56 ms | 2.39 ms | **1.33 ms** |
-| Game start | 14.1 s | 14.6 s | 14.4 s | 14.2 s | **14.1 s** |
-| Joining a world | 3.78 s | 3.47 s | 3.26 s | 3.33 s | **2.82 s** |
-| Memory for the world, 16 chunks | 798 MB | 804 MB | 814 MB | 812 MB | **602 MB** |
-| Memory of the graphics card, 16 chunks | 426 MB | 621 MB | 505 MB | 362 MB | **250 MB** |
+| Standing in the jungle, 8 chunks | 1.68 ms | 1.47 ms | 1.65 ms | 1.38 ms | **0.94 ms** |
+| Looking around in the jungle, 8 chunks | 1.70 ms | 1.51 ms | 1.69 ms | 1.32 ms | **1.20 ms** |
+| At the coast, 8 chunks | 1.13 ms | 1.02 ms | 1.49 ms | 1.11 ms | **0.92 ms** |
+| Flying over the jungle, 8 chunks | 1.31 ms | 1.14 ms | 1.36 ms | **1.04 ms** | 1.07 ms |
+| Looking around in the jungle, 16 chunks | 2.98 ms | 2.72 ms | 2.44 ms | 2.06 ms | **1.79 ms** |
+| Below the trees, 16 chunks | 2.90 ms | 2.50 ms | 2.29 ms | 1.93 ms | **1.36 ms** |
+| Flying over the jungle, 16 chunks | 2.53 ms | 2.31 ms | 2.27 ms | 1.92 ms | **1.73 ms** |
+| The slowest 1 % of frames while flying | 5.51 ms | 5.09 ms | 7.90 ms | 7.29 ms | **2.86 ms** |
+| Looking around in the jungle, 32 chunks | 4.29 ms | 5.00 ms | 3.67 ms | 3.21 ms | **2.52 ms** |
+| Looking around at a cliff, 32 chunks | 4.42 ms | 4.44 ms | 4.56 ms | 4.17 ms | **3.62 ms** |
+| Flying over the jungle, 32 chunks | 5.83 ms | 6.08 ms | 5.90 ms | 5.54 ms | **3.44 ms** |
+| Game start | 14.6 s | 15.1 s | 15.2 s | 14.5 s | **11.1 s** |
+| Joining a world | 3.23 s | 3.37 s | 3.56 s | 3.26 s | **2.24 s** |
+| Memory for the world, 16 chunks | 806 MB | 834 MB | 848 MB | 854 MB | **620 MB** |
+| Memory of the graphics card, 16 chunks | 454 MB | 638 MB | 407 MB | 390 MB | **274 MB** |
 <!-- end of newest Minecraft -->
 
-Measured on 25 December 2026 on another computer, an RTX 2000 Ada with 16 GB, so these numbers do not compare with those above. Everybody drew with Vulkan, which Minecraft takes by itself there. At 32 chunks Honeydusk without effects needed a little less memory of the graphics card, 458 MB against 464 MB.
+Measured on 28 December 2026 on the Quadro T1000 from above, the better of two launches each. Everybody drew with Vulkan, which Minecraft takes by itself there. Flying at 8 chunks is the one place where Damascium is not ahead: Honeydusk without effects needs 3 % less time for a frame. The slowest frames are shorter with Damascium, 1.66 ms against 2.28 ms.
 
 ## Shader packs
 
