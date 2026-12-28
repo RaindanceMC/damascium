@@ -146,6 +146,7 @@
     "preview.OptionsAccessor",
     "preview.ParticleEngineAccessor",
     "quality.AnimationStateMixin",
+    "quality.AtmosphericFogEnvironmentMixin",
     "quality.AvatarRendererMixin",
     "quality.BeaconRendererMixin",
     "quality.BiomeLayerMixin",

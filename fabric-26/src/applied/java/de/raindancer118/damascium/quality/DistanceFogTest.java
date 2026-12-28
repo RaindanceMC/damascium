@@ -65,6 +65,16 @@ class DistanceFogTest {
 		}
 	}
 
+	/** Minecraft goes a fifth of the way to the thicker fog of rain with every tick, and after a hitch far beyond it. */
+	@Test
+	void fogOfRainNeverOvershoots() {
+		for (float ticks : new float[] {0, 0.1F, 1, 4.9F, 5, 7, 11, 60}) {
+			float after = 0.25F + (1 - 0.25F) * DistanceFog.ticksOfRain(ticks) * 0.2F;
+			assertTrue(after >= 0.25F && after <= 1, ticks + " ticks lead to " + after);
+		}
+		assertEquals(1.5F, DistanceFog.ticksOfRain(1.5F));
+	}
+
 	private float[] fogWithLand(float end) {
 		var fog = new FogData();
 		fog.environmentalStart = 0;

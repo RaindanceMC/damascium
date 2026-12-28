@@ -16,7 +16,21 @@ public final class DistanceFog {
 	/** Where the haze of the overworld ends in good weather. */
 	private static final float USUAL_HAZE = 1024;
 
+	/** After so many ticks the fog has followed the rain completely. */
+	private static final float RAIN_TICKS = 5;
+
 	private DistanceFog() {}
+
+	/**
+	 * Without an end to it, a hitch in the rain is followed by a second in which nothing but fog can be seen, and below two pictures per
+	 * second it comes and goes with each of them.
+	 *
+	 * @param ticks since the last picture
+	 * @return for how many of them the fog follows the rain
+	 */
+	public static float ticksOfRain(float ticks) {
+		return Math.min(ticks, RAIN_TICKS);
+	}
 
 	/** @param fog of the picture at hand as Minecraft wants it, is changed */
 	public static void change(FogData fog) {
