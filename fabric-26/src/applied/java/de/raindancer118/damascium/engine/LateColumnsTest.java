@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import de.raindancer118.damascium.Bare;
 import de.raindancer118.damascium.Given;
 import de.raindancer118.damascium.world.RainBiomes;
@@ -26,6 +27,9 @@ class LateColumnsTest {
 	static void minecraft() {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
+		if (!RenderSystem.isOnRenderThread()) {
+			RenderSystem.initRenderThread();
+		}
 	}
 
 	@AfterEach
