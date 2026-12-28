@@ -1,13 +1,14 @@
 package de.raindancer118.damascium.duel;
 
 import de.raindancer118.damascium.Settings;
+import de.raindancer118.damascium.effects.Effects;
 import de.raindancer118.damascium.effects.Living;
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
  * A small world in the air that has something for every effect of the living world, to look at with {@link Studio} and to measure:
- * tools/duel.sh living damascium -Dduel.show=true -Dduel.prices=living. All places are relative to the {@link Garden}.
+ * SETTINGS=pollen=true tools/duel.sh living damascium -Dduel.show=true -Dduel.prices=living. All places are relative to the {@link Garden}.
  */
 final class Terrarium {
 	private static final List<String> GROUND = List.of(
@@ -97,6 +98,9 @@ final class Terrarium {
 
 	/** Each effect by itself, at its place and time. */
 	static void prices() {
+		if (!Effects.isPossible()) {
+			throw new IllegalStateException("One effect has to be on when the game starts: SETTINGS=pollen=true");
+		}
 		var own = Settings.get();
 		build();
 		compare(own, "fallingLeaves", "~-8 ~3 ~-6 160 -10", "time set 6000", n -> own.fallingLeaves = n, 0, Living.USUAL);
