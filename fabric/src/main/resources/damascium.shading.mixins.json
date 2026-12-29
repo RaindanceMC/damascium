@@ -32,6 +32,7 @@
     "shading.ParticleEngineMixin",
     "shading.platform.ParticlesMixin",
     "shading.RenderTargetMixin",
+    "shading.SableMixin",
     "shading.ScreenEffectRendererMixin",
     "shading.SectionCompilerMixin",
     "shading.TextureAtlasMixin",

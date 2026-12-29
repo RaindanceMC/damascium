@@ -1,5 +1,9 @@
 # Changes
 
+## Next
+
+- Ships of Sable and Create Aeronautics look right with a shader pack. They were noise or see-through before.
+
 ## 0.1.1
 
 - Shader packs work next to NoRisk Client on Minecraft 26.2 and newer. They could stop with an error, and items in hands lost some of their faces.
