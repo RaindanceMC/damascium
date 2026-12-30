@@ -2,7 +2,7 @@ package de.raindancer118.damascium.start;
 
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
-import org.lwjgl.opengl.GL43C;
+import org.lwjgl.opengl.KHRDebug;
 
 /**
  * NVIDIA's driver hands commands to a thread of its own. An array object can keep an old place of a buffer that way and draw whatever else
@@ -13,9 +13,8 @@ public final class DriverThread {
 
 	/** The driver gives up that thread once messages have to come at the moment they are about. None are asked for. */
 	public static void stop() {
-		var can = GL.getCapabilities();
-		if ((can.OpenGL43 || can.GL_KHR_debug) && isNvidia(GL11C.glGetString(GL11C.GL_VENDOR))) {
-			GL11C.glEnable(GL43C.GL_DEBUG_OUTPUT_SYNCHRONOUS);
+		if (GL.getCapabilities().GL_KHR_debug && isNvidia(GL11C.glGetString(GL11C.GL_VENDOR))) {
+			GL11C.glEnable(KHRDebug.GL_DEBUG_OUTPUT_SYNCHRONOUS);
 		}
 	}
 
