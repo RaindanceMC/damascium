@@ -4,6 +4,7 @@
 
 - Ships of Sable and Create Aeronautics look right with a shader pack. They were noise or see-through before.
 - Blocks of ships no longer end up in the stored distant land.
+- With graphics cards of NVIDIA the sky is whole. Large parts of it could be missing with many mods, and stripes flashed up in it. That was the driver, and happened without Damascium as well.
 - Machines of Create and other mods with Flywheel no longer disappear 64 blocks away with a shader pack, but only where the world ends.
 - Several table cloths of Create coming into sight at once no longer crash the game, which can happen without Damascium as well.
 
