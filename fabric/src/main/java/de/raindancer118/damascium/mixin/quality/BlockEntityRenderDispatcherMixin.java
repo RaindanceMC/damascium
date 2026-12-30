@@ -23,7 +23,7 @@ abstract class BlockEntityRenderDispatcherMixin {
 					target = "Lnet/minecraft/client/renderer/blockentity/BlockEntityRenderer;shouldRender(Lnet/minecraft/world/level/block/entity/BlockEntity;Lnet/minecraft/world/phys/Vec3;)Z"))
 	private <E extends BlockEntity> boolean damascium$nearby(BlockEntityRenderer<E> renderer, E blockEntity, Vec3 camera,
 			Operation<Boolean> shouldRender) {
-		return shouldRender.call(renderer, blockEntity, camera) && BlockEntityDistance.isWithinShare(renderer, blockEntity, camera);
+		return BlockEntityDistance.isVisible(renderer, blockEntity, camera, shouldRender.call(renderer, blockEntity, camera));
 	}
 
 	@ModifyExpressionValue(
