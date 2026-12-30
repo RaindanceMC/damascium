@@ -80,6 +80,11 @@ public final class GameAround {
 		return named.refersTo(level) ? WorldName.of(level) : null;
 	}
 
+	/** @return whether this chunk is a part of the landscape around the player. No mod for this version tells the level about others */
+	static boolean isLandscape(ClientLevel level, int x, int z) {
+		return true;
+	}
+
 	/** Light comes some ticks after its chunk. */
 	static boolean areLit(ClientLevel level, ChunkPos pos) {
 		return level.getLightEngine().lightOnInColumn(SectionPos.getZeroNode(pos.x(), pos.z()));

@@ -317,11 +317,15 @@ public final class Horizon {
 	}
 
 	public void chunkLoaded(int x, int z) {
-		fresh.add(ChunkPos.asLong(x, z), System.nanoTime());
+		if (GameAround.isLandscape(level, x, z)) {
+			fresh.add(ChunkPos.asLong(x, z), System.nanoTime());
+		}
 	}
 
 	public void blockChanged(int chunkX, int chunkZ) {
-		touched.add(ChunkPos.asLong(chunkX, chunkZ));
+		if (GameAround.isLandscape(level, chunkX, chunkZ)) {
+			touched.add(ChunkPos.asLong(chunkX, chunkZ));
+		}
 	}
 
 	/** Has to be called while its light is still there. */

@@ -50,6 +50,15 @@ final class GameAround {
 		return Long.toHexString(level.getBiomeManager().biomeZoomSeed);
 	}
 
+	/**
+	 * Sable keeps the blocks of ships in chunks millions of blocks away and tells the level about them like about any other.
+	 *
+	 * @return whether Minecraft itself keeps this chunk, so that it is a part of the landscape around the player
+	 */
+	static boolean isLandscape(ClientLevel level, int x, int z) {
+		return level.getChunkSource().storage.inRange(x, z);
+	}
+
 	/** Light comes some ticks after its chunk. */
 	static boolean areLit(ClientLevel level, ChunkPos pos) {
 		return level.getLightEngine().lightOnInSection(SectionPos.of(pos, level.getMinSection()));

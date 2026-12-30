@@ -3,6 +3,7 @@
 ## Next
 
 - Ships of Sable and Create Aeronautics look right with a shader pack. They were noise or see-through before.
+- Blocks of ships no longer end up in the stored distant land.
 
 ## 0.1.1
 
