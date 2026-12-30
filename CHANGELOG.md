@@ -4,6 +4,7 @@
 
 - Ships of Sable and Create Aeronautics look right with a shader pack. They were noise or see-through before.
 - Blocks of ships no longer end up in the stored distant land.
+- Several table cloths of Create coming into sight at once no longer crash the game, which can happen without Damascium as well.
 
 ## 0.1.1
 

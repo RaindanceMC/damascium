@@ -23,6 +23,7 @@
     "SingleQuadParticleMixin",
     "SpriteContentsAccessor",
     "SpriteContentsMixin",
+    "TableClothModelMixin",
     "TextureAtlasMixin",
     "batch.BlockableEventLoopMixin",
     "batch.BlockEntityMixin",
