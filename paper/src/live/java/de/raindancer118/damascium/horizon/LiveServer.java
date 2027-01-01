@@ -22,6 +22,8 @@ public final class LiveServer {
 	private static final int PORT = Integer.getInteger("port", 25597);
 	private static final Pattern FAILURE = Pattern.compile("^\\[[0-9:]+ (ERROR|FATAL)\\]|Exception|/(ERROR|FATAL)\\]|Could not|\\[Damascium.*WARN");
 	private static final String GOLD = "minecraft:gold_block";
+	/** Nobody looks for changes before everything is stored, which happens once a minute. */
+	private static final int UNTIL_STORED = 90;
 
 	private final List<String> log = new CopyOnWriteArrayList<>();
 	private final List<String> failures = new ArrayList<>();
@@ -152,7 +154,7 @@ public final class LiveServer {
 			int goldZ = (int) Math.floor(z) >> 4 << 4;
 			check(answers("fill %d 200 %d %d 200 %d %s".formatted(goldX, goldZ, goldX + 15, goldZ + 15, GOLD), "Successfully filled"), "somebody builds");
 			tell("save-all flush");
-			check(sees(player, tile, 40, answer -> shows(answer, GOLD)), "what is built can be seen");
+			check(sees(player, tile, UNTIL_STORED, answer -> shows(answer, GOLD)), "what is built can be seen");
 			long coarse = TileKey.at(4, goldX, goldZ);
 			check(sees(player, coarse, 20, answer -> answer.columns() != null), "from further away as well");
 
