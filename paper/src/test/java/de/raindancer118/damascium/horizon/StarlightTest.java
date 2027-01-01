@@ -44,7 +44,7 @@ class StarlightTest {
 
 	private static CompoundTag chunk(CompoundTag... sections) {
 		var chunk = new CompoundTag();
-		chunk.putString("Status", "minecraft:full");
+		chunk.putString("status", "minecraft:full");
 		chunk.putInt("xPos", 4);
 		chunk.putInt("zPos", -2);
 		chunk.putBoolean(SerializableChunkData.IS_LIGHT_ON_TAG, false);

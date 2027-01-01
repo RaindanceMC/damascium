@@ -27,7 +27,7 @@ import net.minecraft.world.level.storage.LevelResource;
 /** The files of a world on this computer, those of older versions too. */
 final class StoredWorld {
 	/** One more whenever {@link ChunkScan} comes to something else. Then all chunks are read once more. */
-	private static final int SCAN = 4;
+	private static final int SCAN = 5;
 	/** Names of folders that stand for others, and what would be empty. */
 	private static final Pattern OUTSIDE = Pattern.compile("(?<=^|/)(\\.{1,2}|)(?=/|$)");
 	/** Of chunks that do not say it. */

@@ -81,7 +81,8 @@ final class ChunkBlocks implements ChunkScan.Blocks {
 
 	/** @return empty if the chunk is not finished */
 	static Optional<ChunkBlocks> of(CompoundTag chunk, World world) {
-		if (!chunk.getStringOr("Status", "").endsWith("full")
+		// 26.4 writes it in small letters
+		if (!chunk.getStringOr("status", chunk.getStringOr("Status", "")).endsWith("full")
 				|| !chunk.getBooleanOr(SerializableChunkData.IS_LIGHT_ON_TAG, false)) {
 			return Optional.empty();
 		}
