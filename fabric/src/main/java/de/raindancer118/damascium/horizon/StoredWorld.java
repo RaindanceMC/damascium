@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import net.minecraft.SharedConstants;
 import net.minecraft.nbt.CompoundTag;
@@ -101,11 +102,20 @@ final class StoredWorld {
 	/** @param folder where to remember what has been read */
 	static Supply of(ServerLevel level, Path folder, ChunkBlocks.World world) {
 		var files = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
-		return of(files, folder.resolve("imported-" + SCAN), level.getServer().getFixerUpper(), world);
+		return of(files, memory(folder), level.getServer().getFixerUpper(), world);
+	}
+
+	/** @return where a world remembers what has been read, next to its tiles */
+	static Path memory(Path folder) {
+		return folder.resolve("imported-" + SCAN);
 	}
 
 	static WorldImport of(Path files, Path memory, DataFixer fixer, ChunkBlocks.World world) {
-		return new WorldImport(files, memory, (x, z) -> new Region(new RegionReader(files, x, z), fixer),
-				chunk -> ChunkBlocks.of(chunk, world).map(found -> new Supply.Found(found.pos(), found)));
+		return of(files, memory, fixer, chunk -> ChunkBlocks.of(chunk, world).map(found -> new Supply.Found(found.pos(), found)));
+	}
+
+	/** @param reader knows what is in a chunk */
+	static WorldImport of(Path files, Path memory, DataFixer fixer, Function<CompoundTag, Optional<Supply.Found>> reader) {
+		return new WorldImport(files, memory, (x, z) -> new Region(new RegionReader(files, x, z), fixer), reader);
 	}
 }
