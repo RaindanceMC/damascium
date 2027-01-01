@@ -65,6 +65,8 @@ final class LivePlayer implements AutoCloseable {
 	private final Socket socket;
 	private final OutputStream out;
 	private Map<Integer, PacketType<?>> phase = LOGIN;
+	/** Whether the server has said that it will, and whether both do by now. */
+	private boolean compresses;
 	private boolean isCompressed;
 
 	LivePlayer(String name, String brand, int port) throws IOException {
@@ -179,8 +181,7 @@ final class LivePlayer implements AutoCloseable {
 
 	private void login(PacketType<?> type, FriendlyByteBuf frame) throws IOException {
 		if (type == LoginPacketTypes.CLIENTBOUND_SETUP_COMPRESSION) {
-			// Only from the options on
-			frame.readVarInt();
+			compresses = frame.readVarInt() >= 0;
 		} else if (type == LoginPacketTypes.CLIENTBOUND_APPLY_OPTIONS) {
 			var data = Unpooled.buffer();
 			LoginProtocols.SERVERBOUND_TEMPLATE.details().listPackets((known, number) -> {
@@ -192,6 +193,8 @@ final class LivePlayer implements AutoCloseable {
 			isCompressed |= ConnectionOptionsPacket.isCompression(frame.readByte());
 		} else if (type == LoginPacketTypes.CLIENTBOUND_LOGIN_FINISHED) {
 			send(LoginProtocols.SERVERBOUND, ServerboundLoginAcknowledgedPacket.INSTANCE);
+			// Without encryption nothing has switched it on before
+			isCompressed = compresses;
 			phase = CONFIGURATION;
 			// Paper only reads those and cannot write them
 			var data = new FriendlyByteBuf(Unpooled.buffer());
