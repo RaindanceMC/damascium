@@ -35,6 +35,7 @@ import net.minecraft.network.protocol.game.GameProtocols;
 import net.minecraft.network.protocol.handshake.ClientIntent;
 import net.minecraft.network.protocol.handshake.ClientIntentionPacket;
 import net.minecraft.network.protocol.handshake.HandshakeProtocols;
+import net.minecraft.network.protocol.login.ConnectionOptionsPacket;
 import net.minecraft.network.protocol.login.LoginPacketTypes;
 import net.minecraft.network.protocol.login.LoginProtocols;
 import net.minecraft.network.protocol.login.ServerboundHelloPacket;
@@ -179,7 +180,8 @@ final class LivePlayer implements AutoCloseable {
 
 	private void login(PacketType<?> type, FriendlyByteBuf frame) throws IOException {
 		if (type == LoginPacketTypes.CLIENTBOUND_SETUP_COMPRESSION) {
-			isCompressed = frame.readVarInt() >= 0;
+			// Only from the options on
+			frame.readVarInt();
 		} else if (type == LoginPacketTypes.CLIENTBOUND_APPLY_OPTIONS) {
 			var data = Unpooled.buffer();
 			LoginProtocols.SERVERBOUND_TEMPLATE.details().listPackets((known, number) -> {
@@ -188,6 +190,7 @@ final class LivePlayer implements AutoCloseable {
 				}
 			});
 			send(data);
+			isCompressed |= ConnectionOptionsPacket.isCompression(frame.readByte());
 		} else if (type == LoginPacketTypes.CLIENTBOUND_LOGIN_FINISHED) {
 			send(LoginProtocols.SERVERBOUND, ServerboundLoginAcknowledgedPacket.INSTANCE);
 			phase = CONFIGURATION;
