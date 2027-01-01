@@ -1,0 +1,13 @@
+# Distant land for players who have the mod Damascium. Everybody else plays as before.
+# /damascium reload reads this file again.
+
+# How far they can see at most, in chunks. Their own setting counts if it is lower. 1024 is the most, 0 turns it off.
+distance: 1024
+
+# The same for single worlds, by name or key. The Nether never has distant land.
+#worlds:
+#  mining: 0
+#  minecraft:the_end: 256
+
+# So much each player gets at most. 0 is as fast as possible.
+kilobytes-per-second: 2000

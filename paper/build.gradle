@@ -1,0 +1,111 @@
+// The plugin for Paper. Far terrain comes from the same files as in the mod, docs/VERSIONS.md says how versions share them.
+plugins {
+	id 'java'
+	id 'io.papermc.paperweight.userdev' version '2.0.0-beta.24'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = "damascium-paper-mc$minecraft_version" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+repositories {
+	mavenCentral()
+	maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+	paperweight.paperDevBundle("${minecraft_version}.build.${paper_build}-beta")
+	testImplementation "org.junit.jupiter:junit-jupiter:$junit_version"
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+apply from: '../fabric-26/names.gradle'
+
+def shared = ['BlockShapes', 'Caves', 'ChunkScan', 'Columns', 'Covers', 'Descent', 'Edges', 'Explorer', 'FreeSpace', 'Helpers', 'Layers', 'NamedTile', 'Packed', 'Parts', 'RegionReader', 'Rings', 'Run', 'StoredWorld',
+	'Substance', 'Supply', 'TileData', 'TileFormat', 'TileKeeper', 'TileKey', 'TileMerger', 'TileMessage', 'TileStore', 'WorldImport'].collect { "de/raindancer118/damascium/horizon/${it}.java".toString() } +
+	['de/raindancer118/damascium/ThreadPriority.java', 'de/raindancer118/damascium/WholeFile.java']
+def newer = file('../fabric-26/newer.txt').readLines().findAll { it.count('\t') < 2 }.collectEntries { it.split(it.contains('\t') ? '\t' : ' ', 2).toList() }
+
+def land = tasks.register('landSources', Sync) {
+	into layout.buildDirectory.dir('land')
+	inputs.property('newer', newer)
+	filteringCharset = 'UTF-8'
+	def names = renamer(newer)
+	from('../fabric/src/main/java') {
+		include shared
+		eachFile { rename(it, names) }
+	}
+	from('../fabric-26/src/main/java') {
+		include 'de/raindancer118/damascium/horizon/ChunkBlocks.java', 'de/raindancer118/damascium/horizon/ChunkBiomes.java'
+	}
+}
+sourceSets.main.java.srcDir land
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+def landTests = tasks.register('landTests', Sync) {
+	into layout.buildDirectory.dir('landTests')
+	inputs.property('newer', newer)
+	filteringCharset = 'UTF-8'
+	def names = renamer(newer)
+	// What a player's Damascium does with the answers
+	from('../fabric/src/main/java') {
+		include 'de/raindancer118/damascium/horizon/RemoteTiles.java'
+		eachFile { rename(it, names) }
+	}
+	from('../fabric/src/test/java') {
+		include(['AllBiomes', 'Cells', 'PlainScan', 'BlockShapesTest', 'CavesTest', 'ChunkScanTest', 'HelpersTest', 'NamedTileTest', 'PackedTest', 'RegionReaderTest', 'RemoteTilesTest', 'TileDataTest', 'TileFormatTest', 'TileKeeperTest', 'TileKeyTest', 'TileMergerTest',
+			'TileStoreTest', 'WorldImportTest'].collect { "de/raindancer118/damascium/horizon/${it}.java".toString() })
+		eachFile { rename(it, names) }
+	}
+}
+sourceSets.test.java.srcDir landTests
+
+tasks.withType(Test).configureEach {
+	useJUnitPlatform()
+	maxParallelForks = 3
+	maxHeapSize = '1g'
+}
+
+processResources {
+	def known = [version: project.version, minecraft: minecraft_version]
+	inputs.properties known
+	filesMatching('paper-plugin.yml') { expand known }
+	from('../LICENSE') { into 'META-INF' }
+}
+
+// A real server with real connections. Its world and everything else is in build/live, which is new each time
+sourceSets {
+	live {
+		compileClasspath += main.compileClasspath + main.output
+		runtimeClasspath += test.runtimeClasspath + main.output
+	}
+}
+tasks.register('live', JavaExec) {
+	description = 'Starts Paper with the plugin and lets players join.'
+	group = 'verification'
+	dependsOn tasks.jar
+	def folder = layout.buildDirectory.dir('live').get().asFile
+	def server = new File(gradle.gradleUserHomeDir, "caches/damascium/paper-$minecraft_version-${paper_build}.jar")
+	def url = "https://fill.papermc.io/v3/projects/paper/versions/$minecraft_version/builds/$paper_build"
+	def plugin = tasks.jar.archiveFile
+	classpath = sourceSets.live.runtimeClasspath
+	mainClass = 'de.raindancer118.damascium.horizon.LiveServer'
+	javaLauncher = javaToolchains.launcherFor(java.toolchain)
+	argumentProviders.add({ [folder.path, server.path, plugin.get().asFile.path] } as CommandLineArgumentProvider)
+	workingDir = temporaryDir
+	doFirst {
+		folder.deleteDir()
+		if (!server.exists()) {
+			def open = { String from -> new URI(from).toURL().openConnection().tap { setRequestProperty('User-Agent', 'paper-plugin-build/1.0') }.inputStream }
+			def download = new groovy.json.JsonSlurper().parse(open(url)).downloads['server:default']
+			def bytes = open(download.url).withCloseable { it.bytes }
+			if (bytes.digest('SHA-256') != download.checksums.sha256) {
+				throw new GradleException('Paper did not arrive as it was sent')
+			}
+			server.parentFile.mkdirs()
+			server.bytes = bytes
+		}
+	}
+}
+tasks.named('check') { dependsOn 'liveClasses' }
