@@ -24,7 +24,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.common.CommonPacketTypes;
 import net.minecraft.network.protocol.common.ServerboundClientInformationPacket;
-import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.BrandPayload;
 import net.minecraft.network.protocol.configuration.ConfigurationPacketTypes;
 import net.minecraft.network.protocol.configuration.ConfigurationProtocols;
@@ -194,7 +193,16 @@ final class LivePlayer implements AutoCloseable {
 		} else if (type == LoginPacketTypes.CLIENTBOUND_LOGIN_FINISHED) {
 			send(LoginProtocols.SERVERBOUND, ServerboundLoginAcknowledgedPacket.INSTANCE);
 			phase = CONFIGURATION;
-			send(ConfigurationProtocols.SERVERBOUND, new ServerboundCustomPayloadPacket(new BrandPayload(brand)));
+			// Paper only reads those and cannot write them
+			var data = new FriendlyByteBuf(Unpooled.buffer());
+			ConfigurationProtocols.SERVERBOUND_TEMPLATE.details().listPackets((known, number) -> {
+				if (known == CommonPacketTypes.SERVERBOUND_CUSTOM_PAYLOAD) {
+					data.writeVarInt(number);
+				}
+			});
+			data.writeIdentifier(BrandPayload.TYPE.id());
+			data.writeUtf(brand);
+			send(data);
 			send(ConfigurationProtocols.SERVERBOUND, new ServerboundClientInformationPacket(ClientInformation.createDefault()));
 		} else {
 			end = "login: " + type;
