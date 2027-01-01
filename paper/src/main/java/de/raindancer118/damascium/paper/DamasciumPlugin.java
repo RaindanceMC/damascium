@@ -2,13 +2,20 @@ package de.raindancer118.damascium.paper;
 
 import de.raindancer118.damascium.horizon.HiddenPlaces;
 import de.raindancer118.damascium.horizon.HorizonServer;
+import de.raindancer118.damascium.sending.SharedEncoder;
 import io.netty.buffer.Unpooled;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.compression.CrumpleCompressor;
+import io.papermc.crumple.compression.CrumpleCompressorFactory;
+import io.papermc.paper.configuration.GlobalConfiguration;
 import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.connection.PluginMessageBridgeImpl;
 import io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent;
+import io.papermc.paper.network.ChannelInitializeListenerHolder;
 import java.io.IOException;
 import java.util.logging.Level;
+import net.kyori.adventure.key.Key;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -31,6 +38,7 @@ import org.bukkit.plugin.messaging.PluginMessageRecipient;
 public final class DamasciumPlugin extends JavaPlugin implements Listener, PluginMessageListener, HorizonServer.Rules {
 	static final String MAY_SEE = "damascium.distantland";
 	private static final String BRAND = "minecraft:brand";
+	private static final Key SENDING = Key.key("damascium", "sending");
 	/** Damascium asks as soon as the world is there. */
 	private static final long PATIENCE_TICKS = 15 * 20;
 
@@ -54,10 +62,21 @@ public final class DamasciumPlugin extends JavaPlugin implements Listener, Plugi
 		getServer().getPluginManager().registerEvents(this, this);
 		getServer().getMessenger().registerIncomingPluginChannel(this, HorizonServer.QUESTIONS, this);
 		getServer().getMessenger().registerOutgoingPluginChannel(this, BRAND);
+		if (settings.compressesOnce()) {
+			ChannelInitializeListenerHolder.addListener(SENDING, channel -> SharedEncoder.watch(channel, DamasciumPlugin::compressor));
+		}
+	}
+
+	/** As in {@link net.minecraft.network.Connection}. */
+	private static CrumpleCompressor compressor() {
+		return ((CrumpleCompressorFactory) Crumple.compress().factory()).create(GlobalConfiguration.get().misc.compressionLevel.or(-1));
 	}
 
 	@Override
 	public void onDisable() {
+		if (ChannelInitializeListenerHolder.hasListener(SENDING)) {
+			ChannelInitializeListenerHolder.removeListener(SENDING);
+		}
 		if (horizon != null) {
 			horizon.close();
 			horizon = null;

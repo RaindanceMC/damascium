@@ -136,6 +136,8 @@ public final class LiveServer {
 			check(plain.channels.stream().noneMatch(channel -> channel.startsWith("damascium"))
 					&& silent.channels.stream().noneMatch(channel -> channel.startsWith("damascium")), "nobody gets tiles without asking");
 			check(plain.end == null && silent.end == null, "and both stay");
+			check(answers("damascium", "compressed again: ") && log.stream().anyMatch(line -> line.matches(".*compressed again: [1-9].*")),
+					"what both get is compressed once");
 		}
 		check(answers("save-all flush", "Saved the game"), "the world is stored");
 		try (var player = new LivePlayer("Asking", "fabric", PORT)) {
@@ -170,6 +172,7 @@ public final class LiveServer {
 	}
 
 	private void stop() throws Exception {
+		server.toHandle().info().totalCpuDuration().ifPresent(time -> System.out.println("The server took " + time + " of processor time"));
 		tell("stop");
 		check(server.waitFor(60, TimeUnit.SECONDS), "the server stops");
 		server.destroyForcibly();

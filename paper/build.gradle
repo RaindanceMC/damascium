@@ -24,7 +24,7 @@ apply from: '../fabric-26/names.gradle'
 
 def shared = ['BlockShapes', 'Caves', 'ChunkScan', 'Columns', 'Covers', 'Descent', 'Edges', 'Explorer', 'FreeSpace', 'Helpers', 'Layers', 'NamedTile', 'Packed', 'Parts', 'RegionReader', 'Rings', 'Run', 'StoredWorld',
 	'Substance', 'Supply', 'TileData', 'TileFormat', 'TileKeeper', 'TileKey', 'TileMerger', 'TileMessage', 'TileStore', 'WorldImport'].collect { "de/raindancer118/damascium/horizon/${it}.java".toString() } +
-	['de/raindancer118/damascium/ThreadPriority.java', 'de/raindancer118/damascium/WholeFile.java']
+	['de/raindancer118/damascium/ThreadPriority.java', 'de/raindancer118/damascium/WholeFile.java', 'de/raindancer118/damascium/sending/SharedCompression.java']
 def newer = file('../fabric-26/newer.txt').readLines().findAll { it.count('\t') < 2 }.collectEntries { it.split(it.contains('\t') ? '\t' : ' ', 2).toList() }
 
 def land = tasks.register('landSources', Sync) {

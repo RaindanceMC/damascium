@@ -10,8 +10,9 @@ import org.bukkit.configuration.ConfigurationSection;
  * @param distance in chunks
  * @param worlds the same for some of them, by name or key
  * @param bytesPerSecond for each player, 0 for as many as possible
+ * @param compressesOnce whether a packet for several players is compressed once
  */
-record Settings(int distance, Map<String, Integer> worlds, long bytesPerSecond) {
+record Settings(int distance, Map<String, Integer> worlds, long bytesPerSecond, boolean compressesOnce) {
 	/** Nobody can set more in Damascium. */
 	static final int FARTHEST = 1024;
 	private static final int CHUNK = 16;
@@ -25,7 +26,7 @@ record Settings(int distance, Map<String, Integer> worlds, long bytesPerSecond) 
 			own.getKeys(false).forEach(world -> worlds.put(world, distance(own.getInt(world, FARTHEST))));
 		}
 		return new Settings(distance(file.getInt("distance", FARTHEST)), Map.copyOf(worlds),
-				Math.max(0, file.getLong("kilobytes-per-second", USUAL_KILOBYTES)) * KILOBYTE);
+				Math.max(0, file.getLong("kilobytes-per-second", USUAL_KILOBYTES)) * KILOBYTE, file.getBoolean("compress-once", true));
 	}
 
 	private static int distance(int chunks) {

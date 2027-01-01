@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import de.raindancer118.damascium.horizon.HiddenPlaces.Place;
+import de.raindancer118.damascium.sending.SharedEncoder;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.command.brigadier.Commands;
 import java.io.IOException;
@@ -74,6 +75,7 @@ final class DamasciumCommand {
 
 	private static void status(CommandContext<CommandSourceStack> context, DamasciumPlugin plugin) {
 		say(context, "Players with distant land: " + plugin.players());
+		say(context, "Packets that did not have to be compressed again: " + SharedEncoder.hits());
 		var worlds = plugin.horizon().describe(land -> (land.isComplete() ? "complete" : "still reading the world") + ", "
 				+ land.sentTiles() + " tiles sent");
 		worlds.forEach((level, text) -> say(context, level.getWorld().getName() + ": " + text));

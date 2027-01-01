@@ -11,3 +11,7 @@ distance: 1024
 
 # So much each player gets at most. 0 is as fast as possible.
 kilobytes-per-second: 2000
+
+# Players who are close to each other get the same chunks. With this, the server compresses them once instead of once for each player. What
+# arrives is the same, with and without Damascium. Counts after a restart.
+compress-once: true
