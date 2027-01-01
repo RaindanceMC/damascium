@@ -17,7 +17,7 @@ jobs:
 
       - name: Refuse a tag that disagrees with the mod version
         run: |
-          for file in {fabric,neoforge,fabric-26,neoforge-26}/gradle.properties; do
+          for file in {fabric,neoforge,fabric-26,neoforge-26,paper}/gradle.properties; do
             declared=$(grep '^mod_version=' "$file" | cut -d= -f2)
             [ "$declared" = "${GITHUB_REF_NAME}" ] || { echo "tag ${GITHUB_REF_NAME} does not match mod_version ${declared} in ${file}"; exit 1; }
           done
