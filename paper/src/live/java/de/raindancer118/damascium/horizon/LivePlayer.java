@@ -232,10 +232,13 @@ final class LivePlayer implements AutoCloseable {
 		} else if (type == GamePacketTypes.CLIENTBOUND_PLAYER_POSITION) {
 			var data = message(GamePacketTypes.SERVERBOUND_ACCEPT_TELEPORTATION);
 			data.writeVarInt(frame.readVarInt());
-			send(data);
 			x = frame.readDouble();
-			frame.readDouble();
+			double y = frame.readDouble();
 			z = frame.readDouble();
+			// How fast, which is nobody's business here
+			frame.skipBytes(3 * Double.BYTES);
+			data.writeDouble(x).writeDouble(y).writeDouble(z).writeFloat(frame.readFloat()).writeFloat(frame.readFloat());
+			send(data);
 			isPlaying = true;
 		} else if (type == GamePacketTypes.CLIENTBOUND_CHUNK_BATCH_FINISHED) {
 			var data = message(GamePacketTypes.SERVERBOUND_CHUNK_BATCH_RECEIVED);
