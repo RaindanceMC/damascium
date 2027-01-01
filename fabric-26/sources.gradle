@@ -150,71 +150,7 @@ tasks.withType(Test).configureEach {
 	jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
 
-/** Replaces parts of the code as they are written there, but no half words. A line may end in the middle of them. */
-def asWritten = { Map<String, String> parts ->
-	def all = parts.collectEntries { from, to ->
-		def code = from.split(' ', -1).collect { word -> word.split('(?<=[(,])|(?=\\.)').collect { java.util.regex.Pattern.quote(it) }.join('\\s*') }.join('\\s+')
-		[java.util.regex.Pattern.compile((from[0] ==~ /\w/ ? '(?<!\\w)' : '') + code + (from[-1] ==~ /\w/ ? '(?!\\w)' : '')), java.util.regex.Matcher.quoteReplacement(to)]
-	}
-	return { String code -> all.inject(code) { text, from, to -> from.matcher(text).replaceAll(to) } }
-}
-/** Changes a file as a whole, Gradle's own filters only see one line at a time. */
-class Renamed extends FilterReader {
-	Closure<String> names
-	private final Reader before
-	private Reader after
-
-	Renamed(Reader before) {
-		super(before)
-		this.before = before
-	}
-
-	private Reader after() {
-		if (after == null) {
-			// getText would close it, and Gradle does that itself
-			def code = new StringWriter()
-			before.transferTo(code)
-			after = new StringReader(names(code.toString()))
-		}
-		return after
-	}
-
-	@Override
-	int read() {
-		return after().read()
-	}
-
-	@Override
-	boolean ready() {
-		return after().ready()
-	}
-
-	@Override
-	int read(char[] to, int start, int most) {
-		return after().read(to, start, most)
-	}
-}
-/**
- * Replaces names in the code. Those with a bracket or with a dot in front stand for a method or a field, as it is written in the code,
- * all others for classes.
- *
- * @param names what is written there now, and what takes its place
- */
-def renamer = { Map<String, String> names ->
-	def members = names.findAll { it.key.contains('(') || it.key.startsWith('.') }
-	def classes = [:]
-	(names - members).each { from, to ->
-		classes[from] = to.replace('$', '.')
-		classes[from.replace('.', '/')] = to.replace('.', '/')
-		classes[from.substring(from.lastIndexOf('.') + 1)] = to.tokenize('.$').last()
-	}
-	def anyClass = ~('(?<![\\w.])(L?)(' + classes.keySet().sort { -it.length() }.collect { java.util.regex.Pattern.quote(it) }.join('|') + ')(?!\\w)')
-	def written = asWritten(members)
-	return { String code ->
-		def text = classes ? anyClass.matcher(code).replaceAll { java.util.regex.Matcher.quoteReplacement(it.group(1) + classes[it.group(2)]) } : code
-		return written(text)
-	}
-}
+apply from: '../fabric-26/names.gradle'
 def linesIn = { List<File> files -> files.findAll { it.file }.collectMany { it.readLines() } }
 def namesIn = { List<File> files -> linesIn(files).findAll { it.count('\t') < 2 }.collectEntries { it.split(it.contains('\t') ? '\t' : ' ', 2).toList() } }
 
@@ -237,14 +173,14 @@ sourceSets.configureEach { set ->
 		def toOlder = renamer(renamed)
 		eachFile { details ->
 			if (details.file.toPath().startsWith(fabric)) {
-				details.filter(Renamed, names: toNewer)
+				rename(details, toNewer)
 			}
 			if (renamed) {
-				details.filter(Renamed, names: toOlder)
+				rename(details, toOlder)
 			}
 			def there = renamedThere.findAll { details.path.startsWith("de/raindancer118/damascium/${it[0]}") }.collectEntries { [it[1], it[2]] }
 			if (there) {
-				details.filter(Renamed, names: asWritten(there))
+				rename(details, asWritten(there))
 			}
 		}
 	}
