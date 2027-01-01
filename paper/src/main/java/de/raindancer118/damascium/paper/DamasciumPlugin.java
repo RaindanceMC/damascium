@@ -3,20 +3,17 @@ package de.raindancer118.damascium.paper;
 import de.raindancer118.damascium.horizon.HiddenPlaces;
 import de.raindancer118.damascium.horizon.HorizonServer;
 import de.raindancer118.damascium.sending.SharedEncoder;
-import io.netty.buffer.Unpooled;
 import io.papermc.crumple.Crumple;
 import io.papermc.crumple.compression.CrumpleCompressor;
 import io.papermc.crumple.compression.CrumpleCompressorFactory;
 import io.papermc.paper.configuration.GlobalConfiguration;
 import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.connection.PlayerGameConnection;
-import io.papermc.paper.connection.PluginMessageBridgeImpl;
 import io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent;
 import io.papermc.paper.network.ChannelInitializeListenerHolder;
 import java.io.IOException;
 import java.util.logging.Level;
 import net.kyori.adventure.key.Key;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.bukkit.craftbukkit.CraftWorld;
@@ -32,12 +29,10 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
-import org.bukkit.plugin.messaging.PluginMessageRecipient;
 
 /** Gives players with Damascium the distant land of a server with Paper. */
 public final class DamasciumPlugin extends JavaPlugin implements Listener, PluginMessageListener, HorizonServer.Rules {
 	static final String MAY_SEE = "damascium.distantland";
-	private static final String BRAND = "minecraft:brand";
 	private static final Key SENDING = Key.key("damascium", "sending");
 	/** Damascium asks as soon as the world is there. */
 	private static final long PATIENCE_TICKS = 15 * 20;
@@ -61,7 +56,6 @@ public final class DamasciumPlugin extends JavaPlugin implements Listener, Plugi
 		horizon = new HorizonServer(getDataPath().resolve("horizon"), this);
 		getServer().getPluginManager().registerEvents(this, this);
 		getServer().getMessenger().registerIncomingPluginChannel(this, HorizonServer.QUESTIONS, this);
-		getServer().getMessenger().registerOutgoingPluginChannel(this, BRAND);
 		if (settings.compressesOnce()) {
 			ChannelInitializeListenerHolder.addListener(SENDING, channel -> SharedEncoder.watch(channel, DamasciumPlugin::compressor));
 		}
@@ -158,20 +152,12 @@ public final class DamasciumPlugin extends JavaPlugin implements Listener, Plugi
 		var connection = event.getConnection();
 		var player = connection.getProfile().getId();
 		if (player != null && introductions.begin(player, connection.getClientBrandName())) {
-			sendName(connection, MinecraftServer.getServer().getServerModName() + " with " + HorizonServer.NAME);
-		}
-	}
-
-	private void sendName(PluginMessageRecipient to, String name) {
-		var bytes = new FriendlyByteBuf(Unpooled.buffer());
-		bytes.writeUtf(name);
-		var data = new byte[bytes.readableBytes()];
-		bytes.readBytes(data);
-		// Nobody listens there as far as Paper knows, and then it sends nothing and does not say so
-		boolean isNew = ((PluginMessageBridgeImpl) to).addChannel(BRAND);
-		to.sendPluginMessage(this, BRAND, data);
-		if (isNew) {
-			((PluginMessageBridgeImpl) to).removeChannel(BRAND);
+			try {
+				ServerName.send(ServerName.listener(connection), MinecraftServer.getServer().getServerModName() + " with " + HorizonServer.NAME);
+			} catch (ReflectiveOperationException another) {
+				introductions.end(player);
+				getLogger().log(Level.WARNING, "This version of Paper is another one, so nobody finds out about the distant land", another);
+			}
 		}
 	}
 
@@ -193,7 +179,7 @@ public final class DamasciumPlugin extends JavaPlugin implements Listener, Plugi
 		var world = player.getWorld();
 		player.getScheduler().runDelayed(this, task -> {
 			if (player.getWorld().equals(world) && !world.hasCeiling() && introductions.takeBack(player.getUniqueId())) {
-				sendName(player, MinecraftServer.getServer().getServerModName());
+				ServerName.send(((CraftPlayer) player).getHandle().connection, MinecraftServer.getServer().getServerModName());
 			}
 		}, null, PATIENCE_TICKS);
 	}
