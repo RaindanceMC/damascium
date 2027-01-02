@@ -102,9 +102,12 @@ public final class LiveServer {
 			check(within(30, () -> player.isPlaying), "a player with Damascium comes in, " + player.end);
 			check(sees(player, tile, 30, answer -> answer.columns() != null && !answer.columns().looks().isEmpty()), "and sees land");
 			int version = player.answers.get(tile).version();
+			// The last answer to what was asked before
+			Thread.sleep(1000);
 			int before = player.received;
 			player.ask(tile);
 			check(within(5, () -> player.received > before) && player.answers.get(tile).version() == version, "the same land stays the same");
+			check(!within(2, () -> player.received > before + 1), "and only comes once, " + (player.received - before));
 
 			int goldX = (int) Math.floor(x) >> 4 << 4;
 			int goldZ = (int) Math.floor(z) >> 4 << 4;

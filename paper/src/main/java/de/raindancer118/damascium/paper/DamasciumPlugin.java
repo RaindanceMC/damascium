@@ -7,8 +7,6 @@ import io.papermc.crumple.Crumple;
 import io.papermc.crumple.compression.CrumpleCompressor;
 import io.papermc.crumple.compression.CrumpleCompressorFactory;
 import io.papermc.paper.configuration.GlobalConfiguration;
-import io.papermc.paper.connection.PlayerConnection;
-import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.event.connection.configuration.AsyncPlayerConnectionConfigureEvent;
 import io.papermc.paper.network.ChannelInitializeListenerHolder;
 import java.io.IOException;
@@ -125,13 +123,7 @@ public final class DamasciumPlugin extends JavaPlugin implements Listener, Plugi
 		return settings.bytesPerSecond();
 	}
 
-	@Override
-	public void onPluginMessageReceived(String channel, PlayerConnection connection, byte[] message) {
-		if (connection instanceof PlayerGameConnection game) {
-			onPluginMessageReceived(channel, game.getPlayer(), message);
-		}
-	}
-
+	/** Paper calls the other one with the connection as well, for the same message. */
 	@Override
 	public void onPluginMessageReceived(String channel, Player player, byte[] message) {
 		introductions.asked(player.getUniqueId());
