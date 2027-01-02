@@ -56,6 +56,8 @@ final class LivePlayer implements AutoCloseable {
 	/** Channels that the server has sent anything on. */
 	final List<String> channels = new CopyOnWriteArrayList<>();
 	final Map<Long, TileMessage.Answer> answers = new ConcurrentHashMap<>();
+	/** When each tile was answered for the last time. */
+	final Map<Long, Long> answerTimes = new ConcurrentHashMap<>();
 	volatile String end;
 	volatile boolean isPlaying;
 	volatile double x;
@@ -256,6 +258,7 @@ final class LivePlayer implements AutoCloseable {
 			var answer = TileMessage.Answer.CODEC.decode(frame);
 			// Nothing new: what is here already still counts
 			answers.merge(answer.tile(), answer, (known, next) -> next.columns() == null && next.version() == known.version() ? known : next);
+			answerTimes.put(answer.tile(), System.nanoTime());
 			received++;
 		}
 	}

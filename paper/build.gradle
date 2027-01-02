@@ -81,30 +81,32 @@ sourceSets {
 		runtimeClasspath += test.runtimeClasspath + main.output
 	}
 }
-tasks.register('live', JavaExec) {
-	description = 'Starts Paper with the plugin and lets players join.'
-	group = 'verification'
-	dependsOn tasks.jar
-	def folder = layout.buildDirectory.dir('live').get().asFile
-	def server = new File(gradle.gradleUserHomeDir, "caches/damascium/paper-$minecraft_version-${paper_build}.jar")
-	def url = "https://fill.papermc.io/v3/projects/paper/versions/$minecraft_version/builds/$paper_build"
-	def plugin = tasks.jar.archiveFile
-	classpath = sourceSets.live.runtimeClasspath
-	mainClass = 'de.raindancer118.damascium.horizon.LiveServer'
-	javaLauncher = javaToolchains.launcherFor(java.toolchain)
-	argumentProviders.add({ [folder.path, server.path, plugin.get().asFile.path] } as CommandLineArgumentProvider)
-	workingDir = temporaryDir
-	doFirst {
-		folder.deleteDir()
-		if (!server.exists()) {
-			def open = { String from -> new URI(from).toURL().openConnection().tap { setRequestProperty('User-Agent', 'paper-plugin-build/1.0') }.inputStream }
-			def download = new groovy.json.JsonSlurper().parse(open(url)).downloads['server:default']
-			def bytes = open(download.url).withCloseable { it.bytes }
-			if (bytes.digest('SHA-256') != download.checksums.sha256) {
-				throw new GradleException('Paper did not arrive as it was sent')
+[live: 'Starts Paper with the plugin and lets players join.', cost: 'Measures what the plugin costs a server.'].each { String name, String purpose ->
+	tasks.register(name, JavaExec) {
+		description = purpose
+		group = 'verification'
+		dependsOn tasks.jar
+		def folder = layout.buildDirectory.dir(name).get().asFile
+		def server = new File(gradle.gradleUserHomeDir, "caches/damascium/paper-$minecraft_version-${paper_build}.jar")
+		def url = "https://fill.papermc.io/v3/projects/paper/versions/$minecraft_version/builds/$paper_build"
+		def plugin = tasks.jar.archiveFile
+		classpath = sourceSets.live.runtimeClasspath
+		mainClass = "de.raindancer118.damascium.horizon.${name == 'live' ? 'LiveServer' : 'LiveCost'}"
+		javaLauncher = javaToolchains.launcherFor(java.toolchain)
+		argumentProviders.add({ [folder.path, server.path, plugin.get().asFile.path] + (name == 'cost' ? [project.findProperty('rounds') ?: '2'] : []) } as CommandLineArgumentProvider)
+		workingDir = temporaryDir
+		doFirst {
+			folder.deleteDir()
+			if (!server.exists()) {
+				def open = { String from -> new URI(from).toURL().openConnection().tap { setRequestProperty('User-Agent', 'paper-plugin-build/1.0') }.inputStream }
+				def download = new groovy.json.JsonSlurper().parse(open(url)).downloads['server:default']
+				def bytes = open(download.url).withCloseable { it.bytes }
+				if (bytes.digest('SHA-256') != download.checksums.sha256) {
+					throw new GradleException('Paper did not arrive as it was sent')
+				}
+				server.parentFile.mkdirs()
+				server.bytes = bytes
 			}
-			server.parentFile.mkdirs()
-			server.bytes = bytes
 		}
 	}
 }
