@@ -2,7 +2,9 @@ package de.raindancer118.damascium.horizon;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import java.util.Random;
 import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
@@ -66,6 +68,21 @@ class ChunkBlocksTest {
 		chunk.putInt("zPos", 7);
 		chunk.put("sections", sections);
 		return chunk;
+	}
+
+	@Test
+	void finishedChunksOfAllVersionsAreFound() {
+		var biomes = AllBiomes.load(false);
+		var world = new ChunkBlocks.World(biomes, 5, true, BOTTOM, KINDS.length);
+		for (var name : List.of("Status", "status")) {
+			var chunk = chunk(biomes, new Random(3), KINDS);
+			chunk.remove("Status");
+			assertTrue(ChunkBlocks.of(chunk, world).isEmpty());
+			chunk.putString(name, "minecraft:features");
+			assertTrue(ChunkBlocks.of(chunk, world).isEmpty(), name);
+			chunk.putString(name, "minecraft:full");
+			assertTrue(ChunkBlocks.of(chunk, world).isPresent(), name);
+		}
 	}
 
 	/** From one kind of block up to so many that their numbers are those of all blocks. */

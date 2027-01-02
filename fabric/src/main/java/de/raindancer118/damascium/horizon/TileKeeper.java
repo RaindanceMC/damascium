@@ -32,6 +32,8 @@ final class TileKeeper {
 	private static final long SAVE_NANOS = TimeUnit.MINUTES.toNanos(1);
 	/** So often coarse tiles follow while more and more chunks come. */
 	private static final long SETTLE_NANOS = TimeUnit.SECONDS.toNanos(1);
+	/** So long those that somebody waits for hold up the world on the disk. Whoever never stops asking would keep it from all others. */
+	private static final long MOST_PATIENCE_NANOS = TimeUnit.MILLISECONDS.toNanos(100);
 	/** Bytes of tiles that stay in memory while there is much to do. */
 	private static final long MEMORY = 24L << 20;
 	/** Bytes that stay after a while in which there was nothing to do. */
@@ -77,6 +79,7 @@ final class TileKeeper {
 	private volatile boolean isResting;
 	private long lastSaved;
 	private long lastSettled;
+	private long lastRead;
 
 	/**
 	 * @param stored chunks that are on the disk already, or null
@@ -198,15 +201,19 @@ final class TileKeeper {
 	}
 
 	private void takeStored() {
-		while (coming.size() < AHEAD && !stored.isDone()) {
-			var chunks = stored.next(player, pos -> data.isKnown(pos.x, pos.z));
-			if (chunks.isEmpty()) {
-				break;
+		try {
+			while (coming.size() < AHEAD && !stored.isDone()) {
+				var chunks = stored.next(player, pos -> data.isKnown(pos.x, pos.z));
+				if (chunks.isEmpty()) {
+					break;
+				}
+				coming.add(CompletableFuture
+						.supplyAsync(() -> chunks.stream().map(this::scanStored).flatMap(Optional::stream).toList(), helpers));
 			}
-			coming.add(CompletableFuture
-					.supplyAsync(() -> chunks.stream().map(this::scanStored).flatMap(Optional::stream).toList(), helpers));
+			takeComing();
+		} finally {
+			lastRead = System.nanoTime();
 		}
-		takeComing();
 	}
 
 	/** Waits for the first ones and takes everything else that is there by then. */
@@ -268,6 +275,7 @@ final class TileKeeper {
 			}
 			lastSaved = System.nanoTime();
 			lastSettled = lastSaved;
+			lastRead = lastSaved;
 			while (!isClosing || !tasks.isEmpty()) {
 				goOn();
 			}
@@ -328,6 +336,9 @@ final class TileKeeper {
 	 * @return null if nothing came for a while
 	 */
 	private Runnable nextTask() throws InterruptedException {
+		if (!isClosing && System.nanoTime() - lastRead > MOST_PATIENCE_NANOS && isReading()) {
+			return this::takeStored;
+		}
 		var task = poll(0);
 		if (task != null || isClosing) {
 			return task;

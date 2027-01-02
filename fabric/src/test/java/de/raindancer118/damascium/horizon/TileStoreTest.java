@@ -17,7 +17,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.datafix.DataFixTypes;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -81,7 +80,7 @@ class TileStoreTest {
 		tag.put("biomes", list(named.biomes()));
 		var place = new ChunkPos(TileKey.x(TILE), TileKey.z(TILE));
 		try (var old = new SimpleRegionStorage(new RegionStorageInfo("test", Level.OVERWORLD, "horizon2"), folder.resolve("2"),
-				DataFixers.getDataFixer(), false, DataFixTypes.CHUNK)) {
+				DataFixers.getDataFixer(), false, TileStore.KIND)) {
 			old.write(place, tag).join();
 			tag.putInt("format", 1);
 			old.write(new ChunkPos(TileKey.x(TILE) + 1, TileKey.z(TILE)), tag).join();

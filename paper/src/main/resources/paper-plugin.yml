@@ -1,0 +1,15 @@
+name: Damascium
+version: '${version}'
+main: de.raindancer118.damascium.paper.DamasciumPlugin
+bootstrapper: de.raindancer118.damascium.paper.DamasciumBootstrap
+api-version: '${minecraft}'
+description: Distant land for players who have the mod Damascium
+author: Raindancer118
+website: https://github.com/RaindanceMC/damascium
+permissions:
+  damascium.distantland:
+    description: Gets distant land
+    default: true
+  damascium.admin:
+    description: May use /damascium
+    default: op

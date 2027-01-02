@@ -251,7 +251,17 @@ Put the same jar into the `mods` folder of a Fabric or NeoForge server. Players 
 - **Distant land:** the server makes it from its worlds and sends it to players with Damascium who have it on, also of places where they have never been. `sendsHorizon=false` in `config/damascium.properties` turns that off.
 - **Distant Horizons:** put it next to Damascium, and the server makes far terrain and sends it to everybody who has Distant Horizons too.
 
-[docs/proof/sending.md](docs/proof/sending.md) explains why every player still gets the same bytes in the same order. Paper and its relatives only load plugins, so Damascium does not run there.
+[docs/proof/sending.md](docs/proof/sending.md) explains why every player still gets the same bytes in the same order. Paper only loads plugins, so there the mod does not run, but distant land works with the plugin below.
+
+### On Paper
+
+Put `damascium-paper-mc26.4.1-….jar` into the `plugins` folder of a server with Paper 26.4.1. Players with Damascium who have distant land on then see the whole world of the server, also places where they have never been. Everybody else sees the game exactly as before.
+
+- It reads the files of the world on threads of its own, and again whenever the server has written to them. What somebody builds can be seen from far away a few minutes later.
+- `distance`, distances for single worlds and `kilobytes-per-second` for each player are in `plugins/Damascium/config.yml`. Without the permission `damascium.distantland` a player gets nothing.
+- `/damascium hide <name> <radius>` hides what is around you. There is a gap in the distant land instead, so others can tell that something is hidden there, but not what. `/damascium unhide <name>` and `/damascium hidden` are for the same, `/damascium` shows how far the server is.
+- It makes no new land. Chunks that nobody has ever generated stay empty.
+- The server calls itself "Paper with Damascium" on the debug screen of players who ask for distant land. Others with Fabric or NeoForge may see that for 15 seconds after joining, and players without mods never. Whoever switches distant land on later has to join once more.
 
 ## If something looks wrong
 

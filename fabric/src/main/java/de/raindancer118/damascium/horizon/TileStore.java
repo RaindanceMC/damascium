@@ -37,6 +37,8 @@ final class TileStore implements TileData.Storage {
 	private static final int PLAIN_FORMAT = 2;
 	/** So many bytes stay free, because without any the game could not store the world itself. */
 	static final long ROOM = 1L << 30;
+	/** Nobody ever converts tiles. But Paper refuses whatever is called a chunk and does not say where it belongs. */
+	static final DataFixTypes KIND = DataFixTypes.POI_CHUNK;
 	/** Tiles in a file. */
 	private static final int TILES = 1024;
 
@@ -82,7 +84,7 @@ final class TileStore implements TileData.Storage {
 	private synchronized SimpleRegionStorage level(int level) {
 		if (levels[level] == null) {
 			levels[level] = new SimpleRegionStorage(new RegionStorageInfo(name, dimension, "horizon" + level), folder(level), fixer, false,
-					DataFixTypes.CHUNK);
+					KIND);
 		}
 		return levels[level];
 	}

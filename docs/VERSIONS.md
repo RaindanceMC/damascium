@@ -38,6 +38,8 @@ All of them have the terrain engine, shader packs and the one that comes with th
   - `Version` and `Game` collect what differs by a line or two, so no large class needs a copy for it.
 - `neoforge-26` lays its own files on top of all that, again with `older/<version>`. What the loader does differently is in few classes: `platform.Additions`, `platform.View`, `platform.GameFiles`, and `engine.Lighting` for its own light.
 
+- `paper` is the plugin for servers with Paper, for the newest version only. It takes the classes of far terrain that need no screen from `fabric` and `fabric-26`, and their tests, which run with the classes of Paper there. `HorizonServer` is its own, since Paper has no mixins. `./gradlew -p paper live` starts a real server and lets players join.
+
 When a new version comes, `src` moves to it, and what it changes goes into a folder for the version before.
 
 | | what `older` has for it |

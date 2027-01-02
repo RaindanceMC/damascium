@@ -2,6 +2,8 @@
 
 ## Next
 
+- Distant land finds the chunks that a world already has on Minecraft 26.4 and 26.4.1 as well. Before, only land showed up that somebody had come to with Damascium.
+- A plugin for Paper 26.4.1 gives players with Damascium the distant land of the server. Places can be hidden from it.
 - Ships of Sable and Create Aeronautics look right with a shader pack. They were noise or see-through before.
 - Blocks of ships no longer end up in the stored distant land.
 - With graphics cards of NVIDIA the sky is whole. Large parts of it could be missing with many mods, and stripes flashed up in it. That was the driver, and happened without Damascium as well.

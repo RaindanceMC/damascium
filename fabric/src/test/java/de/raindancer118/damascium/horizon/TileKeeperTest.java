@@ -14,6 +14,7 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
@@ -206,6 +207,45 @@ class TileKeeperTest {
 		assertTrue(isOver(plain));
 		long tile = TileKey.at(0, pos.getMinBlockX(), pos.getMinBlockZ());
 		assertEquals(expected.tiles.get(tile), disk.tiles.get(tile));
+	}
+
+	/** On a server, one player could keep the land from all others. */
+	@Test
+	void whoeverAsksWithoutABreakDoesNotStopTheReading() throws InterruptedException {
+		var isRead = new CountDownLatch(1);
+		var world = new Supply() {
+			boolean isAsked;
+
+			@Override
+			public boolean isDone() {
+				return isAsked;
+			}
+
+			@Override
+			public List<Chunk> next(ChunkPos player, Predicate<ChunkPos> isKnown) {
+				isAsked = true;
+				return List.of(scanner -> {
+					isRead.countDown();
+					return Optional.empty();
+				});
+			}
+		};
+		var before = new CountDownLatch(1);
+		var keeper = keeper(disk, world, before);
+		var goesOn = new AtomicBoolean(true);
+		askAgain(keeper, goesOn);
+		before.countDown();
+		assertTrue(isRead.await(5, TimeUnit.SECONDS));
+		goesOn.set(false);
+		assertTrue(isOver(keeper));
+	}
+
+	private static void askAgain(TileKeeper keeper, AtomicBoolean goesOn) {
+		keeper.now(data -> {
+			if (goesOn.get()) {
+				askAgain(keeper, goesOn);
+			}
+		});
 	}
 
 	/** @return rock up to this height */
